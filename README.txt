@@ -47,7 +47,7 @@
 
 版本：
 windows 10: 使用 start URL 打开链接。
-vue: v3.5.0
+vue: v3.2.26
 node: v22.11.0
 
 ## 项目技术栈

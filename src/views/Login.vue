@@ -37,6 +37,8 @@ export default {
         .then(response => {
           console.log('登录成功:', response.data);
           alert('登录成功！');
+          // 将用户信息存储到 localStorage
+          localStorage.setItem('user', JSON.stringify(response.data));
           // 登录成功后重定向到数据上传页面
           this.$router.push({ name: 'DataUpload' });
         })
