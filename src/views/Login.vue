@@ -37,8 +37,8 @@ export default {
         .then(response => {
           console.log('登录成功:', response.data);
           alert('登录成功！');
-          // 登录成功后重定向到用户信息完善页面
-          this.$router.push({ name: 'UserProfile' });
+          // 登录成功后重定向到数据上传页面
+          this.$router.push({ name: 'DataUpload' });
         })
         .catch(error => {
           console.error('登录失败:', error);
