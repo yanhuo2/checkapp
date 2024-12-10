@@ -1,0 +1,219 @@
+const sqlite3 = require('sqlite3').verbose();
+const db = new sqlite3.Database('my_app.sqlite');
+
+db.serialize(() => {
+  // 创建 Groups 表
+  db.run(`CREATE TABLE IF NOT EXISTS Groups (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Department 表
+  db.run(`CREATE TABLE IF NOT EXISTS Department (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL,
+    GroupID INTEGER NOT NULL,
+    FOREIGN KEY(GroupID) REFERENCES Groups(ID)
+  )`);
+
+  // 创建 Section 表
+  db.run(`CREATE TABLE IF NOT EXISTS Section (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL,
+    DepartmentID INTEGER NOT NULL,
+    FOREIGN KEY(DepartmentID) REFERENCES Department(ID)
+  )`);
+
+  // 创建 Position 表
+  db.run(`CREATE TABLE IF NOT EXISTS Position (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Customer 表
+  console.log('Creating Customer table...');
+  db.run(`CREATE TABLE IF NOT EXISTS Customer (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    gender TEXT NOT NULL
+  )`, (err) => {
+    if (err) {
+      console.error('Error creating Customer table:', err.message);
+    } else {
+      console.log('Customer table created successfully.');
+    }
+  });
+
+  // 创建 Review 表
+  db.run(`CREATE TABLE IF NOT EXISTS Review (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    OrderID TEXT NOT NULL,
+    reviewId TEXT UNIQUE NOT NULL,
+    ReportURL TEXT NOT NULL,
+    FOREIGN KEY(OrderID) REFERENCES Orders(ID)
+  )`);
+
+  // 创建 Summary 表
+  db.run(`CREATE TABLE IF NOT EXISTS Summary (
+    summaryID INTEGER PRIMARY KEY AUTOINCREMENT,
+    diagnosisCode TEXT NOT NULL,
+    diagnosisName TEXT NOT NULL,
+    summaryAdvise TEXT NOT NULL,
+    consultAdvise TEXT NOT NULL
+  )`);
+
+  // 创建 Orders 表
+  db.run(`CREATE TABLE IF NOT EXISTS Orders (
+    ID TEXT PRIMARY KEY,
+    OrderID TEXT UNIQUE NOT NULL,
+    UserID INTEGER NOT NULL,
+    Order_Code TEXT NOT NULL,
+    Order_Time TEXT NOT NULL,
+    FOREIGN KEY(UserID) REFERENCES Customer(ID)
+  )`);
+
+  // 创建 Exam 表
+  db.run(`CREATE TABLE IF NOT EXISTS Exam (
+    examId TEXT PRIMARY KEY NOT NULL,
+    examName TEXT NOT NULL
+  )`);
+
+  // 创建 Summary_Exam 表
+  db.run(`CREATE TABLE IF NOT EXISTS Summary_Exam (
+    summaryID INTEGER NOT NULL,
+    examId TEXT NOT NULL,
+    FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
+    FOREIGN KEY(examId) REFERENCES Exam(examId)
+  )`);
+
+  // 创建 Review_Summary 表
+  db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    ReviewID INTEGER NOT NULL,
+    SummaryID INTEGER NOT NULL,
+    FOREIGN KEY(ReviewID) REFERENCES Review(ID),
+    FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
+  )`);
+
+  // 创建 User 表
+  db.run(`CREATE TABLE IF NOT EXISTS User (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL,
+    Phone TEXT NOT NULL,
+    Password TEXT NOT NULL,
+    GroupID INTEGER,
+    DepartmentID INTEGER,
+    SectionID INTEGER,
+    PositionID INTEGER,
+    FOREIGN KEY(GroupID) REFERENCES Groups(ID),
+    FOREIGN KEY(DepartmentID) REFERENCES Department(ID),
+    FOREIGN KEY(SectionID) REFERENCES Section(ID),
+    FOREIGN KEY(PositionID) REFERENCES Position(ID)
+  )`);
+
+  // 创建 Advice_Module 表
+  db.run(`CREATE TABLE IF NOT EXISTS Advice_Module (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Advice_Type 表
+  db.run(`CREATE TABLE IF NOT EXISTS Advice_Type (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Prompt 表
+  db.run(`CREATE TABLE IF NOT EXISTS Prompt (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    UserID INTEGER NOT NULL,
+    Advice_Module_ID INTEGER NOT NULL,
+    Advice_Type_ID INTEGER NOT NULL,
+    Prompt TEXT NOT NULL,
+    FOREIGN KEY(UserID) REFERENCES User(ID),
+    FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
+    FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
+  )`);
+
+  // 创建 Advice 表
+  db.run(`CREATE TABLE IF NOT EXISTS Advice (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    OrderID TEXT NOT NULL,
+    Advice_Module_ID INTEGER NOT NULL,
+    Advice_Type_ID INTEGER NOT NULL,
+    Prompt_ID INTEGER NOT NULL,
+    Advice_Text TEXT NOT NULL,
+    Assign_User_ID INTEGER NOT NULL,
+    Advice_User_ID INTEGER NOT NULL,
+    datetime DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(OrderID) REFERENCES Orders(ID),
+    FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
+    FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID),
+    FOREIGN KEY(Prompt_ID) REFERENCES Prompt(ID),
+    FOREIGN KEY(Assign_User_ID) REFERENCES User(ID),
+    FOREIGN KEY(Advice_User_ID) REFERENCES User(ID)
+  )`);
+
+  // 创建 Advice_Module_Advice_Type 表
+  db.run(`CREATE TABLE IF NOT EXISTS Advice_Module_Advice_Type (
+    Advice_Module_ID INTEGER NOT NULL,
+    Advice_Type_ID INTEGER NOT NULL,
+    PRIMARY KEY(Advice_Module_ID, Advice_Type_ID),
+    FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
+    FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
+  )`);
+
+  // 创建 Checkin_Type 表
+  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Type (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Checkin_Unit 表
+  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Unit (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Checkin_Interval 表
+  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Interval (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL
+  )`);
+
+  // 创建 Checkin_Goal 表
+  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Goal (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Advice_ID INTEGER NOT NULL,
+    Checkin_Type_ID INTEGER NOT NULL,
+    Quantity REAL NOT NULL,
+    Unit_ID INTEGER NOT NULL,
+    Interval_ID INTEGER NOT NULL,
+    FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
+    FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
+    FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID),
+    FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
+  )`);
+
+  // 创建 Checkin_Record 表
+  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Advice_ID INTEGER NOT NULL,
+    Checkin_Type_ID INTEGER NOT NULL,
+    Quantity REAL NOT NULL,
+    Unit_ID INTEGER NOT NULL,
+    Completion_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
+    FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
+    FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)
+  )`);
+});
+
+db.close((err) => {
+  if (err) {
+    console.error(err.message);
+  }
+  console.log('Database initialized successfully.');
+});
