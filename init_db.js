@@ -57,7 +57,7 @@ db.serialize(() => {
 
   // 创建 Summary 表
   db.run(`CREATE TABLE IF NOT EXISTS Summary (
-    summaryID INTEGER PRIMARY KEY AUTOINCREMENT,
+    summaryID TEXT PRIMARY KEY,
     diagnosisCode TEXT NOT NULL,
     diagnosisName TEXT NOT NULL,
     summaryAdvise TEXT NOT NULL,
@@ -82,7 +82,7 @@ db.serialize(() => {
 
   // 创建 Summary_Exam 表
   db.run(`CREATE TABLE IF NOT EXISTS Summary_Exam (
-    summaryID INTEGER NOT NULL,
+    summaryID TEXT NOT NULL,
     examId TEXT NOT NULL,
     FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
     FOREIGN KEY(examId) REFERENCES Exam(examId)
@@ -92,7 +92,7 @@ db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     ReviewID INTEGER NOT NULL,
-    SummaryID INTEGER NOT NULL,
+    SummaryID TEXT NOT NULL,
     FOREIGN KEY(ReviewID) REFERENCES Review(ID),
     FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
   )`);

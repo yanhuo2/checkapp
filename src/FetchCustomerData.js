@@ -1,5 +1,12 @@
 const axios = require('axios');
 const Auth = require('./Auth');
+const Customer = require('./Class_Customer');
+const Review = require('./Class_Review');
+const Summary = require('./Class_Summary');
+const Exam = require('./Class_Exam');
+const Summary_Exam = require('./Class_Summary_Exam');
+const Review_Summary = require('./Class_Review_Summary');
+const Order = require('./Class_Order');
 
 // Initialize Auth instance
 const auth = new Auth(
@@ -81,9 +88,92 @@ async function fetchCustomerDetail(reviewId) {
     const data = response.data;
     console.log('Customer Detail Response:', data);
 
+    // Extract customer details
+    const order = data.order;
+    const customer_id = order.customerIdentity.idNumber;
+    const name = order.customerName;
+    const phone = order.contactPhone; // Update phone to use order.contactPhone
+    const gender = order.customerGender;
+
+    // Create and save Customer object if it doesn't exist
+    let customer = await Customer.getCustomerByCustomerId(customer_id);
+    if (!customer) {
+      customer = new Customer(customer_id, name, phone, gender);
+      await customer.save();
+    }
+
+    // Extract order details
+    const orderId = order.id;
+    const userId = 'default_user_id'; // Placeholder for user ID, replace with actual logic to get user ID
+    const orderCode = order.code;
+    const orderTime = order.createDateTime;
+
+    // Create and save Order object if it doesn't exist
+    let dbOrder = await Order.getOrderById(orderId);
+    if (!dbOrder) {
+      dbOrder = new Order(orderId, userId, orderCode, orderTime);
+      await dbOrder.save();
+      console.log("==========", orderId, "==========");
+    }
+
+    // Extract review details
+    const reportURL = order.guideFileUrl;
+
+    // Create and save Review object if it doesn't exist
+    let review = await Review.getReviewByReviewId(reviewId);
+    if (!review) {
+      review = new Review(orderId, reviewId, reportURL);
+      await review.save(); // Save the review without expecting a return value
+      console.log("==========", reviewId, "==========");
+    }
+
+    // Extract summaries
+    const summaries = data.summaries;
+
+    for (const summary of summaries) {
+      const summaryID = summary.id;
+      const diagnosisCode = summary.diagnosisCode;
+      const diagnosisName = summary.diagnosisName;
+      const summaryAdvise = summary.summaryAdvise;
+      const consultAdvise = summary.consultAdvise;
+
+      // Create and save Summary object if it doesn't exist
+      let dbSummary = await Summary.getSummaryByDiagnosisCode(diagnosisCode);
+      if (!dbSummary) {
+        dbSummary = new Summary(summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise);
+        await dbSummary.save();
+      }
+
+      // Extract exams
+      const exams = summary.exams.items;
+
+      for (const exam of exams) {
+        const examId = exam.examId;
+        const examName = exam.examName;
+
+        // Create and save Exam object if it doesn't exist
+        let dbExam = await Exam.getExamByExamId(examId);
+        if (!dbExam) {
+          dbExam = new Exam(examId, examName);
+          await dbExam.save();
+        }
+
+        // Create and save Summary_Exam object
+        const summary_exam = new Summary_Exam(summaryID, examId);
+        await summary_exam.save();
+
+        // Debugging: Print reviewId before inserting Review_Summary
+        console.log("Review ID before saving Review_Summary:", reviewId);
+
+        // Create and save Review_Summary object using the provided reviewId
+        const review_summary = new Review_Summary(reviewId, summaryID);
+        await review_summary.save();
+      }
+    }
+
     // Format the data as required
     const formattedData = {
-      summaries: data.summaries.map(summary => ({
+      summaries: summaries.map(summary => ({
         indicatorName: summary.diagnosisName,
         value: summary.summaryAdvise,
         status: summary.consultAdvise
