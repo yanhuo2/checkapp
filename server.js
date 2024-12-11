@@ -1,46 +1,102 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-const cors = require('cors');
-const { fetchCustomerData } = require('./src/FetchCustomerData');
+const sqlite3 = require('sqlite3').verbose();
+const db = new sqlite3.Database('my_app.sqlite');
 
 const app = express();
-const port = 3000;
-
-app.use(cors({
-  origin: 'http://localhost:8080',
-  methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type']
-}));
 app.use(bodyParser.json());
+app.use(express.static('static')); // 确保提供 static 目录中的静态文件服务
 
-// API endpoint to get token
-app.post('/api/get-token', async (req, res) => {
-  try {
-    const auth = require('./src/Auth');
-    const instance = new auth.Auth(
-      '3a0f6e2a-bf07-45f8-f228-776103260605',
-      '丁瑶',
-      '123456',
-      'AccountService InstitutionService offline_access'
-    );
-    const token = await instance.getToken();
-    res.json({ token });
-  } catch (error) {
-    console.error('Failed to authenticate:', error);
-    res.status(500).json({ error: 'Failed to authenticate' });
-  }
+// 根路径路由
+app.get('/', (req, res) => {
+    res.send('Server is running');
 });
 
-// API endpoint to get customer list
-app.get('/api/customers', async (req, res) => {
-  try {
-    const customerData = await fetchCustomerData();
-    res.json(customerData);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch customer list' });
-  }
+// 提供 setup.html 文件的路由
+app.get('/setup', (req, res) => {
+    res.sendFile(__dirname + '/public/setup.html');
 });
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}/`);
+// 创建 API 路由
+app.get('/api/:section', (req, res) => {
+    const section = req.params.section;
+    const tableName = getTableName(section);
+    if (!tableName) return res.status(404).send('Invalid section');
+
+    db.all(`SELECT * FROM ${tableName}`, [], (err, rows) => {
+        if (err) {
+            console.error(err.message);
+            res.status(500).send(err.message);
+        } else {
+            res.json(rows);
+        }
+    });
+});
+
+app.post('/api/:section', (req, res) => {
+    const section = req.params.section;
+    const tableName = getTableName(section);
+    if (!tableName) return res.status(404).send('Invalid section');
+
+    const { name } = req.body;
+    db.run(`INSERT INTO ${tableName} (Name) VALUES (?)`, [name], function(err) {
+        if (err) {
+            console.error(err.message);
+            res.status(500).send(err.message);
+        } else {
+            res.json({ id: this.lastID, name });
+        }
+    });
+});
+
+app.put('/api/:section/:id', (req, res) => {
+    const section = req.params.section;
+    const tableName = getTableName(section);
+    if (!tableName) return res.status(404).send('Invalid section');
+
+    const id = req.params.id;
+    const { name } = req.body;
+    db.run(`UPDATE ${tableName} SET Name = ? WHERE ID = ?`, [name, id], function(err) {
+        if (err) {
+            console.error(err.message);
+            res.status(500).send(err.message);
+        } else {
+            res.json({ id: id, name });
+        }
+    });
+});
+
+app.delete('/api/:section/:id', (req, res) => {
+    const section = req.params.section;
+    const tableName = getTableName(section);
+    if (!tableName) return res.status(404).send('Invalid section');
+
+    const id = req.params.id;
+    db.run(`DELETE FROM ${tableName} WHERE ID = ?`, [id], function(err) {
+        if (err) {
+            console.error(err.message);
+            res.status(500).send(err.message);
+        } else {
+            res.json({ message: 'Record deleted successfully' });
+        }
+    });
+});
+
+function getTableName(section) {
+    switch (section) {
+        case 'checkin-type':
+            return 'Checkin_Type';
+        case 'checkin-unit':
+            return 'Checkin_Unit';
+        case 'checkin-interval':
+            return 'Checkin_Interval';
+        default:
+            return null;
+    }
+}
+
+// 启动服务器
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
 });
