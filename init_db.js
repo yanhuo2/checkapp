@@ -87,6 +87,9 @@ db.serialize(() => {
     FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
     FOREIGN KEY(examId) REFERENCES Exam(examId)
   )`);
+  
+  // 添加唯一约束到 Summary_Exam 表
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_summary_exam ON Summary_Exam (summaryID, examId)`);
 
   // 创建 Review_Summary 表
   db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
@@ -96,6 +99,9 @@ db.serialize(() => {
     FOREIGN KEY(ReviewID) REFERENCES Review(ID),
     FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
   )`);
+  
+  // 添加唯一约束到 Review_Summary 表
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_review_summary ON Review_Summary (ReviewID, SummaryID)`);
 
   // 创建 User 表
   db.run(`CREATE TABLE IF NOT EXISTS User (
