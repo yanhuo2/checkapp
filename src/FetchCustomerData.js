@@ -153,17 +153,19 @@ async function fetchCustomerDetail(reviewId) {
 
     for (const summary of summaries) {
       const summaryID = summary.id;
-      const diagnosisCode = summary.diagnosisCode;
-      const diagnosisName = summary.diagnosisName;
-      const summaryAdvise = summary.summaryAdvise;
-      const consultAdvise = summary.consultAdvise;
+      const diagnosisCode = summary.diagnosisCode.trim();
+      const diagnosisName = summary.diagnosisName.trim();
+      const summaryAdvise = summary.summaryAdvise.trim();
+      const consultAdvise = summary.consultAdvise.trim();
 
-      // Create and save or update Summary object
-      let dbSummary = await Summary.getSummaryByDiagnosisCode(diagnosisCode);
+      // Check if Summary with the given summaryID already exists
+      let dbSummary = await Summary.getSummaryBySummaryID(summaryID);
       if (!dbSummary) {
         dbSummary = new Summary(summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise);
         await dbSummary.save();
       } else {
+        // Update existing Summary object
+        dbSummary.diagnosisCode = diagnosisCode;
         dbSummary.diagnosisName = diagnosisName;
         dbSummary.summaryAdvise = summaryAdvise;
         dbSummary.consultAdvise = consultAdvise;
