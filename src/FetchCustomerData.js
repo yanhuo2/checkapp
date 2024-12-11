@@ -17,7 +17,7 @@ const auth = new Auth(
 );
 
 // Function to fetch and format customer data
-async function fetchCustomerData() {
+async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
   try {
     const token = await auth.getToken();
     console.log('Fetched Token:', token);
@@ -27,8 +27,9 @@ async function fetchCustomerData() {
       {
         maxResultCount: 100,
         skipCount: 0,
-        reviewStartDateTime: "2024-12-05T09:20:41.142Z",
-        reviewEndDateTime: "2024-12-06T14:20:41.142Z"
+        reviewStatuses: ["已完成"],
+        reviewStartDateTime: reviewStartDateTime,
+        reviewEndDateTime: reviewEndDateTime
       },
       {
         headers: {
@@ -104,6 +105,8 @@ async function fetchCustomerDetail(reviewId) {
       customer.name = name;
       customer.phone = phone;
       customer.gender = gender;
+      // Convert plain object to Customer instance
+      customer = new Customer(customer.customer_id, customer.name, customer.phone, customer.gender);
       await customer.update();
     }
 
@@ -123,6 +126,8 @@ async function fetchCustomerDetail(reviewId) {
       dbOrder.userId = userId;
       dbOrder.orderCode = orderCode;
       dbOrder.orderTime = orderTime;
+      // Convert plain object to Order instance
+      dbOrder = new Order(dbOrder.ID, dbOrder.UserID, dbOrder.Order_Code, dbOrder.Order_Time);
       await dbOrder.update();
     }
 
@@ -138,6 +143,8 @@ async function fetchCustomerDetail(reviewId) {
     } else {
       review.orderId = orderId;
       review.reportURL = reportURL;
+      // Convert plain object to Review instance
+      review = new Review(review.OrderID, review.reviewId, review.ReportURL);
       await review.update();
     }
 
@@ -160,6 +167,8 @@ async function fetchCustomerDetail(reviewId) {
         dbSummary.diagnosisName = diagnosisName;
         dbSummary.summaryAdvise = summaryAdvise;
         dbSummary.consultAdvise = consultAdvise;
+        // Convert plain object to Summary instance
+        dbSummary = new Summary(dbSummary.summaryID, dbSummary.diagnosisCode, dbSummary.diagnosisName, dbSummary.summaryAdvise, dbSummary.consultAdvise);
         await dbSummary.update();
       }
 
@@ -177,6 +186,8 @@ async function fetchCustomerDetail(reviewId) {
           await dbExam.save();
         } else {
           dbExam.examName = examName;
+          // Convert plain object to Exam instance
+          dbExam = new Exam(dbExam.examId, dbExam.examName);
           await dbExam.update();
         }
 
@@ -209,4 +220,27 @@ async function fetchCustomerDetail(reviewId) {
   }
 }
 
-module.exports = { fetchCustomerData, fetchCustomerDetail };
+// Function to fetch all customer details
+async function fetchAllCustomerDetail(reviewStartDateTime) {
+  try {
+    if (!reviewStartDateTime) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+
+      reviewStartDateTime = yesterday.toISOString().split('T')[0];
+    }
+
+    const reviewEndDateTime = `${reviewStartDateTime}T23:59:59.999Z`;
+    reviewStartDateTime = `${reviewStartDateTime}T00:00:00.000Z`;
+
+    const customerData = await fetchCustomerData(reviewStartDateTime, reviewEndDateTime);
+    for (const item of customerData.items) {
+      await fetchCustomerDetail(item.review.id);
+    }
+  } catch (error) {
+    console.error('Failed to fetch all customer details:', error);
+    throw error;
+  }
+}
+
+module.exports = { fetchCustomerData, fetchCustomerDetail, fetchAllCustomerDetail };

@@ -1,4 +1,4 @@
-const { fetchCustomerDetail } = require('../src/FetchCustomerData');
+const { fetchCustomerDetail, fetchAllCustomerDetail } = require('../src/FetchCustomerData');
 const sqlite3 = require('sqlite3').verbose();
 const db = new sqlite3.Database('my_app.sqlite');
 
@@ -104,4 +104,100 @@ async function testFetchCustomerDetail() {
   }
 }
 
-testFetchCustomerDetail();
+async function testFetchAllCustomerDetail() {
+  const reviewStartDateTime = '2024-12-04';
+  try {
+    await fetchAllCustomerDetail(reviewStartDateTime);
+    console.log('fetchAllCustomerDetail executed successfully for date:', reviewStartDateTime);
+
+    // Verify that the data is inserted into the database
+    db.all(
+      `SELECT * FROM Customer`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching customers from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Customers inserted successfully:', rows);
+        } else {
+          console.error('No customers found in the database');
+        }
+      }
+    );
+
+    db.all(
+      `SELECT * FROM Review`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching reviews from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Reviews inserted successfully:', rows);
+        } else {
+          console.error('No reviews found in the database');
+        }
+      }
+    );
+
+    db.all(
+      `SELECT * FROM Summary`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching summaries from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Summaries inserted successfully:', rows);
+        } else {
+          console.error('No summaries found in the database');
+        }
+      }
+    );
+
+    db.all(
+      `SELECT * FROM Exam`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching exams from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Exams inserted successfully:', rows);
+        } else {
+          console.error('No exams found in the database');
+        }
+      }
+    );
+
+    db.all(
+      `SELECT * FROM Summary_Exam`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching summary_exam from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Summary_Exam inserted successfully:', rows);
+        } else {
+          console.error('No Summary_Exam found in the database');
+        }
+      }
+    );
+
+    db.all(
+      `SELECT * FROM Review_Summary`,
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error('Error fetching review_summary from database:', err.message);
+        } else if (rows.length > 0) {
+          console.log('Review_Summary inserted successfully:', rows);
+        } else {
+          console.error('No Review_Summary found in the database');
+        }
+      }
+    );
+  } catch (error) {
+    console.error('Test failed:', error);
+  }
+}
+
+// testFetchCustomerDetail();
+testFetchAllCustomerDetail();
