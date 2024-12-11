@@ -6,19 +6,17 @@
     <title>Setup - Checkin Types, Units, Intervals</title>
     <!-- 引入 Bootstrap CSS -->
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <!-- 引入 Tailwind CSS -->
-    <link href="/static/css/tailwind.min.css" rel="stylesheet">
 </head>
-<body class="bg-gray-100">
+<body class="bg-light">
     <div id="app" class="container mx-auto p-4 mt-8">
-        <h1 class="text-3xl font-bold mb-6">设置 - Checkin 类型, 单位, 间隔</h1>
-        <div class="flex">
+        <h1 class="text-center text-3xl font-bold mb-6">设置 - Checkin 类型, 单位, 间隔</h1>
+        <div class="d-flex">
             <!-- 左侧列表 -->
             <div class="w-1/4 pr-4">
                 <ul class="list-group">
-                    <li class="list-group-item cursor-pointer" @click="activeTab = 'checkinType'">Checkin 类型</li>
-                    <li class="list-group-item cursor-pointer" @click="activeTab = 'checkinUnit'">Checkin 单位</li>
-                    <li class="list-group-item cursor-pointer" @click="activeTab = 'checkinInterval'">Checkin 间隔</li>
+                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinType'">Checkin 类型</li>
+                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinUnit'">Checkin 单位</li>
+                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinInterval'">Checkin 间隔</li>
                 </ul>
             </div>
             <!-- 右侧内容 -->
