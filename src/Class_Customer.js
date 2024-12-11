@@ -26,6 +26,23 @@ class Customer {
     });
   }
 
+  update() {
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE Customer SET name = ?, phone = ?, gender = ? WHERE customer_id = ?`,
+        [this.name, this.phone, this.gender, this.customer_id],
+        function(err) {
+          if (err) {
+            console.error('Error updating customer:', err.message);
+            reject(err);
+          } else {
+            resolve(this.changes);
+          }
+        }
+      );
+    });
+  }
+
   static getCustomerByCustomerId(customer_id) {
     return new Promise((resolve, reject) => {
       db.get(

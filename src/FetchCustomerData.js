@@ -95,11 +95,16 @@ async function fetchCustomerDetail(reviewId) {
     const phone = order.contactPhone; // Update phone to use order.contactPhone
     const gender = order.customerGender;
 
-    // Create and save Customer object if it doesn't exist
+    // Create and save or update Customer object
     let customer = await Customer.getCustomerByCustomerId(customer_id);
     if (!customer) {
       customer = new Customer(customer_id, name, phone, gender);
       await customer.save();
+    } else {
+      customer.name = name;
+      customer.phone = phone;
+      customer.gender = gender;
+      await customer.update();
     }
 
     // Extract order details
@@ -108,23 +113,32 @@ async function fetchCustomerDetail(reviewId) {
     const orderCode = order.code;
     const orderTime = order.createDateTime;
 
-    // Create and save Order object if it doesn't exist
+    // Create and save or update Order object
     let dbOrder = await Order.getOrderById(orderId);
     if (!dbOrder) {
       dbOrder = new Order(orderId, userId, orderCode, orderTime);
       await dbOrder.save();
       console.log("==========", orderId, "==========");
+    } else {
+      dbOrder.userId = userId;
+      dbOrder.orderCode = orderCode;
+      dbOrder.orderTime = orderTime;
+      await dbOrder.update();
     }
 
     // Extract review details
     const reportURL = order.guideFileUrl;
 
-    // Create and save Review object if it doesn't exist
+    // Create and save or update Review object
     let review = await Review.getReviewByReviewId(reviewId);
     if (!review) {
       review = new Review(orderId, reviewId, reportURL);
       await review.save(); // Save the review without expecting a return value
       console.log("==========", reviewId, "==========");
+    } else {
+      review.orderId = orderId;
+      review.reportURL = reportURL;
+      await review.update();
     }
 
     // Extract summaries
@@ -137,11 +151,16 @@ async function fetchCustomerDetail(reviewId) {
       const summaryAdvise = summary.summaryAdvise;
       const consultAdvise = summary.consultAdvise;
 
-      // Create and save Summary object if it doesn't exist
+      // Create and save or update Summary object
       let dbSummary = await Summary.getSummaryByDiagnosisCode(diagnosisCode);
       if (!dbSummary) {
         dbSummary = new Summary(summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise);
         await dbSummary.save();
+      } else {
+        dbSummary.diagnosisName = diagnosisName;
+        dbSummary.summaryAdvise = summaryAdvise;
+        dbSummary.consultAdvise = consultAdvise;
+        await dbSummary.update();
       }
 
       // Extract exams
@@ -151,11 +170,14 @@ async function fetchCustomerDetail(reviewId) {
         const examId = exam.examId;
         const examName = exam.examName;
 
-        // Create and save Exam object if it doesn't exist
+        // Create and save or update Exam object
         let dbExam = await Exam.getExamByExamId(examId);
         if (!dbExam) {
           dbExam = new Exam(examId, examName);
           await dbExam.save();
+        } else {
+          dbExam.examName = examName;
+          await dbExam.update();
         }
 
         // Create and save Summary_Exam object

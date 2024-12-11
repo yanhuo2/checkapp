@@ -24,6 +24,23 @@ class Exam {
     });
   }
 
+  update() {
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE Exam SET examName = ? WHERE examId = ?`,
+        [this.examName, this.examId],
+        function(err) {
+          if (err) {
+            console.error('Error updating exam:', err.message);
+            reject(err);
+          } else {
+            resolve(this.changes);
+          }
+        }
+      );
+    });
+  }
+
   static getExamByExamId(examId) {
     return new Promise((resolve, reject) => {
       db.get(

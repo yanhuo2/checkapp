@@ -26,6 +26,23 @@ class Order {
     });
   }
 
+  update() {
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE Orders SET UserID = ?, Order_Code = ?, Order_Time = ? WHERE ID = ?`,
+        [this.userId, this.orderCode, this.orderTime, this.orderId],
+        function(err) {
+          if (err) {
+            console.error('Error updating order:', err.message);
+            reject(err);
+          } else {
+            resolve(this.changes);
+          }
+        }
+      );
+    });
+  }
+
   static getOrderById(orderId) {
     return new Promise((resolve, reject) => {
       db.get(

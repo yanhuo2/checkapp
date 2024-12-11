@@ -18,7 +18,24 @@ class Review {
             console.error('Error inserting review:', err.message);
             reject(err);
           } else {
-            resolve(this.reviewId); // Ensure the last inserted ID is returned
+            resolve(this.lastID); // Ensure the last inserted ID is returned
+          }
+        }
+      );
+    });
+  }
+
+  update() {
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE Review SET OrderID = ?, ReportURL = ? WHERE reviewId = ?`,
+        [this.orderId, this.reportURL, this.reviewId],
+        function(err) {
+          if (err) {
+            console.error('Error updating review:', err.message);
+            reject(err);
+          } else {
+            resolve(this.changes);
           }
         }
       );

@@ -27,6 +27,23 @@ class Summary {
     });
   }
 
+  update() {
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE Summary SET diagnosisName = ?, summaryAdvise = ?, consultAdvise = ? WHERE summaryID = ?`,
+        [this.diagnosisName, this.summaryAdvise, this.consultAdvise, this.summaryID],
+        function(err) {
+          if (err) {
+            console.error('Error updating summary:', err.message);
+            reject(err);
+          } else {
+            resolve(this.changes);
+          }
+        }
+      );
+    });
+  }
+
   static getSummaryByDiagnosisCode(diagnosisCode) {
     return new Promise((resolve, reject) => {
       db.get(
