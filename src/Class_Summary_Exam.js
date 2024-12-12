@@ -1,4 +1,5 @@
-const sqlite3 = require('sqlite3').verbose();
+import sqlite3 from 'sqlite3';
+
 const db = new sqlite3.Database('my_app.sqlite');
 
 class Summary_Exam {
@@ -63,4 +64,4 @@ class Summary_Exam {
   }
 }
 
-module.exports = Summary_Exam;
+export default Summary_Exam;

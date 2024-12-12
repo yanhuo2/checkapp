@@ -1,4 +1,5 @@
-const sqlite3 = require('sqlite3').verbose();
+import sqlite3 from 'sqlite3';
+
 const db = new sqlite3.Database('my_app.sqlite');
 
 class Customer {
@@ -59,6 +60,28 @@ class Customer {
       );
     });
   }
+
+  static getCheckinGoalAndAdviceIdByPhone(phone) {
+    return new Promise((resolve, reject) => {
+      db.get(
+        `SELECT cg.ID AS Checkin_Goal_ID, a.ID AS AdviceID
+         FROM Customer c
+         JOIN Orders o ON c.customer_id = o.UserID
+         JOIN Advice a ON o.OrderID = a.OrderID
+         JOIN Checkin_Goal cg ON a.ID = cg.Advice_ID
+         WHERE c.phone = ?`,
+        [phone],
+        (err, row) => {
+          if (err) {
+            console.error('Error fetching checkin goal and advice ID:', err.message);
+            reject(err);
+          } else {
+            resolve(row);
+          }
+        }
+      );
+    });
+  }
 }
 
-module.exports = Customer;
+export default Customer;

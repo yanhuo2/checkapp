@@ -1,12 +1,12 @@
-const axios = require('axios');
-const Auth = require('./Auth');
-const Customer = require('./Class_Customer');
-const Review = require('./Class_Review');
-const Summary = require('./Class_Summary');
-const Exam = require('./Class_Exam');
-const Summary_Exam = require('./Class_Summary_Exam');
-const Review_Summary = require('./Class_Review_Summary');
-const Order = require('./Class_Order');
+import axios from 'axios';
+import Auth from './Auth.js';
+import Customer from './Class_Customer.js';
+import Review from './Class_Review.js';
+import Summary from './Class_Summary.js';
+import Exam from './Class_Exam.js';
+import Summary_Exam from './Class_Summary_Exam.js';
+import Review_Summary from './Class_Review_Summary.js';
+import Order from './Class_Order.js';
 
 // Initialize Auth instance
 const auth = new Auth(
@@ -112,7 +112,7 @@ async function fetchCustomerDetail(reviewId) {
 
     // Extract order details
     const orderId = order.id;
-    const userId = 'default_user_id'; // Placeholder for user ID, replace with actual logic to get user ID
+    const userId = order.customerIdentity.idNumber; // Placeholder for user ID, replace with actual logic to get user ID
     const orderCode = order.code;
     const orderTime = order.createDateTime;
 
@@ -245,4 +245,4 @@ async function fetchAllCustomerDetail(reviewStartDateTime) {
   }
 }
 
-module.exports = { fetchCustomerData, fetchCustomerDetail, fetchAllCustomerDetail };
+export { fetchCustomerData, fetchCustomerDetail, fetchAllCustomerDetail };

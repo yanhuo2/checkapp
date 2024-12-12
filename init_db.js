@@ -69,10 +69,10 @@ db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS Orders (
     ID TEXT PRIMARY KEY,
     OrderID TEXT UNIQUE NOT NULL,
-    UserID INTEGER NOT NULL,
+    UserID TEXT NOT NULL,
     Order_Code TEXT NOT NULL,
     Order_Time TEXT NOT NULL,
-    FOREIGN KEY(UserID) REFERENCES Customer(ID)
+    FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
   )`);
 
   // 创建 Exam 表
@@ -150,10 +150,10 @@ db.serialize(() => {
     OrderID TEXT NOT NULL,
     Advice_Module_ID INTEGER NOT NULL,
     Advice_Type_ID INTEGER NOT NULL,
-    Prompt_ID INTEGER NOT NULL,
+    Prompt_ID INTEGER,
     Advice_Text TEXT NOT NULL,
-    Assign_User_ID INTEGER NOT NULL,
-    Advice_User_ID INTEGER NOT NULL,
+    Assign_User_ID INTEGER ,
+    Advice_User_ID INTEGER ,
     datetime DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(OrderID) REFERENCES Orders(ID),
     FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),

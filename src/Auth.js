@@ -1,4 +1,4 @@
-const axios = require('axios');
+import axios from 'axios';
 
 class Auth {
   constructor(tenantId, userName, password, scope) {
@@ -38,4 +38,4 @@ class Auth {
   }
 }
 
-module.exports = Auth;
+export default Auth;
