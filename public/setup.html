@@ -1,36 +1,60 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Setup - Checkin Types, Units, Intervals</title>
-    <!-- 引入 Bootstrap CSS -->
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <title>Setup Page</title>
+    <link rel="stylesheet" href="/css/tailwind.min.css">
 </head>
-<body class="bg-light">
-    <div id="app" class="container mx-auto p-4 mt-8">
-        <h1 class="text-center text-3xl font-bold mb-6">设置 - Checkin 类型, 单位, 间隔</h1>
-        <div class="d-flex">
-            <!-- 左侧列表 -->
-            <div class="w-1/4 pr-4">
-                <ul class="list-group">
-                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinType'">Checkin 类型</li>
-                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinUnit'">Checkin 单位</li>
-                    <li class="list-group-item cursor-pointer" onclick="activeTab = 'checkinInterval'">Checkin 间隔</li>
-                </ul>
+<body class="bg-gray-100">
+    <div class="flex h-screen">
+        <!-- 左侧导航栏 -->
+        <nav class="w-64 bg-white border-r border-gray-200 py-4 px-3">
+            <ul class="space-y-2">
+                <li>
+                    <button id="checkin-type-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">打卡类型</button>
+                </li>
+                <li>
+                    <button id="checkin-unit-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">对应单位</button>
+                </li>
+                <li>
+                    <button id="checkin-interval-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">打卡时长</button>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- 右侧内容区域 -->
+        <div class="flex-1 p-4">
+            <h1 id="section-title" class="text-2xl font-bold mb-4"></h1>
+
+            <!-- 表单区域 -->
+            <div class="mt-4">
+                <form id="add-form" class="space-y-3 flex items-center">
+                    <input type="hidden" id="entry-id" name="id">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+                        <input type="text" id="name" name="name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                    </div>
+                    <button type="submit" id="add-button" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ml-3 h-10">添加</button>
+                    <button type="button" id="update-button" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 hidden ml-3 h-10">更新</button>
+                </form>
             </div>
-            <!-- 右侧内容 -->
-            <div class="w-3/4">
-                <component :is="activeTab"></component>
-            </div>
+
+            <table id="data-table" class="w-full border-collapse bg-white text-left text-sm text-gray-500 mt-4">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">ID</th>
+                        <th scope="col" class="px-6 py-3">名称</th>
+                        <th scope="col" class="px-6 py-3">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="data-table-body">
+                    <!-- 数据行将动态插入到这里 -->
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <!-- 引入 jQuery -->
-    <script src="/static/js/jquery.min.js"></script>
-    <!-- 引入 Bootstrap JS (包含 Popper.js) -->
-    <script src="/static/js/bootstrap.bundle.min.js"></script>
-    <!-- 自定义脚本 -->
-    <script src="/static/js/setup.js"></script>
+    <script src="/js/setup.js"></script>
 </body>
 </html>

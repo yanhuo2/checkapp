@@ -1,10 +1,17 @@
-const express = require('express');
-const bodyParser = require('body-parser');
-const sqlite3 = require('sqlite3').verbose();
+import express from 'express';
+import bodyParser from 'body-parser';
+import sqlite3 from 'sqlite3';
+
 const db = new sqlite3.Database('my_app.sqlite');
 
 const app = express();
 app.use(bodyParser.json());
+
+// 添加日志中间件来确认静态文件请求
+app.use((req, res, next) => {
+    next();
+});
+
 app.use(express.static('static')); // 确保提供 static 目录中的静态文件服务
 
 // 根路径路由
@@ -14,86 +21,23 @@ app.get('/', (req, res) => {
 
 // 提供 setup.html 文件的路由
 app.get('/setup', (req, res) => {
-    res.sendFile(__dirname + '/public/setup.html');
+    res.sendFile(new URL('./public/setup.html', import.meta.url).pathname);
 });
 
-// 创建 API 路由
-app.get('/api/:section', (req, res) => {
-    const section = req.params.section;
-    const tableName = getTableName(section);
-    if (!tableName) return res.status(404).send('Invalid section');
+// 引入并使用路由文件
+import checkinTypeRouter from './src/Router/checkin_type_router.js';
+import checkinUnitRouter from './src/Router/checkin_unit_router.js';
+import checkinIntervalRouter from './src/Router/checkin_interval_router.js';
 
-    db.all(`SELECT * FROM ${tableName}`, [], (err, rows) => {
-        if (err) {
-            console.error(err.message);
-            res.status(500).send(err.message);
-        } else {
-            res.json(rows);
-        }
-    });
+app.use('/api/checkin-type', checkinTypeRouter);
+app.use('/api/checkin-unit', checkinUnitRouter);
+app.use('/api/checkin-interval', checkinIntervalRouter);
+
+// 全局错误处理中间件
+app.use((err, req, res, next) => {
+    console.error('Error:', err.message);
+    res.status(500).send(err.message);
 });
-
-app.post('/api/:section', (req, res) => {
-    const section = req.params.section;
-    const tableName = getTableName(section);
-    if (!tableName) return res.status(404).send('Invalid section');
-
-    const { name } = req.body;
-    db.run(`INSERT INTO ${tableName} (Name) VALUES (?)`, [name], function(err) {
-        if (err) {
-            console.error(err.message);
-            res.status(500).send(err.message);
-        } else {
-            res.json({ id: this.lastID, name });
-        }
-    });
-});
-
-app.put('/api/:section/:id', (req, res) => {
-    const section = req.params.section;
-    const tableName = getTableName(section);
-    if (!tableName) return res.status(404).send('Invalid section');
-
-    const id = req.params.id;
-    const { name } = req.body;
-    db.run(`UPDATE ${tableName} SET Name = ? WHERE ID = ?`, [name, id], function(err) {
-        if (err) {
-            console.error(err.message);
-            res.status(500).send(err.message);
-        } else {
-            res.json({ id: id, name });
-        }
-    });
-});
-
-app.delete('/api/:section/:id', (req, res) => {
-    const section = req.params.section;
-    const tableName = getTableName(section);
-    if (!tableName) return res.status(404).send('Invalid section');
-
-    const id = req.params.id;
-    db.run(`DELETE FROM ${tableName} WHERE ID = ?`, [id], function(err) {
-        if (err) {
-            console.error(err.message);
-            res.status(500).send(err.message);
-        } else {
-            res.json({ message: 'Record deleted successfully' });
-        }
-    });
-});
-
-function getTableName(section) {
-    switch (section) {
-        case 'checkin-type':
-            return 'Checkin_Type';
-        case 'checkin-unit':
-            return 'Checkin_Unit';
-        case 'checkin-interval':
-            return 'Checkin_Interval';
-        default:
-            return null;
-    }
-}
 
 // 启动服务器
 const PORT = process.env.PORT || 3000;

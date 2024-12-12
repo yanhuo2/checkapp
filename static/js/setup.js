@@ -1,178 +1,202 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const app = new Vue({
-        el: '#app',
-        data: {
-            activeTab: 'checkinType',
-            checkinTypes: [],
-            checkinUnits: [],
-            checkinIntervals: [],
-            newCheckinType: '',
-            newCheckinUnit: '',
-            newCheckinInterval: ''
-        },
-        components: {
-            checkintype: {
-                template: `
-                    <div>
-                        <h2 class="text-2xl font-bold mb-4">Checkin 类型</h2>
-                        <form @submit.prevent="addCheckinType" class="mb-4">
-                            <input v-model="newCheckinType" type="text" placeholder="新增 Checkin 类型" class="border p-2 mr-2">
-                            <button type="submit" class="btn btn-primary">添加</button>
-                        </form>
-                        <ul class="list-group">
-                            <li v-for="(type, index) in checkinTypes" :key="index" class="list-group-item d-flex justify-content-between align-items-center">
-                                {{ type.Name }}
-                                <div>
-                                    <button @click="editCheckinType(type)" class="btn btn-sm btn-warning mr-2">编辑</button>
-                                    <button @click="deleteCheckinType(type.ID)" class="btn btn-sm btn-danger">删除</button>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                `,
-                methods: {
-                    addCheckinType() {
-                        axios.post('/api/checkintypes', { Name: this.newCheckinType })
-                            .then(response => {
-                                this.checkinTypes.push(response.data);
-                                this.newCheckinType = '';
-                            })
-                            .catch(error => console.error(error));
-                    },
-                    editCheckinType(type) {
-                        const newName = prompt('编辑 Checkin 类型:', type.Name);
-                        if (newName) {
-                            axios.put(`/api/checkintypes/${type.ID}`, { Name: newName })
-                                .then(response => {
-                                    type.Name = response.data.Name;
-                                })
-                                .catch(error => console.error(error));
-                        }
-                    },
-                    deleteCheckinType(id) {
-                        axios.delete(`/api/checkintypes/${id}`)
-                            .then(() => {
-                                this.checkinTypes = this.checkinTypes.filter(type => type.ID !== id);
-                            })
-                            .catch(error => console.error(error));
-                    }
-                },
-                mounted() {
-                    axios.get('/api/checkintypes')
-                        .then(response => {
-                            this.checkinTypes = response.data;
-                        })
-                        .catch(error => console.error(error));
-                }
+    const checkinTypeLink = document.getElementById('checkin-type-link');
+    const checkinUnitLink = document.getElementById('checkin-unit-link');
+    const checkinIntervalLink = document.getElementById('checkin-interval-link');
+    const sectionTitle = document.getElementById('section-title');
+    const dataTableBody = document.getElementById('data-table-body');
+    const addForm = document.getElementById('add-form');
+    const nameInput = document.getElementById('name');
+    const entryIdInput = document.getElementById('entry-id');
+    const addButton = document.getElementById('add-button');
+    const updateButton = document.getElementById('update-button');
+
+    let currentSection = '';
+
+    // 导航栏点击事件
+    checkinTypeLink.addEventListener('click', () => loadSection('checkin-type'));
+    checkinUnitLink.addEventListener('click', () => loadSection('checkin-unit'));
+    checkinIntervalLink.addEventListener('click', () => loadSection('checkin-interval'));
+
+    // 表单提交事件
+    addForm.addEventListener('submit', (event) => {
+        event.preventDefault(); // 阻止默认的表单提交行为
+
+        const name = nameInput.value.trim();
+        const entryId = entryIdInput.value;
+
+        if (!name) return alert('名称不能为空');
+
+        if (entryId) {
+            updateEntry(entryId, name);
+        } else {
+            addEntry(name);
+        }
+    });
+
+    // 加载指定部分的数据
+    function loadSection(section) {
+        currentSection = section;
+        sectionTitle.textContent = getSectionTitle(section);
+        dataTableBody.innerHTML = '';
+        fetchEntries();
+
+        // 高亮显示当前激活的按钮
+        checkinTypeLink.classList.remove('active');
+        checkinUnitLink.classList.remove('active');
+        checkinIntervalLink.classList.remove('active');
+
+        if (section === 'checkin-type') {
+            checkinTypeLink.classList.add('active');
+        } else if (section === 'checkin-unit') {
+            checkinUnitLink.classList.add('active');
+        } else if (section === 'checkin-interval') {
+            checkinIntervalLink.classList.add('active');
+        }
+    }
+
+    // 获取部分标题
+    function getSectionTitle(section) {
+        switch (section) {
+            case 'checkin-type':
+                return '打卡类型';
+            case 'checkin-unit':
+                return '对应单位';
+            case 'checkin-interval':
+                return '打卡时长';
+            default:
+                return '';
+        }
+    }
+
+    // 获取数据
+    function fetchEntries() {
+        fetch(`/api/${currentSection}`)
+            .then(response => response.json())
+            .then(entries => renderTable(entries))
+            .catch(error => console.error('Error fetching entries:', error));
+    }
+
+    // 渲染表格
+    function renderTable(entries) {
+        dataTableBody.innerHTML = '';
+        entries.forEach(entry => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="px-6 py-4">${entry.id}</td>
+                <td class="px-6 py-4">${entry.name}</td>
+                <td class="px-6 py-4">
+                    <button data-id="${entry.id}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                    <button data-id="${entry.id}" class="delete-button text-red-500 hover:text-red-700">删除</button>
+                </td>
+            `;
+            dataTableBody.appendChild(row);
+        });
+
+        // 添加事件监听器到编辑和删除按钮
+        const editButtons = document.querySelectorAll('.edit-button');
+        const deleteButtons = document.querySelectorAll('.delete-button');
+
+        editButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const id = button.getAttribute('data-id');
+                fetchEntry(id);
+            });
+        });
+
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const id = button.getAttribute('data-id');
+                deleteEntry(id);
+            });
+        });
+    }
+
+    // 获取单个条目
+    function fetchEntry(id) {
+        fetch(`/api/${currentSection}/${id}`)
+            .then(response => response.json())
+            .then(entry => {
+                entryIdInput.value = entry.id;
+                nameInput.value = entry.name;
+                addButton.classList.add('hidden');
+                updateButton.classList.remove('hidden');
+            })
+            .catch(error => console.error('Error fetching entry:', error));
+    }
+
+    // 添加条目
+    function addEntry(name) {
+        fetch(`/api/${currentSection}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
             },
-            checkinunit: {
-                template: `
-                    <div>
-                        <h2 class="text-2xl font-bold mb-4">Checkin 单位</h2>
-                        <form @submit.prevent="addCheckinUnit" class="mb-4">
-                            <input v-model="newCheckinUnit" type="text" placeholder="新增 Checkin 单位" class="border p-2 mr-2">
-                            <button type="submit" class="btn btn-primary">添加</button>
-                        </form>
-                        <ul class="list-group">
-                            <li v-for="(unit, index) in checkinUnits" :key="index" class="list-group-item d-flex justify-content-between align-items-center">
-                                {{ unit.Name }}
-                                <div>
-                                    <button @click="editCheckinUnit(unit)" class="btn btn-sm btn-warning mr-2">编辑</button>
-                                    <button @click="deleteCheckinUnit(unit.ID)" class="btn btn-sm btn-danger">删除</button>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                `,
-                methods: {
-                    addCheckinUnit() {
-                        axios.post('/api/checkinunits', { Name: this.newCheckinUnit })
-                            .then(response => {
-                                this.checkinUnits.push(response.data);
-                                this.newCheckinUnit = '';
-                            })
-                            .catch(error => console.error(error));
-                    },
-                    editCheckinUnit(unit) {
-                        const newName = prompt('编辑 Checkin 单位:', unit.Name);
-                        if (newName) {
-                            axios.put(`/api/checkinunits/${unit.ID}`, { Name: newName })
-                                .then(response => {
-                                    unit.Name = response.data.Name;
-                                })
-                                .catch(error => console.error(error));
-                        }
-                    },
-                    deleteCheckinUnit(id) {
-                        axios.delete(`/api/checkinunits/${id}`)
-                            .then(() => {
-                                this.checkinUnits = this.checkinUnits.filter(unit => unit.ID !== id);
-                            })
-                            .catch(error => console.error(error));
-                    }
-                },
-                mounted() {
-                    axios.get('/api/checkinunits')
-                        .then(response => {
-                            this.checkinUnits = response.data;
-                        })
-                        .catch(error => console.error(error));
-                }
+            body: JSON.stringify({ name })
+        })
+        .then(response => response.json())
+        .then(entry => {
+            alert('条目已添加');
+            entryIdInput.value = '';
+            nameInput.value = '';
+            fetchEntries();
+        })
+        .catch(error => console.error('Error adding entry:', error));
+    }
+
+    // 更新条目
+    function updateEntry(id, name) {
+        fetch(`/api/${currentSection}/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
             },
-            checkinterval: {
-                template: `
-                    <div>
-                        <h2 class="text-2xl font-bold mb-4">Checkin 间隔</h2>
-                        <form @submit.prevent="addCheckinInterval" class="mb-4">
-                            <input v-model="newCheckinInterval" type="text" placeholder="新增 Checkin 间隔" class="border p-2 mr-2">
-                            <button type="submit" class="btn btn-primary">添加</button>
-                        </form>
-                        <ul class="list-group">
-                            <li v-for="(interval, index) in checkinIntervals" :key="index" class="list-group-item d-flex justify-content-between align-items-center">
-                                {{ interval.Name }}
-                                <div>
-                                    <button @click="editCheckinInterval(interval)" class="btn btn-sm btn-warning mr-2">编辑</button>
-                                    <button @click="deleteCheckinInterval(interval.ID)" class="btn btn-sm btn-danger">删除</button>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                `,
-                methods: {
-                    addCheckinInterval() {
-                        axios.post('/api/checkintervals', { Name: this.newCheckinInterval })
-                            .then(response => {
-                                this.checkinIntervals.push(response.data);
-                                this.newCheckinInterval = '';
-                            })
-                            .catch(error => console.error(error));
-                    },
-                    editCheckinInterval(interval) {
-                        const newName = prompt('编辑 Checkin 间隔:', interval.Name);
-                        if (newName) {
-                            axios.put(`/api/checkintervals/${interval.ID}`, { Name: newName })
-                                .then(response => {
-                                    interval.Name = response.data.Name;
-                                })
-                                .catch(error => console.error(error));
-                        }
-                    },
-                    deleteCheckinInterval(id) {
-                        axios.delete(`/api/checkintervals/${id}`)
-                            .then(() => {
-                                this.checkinIntervals = this.checkinIntervals.filter(interval => interval.ID !== id);
-                            })
-                            .catch(error => console.error(error));
-                    }
-                },
-                mounted() {
-                    axios.get('/api/checkintervals')
-                        .then(response => {
-                            this.checkinIntervals = response.data;
-                        })
-                        .catch(error => console.error(error));
-                }
+            body: JSON.stringify({ name })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
             }
+            return response.json();
+        })
+        .then(entry => {
+            entryIdInput.value = '';
+            nameInput.value = '';
+            addButton.classList.remove('hidden');
+            updateButton.classList.add('hidden');
+            fetchEntries();
+        })
+        .catch(error => console.error('Error updating entry:', error));
+    }
+
+    // 删除条目
+    function deleteEntry(id) {
+        if (!confirm('确定要删除此条目吗？')) return;
+
+        fetch(`/api/${currentSection}/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(function() {
+            alert('条目已删除');
+            fetchEntries();
+        })
+        .catch(error => console.error('Error deleting entry:', error));
+    }
+
+    // 默认加载第一个部分
+    loadSection('checkin-type');
+
+    // 移除 updateButton 的点击事件监听器，直接在表单提交事件中调用 updateEntry 函数
+    updateButton.addEventListener('click', (event) => {
+        event.preventDefault(); // 阻止按钮的默认行为
+
+        const entryId = entryIdInput.value;
+        const name = nameInput.value;
+
+        if (entryId && name) {
+            addForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        } else {
+            alert('条目 ID 或名称未正确设置');
         }
     });
 });
