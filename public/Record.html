@@ -1,31 +1,99 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>记录页面</title>
-  <link href="/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/custom.css" rel="stylesheet"> <!-- 引入自定义样式表 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/flatpickr.min.css">
 </head>
-<body class="bg-light">
-  <div id="app" class="w-full max-w-md bg-white rounded-lg shadow-md space-y-4 p-6">
-    <h3 class="text-xl font-bold mb-4">记录详情</h3>
-    <p id="record-details" class="mb-4"></p>
-  </div>
+<body>
+    <div class="container mt-5">
+        <h1>签到记录</h1>
+        <form id="checkinForm">
+            <div class="mb-3">
+                <label for="dateInput" class="form-label">选择日期</label>
+                <input type="text" class="form-control" id="calendar">
+                <input type="hidden" id="dateInput" name="date">
+            </div>
+            <button type="submit" class="btn btn-primary">提交签到记录</button>
+        </form>
 
-  <!-- 使用 ES6 模块系统 -->
-  <script src="/js/jquery.min.js"></script>
-  <script src="/js/bootstrap.bundle.min.js"></script>
-  <script type="module">
-    document.addEventListener('DOMContentLoaded', () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const phone = urlParams.get('phone');
-      const checkinTypeName = urlParams.get('checkinTypeName');
-      const unitName = urlParams.get('unitName');
+        <!-- Modal -->
+        <div class="modal fade" id="checkinModal" tabindex="-1" aria-labelledby="checkinModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="checkinModalLabel">签到确认</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        确认要提交签到记录吗？
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" form="checkinForm" class="btn btn-primary">确认</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-      const recordDetails = document.getElementById('record-details');
-      recordDetails.textContent = `Phone: ${phone}, Checkin Type Name: ${checkinTypeName}, Unit Name: ${unitName}`;
-    });
-  </script>
+    <script src="/js/jquery.min.js"></script>
+    <script src="/js/flatpickr.min.js"></script>
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const phone = urlParams.get('phone');
+        const checkinTypeId = urlParams.get('checkinTypeId');
+        const unitId = urlParams.get('unitId');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // 初始化日历
+            flatpickr('#calendar', {
+                dateFormat: 'Y-m-d',
+                onChange: function(selectedDates, dateStr) {
+                    $('#dateInput').val(dateStr);
+                    $('#checkinModal').modal('show');
+                }
+            });
+
+            // 处理表单提交
+            document.getElementById('checkinForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const selectedDate = document.getElementById('dateInput').value;
+                if (!selectedDate) {
+                    alert('请选择日期');
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/Record', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        params: {
+                            phone: phone,
+                            checkinTypeId: checkinTypeId,
+                            unitId: unitId
+                        }
+                    });
+
+                    if (response.ok) {
+                        alert('签到记录已创建');
+                        $('#checkinModal').modal('hide');
+                    } else {
+                        const error = await response.json();
+                        alert(`错误: ${error.error}`);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('发生错误，请重试');
+                }
+            });
+        });
+    </script>
 </body>
 </html>

@@ -1,5 +1,10 @@
 import express from 'express';
 import CheckinRecord from '../Class_Checkin_Record.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const router = express.Router();
 const checkinRecord = new CheckinRecord();
@@ -68,7 +73,7 @@ router.delete('/checkin_records/phone/:phone', async (req, res) => {
   }
 });
 
-// 新增 Record 路由，处理查询参数并创建签到记录
+// 新增 Record 路由，处理查询参数并渲染 Record.html
 router.get('/Record', async (req, res) => {
   const phone = req.query.phone;
   const checkinTypeId = req.query.checkinTypeId;
@@ -80,13 +85,9 @@ router.get('/Record', async (req, res) => {
     return res.status(400).json({ error: 'Missing required query parameters' });
   }
 
-  try {
-    const id = await checkinRecord.create(phone, checkinTypeId, 1, unitId); // Assuming quantity is always 1 for simplicity
-    console.log(`Created new checkin record with ID: ${id}`);
-    res.redirect(`/checkin_records/phone/${phone}`); // Redirect to the list of records for this phone
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  // 渲染 Record.html 并传递查询参数
+  const filePath = path.join(__dirname, '../../public/Record.html');
+  res.sendFile(filePath);
 });
 
 export default router;
