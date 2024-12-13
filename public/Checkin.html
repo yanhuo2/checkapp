@@ -4,21 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>签到页面</title>
-  <link href="/css/tailwind.css" rel="stylesheet">
+  <link href="/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/custom.css" rel="stylesheet"> <!-- 引入自定义样式表 -->
 </head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
-  <div id="app" class="w-full max-w-md p-6 bg-white rounded-lg shadow-md">
-    <h1 class="text-2xl font-bold mb-4">签到目标和建议</h1>
+<body class="bg-light">
+  <div id="app" class="w-full max-w-md bg-white rounded-lg shadow-md space-y-4 p-6">
+    <h3 class="text-xl font-bold mb-4">签到目标和建议</h3>
     <p id="advice-text" class="mb-4"></p>
-    <div id="checkin-goal-details" class="space-y-2">
-      <p><strong>打卡类型:</strong> <span id="checkin-type"></span></p>
-      <p><strong>数量:</strong> <span id="quantity"></span></p>
-      <p><strong>单位:</strong> <span id="unit"></span></p>
-      <p><strong>时段:</strong> <span id="interval"></span></p>
+    <div id="checkin-goal-details" class="grid grid-cols-1 gap-4">
+      <!-- 卡片将在这里动态生成 -->
     </div>
   </div>
 
   <!-- 使用 ES6 模块系统 -->
+  <script src="/js/jquery.min.js"></script>
+  <script src="/js/bootstrap.bundle.min.js"></script>
   <script type="module" src="/js/Checkin.js" defer></script>
 </body>
 </html>

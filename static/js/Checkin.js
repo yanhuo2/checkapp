@@ -6,16 +6,66 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
-    const checkinData = await response.json();
+    window.checkinData = await response.json();
+    console.log(window.checkinData);
 
-    if (checkinData) {
-      document.getElementById('advice-text').textContent = checkinData.adviceText;
-      document.getElementById('checkin-type').textContent = checkinData.checkinType;
-      document.getElementById('quantity').textContent = checkinData.quantity;
-      document.getElementById('unit').textContent = checkinData.unit;
-      document.getElementById('interval').textContent = checkinData.interval;
+    // 处理数据并生成卡片
+    if (window.checkinData && window.checkinData.Advices) {
+      const checkinData = window.checkinData;
+
+      document.getElementById('advice-text').textContent = '';
+
+      const goalsContainer = document.getElementById('checkin-goal-details');
+      goalsContainer.innerHTML = ''; // Clear existing content
+
+      checkinData.Advices.forEach((advice) => {
+        const adviceDiv = document.createElement('div');
+        adviceDiv.className = 'card mb-4';
+
+        const adviceHeader = document.createElement('div');
+        adviceHeader.className = 'card-header advice-card-header';
+        adviceHeader.innerHTML = `<strong>${advice.Advice_Module_Name} - ${advice.Advice_Type_Name}</strong>`;
+
+        const adviceBody = document.createElement('div');
+        adviceBody.className = 'card-body advice-card-body';
+
+        // 先显示 Advice_Text 的内容
+        const adviceText = document.createElement('p');
+        adviceText.className = 'card-text';
+        adviceText.innerHTML = `${advice.Advice_Text}`;
+        adviceBody.appendChild(adviceText);
+
+        // 然后显示 Goal card
+        advice.Goals.forEach((goal) => {
+          const goalDiv = document.createElement('div');
+          goalDiv.className = 'card mb-2';
+
+          const goalHeader = document.createElement('div');
+          goalHeader.className = 'card-header goal-card-header';
+          goalHeader.innerHTML = `打卡项目 ： <strong>${goal.Checkin_Type_Name}</strong>`;
+
+          const goalBody = document.createElement('div');
+          goalBody.className = 'card-body goal-card-body';
+
+          const quantity = document.createElement('p');
+          quantity.className = 'card-text';
+          quantity.innerHTML = `${goal.Quantity} ${goal.Unit_Name}  ${goal.Interval_Name}`;
+
+          goalBody.appendChild(quantity);
+
+          goalDiv.appendChild(goalHeader);
+          goalDiv.appendChild(goalBody);
+
+          adviceBody.appendChild(goalDiv);
+        });
+
+        adviceDiv.appendChild(adviceHeader);
+        adviceDiv.appendChild(adviceBody);
+
+        goalsContainer.appendChild(adviceDiv);
+      });
     } else {
-      console.error('No checkin data found for the given phone number.');
+      console.error('No checkin data found.');
     }
   } catch (error) {
     console.error('Error fetching checkin data:', error);
