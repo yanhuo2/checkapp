@@ -31,12 +31,14 @@ import checkinUnitRouter from './src/Router/checkin_unit_router.js';
 import checkinIntervalRouter from './src/Router/checkin_interval_router.js';
 import checkinRouter from './src/Router/checkin_router.js';
 import checkinDataRouter from './src/Router/checkin_data_router.js';
+import checkinRecordRouter from './src/Router/checkin_record_router.js'; // 引入 checkin_record_router
 
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
 app.use('/api/checkin-interval', checkinIntervalRouter);
 app.use('/api', checkinDataRouter);
 app.use('/', checkinRouter);
+app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 
 // 全局错误处理中间件
 app.use((err, req, res, next) => {

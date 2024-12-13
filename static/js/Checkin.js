@@ -44,6 +44,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           goalHeader.className = 'card-header goal-card-header';
           goalHeader.innerHTML = `打卡项目 ： <strong>${goal.Checkin_Type_Name}</strong>`;
 
+          // 添加“打卡”按钮
+          const checkinButton = document.createElement('button');
+          checkinButton.className = 'btn btn-primary float-end';
+          checkinButton.textContent = '打卡';
+          checkinButton.onclick = () => {
+            window.location.href = `/Record?phone=${encodeURIComponent(phone)}&checkinTypeId=${encodeURIComponent(goal.Checkin_Type_ID)}&unitId=${encodeURIComponent(goal.Unit_ID)}`;
+          };
+
+          goalHeader.appendChild(checkinButton);
+
           const goalBody = document.createElement('div');
           goalBody.className = 'card-body goal-card-body';
 

@@ -76,7 +76,10 @@ class Customer {
           ct.Name AS Checkin_Type_Name,
           cg.Quantity,
           cu.Name AS Unit_Name,
-          ci.Name AS Interval_Name
+          ci.Name AS Interval_Name,
+          ct.ID AS Checkin_Type_ID,
+          cu.ID AS Unit_ID,
+          ci.ID AS Interval_ID
          FROM Customer c
          JOIN Orders o ON c.customer_id = o.UserID
          JOIN Advice a ON o.OrderID = a.OrderID
@@ -96,7 +99,7 @@ class Customer {
             const advicesMap = new Map();
 
             rows.forEach(row => {
-              const { Advice_ID, Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name } = row;
+              const { Advice_ID, Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name, Checkin_Type_ID, Unit_ID, Interval_ID } = row;
 
               if (!advicesMap.has(Advice_ID)) {
                 advicesMap.set(Advice_ID, {
@@ -115,7 +118,10 @@ class Customer {
                 Checkin_Type_Name,
                 Quantity,
                 Unit_Name,
-                Interval_Name
+                Interval_Name,
+                Checkin_Type_ID,
+                Unit_ID,
+                Interval_ID
               });
             });
 
