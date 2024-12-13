@@ -9,12 +9,28 @@ const __dirname = path.dirname(__filename);
 const router = express.Router();
 const checkinRecord = new CheckinRecord();
 
-// 创建一个新的签到记录
+// 创建一个新的签到记录或更新现有记录
 router.post('/checkin_records', async (req, res) => {
   try {
-    const { phone, checkinTypeId, quantity, unitId } = req.body;
-    const id = await checkinRecord.create(phone, checkinTypeId, quantity, unitId);
-    res.status(201).json({ id });
+    const { phone, checkinTypeId, quantity, unitId, date } = req.body;
+
+    // 转换数据类型
+    const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
+    const parsedUnitId = parseInt(unitId, 10);
+    const parsedQuantity = parseFloat(quantity);
+
+    // 查询是否存在具有相同字段的记录
+    const existingRecordId = await checkinRecord.findRecordByFields(phone, parsedCheckinTypeId, parsedUnitId, date);
+
+    if (existingRecordId) {
+      // 如果存在，则更新该记录的 quantity
+      await checkinRecord.updateQuantity(existingRecordId, parsedQuantity);
+      res.status(200).json({ id: existingRecordId, message: 'Quantity updated' });
+    } else {
+      // 如果不存在，则创建新记录
+      const newRecordId = await checkinRecord.create(phone, parsedCheckinTypeId, parsedQuantity, parsedUnitId, date);
+      res.status(201).json({ id: newRecordId, message: 'New record created' });
+    }
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -49,7 +65,13 @@ router.put('/checkin_records/phone/:phone', async (req, res) => {
   try {
     const { phone } = req.params;
     const { checkinTypeId, quantity, unitId } = req.body;
-    const changes = await checkinRecord.update(phone, checkinTypeId, quantity, unitId);
+
+    // 转换数据类型
+    const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
+    const parsedUnitId = parseInt(unitId, 10);
+    const parsedQuantity = parseFloat(quantity);
+
+    const changes = await checkinRecord.update(phone, parsedCheckinTypeId, parsedQuantity, parsedUnitId);
     if (changes === 0) {
       return res.status(404).json({ error: 'Checkin Records not found for this phone' });
     }
@@ -76,12 +98,10 @@ router.delete('/checkin_records/phone/:phone', async (req, res) => {
 // 新增 Record 路由，处理查询参数并渲染 Record.html
 router.get('/Record', async (req, res) => {
   const phone = req.query.phone;
-  const checkinTypeId = req.query.checkinTypeId;
-  const unitId = req.query.unitId;
+  const checkinTypeId = parseInt(req.query.checkinTypeId, 10);
+  const unitId = parseInt(req.query.unitId, 10);
 
-  console.log(`Phone: ${phone}, Checkin Type ID: ${checkinTypeId}, Unit ID: ${unitId}`);
-
-  if (!phone || !checkinTypeId || !unitId) {
+  if (!phone || isNaN(checkinTypeId) || isNaN(unitId)) {
     return res.status(400).json({ error: 'Missing required query parameters' });
   }
 

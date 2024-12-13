@@ -6,17 +6,54 @@ class CheckinRecord {
   }
 
   // 创建一个新的签到记录
-  create(phone, checkinTypeId, quantity, unitId) {
+  create(phone, checkinTypeId, quantity, unitId, date) {
     return new Promise((resolve, reject) => {
       const query = `
-        INSERT INTO Checkin_Record (phone, Checkin_Type_ID, Quantity, Unit_ID)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO Checkin_Record (phone, Checkin_Type_ID, Quantity, Unit_ID, Completion_Time)
+        VALUES (?, ?, ?, ?, ?)
       `;
-      this.db.run(query, [phone, checkinTypeId, quantity, unitId], function(err) {
+      this.db.run(query, [phone, checkinTypeId, quantity, unitId, date], function(err) {
         if (err) {
           reject(err);
         } else {
           resolve(this.lastID);
+        }
+      });
+    });
+  }
+
+  // 查询是否存在具有相同字段的记录
+  findRecordByFields(phone, checkinTypeId, unitId, date) {
+    return new Promise((resolve, reject) => {
+      const query = `
+        SELECT id FROM Checkin_Record 
+        WHERE phone = ? AND Checkin_Type_ID = ? AND Unit_ID = ? AND Completion_Time = ?
+      `;
+
+      this.db.get(query, [phone, checkinTypeId, unitId, date], (err, row) => {
+        if (err) {
+          reject(err);
+        } else {
+          const result = row ? row.ID : null;
+          resolve(result);
+        }
+      });
+    });
+  }
+
+  // 更新签到记录的 quantity
+  updateQuantity(id, quantity) {
+    return new Promise((resolve, reject) => {
+      const query = `
+        UPDATE Checkin_Record 
+        SET Quantity = ?
+        WHERE id = ?
+      `;
+      this.db.run(query, [quantity, id], function(err) {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(this.changes);
         }
       });
     });
