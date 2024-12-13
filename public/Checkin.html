@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>签到页面</title>
+  <link href="/css/tailwind.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+  <div id="app" class="w-full max-w-md p-6 bg-white rounded-lg shadow-md">
+    <h1 class="text-2xl font-bold mb-4">签到目标和建议</h1>
+    <p id="advice-text" class="mb-4"></p>
+    <div id="checkin-goal-details" class="space-y-2">
+      <p><strong>打卡类型:</strong> <span id="checkin-type"></span></p>
+      <p><strong>数量:</strong> <span id="quantity"></span></p>
+      <p><strong>单位:</strong> <span id="unit"></span></p>
+      <p><strong>时段:</strong> <span id="interval"></span></p>
+    </div>
+  </div>
+
+  <!-- 使用 ES6 模块系统 -->
+  <script type="module" src="/js/Checkin.js" defer></script>
+</body>
+</html>

@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "mocha --experimental-modules test/test_GetCheckinGoal.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
@@ -30,7 +31,9 @@
   ],
   "devDependencies": {
     "autoprefixer": "^10.4.20",
+    "chai": "^5.1.2",
     "eslint-define-config": "^2.1.0",
+    "mocha": "^11.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16"
   }

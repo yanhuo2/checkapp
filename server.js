@@ -9,6 +9,7 @@ app.use(bodyParser.json());
 
 // 添加日志中间件来确认静态文件请求
 app.use((req, res, next) => {
+    console.log(`${req.method} ${req.url}`);
     next();
 });
 
@@ -28,10 +29,14 @@ app.get('/setup', (req, res) => {
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
 import checkinUnitRouter from './src/Router/checkin_unit_router.js';
 import checkinIntervalRouter from './src/Router/checkin_interval_router.js';
+import checkinRouter from './src/Router/checkin_router.js';
+import checkinDataRouter from './src/Router/checkin_data_router.js';
 
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
 app.use('/api/checkin-interval', checkinIntervalRouter);
+app.use('/api', checkinDataRouter);
+app.use('/', checkinRouter);
 
 // 全局错误处理中间件
 app.use((err, req, res, next) => {

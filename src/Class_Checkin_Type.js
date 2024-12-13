@@ -24,7 +24,13 @@ class CheckinType {
         console.error('Error reading Checkin Type:', err.message);
         return callback(err);
       }
-      callback(null, new CheckinType(row.ID, row.Name));
+      if (!row) {
+        console.error('No checkin type found for the given ID.');
+        return callback(null, null);
+      }
+      const checkinType = new CheckinType(row.ID, row.Name);
+      console.log('Created CheckinType object:', checkinType);
+      callback(null, checkinType);
     });
   }
 

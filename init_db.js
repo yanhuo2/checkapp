@@ -207,12 +207,12 @@ db.serialize(() => {
   // 创建 Checkin_Record 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    Advice_ID INTEGER NOT NULL,
+    phone TEXT NOT NULL,
     Checkin_Type_ID INTEGER NOT NULL,
     Quantity REAL NOT NULL,
     Unit_ID INTEGER NOT NULL,
     Completion_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
+    FOREIGN KEY(phone) REFERENCES Customer(phone),
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)
   )`);
