@@ -73,10 +73,28 @@ class CheckinRecord {
     });
   }
 
-  // 根据 phone 获取签到记录
+  // 根据 phone 获取签到记录，并包含 Checkin_Type_Name 和 Unit_Name
   getByPhone(phone) {
     return new Promise((resolve, reject) => {
-      const query = `SELECT * FROM Checkin_Record WHERE phone = ?`;
+      const query = `
+        SELECT 
+          cr.id,
+          cr.phone,
+          cr.Checkin_Type_ID,
+          ct.Name AS Checkin_Type_Name,
+          cr.Quantity,
+          cr.Unit_ID,
+          cu.Name AS Unit_Name,
+          cr.Completion_Time
+        FROM 
+          Checkin_Record cr
+        JOIN 
+          Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+        JOIN 
+          Checkin_Unit cu ON cr.Unit_ID = cu.ID
+        WHERE 
+          cr.phone = ?
+      `;
       this.db.all(query, [phone], (err, rows) => {
         if (err) {
           reject(err);

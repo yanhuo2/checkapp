@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const phone = '15079371949';
 
   try {
+    // 获取签到数据
     const response = await fetch(`/api/checkin-data?phone=${phone}`);
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
@@ -79,5 +80,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (error) {
     console.error('Error fetching checkin data:', error);
+  }
+
+  // 请求签到记录
+  try {
+    const recordResponse = await fetch(`/checkin_records/phone/${phone}`); // 修改请求路径
+    if (!recordResponse.ok) {
+      throw new Error(`HTTP error! Status: ${recordResponse.status}`);
+    }
+    const records = await recordResponse.json();
+    console.log('Checkin Records:', records);
+  } catch (error) {
+    console.error('Error fetching checkin records:', error);
   }
 });

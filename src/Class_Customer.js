@@ -67,7 +67,6 @@ class Customer {
         `SELECT 
           c.customer_id,
           c.phone AS Customer_Phone,
-          a.ID AS Advice_ID,
           am.Name AS Advice_Module_Name,
           at.Name AS Advice_Type_Name,
           a.Advice_Text,
@@ -85,7 +84,7 @@ class Customer {
          JOIN Advice a ON o.OrderID = a.OrderID
          JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
          JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
-         JOIN Checkin_Goal cg ON a.ID = cg.Advice_ID
+         JOIN Checkin_Goal cg ON c.phone = cg.phone
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
          JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
@@ -99,11 +98,10 @@ class Customer {
             const advicesMap = new Map();
 
             rows.forEach(row => {
-              const { Advice_ID, Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name, Checkin_Type_ID, Unit_ID, Interval_ID } = row;
+              const { Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name, Checkin_Type_ID, Unit_ID, Interval_ID } = row;
 
-              if (!advicesMap.has(Advice_ID)) {
-                advicesMap.set(Advice_ID, {
-                  Advice_ID,
+              if (!advicesMap.has(Advice_Text)) {
+                advicesMap.set(Advice_Text, {
                   Advice_Module_Name,
                   Advice_Type_Name,
                   Advice_Text,
@@ -113,7 +111,7 @@ class Customer {
                 });
               }
 
-              const advice = advicesMap.get(Advice_ID);
+              const advice = advicesMap.get(Advice_Text);
               advice.Goals.push({
                 Checkin_Type_Name,
                 Quantity,

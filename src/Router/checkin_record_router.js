@@ -46,7 +46,7 @@ router.get('/checkin_records', async (req, res) => {
   }
 });
 
-// 根据 phone 获取签到记录
+// 根据 phone 获取签到记录并按 Checkin_Type_ID 进行分类
 router.get('/checkin_records/phone/:phone', async (req, res) => {
   try {
     const { phone } = req.params;
@@ -54,7 +54,17 @@ router.get('/checkin_records/phone/:phone', async (req, res) => {
     if (!records || records.length === 0) {
       return res.status(404).json({ error: 'Checkin Records not found for this phone' });
     }
-    res.json(records);
+
+    // 按 Checkin_Type_ID 进行分类
+    const classifiedRecords = {};
+    records.forEach(record => {
+      if (!classifiedRecords[record.Checkin_Type_Name]) {
+        classifiedRecords[record.Checkin_Type_Name] = [];
+      }
+      classifiedRecords[record.Checkin_Type_Name].push(record);
+    });
+    console.log(classifiedRecords)
+    res.json(classifiedRecords);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

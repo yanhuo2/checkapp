@@ -24,6 +24,18 @@
                 width: calc(100% - 80px);
             }
         }
+        /* 自定义样式 */
+        .flatpickr-day.past-date::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background-color: yellow;
+            border-radius: 50%;
+        }
     </style>
 </head>
 <body class="bg-gray-100">
@@ -78,6 +90,15 @@
             const currentDate = new Date();
             const formattedDate = `${currentDate.getMonth() + 1}/${currentDate.getDate()}/${currentDate.getFullYear()}`;
 
+            // 计算昨天和前天的日期
+            const yesterday = new Date(currentDate);
+            yesterday.setDate(yesterday.getDate() - 1);
+            const formattedYesterday = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+            const dayBeforeYesterday = new Date(currentDate);
+            dayBeforeYesterday.setDate(dayBeforeYesterday.getDate() - 2);
+            const formattedDayBeforeYesterday = `${dayBeforeYesterday.getMonth() + 1}/${dayBeforeYesterday.getDate()}/${dayBeforeYesterday.getFullYear()}`;
+
             flatpickr("#datepicker-inline", {
                 inline: true,
                 dateFormat: "m/d/Y",
@@ -85,6 +106,17 @@
                 onChange: function(selectedDates, dateStr, instance) {
                     console.log("Selected date:", dateStr);
                     $('#dateInput').val(dateStr); // 设置隐藏输入框的值
+                },
+                onReady: function(selectedDates, dateStr, instance) {
+                    const yesterdayElement = document.querySelector(`.flatpickr-day[data-date="${formattedYesterday}"]`);
+                    if (yesterdayElement) {
+                        yesterdayElement.classList.add('past-date');
+                    }
+
+                    const dayBeforeYesterdayElement = document.querySelector(`.flatpickr-day[data-date="${formattedDayBeforeYesterday}"]`);
+                    if (dayBeforeYesterdayElement) {
+                        dayBeforeYesterdayElement.classList.add('past-date');
+                    }
                 }
             });
 
