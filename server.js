@@ -13,7 +13,14 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.static('static')); // 确保提供 static 目录中的静态文件服务
+// 确保提供 public 目录中的静态文件服务
+app.use('/public', express.static('public'));
+
+// 确保提供 static 目录中的静态文件服务
+app.use('/static', express.static('static'));
+
+// 提供 node_modules 目录中的静态文件服务
+app.use('/node_modules', express.static('node_modules'));
 
 // 根路径路由
 app.get('/', (req, res) => {

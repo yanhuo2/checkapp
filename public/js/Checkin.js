@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const phone = '15079371949';
+  const goalsContainer = document.getElementById('checkin-goal-details');
 
   try {
     // 获取签到数据
@@ -16,7 +17,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       document.getElementById('advice-text').textContent = '';
 
-      const goalsContainer = document.getElementById('checkin-goal-details');
       goalsContainer.innerHTML = ''; // Clear existing content
 
       checkinData.Advices.forEach((advice) => {
@@ -84,12 +84,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 请求签到记录
   try {
-    const recordResponse = await fetch(`/checkin_records/phone/${phone}`); // 修改请求路径
+    const recordResponse = await fetch(`/checkin_records/phone/${phone}`);
     if (!recordResponse.ok) {
       throw new Error(`HTTP error! Status: ${recordResponse.status}`);
     }
     const records = await recordResponse.json();
     console.log('Checkin Records:', records);
+
+    // 处理签到记录数据并生成折线图
+    Object.keys(records).forEach((checkinType) => {
+      const dataPoints = records[checkinType].map(record => ({
+        x: new Date(record.Completion_Time),
+        y: record.Quantity
+      }));
+
+      const ctx = document.createElement('canvas');
+      ctx.className = 'mt-4';
+      goalsContainer.appendChild(ctx);
+
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          datasets: [{
+            label: checkinType,
+            data: dataPoints,
+            borderColor: 'rgba(75, 192, 192, 1)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            fill: false
+          }]
+        },
+        options: {
+          scales: {
+            x: {
+              type: 'time',
+              time: {
+                unit: 'day'
+              }
+            },
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    });
   } catch (error) {
     console.error('Error fetching checkin records:', error);
   }

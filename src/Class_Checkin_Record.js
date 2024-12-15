@@ -94,6 +94,8 @@ class CheckinRecord {
           Checkin_Unit cu ON cr.Unit_ID = cu.ID
         WHERE 
           cr.phone = ?
+        ORDER BY
+          cr.Completion_Time ASC
       `;
       this.db.all(query, [phone], (err, rows) => {
         if (err) {
