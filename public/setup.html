@@ -20,6 +20,24 @@
                 <li>
                     <button id="checkin-interval-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">打卡时长</button>
                 </li>
+                <li>
+                    <button id="groups-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Groups</button>
+                </li>
+                <li>
+                    <button id="department-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Department</button>
+                </li>
+                <li>
+                    <button id="section-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Section</button>
+                </li>
+                <li>
+                    <button id="position-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Position</button>
+                </li>
+                <li>
+                    <button id="advice-module-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Advice Module</button>
+                </li>
+                <li>
+                    <button id="advice-type-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Advice Type</button>
+                </li>
             </ul>
         </nav>
 
@@ -34,6 +52,18 @@
                     <div>
                         <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
                         <input type="text" id="name" name="name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                    </div>
+                    <div id="group-select-container" class="hidden">
+                        <label for="group-id" class="block text-sm font-medium text-gray-700">Group ID</label>
+                        <select id="group-id" name="group-id" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                            <!-- Options will be populated dynamically -->
+                        </select>
+                    </div>
+                    <div id="department-select-container" class="hidden">
+                        <label for="department-id" class="block text-sm font-medium text-gray-700">Department ID</label>
+                        <select id="department-id" name="department-id" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                            <!-- Options will be populated dynamically -->
+                        </select>
                     </div>
                     <button type="submit" id="add-button" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ml-3 h-10">添加</button>
                     <button type="button" id="update-button" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 hidden ml-3 h-10">更新</button>
