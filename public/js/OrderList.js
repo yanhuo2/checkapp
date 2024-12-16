@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchDiagnosisInput = document.getElementById('search-diagnosis');
   const selectAllButton = document.getElementById('select-all');
   const checkAllCheckbox = document.getElementById('check-all');
-  const adviceModulesSelect = document.getElementById('advice-modules');
+  const adviceModulesContainer = document.getElementById('advice-modules'); // 修改为容器
   const submitButton = document.getElementById('submit-button');
 
   let orders = [];
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
-  // 填充 Advice_Module 多选框
+  // 填充 Advice_Module 复选框
   const populateAdviceModules = async () => {
     try {
       const response = await fetch('/api/advice-module');
@@ -51,11 +51,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const adviceModules = await response.json();
       console.log('Advice Modules Data:', adviceModules); // 添加日志记录
+
+      adviceModulesContainer.innerHTML = ''; // 清空容器
       adviceModules.forEach(module => {
-        const option = document.createElement('option');
-        option.value = module.ID;
-        option.textContent = module.Name;
-        adviceModulesSelect.appendChild(option);
+        console.log('Module ID:', module.ID, 'Module Name:', module.Name); // 添加日志记录
+        if (module.ID !== undefined && module.Name !== undefined) {
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = module.ID;
+          checkbox.className = 'advice-module-checkbox';
+
+          const label = document.createElement('label');
+          label.textContent = module.Name;
+
+          adviceModulesContainer.appendChild(checkbox);
+          adviceModulesContainer.appendChild(label);
+          adviceModulesContainer.appendChild(document.createElement('br'));
+        } else {
+          console.error('Undefined ID or Name in Advice Module:', module); // 添加日志记录
+        }
       });
     } catch (error) {
       console.error('Failed to fetch advice modules:', error);
@@ -87,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 提交按钮
   submitButton.addEventListener('click', async () => {
     const selectedOrders = [];
-    const selectedAdviceModules = Array.from(adviceModulesSelect.selectedOptions).map(option => option.value);
+    const selectedAdviceModules = Array.from(document.querySelectorAll('.advice-module-checkbox:checked')).map(checkbox => checkbox.value);
 
     document.querySelectorAll('.order-checkbox').forEach((checkbox, index) => {
       if (checkbox.checked) {

@@ -31,7 +31,10 @@ class AdviceModule {
       if (err) {
         return callback(err);
       }
-      const adviceModules = rows.map(row => new AdviceModule(row.ID, row.Name));
+      const adviceModules = rows.map(row => ({
+        ID: row.ID,
+        Name: row.Name
+      }));
       callback(null, adviceModules);
     });
   }

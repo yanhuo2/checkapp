@@ -74,7 +74,8 @@ class Order {
           c.phone,
           c.gender,
           o.Order_Time,
-          GROUP_CONCAT(s.diagnosisName, '||| ') AS diagnosisNames
+          r.ReviewID as ReviewID,
+          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
         FROM Orders o
         JOIN Customer c ON o.UserID = c.customer_id
         LEFT JOIN Review r ON o.ID = r.OrderID
