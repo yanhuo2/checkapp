@@ -32,6 +32,11 @@ app.get('/setup', (req, res) => {
     res.sendFile(new URL('./public/setup.html', import.meta.url).pathname);
 });
 
+// 提供 OrderList.html 文件的路由
+app.get('/OrderList', (req, res) => {
+    res.sendFile(new URL('./public/OrderList.html', import.meta.url).pathname);
+});
+
 // 引入并使用路由文件
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
 import checkinUnitRouter from './src/Router/checkin_unit_router.js';

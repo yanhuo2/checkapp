@@ -60,6 +60,39 @@ class Order {
       );
     });
   }
+
+  static getOrdersByDate(date) {
+    return new Promise((resolve, reject) => {
+      const startDate = `${date}T00:00:00.000000+00:00`;
+      const endDate = `${date}T23:59:59.999999+00:00`;
+      console.log(startDate)
+      console.log(endDate)
+      db.all(`
+        SELECT 
+          o.ID AS OrderID,
+          c.name,
+          c.phone,
+          c.gender,
+          o.Order_Time,
+          r.ReviewID as ReviewID,
+          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
+        FROM Orders o
+        JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Review r ON o.ID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        WHERE o.Order_Time BETWEEN ? AND ?
+        GROUP BY o.ID, c.name, c.phone, c.gender, o.Order_Time
+      `, [startDate, endDate], (err, rows) => {
+        if (err) {
+          console.error('Error fetching orders:', err.message);
+          reject(err);
+        } else {
+          resolve(rows);
+        }
+      });
+    });
+  }
 }
 
 export default Order;
