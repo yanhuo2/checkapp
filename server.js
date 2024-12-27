@@ -37,6 +37,11 @@ app.get('/OrderList', (req, res) => {
     res.sendFile(new URL('./public/OrderList.html', import.meta.url).pathname);
 });
 
+// 提供 Users.html 文件的路由
+app.get('/Users', (req, res) => {
+    res.sendFile(new URL('./public/Users.html', import.meta.url).pathname);
+});
+
 // 引入并使用路由文件
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
 import orderRouter from './src/Router/order_router.js';
@@ -52,6 +57,8 @@ import groupsRouter from './src/Router/groups_router.js'; // 引入 groups_route
 import DepartmentRouter from './src/Router/department_router.js'; // 引入 groups_router
 import SectionRouter from './src/Router/section_router.js'; // 引入 groups_router
 import PositionRouter from './src/Router/position_router.js'; // 引入 groups_router
+import userRouter from './src/Router/user_router.js'; // 引入 user_router
+import adviceRouter from './src/Router/advice_router.js';
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
@@ -62,13 +69,15 @@ app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 app.use('/api', wechatMotionRouter); // 使用 wechat_motion_router
 app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_router
 app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_module_router
+app.use('/api/advice', adviceRouter);
 app.use('/api/groups', groupsRouter); // 使用 groups_router
 app.use('/api/department', DepartmentRouter); // 使用 groups_router
 app.use('/api/section', SectionRouter); // 使用 groups_router
 app.use('/api/position', PositionRouter); // 使用 groups_router
+app.use('/api/users', userRouter); // 使用 user_router
 // 全局错误处理中间件
 app.use((err, req, res, next) => {
-    console.error('Error:', err.message);
+    console.error('Error:', err.stack);
     res.status(500).send(err.message);
 });
 

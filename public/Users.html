@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加用户</title>
+    <link rel="stylesheet" href="static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="public/css/Users.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>添加用户</h1>
+        <form id="userForm" class="mb-4">
+            <div class="mb-3">
+                <label for="name" class="form-label">姓名:</label>
+                <input type="text" class="form-control" id="name" name="name" required>
+            </div>
+            <div class="mb-3">
+                <label for="phone" class="form-label">电话:</label>
+                <input type="tel" class="form-control" id="phone" name="phone" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">密码:</label>
+                <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+            <div class="mb-3">
+                <label for="groupId" class="form-label">集团:</label>
+                <select class="form-select" id="groupId" name="groupId">
+                    <option value="">请选择集团</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="departmentId" class="form-label">院区:</label>
+                <select class="form-select" id="departmentId" name="departmentId">
+                    <option value="">请选择院区</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="sectionId" class="form-label">科室:</label>
+                <select class="form-select" id="sectionId" name="sectionId">
+                    <option value="">请选择科室</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="positionId" class="form-label">职位:</label>
+                <select class="form-select" id="positionId" name="positionId">
+                    <option value="">请选择职位</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">提交</button>
+        </form>
+        <div id="message" class="mb-4"></div>
+        <h2>现有用户</h2>
+        <table id="usersTable" class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>姓名</th>
+                    <th>电话</th>
+                    <th>集团</th>
+                    <th>院区</th>
+                    <th>科室</th>
+                    <th>职位</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- 用户数据将通过 JavaScript 动态插入 -->
+            </tbody>
+        </table>
+    </div>
+    <script src="static/js/bootstrap.bundle.min.js"></script>
+    <script src="public/js/Users.js"></script>
+</body>
+</html>

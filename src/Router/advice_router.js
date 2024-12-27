@@ -1,45 +1,41 @@
 import express from 'express';
-import sqlite3 from 'sqlite3';
+import Advice from '../Class_Advice.js';
 
 const router = express.Router();
-const db = new sqlite3.Database('my_app.sqlite');
 
 // Create a new advice
 router.post('/', (req, res) => {
   const { orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId } = req.body;
-  db.run(
-    `INSERT INTO Advice (OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId],
-    function(err) {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-      res.json({ id: this.lastID, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId });
+  const newAdvice = new Advice(null, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId);
+  newAdvice.save((err, insertedAdvice) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
     }
-  );
+    res.status(201).json(insertedAdvice);
+  });
 });
 
 // Get all advices
 router.get('/', (req, res) => {
-  db.all(`SELECT * FROM Advice`, [], (err, rows) => {
+  Advice.readAll((err, advices) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
-    res.json(rows);
+    res.json(advices);
   });
 });
 
 // Get a single advice by ID
 router.get('/:id', (req, res) => {
   const { id } = req.params;
-  db.get(`SELECT * FROM Advice WHERE ID = ?`, [id], (err, row) => {
+  Advice.read(id, (err, advice) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
-    if (!row) {
+    if (!advice) {
       return res.status(404).json({ error: 'Advice not found' });
     }
-    res.json(row);
+    res.json(advice);
   });
 });
 
@@ -47,22 +43,18 @@ router.get('/:id', (req, res) => {
 router.put('/:id', (req, res) => {
   const { id } = req.params;
   const { orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId } = req.body;
-  db.run(
-    `UPDATE Advice SET OrderID = ?, Advice_Module_ID = ?, Advice_Type_ID = ?, Prompt_ID = ?, Advice_Text = ?, Assign_User_ID = ?, Advice_User_ID = ? WHERE ID = ?`,
-    [orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId, id],
-    function(err) {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-      res.json({ id, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId });
+  Advice.update(id, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId, (err, updatedAdvice) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
     }
-  );
+    res.json(updatedAdvice);
+  });
 });
 
 // Delete an advice by ID
 router.delete('/:id', (req, res) => {
   const { id } = req.params;
-  db.run(`DELETE FROM Advice WHERE ID = ?`, [id], function(err) {
+  Advice.delete(id, (err) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }

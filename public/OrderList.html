@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>订单列表</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    .table th, .table td {
-      vertical-align: middle;
-    }
-  </style>
+<link href="/public/css/OrderList.css" rel="stylesheet">
+<style>
+  .table th, .table td {
+    vertical-align: middle;
+  }
+  .table th:nth-child(2), .table td:nth-child(2) {
+    width: 8ch;
+  }
+</style>
 </head>
 <body class="bg-light">
   <div class="container mt-5">
@@ -17,7 +21,7 @@
 
     <!-- 搜索框 -->
     <div class="mb-3 d-flex justify-content-between align-items-end">
-      <input type="text" id="search-diagnosis" class="form-control w-50 me-3" placeholder="搜索 diagnosisName...">
+      <input type="text" id="search-diagnosis" class="form-control w-50 me-3" placeholder="BMI">
       <button type="button" id="select-all" class="btn btn-secondary">全选</button>
     </div>
 
@@ -38,11 +42,21 @@
       </tbody>
     </table>
 
-    <!-- Advice_Module 复选框 -->
-    <div class="mb-3">
-      <label for="advice-modules" class="form-label">选择 Advice_Module:</label>
-      <div id="advice-modules"></div>
-    </div>
+<!-- Advice_Module 下拉选菜单 和 选择启用的医生 左右排列 -->
+<div class="flex-container mb-3">
+  <div>
+    <label for="advice-module-select" class="form-label">选择管理模块:</label>
+    <select id="advice-module-select" class="form-select">
+    </select>
+  </div>
+  <div>
+    <label for="doctor-select" class="form-label">选择医生:</label>
+    <select id="doctor-select" class="form-select">
+    </select>
+  </div>
+</div>
+
+
 
     <!-- 提交按钮 -->
     <button type="button" id="submit-button" class="btn btn-primary">提交</button>

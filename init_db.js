@@ -114,6 +114,7 @@ db.serialize(() => {
     DepartmentID INTEGER,
     SectionID INTEGER,
     PositionID INTEGER,
+    Enable INTEGER DEFAULT 1,
     FOREIGN KEY(GroupID) REFERENCES Groups(ID),
     FOREIGN KEY(DepartmentID) REFERENCES Department(ID),
     FOREIGN KEY(SectionID) REFERENCES Section(ID),

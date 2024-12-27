@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchDiagnosisInput = document.getElementById('search-diagnosis');
   const selectAllButton = document.getElementById('select-all');
   const checkAllCheckbox = document.getElementById('check-all');
-  const adviceModulesContainer = document.getElementById('advice-modules'); // 修改为容器
   const submitButton = document.getElementById('submit-button');
 
   let orders = [];
@@ -18,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
       orders = await response.json();
       console.log('Fetched Orders:', orders); // 添加日志记录
       renderOrders(orders);
-      populateAdviceModules();
     } catch (error) {
       console.error('Failed to fetch orders:', error);
     }
@@ -29,44 +27,64 @@ document.addEventListener('DOMContentLoaded', () => {
     orderTableBody.innerHTML = '';
     data.forEach(order => {
       const row = document.createElement('tr');
+      const orderTime = new Date(order.Order_Time).toISOString().split('T')[0];
       row.innerHTML = `
         <td><input type="checkbox" class="order-checkbox"></td>
         <td>${order.name}</td>
         <td>${order.phone}</td>
         <td>${order.gender}</td>
-        <td>${order.Order_Time}</td>
+        <td>${orderTime}</td>
         <td>${order.diagnosisNames}</td>
       `;
       orderTableBody.appendChild(row);
     });
   };
 
-  // 填充 Advice_Module 复选框
+  // 填充医生下拉菜单
+const populateDoctors = async () => {
+  try {
+    const response = await fetch('/api/users/order-doctors');
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const doctors = await response.json();
+    console.log('Fetched Doctors:', doctors); // 添加日志记录
+
+    const doctorSelect = document.getElementById('doctor-select');
+    doctorSelect.innerHTML = '<option value="">请选择医生</option>'; // 清空容器
+    doctors.forEach(doctor => {
+      if (doctor.ID !== undefined && doctor.Name !== undefined) {
+        const option = document.createElement('option');
+        option.value = doctor.ID;
+        option.textContent = doctor.Name;
+        doctorSelect.appendChild(option);
+      } else {
+        console.error('Undefined ID or Name in Doctor:', doctor); // 添加日志记录
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch doctors:', error);
+  }
+};
+
+  // 填充 Advice_Module 下拉菜单
   const populateAdviceModules = async () => {
     try {
       const response = await fetch('/api/advice-module');
-      console.log('Fetched Advice Modules:', response); // 添加日志记录
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const adviceModules = await response.json();
-      console.log('Advice Modules Data:', adviceModules); // 添加日志记录
+      console.log('Fetched Advice Modules:', adviceModules); // 添加日志记录
 
-      adviceModulesContainer.innerHTML = ''; // 清空容器
+      const adviceModuleSelect = document.getElementById('advice-module-select');
+      adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>'; // 清空容器
       adviceModules.forEach(module => {
-        console.log('Module ID:', module.ID, 'Module Name:', module.Name); // 添加日志记录
-        if (module.ID !== undefined && module.Name !== undefined) {
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.value = module.ID;
-          checkbox.className = 'advice-module-checkbox';
-
-          const label = document.createElement('label');
-          label.textContent = module.Name;
-
-          adviceModulesContainer.appendChild(checkbox);
-          adviceModulesContainer.appendChild(label);
-          adviceModulesContainer.appendChild(document.createElement('br'));
+        if (module.id !== undefined && module.name !== undefined) {
+          const option = document.createElement('option');
+          option.value = module.id;
+          option.textContent = module.name;
+          adviceModuleSelect.appendChild(option);
         } else {
           console.error('Undefined ID or Name in Advice Module:', module); // 添加日志记录
         }
@@ -101,7 +119,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // 提交按钮
   submitButton.addEventListener('click', async () => {
     const selectedOrders = [];
-    const selectedAdviceModules = Array.from(document.querySelectorAll('.advice-module-checkbox:checked')).map(checkbox => checkbox.value);
+    const selectedDoctorId = document.getElementById('doctor-select').value;
+    const selectedAdviceModuleId = document.getElementById('advice-module-select').value;
+
+    if (!selectedDoctorId || !selectedAdviceModuleId) {
+      alert('请选择医生和 Advice_Module');
+      return;
+    }
 
     document.querySelectorAll('.order-checkbox').forEach((checkbox, index) => {
       if (checkbox.checked) {
@@ -109,20 +133,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    if (selectedOrders.length === 0 || selectedAdviceModules.length === 0) {
-      alert('请选择订单和 Advice_Module');
+    if (selectedOrders.length === 0) {
+      alert('请选择订单');
       return;
     }
 
     const advicePromises = selectedOrders.map(order => {
       const adviceData = {
         OrderID: order.ID,
-        Advice_Module_ID: selectedAdviceModules[0], // Assuming single selection for simplicity
+        Advice_Module_ID: selectedAdviceModuleId,
         Advice_Type_ID: 1, // Placeholder, adjust as needed
         Prompt_ID: null,
         Advice_Text: 'Generated Advice', // Placeholder, adjust as needed
-        Assign_User_ID: 1, // Placeholder, adjust as needed
-        Advice_User_ID: 1 // Placeholder, adjust as needed
+        Assign_User_ID: selectedDoctorId,
+        Advice_User_ID: selectedDoctorId // Placeholder, adjust as needed
       };
       return fetch('/api/advice', {
         method: 'POST',
@@ -146,4 +170,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // 获取特定日期并传递给 fetchOrders
   const specificDate = '2024-12-03'; // 设置为特定日期
   fetchOrders(specificDate);
+  populateDoctors();
+  populateAdviceModules();
 });
