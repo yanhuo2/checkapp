@@ -138,14 +138,19 @@ document.addEventListener('DOMContentLoaded', () => {
     function fetchEntries() {
         fetch(`/api/${currentSection}`)
             .then(response => response.json())
-            .then(entries => renderTable(entries))
+            .then(entries => {
+                console.log('Fetched entries:', entries); // 添加调试信息
+                renderTable(entries);
+            })
             .catch(error => console.error('Error fetching entries:', error));
     }
 
     // 渲染表格
     function renderTable(entries) {
         dataTableBody.innerHTML = '';
+        console.log('Rendering entries:', entries); // 添加调试信息
         entries.forEach(entry => {
+            console.log('Entry:', entry); // 添加调试信息
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td class="px-6 py-4">${entry.id}</td>

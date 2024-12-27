@@ -39,19 +39,33 @@ app.get('/OrderList', (req, res) => {
 
 // 引入并使用路由文件
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
+import orderRouter from './src/Router/order_router.js';
 import checkinUnitRouter from './src/Router/checkin_unit_router.js';
 import checkinIntervalRouter from './src/Router/checkin_interval_router.js';
 import checkinRouter from './src/Router/checkin_router.js';
 import checkinDataRouter from './src/Router/checkin_data_router.js';
 import checkinRecordRouter from './src/Router/checkin_record_router.js'; // 引入 checkin_record_router
 import wechatMotionRouter from './src/Router/wechat_motion_router.js'; // 引入 wechat_motion_router
+import adviceModuleRouter from './src/Router/advice_module_router.js'; // 引入 advice_module_router
+import adviceTypeRouter from './src/Router/advice_type_router.js'; // 引入 advice_module_router
+import groupsRouter from './src/Router/groups_router.js'; // 引入 groups_router
+import DepartmentRouter from './src/Router/department_router.js'; // 引入 groups_router
+import SectionRouter from './src/Router/section_router.js'; // 引入 groups_router
+import PositionRouter from './src/Router/position_router.js'; // 引入 groups_router
 app.use('/api/checkin-type', checkinTypeRouter);
+app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
 app.use('/api/checkin-interval', checkinIntervalRouter);
 app.use('/api', checkinDataRouter);
 app.use('/', checkinRouter);
 app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 app.use('/api', wechatMotionRouter); // 使用 wechat_motion_router
+app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_router
+app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_module_router
+app.use('/api/groups', groupsRouter); // 使用 groups_router
+app.use('/api/department', DepartmentRouter); // 使用 groups_router
+app.use('/api/section', SectionRouter); // 使用 groups_router
+app.use('/api/position', PositionRouter); // 使用 groups_router
 // 全局错误处理中间件
 app.use((err, req, res, next) => {
     console.error('Error:', err.message);
@@ -59,7 +73,7 @@ app.use((err, req, res, next) => {
 });
 
 // 启动服务器
-const PORT = process.env.PORT || 56009;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });

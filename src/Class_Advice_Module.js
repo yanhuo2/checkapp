@@ -32,8 +32,8 @@ class AdviceModule {
         return callback(err);
       }
       const adviceModules = rows.map(row => ({
-        ID: row.ID,
-        Name: row.Name
+        id: row.ID,
+        name: row.Name
       }));
       callback(null, adviceModules);
     });
