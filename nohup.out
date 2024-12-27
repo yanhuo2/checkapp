@@ -1,0 +1,249 @@
+Server is running on port 56009
+GET /
+GET /favicon.ico
+GET /chekin
+GET /checkin
+GET /static/css/bootstrap.min.css
+GET /static/js/bootstrap.bundle.min.js
+GET /static/css/custom.css
+GET /static/js/chart.js
+GET /static/js/jquery.min.js
+GET /node_modules/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js
+GET /public/js/Checkin.js
+GET /api/checkin-data?phone=15079371949
+GET /checkin_records/phone/15079371949
+{
+  '跑步': [
+    {
+      ID: 30,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 1,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-10 09:00:00'
+    },
+    {
+      ID: 28,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 123,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-14 09:00:00'
+    },
+    {
+      ID: 29,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 15,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-15 09:00:00'
+    }
+  ],
+  '走路': [
+    {
+      ID: 27,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 11,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-11 09:00:00'
+    },
+    {
+      ID: 26,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 13,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-13 09:00:00'
+    },
+    {
+      ID: 25,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 123,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-14 09:00:00'
+    }
+  ]
+}
+POST /callback?msg_signature=9d8134305aa884c9fbc639dba889993e5ecdd39e&timestamp=1734228241&nonce=1733449994
+POST /callback?msg_signature=711e10211707159610c6c0f0551b340080845848&timestamp=1734228241&nonce=1733311798
+POST /callback?msg_signature=711e10211707159610c6c0f0551b340080845848&timestamp=1734228241&nonce=1733311798
+POST /callback?msg_signature=711e10211707159610c6c0f0551b340080845848&timestamp=1734228241&nonce=1733311798
+POST /callback?msg_signature=fddc2b13c91323cbaa869cc2b9d0be507d0849ce&timestamp=1734228326&nonce=1733953738
+POST /callback?msg_signature=556ddcbd14fbee35fa40c1bfe56eed75e10f0748&timestamp=1734228835&nonce=1733712926
+POST /callback?msg_signature=254a4a88f7354c1e9cc000d732e541068f9c7422&timestamp=1734228835&nonce=1733572645
+POST /callback?msg_signature=254a4a88f7354c1e9cc000d732e541068f9c7422&timestamp=1734228835&nonce=1733572645
+POST /callback?msg_signature=254a4a88f7354c1e9cc000d732e541068f9c7422&timestamp=1734228835&nonce=1733572645
+POST /callback?msg_signature=100edde2e2f0c24b0d87286e3dc515954bb4d494&timestamp=1734228929&nonce=1733667683
+POST /callback?msg_signature=af94a3e216e593b5cc94bc40aba7bad32d498218&timestamp=1734229439&nonce=1733320854
+POST /callback?msg_signature=587ad73c8ab3e7358d5f1fd3660a2a30788b291b&timestamp=1734229440&nonce=1734267995
+POST /callback?msg_signature=587ad73c8ab3e7358d5f1fd3660a2a30788b291b&timestamp=1734229440&nonce=1734267995
+POST /callback?msg_signature=587ad73c8ab3e7358d5f1fd3660a2a30788b291b&timestamp=1734229440&nonce=1734267995
+POST /callback?msg_signature=c8af68132726339fb0afc4616298d85e4adbf0f9&timestamp=1734229527&nonce=1733579084
+POST /callback?msg_signature=820a58a296be2aa3c98166054c4ded1c5cb30423&timestamp=1734230040&nonce=1734029470
+POST /callback?msg_signature=8d63cd212c54f8780b3bd219bd7a2f7ec6c6e153&timestamp=1734230040&nonce=1733887361
+POST /callback?msg_signature=8d63cd212c54f8780b3bd219bd7a2f7ec6c6e153&timestamp=1734230040&nonce=1733887361
+POST /callback?msg_signature=8d63cd212c54f8780b3bd219bd7a2f7ec6c6e153&timestamp=1734230040&nonce=1733887361
+POST /callback?msg_signature=7946070877b67ae5ba4c527d6d076fdc0e81d62f&timestamp=1734230131&nonce=1733588281
+POST /callback?msg_signature=2a662fc0d91e48615eefb797101b785cd729ee66&timestamp=1734230639&nonce=1733770199
+POST /callback?msg_signature=e511f2680fb752efccb581560cea4fb3713be804&timestamp=1734230639&nonce=1733640450
+POST /callback?msg_signature=e511f2680fb752efccb581560cea4fb3713be804&timestamp=1734230639&nonce=1733640450
+POST /callback?msg_signature=e511f2680fb752efccb581560cea4fb3713be804&timestamp=1734230639&nonce=1733640450
+POST /callback?msg_signature=1ece6615ba8796c011ce501ac0aba6f224bb3544&timestamp=1734230725&nonce=1734211671
+POST /callback?msg_signature=9b78e4da05c6202b09f46ebb465584615813e7c4&timestamp=1734231239&nonce=1733645178
+POST /callback?msg_signature=05fb079038f0146b762e4f04033b95d7e5b467fd&timestamp=1734231239&nonce=1733485348
+POST /callback?msg_signature=05fb079038f0146b762e4f04033b95d7e5b467fd&timestamp=1734231239&nonce=1733485348
+POST /callback?msg_signature=05fb079038f0146b762e4f04033b95d7e5b467fd&timestamp=1734231239&nonce=1733485348
+POST /callback?msg_signature=bb635b1f22fd9a273af39074d8e4da022b340872&timestamp=1734231328&nonce=1734126279
+POST /callback?msg_signature=3dd303fdadf84903a292b97a878b3b933efb7d7a&timestamp=1734231843&nonce=1733433803
+POST /callback?msg_signature=3feec12ad3d498110d77123077496d04233299af&timestamp=1734231843&nonce=1733532111
+POST /callback?msg_signature=3feec12ad3d498110d77123077496d04233299af&timestamp=1734231843&nonce=1733532111
+POST /callback?msg_signature=3feec12ad3d498110d77123077496d04233299af&timestamp=1734231843&nonce=1733532111
+POST /callback?msg_signature=4a88edb086af1f064b5eeee4b0dab3468510abab&timestamp=1734231931&nonce=1733596293
+POST /callback?msg_signature=b8222b7ff39c2c17eb917fc939cf7fcf8d8741e7&timestamp=1734232439&nonce=1734314384
+POST /callback?msg_signature=b8222b7ff39c2c17eb917fc939cf7fcf8d8741e7&timestamp=1734232439&nonce=1734314384
+POST /callback?msg_signature=2f5d3139f0a2e1a38a5534dea08588d0221b293b&timestamp=1734232445&nonce=1733907944
+POST /callback?msg_signature=2f5d3139f0a2e1a38a5534dea08588d0221b293b&timestamp=1734232445&nonce=1733907944
+POST /callback?msg_signature=2f5d3139f0a2e1a38a5534dea08588d0221b293b&timestamp=1734232445&nonce=1733907944
+POST /callback?msg_signature=1f79682ddcc5b7c60456530f3191bdd1dbb75078&timestamp=1734232526&nonce=1733428926
+POST /callback?msg_signature=032e0cffe362977c7b52c8fc6567736ac101b277&timestamp=1734233041&nonce=1733991492
+POST /callback?msg_signature=df3b3ef8a7414db2178b2cd9b16d5e41911b1298&timestamp=1734233041&nonce=1733881414
+POST /callback?msg_signature=df3b3ef8a7414db2178b2cd9b16d5e41911b1298&timestamp=1734233041&nonce=1733881414
+POST /callback?msg_signature=df3b3ef8a7414db2178b2cd9b16d5e41911b1298&timestamp=1734233041&nonce=1733881414
+POST /callback?msg_signature=9d4b2a4291e4f2a2d814a54b3833640169035ee4&timestamp=1734233130&nonce=1733509083
+POST /callback?msg_signature=f3d0d2d55d677fb717f658850fa25fed2014a488&timestamp=1734233641&nonce=1733584478
+POST /callback?msg_signature=e9869d4f3bf1e120ba21d630c8b8633f0816a6aa&timestamp=1734233641&nonce=1733663347
+POST /callback?msg_signature=e9869d4f3bf1e120ba21d630c8b8633f0816a6aa&timestamp=1734233641&nonce=1733663347
+POST /callback?msg_signature=e9869d4f3bf1e120ba21d630c8b8633f0816a6aa&timestamp=1734233641&nonce=1733663347
+POST /callback?msg_signature=c6fdff55dc5fec811ea9397cb9436713bc355d57&timestamp=1734233720&nonce=1733554963
+POST /callback?msg_signature=127dfcc1a012f17701defbc0cc7b67871cca4406&timestamp=1734234245&nonce=1734156818
+POST /callback?msg_signature=dc06bd729e863a2d7fd4992e7ba6d5df66360884&timestamp=1734234245&nonce=1734035505
+POST /callback?msg_signature=dc06bd729e863a2d7fd4992e7ba6d5df66360884&timestamp=1734234245&nonce=1734035505
+POST /callback?msg_signature=dc06bd729e863a2d7fd4992e7ba6d5df66360884&timestamp=1734234245&nonce=1734035505
+POST /callback?msg_signature=09a3d37c30c7ae7974fa310be151e43ed74f6978&timestamp=1734234334&nonce=1733988125
+POST /callback?msg_signature=becb1fede97418716936d595ec4b694cafc92c7c&timestamp=1734234851&nonce=1734319246
+POST /callback?msg_signature=c226db529aaf3eb686c98da2741be56ff31da301&timestamp=1734234851&nonce=1734173314
+POST /callback?msg_signature=c226db529aaf3eb686c98da2741be56ff31da301&timestamp=1734234851&nonce=1734173314
+POST /callback?msg_signature=c226db529aaf3eb686c98da2741be56ff31da301&timestamp=1734234851&nonce=1734173314
+POST /callback?msg_signature=98483cc5965556ba6218ac009b9750c5b0042f0e&timestamp=1734234929&nonce=1733349463
+POST /callback?msg_signature=c96ba8bf96698f437dca4d4ee89744662ba068eb&timestamp=1734235442&nonce=1733787776
+POST /callback?msg_signature=289bfeba85a84f525bae222cd2d90c804859f306&timestamp=1734235442&nonce=1733632520
+POST /callback?msg_signature=289bfeba85a84f525bae222cd2d90c804859f306&timestamp=1734235442&nonce=1733632520
+POST /callback?msg_signature=289bfeba85a84f525bae222cd2d90c804859f306&timestamp=1734235442&nonce=1733632520
+POST /callback?msg_signature=b45fe104254480d463a310e0e1818a2744465813&timestamp=1734235534&nonce=1733605898
+POST /callback?msg_signature=2cf410f75aa65ee2b19ae9ffcc7c633aa4c3916b&timestamp=1734236057&nonce=1733982503
+POST /callback?msg_signature=13ea161e348f925fefc4285cb4315182eeb7dd04&timestamp=1734236057&nonce=1734072357
+POST /callback?msg_signature=13ea161e348f925fefc4285cb4315182eeb7dd04&timestamp=1734236057&nonce=1734072357
+POST /callback?msg_signature=13ea161e348f925fefc4285cb4315182eeb7dd04&timestamp=1734236057&nonce=1734072357
+POST /callback?msg_signature=8b20dc3980f2c95270407ed1a13e471a3ea93873&timestamp=1734236128&nonce=1733637479
+POST /callback?msg_signature=d8d20ddafa56c5de4b6e7f51c363dc0a5e93a994&timestamp=1734236639&nonce=1733498087
+POST /callback?msg_signature=5a524c7fc85c4a2cdfd8b407f5f297e61a2fe924&timestamp=1734236639&nonce=1733330839
+POST /callback?msg_signature=5a524c7fc85c4a2cdfd8b407f5f297e61a2fe924&timestamp=1734236639&nonce=1733330839
+POST /callback?msg_signature=5a524c7fc85c4a2cdfd8b407f5f297e61a2fe924&timestamp=1734236639&nonce=1733330839
+POST /callback?msg_signature=880074dd8e239d4210e3de99311e877462002ca4&timestamp=1734236733&nonce=1733845338
+POST /callback?msg_signature=1bbefd00f20aba6159dc687308e5a81191d54f9b&timestamp=1734237250&nonce=1734276128
+POST /callback?msg_signature=cc9882d96773083630d86f695bec5dad03fb2f05&timestamp=1734237250&nonce=1734107835
+POST /callback?msg_signature=cc9882d96773083630d86f695bec5dad03fb2f05&timestamp=1734237250&nonce=1734107835
+POST /callback?msg_signature=cc9882d96773083630d86f695bec5dad03fb2f05&timestamp=1734237250&nonce=1734107835
+POST /callback?msg_signature=a8cf9e195bf3a99e8b7512dba7b8a20f1188e826&timestamp=1734237331&nonce=1734057827
+POST /callback?msg_signature=6ca8f29c5dc9891808bc45962ef429ace169761c&timestamp=1734237843&nonce=1733728417
+POST /callback?msg_signature=774f44d6d23c511a3ef2e25a2305677ee738bf5b&timestamp=1734237843&nonce=1733559877
+POST /callback?msg_signature=774f44d6d23c511a3ef2e25a2305677ee738bf5b&timestamp=1734237843&nonce=1733559877
+POST /callback?msg_signature=774f44d6d23c511a3ef2e25a2305677ee738bf5b&timestamp=1734237843&nonce=1733559877
+POST /callback?msg_signature=7f1b8f34065c93d3861f6981dfb88b21965db9e2&timestamp=1734237933&nonce=1734133645
+POST /callback?msg_signature=5a4e497d83c6264333ccaa4131e6e63127fe309f&timestamp=1734238439&nonce=1734163152
+POST /callback?msg_signature=d1087f9e3cd465d3e2ee73b462a4c4e9cd182beb&timestamp=1734238439&nonce=1733992668
+POST /callback?msg_signature=d1087f9e3cd465d3e2ee73b462a4c4e9cd182beb&timestamp=1734238439&nonce=1733992668
+POST /callback?msg_signature=d1087f9e3cd465d3e2ee73b462a4c4e9cd182beb&timestamp=1734238439&nonce=1733992668
+POST /callback?msg_signature=7a487472d0210d1fa44d5ab6fe50c9d53f6fce85&timestamp=1734238534&nonce=1733635455
+Server is running on port 56009
+POST /callback?msg_signature=95c304595de91f62d2de43739f7cc433035af5b4&timestamp=1734256545&nonce=1734321341
+GET /checkin
+GET /static/css/custom.css
+GET /static/css/bootstrap.min.css
+GET /node_modules/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js
+GET /static/js/chart.js
+GET /static/js/bootstrap.bundle.min.js
+GET /static/js/jquery.min.js
+GET /public/js/Checkin.js
+GET /api/checkin-data?phone=15079371949
+GET /checkin_records/phone/15079371949
+{
+  '跑步': [
+    {
+      ID: 30,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 1,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-10 09:00:00'
+    },
+    {
+      ID: 28,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 123,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-14 09:00:00'
+    },
+    {
+      ID: 29,
+      phone: '15079371949',
+      Checkin_Type_ID: 1,
+      Checkin_Type_Name: '跑步',
+      Quantity: 15,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-15 09:00:00'
+    }
+  ],
+  '走路': [
+    {
+      ID: 27,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 11,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-11 09:00:00'
+    },
+    {
+      ID: 26,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 13,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-13 09:00:00'
+    },
+    {
+      ID: 25,
+      phone: '15079371949',
+      Checkin_Type_ID: 2,
+      Checkin_Type_Name: '走路',
+      Quantity: 123,
+      Unit_ID: 1,
+      Unit_Name: '步',
+      Completion_Time: '2024-12-14 09:00:00'
+    }
+  ]
+}
