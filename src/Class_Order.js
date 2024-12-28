@@ -47,7 +47,28 @@ class Order {
   static getOrderById(orderId) {
     return new Promise((resolve, reject) => {
       db.get(
-        `SELECT * FROM Orders WHERE ID = ?`,
+        `
+        SELECT 
+          o.ID AS OrderID,
+          o.Order_Time,
+          o.Order_Code as Order_Code,
+          c.name AS customer_name,
+          c.phone AS customer_phone,
+          c.customer_id AS customer_id,
+          c.gender AS customer_gender,
+          r.ReviewID as ReviewID,
+          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
+          a.Advice_Module_ID,
+          am.name AS AdviceModuleName
+        FROM Orders o
+        JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Review r ON o.ID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN Advice a ON o.ID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+        WHERE o.ID = ?
+        `,
         [orderId],
         (err, row) => {
           if (err) {

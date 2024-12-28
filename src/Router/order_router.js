@@ -17,4 +17,20 @@ router.get('/past-day', async (req, res) => {
   }
 });
 
+// 获取特定订单的详细信息
+router.get('/:orderId', async (req, res) => {
+  const orderId = req.params.orderId;
+
+  try {
+    const order = await Order.getOrderById(orderId);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    res.json(order);
+  } catch (error) {
+    console.error('Error fetching order:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;
