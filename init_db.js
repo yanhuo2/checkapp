@@ -192,19 +192,22 @@ db.serialize(() => {
     Name TEXT NOT NULL
   )`);
 
-  // 创建 Checkin_Goal 表
-  db.run(`CREATE TABLE IF NOT EXISTS Checkin_Goal (
-    ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    phone TEXT NOT NULL,
-    Checkin_Type_ID INTEGER NOT NULL,
-    Quantity REAL NOT NULL,
-    Unit_ID INTEGER NOT NULL,
-    Interval_ID INTEGER NOT NULL,
-    FOREIGN KEY(phone) REFERENCES Customer(phone),
-    FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
-    FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID),
-    FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
-  )`);
+// 创建 Checkin_Goal 表
+db.run(`CREATE TABLE IF NOT EXISTS Checkin_Goal (
+  ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL,
+  Checkin_Type_ID INTEGER NOT NULL,
+  Quantity REAL NOT NULL,
+  Unit_ID INTEGER NOT NULL,
+  Interval_ID INTEGER NOT NULL,
+  FOREIGN KEY(phone) REFERENCES Customer(phone),
+  FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
+  FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID),
+  FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
+)`);
+
+// 添加唯一约束到 Checkin_Goal 表
+db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_checkin_goal ON Checkin_Goal (phone, Checkin_Type_ID)`);
 
   // 创建 Checkin_Record 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
@@ -213,7 +216,7 @@ db.serialize(() => {
     Checkin_Type_ID INTEGER NOT NULL,
     Quantity REAL NOT NULL,
     Unit_ID INTEGER NOT NULL,
-    Completion_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    Completion_Time DATE DEFAULT CURRENT_DATE,
     FOREIGN KEY(phone) REFERENCES Customer(phone),
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)

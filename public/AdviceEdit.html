@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/static/css/bootstrap.min.css">
 <link rel="stylesheet" href="/static/css/custom.css">
 <link rel="stylesheet" href="/public/css/AdviceEdit.css">
+<script src="/static/js/jquery.min.js"></script>
 <script src="/static/js/bootstrap.bundle.min.js"></script>
 </head>
 <body>
@@ -90,5 +91,47 @@
         </form>
     </div>
     <script src="/public/js/AdviceEdit.js"></script>
+    <script src="/public/js/AdviceEdit_CheckinGoal.js"></script>
+<!-- 编辑打卡目标模态框 -->
+<div class="modal fade" id="editCheckinGoalModal" tabindex="-1" role="dialog" aria-labelledby="editCheckinGoalModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editCheckinGoalModalLabel">编辑打卡目标</h5>
+        <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-checkin-goal-form">
+          <input type="hidden" id="edit-checkin-goal-id" name="id">
+
+          <div class="form-group">
+            <label for="edit-checkin-type-select">打卡类型</label>
+            <select class="form-control" id="edit-checkin-type-select" name="checkinTypeId"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-quantity-input">数量</label>
+            <input type="number" class="form-control" id="edit-quantity-input" name="quantity" required>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-unit-select">单位</label>
+            <select class="form-control" id="edit-unit-select" name="unitId"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-interval-select">间隔</label>
+            <select class="form-control" id="edit-interval-select" name="intervalId"></select>
+          </div>
+
+          <button type="submit" class="btn btn-primary">保存更改</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
