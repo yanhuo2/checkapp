@@ -72,6 +72,62 @@ db.get(`SELECT * FROM Advice WHERE OrderID = ?`, [this.orderID], (err, row) => {
     });
   }
 
+  static getByAdviceUserID(adviceUserId) {
+    return new Promise((resolve, reject) => {
+      db.all(`
+SELECT 
+  a.OrderID,
+  a.Advice_Module_ID,
+  a.Prompt_ID,
+  a.Advice_Text,
+  a.Assign_User_ID,
+  a.Advice_User_ID,
+  c.name,
+  c.phone,
+  c.gender,
+  o.Order_Time,
+  am.name AS AdviceModuleName,
+  GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
+FROM Advice a
+JOIN Orders o ON a.OrderID = o.ID
+JOIN Customer c ON o.UserID = c.customer_id
+LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+LEFT JOIN Review r ON o.ID = r.OrderID
+LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+WHERE a.Advice_User_ID = ?
+GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_User_ID, a.Advice_User_ID, c.name, c.phone, c.gender, o.Order_Time, am.name
+      `, [adviceUserId], (err, rows) => {
+        if (err) {
+          return reject(err);
+        }
+const uniqueAdvicesMap = new Map();
+rows.forEach(row => {
+  const key = `${row.OrderID}-${row.Advice_Module_ID}`;
+  if (!uniqueAdvicesMap.has(key)) {
+    uniqueAdvicesMap.set(key, {
+      id: row.ID,
+      orderID: row.OrderID,
+      adviceModuleId: row.Advice_Module_ID,
+      promptId: row.Prompt_ID,
+      adviceText: row.Advice_Text,
+      assignUserId: row.Assign_User_ID,
+      adviceUserId: row.Advice_User_ID,
+      name: row.name,
+      phone: row.phone,
+      gender: row.gender,
+      orderTime: row.Order_Time,
+      adviceModuleName: row.AdviceModuleName,
+      diagnosisNames: row.diagnosisNames
+    });
+  }
+});
+const advices = Array.from(uniqueAdvicesMap.values());
+        resolve(advices);
+      });
+    });
+  }
+
   static readAll() {
     return new Promise((resolve, reject) => {
       db.all(`SELECT * FROM Advice`, [], (err, rows) => {

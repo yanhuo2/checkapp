@@ -60,14 +60,8 @@ router.get('/:id', async (req, res) => {
 router.get('/:id/advice', async (req, res) => {
   const { id } = req.params;
   try {
-    const advices = await Advice.readAll();
-    console.log("UserID: ", id);
-    console.log('Advices:', advices);
-    const userAdvices = advices.filter(advice => Number(advice.adviceUserId) === parseInt(id, 10));
-    console.log('User Advices:', userAdvices);
-    const orderIDs = userAdvices.map(advice => ({ OrderID: advice.orderID }));
-    console.log('Order IDs:', orderIDs);
-    res.json(orderIDs);
+    const userAdvicesWithDetails = await Advice.getByAdviceUserID(id);
+    res.json(userAdvicesWithDetails);
   } catch (err) {
     console.error('Error fetching advice:', err);
     res.status(500).json({ error: err.message });

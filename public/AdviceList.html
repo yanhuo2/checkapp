@@ -6,35 +6,27 @@
     <title>建议列表</title>
     <link rel="stylesheet" href="/static/css/bootstrap.min.css">
     <link rel="stylesheet" href="/static/css/custom.css">
+<link rel="stylesheet" href="/public/css/AdviceList.css">
 </head>
 <body>
     <div class="container mt-5">
         <h1>建议列表</h1>
-        <ul id="advice-list"></ul>
+        <table class="table table-striped">
+  <thead>
+    <tr>
+      <th>姓名</th>
+      <th>电话</th>
+      <th>性别</th>
+      <th>Order_Time</th>
+      <th>管理模块</th>
+      <th>diagnosisName</th>
+    </tr>
+  </thead>
+  <tbody id="advice-list">
+    <!-- 建议数据将动态插入到这里 -->
+  </tbody>
+</table>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const userID = urlParams.get('userID');
-
-            fetch(`/api/users/${userID}/advice`)
-                .then(response => {
-                    console.log('Response:', response);
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Data:', data);
-                    const adviceList = document.getElementById('advice-list');
-                    data.forEach(advice => {
-                        const listItem = document.createElement('li');
-                        listItem.textContent = `OrderID: ${advice.OrderID}`;
-                        adviceList.appendChild(listItem);
-                    });
-                })
-                .catch(error => {
-                    console.error('Error fetching advice:', error);
-                });
-        });
-    </script>
+<script src="/public/js/AdviceList.js"></script>
 </body>
 </html>
