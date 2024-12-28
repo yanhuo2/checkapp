@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <td>${advice.phone}</td>
                   <td>${advice.gender}</td>
                   <td>${orderTime}</td>
-                  <td>${advice.adviceModuleId ? `${advice.adviceModuleName}` : '-'}</td>
+                  <td><a href="/AdviceEdit/${advice.orderID}">${advice.adviceModuleName ? `${advice.adviceModuleName}` : '-'}</a></td>
                   <td>${advice.diagnosisNames}</td>
                 `;
                 adviceList.appendChild(row);

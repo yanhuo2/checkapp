@@ -71,7 +71,11 @@ app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 app.use('/api', wechatMotionRouter); // 使用 wechat_motion_router
 app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_router
 app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_type_router
+console.log("Registering adviceRouter");
 app.use('/api/advice', adviceRouter);
+app.get('/AdviceEdit/:OrderID', (req, res) => {
+    res.sendFile(new URL('./public/AdviceEdit.html', import.meta.url).pathname);
+});
 app.use('/api/advice-module-advice-type', adviceModuleAdviceTypeRouter); // 使用 advice_module_advice_type_router
 app.use('/api/groups', groupsRouter); // 使用 groups_router
 app.use('/api/department', DepartmentRouter); // 使用 department_router

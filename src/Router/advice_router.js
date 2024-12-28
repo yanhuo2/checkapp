@@ -69,6 +69,21 @@ router.get('/:id', (req, res) => {
   });
 });
 
+// Get a single advice by OrderID
+router.get('/byOrderID/:orderID', (req, res) => {
+  const { orderID } = req.params;
+  Advice.getByOrderID(orderID, (err, advices) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    if (advices.length === 0) {
+      return res.status(404).json({ error: 'Advice not found' });
+    }
+    console.log(advices)
+    res.json(advices);
+  });
+});
+
 // Update an advice by ID
 router.put('/:id', (req, res) => {
   const { id } = req.params;
@@ -90,6 +105,35 @@ router.delete('/:id', (req, res) => {
     }
     res.json({ message: 'Advice deleted' });
   });
+});
+
+// Update specific advice by OrderID
+router.put('/UpdatebyOrderID/:orderID', (req, res) => {
+  console.log("Index Put by OrderID")
+  const { orderID } = req.params;
+  const adviceUpdates = req.body;
+  console.log("需要更新的 OrderID：", orderID)
+  console.log("需要更新的数据：", adviceUpdates)
+  const updatePromises = adviceUpdates.map(update => {
+    const { adviceId, adviceText } = update;
+    return new Promise((resolve, reject) => {
+      Advice.updateByOrderIDAndAdviceTypeID(orderID, adviceId, adviceText, (err, updatedAdvice) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(updatedAdvice);
+        }
+      });
+    });
+  });
+
+  Promise.all(updatePromises)
+    .then(updatedAdvices => {
+      res.json(updatedAdvices);
+    })
+    .catch(err => {
+      res.status(500).json({ error: err.message });
+    });
 });
 
 export default router;

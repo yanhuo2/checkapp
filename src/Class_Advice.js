@@ -63,14 +63,58 @@ db.get(`SELECT * FROM Advice WHERE OrderID = ?`, [this.orderID], (err, row) => {
 });
   }
 
-  static read(id, callback) {
-    db.get(`SELECT * FROM Advice WHERE ID = ?`, [id], (err, row) => {
-      if (err) {
-        return callback(err);
-      }
-      callback(null, row ? new Advice(row.ID, row.OrderID, row.Advice_Module_ID, row.Advice_Type_ID, row.Prompt_ID, row.Advice_Text, row.Assign_User_ID, row.Advice_User_ID) : null);
-    });
-  }
+static read(id, callback) {
+  db.get(`SELECT * FROM Advice WHERE ID = ?`, [id], (err, row) => {
+    if (err) {
+      return callback(err);
+    }
+    callback(null, row ? new Advice(row.ID, row.OrderID, row.Advice_Module_ID, row.Advice_Type_ID, row.Prompt_ID, row.Advice_Text, row.Assign_User_ID, row.Advice_User_ID) : null);
+  });
+}
+
+static getByOrderID(orderID, callback) {
+  console.log(orderID);
+  db.all(`
+    SELECT 
+      a.ID,
+      a.OrderID,
+      a.Advice_Module_ID,
+      a.Advice_Type_ID,
+      a.Prompt_ID,
+      a.Advice_Text,
+      a.Assign_User_ID,
+      a.Advice_User_ID,
+      am.Name AS AdviceModuleName,
+      at.Name AS AdviceTypeName,
+      au.Name AS AssignUserName,
+      adu.Name AS AdviceUserName
+    FROM Advice a
+    LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+    LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+    LEFT JOIN User au ON a.Assign_User_ID = au.ID
+    LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
+    WHERE a.OrderID = ?
+  `, [orderID], (err, rows) => {
+    if (err) {
+      return callback(err);
+    }
+    const advices = rows.map(row => ({
+      id: row.ID,
+      orderID: row.OrderID,
+      adviceModuleId: row.Advice_Module_ID,
+      adviceModuleName: row.AdviceModuleName,
+      adviceTypeId: row.Advice_Type_ID,
+      adviceTypeName: row.AdviceTypeName,
+      promptId: row.Prompt_ID,
+      adviceText: row.Advice_Text,
+      assignUserId: row.Assign_User_ID,
+      assignUserName: row.AssignUserName,
+      adviceUserId: row.Advice_User_ID,
+      adviceUserName: row.AdviceUserName
+    }));
+    callback(null, advices);
+  });
+}
 
   static getByAdviceUserID(adviceUserId) {
     return new Promise((resolve, reject) => {
@@ -153,14 +197,30 @@ const advices = Array.from(uniqueAdvicesMap.values());
     );
   }
 
-  static delete(id, callback) {
+static delete(id, callback) {
     db.run(`DELETE FROM Advice WHERE ID = ?`, [id], function(err) {
-      if (err) {
-        return callback(err);
-      }
-      callback(null);
+        if (err) {
+            return callback(err);
+        }
+        callback(null);
     });
-  }
+}
+
+static updateByOrderIDAndAdviceTypeID(orderID, adviceTypeID, adviceText, callback) {
+    console.log("Updating advice with OrderID:", orderID, "and Advice_Type_ID:", adviceTypeID, "to Advice_Text:", adviceText);
+    db.run(
+        `UPDATE Advice SET Advice_Text = ? WHERE OrderID = ? AND Advice_Type_ID = ?`,
+        [adviceText, orderID, adviceTypeID],
+        function(err) {
+            if (err) {
+                console.error("Error updating advice:", err.message);
+                return callback(err);
+            }
+            console.log("Advice updated successfully:", { orderID, adviceTypeID, adviceText });
+            callback(null, { orderID, adviceTypeID, adviceText });
+        }
+    );
+}
 }
 
 export default Advice;
