@@ -56,6 +56,44 @@ class AdviceModule {
       callback(null, { id });
     });
   }
+
+  static createAdviceType(adviseModuleId, adviseTypeId, callback) {
+    db.run(`INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID) VALUES (?, ?)`, [adviseModuleId, adviseTypeId], function(err) {
+      if (err) {
+        return callback(err);
+      }
+      callback(null, { adviseModuleId, adviseTypeId });
+    });
+  }
+
+  static readAdviceTypes(id, callback) {
+    db.all(`SELECT Advice_Type_ID FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = ?`, [id], (err, rows) => {
+      if (err) {
+        return callback(err);
+      }
+      const adviceTypeIds = rows.map(row => row.Advice_Type_ID);
+      callback(null, adviceTypeIds);
+    });
+  }
+
+  static updateAdviceTypes(adviseModuleId, adviseTypeIds, callback) {
+    db.serialize(() => {
+      db.run(`DELETE FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = ?`, [adviseModuleId]);
+      adviseTypeIds.forEach(adviseTypeId => {
+        db.run(`INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID) VALUES (?, ?)`, [adviseModuleId, adviseTypeId]);
+      });
+      callback(null, { adviseModuleId, adviseTypeIds });
+    });
+  }
+
+  static deleteAdviceType(adviseModuleId, adviseTypeId, callback) {
+    db.run(`DELETE FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = ? AND Advice_Type_ID = ?`, [adviseModuleId, adviseTypeId], function(err) {
+      if (err) {
+        return callback(err);
+      }
+      callback(null, { adviseModuleId, adviseTypeId });
+    });
+  }
 }
 
 export default AdviceModule;

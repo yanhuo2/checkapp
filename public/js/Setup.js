@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const positionLink = document.getElementById('position-link');
     const adviceModuleLink = document.getElementById('advice-module-link');
     const adviceTypeLink = document.getElementById('advice-type-link');
+    const adviceModuleAdviceTypeLink = document.getElementById('advice-module-advice-type-link');
 
     const sectionTitle = document.getElementById('section-title');
     const dataTableBody = document.getElementById('data-table-body');
@@ -22,6 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const groupSelect = document.getElementById('group-id');
     const departmentSelect = document.getElementById('department-id');
 
+    const adviceModuleSelectContainer = document.getElementById('advice-module-select-container');
+    const adviceTypeSelectContainer = document.getElementById('advice-type-select-container');
+    const adviceModuleSelect = document.getElementById('advice-module-id');
+    const adviceTypeSelect = document.getElementById('advice-type-id');
+
     let currentSection = '';
 
     // 导航栏点击事件
@@ -34,27 +40,38 @@ document.addEventListener('DOMContentLoaded', () => {
     positionLink.addEventListener('click', () => loadSection('position'));
     adviceModuleLink.addEventListener('click', () => loadSection('advice-module'));
     adviceTypeLink.addEventListener('click', () => loadSection('advice-type'));
+    adviceModuleAdviceTypeLink.addEventListener('click', () => loadSection('advice-module-advice-type'));
 
     // 表单提交事件
     addForm.addEventListener('submit', (event) => {
         event.preventDefault(); // 阻止默认的表单提交行为
 
-        const name = nameInput.value.trim();
-        const entryId = entryIdInput.value;
+        let data = {};
 
-        if (!name) return alert('名称不能为空');
+        if (currentSection === 'advice-module-advice-type') {
+            const adviceModuleId = adviceModuleSelect.value;
+            const adviceTypeId = adviceTypeSelect.value;
+            if (!adviceModuleId) return alert('Advice Module ID 不能为空');
+            if (!adviceTypeId) return alert('Advice Type ID 不能为空');
+            data.adviceModuleId = parseInt(adviceModuleId, 10);
+            data.adviceTypeId = parseInt(adviceTypeId, 10);
+        } else {
+            const name = nameInput.value.trim();
+            if (!name) return alert('名称不能为空');
+            data.name = name;
 
-        let data = { name };
-
-        if (currentSection === 'department') {
-            const groupID = groupSelect.value;
-            if (!groupID) return alert('Group ID 不能为空');
-            data.groupID = parseInt(groupID, 10);
-        } else if (currentSection === 'section') {
-            const departmentID = departmentSelect.value;
-            if (!departmentID) return alert('Department ID 不能为空');
-            data.departmentID = parseInt(departmentID, 10);
+            if (currentSection === 'department') {
+                const groupID = groupSelect.value;
+                if (!groupID) return alert('Group ID 不能为空');
+                data.groupID = parseInt(groupID, 10);
+            } else if (currentSection === 'section') {
+                const departmentID = departmentSelect.value;
+                if (!departmentID) return alert('Department ID 不能为空');
+                data.departmentID = parseInt(departmentID, 10);
+            }
         }
+
+        const entryId = entryIdInput.value;
 
         if (entryId) {
             updateEntry(entryId, data);
@@ -80,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         positionLink.classList.remove('active');
         adviceModuleLink.classList.remove('active');
         adviceTypeLink.classList.remove('active');
+        adviceModuleAdviceTypeLink.classList.remove('active');
 
         if (section === 'checkin-type') {
             checkinTypeLink.classList.add('active');
@@ -101,11 +119,26 @@ document.addEventListener('DOMContentLoaded', () => {
             adviceModuleLink.classList.add('active');
         } else if (section === 'advice-type') {
             adviceTypeLink.classList.add('active');
+        } else if (section === 'advice-module-advice-type') {
+            adviceModuleAdviceTypeLink.classList.add('active');
+            loadAdviceModules();
+            loadAdviceTypes();
         }
 
         // 显示或隐藏相应的下拉菜单
         groupSelectContainer.style.display = currentSection === 'department' ? 'block' : 'none';
         departmentSelectContainer.style.display = currentSection === 'section' ? 'block' : 'none';
+        adviceModuleSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
+        adviceTypeSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
+
+        // 隐藏不需要的输入字段
+        if (currentSection === 'advice-module-advice-type') {
+            document.querySelector('label[for="name"]').style.display = 'none';
+            document.querySelector('input[name="name"]').style.display = 'none';
+        } else {
+            document.querySelector('label[for="name"]').style.display = 'block';
+            document.querySelector('input[name="name"]').style.display = 'block';
+        }
     }
 
     // 获取部分标题
@@ -129,6 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return 'Advice Module';
             case 'advice-type':
                 return 'Advice Type';
+            case 'advice-module-advice-type':
+                return 'Advice Module Advice Type';
             default:
                 return '';
         }
@@ -136,13 +171,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 获取数据
     function fetchEntries() {
-        fetch(`/api/${currentSection}`)
-            .then(response => response.json())
-            .then(entries => {
-                console.log('Fetched entries:', entries); // 添加调试信息
-                renderTable(entries);
-            })
-            .catch(error => console.error('Error fetching entries:', error));
+        if (currentSection === 'advice-module-advice-type') {
+            fetch(`/api/advice-module-advice-type`)
+                .then(response => response.json())
+                .then(entries => {
+                    console.log('Fetched entries:', entries); // 添加调试信息
+                    renderTable(entries);
+                })
+                .catch(error => console.error('Error fetching entries:', error));
+        } else {
+            fetch(`/api/${currentSection}`)
+                .then(response => response.json())
+                .then(entries => {
+                    console.log('Fetched entries:', entries); // 添加调试信息
+                    renderTable(entries);
+                })
+                .catch(error => console.error('Error fetching entries:', error));
+        }
     }
 
     // 渲染表格
@@ -152,14 +197,25 @@ document.addEventListener('DOMContentLoaded', () => {
         entries.forEach(entry => {
             console.log('Entry:', entry); // 添加调试信息
             const row = document.createElement('tr');
-            row.innerHTML = `
-                <td class="px-6 py-4">${entry.id}</td>
-                <td class="px-6 py-4">${entry.name}</td>
-                <td class="px-6 py-4">
-                    <button data-id="${entry.id}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                    <button data-id="${entry.id}" class="delete-button text-red-500 hover:text-red-700">删除</button>
-                </td>
-            `;
+            if (currentSection === 'advice-module-advice-type') {
+                row.innerHTML = `
+                    <td class="px-6 py-4">${entry.id}</td>
+                    <td class="px-6 py-4">${entry.adviceTypeId}</td>
+                    <td class="px-6 py-4">
+                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class="delete-button text-red-500 hover:text-red-700">删除</button>
+                    </td>
+                `;
+            } else {
+                row.innerHTML = `
+                    <td class="px-6 py-4">${entry.id}</td>
+                    <td class="px-6 py-4">${entry.name}</td>
+                    <td class="px-6 py-4">
+                        <button data-id="${entry.id}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.id}" class="delete-button text-red-500 hover:text-red-700">删除</button>
+                    </td>
+                `;
+            }
             dataTableBody.appendChild(row);
         });
 
@@ -170,99 +226,207 @@ document.addEventListener('DOMContentLoaded', () => {
         editButtons.forEach(button => {
             button.addEventListener('click', () => {
                 const id = button.getAttribute('data-id');
-                fetchEntry(id);
+                const adviceTypeId = button.getAttribute('data-advice-type-id');
+                fetchEntry(id, adviceTypeId);
             });
         });
 
         deleteButtons.forEach(button => {
             button.addEventListener('click', () => {
                 const id = button.getAttribute('data-id');
-                deleteEntry(id);
+                const adviceTypeId = button.getAttribute('data-advice-type-id');
+                deleteEntry(id, adviceTypeId);
             });
         });
     }
 
     // 获取单个条目
-    function fetchEntry(id) {
-        fetch(`/api/${currentSection}/${id}`)
-            .then(response => response.json())
-            .then(entry => {
-                entryIdInput.value = entry.id;
-                nameInput.value = entry.name;
+    function fetchEntry(id, adviceTypeId) {
+        if (currentSection === 'advice-module-advice-type') {
+            fetch(`/api/advice-module-advice-type/${id}/${adviceTypeId}`)
+                .then(response => response.json())
+                .then(entry => {
+                    entryIdInput.value = entry.id;
+                    adviceModuleSelect.value = entry.id;
+                    adviceTypeSelect.value = entry.adviceTypeId;
 
-                if (currentSection === 'department') {
-                    groupSelect.value = entry.groupID;
-                } else if (currentSection === 'section') {
-                    departmentSelect.value = entry.departmentID;
-                }
+                    addButton.classList.add('hidden');
+                    updateButton.classList.remove('hidden');
+                })
+                .catch(error => console.error('Error fetching entry:', error));
+        } else {
+            fetch(`/api/${currentSection}/${id}`)
+                .then(response => response.json())
+                .then(entry => {
+                    entryIdInput.value = entry.id;
+                    nameInput.value = entry.name;
 
-                addButton.classList.add('hidden');
-                updateButton.classList.remove('hidden');
-            })
-            .catch(error => console.error('Error fetching entry:', error));
+                    if (currentSection === 'department') {
+                        groupSelect.value = entry.groupID;
+                    } else if (currentSection === 'section') {
+                        departmentSelect.value = entry.departmentID;
+                    }
+
+                    addButton.classList.add('hidden');
+                    updateButton.classList.remove('hidden');
+                })
+                .catch(error => console.error('Error fetching entry:', error));
+        }
     }
 
     // 添加条目
     function addEntry(data) {
-        fetch(`/api/${currentSection}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(entry => {
-            alert('条目已添加');
-            entryIdInput.value = '';
-            nameInput.value = '';
-            groupSelectContainer.style.display = 'none';
-            departmentSelectContainer.style.display = 'none';
-            fetchEntries();
-        })
-        .catch(error => console.error('Error adding entry:', error));
+        if (currentSection === 'advice-module-advice-type') {
+            fetch(`/api/advice-module-advice-type`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(entry => {
+                alert('条目已添加');
+                entryIdInput.value = '';
+                adviceModuleSelect.value = '';
+                adviceTypeSelect.value = '';
+                adviceModuleSelectContainer.style.display = 'none';
+                adviceTypeSelectContainer.style.display = 'none';
+                fetchEntries();
+            })
+            .catch(error => console.error('Error adding entry:', error));
+        } else {
+            fetch(`/api/${currentSection}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(entry => {
+                alert('条目已添加');
+                entryIdInput.value = '';
+                nameInput.value = '';
+                groupSelectContainer.style.display = 'none';
+                departmentSelectContainer.style.display = 'none';
+                fetchEntries();
+            })
+            .catch(error => console.error('Error adding entry:', error));
+        }
     }
 
     // 更新条目
     function updateEntry(id, data) {
-        fetch(`/api/${currentSection}/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-        })
-        .then(entry => {
-            entryIdInput.value = '';
-            nameInput.value = '';
-            groupSelectContainer.style.display = 'none';
-            departmentSelectContainer.style.display = 'none';
-            addButton.classList.remove('hidden');
-            updateButton.classList.add('hidden');
-            fetchEntries();
-        })
-        .catch(error => console.error('Error updating entry:', error));
+        if (currentSection === 'advice-module-advice-type') {
+            fetch(`/api/advice-module-advice-type/${id}/${data.adviceTypeId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(entry => {
+                entryIdInput.value = '';
+                adviceModuleSelect.value = '';
+                adviceTypeSelect.value = '';
+                adviceModuleSelectContainer.style.display = 'none';
+                adviceTypeSelectContainer.style.display = 'none';
+                addButton.classList.remove('hidden');
+                updateButton.classList.add('hidden');
+                fetchEntries();
+            })
+            .catch(error => console.error('Error updating entry:', error));
+        } else {
+            fetch(`/api/${currentSection}/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(entry => {
+                entryIdInput.value = '';
+                nameInput.value = '';
+                groupSelectContainer.style.display = 'none';
+                departmentSelectContainer.style.display = 'none';
+                addButton.classList.remove('hidden');
+                updateButton.classList.add('hidden');
+                fetchEntries();
+            })
+            .catch(error => console.error('Error updating entry:', error));
+        }
     }
 
     // 删除条目
-    function deleteEntry(id) {
+    function deleteEntry(id, adviceTypeId) {
         if (!confirm('确定要删除此条目吗？')) return;
 
-        fetch(`/api/${currentSection}/${id}`, {
-            method: 'DELETE'
-        })
-        .then(response => response.json())
-        .then(function() {
-            alert('条目已删除');
-            fetchEntries();
-        })
-        .catch(error => console.error('Error deleting entry:', error));
+        if (currentSection === 'advice-module-advice-type') {
+            fetch(`/api/advice-module-advice-type/${id}/${adviceTypeId}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(function() {
+                alert('条目已删除');
+                fetchEntries();
+            })
+            .catch(error => console.error('Error deleting entry:', error));
+        } else {
+            fetch(`/api/${currentSection}/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(function() {
+                alert('条目已删除');
+                fetchEntries();
+            })
+            .catch(error => console.error('Error deleting entry:', error));
+        }
+    }
+
+    // 加载 Advice Modules
+    function loadAdviceModules() {
+        adviceModuleSelect.innerHTML = '';
+        fetch('/api/advice-module')
+            .then(response => response.json())
+            .then(adviceModules => {
+                adviceModules.forEach(adviceModule => {
+                    const option = document.createElement('option');
+                    option.value = adviceModule.id;
+                    option.textContent = adviceModule.name;
+                    adviceModuleSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error fetching advice modules:', error));
+    }
+
+    // 加载 Advice Types
+    function loadAdviceTypes() {
+        adviceTypeSelect.innerHTML = '';
+        fetch('/api/advice-type')
+            .then(response => response.json())
+            .then(adviceTypes => {
+                adviceTypes.forEach(adviceType => {
+                    const option = document.createElement('option');
+                    option.value = adviceType.id;
+                    option.textContent = adviceType.name;
+                    adviceTypeSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error fetching advice types:', error));
     }
 
     // 加载 Groups
@@ -306,8 +470,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const entryId = entryIdInput.value;
         const name = nameInput.value;
+        const adviceTypeId = adviceTypeSelect.value;
 
-        if (entryId && name) {
+        if (entryId && (name || adviceTypeId)) {
             addForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         } else {
             alert('条目 ID 或名称未正确设置');

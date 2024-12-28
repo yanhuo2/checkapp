@@ -38,6 +38,9 @@
                 <li>
                     <button id="advice-type-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Advice Type</button>
                 </li>
+                <li>
+                    <button id="advice-module-advice-type-link" class="block w-full text-left text-blue-500 hover:bg-gray-100 p-2 rounded active:bg-indigo-600 active:text-white">Advice Module Advice Type</button>
+                </li>
             </ul>
         </nav>
 
@@ -49,6 +52,18 @@
             <div class="mt-4">
                 <form id="add-form" class="space-y-3 flex items-center">
                     <input type="hidden" id="entry-id" name="id">
+                    <div id="advice-module-select-container" class="hidden">
+                        <label for="advice-module-id" class="block text-sm font-medium text-gray-700">Advice Module ID</label>
+                        <select id="advice-module-id" name="advice-module-id" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                            <!-- Options will be populated dynamically -->
+                        </select>
+                    </div>
+                    <div id="advice-type-select-container" class="hidden">
+                        <label for="advice-type-id" class="block text-sm font-medium text-gray-700">Advice Type ID</label>
+                        <select id="advice-type-id" name="advice-type-id" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">
+                            <!-- Options will be populated dynamically -->
+                        </select>
+                    </div>
                     <div>
                         <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
                         <input type="text" id="name" name="name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10">

@@ -52,13 +52,15 @@ import checkinDataRouter from './src/Router/checkin_data_router.js';
 import checkinRecordRouter from './src/Router/checkin_record_router.js'; // 引入 checkin_record_router
 import wechatMotionRouter from './src/Router/wechat_motion_router.js'; // 引入 wechat_motion_router
 import adviceModuleRouter from './src/Router/advice_module_router.js'; // 引入 advice_module_router
-import adviceTypeRouter from './src/Router/advice_type_router.js'; // 引入 advice_module_router
+import adviceTypeRouter from './src/Router/advice_type_router.js'; // 引入 advice_type_router
 import groupsRouter from './src/Router/groups_router.js'; // 引入 groups_router
-import DepartmentRouter from './src/Router/department_router.js'; // 引入 groups_router
-import SectionRouter from './src/Router/section_router.js'; // 引入 groups_router
-import PositionRouter from './src/Router/position_router.js'; // 引入 groups_router
+import DepartmentRouter from './src/Router/department_router.js'; // 引入 department_router
+import SectionRouter from './src/Router/section_router.js'; // 引入 section_router
+import PositionRouter from './src/Router/position_router.js'; // 引入 position_router
 import userRouter from './src/Router/user_router.js'; // 引入 user_router
 import adviceRouter from './src/Router/advice_router.js';
+import adviceModuleAdviceTypeRouter from './src/Router/advice_module_advice_type_router.js'; // 引入 advice_module_advice_type_router
+
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
@@ -68,13 +70,15 @@ app.use('/', checkinRouter);
 app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 app.use('/api', wechatMotionRouter); // 使用 wechat_motion_router
 app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_router
-app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_module_router
+app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_type_router
 app.use('/api/advice', adviceRouter);
+app.use('/api/advice-module-advice-type', adviceModuleAdviceTypeRouter); // 使用 advice_module_advice_type_router
 app.use('/api/groups', groupsRouter); // 使用 groups_router
-app.use('/api/department', DepartmentRouter); // 使用 groups_router
-app.use('/api/section', SectionRouter); // 使用 groups_router
-app.use('/api/position', PositionRouter); // 使用 groups_router
+app.use('/api/department', DepartmentRouter); // 使用 department_router
+app.use('/api/section', SectionRouter); // 使用 section_router
+app.use('/api/position', PositionRouter); // 使用 position_router
 app.use('/api/users', userRouter); // 使用 user_router
+
 // 全局错误处理中间件
 app.use((err, req, res, next) => {
     console.error('Error:', err.stack);
