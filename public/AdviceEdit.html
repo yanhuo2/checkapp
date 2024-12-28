@@ -37,9 +37,55 @@
     <p><strong>订单号:</strong> <span id="order-id-display"></span></p>
     <p><strong>下单时间:</strong> <span id="order-time"></span></p>
 </div>
+
+<div id="checkin-goals-container" class="mb-3">
+    <h3>打卡目标</h3>
+    <div class="mb-3">
+        <div class="row">
+            <div class="col-md-2">
+                <select id="checkin-type-select" class="form-select" required>
+                    <!-- 打卡类型选项将在这里动态添加 -->
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="number" id="quantity-input" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <select id="unit-select" class="form-select" required>
+                    <!-- 打卡单位选项将在这里动态添加 -->
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select id="interval-select" class="form-select" required>
+                    <!-- 间隔选项将在这里动态添加 -->
+                </select>
+            </div>
+            <div class="col-md-2">
+
+            <button class="btn btn-secondary" id="add-checkin-goal-button">添加打卡目标</button>
+            </div>
+        </div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>打卡类型</th>
+                <th>数量</th>
+                <th>单位</th>
+                <th>间隔</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="checkin-goals-table-body">
+            <!-- 行将在这里动态添加 -->
+        </tbody>
+    </table>
+</div>
+
         <form id="edit-advice-form">
             <input type="hidden" id="order-id" name="order-id">
-<div id="advice-inputs-container" class="mb-3"></div>
+            <div id="advice-inputs-container" class="mb-3"></div>
             <button type="submit" class="btn btn-primary">保存更改</button>
         </form>
     </div>
