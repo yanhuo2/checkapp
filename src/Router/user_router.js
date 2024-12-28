@@ -1,5 +1,6 @@
 import express from 'express';
 import User from '../Class_User.js';
+import Advice from '../Class_Advice.js';
 
 const router = express.Router();
 
@@ -44,8 +45,31 @@ router.get('/:id', async (req, res) => {
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json(user);
+
+    if (user.PositionID === 2) {
+      res.redirect(`/public/AdviceList.html?userID=${user.ID}`);
+    } else {
+      res.json(user);
+    }
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 新增路由：获取用户的建议列表
+router.get('/:id/advice', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const advices = await Advice.readAll();
+    console.log("UserID: ", id);
+    console.log('Advices:', advices);
+    const userAdvices = advices.filter(advice => Number(advice.adviceUserId) === parseInt(id, 10));
+    console.log('User Advices:', userAdvices);
+    const orderIDs = userAdvices.map(advice => ({ OrderID: advice.orderID }));
+    console.log('Order IDs:', orderIDs);
+    res.json(orderIDs);
+  } catch (err) {
+    console.error('Error fetching advice:', err);
     res.status(500).json({ error: err.message });
   }
 });

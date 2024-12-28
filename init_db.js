@@ -156,6 +156,7 @@ db.serialize(() => {
     Assign_User_ID INTEGER NOT NULL,
     Advice_User_ID INTEGER NOT NULL,
     datetime DATETIME DEFAULT CURRENT_TIMESTAMP,
+    Enable INTEGER DEFAULT 0,
     FOREIGN KEY(OrderID) REFERENCES Orders(ID),
     FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
     FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID),

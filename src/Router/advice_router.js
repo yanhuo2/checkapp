@@ -1,17 +1,47 @@
 import express from 'express';
 import Advice from '../Class_Advice.js';
+import AdviceModule from '../Class_Advice_Module.js';
 
 const router = express.Router();
 
 // Create a new advice
 router.post('/', (req, res) => {
-  const { orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId } = req.body;
-  const newAdvice = new Advice(null, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId);
-  newAdvice.save((err, insertedAdvice) => {
+  console.log('Received advice data:', req.body); // 添加日志记录
+  const { OrderID, Advice_Module_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID } = req.body;
+  console.log(OrderID);
+  console.log(Advice_Module_ID);
+  console.log(Prompt_ID);
+  console.log(Advice_Text);
+  console.log(Assign_User_ID);
+  console.log(Advice_User_ID);
+
+  AdviceModule.readAdviceTypes(Advice_Module_ID, (err, adviceTypeIds) => {
     if (err) {
+      console.error('Error reading advice types:', err.message);
       return res.status(500).json({ error: err.message });
     }
-    res.status(201).json(insertedAdvice);
+
+    const advicePromises = adviceTypeIds.map(Advice_Type_ID => {
+      const newAdvice = new Advice(null, OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID);
+      return new Promise((resolve, reject) => {
+        newAdvice.save((saveErr, insertedAdvice) => {
+          if (saveErr) {
+            console.error('Error saving advice:', saveErr.message);
+            reject(saveErr);
+          } else {
+            resolve(insertedAdvice);
+          }
+        });
+      });
+    });
+
+    Promise.all(advicePromises)
+      .then(insertedAdvices => {
+        res.status(201).json(insertedAdvices);
+      })
+      .catch(saveErr => {
+        res.status(500).json({ error: saveErr.message });
+      });
   });
 });
 
@@ -42,8 +72,8 @@ router.get('/:id', (req, res) => {
 // Update an advice by ID
 router.put('/:id', (req, res) => {
   const { id } = req.params;
-  const { orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId } = req.body;
-  Advice.update(id, orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId, (err, updatedAdvice) => {
+  const { OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID } = req.body;
+  Advice.update(id, OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID, (err, updatedAdvice) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }

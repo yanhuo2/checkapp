@@ -8,19 +8,22 @@ document.addEventListener('DOMContentLoaded', () => {
   let orders = [];
 
   // 获取特定日期的新订单数据
-  const fetchOrders = async (date) => {
-    try {
-      const response = await fetch(`/api/orders/past-day?date=${date}`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      orders = await response.json();
-      console.log('Fetched Orders:', orders); // 添加日志记录
-      renderOrders(orders);
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
+const fetchOrders = async (date) => {
+  try {
+    const response = await fetch(`/api/orders/past-day?date=${date}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
-  };
+    orders = await response.json();
+    console.log('Fetched Orders:', orders); // 添加日志记录
+    if (orders && orders.length > 0) {
+      console.log('First Order:', orders[0]); // 添加日志记录
+    }
+    renderOrders(orders);
+  } catch (error) {
+    console.error('Failed to fetch orders:', error);
+  }
+};
 
   // 渲染订单数据
   const renderOrders = (data) => {
@@ -28,14 +31,15 @@ document.addEventListener('DOMContentLoaded', () => {
     data.forEach(order => {
       const row = document.createElement('tr');
       const orderTime = new Date(order.Order_Time).toISOString().split('T')[0];
-      row.innerHTML = `
-        <td><input type="checkbox" class="order-checkbox"></td>
-        <td>${order.name}</td>
-        <td>${order.phone}</td>
-        <td>${order.gender}</td>
-        <td>${orderTime}</td>
-        <td>${order.diagnosisNames}</td>
-      `;
+row.innerHTML = `
+  <td><input type="checkbox" class="order-checkbox"></td>
+  <td>${order.name}</td>
+  <td>${order.phone}</td>
+  <td>${order.gender}</td>
+  <td>${orderTime}</td>
+  <td>${order.Advice_Module_ID ? `${order.AdviceModuleName}` : '-'}</td>
+  <td>${order.diagnosisNames}</td>
+`;
       orderTableBody.appendChild(row);
     });
   };
@@ -117,55 +121,63 @@ const populateDoctors = async () => {
   });
 
   // 提交按钮
-  submitButton.addEventListener('click', async () => {
-    const selectedOrders = [];
-    const selectedDoctorId = document.getElementById('doctor-select').value;
-    const selectedAdviceModuleId = document.getElementById('advice-module-select').value;
+submitButton.addEventListener('click', async () => {
+  const selectedOrders = [];
+  const selectedDoctorId = document.getElementById('doctor-select').value;
+  const selectedAdviceModuleId = document.getElementById('advice-module-select').value;
 
-    if (!selectedDoctorId || !selectedAdviceModuleId) {
-      alert('请选择医生和 Advice_Module');
-      return;
-    }
+  if (!selectedDoctorId || !selectedAdviceModuleId) {
+    alert('请选择医生和 Advice_Module');
+    return;
+  }
 
-    document.querySelectorAll('.order-checkbox').forEach((checkbox, index) => {
-      if (checkbox.checked) {
-        selectedOrders.push(orders[index]);
-      }
-    });
-
-    if (selectedOrders.length === 0) {
-      alert('请选择订单');
-      return;
-    }
-
-    const advicePromises = selectedOrders.map(order => {
-      const adviceData = {
-        OrderID: order.ID,
-        Advice_Module_ID: selectedAdviceModuleId,
-        Advice_Type_ID: 1, // Placeholder, adjust as needed
-        Prompt_ID: null,
-        Advice_Text: 'Generated Advice', // Placeholder, adjust as needed
-        Assign_User_ID: selectedDoctorId,
-        Advice_User_ID: selectedDoctorId // Placeholder, adjust as needed
-      };
-      return fetch('/api/advice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(adviceData)
-      });
-    });
-
-    try {
-      await Promise.all(advicePromises);
-      alert('建议已成功提交');
-      fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
-    } catch (error) {
-      console.error('Failed to submit advice:', error);
-      alert('提交失败，请重试');
+  document.querySelectorAll('.order-checkbox').forEach((checkbox, index) => {
+    if (checkbox.checked) {
+      selectedOrders.push(orders[index]);
     }
   });
+
+  if (selectedOrders.length === 0) {
+    alert('请选择订单');
+    return;
+  }
+
+  console.log('Selected Orders:', selectedOrders); // 添加日志记录
+
+  selectedOrders.forEach(order => {
+    if (!order.OrderID) {
+      console.error('Order without OrderID:', order); // 添加日志记录
+    }
+  });
+
+  const advicePromises = selectedOrders.map(order => {
+    const adviceData = {
+      OrderID: order.OrderID,
+      Advice_Module_ID: selectedAdviceModuleId,
+      Advice_Type_ID: 1, // Placeholder, adjust as needed
+      Prompt_ID: null,
+      Advice_Text: 'Generated Advice', // Placeholder, adjust as needed
+      Assign_User_ID: selectedDoctorId,
+      Advice_User_ID: selectedDoctorId // Placeholder, adjust as needed
+    };
+    return fetch('/api/advice', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(adviceData)
+    });
+  });
+
+  try {
+    await Promise.all(advicePromises);
+    alert('建议已成功提交');
+    fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
+  } catch (error) {
+    console.error('Failed to submit advice:', error);
+    alert('提交失败，请重试');
+  }
+});
 
   // 获取特定日期并传递给 fetchOrders
   const specificDate = '2024-12-03'; // 设置为特定日期

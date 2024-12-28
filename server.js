@@ -78,6 +78,9 @@ app.use('/api/department', DepartmentRouter); // 使用 department_router
 app.use('/api/section', SectionRouter); // 使用 section_router
 app.use('/api/position', PositionRouter); // 使用 position_router
 app.use('/api/users', userRouter); // 使用 user_router
+app.get('/Users/:id', (req, res) => {
+    res.redirect(`/api/users/${req.params.id}`);
+});
 
 // 全局错误处理中间件
 app.use((err, req, res, next) => {

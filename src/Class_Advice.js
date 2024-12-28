@@ -15,16 +15,52 @@ class Advice {
   }
 
   save(callback) {
+console.log('Inserting advice:', {
+  OrderID: this.orderID,
+  Advice_Module_ID: this.adviceModuleId,
+  Advice_Type_ID: this.adviceTypeId,
+  Prompt_ID: this.promptId,
+  Advice_Text: this.adviceText,
+  Assign_User_ID: this.assignUserId,
+  Advice_User_ID: this.adviceUserId
+});
+db.get(`SELECT * FROM Advice WHERE OrderID = ?`, [this.orderID], (err, row) => {
+  if (err) {
+    console.error('Error checking for existing advice:', err.message);
+    return callback(err);
+  }
+  if (row) {
+    db.run(`DELETE FROM Advice WHERE OrderID = ?`, [this.orderID], (deleteErr) => {
+      if (deleteErr) {
+        console.error('Error deleting existing advice:', deleteErr.message);
+        return callback(deleteErr);
+      }
+      db.run(
+        `INSERT INTO Advice (OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [this.orderID, this.adviceModuleId, this.adviceTypeId, this.promptId, this.adviceText, this.assignUserId, this.adviceUserId],
+        function(err) {
+          if (err) {
+            console.error('Error inserting advice:', err.message);
+            return callback(err);
+          }
+          callback(null, { id: this.lastID, ...this });
+        }
+      );
+    });
+  } else {
     db.run(
       `INSERT INTO Advice (OrderID, Advice_Module_ID, Advice_Type_ID, Prompt_ID, Advice_Text, Assign_User_ID, Advice_User_ID) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [this.orderID, this.adviceModuleId, this.adviceTypeId, this.promptId, this.adviceText, this.assignUserId, this.adviceUserId],
       function(err) {
         if (err) {
+          console.error('Error inserting advice:', err.message);
           return callback(err);
         }
         callback(null, { id: this.lastID, ...this });
       }
     );
+  }
+});
   }
 
   static read(id, callback) {
@@ -36,13 +72,15 @@ class Advice {
     });
   }
 
-  static readAll(callback) {
-    db.all(`SELECT * FROM Advice`, [], (err, rows) => {
-      if (err) {
-        return callback(err);
-      }
-      const advices = rows.map(row => new Advice(row.ID, row.OrderID, row.Advice_Module_ID, row.Advice_Type_ID, row.Prompt_ID, row.Advice_Text, row.Assign_User_ID, row.Advice_User_ID));
-      callback(null, advices);
+  static readAll() {
+    return new Promise((resolve, reject) => {
+      db.all(`SELECT * FROM Advice`, [], (err, rows) => {
+        if (err) {
+          return reject(err);
+        }
+        const advices = rows.map(row => new Advice(row.ID, row.OrderID, row.Advice_Module_ID, row.Advice_Type_ID, row.Prompt_ID, row.Advice_Text, row.Assign_User_ID, row.Advice_User_ID));
+        resolve(advices);
+      });
     });
   }
 

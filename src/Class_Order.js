@@ -67,30 +67,34 @@ class Order {
       const endDate = `${date}T23:59:59.999999+00:00`;
       console.log(startDate)
       console.log(endDate)
-      db.all(`
-        SELECT 
-          o.ID AS OrderID,
-          c.name,
-          c.phone,
-          c.gender,
-          o.Order_Time,
-          r.ReviewID as ReviewID,
-          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
-        FROM Orders o
-        JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN Review r ON o.ID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        WHERE o.Order_Time BETWEEN ? AND ?
-        GROUP BY o.ID, c.name, c.phone, c.gender, o.Order_Time
-      `, [startDate, endDate], (err, rows) => {
-        if (err) {
-          console.error('Error fetching orders:', err.message);
-          reject(err);
-        } else {
-          resolve(rows);
-        }
-      });
+db.all(`
+  SELECT 
+    o.ID AS OrderID,
+    c.name,
+    c.phone,
+    c.gender,
+    o.Order_Time,
+    r.ReviewID as ReviewID,
+    GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
+    a.Advice_Module_ID,
+    am.name AS AdviceModuleName
+  FROM Orders o
+  JOIN Customer c ON o.UserID = c.customer_id
+  LEFT JOIN Review r ON o.ID = r.OrderID
+  LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+  LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+  LEFT JOIN Advice a ON o.ID = a.OrderID
+  LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+  WHERE o.Order_Time BETWEEN ? AND ?
+  GROUP BY o.ID, c.name, c.phone, c.gender, o.Order_Time, a.Advice_Module_ID, am.name
+`, [startDate, endDate], (err, rows) => {
+  if (err) {
+    console.error('Error fetching orders:', err.message);
+    reject(err);
+  } else {
+    resolve(rows);
+  }
+});
     });
   }
 }
