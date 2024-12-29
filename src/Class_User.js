@@ -3,11 +3,12 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 class User {
-  constructor(id, name, phone, password, groupId, campusId, departmentId, positionId, enable) {
+  constructor(id, name, phone, password, username, groupId, campusId, departmentId, positionId, enable) {
     this.id = id;
     this.name = name;
     this.phone = phone;
     this.password = password;
+    this.username = username;
     this.groupId = groupId;
     this.campusId = campusId;
     this.departmentId = departmentId;
@@ -15,16 +16,16 @@ class User {
     this.enable = enable;
   }
 
-  static create(name, phone, password, groupId, campusId, departmentId, positionId, enable) {
+  static create(name, phone, password, username, groupId, campusId, departmentId, positionId, enable) {
     return new Promise((resolve, reject) => {
       db.run(
-        `INSERT INTO User (Name, Phone, Password, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [name, phone, password, groupId, campusId, departmentId, positionId, enable],
+        `INSERT INTO User (Name, Phone, Password, Username, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [name, phone, password, username, groupId, campusId, departmentId, positionId, enable],
         function(err) {
           if (err) {
             reject(err);
           } else {
-            resolve({ id: this.lastID, name, phone, password, groupId, campusId, departmentId, positionId, enable });
+            resolve({ id: this.lastID, name, phone, password, username, groupId, campusId, departmentId, positionId, enable });
           }
         }
       );
@@ -34,7 +35,7 @@ class User {
   static readAllWithDetails() {
     return new Promise((resolve, reject) => {
       db.all(`
-        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
+        SELECT u.ID, u.Name, u.Phone, u.Password, u.Username, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
                g.Name AS GroupName, c.Name AS CampusName, d.Name AS DepartmentName, p.Name AS PositionName
         FROM User u
         LEFT JOIN Groups g ON u.GroupID = g.ID
@@ -54,7 +55,7 @@ class User {
   static readAllWithFilters(enable, positionId) {
     return new Promise((resolve, reject) => {
       let query = `
-        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
+        SELECT u.ID, u.Name, u.Phone, u.Password, u.Username, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
                g.Name AS GroupName, c.Name AS CampusName, d.Name AS DepartmentName, p.Name AS PositionName
         FROM User u
         LEFT JOIN Groups g ON u.GroupID = g.ID
@@ -97,7 +98,7 @@ class User {
     });
   }
 
-  static update(id, name, phone, password, groupId, campusId, departmentId, positionId, enable) {
+  static update(id, name, phone, password, username, groupId, campusId, departmentId, positionId, enable) {
     console.log("Update User");
     return new Promise((resolve, reject) => {
       const fields = [];
@@ -114,6 +115,10 @@ class User {
       if (password !== undefined) {
         fields.push('Password = ?');
         values.push(password);
+      }
+      if (username !== undefined) {
+        fields.push('Username = ?');
+        values.push(username);
       }
       if (groupId !== undefined) {
         fields.push('GroupID = ?');
@@ -150,7 +155,7 @@ class User {
         if (err) {
           reject(err);
         } else {
-          resolve({ id, name, phone, password, groupId, campusId, departmentId, positionId, enable });
+          resolve({ id, name, phone, password, username, groupId, campusId, departmentId, positionId, enable });
         }
       });
     });

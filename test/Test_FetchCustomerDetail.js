@@ -119,7 +119,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching customers from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Customers inserted successfully:', rows);
+          console.log('Customers inserted successfully:');
         } else {
           console.error('No customers found in the database');
         }
@@ -133,7 +133,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching reviews from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Reviews inserted successfully:', rows);
+          console.log('Reviews inserted successfully:');
         } else {
           console.error('No reviews found in the database');
         }
@@ -147,7 +147,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching summaries from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Summaries inserted successfully:', rows);
+          console.log('Summaries inserted successfully:');
         } else {
           console.error('No summaries found in the database');
         }
@@ -161,7 +161,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching exams from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Exams inserted successfully:', rows);
+          console.log('Exams inserted successfully:');
         } else {
           console.error('No exams found in the database');
         }
@@ -175,7 +175,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching summary_exam from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Summary_Exam inserted successfully:', rows);
+          console.log('Summary_Exam inserted successfully:');
         } else {
           console.error('No Summary_Exam found in the database');
         }
@@ -189,7 +189,7 @@ async function testFetchAllCustomerDetail() {
         if (err) {
           console.error('Error fetching review_summary from database:', err.message);
         } else if (rows.length > 0) {
-          console.log('Review_Summary inserted successfully:', rows);
+          console.log('Review_Summary inserted successfully:');
         } else {
           console.error('No Review_Summary found in the database');
         }

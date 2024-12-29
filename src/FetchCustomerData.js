@@ -20,7 +20,7 @@ const auth = new Auth(
 async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
   try {
     const token = await auth.getToken();
-    console.log('Fetched Token:', token);
+    // console.log('Fetched Token:', token);
 
     const response = await axios.post(
       `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/reviews/query/list-with-order?__tenant=3a0f6e2a-bf07-45f8-f228-776103260605`,
@@ -40,7 +40,7 @@ async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
     );
 
     const data = response.data;
-    console.log('Customer List Response:', data);
+    // console.log('Customer List Response:', data);
 
     // Format the data as required
     const formattedData = {
@@ -75,7 +75,7 @@ async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
 async function fetchCustomerDetail(reviewId) {
   try {
     const token = await auth.getToken();
-    console.log('Fetched Token:', token);
+    // console.log('Fetched Token:', token);
 
     const response = await axios.get(
       `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/reviews/query/get?tenantId=3a0f6e2a-bf07-45f8-f228-776103260605&id=${reviewId}`,
@@ -87,7 +87,7 @@ async function fetchCustomerDetail(reviewId) {
     );
 
     const data = response.data;
-    console.log('Customer Detail Response:', data);
+    // console.log('Customer Detail Response:', data);
 
     // Extract customer details
     const order = data.order;
@@ -115,21 +115,22 @@ async function fetchCustomerDetail(reviewId) {
     const userId = order.customerIdentity.idNumber; // Placeholder for user ID, replace with actual logic to get user ID
     const orderCode = order.code;
     const orderTime = order.createDateTime;
-
+    
     // Create and save or update Order object
-    let dbOrder = await Order.getOrderById(orderId);
-    if (!dbOrder) {
-      dbOrder = new Order(orderId, userId, orderCode, orderTime);
-      await dbOrder.save();
-      console.log("==========", orderId, "==========");
-    } else {
-      dbOrder.userId = userId;
-      dbOrder.orderCode = orderCode;
-      dbOrder.orderTime = orderTime;
-      // Convert plain object to Order instance
-      dbOrder = new Order(dbOrder.ID, dbOrder.UserID, dbOrder.Order_Code, dbOrder.Order_Time);
-      await dbOrder.update();
-    }
+let dbOrder = await Order.getOrderById(orderId);
+if (!dbOrder.ID) {
+  dbOrder = new Order(orderId, userId, orderCode, orderTime);
+  await dbOrder.save();
+  console.log("====New Order======", orderId, "==========");
+} else {
+  dbOrder.userId = userId;
+  dbOrder.orderCode = orderCode;
+  dbOrder.orderTime = orderTime;
+  // Convert plain object to Order instance
+  dbOrder = new Order(dbOrder.ID, dbOrder.UserID, dbOrder.Order_Code, dbOrder.Order_Time);
+  await dbOrder.update();
+  console.log("====Update Order======", orderId, "==========");
+}
 
     // Extract review details
     const reportURL = order.guideFileUrl;

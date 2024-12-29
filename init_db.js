@@ -11,6 +11,7 @@ db.serialize(() => {
 
   // 插入 Groups 表初始值
   db.run(`INSERT INTO Groups (Name) VALUES ('汉吉健康')`);
+  db.run(`INSERT INTO Groups (Name) VALUES ('黄冈医疗集团')`);
 
   // 创建 Campus 表
   db.run(`CREATE TABLE IF NOT EXISTS Campus (
@@ -22,6 +23,7 @@ db.serialize(() => {
 
   // 插入 Campus 表初始值
   db.run(`INSERT INTO Campus (Name, GroupID) VALUES ('南昌院区', 1)`);
+  db.run(`INSERT INTO Campus (Name, GroupID) VALUES ('黄冈中心医院', 2)`);
 
   // 创建 Department 表
   db.run(`CREATE TABLE IF NOT EXISTS Department (
@@ -40,6 +42,7 @@ db.serialize(() => {
     Name TEXT NOT NULL
   )`);
   db.run(`INSERT INTO Position (Name) VALUES ('客服经理')`);
+  db.run(`INSERT INTO Position (Name) VALUES ('总检医生')`);
 
   // 创建 Customer 表
   console.log('Creating Customer table...');
@@ -76,14 +79,14 @@ db.serialize(() => {
   )`);
 
   // 创建 Orders 表
-  db.run(`CREATE TABLE IF NOT EXISTS Orders (
-    ID TEXT PRIMARY KEY,
-    OrderID TEXT UNIQUE NOT NULL,
-    UserID TEXT NOT NULL,
-    Order_Code TEXT NOT NULL,
-    Order_Time TEXT NOT NULL,
-    FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
-  )`);
+db.run(`CREATE TABLE IF NOT EXISTS Orders (
+  ID INTEGER PRIMARY KEY AUTOINCREMENT,
+  OrderID TEXT UNIQUE NOT NULL,
+  UserID TEXT NOT NULL,
+  Order_Code TEXT NOT NULL,
+  Order_Time DATE NOT NULL,
+  FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
+)`);
 
   // 创建 Exam 表
   db.run(`CREATE TABLE IF NOT EXISTS Exam (
@@ -134,6 +137,7 @@ db.serialize(() => {
 
   // 插入 User 表初始值
   db.run(`INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES ('setup', 'g3nt00567', '管理员', '0000', 1, 1, 1, 1, 1)`);
+  db.run(`INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES ('yang', '123', '杨军', '0000', 1, 1, 1, 2, 1)`);
 
   // 创建 Advice_Module 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice_Module (

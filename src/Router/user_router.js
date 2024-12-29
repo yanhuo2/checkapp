@@ -6,9 +6,9 @@ const router = express.Router();
 
 // 创建新的 User
 router.post('/', async (req, res) => {
-  const { name, phone, password, groupId, campusId, departmentId, positionId } = req.body;
+  const { name, phone, password, username, groupId, campusId, departmentId, positionId } = req.body;
   try {
-    const user = await User.create(name, phone, password, groupId, campusId, departmentId, positionId, 1);
+    const user = await User.create(name, phone, password, username, groupId, campusId, departmentId, positionId, 1);
     res.status(201).json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -3,71 +3,72 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 class Order {
-  constructor(orderId, userId, orderCode, orderTime) {
-    this.orderId = orderId;
-    this.userId = userId;
-    this.orderCode = orderCode;
-    this.orderTime = orderTime;
-  }
+constructor(orderId, userId, orderCode, orderTime) {
+  this.orderId = orderId;
+  this.userId = userId;
+  this.orderCode = orderCode;
+  this.orderTime = new Date(orderTime).toISOString().split('T')[0]; // Convert to yyyy-mm-dd
+}
 
-  save() {
-    return new Promise((resolve, reject) => {
-      db.run(
-        `INSERT INTO Orders (ID, OrderID, UserID, Order_Code, Order_Time) VALUES (?, ?, ?, ?, ?)`,
-        [this.orderId, this.orderId, this.userId, this.orderCode, this.orderTime],
-        function(err) {
-          if (err) {
-            console.error('Error inserting order:', err.message);
-            reject(err);
-          } else {
-            resolve(this.lastID);
-          }
+save() {
+  return new Promise((resolve, reject) => {
+    db.run(
+      `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) VALUES (?, ?, ?, ?)`,
+      [this.orderId, this.userId, this.orderCode, this.orderTime],
+      function(err) {
+        if (err) {
+          console.error('Error inserting order:', err.message);
+          reject(err);
+        } else {
+          resolve(this.lastID);
         }
-      );
-    });
-  }
+      }
+    );
+  });
+}
 
-  update() {
-    return new Promise((resolve, reject) => {
-      db.run(
-        `UPDATE Orders SET UserID = ?, Order_Code = ?, Order_Time = ? WHERE ID = ?`,
-        [this.userId, this.orderCode, this.orderTime, this.orderId],
-        function(err) {
-          if (err) {
-            console.error('Error updating order:', err.message);
-            reject(err);
-          } else {
-            resolve(this.changes);
-          }
+update() {
+  return new Promise((resolve, reject) => {
+    db.run(
+      `UPDATE Orders SET UserID = ?, Order_Code = ?, Order_Time = ? WHERE ID = ?`,
+      [this.userId, this.orderCode, this.orderTime, this.orderId],
+      function(err) {
+        if (err) {
+          console.error('Error updating order:', err.message);
+          reject(err);
+        } else {
+          resolve(this.changes);
         }
-      );
-    });
-  }
+      }
+    );
+  });
+}
 
-  static getOrderById(orderId) {
+  static 
+  getOrderById(orderId) {
     return new Promise((resolve, reject) => {
       db.get(
         `
-        SELECT 
-          o.ID AS OrderID,
-          o.Order_Time,
-          o.Order_Code as Order_Code,
-          c.name AS customer_name,
-          c.phone AS customer_phone,
-          c.customer_id AS customer_id,
-          c.gender AS customer_gender,
-          r.ReviewID as ReviewID,
-          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
-          a.Advice_Module_ID,
-          am.name AS AdviceModuleName
-        FROM Orders o
-        JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN Review r ON o.ID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        LEFT JOIN Advice a ON o.ID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-        WHERE o.ID = ?
+SELECT 
+  o.ID,
+  o.Order_Time,
+  o.Order_Code,
+  c.name AS customer_name,
+  c.phone AS customer_phone,
+  c.customer_id AS customer_id,
+  c.gender AS customer_gender,
+  r.ReviewID as ReviewID,
+  GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
+  a.Advice_Module_ID,
+  am.name AS AdviceModuleName
+FROM Orders o
+JOIN Customer c ON o.UserID = c.customer_id
+LEFT JOIN Review r ON o.ID = r.OrderID
+LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+LEFT JOIN Advice a ON o.ID = a.OrderID
+LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+WHERE o.ID = ?
         `,
         [orderId],
         (err, row) => {
@@ -84,8 +85,8 @@ class Order {
 
   static getOrdersByDate(date) {
     return new Promise((resolve, reject) => {
-      const startDate = `${date}T00:00:00.000000+00:00`;
-      const endDate = `${date}T23:59:59.999999+00:00`;
+const startDate = date;
+const endDate = date;
       console.log(startDate)
       console.log(endDate)
 db.all(`
@@ -101,7 +102,7 @@ db.all(`
     am.name AS AdviceModuleName
   FROM Orders o
   JOIN Customer c ON o.UserID = c.customer_id
-  LEFT JOIN Review r ON o.ID = r.OrderID
+  LEFT JOIN Review r ON o.OrderID = r.OrderID
   LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
   LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
   LEFT JOIN Advice a ON o.ID = a.OrderID
@@ -113,6 +114,7 @@ db.all(`
     console.error('Error fetching orders:', err.message);
     reject(err);
   } else {
+    console.log('Fetched Orders:', rows); // 添加日志记录
     resolve(rows);
   }
 });

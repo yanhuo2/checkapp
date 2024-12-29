@@ -3,10 +3,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const messageDiv = document.getElementById('message');
     const usersTableBody = document.getElementById('usersTable').getElementsByTagName('tbody')[0];
 
-    const groupIdSelect = document.getElementById('groupId');
-    const departmentIdSelect = document.getElementById('departmentId');
-    const sectionIdSelect = document.getElementById('sectionId');
-    const positionIdSelect = document.getElementById('positionId');
+const groupIdSelect = document.getElementById('groupId');
+const departmentIdSelect = document.getElementById('departmentId');
+const campusIdSelect = document.getElementById('campusId');
+const positionIdSelect = document.getElementById('positionId');
 
     // 加载组数据
     function loadGroups() {
@@ -43,15 +43,15 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // 加载部门数据
-    function loadSections() {
-        fetch('/api/section')
+    function loadCampus() {
+        fetch('/api/campus')
             .then(response => response.json())
             .then(data => {
-                data.forEach(section => {
+                data.forEach(campus => {
                     const option = document.createElement('option');
-                    option.value = section.id;
-                    option.textContent = section.name;
-                    sectionIdSelect.appendChild(option);
+                    option.value = campus.id;
+                    option.textContent = campus.name;
+                    campusIdSelect.appendChild(option);
                 });
             })
             .catch(error => {
@@ -127,28 +127,30 @@ row.insertCell(8).appendChild(toggleButton);
     form.addEventListener('submit', function(event) {
         event.preventDefault();
 
-        const name = document.getElementById('name').value;
-        const phone = document.getElementById('phone').value;
-        const password = document.getElementById('password').value;
-        const groupId = document.getElementById('groupId').value;
-        const departmentId = document.getElementById('departmentId').value;
-        const sectionId = document.getElementById('sectionId').value;
-        const positionId = document.getElementById('positionId').value;
+const name = document.getElementById('name').value;
+const phone = document.getElementById('phone').value;
+const password = document.getElementById('password').value;
+const username = document.getElementById('username').value;
+const groupId = document.getElementById('groupId').value;
+const campusId = document.getElementById('campusId').value;
+const departmentId = document.getElementById('departmentId').value;
+const positionId = document.getElementById('positionId').value;
 
         fetch('/api/users', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                name: name,
-                phone: phone,
-                password: password,
-                groupId: groupId,
-                departmentId: departmentId,
-                sectionId: sectionId,
-                positionId: positionId
-            })
+body: JSON.stringify({
+  name: name,
+  phone: phone,
+  password: password,
+  username: username,
+  groupId: groupId,
+  campusId: campusId,
+  departmentId: departmentId,
+  positionId: positionId
+})
         })
         .then(response => response.json())
         .then(data => {
@@ -209,7 +211,7 @@ function toggleEnable(userId, currentEnable) {
     // 初始化时加载数据
     loadGroups();
     loadDepartments();
-    loadSections();
+    loadCampus();
     loadPositions();
     loadUsers();
 });
