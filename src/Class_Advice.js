@@ -136,7 +136,7 @@ FROM Advice a
 JOIN Orders o ON a.OrderID = o.ID
 JOIN Customer c ON o.UserID = c.customer_id
 LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-LEFT JOIN Review r ON o.ID = r.OrderID
+LEFT JOIN Review r ON o.OrderID = r.OrderID
 LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
 LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
 WHERE a.Advice_User_ID = ?
