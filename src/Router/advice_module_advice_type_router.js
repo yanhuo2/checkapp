@@ -19,6 +19,18 @@ router.get('/', (req, res) => {
     });
 });
 
+// 获取指定 Advice Module 的所有 Advice Type IDs
+router.get('/:adviceModuleId', (req, res) => {
+    const { adviceModuleId } = req.params;
+    db.all(`SELECT Advice_Type_ID FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = ?`, [adviceModuleId], (err, rows) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        const adviceTypeIds = rows.map(row => row.Advice_Type_ID);
+        res.json(adviceTypeIds);
+    });
+});
+
 // 创建新的 Advice Module Advice Type
 router.post('/', (req, res) => {
     const { adviceModuleId, adviceTypeId } = req.body;

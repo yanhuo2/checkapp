@@ -42,6 +42,11 @@ app.get('/Users', (req, res) => {
     res.sendFile(new URL('./public/Users.html', import.meta.url).pathname);
 });
 
+// 提供 Prompt.html 文件的路由
+app.get('/Prompt', (req, res) => {
+    res.sendFile(new URL('./public/Prompt.html', import.meta.url).pathname);
+});
+
 // 引入并使用路由文件
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
 import orderRouter from './src/Router/order_router.js';
@@ -62,6 +67,7 @@ import userRouter from './src/Router/user_router.js'; // 引入 user_router
 import adviceRouter from './src/Router/advice_router.js';
 import adviceModuleAdviceTypeRouter from './src/Router/advice_module_advice_type_router.js'; // 引入 advice_module_advice_type_router
 import checkinGoalRouter from './src/Router/checkin_goal_router.js'; // 引入 checkin_goal_router
+import promptRouter from './src/Router/prompt_router.js'; // 引入 prompt_router
 
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/orders', orderRouter);
@@ -75,6 +81,7 @@ app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_route
 app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_type_router
 app.use('/api/advice', adviceRouter);
 app.use('/api/checkin-goal', checkinGoalRouter); // 使用 checkin_goal_router
+app.use('/api/prompts', promptRouter); // 使用 prompt_router
 app.get('/AdviceEdit/:OrderID', (req, res) => {
     res.sendFile(new URL('./public/AdviceEdit.html', import.meta.url).pathname);
 });
