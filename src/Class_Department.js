@@ -3,18 +3,18 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 class Department {
-  constructor(id, name, groupID) {
+  constructor(id, name, campusId) {
     this.id = id;
     this.name = name;
-    this.groupID = groupID;
+    this.campusId = campusId;
   }
 
-  static create(name, groupID, callback) {
-    db.run(`INSERT INTO Department (Name, GroupID) VALUES (?, ?)`, [name, groupID], function(err) {
+  static create(name, campusId, callback) {
+    db.run(`INSERT INTO Department (Name, CampusID) VALUES (?, ?)`, [name, campusId], function(err) {
       if (err) {
         return callback(err);
       }
-      callback(null, { id: this.lastID, name, groupID });
+      callback(null, { id: this.lastID, name, campusId });
     });
   }
 
@@ -23,7 +23,7 @@ class Department {
       if (err) {
         return callback(err);
       }
-      callback(null, new Department(row.ID, row.Name, row.GroupID));
+      callback(null, new Department(row.ID, row.Name, row.CampusID));
     });
   }
 
@@ -32,17 +32,17 @@ class Department {
       if (err) {
         return callback(err);
       }
-      const departments = rows.map(row => new Department(row.ID, row.Name, row.GroupID));
+      const departments = rows.map(row => new Department(row.ID, row.Name, row.CampusID));
       callback(null, departments);
     });
   }
 
-  static update(id, name, groupID, callback) {
-    db.run(`UPDATE Department SET Name = ?, GroupID = ? WHERE ID = ?`, [name, groupID, id], function(err) {
+  static update(id, name, campusId, callback) {
+    db.run(`UPDATE Department SET Name = ?, CampusID = ? WHERE ID = ?`, [name, campusId, id], function(err) {
       if (err) {
         return callback(err);
       }
-      callback(null, { id, name, groupID });
+      callback(null, { id, name, campusId });
     });
   }
 

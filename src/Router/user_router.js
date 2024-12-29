@@ -6,9 +6,9 @@ const router = express.Router();
 
 // 创建新的 User
 router.post('/', async (req, res) => {
-  const { name, phone, password, groupId, departmentId, sectionId, positionId } = req.body;
+  const { name, phone, password, groupId, campusId, departmentId, positionId } = req.body;
   try {
-    const user = await User.create(name, phone, password, groupId, departmentId, sectionId, positionId, 1);
+    const user = await User.create(name, phone, password, groupId, campusId, departmentId, positionId, 1);
     res.status(201).json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -71,9 +71,9 @@ router.get('/:id/advice', async (req, res) => {
 // 更新 User
 router.put('/:id', async (req, res) => {
   const { id } = req.params;
-  const { name, phone, password, groupId, departmentId, sectionId, positionId } = req.body;
+  const { name, phone, password, groupId, campusId, departmentId, positionId } = req.body;
   try {
-    const user = await User.update(id, name, phone, password, groupId, departmentId, sectionId, positionId);
+    const user = await User.update(id, name, phone, password, groupId, campusId, departmentId, positionId);
     res.json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });

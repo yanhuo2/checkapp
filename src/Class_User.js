@@ -3,28 +3,28 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 class User {
-  constructor(id, name, phone, password, groupId, departmentId, sectionId, positionId, enable) {
+  constructor(id, name, phone, password, groupId, campusId, departmentId, positionId, enable) {
     this.id = id;
     this.name = name;
     this.phone = phone;
     this.password = password;
     this.groupId = groupId;
+    this.campusId = campusId;
     this.departmentId = departmentId;
-    this.sectionId = sectionId;
     this.positionId = positionId;
     this.enable = enable;
   }
 
-  static create(name, phone, password, groupId, departmentId, sectionId, positionId, enable) {
+  static create(name, phone, password, groupId, campusId, departmentId, positionId, enable) {
     return new Promise((resolve, reject) => {
       db.run(
-        `INSERT INTO User (Name, Phone, Password, GroupID, DepartmentID, SectionID, PositionID, Enable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [name, phone, password, groupId, departmentId, sectionId, positionId, enable],
+        `INSERT INTO User (Name, Phone, Password, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [name, phone, password, groupId, campusId, departmentId, positionId, enable],
         function(err) {
           if (err) {
             reject(err);
           } else {
-            resolve({ id: this.lastID, name, phone, password, groupId, departmentId, sectionId, positionId, enable });
+            resolve({ id: this.lastID, name, phone, password, groupId, campusId, departmentId, positionId, enable });
           }
         }
       );
@@ -34,12 +34,12 @@ class User {
   static readAllWithDetails() {
     return new Promise((resolve, reject) => {
       db.all(`
-        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.DepartmentID, u.SectionID, u.PositionID, u.Enable,
-               g.Name AS GroupName, d.Name AS DepartmentName, s.Name AS SectionName, p.Name AS PositionName
+        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
+               g.Name AS GroupName, c.Name AS CampusName, d.Name AS DepartmentName, p.Name AS PositionName
         FROM User u
         LEFT JOIN Groups g ON u.GroupID = g.ID
+        LEFT JOIN Campus c ON u.CampusID = c.ID
         LEFT JOIN Department d ON u.DepartmentID = d.ID
-        LEFT JOIN Section s ON u.SectionID = s.ID
         LEFT JOIN Position p ON u.PositionID = p.ID
       `, [], (err, rows) => {
         if (err) {
@@ -54,12 +54,12 @@ class User {
   static readAllWithFilters(enable, positionId) {
     return new Promise((resolve, reject) => {
       let query = `
-        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.DepartmentID, u.SectionID, u.PositionID, u.Enable,
-               g.Name AS GroupName, d.Name AS DepartmentName, s.Name AS SectionName, p.Name AS PositionName
+        SELECT u.ID, u.Name, u.Phone, u.Password, u.GroupID, u.CampusID, u.DepartmentID, u.PositionID, u.Enable,
+               g.Name AS GroupName, c.Name AS CampusName, d.Name AS DepartmentName, p.Name AS PositionName
         FROM User u
         LEFT JOIN Groups g ON u.GroupID = g.ID
+        LEFT JOIN Campus c ON u.CampusID = c.ID
         LEFT JOIN Department d ON u.DepartmentID = d.ID
-        LEFT JOIN Section s ON u.SectionID = s.ID
         LEFT JOIN Position p ON u.PositionID = p.ID
         WHERE 1=1
       `;
@@ -97,64 +97,64 @@ class User {
     });
   }
 
-static update(id, name, phone, password, groupId, departmentId, sectionId, positionId, enable) {
-  console.log("Update User")
-  return new Promise((resolve, reject) => {
-    const fields = [];
-    const values = [];
+  static update(id, name, phone, password, groupId, campusId, departmentId, positionId, enable) {
+    console.log("Update User");
+    return new Promise((resolve, reject) => {
+      const fields = [];
+      const values = [];
 
-    if (name !== undefined) {
-      fields.push('Name = ?');
-      values.push(name);
-    }
-    if (phone !== undefined) {
-      fields.push('Phone = ?');
-      values.push(phone);
-    }
-    if (password !== undefined) {
-      fields.push('Password = ?');
-      values.push(password);
-    }
-    if (groupId !== undefined) {
-      fields.push('GroupID = ?');
-      values.push(groupId);
-    }
-    if (departmentId !== undefined) {
-      fields.push('DepartmentID = ?');
-      values.push(departmentId);
-    }
-    if (sectionId !== undefined) {
-      fields.push('SectionID = ?');
-      values.push(sectionId);
-    }
-    if (positionId !== undefined) {
-      fields.push('PositionID = ?');
-      values.push(positionId);
-    }
-    if (enable !== undefined) {
-      fields.push('Enable = ?');
-      values.push(enable);
-    }
+      if (name !== undefined) {
+        fields.push('Name = ?');
+        values.push(name);
+      }
+      if (phone !== undefined) {
+        fields.push('Phone = ?');
+        values.push(phone);
+      }
+      if (password !== undefined) {
+        fields.push('Password = ?');
+        values.push(password);
+      }
+      if (groupId !== undefined) {
+        fields.push('GroupID = ?');
+        values.push(groupId);
+      }
+      if (campusId !== undefined) {
+        fields.push('CampusID = ?');
+        values.push(campusId);
+      }
+      if (departmentId !== undefined) {
+        fields.push('DepartmentID = ?');
+        values.push(departmentId);
+      }
+      if (positionId !== undefined) {
+        fields.push('PositionID = ?');
+        values.push(positionId);
+      }
+      if (enable !== undefined) {
+        fields.push('Enable = ?');
+        values.push(enable);
+      }
 
-    if (fields.length === 0) {
-      return resolve({ id });
-    }
+      if (fields.length === 0) {
+        return resolve({ id });
+      }
 
-const query = `UPDATE User SET ${fields.join(', ')} WHERE ID = ?`;
-console.log(query);
-console.log(values); // 记录完整的 values 数组
-values.push(parseInt(id, 10)); // 确保 id 被转换为整数
+      const query = `UPDATE User SET ${fields.join(', ')} WHERE ID = ?`;
+      console.log(query);
+      console.log(values); // 记录完整的 values 数组
+      values.push(parseInt(id, 10)); // 确保 id 被转换为整数
 
-db.run(query, values, function(err) {
-  console.log(values); // 再次记录完整的 values 数组
-  if (err) {
-    reject(err);
-  } else {
-    resolve({ id, name, phone, password, groupId, departmentId, sectionId, positionId, enable });
+      db.run(query, values, function(err) {
+        console.log(values); // 再次记录完整的 values 数组
+        if (err) {
+          reject(err);
+        } else {
+          resolve({ id, name, phone, password, groupId, campusId, departmentId, positionId, enable });
+        }
+      });
+    });
   }
-});
-  });
-}
 
   static delete(id) {
     return new Promise((resolve, reject) => {

@@ -3,14 +3,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const checkinUnitLink = document.getElementById('checkin-unit-link');
     const checkinIntervalLink = document.getElementById('checkin-interval-link');
     const groupsLink = document.getElementById('groups-link');
+    const campusLink = document.getElementById('campus-link');
     const departmentLink = document.getElementById('department-link');
-    const sectionLink = document.getElementById('section-link');
     const positionLink = document.getElementById('position-link');
     const adviceModuleLink = document.getElementById('advice-module-link');
     const adviceTypeLink = document.getElementById('advice-type-link');
     const adviceModuleAdviceTypeLink = document.getElementById('advice-module-advice-type-link');
 
-    const sectionTitle = document.getElementById('section-title');
+    const sectionTitle = document.getElementById('department-title');
     const dataTableBody = document.getElementById('data-table-body');
     const addForm = document.getElementById('add-form');
     const nameInput = document.getElementById('name');
@@ -19,8 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateButton = document.getElementById('update-button');
 
     const groupSelectContainer = document.getElementById('group-select-container');
+    const campusSelectContainer = document.getElementById('campus-select-container');
     const departmentSelectContainer = document.getElementById('department-select-container');
     const groupSelect = document.getElementById('group-id');
+    const campusSelect = document.getElementById('campus-id');
     const departmentSelect = document.getElementById('department-id');
 
     const adviceModuleSelectContainer = document.getElementById('advice-module-select-container');
@@ -35,8 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
     checkinUnitLink.addEventListener('click', () => loadSection('checkin-unit'));
     checkinIntervalLink.addEventListener('click', () => loadSection('checkin-interval'));
     groupsLink.addEventListener('click', () => loadSection('groups'));
+    campusLink.addEventListener('click', () => loadSection('campus'));
     departmentLink.addEventListener('click', () => loadSection('department'));
-    sectionLink.addEventListener('click', () => loadSection('section'));
     positionLink.addEventListener('click', () => loadSection('position'));
     adviceModuleLink.addEventListener('click', () => loadSection('advice-module'));
     adviceTypeLink.addEventListener('click', () => loadSection('advice-type'));
@@ -60,14 +62,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!name) return alert('名称不能为空');
             data.name = name;
 
-            if (currentSection === 'department') {
-                const groupID = groupSelect.value;
-                if (!groupID) return alert('Group ID 不能为空');
-                data.groupID = parseInt(groupID, 10);
-            } else if (currentSection === 'section') {
-                const departmentID = departmentSelect.value;
-                if (!departmentID) return alert('Department ID 不能为空');
-                data.departmentID = parseInt(departmentID, 10);
+            if (currentSection === 'campus') {
+                const groupId = groupSelect.value;
+                if (!groupId) return alert('Group ID 不能为空');
+                data.groupId = parseInt(groupId, 10);
+            } else if (currentSection === 'department') {
+                const campusId = campusSelect.value;
+                if (!campusId) return alert('Campus ID 不能为空');
+                data.campusId = parseInt(campusId, 10);
             }
         }
 
@@ -92,8 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
         checkinUnitLink.classList.remove('active');
         checkinIntervalLink.classList.remove('active');
         groupsLink.classList.remove('active');
+        campusLink.classList.remove('active');
         departmentLink.classList.remove('active');
-        sectionLink.classList.remove('active');
         positionLink.classList.remove('active');
         adviceModuleLink.classList.remove('active');
         adviceTypeLink.classList.remove('active');
@@ -107,12 +109,12 @@ document.addEventListener('DOMContentLoaded', () => {
             checkinIntervalLink.classList.add('active');
         } else if (section === 'groups') {
             groupsLink.classList.add('active');
+        } else if (section === 'campus') {
+            campusLink.classList.add('active');
+            loadGroups();
         } else if (section === 'department') {
             departmentLink.classList.add('active');
-            loadGroups();
-        } else if (section === 'section') {
-            sectionLink.classList.add('active');
-            loadDepartments();
+            loadCampuses();
         } else if (section === 'position') {
             positionLink.classList.add('active');
         } else if (section === 'advice-module') {
@@ -126,8 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // 显示或隐藏相应的下拉菜单
-        groupSelectContainer.style.display = currentSection === 'department' ? 'block' : 'none';
-        departmentSelectContainer.style.display = currentSection === 'section' ? 'block' : 'none';
+        groupSelectContainer.style.display = currentSection === 'campus' ? 'block' : 'none';
+        campusSelectContainer.style.display = currentSection === 'department' ? 'block' : 'none';
+        departmentSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
         adviceModuleSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
         adviceTypeSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
 
@@ -152,10 +155,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return '打卡时长';
             case 'groups':
                 return 'Groups';
+            case 'campus':
+                return 'Campus';
             case 'department':
                 return 'Department';
-            case 'section':
-                return 'Section';
             case 'position':
                 return 'Position';
             case 'advice-module':
@@ -261,11 +264,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     entryIdInput.value = entry.id;
                     nameInput.value = entry.name;
 
-                    if (currentSection === 'department') {
-                        groupSelect.value = entry.groupID;
-                    } else if (currentSection === 'section') {
-                        departmentSelect.value = entry.departmentID;
-                    }
+                    // if (currentSection === 'campus') {
+                    //     groupSelect.value = entry.groupId;
+                    // } else if (currentSection === 'department') {
+                    //     campusSelect.value = entry.campusId;
+                    // }
 
                     addButton.classList.add('hidden');
                     updateButton.classList.remove('hidden');
@@ -309,6 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 entryIdInput.value = '';
                 nameInput.value = '';
                 groupSelectContainer.style.display = 'none';
+                campusSelectContainer.style.display = 'none';
                 departmentSelectContainer.style.display = 'none';
                 fetchEntries();
             })
@@ -361,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 entryIdInput.value = '';
                 nameInput.value = '';
                 groupSelectContainer.style.display = 'none';
+                campusSelectContainer.style.display = 'none';
                 departmentSelectContainer.style.display = 'none';
                 addButton.classList.remove('hidden');
                 updateButton.classList.add('hidden');
@@ -443,6 +448,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             })
             .catch(error => console.error('Error fetching groups:', error));
+    }
+
+    // 加载 Campuses
+    function loadCampuses() {
+        campusSelect.innerHTML = '';
+        fetch('/api/campus')
+            .then(response => response.json())
+            .then(campuses => {
+                campuses.forEach(campus => {
+                    const option = document.createElement('option');
+                    option.value = campus.id;
+                    option.textContent = campus.name;
+                    campusSelect.appendChild(option);
+                });
+            })
+            .catch(error => console.error('Error fetching campuses:', error));
     }
 
     // 加载 Departments
