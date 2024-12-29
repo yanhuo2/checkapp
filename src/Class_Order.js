@@ -91,7 +91,7 @@ const endDate = date;
       console.log(endDate)
 db.all(`
   SELECT 
-    o.ID AS OrderID,
+    o.OrderID AS OrderID,
     c.name,
     c.phone,
     c.gender,
@@ -105,7 +105,7 @@ db.all(`
   LEFT JOIN Review r ON o.OrderID = r.OrderID
   LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
   LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-  LEFT JOIN Advice a ON o.ID = a.OrderID
+  LEFT JOIN Advice a ON o.OrderID = a.OrderID
   LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
   WHERE o.Order_Time BETWEEN ? AND ?
   GROUP BY o.ID, c.name, c.phone, c.gender, o.Order_Time, a.Advice_Module_ID, am.name

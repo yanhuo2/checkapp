@@ -133,7 +133,7 @@ SELECT
   am.name AS AdviceModuleName,
   GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
 FROM Advice a
-JOIN Orders o ON a.OrderID = o.ID
+JOIN Orders o ON a.OrderID = o.OrderID
 JOIN Customer c ON o.UserID = c.customer_id
 LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
 LEFT JOIN Review r ON o.OrderID = r.OrderID
