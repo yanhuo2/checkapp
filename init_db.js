@@ -9,9 +9,17 @@ db.serialize(() => {
     Name TEXT NOT NULL
   )`);
 
-  // 插入 Groups 表初始值
-  db.run(`INSERT INTO Groups (Name) VALUES ('汉吉健康')`);
-  db.run(`INSERT INTO Groups (Name) VALUES ('黄冈医疗集团')`);
+  // 插入 Groups 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Groups (ID, Name)
+    SELECT 1, '汉吉健康'
+    WHERE NOT EXISTS (SELECT 1 FROM Groups WHERE ID = 1)
+  `);
+  db.run(`
+    INSERT INTO Groups (ID, Name)
+    SELECT 2, '黄冈医疗集团'
+    WHERE NOT EXISTS (SELECT 1 FROM Groups WHERE ID = 2)
+  `);
 
   // 创建 Campus 表
   db.run(`CREATE TABLE IF NOT EXISTS Campus (
@@ -21,9 +29,17 @@ db.serialize(() => {
     FOREIGN KEY(GroupID) REFERENCES Groups(ID)
   )`);
 
-  // 插入 Campus 表初始值
-  db.run(`INSERT INTO Campus (Name, GroupID) VALUES ('南昌院区', 1)`);
-  db.run(`INSERT INTO Campus (Name, GroupID) VALUES ('黄冈中心医院', 2)`);
+  // 插入 Campus 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Campus (Name, GroupID)
+    SELECT '南昌院区', 1
+    WHERE NOT EXISTS (SELECT 1 FROM Campus WHERE Name = '南昌院区' AND GroupID = 1)
+  `);
+  db.run(`
+    INSERT INTO Campus (Name, GroupID)
+    SELECT '黄冈中心医院', 2
+    WHERE NOT EXISTS (SELECT 1 FROM Campus WHERE Name = '黄冈中心医院' AND GroupID = 2)
+  `);
 
   // 创建 Department 表
   db.run(`CREATE TABLE IF NOT EXISTS Department (
@@ -33,16 +49,30 @@ db.serialize(() => {
     FOREIGN KEY(CampusID) REFERENCES Campus(ID)
   )`);
 
-  // 插入 Department 表初始值
-  db.run(`INSERT INTO Department (Name, CampusID) VALUES ('客户运营部', 1)`);
+  // 插入 Department 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Department (Name, CampusID)
+    SELECT '客户运营部', 1
+    WHERE NOT EXISTS (SELECT 1 FROM Department WHERE Name = '客户运营部' AND CampusID = 1)
+  `);
 
   // 创建 Position 表
   db.run(`CREATE TABLE IF NOT EXISTS Position (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Position (Name) VALUES ('客服经理')`);
-  db.run(`INSERT INTO Position (Name) VALUES ('总检医生')`);
+
+  // 插入 Position 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Position (Name)
+    SELECT '客服经理'
+    WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '客服经理')
+  `);
+  db.run(`
+    INSERT INTO Position (Name)
+    SELECT '总检医生'
+    WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '总检医生')
+  `);
 
   // 创建 Customer 表
   console.log('Creating Customer table...');
@@ -79,14 +109,14 @@ db.serialize(() => {
   )`);
 
   // 创建 Orders 表
-db.run(`CREATE TABLE IF NOT EXISTS Orders (
-  ID INTEGER PRIMARY KEY AUTOINCREMENT,
-  OrderID TEXT UNIQUE NOT NULL,
-  UserID TEXT NOT NULL,
-  Order_Code TEXT NOT NULL,
-  Order_Time DATE NOT NULL,
-  FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
-)`);
+  db.run(`CREATE TABLE IF NOT EXISTS Orders (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    OrderID TEXT UNIQUE NOT NULL,
+    UserID TEXT NOT NULL,
+    Order_Code TEXT NOT NULL,
+    Order_Time DATE NOT NULL,
+    FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
+  )`);
 
   // 创建 Exam 表
   db.run(`CREATE TABLE IF NOT EXISTS Exam (
@@ -101,7 +131,7 @@ db.run(`CREATE TABLE IF NOT EXISTS Orders (
     FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
     FOREIGN KEY(examId) REFERENCES Exam(examId)
   )`);
-  
+
   // 添加唯一约束到 Summary_Exam 表
   db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_summary_exam ON Summary_Exam (summaryID, examId)`);
 
@@ -113,7 +143,7 @@ db.run(`CREATE TABLE IF NOT EXISTS Orders (
     FOREIGN KEY(ReviewID) REFERENCES Review(ID),
     FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
   )`);
-  
+
   // 添加唯一约束到 Review_Summary 表
   db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_review_summary ON Review_Summary (ReviewID, SummaryID)`);
 
@@ -135,24 +165,53 @@ db.run(`CREATE TABLE IF NOT EXISTS Orders (
     FOREIGN KEY(PositionID) REFERENCES Position(ID)
   )`);
 
-  // 插入 User 表初始值
-  db.run(`INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES ('setup', 'g3nt00567', '管理员', '0000', 1, 1, 1, 1, 1)`);
-  db.run(`INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable) VALUES ('yang', '123', '杨军', '0000', 1, 1, 1, 2, 1)`);
+  // 插入 User 表初始值 如果不存在
+  db.run(`
+    INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable)
+    SELECT 'setup', 'g3nt00567', '管理员', '0000', 1, 1, 1, 1, 1
+    WHERE NOT EXISTS (SELECT 1 FROM User WHERE Username = 'setup')
+  `);
+  db.run(`
+    INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable)
+    SELECT 'yang', '123', '杨军', '0000', 1, 1, 1, 2, 1
+    WHERE NOT EXISTS (SELECT 1 FROM User WHERE Username = 'yang')
+  `);
+  db.run(`
+    INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable)
+    SELECT 'zhou', '123', '周英', '0000', 2, 2, 2, 2, 1
+    WHERE NOT EXISTS (SELECT 1 FROM User WHERE Username = 'zhou')
+  `);
 
   // 创建 Advice_Module 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice_Module (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Advice_Module (Name) VALUES ('BMI 管理')`);
+
+  // 插入 Advice_Module 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Advice_Module (Name)
+    SELECT 'BMI 管理'
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Module WHERE Name = 'BMI 管理')
+  `);
 
   // 创建 Advice_Type 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice_Type (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Advice_Type (Name) VALUES ('运动建议')`);
-  db.run(`INSERT INTO Advice_Type (Name) VALUES ('饮食建议')`);
+
+  // 插入 Advice_Type 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Advice_Type (Name)
+    SELECT '运动建议'
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Type WHERE Name = '运动建议')
+  `);
+  db.run(`
+    INSERT INTO Advice_Type (Name)
+    SELECT '饮食建议'
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Type WHERE Name = '饮食建议')
+  `);
 
   // 创建 Prompt 表
   db.run(`CREATE TABLE IF NOT EXISTS Prompt (
@@ -165,6 +224,18 @@ db.run(`CREATE TABLE IF NOT EXISTS Orders (
     FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
     FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
   )`);
+
+  // 插入 Prompt 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt)
+    SELECT 1, 1, 1, '根据提供的客户体检结果，提供客户的BMI管理的运动建议'
+    WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 1 AND Prompt = '根据提供的客户体检结果，提供客户的BMI管理的运动建议')
+  `);
+  db.run(`
+    INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt)
+    SELECT 1, 1, 2, '根据提供的客户体检结果，提供客户的BMI管理的饮食建议'
+    WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 2 AND Prompt = '根据提供的客户体检结果，提供客户的BMI管理的饮食建议')
+  `);
 
   // 创建 Advice 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice (
@@ -186,8 +257,10 @@ db.run(`CREATE TABLE IF NOT EXISTS Orders (
     FOREIGN KEY(Advice_User_ID) REFERENCES User(ID)
   )`);
 
-// 创建 Advice_Module_Advice_Type 表
-db.run(`CREATE TABLE IF NOT EXISTS Advice_Module_Advice_Type (
+
+
+  // 创建 Advice_Module_Advice_Type 表
+  db.run(`CREATE TABLE IF NOT EXISTS Advice_Module_Advice_Type (
     Advice_Module_ID INTEGER NOT NULL,
     Advice_Type_ID INTEGER NOT NULL,
     PRIMARY KEY(Advice_Module_ID, Advice_Type_ID),
@@ -195,33 +268,66 @@ db.run(`CREATE TABLE IF NOT EXISTS Advice_Module_Advice_Type (
     FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
   )`);
 
-// 插入 Advice_Module_Advice_Type 表初始值 1,1
-db.run(`INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID) VALUES (1, 1)`);
-
+  // 插入 Advice_Module_Advice_Type 表初始值 1,1 如果不存在
+  db.run(`
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT 1, 1
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = 1 AND Advice_Type_ID = 1)
+  `);
 
   // 创建 Checkin_Type 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Type (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Checkin_Type (Name) VALUES ('走路')`);
-  db.run(`INSERT INTO Checkin_Type (Name) VALUES ('跑步')`);
+
+  // 插入 Checkin_Type 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Checkin_Type (Name)
+    SELECT '走路'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Type WHERE Name = '走路')
+  `);
+  db.run(`
+    INSERT INTO Checkin_Type (Name)
+    SELECT '跑步'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Type WHERE Name = '跑步')
+  `);
 
   // 创建 Checkin_Unit 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Unit (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Checkin_Unit (Name) VALUES ('步数')`);
-  db.run(`INSERT INTO Checkin_Unit (Name) VALUES ('公里')`);
+
+  // 插入 Checkin_Unit 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Checkin_Unit (Name)
+    SELECT '步数'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Unit WHERE Name = '步数')
+  `);
+  db.run(`
+    INSERT INTO Checkin_Unit (Name)
+    SELECT '公里'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Unit WHERE Name = '公里')
+  `);
 
   // 创建 Checkin_Interval 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Interval (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     Name TEXT NOT NULL
   )`);
-  db.run(`INSERT INTO Checkin_Interval (Name) VALUES ('每天')`);
-  db.run(`INSERT INTO Checkin_Interval (Name) VALUES ('每周')`);
+
+  // 插入 Checkin_Interval 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Checkin_Interval (Name)
+    SELECT '每天'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Interval WHERE Name = '每天')
+  `);
+  db.run(`
+    INSERT INTO Checkin_Interval (Name)
+    SELECT '每周'
+    WHERE NOT EXISTS (SELECT 1 FROM Checkin_Interval WHERE Name = '每周')
+  `);
 
   // 创建 Checkin_Goal 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Goal (
@@ -237,8 +343,7 @@ db.run(`INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
     FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
   )`);
 
-  // 添加唯一约束到 Checkin_Goal 表
-  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_checkin_goal ON Checkin_Goal (phone, Checkin_Type_ID)`);
+
 
   // 创建 Checkin_Record 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
@@ -252,6 +357,31 @@ db.run(`INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)
   )`);
+
+// 创建 advice_prompt 视图
+db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
+  SELECT
+    COALESCE(p.UserID, 1) AS prompt_userID,
+    a.Advice_Module_ID AS prompt_advice_module_id,
+    a.Advice_Type_ID AS prompt_advice_type_id,
+    COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 LIMIT 1)) AS prompt_text,
+    a.Advice_Text,
+    a.datetime,
+    a.Enable,
+    a.OrderID,
+    a.Prompt_ID,
+    a.Assign_User_ID,
+    a.Advice_User_ID
+  FROM
+    Advice a
+  LEFT JOIN
+    Prompt p ON p.UserID = a.Advice_User_ID AND
+                p.Advice_Module_ID = a.Advice_Module_ID AND
+                p.Advice_Type_ID = a.Advice_Type_ID
+  WHERE
+    (p.UserID IS NOT NULL OR a.Advice_User_ID NOT IN (SELECT UserID FROM Prompt))
+    AND a.Enable = 0
+`);
 });
 
 db.close((err) => {
