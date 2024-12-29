@@ -365,6 +365,7 @@ db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
     a.Advice_Module_ID AS prompt_advice_module_id,
     a.Advice_Type_ID AS prompt_advice_type_id,
     COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 LIMIT 1)) AS prompt_text,
+    a.ID as AdviceID,
     a.Advice_Text,
     a.datetime,
     a.Enable,

@@ -66,9 +66,9 @@ JOIN Customer c ON o.UserID = c.customer_id
 LEFT JOIN Review r ON o.OrderID = r.OrderID
 LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
 LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-LEFT JOIN Advice a ON o.ID = a.OrderID
+LEFT JOIN Advice a ON o.OrderID = a.OrderID
 LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-WHERE o.ID = ?
+WHERE o.orderId = ?
         `,
         [orderId],
         (err, row) => {
