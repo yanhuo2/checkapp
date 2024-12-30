@@ -120,6 +120,7 @@ fetch(`/api/prompts`, {
             .then(response => response.json())
             .then(data => {
                 console.log('Prompt updated successfully:', data);
+                showMessage();
                 fetchPrompts(userId); // 刷新提示列表
             })
             .catch(error => console.error('Error updating prompt:', error));
