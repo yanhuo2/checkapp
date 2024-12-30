@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "node server.js",
+    "start": "nodemon server.js",
     "test": "mocha --experimental-modules test/test_GetCheckinGoal.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
+    "body-parser": "^1.20.3",
     "chartjs-adapter-date-fns": "^3.0.0",
     "core-js": "^3.6.5",
     "cors": "^2.8.5",
