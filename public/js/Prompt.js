@@ -76,13 +76,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const adviceTypeContainer = document.getElementById('advice-type-container');
                 adviceTypeContainer.innerHTML = '';
 
-                adviceTypeIds.forEach(adviceTypeId => {
-                    const adviceType = window.adviceTypes.find(type => type.id === adviceTypeId);
-                    if (adviceType) {
+                window.adviceTypes.forEach(item => {
+                    // const adviceType = window.adviceTypes.find(type => type.id === adviceTypeId);
+                    if (item) {
                         const div = document.createElement('div');
                         div.innerHTML = `
-                            <label>${adviceType.name}:</label>
-                            <textarea class="advice-type-input" data-advice-type-id="${adviceType.id}" placeholder="输入提示词"></textarea>
+                            <label>${item.name}:</label>
+                            <textarea class="advice-type-input" data-advice-type-id="${item.id}" placeholder="输入提示词"></textarea>
                         `;
                         adviceTypeContainer.appendChild(div);
                     }
