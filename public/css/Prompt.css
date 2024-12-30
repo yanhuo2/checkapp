@@ -82,3 +82,7 @@ h1 {
 .height-2 {
     height: 200px;
 }
+
+#user-id {
+    display: none;
+}
