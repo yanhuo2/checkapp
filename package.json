@@ -12,10 +12,12 @@
     "core-js": "^3.6.5",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "flatpickr": "^4.6.13",
     "flyonui": "^1.2.0",
     "fullcalendar": "^6.1.15",
+    "openai": "^4.77.0",
     "pikaday": "^1.8.2",
     "sqlite3": "^5.1.7"
   },

@@ -206,6 +206,22 @@ static delete(id, callback) {
     });
 }
 
+static updateByAdviceID(adviceID, adviceText, callback) {
+    console.log("Updating advice with AdviceID:", adviceID, "to Advice_Text:", adviceText);
+    db.run(
+        `UPDATE Advice SET Advice_Text = ?, AI_Created = 1 WHERE ID = ?`,
+        [adviceText, adviceID],
+        function(err) {
+            if (err) {
+                console.error("Error updating advice:", err.message);
+                return callback(err);
+            }
+            console.log("Advice updated successfully:", { adviceID, adviceText });
+            callback(null, { adviceID, adviceText });
+        }
+    );
+}
+
 static updateByOrderIDAndAdviceTypeID(orderID, adviceTypeID, adviceText, callback) {
     console.log("Updating advice with OrderID:", orderID, "and Advice_Type_ID:", adviceTypeID, "to Advice_Text:", adviceText);
     db.run(
