@@ -1,6 +1,9 @@
 import express from 'express';
 import bodyParser from 'body-parser';
 import sqlite3 from 'sqlite3';
+// 使用 path.resolve() 获取绝对路径
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
 
 const db = new sqlite3.Database('my_app.sqlite');
 
@@ -29,22 +32,34 @@ app.get('/', (req, res) => {
 
 // 提供 setup.html 文件的路由
 app.get('/setup', (req, res) => {
-    res.sendFile(new URL('./public/setup.html', import.meta.url).pathname);
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+
+    res.sendFile(resolve(__dirname, './public/setup.html'));
 });
 
 // 提供 OrderList.html 文件的路由
 app.get('/OrderList', (req, res) => {
-    res.sendFile(new URL('./public/OrderList.html', import.meta.url).pathname);
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+
+    res.sendFile(resolve(__dirname, './public/OrderList.html'));
 });
 
 // 提供 Users.html 文件的路由
 app.get('/Users', (req, res) => {
-    res.sendFile(new URL('./public/Users.html', import.meta.url).pathname);
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+
+    res.sendFile(resolve(__dirname, './public/Users.html'));
 });
 
 // 提供 Prompt.html 文件的路由
 app.get('/Prompt', (req, res) => {
-    res.sendFile(new URL('./public/Prompt.html', import.meta.url).pathname);
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+
+    res.sendFile(resolve(__dirname, './public/Prompt.html'));
 });
 
 // 引入并使用路由文件
