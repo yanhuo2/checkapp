@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const div = document.createElement('div');
                         div.innerHTML = `
                             <label>${item.name}:</label>
-                            <textarea class="advice-type-input" data-advice-type-id="${item.id}" placeholder="输入提示词"></textarea>
+                            <textarea class="advice-type-input height-2" data-advice-type-id="${item.id}" placeholder="输入提示词"></textarea>
                         `;
                         adviceTypeContainer.appendChild(div);
                     }
