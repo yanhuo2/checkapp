@@ -1,6 +1,28 @@
-th {
-    width: 8ch; /* 第一列项目8个字符宽 */
+.container.mt-5 {
+    th {
+        width: 8ch; /* 第一列项目8个字符宽 */
+    }
+    th:nth-child(5) {
+        width: 12ch; /* 第5列管理模块12个字符宽 */
+    }
 }
-th:nth-child(5) {
-    width: 12ch; /* 第5列管理模块12个字符宽 */
+
+/* 修改提示词按钮样式 */
+#editPromptButton {
+    background-color: #5374E8;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 10px;
+    display: inline-block;
+    text-align: center;
+}
+
+/* 确保按钮在容器中水平两端对齐 */
+#editPromptButtonContainer {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
 }

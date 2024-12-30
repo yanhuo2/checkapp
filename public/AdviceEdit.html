@@ -26,17 +26,35 @@
             </div>
         </div>
         <h1>编辑建议</h1>
-<div id="customer-info" class="mb-3">
+<div id="customer-info" class="mb-15">
     <h2>客户信息</h2>
-    <p><strong>姓名:</strong> <span id="customer-name"></span></p>
-    <p><strong>年龄:</strong> <span id="customer-age"></span></p>
-    <p><strong>电话:</strong> <span id="customer-phone"></span></p>
-    <p><strong>账号:</strong> <span id="customer-orderid"></span></p>
+    <div class="row">
+        <div class="col-md-6">
+            <p><strong>姓名:</strong> <span id="customer-name"></span></p>
+        </div>
+        <div class="col-md-6">
+            <p><strong>年龄:</strong> <span id="customer-age"></span></p>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <p><strong>电话:</strong> <span id="customer-phone"></span></p>
+        </div>
+        <div class="col-md-6">
+            <p><strong>账号:</strong> <span id="customer-orderid"></span></p>
+        </div>
+    </div>
 </div>
 <div id="order-info" class="mb-3">
     <h2>订单信息</h2>
-    <p><strong>订单号:</strong> <span id="order-id-display"></span></p>
-    <p><strong>下单时间:</strong> <span id="order-time"></span></p>
+    <div class="row">
+        <div class="col-md-6">
+            <p><strong>订单号:</strong> <span id="order-id-display"></span></p>
+        </div>
+        <div class="col-md-6">
+            <p><strong>下单时间:</strong> <span id="order-time"></span></p>
+        </div>
+    </div>
 </div>
 
 <div id="checkin-goals-container" class="mb-3">
@@ -90,8 +108,9 @@
             <button type="submit" class="btn btn-primary">保存更改</button>
         </form>
     </div>
-    <script src="/public/js/AdviceEdit.js"></script>
-    <script src="/public/js/AdviceEdit_CheckinGoal.js"></script>
+<script src="/public/common/message.js"></script>
+<script src="/public/js/AdviceEdit.js"></script>
+<script src="/public/js/AdviceEdit_CheckinGoal.js"></script>
 <!-- 编辑打卡目标模态框 -->
 <div class="modal fade" id="editCheckinGoalModal" tabindex="-1" role="dialog" aria-labelledby="editCheckinGoalModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">

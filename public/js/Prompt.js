@@ -7,6 +7,14 @@ document.addEventListener('DOMContentLoaded', () => {
     var UpdatePrompt = false;
     saveButton.addEventListener('click', savePrompt);
 
+    // 从 URL 中提取 userID 参数
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId = urlParams.get('userId');
+
+    if (userId) {
+        userIdInput.value = userId;
+    }
+
     function fetchPrompts(userId) {
         const selectedAdviceModuleId = adviceModuleIdInput.value;
         const currentUserId = userIdInput.value;
@@ -74,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const div = document.createElement('div');
                         div.innerHTML = `
                             <label>${adviceType.name}:</label>
-                            <textarea class="advice-type-input" data-advice-type-id="${adviceType.id}" placeholder="输入提示词"></textarea>
+                            <textarea class="advice-type-input height-2" data-advice-type-id="${adviceType.id}" placeholder="输入提示词"></textarea>
                         `;
                         adviceTypeContainer.appendChild(div);
                     }
@@ -112,6 +120,7 @@ fetch(`/api/prompts`, {
             .then(response => response.json())
             .then(data => {
                 console.log('Prompt updated successfully:', data);
+                showMessage();
                 fetchPrompts(userId); // 刷新提示列表
             })
             .catch(error => console.error('Error updating prompt:', error));

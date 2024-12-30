@@ -15,12 +15,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.log(advice.orderTime)
                 const orderTime = new Date(advice.orderTime).toISOString().split('T')[0];
                 row.innerHTML = `
-                  <td>${advice.name}</td>
+                  <td width="50pt">${advice.name}</td>
                   <td>${advice.phone}</td>
-                  <td>${advice.gender}</td>
+                  <td >${advice.gender}</td>
                   <td>${orderTime}</td>
                   <td><a href="/AdviceEdit/${advice.orderID}">${advice.adviceModuleName ? `${advice.adviceModuleName}` : '-'}</a></td>
-                  <td>${advice.diagnosisNames}</td>
+                  <td width="500pt">${advice.diagnosisNames}</td>
                 `;
                 adviceList.appendChild(row);
             });
@@ -28,4 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .catch(error => {
             console.error('Error fetching advice:', error);
         });
+
+    const editPromptButton = document.getElementById('editPromptButton');
+    editPromptButton.addEventListener('click', () => {
+        // 跳转到 Prompt 页面，并传递 userID 作为参数
+        window.location.href = `/Prompt?userId=${userID}`;
+    });
 });
