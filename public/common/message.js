@@ -6,7 +6,7 @@
  * @param {number} [config.duration=3000] - 消息显示的持续时间（毫秒）
  */
 function showMessage(config = {}) {
-    const { message = '操作成功', type = 'success', duration = 2000 } = config;
+    const { message = '操作成功', type = 'success', duration = 3000 } = config;
 
     // 创建一个消息容器
     const messageContainer = document.createElement('div');

@@ -72,3 +72,13 @@ h1 {
 #prompt-list div button:hover {
     background-color: #0056b3;
 }
+
+.marage-model {
+    margin-bottom: 20px;
+    width: 20%;
+}
+
+
+.height-2 {
+    height: 200px;
+}
