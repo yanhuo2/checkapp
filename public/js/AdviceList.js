@@ -15,12 +15,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.log(advice.orderTime)
                 const orderTime = new Date(advice.orderTime).toISOString().split('T')[0];
                 row.innerHTML = `
-                  <td>${advice.name}</td>
+                  <td width="50pt">${advice.name}</td>
                   <td>${advice.phone}</td>
-                  <td>${advice.gender}</td>
+                  <td width="20pt">${advice.gender}</td>
                   <td>${orderTime}</td>
                   <td><a href="/AdviceEdit/${advice.orderID}">${advice.adviceModuleName ? `${advice.adviceModuleName}` : '-'}</a></td>
-                  <td>${advice.diagnosisNames}</td>
+                  <td width="400pt">${advice.diagnosisNames}</td>
                 `;
                 adviceList.appendChild(row);
             });
