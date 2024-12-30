@@ -65,8 +65,8 @@ db.serialize(() => {
   // 插入 Position 表初始值 如果不存在
   db.run(`
     INSERT INTO Position (Name)
-    SELECT '客服经理'
-    WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '客服经理')
+    SELECT '系统管理员'
+    WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '系统管理员')
   `);
   db.run(`
     INSERT INTO Position (Name)
@@ -74,6 +74,11 @@ db.serialize(() => {
     WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '总检医生')
   `);
 
+  db.run(`
+    INSERT INTO Position (Name)
+    SELECT '客服经理'
+    WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '客服经理')
+  `);
   // 创建 Customer 表
   console.log('Creating Customer table...');
   db.run(`CREATE TABLE IF NOT EXISTS Customer (
@@ -180,6 +185,12 @@ db.serialize(() => {
     INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable)
     SELECT 'zhou', '123', '周英', '0000', 2, 2, 2, 2, 1
     WHERE NOT EXISTS (SELECT 1 FROM User WHERE Username = 'zhou')
+  `);
+
+  db.run(`
+    INSERT INTO User (Username, Password, Name, Phone, GroupID, CampusID, DepartmentID, PositionID, Enable)
+    SELECT 'dahong', '123', '陈大宏', '0000', 2, 2, 2, 3, 1
+    WHERE NOT EXISTS (SELECT 1 FROM User WHERE Username = 'dahong')
   `);
 
   // 创建 Advice_Module 表

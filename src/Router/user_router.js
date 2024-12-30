@@ -47,7 +47,7 @@ router.get('/:id', async (req, res) => {
     }
 
     if (user.PositionID === 2) {
-      res.redirect(`/public/AdviceList.html?userID=${user.ID}`);
+      res.render('AdviceList', { userID: user.ID, req });
     } else {
       res.json(user);
     }

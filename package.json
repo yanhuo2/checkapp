@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "nodemon server.js",
-    "test": "mocha --experimental-modules test/test_GetCheckinGoal.js"
+    "start": "node server.js",
+    "test": "mocha --experimental-modules test/test_GetCheckinGoal.js",
+    "dev": "nodemon server.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
@@ -14,14 +15,15 @@
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
     "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
     "express": "^4.21.2",
+    "express-session": "^1.18.1",
     "flatpickr": "^4.6.13",
     "flyonui": "^1.2.0",
     "fullcalendar": "^6.1.15",
     "openai": "^4.77.0",
     "pikaday": "^1.8.2",
-    "sqlite3": "^5.1.7",
-    "nodemon": "^3.1.4"
+    "sqlite3": "^5.1.7"
   },
   "type": "module",
   "eslintConfig": {
@@ -44,6 +46,7 @@
     "chai": "^5.1.2",
     "eslint-define-config": "^2.1.0",
     "mocha": "^11.0.1",
+    "nodemon": "^3.1.9",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16"
   }

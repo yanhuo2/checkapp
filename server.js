@@ -1,68 +1,14 @@
+
+
+// 引入并使用路由文件
 import express from 'express';
 import bodyParser from 'body-parser';
 import sqlite3 from 'sqlite3';
-// 使用 path.resolve() 获取绝对路径
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
-
-const db = new sqlite3.Database('my_app.sqlite');
-
-const app = express();
-app.use(bodyParser.json());
-
-// 添加日志中间件来确认静态文件请求
-app.use((req, res, next) => {
-    console.log(`${req.method} ${req.url}`);
-    next();
-});
-
-// 确保提供 public 目录中的静态文件服务
-app.use('/public', express.static('public'));
-
-// 确保提供 static 目录中的静态文件服务
-app.use('/static', express.static('static'));
-
-// 提供 node_modules 目录中的静态文件服务
-app.use('/node_modules', express.static('node_modules'));
-
-// 根路径路由
-app.get('/', (req, res) => {
-    res.send('Server is running');
-});
-
-// 提供 setup.html 文件的路由
-app.get('/setup', (req, res) => {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-
-    res.sendFile(resolve(__dirname, './public/setup.html'));
-});
-
-// 提供 OrderList.html 文件的路由
-app.get('/OrderList', (req, res) => {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-
-    res.sendFile(resolve(__dirname, './public/OrderList.html'));
-});
-
-// 提供 Users.html 文件的路由
-app.get('/Users', (req, res) => {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-
-    res.sendFile(resolve(__dirname, './public/Users.html'));
-});
-
-// 提供 Prompt.html 文件的路由
-app.get('/Prompt', (req, res) => {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-
-    res.sendFile(resolve(__dirname, './public/Prompt.html'));
-});
-
-// 引入并使用路由文件
+import path from 'path';
+import session from 'express-session';
+import loginRouter from './src/Router/login_router.js';
 import checkinTypeRouter from './src/Router/checkin_type_router.js';
 import orderRouter from './src/Router/order_router.js';
 import checkinUnitRouter from './src/Router/checkin_unit_router.js';
@@ -84,6 +30,49 @@ import adviceModuleAdviceTypeRouter from './src/Router/advice_module_advice_type
 import checkinGoalRouter from './src/Router/checkin_goal_router.js'; // 引入 checkin_goal_router
 import promptRouter from './src/Router/prompt_router.js'; // 引入 prompt_router
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const db = new sqlite3.Database('my_app.sqlite');
+
+const app = express();
+app.set('view engine', 'ejs'); // 设置 EJS 作为模板引擎
+
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// 配置 express-session
+app.use(session({
+    secret: 'your-secret-key',
+    resave: false,
+    saveUninitialized: true,
+    cookie: { secure: false } // 设置为 true 如果使用 HTTPS
+}));
+
+// 定义 isAuthenticated 函数
+function isAuthenticated(req, res, next) {
+    if (req.session.userId) {
+        return next();
+    }
+    res.redirect('/login');
+}
+
+// 定义 isAllowedToSetup 函数
+function isAllowedToSetup(req, res, next) {
+    if (req.session.positionId === 1) {
+        return next();
+    }
+    res.status(403).send('Forbidden');
+}
+
+// 使用静态文件服务
+app.use(express.static(path.resolve(__dirname, 'public')));
+app.set('views', path.join(__dirname, 'views'));
+app.use('/static/css', express.static(path.resolve(__dirname, 'static/css')));
+app.use('/static/js', express.static(path.resolve(__dirname, 'static/js')));
+app.use('/public/css', express.static(path.resolve(__dirname, 'public/css')));
+app.use('/public/js', express.static(path.resolve(__dirname, 'public/js')));
+
+// 使用路由文件
+app.use('/', loginRouter);
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
@@ -97,13 +86,6 @@ app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_type_router
 app.use('/api/advice', adviceRouter);
 app.use('/api/checkin-goal', checkinGoalRouter); // 使用 checkin_goal_router
 app.use('/api/prompts', promptRouter); // 使用 prompt_router
-app.get('/AdviceEdit/:OrderID', (req, res) => {
-
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-    // res.sendFile(new URL('./public/AdviceEdit.html', import.meta.url).pathname);
-    res.sendFile(resolve(__dirname, './public/AdviceEdit.html'));
-});
 app.use('/api/advice-module-advice-type', adviceModuleAdviceTypeRouter); // 使用 advice_module_advice_type_router
 app.use('/api/groups', groupsRouter); // 使用 groups_router
 app.use('/api/department', DepartmentRouter); // 使用 department_router
@@ -111,9 +93,42 @@ app.use('/api/campus', CampusRouter); // 使用 campus_router
 // app.use('/api/section', SectionRouter); // 使用 section_router
 app.use('/api/position', PositionRouter); // 使用 position_router
 app.use('/api/users', userRouter); // 使用 user_router
-app.get('/Users/:id', (req, res) => {
+
+// 提供路由
+app.get('/', (req, res) => {
+    res.render('index', { req });
+});
+
+app.get('/setup', isAuthenticated, isAllowedToSetup, (req, res) => {
+    res.render('setup', { req });
+});
+
+app.get('/OrderList', isAuthenticated, (req, res) => {
+    res.render('OrderList', { req });
+});
+
+app.get('/Users', isAuthenticated, (req, res) => {
+    res.render('Users', { req });
+});
+
+app.get('/Users/:id', isAuthenticated, (req, res) => {
     res.redirect(`/api/users/${req.params.id}`);
 });
+
+app.get('/Prompt', isAuthenticated, (req, res) => {
+    res.render('Prompt', { req });
+});
+
+app.get('/AdviceList', isAuthenticated, (req, res) => {
+    res.render('AdviceList', { req });
+});
+
+app.get('/AdviceEdit/:OrderID', isAuthenticated, (req, res) => {
+    res.render('AdviceEdit', { OrderID: req.params.OrderID, req });
+});
+
+// 保护所有路由，确保用户已登录
+app.use(isAuthenticated);
 
 // 全局错误处理中间件
 app.use((err, req, res, next) => {
