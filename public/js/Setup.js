@@ -20,7 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const groupSelectContainer = document.getElementById('group-select-container');
     const campusSelectContainer = document.getElementById('campus-select-container');
-    const departmentSelectContainer = document.getElementById('department-select-container');
     const groupSelect = document.getElementById('group-id');
     const campusSelect = document.getElementById('campus-id');
     const departmentSelect = document.getElementById('department-id');
@@ -128,9 +127,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // 显示或隐藏相应的下拉菜单
+        console.log(currentSection, 'currentSection');
         groupSelectContainer.style.display = currentSection === 'campus' ? 'block' : 'none';
         campusSelectContainer.style.display = currentSection === 'department' ? 'block' : 'none';
-        departmentSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
         adviceModuleSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
         adviceTypeSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
 
@@ -154,19 +153,19 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'checkin-interval':
                 return '打卡时长';
             case 'groups':
-                return 'Groups';
+                return '集团';
             case 'campus':
-                return 'Campus';
+                return '院区';
             case 'department':
-                return 'Department';
+                return '部门';
             case 'position':
-                return 'Position';
+                return '职务';
             case 'advice-module':
-                return 'Advice Module';
+                return '管理模块';
             case 'advice-type':
-                return 'Advice Type';
+                return '建议类型';
             case 'advice-module-advice-type':
-                return 'Advice Module Advice Type';
+                return '建议类型-管理模块关联表';
             default:
                 return '';
         }
@@ -253,8 +252,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     adviceModuleSelect.value = entry.id;
                     adviceTypeSelect.value = entry.adviceTypeId;
 
-                    addButton.classList.add('hidden');
-                    updateButton.classList.remove('hidden');
+                    addButton.style.display = 'none';
+                    updateButton.style.display = 'flex';
                 })
                 .catch(error => console.error('Error fetching entry:', error));
         } else {
@@ -270,8 +269,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     //     campusSelect.value = entry.campusId;
                     // }
 
-                    addButton.classList.add('hidden');
-                    updateButton.classList.remove('hidden');
+                    addButton.style.display = 'none';
+                    updateButton.style.display = 'flex';
                 })
                 .catch(error => console.error('Error fetching entry:', error));
         }
@@ -287,17 +286,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify(data)
             })
-            .then(response => response.json())
-            .then(entry => {
-                alert('条目已添加');
-                entryIdInput.value = '';
-                adviceModuleSelect.value = '';
-                adviceTypeSelect.value = '';
-                adviceModuleSelectContainer.style.display = 'none';
-                adviceTypeSelectContainer.style.display = 'none';
-                fetchEntries();
-            })
-            .catch(error => console.error('Error adding entry:', error));
+                .then(response => response.json())
+                .then(entry => {
+                    alert('条目已添加');
+                    entryIdInput.value = '';
+                    adviceModuleSelect.value = '';
+                    adviceTypeSelect.value = '';
+                    adviceModuleSelectContainer.style.display = 'none';
+                    adviceTypeSelectContainer.style.display = 'none';
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error adding entry:', error));
         } else {
             fetch(`/api/${currentSection}`, {
                 method: 'POST',
@@ -306,17 +305,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify(data)
             })
-            .then(response => response.json())
-            .then(entry => {
-                alert('条目已添加');
-                entryIdInput.value = '';
-                nameInput.value = '';
-                groupSelectContainer.style.display = 'none';
-                campusSelectContainer.style.display = 'none';
-                departmentSelectContainer.style.display = 'none';
-                fetchEntries();
-            })
-            .catch(error => console.error('Error adding entry:', error));
+                .then(response => response.json())
+                .then(entry => {
+                    alert('条目已添加');
+                    entryIdInput.value = '';
+                    nameInput.value = '';
+                    groupSelectContainer.style.display = 'none';
+                    campusSelectContainer.style.display = 'none';
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error adding entry:', error));
         }
     }
 
@@ -330,23 +328,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify(data)
             })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(entry => {
-                entryIdInput.value = '';
-                adviceModuleSelect.value = '';
-                adviceTypeSelect.value = '';
-                adviceModuleSelectContainer.style.display = 'none';
-                adviceTypeSelectContainer.style.display = 'none';
-                addButton.classList.remove('hidden');
-                updateButton.classList.add('hidden');
-                fetchEntries();
-            })
-            .catch(error => console.error('Error updating entry:', error));
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(entry => {
+                    entryIdInput.value = '';
+                    adviceModuleSelect.value = '';
+                    adviceTypeSelect.value = '';
+                    adviceModuleSelectContainer.style.display = 'none';
+                    adviceTypeSelectContainer.style.display = 'none';
+                    addButton.style.display = 'flex';
+                    updateButton.style.display = 'none';
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error updating entry:', error));
         } else {
             fetch(`/api/${currentSection}/${id}`, {
                 method: 'PUT',
@@ -355,23 +353,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify(data)
             })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(entry => {
-                entryIdInput.value = '';
-                nameInput.value = '';
-                groupSelectContainer.style.display = 'none';
-                campusSelectContainer.style.display = 'none';
-                departmentSelectContainer.style.display = 'none';
-                addButton.classList.remove('hidden');
-                updateButton.classList.add('hidden');
-                fetchEntries();
-            })
-            .catch(error => console.error('Error updating entry:', error));
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(entry => {
+                    entryIdInput.value = '';
+                    nameInput.value = '';
+                    groupSelectContainer.style.display = 'none';
+                    campusSelectContainer.style.display = 'none';
+                    addButton.style.display = 'flex';
+                    updateButton.style.display = 'none';
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error updating entry:', error));
         }
     }
 
@@ -383,22 +380,22 @@ document.addEventListener('DOMContentLoaded', () => {
             fetch(`/api/advice-module-advice-type/${id}/${adviceTypeId}`, {
                 method: 'DELETE'
             })
-            .then(response => response.json())
-            .then(function() {
-                alert('条目已删除');
-                fetchEntries();
-            })
-            .catch(error => console.error('Error deleting entry:', error));
+                .then(response => response.json())
+                .then(function () {
+                    alert('条目已删除');
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error deleting entry:', error));
         } else {
             fetch(`/api/${currentSection}/${id}`, {
                 method: 'DELETE'
             })
-            .then(response => response.json())
-            .then(function() {
-                alert('条目已删除');
-                fetchEntries();
-            })
-            .catch(error => console.error('Error deleting entry:', error));
+                .then(response => response.json())
+                .then(function () {
+                    alert('条目已删除');
+                    fetchEntries();
+                })
+                .catch(error => console.error('Error deleting entry:', error));
         }
     }
 
