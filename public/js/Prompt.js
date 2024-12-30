@@ -7,6 +7,14 @@ document.addEventListener('DOMContentLoaded', () => {
     var UpdatePrompt = false;
     saveButton.addEventListener('click', savePrompt);
 
+    // 从 URL 中提取 userID 参数
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId = urlParams.get('userId');
+
+    if (userId) {
+        userIdInput.value = userId;
+    }
+
     function fetchPrompts(userId) {
         const selectedAdviceModuleId = adviceModuleIdInput.value;
         const currentUserId = userIdInput.value;

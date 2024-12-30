@@ -172,7 +172,8 @@ submitButton.addEventListener('click', async () => {
   try {
     await Promise.all(advicePromises);
     alert('建议已成功提交');
-    fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
+    // fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
+    fetchOrders('2024-12-03'); // Refresh orders list after submission
   } catch (error) {
     console.error('Failed to submit advice:', error);
     alert('提交失败，请重试');

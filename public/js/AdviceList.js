@@ -28,4 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .catch(error => {
             console.error('Error fetching advice:', error);
         });
+
+    const editPromptButton = document.getElementById('editPromptButton');
+    editPromptButton.addEventListener('click', () => {
+        // 跳转到 Prompt 页面，并传递 userID 作为参数
+        window.location.href = `/Prompt?userId=${userID}`;
+    });
 });

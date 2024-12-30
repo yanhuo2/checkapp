@@ -10,50 +10,57 @@
 <body>
     <div class="container mt-5">
         <h1>添加用户</h1>
-        <form id="userForm" class="mb-4">
-            <div class="mb-3">
-                <label for="username" class="form-label">用户名:</label>
-                <input type="text" class="form-control" id="username" name="username" required>
-            </div>
-            <div class="mb-3">
-                <label for="name" class="form-label">姓名:</label>
-                <input type="text" class="form-control" id="name" name="name" required>
-            </div>
-            <div class="mb-3">
-                <label for="phone" class="form-label">电话:</label>
-                <input type="tel" class="form-control" id="phone" name="phone" required>
-            </div>
-<div class="mb-3">
-    <label for="password" class="form-label">密码:</label>
-    <input type="password" class="form-control" id="password" name="password" required>
-</div>
-
-<div class="mb-3">
-    <label for="groupId" class="form-label">集团:</label>
-    <select class="form-select" id="groupId" name="groupId">
-        <option value="">请选择集团</option>
-    </select>
-</div>
-<div class="mb-3">
-    <label for="campusId" class="form-label">院区:</label>
-    <select class="form-select" id="campusId" name="campusId">
-        <option value="">请选择院区</option>
-    </select>
-</div>
-<div class="mb-3">
-    <label for="departmentId" class="form-label">科室:</label>
-    <select class="form-select" id="departmentId" name="departmentId">
-        <option value="">请选择科室</option>
-    </select>
-</div>
-            <div class="mb-3">
-                <label for="positionId" class="form-label">职位:</label>
-                <select class="form-select" id="positionId" name="positionId">
-                    <option value="">请选择职位</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-primary">提交</button>
-        </form>
+<form id="userForm" class="mb-4">
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label for="username" class="form-label">用户名:</label>
+            <input type="text" class="form-control" id="username" name="username" required>
+        </div>
+        <div class="col-md-6">
+            <label for="name" class="form-label">姓名:</label>
+            <input type="text" class="form-control" id="name" name="name" required>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label for="phone" class="form-label">电话:</label>
+            <input type="tel" class="form-control" id="phone" name="phone" required>
+        </div>
+        <div class="col-md-6">
+            <label for="password" class="form-label">密码:</label>
+            <input type="password" class="form-control" id="password" name="password" required>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label for="groupId" class="form-label">集团:</label>
+            <select class="form-select" id="groupId" name="groupId">
+                <option value="">请选择集团</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="campusId" class="form-label">院区:</label>
+            <select class="form-select" id="campusId" name="campusId">
+                <option value="">请选择院区</option>
+            </select>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label for="departmentId" class="form-label">科室:</label>
+            <select class="form-select" id="departmentId" name="departmentId">
+                <option value="">请选择科室</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="positionId" class="form-label">职位:</label>
+            <select class="form-select" id="positionId" name="positionId">
+                <option value="">请选择职位</option>
+            </select>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">提交</button>
+</form>
         <div id="message" class="mb-4"></div>
         <h2>现有用户</h2>
         <table id="usersTable" class="table table-striped">

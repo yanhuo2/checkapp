@@ -98,7 +98,11 @@ app.use('/api/advice', adviceRouter);
 app.use('/api/checkin-goal', checkinGoalRouter); // 使用 checkin_goal_router
 app.use('/api/prompts', promptRouter); // 使用 prompt_router
 app.get('/AdviceEdit/:OrderID', (req, res) => {
-    res.sendFile(new URL('./public/AdviceEdit.html', import.meta.url).pathname);
+
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = dirname(__filename);
+    // res.sendFile(new URL('./public/AdviceEdit.html', import.meta.url).pathname);
+    res.sendFile(resolve(__dirname, './public/AdviceEdit.html'));
 });
 app.use('/api/advice-module-advice-type', adviceModuleAdviceTypeRouter); // 使用 advice_module_advice_type_router
 app.use('/api/groups', groupsRouter); // 使用 groups_router

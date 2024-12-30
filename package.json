@@ -18,7 +18,8 @@
     "flyonui": "^1.2.0",
     "fullcalendar": "^6.1.15",
     "pikaday": "^1.8.2",
-    "sqlite3": "^5.1.7"
+    "sqlite3": "^5.1.7",
+    "nodemon": "^3.1.4"
   },
   "type": "module",
   "eslintConfig": {
