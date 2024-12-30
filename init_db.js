@@ -194,6 +194,12 @@ db.serialize(() => {
     SELECT 'BMI 管理'
     WHERE NOT EXISTS (SELECT 1 FROM Advice_Module WHERE Name = 'BMI 管理')
   `);
+  // 插入 Advice_Module 表初始值 如果不存在
+  db.run(`
+    INSERT INTO Advice_Module (Name)
+    SELECT '血脂管理'
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Module WHERE Name = '血脂管理')
+  `);
 
   // 创建 Advice_Type 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice_Type (
@@ -228,15 +234,26 @@ db.serialize(() => {
   // 插入 Prompt 表初始值 如果不存在
   db.run(`
     INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt)
-    SELECT 1, 1, 1, '根据提供的客户体检结果，提供客户的BMI管理的运动建议'
-    WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 1 AND Prompt = '根据提供的客户体检结果，提供客户的BMI管理的运动建议')
+    SELECT 1, 1, 1, '根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。为用户设立以体重控制为核心的短期（1-3个月）和长期（3-12个月）健康管理目标。重点考虑用户的当前体重状况、血糖水平、血脂指标（如总胆固醇、低密度脂蛋白、高密度脂蛋白、甘油三酯），以及其他与体重相关的阳性体检指标（如血压、尿酸等）。同时，结合用户的病史、家族史和预期的健康管理时间，制定出切实可行且具有挑战性的目标。
+
+根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。'
+    WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 1 AND Prompt = '''根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。为用户设立以体重控制为核心的短期（1-3个月）和长期（3-12个月）健康管理目标。重点考虑用户的当前体重状况、血糖水平、血脂指标（如总胆固醇、低密度脂蛋白、高密度脂蛋白、甘油三酯），以及其他与体重相关的阳性体检指标（如血压、尿酸等）。同时，结合用户的病史、家族史和预期的健康管理时间，制定出切实可行且具有挑战性的目标。
+
+根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。''')
   `);
+
   db.run(`
     INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt)
     SELECT 1, 1, 2, '根据提供的客户体检结果，提供客户的BMI管理的饮食建议'
     WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 2 AND Prompt = '根据提供的客户体检结果，提供客户的BMI管理的饮食建议')
   `);
 
+  db.run(`
+    INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt)
+    SELECT 2, 1, 1, '你是一个体检中心的总检医生，有30年的从业经验。根据提供给你的客户阳性信息，设计一套切实可性的运动建议，包括运动类型，运动频度等等。并给客户制定一个运动目标。'
+    WHERE NOT EXISTS (SELECT 1 FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = 1 AND Advice_Type_ID = 2 AND Prompt = '你是一个体检中心的总检医生，有30年的从业经验。根据提供给你的客户阳性信息，设计一套切实可性的运动建议，包括运动类型，运动频度等等。并给客户制定一个运动目标。')
+  `);
+  
   // 创建 Advice 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -249,6 +266,7 @@ db.serialize(() => {
     Advice_User_ID INTEGER NOT NULL,
     datetime DATETIME DEFAULT CURRENT_TIMESTAMP,
     Enable INTEGER DEFAULT 0,
+    AI_Created INTEGER DEFAULT 0,
     FOREIGN KEY(OrderID) REFERENCES Orders(ID),
     FOREIGN KEY(Advice_Module_ID) REFERENCES Advice_Module(ID),
     FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID),
@@ -273,6 +291,13 @@ db.serialize(() => {
     INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
     SELECT 1, 1
     WHERE NOT EXISTS (SELECT 1 FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = 1 AND Advice_Type_ID = 1)
+  `);
+
+  // 插入 Advice_Module_Advice_Type 表初始值 1,1 如果不存在
+  db.run(`
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT 1, 2
+    WHERE NOT EXISTS (SELECT 1 FROM Advice_Module_Advice_Type WHERE Advice_Module_ID = 1 AND Advice_Type_ID = 2)
   `);
 
   // 创建 Checkin_Type 表
@@ -364,11 +389,12 @@ db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
     COALESCE(p.UserID, 1) AS prompt_userID,
     a.Advice_Module_ID AS prompt_advice_module_id,
     a.Advice_Type_ID AS prompt_advice_type_id,
-    COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 LIMIT 1)) AS prompt_text,
+    COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = a.Advice_Module_ID AND Advice_Type_ID = a.Advice_Type_ID LIMIT 1)) AS prompt_text,
     a.ID as AdviceID,
     a.Advice_Text,
     a.datetime,
     a.Enable,
+    a.AI_Created,
     a.OrderID,
     a.Prompt_ID,
     a.Assign_User_ID,
