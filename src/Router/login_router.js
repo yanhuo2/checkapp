@@ -7,10 +7,12 @@ const db = new sqlite3.Database('my_app.sqlite');
 const router = express.Router();
 
 // 登录路由
+router.get('/', (req, res) => {
+    res.render('login', { req });
+});
+
 router.get('/login', (req, res) => {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-    res.sendFile(resolve(__dirname, '../../public/login.html'));
+    res.render('login', { req });
 });
 
 // 处理登录请求

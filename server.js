@@ -1,5 +1,3 @@
-
-
 // 引入并使用路由文件
 import express from 'express';
 import bodyParser from 'body-parser';
@@ -78,8 +76,6 @@ app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
 app.use('/api/checkin-interval', checkinIntervalRouter);
 app.use('/api', checkinDataRouter);
-app.use('/', checkinRouter);
-app.use('/', checkinRecordRouter); // 使用 checkin_record_router
 app.use('/api', wechatMotionRouter); // 使用 wechat_motion_router
 app.use('/api/advice-module', adviceModuleRouter); // 使用 advice_module_router
 app.use('/api/advice-type', adviceTypeRouter); // 使用 advice_type_router
@@ -93,11 +89,6 @@ app.use('/api/campus', CampusRouter); // 使用 campus_router
 // app.use('/api/section', SectionRouter); // 使用 section_router
 app.use('/api/position', PositionRouter); // 使用 position_router
 app.use('/api/users', userRouter); // 使用 user_router
-
-// 提供路由
-app.get('/', (req, res) => {
-    res.render('index', { req });
-});
 
 app.get('/setup', isAuthenticated, isAllowedToSetup, (req, res) => {
     res.render('setup', { req });
