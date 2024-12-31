@@ -24,22 +24,21 @@ document.addEventListener("DOMContentLoaded", () => {
       orders = await response.json();
       console.log("Fetched Orders:", orders.length); // 添加日志记录
       if (orders) {
-        searchAsync()
+        searchAsync();
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error);
     }
   };
 
-
-  function searchAsync(){
-      const searchTerm = searchDiagnosisInput.value.toLowerCase();
-      const filteredOrders = orders.filter(
-        (order) =>
-          order.diagnosisNames &&
-          order.diagnosisNames.toLowerCase().includes(searchTerm)
-      );
-      renderOrders(filteredOrders);
+  function searchAsync() {
+    const searchTerm = searchDiagnosisInput.value.toLowerCase();
+    const filteredOrders = orders.filter(
+      (order) =>
+        order.diagnosisNames &&
+        order.diagnosisNames.toLowerCase().includes(searchTerm)
+    );
+    renderOrders(filteredOrders);
   }
 
   // 渲染订单数据
@@ -49,7 +48,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = document.createElement("tr");
       const orderTime = new Date(order.Order_Time).toISOString().split("T")[0];
       row.innerHTML = `
-  <td><input type="checkbox" class="order-checkbox"></td>
+  <td><input type="checkbox" class="order-checkbox" rowKey="${
+    order.OrderID
+  }" ></td>
   <td>${order.name}</td>
   <td>${order.phone}</td>
   <td>${order.gender}</td>
@@ -118,7 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // 搜索功能
-  searchDiagnosisInput.addEventListener("input",searchAsync );
+  searchDiagnosisInput.addEventListener("input", searchAsync);
 
   // 全选按钮
   selectAllButton.addEventListener("click", () => {
@@ -143,22 +144,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!selectedDoctorId || !selectedAdviceModuleId) {
       showMessage({
-        message:"请选择医生和 Advice_Module",
-        type:'warning'
+        message: "请选择医生和 Advice_Module",
+        type: "warning",
       });
       return;
     }
 
     document.querySelectorAll(".order-checkbox").forEach((checkbox, index) => {
+      const orderId = checkbox.getAttribute("rowKey");
+
       if (checkbox.checked) {
-        selectedOrders.push(orders[index]);
+        const orderInfo = orders.find((item) => item.OrderID === orderId);
+
+        if (orderInfo) {
+          selectedOrders.push(orderInfo);
+        }
       }
     });
 
     if (selectedOrders.length === 0) {
       showMessage({
-        message:"请选择订单",
-        type:'warning'
+        message: "请选择订单",
+        type: "warning",
       });
       return;
     }
@@ -193,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       await Promise.all(advicePromises);
       showMessage({
-        message:"建议已成功提交"
+        message: "建议已成功提交",
       });
 
       // fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
@@ -201,16 +208,16 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({
-        message:"提交失败，请重试",
-        type:'warning'
+        message: "提交失败，请重试",
+        type: "warning",
       });
     }
   });
 
   // 获取特定日期并传递给 fetchOrders
   const today = new Date();
-today.setDate(today.getDate() - 1);
-const specificDate = today.toISOString().split('T')[0]; // 设置为昨天的日期
+  today.setDate(today.getDate() - 1);
+  const specificDate = today.toISOString().split("T")[0]; // 设置为昨天的日期
   fetchOrders(specificDate);
   populateDoctors();
   populateAdviceModules();
