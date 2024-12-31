@@ -75,6 +75,7 @@ app.use('/public/common', express.static(path.resolve(__dirname, 'public/common'
 
 // 使用路由文件
 app.use('/', loginRouter);
+app.use('/',checkinRecordRouter);
 app.use('/api/checkin-type', checkinTypeRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/checkin-unit', checkinUnitRouter);
