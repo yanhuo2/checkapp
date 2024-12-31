@@ -68,6 +68,7 @@ app.use('/static/css', express.static(path.resolve(__dirname, 'static/css')));
 app.use('/static/js', express.static(path.resolve(__dirname, 'static/js')));
 app.use('/public/css', express.static(path.resolve(__dirname, 'public/css')));
 app.use('/public/js', express.static(path.resolve(__dirname, 'public/js')));
+app.use('/public/common', express.static(path.resolve(__dirname, 'public/common')));
 
 // 使用路由文件
 app.use('/', loginRouter);

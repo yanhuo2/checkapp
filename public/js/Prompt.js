@@ -1,25 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('prompt-form');
-    const userIdInput = document.getElementById('user-id');
     const adviceModuleIdInput = document.getElementById('advice-module-id');
     const saveButton = document.getElementById('save-prompt');
     const promptList = document.getElementById('prompt-list');
     var UpdatePrompt = false;
     saveButton.addEventListener('click', savePrompt);
-
-    // 从 URL 中提取 userID 参数
-    const urlParams = new URLSearchParams(window.location.search);
-    const userId = urlParams.get('userId');
-
-    if (userId) {
-        userIdInput.value = userId;
-    }
+    // 用户ID 从 EJS 模板中注入
+    const userId = window.userId;
 
     function fetchPrompts(userId) {
         const selectedAdviceModuleId = adviceModuleIdInput.value;
-        const currentUserId = userIdInput.value;
 
-        console.log("UserID :", currentUserId);
+        console.log("UserID :", userId);
         console.log("selectedAdviceModuleId :", selectedAdviceModuleId);
         
         fetch(`/api/prompts/user/${userId}?adviceModuleId=${selectedAdviceModuleId}`)
@@ -93,30 +85,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function savePrompt(event) {
         event.preventDefault();
-        const userId = userIdInput.value;
         const adviceModuleId = adviceModuleIdInput.value;
 
         const adviceTypeInputs = document.querySelectorAll('.advice-type-input');
-const payload = Array.from(adviceTypeInputs).map(input => ({
-    id: input.dataset.promptId || null, // 添加 id 字段
-    userId: userId,
-    adviceModuleId: adviceModuleId,
-    adviceTypeId: input.getAttribute('data-advice-type-id'),
-    prompt: input.value
-}));
+        const payload = Array.from(adviceTypeInputs).map(input => ({
+            id: input.dataset.promptId || null, // 添加 id 字段
+            userId: userId,
+            adviceModuleId: adviceModuleId,
+            adviceTypeId: input.getAttribute('data-advice-type-id'),
+            prompt: input.value
+        }));
 
         console.log(UpdatePrompt);
         console.log(payload);
 
         if (UpdatePrompt) {
             // 发送 PUT 请求更新现有提示
-fetch(`/api/prompts`, {
-    method: 'PUT',
-    headers: {
-        'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-})
+            fetch(`/api/prompts`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
             .then(response => response.json())
             .then(data => {
                 console.log('Prompt updated successfully:', data);
@@ -151,7 +142,7 @@ fetch(`/api/prompts`, {
         const adviceModuleId = event.target.value;
         if (adviceModuleId) {
             generateAdviceTypeInputs(adviceModuleId);
-            fetchPrompts(userIdInput.value);
+            fetchPrompts(userId);
         } 
     });
 });

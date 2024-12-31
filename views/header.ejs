@@ -17,14 +17,16 @@
 $(document).ready(function() {
     var positionId = <%= req.session.positionId %>;
     var userId = <%= req.session.userId %>;
+    console.log(userId)
     var links = '';
     if (positionId === 1) {
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">用户</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/setup">设置</a></li>';
     } else if (positionId === 2) {
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">提示</a></li>';
-        links += `<li class="nav-item"><a class="nav-link text-dark" href="/Users/${userId}">用户详情</a></li>`;
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">编辑提示词</a></li>';
+        links += `<li class="nav-item"><a class="nav-link text-dark" href="/Users/${userId}">编辑建议</a></li>`;
     } else if (positionId === 3) {
+      links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/OrderList">订单列表</a></li>';
     }
     links += '<li class="nav-item"><a class="nav-link text-dark" href="#" id="logout-btn">退出</a></li>';

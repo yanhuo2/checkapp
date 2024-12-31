@@ -32,6 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const editPromptButton = document.getElementById('editPromptButton');
     editPromptButton.addEventListener('click', () => {
         // 跳转到 Prompt 页面，并传递 userID 作为参数
-        window.location.href = `/Prompt?userId=${userID}`;
+        // window.location.href = `/Prompt?userId=${userID}`;
+        console.log("Clicked");
+        // window.location.href = '/Prompt';
     });
 });
