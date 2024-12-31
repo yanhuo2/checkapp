@@ -204,8 +204,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="px-6 py-4">${entry.id}</td>
                     <td class="px-6 py-4">${entry.adviceTypeId}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class="delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>
                     </td>
                 `;
             } else {
@@ -213,8 +213,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="px-6 py-4">${entry.id}</td>
                     <td class="px-6 py-4">${entry.name}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.id}" class="edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.id}" class="delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-id="${entry.id}" class=" border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.id}" class=" border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
                     </td>
                 `;
             }
