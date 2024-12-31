@@ -1,0 +1,19 @@
+/* 自定义样式，覆盖 Bootstrap 样式 */
+#advice-modules label {
+  margin-left: 10px;
+  font-weight: normal;
+}
+
+#advice-modules input[type="checkbox"] {
+  margin-right: 5px;
+}
+
+#advice-modules br {
+  margin: 5px 0;
+}
+
+/* 新增样式以支持 Flexbox 布局 */
+.flex-container {
+  display: flex;
+  gap: 10px;
+}

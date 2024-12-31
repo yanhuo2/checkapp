@@ -1,0 +1,49 @@
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-lg">
+  <div class="container-fluid">
+    <a class="navbar-brand text-dark" href="#">健康管理</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+      <ul class="navbar-nav" id="navbar-links">
+        <!-- Links will be dynamically inserted here -->
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<script src="/static/js/jquery.min.js"></script>
+<script>
+$(document).ready(function() {
+    var positionId = <%= req.session.positionId %>;
+    var userId = <%= req.session.userId %>;
+    console.log("header.ejs: UserID: ", userId);
+    var links = '';
+    if (positionId === 1) {
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/setup">设置</a></li>';
+    } else if (positionId === 2) {
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">编辑提示词</a></li>';
+        links += `<li class="nav-item"><a class="nav-link text-dark" href="/Users/${userId}">编辑建议</a></li>`;
+    } else if (positionId === 3) {
+      links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/OrderList">订单列表</a></li>';
+    }
+    links += '<li class="nav-item"><a class="nav-link text-dark" href="#" id="logout-btn">退出</a></li>';
+    $('#navbar-links').html(links);
+
+    $('#logout-btn').on('click', function(e) {
+        e.preventDefault();
+        $.ajax({
+            url: '/api/logout',
+            method: 'POST',
+            success: function(response) {
+                window.location.href = '/login';
+            },
+            error: function(xhr, status, error) {
+                alert('退出失败');
+            }
+        });
+    });
+});
+</script>

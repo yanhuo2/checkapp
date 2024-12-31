@@ -1,0 +1,32 @@
+/* 其他样式 */
+
+/* 客户信息和订单信息的间距 */
+#customer-info {
+    margin-top: 30px;
+}
+
+/* 打卡目标部分的样式 */
+#checkin-goals-container {
+    margin-top: 20px;
+}
+
+/* 编辑建议表单的样式 */
+#edit-advice-form {
+    margin-top: 20px;
+}
+
+/* 模态框的样式 */
+.modal-dialog {
+    max-width: 500px;
+    margin: 1.75rem auto;
+}
+
+/* 提示框的样式 */
+#toastContainer {
+    top: 100px;
+}
+
+/* 打卡目标表单的样式 */
+#edit-checkin-goal-form {
+    margin-top: 10px;
+}
