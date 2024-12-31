@@ -114,7 +114,7 @@ db.all(`
     console.error('Error fetching orders:', err.message);
     reject(err);
   } else {
-    console.log('Fetched Orders:', rows); // 添加日志记录
+    // console.log('Fetched Orders:', rows); // 添加日志记录
     resolve(rows);
   }
 });

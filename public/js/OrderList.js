@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const orderTableBody = document.getElementById("order-table-body");
   const searchDiagnosisInput = document.getElementById("search-diagnosis");
+  const searchDateInput = document.getElementById("search-date");
   const selectAllButton = document.getElementById("select-all");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
@@ -8,6 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let orders = [];
 
   searchDiagnosisInput.value = "BMI";
+  searchDateInput.addEventListener("change", () => {
+    const specificDate = searchDateInput.value;
+    fetchOrders(specificDate);
+  });
 
   // 获取特定日期的新订单数据
   const fetchOrders = async (date) => {
@@ -17,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       orders = await response.json();
-      console.log("Fetched Orders:", orders); // 添加日志记录
+      // console.log("Fetched Orders:", orders); // 添加日志记录
       if (orders && orders.length > 0) {
         searchAsync()
       }
@@ -64,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const doctors = await response.json();
-      console.log("Fetched Doctors:", doctors); // 添加日志记录
+      // console.log("Fetched Doctors:", doctors); // 添加日志记录
 
       const doctorSelect = document.getElementById("doctor-select");
       doctorSelect.innerHTML = '<option value="">请选择医生</option>'; // 清空容器
@@ -91,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const adviceModules = await response.json();
-      console.log("Fetched Advice Modules:", adviceModules); // 添加日志记录
+      // console.log("Fetched Advice Modules:", adviceModules); // 添加日志记录
 
       const adviceModuleSelect = document.getElementById(
         "advice-module-select"
@@ -192,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       // fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
-      fetchOrders("2024-12-03"); // Refresh orders list after submission
+      // fetchOrders("2024-12-03"); // Refresh orders list after submission
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({
@@ -203,7 +208,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 获取特定日期并传递给 fetchOrders
-  const specificDate = "2024-12-03"; // 设置为特定日期
+  const today = new Date();
+today.setDate(today.getDate() - 1);
+const specificDate = today.toISOString().split('T')[0]; // 设置为昨天的日期
   fetchOrders(specificDate);
   populateDoctors();
   populateAdviceModules();

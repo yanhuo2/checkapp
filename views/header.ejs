@@ -17,7 +17,7 @@
 $(document).ready(function() {
     var positionId = <%= req.session.positionId %>;
     var userId = <%= req.session.userId %>;
-    console.log(userId)
+    console.log("header.ejs: UserID: ", userId);
     var links = '';
     if (positionId === 1) {
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
