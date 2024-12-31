@@ -12,6 +12,20 @@
 6. 医生端可以查看分配给自己的客户打卡情况。
 7. 客服端可以查看分配给自己的客户打卡情况。
 
+
+## 安装
+```
+npm install
+node init_db.js
+node FetchCustomer.js
+```
+
+### init_db.js
+初始化数据库，并插入一些基础数据，例如管理员账号，打卡的基本设置等等。
+
+### FetchCustomer.js
+拉取余干的数据，可以用 node FetchCustomer.js 2024-12-10 拉取特定日期数据。
+
 ## 功能需求
 
 1. **用户注册与登录**

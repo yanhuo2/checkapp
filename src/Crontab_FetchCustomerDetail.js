@@ -100,6 +100,4 @@ export async function FetchAllCustomerDetail(dateParam) {
   }
 }
 
-// testFetchCustomerDetail();
-const dateParam = process.argv[2];
-FetchAllCustomerDetail(dateParam);
+

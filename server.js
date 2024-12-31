@@ -32,7 +32,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const db = new sqlite3.Database('my_app.sqlite');
 
 import cron from 'node-cron';
-// import { FetchAllCustomerDetail } from './src/Crontab_FetchCustomerDetail.js';
+import { FetchAllCustomerDetail } from './src/Crontab_FetchCustomerDetail.js';
 
 const app = express();
 app.set('view engine', 'ejs'); // 设置 EJS 作为模板引擎
@@ -136,13 +136,14 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 
-    // // 设置定时任务，每天晚上10点执行
-    // cron.schedule('0 22 * * *', async () => {
-    //     try {
-    //         await FetchAllCustomerDetail();
-    //         console.log('FetchAllCustomerDetail executed successfully at', new Date().toISOString());
-    //     } catch (error) {
-    //         console.error('Error executing FetchAllCustomerDetail:', error);
-    //     }
-    // });
+    // 设置定时任务，每天晚上10点执行
+    cron.schedule('0 22 * * *', async () => {
+        try {
+            console.log("Time to run contrab");
+            await FetchAllCustomerDetail();
+            console.log('FetchAllCustomerDetail executed successfully at', new Date().toISOString());
+        } catch (error) {
+            console.error('Error executing FetchAllCustomerDetail:', error);
+        }
+    });
 });
