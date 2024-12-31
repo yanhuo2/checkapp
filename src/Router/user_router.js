@@ -59,6 +59,7 @@ router.get('/:id', async (req, res) => {
 // 新增路由：获取用户的建议列表
 router.get('/:id/advice', async (req, res) => {
   const { id } = req.params;
+  console.log(" Call user_routers, UserID：", id);
   try {
     const userAdvicesWithDetails = await Advice.getByAdviceUserID(id);
     res.json(userAdvicesWithDetails);
