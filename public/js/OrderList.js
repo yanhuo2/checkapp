@@ -22,8 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       orders = await response.json();
-      // console.log("Fetched Orders:", orders); // 添加日志记录
-      if (orders && orders.length > 0) {
+      console.log("Fetched Orders:", orders.length); // 添加日志记录
+      if (orders) {
         searchAsync()
       }
     } catch (error) {

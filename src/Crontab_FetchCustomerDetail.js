@@ -4,8 +4,9 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 
-export async function FetchAllCustomerDetail() {
-  const reviewStartDateTime = new Date().toISOString().split('T')[0];
+export async function FetchAllCustomerDetail(dateParam) {
+  const reviewStartDateTime = dateParam ? dateParam : new Date().toISOString().split('T')[0];
+  
   try {
     await fetchAllCustomerDetail(reviewStartDateTime);
     console.log('fetchAllCustomerDetail executed successfully for date:', reviewStartDateTime);
@@ -100,4 +101,5 @@ export async function FetchAllCustomerDetail() {
 }
 
 // testFetchCustomerDetail();
-FetchAllCustomerDetail();
+const dateParam = process.argv[2];
+FetchAllCustomerDetail(dateParam);

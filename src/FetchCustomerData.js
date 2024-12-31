@@ -8,7 +8,7 @@ import Summary_Exam from './Class_Summary_Exam.js';
 import Review_Summary from './Class_Review_Summary.js';
 import Order from './Class_Order.js';
 
-// Initialize Auth instance
+// 初始化 Auth 实例
 const auth = new Auth(
   '3a0f6e2a-bf07-45f8-f228-776103260605',
   '丁瑶',
@@ -16,11 +16,11 @@ const auth = new Auth(
   'AccountService InstitutionService offline_access'
 );
 
-// Function to fetch and format customer data
+// 获取并格式化客户数据的函数
 async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
   try {
     const token = await auth.getToken();
-    // console.log('Fetched Token:', token);
+    // console.log('获取到的 Token:', token);
 
     const response = await axios.post(
       `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/reviews/query/list-with-order?__tenant=3a0f6e2a-bf07-45f8-f228-776103260605`,
@@ -40,9 +40,9 @@ async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
     );
 
     const data = response.data;
-    // console.log('Customer List Response:', data);
+    // console.log('客户列表响应:', data);
 
-    // Format the data as required
+    // 格式化数据
     const formattedData = {
       totalCount: data.totalCount,
       items: data.items.map(item => ({
@@ -66,16 +66,16 @@ async function fetchCustomerData(reviewStartDateTime, reviewEndDateTime) {
 
     return formattedData;
   } catch (error) {
-    console.error('Failed to fetch customer list:', error);
+    console.error('获取客户列表失败:', error);
     throw error;
   }
 }
 
-// Function to fetch and format customer detail by ReviewID
+// 根据 ReviewID 获取并格式化客户详细信息的函数
 async function fetchCustomerDetail(reviewId) {
   try {
     const token = await auth.getToken();
-    // console.log('Fetched Token:', token);
+    // console.log('获取到的 Token:', token);
 
     const response = await axios.get(
       `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/reviews/query/get?tenantId=3a0f6e2a-bf07-45f8-f228-776103260605&id=${reviewId}`,
@@ -87,16 +87,16 @@ async function fetchCustomerDetail(reviewId) {
     );
 
     const data = response.data;
-    // console.log('Customer Detail Response:', data);
+    // console.log('客户详细信息响应:', data);
 
-    // Extract customer details
+    // 提取客户信息
     const order = data.order;
     const customer_id = order.customerIdentity.idNumber;
     const name = order.customerName;
-    const phone = order.contactPhone; // Update phone to use order.contactPhone
+    const phone = order.contactPhone; // 更新为使用 order.contactPhone
     const gender = order.customerGender;
 
-    // Create and save or update Customer object
+    // 创建或更新 Customer 对象
     let customer = await Customer.getCustomerByCustomerId(customer_id);
     if (!customer) {
       customer = new Customer(customer_id, name, phone, gender);
@@ -105,51 +105,51 @@ async function fetchCustomerDetail(reviewId) {
       customer.name = name;
       customer.phone = phone;
       customer.gender = gender;
-      // Convert plain object to Customer instance
+      // 将普通对象转换为 Customer 实例
       customer = new Customer(customer.customer_id, customer.name, customer.phone, customer.gender);
       await customer.update();
     }
 
-    // Extract order details
+    // 提取订单信息
     const orderId = order.id;
-    const userId = order.customerIdentity.idNumber; // Placeholder for user ID, replace with actual logic to get user ID
+    const userId = order.customerIdentity.idNumber; // 用户 ID 的占位符，替换为实际获取用户 ID 的逻辑
     const orderCode = order.code;
     const orderTime = order.createDateTime;
     
-    // Create and save or update Order object
-let dbOrder = await Order.getOrderById(orderId);
-if (!dbOrder.ID) {
-  dbOrder = new Order(orderId, userId, orderCode, orderTime);
-  await dbOrder.save();
-  console.log("====New Order======", orderId, "==========");
-} else {
-  dbOrder.userId = userId;
-  dbOrder.orderCode = orderCode;
-  dbOrder.orderTime = orderTime;
-  // Convert plain object to Order instance
-  dbOrder = new Order(dbOrder.ID, dbOrder.UserID, dbOrder.Order_Code, dbOrder.Order_Time);
-  await dbOrder.update();
-  console.log("====Update Order======", orderId, "==========");
-}
+    // 创建或更新 Order 对象
+    let dbOrder = await Order.getOrderById(orderId);
+    if (!dbOrder.ID) {
+      dbOrder = new Order(orderId, userId, orderCode, orderTime);
+      await dbOrder.save();
+      // console.log("==== 新订单 ======", orderId, "==========");
+    } else {
+      dbOrder.userId = userId;
+      dbOrder.orderCode = orderCode;
+      dbOrder.orderTime = orderTime;
+      // 将普通对象转换为 Order 实例
+      dbOrder = new Order(dbOrder.ID, dbOrder.userId, dbOrder.Order_Code, dbOrder.Order_Time);
+      await dbOrder.update();
+      // console.log("==== 更新订单 ======", orderId, "==========");
+    }
 
-    // Extract review details
+    // 提取评审信息
     const reportURL = order.guideFileUrl;
 
-    // Create and save or update Review object
+    // 创建或更新 Review 对象
     let review = await Review.getReviewByReviewId(reviewId);
     if (!review) {
       review = new Review(orderId, reviewId, reportURL);
-      await review.save(); // Save the review without expecting a return value
-      console.log("==========", reviewId, "==========");
+      await review.save(); // 保存评审时不期望返回值
+      // console.log("==========", reviewId, "==========");
     } else {
       review.orderId = orderId;
       review.reportURL = reportURL;
-      // Convert plain object to Review instance
+      // 将普通对象转换为 Review 实例
       review = new Review(review.OrderID, review.reviewId, review.ReportURL);
       await review.update();
     }
 
-    // Extract summaries
+    // 提取摘要
     const summaries = data.summaries;
 
     for (const summary of summaries) {
@@ -159,55 +159,55 @@ if (!dbOrder.ID) {
       const summaryAdvise = summary.summaryAdvise.trim();
       const consultAdvise = summary.consultAdvise.trim();
 
-      // Check if Summary with the given summaryID already exists
+      // 检查是否已存在具有给定 summaryID 的 Summary
       let dbSummary = await Summary.getSummaryBySummaryID(summaryID);
       if (!dbSummary) {
         dbSummary = new Summary(summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise);
         await dbSummary.save();
       } else {
-        // Update existing Summary object
+        // 更新现有的 Summary 对象
         dbSummary.diagnosisCode = diagnosisCode;
         dbSummary.diagnosisName = diagnosisName;
         dbSummary.summaryAdvise = summaryAdvise;
         dbSummary.consultAdvise = consultAdvise;
-        // Convert plain object to Summary instance
+        // 将普通对象转换为 Summary 实例
         dbSummary = new Summary(dbSummary.summaryID, dbSummary.diagnosisCode, dbSummary.diagnosisName, dbSummary.summaryAdvise, dbSummary.consultAdvise);
         await dbSummary.update();
       }
 
-      // Extract exams
+      // 提取检查项目
       const exams = summary.exams.items;
 
       for (const exam of exams) {
         const examId = exam.examId;
         const examName = exam.examName;
 
-        // Create and save or update Exam object
+        // 创建或更新 Exam 对象
         let dbExam = await Exam.getExamByExamId(examId);
         if (!dbExam) {
           dbExam = new Exam(examId, examName);
           await dbExam.save();
         } else {
           dbExam.examName = examName;
-          // Convert plain object to Exam instance
+          // 将普通对象转换为 Exam 实例
           dbExam = new Exam(dbExam.examId, dbExam.examName);
           await dbExam.update();
         }
 
-        // Create and save Summary_Exam object
+        // 创建 Summary_Exam 对象
         const summary_exam = new Summary_Exam(summaryID, examId);
         await summary_exam.save();
 
-        // Debugging: Print reviewId before inserting Review_Summary
-        console.log("Review ID before saving Review_Summary:", reviewId);
+        // 调试：在插入 Review_Summary 之前打印 reviewId
+        // console.log("Review ID 在保存 Review_Summary 之前:", reviewId);
 
-        // Create and save Review_Summary object using the provided reviewId
+        // 使用提供的 reviewId 创建 Review_Summary 对象
         const review_summary = new Review_Summary(reviewId, summaryID);
         await review_summary.save();
       }
     }
 
-    // Format the data as required
+    // 格式化数据
     const formattedData = {
       summaries: summaries.map(summary => ({
         indicatorName: summary.diagnosisName,
@@ -215,15 +215,15 @@ if (!dbOrder.ID) {
         status: summary.consultAdvise
       }))
     };
-
     return formattedData;
+
   } catch (error) {
-    console.error('Failed to fetch customer detail:', error);
+    console.error('获取客户详细信息失败:', error);
     throw error;
   }
 }
 
-// Function to fetch all customer details
+// 获取所有客户详细信息的函数
 async function fetchAllCustomerDetail(reviewStartDateTime) {
   try {
     if (!reviewStartDateTime) {
@@ -240,8 +240,10 @@ async function fetchAllCustomerDetail(reviewStartDateTime) {
     for (const item of customerData.items) {
       await fetchCustomerDetail(item.review.id);
     }
+    console.log("用户详细信息添加完毕: ", customerData.items.length);
+
   } catch (error) {
-    console.error('Failed to fetch all customer details:', error);
+    console.error('获取所有客户详细信息失败:', error);
     throw error;
   }
 }
