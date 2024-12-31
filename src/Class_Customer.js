@@ -95,33 +95,38 @@ class Customer {
             console.error('Error fetching checkin goal and advice ID:', err.message);
             reject(err);
           } else {
-            const advicesMap = new Map();
+const advicesMap = new Map();
 
-            rows.forEach(row => {
-              const { Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name, Checkin_Type_ID, Unit_ID, Interval_ID } = row;
+rows.forEach(row => {
+  const { Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Quantity, Unit_Name, Interval_Name, Checkin_Type_ID, Unit_ID, Interval_ID } = row;
 
-              if (!advicesMap.has(Advice_Text)) {
-                advicesMap.set(Advice_Text, {
-                  Advice_Module_Name,
-                  Advice_Type_Name,
-                  Advice_Text,
-                  Advice_User_ID,
-                  datetime,
-                  Goals: []
-                });
-              }
+  if (!advicesMap.has(Advice_Text)) {
+    advicesMap.set(Advice_Text, {
+      Advice_Module_Name,
+      Advice_Type_Name,
+      Advice_Text,
+      Advice_User_ID,
+      datetime,
+      Goals: []
+    });
+  }
 
-              const advice = advicesMap.get(Advice_Text);
-              advice.Goals.push({
-                Checkin_Type_Name,
-                Quantity,
-                Unit_Name,
-                Interval_Name,
-                Checkin_Type_ID,
-                Unit_ID,
-                Interval_ID
-              });
-            });
+  const advice = advicesMap.get(Advice_Text);
+  const goal = {
+    Checkin_Type_Name,
+    Quantity,
+    Unit_Name,
+    Interval_Name,
+    Checkin_Type_ID,
+    Unit_ID,
+    Interval_ID
+  };
+
+  // Ensure unique goals by checking if the goal already exists
+  if (!advice.Goals.some(g => g.Checkin_Type_ID === goal.Checkin_Type_ID && g.Quantity === goal.Quantity && g.Unit_ID === goal.Unit_ID && g.Interval_ID === goal.Interval_ID)) {
+    advice.Goals.push(goal);
+  }
+});
 
             const advices = Array.from(advicesMap.values());
 

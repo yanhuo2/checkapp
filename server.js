@@ -122,8 +122,8 @@ app.get('/AdviceEdit/:OrderID', isAuthenticated, (req, res) => {
     res.render('AdviceEdit', { OrderID: req.params.OrderID, req });
 });
 
-// 保护所有路由，确保用户已登录
-app.use(isAuthenticated);
+// 保护所有路由，确保用户已登录（除了 /api 路由）
+// app.use(isAuthenticated);
 
 // 全局错误处理中间件
 app.use((err, req, res, next) => {
