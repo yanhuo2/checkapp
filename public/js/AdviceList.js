@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const userID = urlParams.get('userID');
+    const userID = window.userId;
 
     fetch(`/api/users/${userID}/advice`)
         .then(response => {
