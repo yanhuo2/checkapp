@@ -1,6 +1,6 @@
 ### nestjs 迁移初始命令：
 
-@/server.js @/init_db.js @/src/ @/views/ @/public/ @/static/ 
+@/server.js @/init_db.js @/src/ @/views/ @/public/ @/static/ @/my_app.sqlite
 
 下面是你要完成的任务：
 
@@ -10,7 +10,7 @@
 
 创建 nestjs 文件夹，'cd nestjs; nest new .' 。后续所有操作先执行 cd nestjs。 并将新项目放置在 nestjs 下面。所有相关的安装包也放置在  nestjs 文件夹下。后续所有的文件操作也都在 nestjs 文件夹操作。不要在当前目录操作
 
-创建项目之后，先根据 init_db.js 了解一下数据库结构。
+创建项目之后，先根据 init_db.js 了解一下数据库结构。将 my_app.sqlite 考入到 nestjs，并将其设置为要连接的数据库。
 
 然后根据 src/ 目录下的 Class_XXX 开头的文件，列出源项目的类，
 
@@ -37,7 +37,8 @@
 
 项目已经创建在 nestjs 文件夹下，后续所有操作先执行 cd nestjs。 并将新项目放置在 nestjs 下面。所有相关的安装包也放置在  nestjs 文件夹下。后续所有的文件操作也都在 nestjs 文件夹操作。不要在当前目录操作。
 
-先根据 init_db.js 了解一下数据库结构。
+
+创建项目之后，先根据 init_db.js 了解一下数据库结构。
 
 然后根据 src/ 目录下的 Class_XXX 开头的文件，列出源项目的类，
 
