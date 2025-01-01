@@ -57,6 +57,9 @@
 
 列出 src/ 下 其他 Class_XX.js，
 继续根据 src/ 下 其他 Class_XX.js，进行 xx module 重构
-需要使用 NestJS CLI 的 nest 命令来生成模块，而不是 yarn generate。将重新执行命令。
+需要使用 NestJS CLI 的 nest 命令来生成模块，而不是 yarn generate。
+删除文件前必须通过用户确认。
+删除文件前必须通过用户确认。
+删除文件前必须通过用户确认。
 
 
