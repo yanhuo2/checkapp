@@ -51,3 +51,12 @@
 你需要先列一个计划的步骤，然后按步骤执行。软件安装一律采用 yarn。
 
 任务已经进行到了一半。目前npm build报错。了解一下 nestjs 项目的重构进度，修复错误，然后继续重构。
+
+
+#### 持续进行
+
+列出 src/ 下 其他 Class_XX.js，
+继续根据 src/ 下 其他 Class_XX.js，进行 xx module 重构
+需要使用 NestJS CLI 的 nest 命令来生成模块，而不是 yarn generate。将重新执行命令。
+
+
