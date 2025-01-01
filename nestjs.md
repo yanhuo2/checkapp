@@ -55,8 +55,11 @@
 
 #### 持续进行
 
-列出 src/ 下 其他 Class_XX.js，
-继续根据 src/ 下 其他 Class_XX.js，进行 xx module 重构
+列出 src/ 下 其他 Class_XX.js,
+列出 nestjs/src 下已经 创建的 module.
+对于为创建 module 的 Class_XX，进行创建，重构。
+对于已经有  module 的 Class_XX，根据 Class_XX.js 检查 controller 和 service.
+
 需要使用 NestJS CLI 的 nest 命令来生成模块，而不是 yarn generate。
 不要创建 DTO。
 删除文件前必须通过用户确认。
