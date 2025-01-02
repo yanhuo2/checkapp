@@ -43,6 +43,14 @@ document.addEventListener('DOMContentLoaded', () => {
     adviceTypeLink.addEventListener('click', () => loadSection('advice-type'));
     adviceModuleAdviceTypeLink.addEventListener('click', () => loadSection('advice-module-advice-type'));
 
+
+    // 建议类型id 名称映射
+    const AdviceTypesMap = {}
+
+    // 建议模板id 名称映射
+    const AdviceModulesMap = {}
+
+
     // 表单提交事件
     addForm.addEventListener('submit', (event) => {
         event.preventDefault(); // 阻止默认的表单提交行为
@@ -201,8 +209,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const row = document.createElement('tr');
             if (currentSection === 'advice-module-advice-type') {
                 row.innerHTML = `
-                    <td class="px-6 py-4">${entry.id}</td>
-                    <td class="px-6 py-4">${entry.adviceTypeId}</td>
+                    <td class="px-6 py-4">${AdviceModulesMap[entry.id] ? AdviceModulesMap[entry.id] : entry.id }</td>
+                    <td class="px-6 py-4">${AdviceTypesMap[entry.adviceTypeId] ? AdviceTypesMap[entry.adviceTypeId] : entry.adviceTypeId }</td>
                     <td class="px-6 py-4">
                         <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
                         <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>
@@ -409,6 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const option = document.createElement('option');
                     option.value = adviceModule.id;
                     option.textContent = adviceModule.name;
+                    AdviceModulesMap[adviceModule.id] = adviceModule.name
                     adviceModuleSelect.appendChild(option);
                 });
             })
@@ -426,6 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     option.value = adviceType.id;
                     option.textContent = adviceType.name;
                     adviceTypeSelect.appendChild(option);
+                    AdviceTypesMap[adviceType.id] = adviceType.name
+
                 });
             })
             .catch(error => console.error('Error fetching advice types:', error));
