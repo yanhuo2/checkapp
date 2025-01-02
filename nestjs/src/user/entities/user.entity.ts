@@ -38,4 +38,7 @@ export class User {
 
   @OneToMany(() => Advice, advice => advice.adviceUser)
   givenAdvices: Advice[];
+
+  @OneToMany(() => Review, review => review.user)
+  reviews: Review[];
 }

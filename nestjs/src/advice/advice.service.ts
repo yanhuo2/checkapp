@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Advice } from './entities/advice.entity';
-import { User } from '../users/entities/user.entity';
+import { User } from '../user/entities/user.entity';
+
 import { AdviceModule } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity'; // Comment out if Review entity does not exist
 import { ReviewSummaryEntity } from '../review-summary/entities/review-summary.entity'; // Comment out if ReviewSummary entity does not exist
-import { Summary } from '../summary/entities/summary.entity'; // Ensure this path is correct
+import { SummaryEntity } from '../summary/entities/summary.entity'; // Ensure this path is correct
 import { Connection } from 'typeorm';
 
 @Injectable()
@@ -28,8 +29,8 @@ constructor(
   private reviewRepository: Repository<Review>,
   @InjectRepository(ReviewSummaryEntity)
   private reviewSummaryRepository: Repository<ReviewSummaryEntity>,
-  @InjectRepository(Summary)
-  private summaryRepository: Repository<Summary>,
+  @InjectRepository(SummaryEntity)
+  private summaryRepository: Repository<SummaryEntity>,
   private connection: Connection,
 ) {}
 
@@ -140,7 +141,7 @@ async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {
 }
 
 async updateByOrderIDAndAdviceTypeID(orderID: string, adviceTypeID: number, adviceText: string): Promise<any> {
-  const result = await this.adviceRepository.update({ orderID, adviceTypeID }, { adviceText });
+  const result = await this.adviceRepository.update({ orderID, adviceType: { id: adviceTypeID } }, { adviceText });
   return result.affected > 0 ? { orderID, adviceTypeID, adviceText } : null;
 }
 

@@ -30,4 +30,16 @@ export class AdviceController {
   remove(@Param('id') id: string) {
     return this.adviceService.remove(+id);
   }
+
+  @Get('byOrderID/:orderID')
+  getByOrderID(@Param('orderID') orderID: string) {
+    return this.adviceService.getByOrderID(+orderID);
+  }
+
+  @Put('UpdatebyOrderID/:orderID')
+  updateByOrderID(@Param('orderID') orderID: string, @Body() adviceUpdates: { adviceId: number, adviceText: string }[]) {
+    return Promise.all(adviceUpdates.map(update => 
+      this.adviceService.updateByOrderIDAndAdviceTypeID(orderID, update.adviceId, update.adviceText)
+    ));
+  }
 }

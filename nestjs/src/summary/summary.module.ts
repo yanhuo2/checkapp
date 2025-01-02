@@ -1,4 +1,12 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { SummaryEntity } from './entities/summary.entity';
+import { SummaryController } from './summary.controller';
+import { SummaryService } from './summary.service';
 
-@Module({})
+@Module({
+  imports: [TypeOrmModule.forFeature([SummaryEntity])],
+  controllers: [SummaryController],
+  providers: [SummaryService],
+})
 export class SummaryModule {}

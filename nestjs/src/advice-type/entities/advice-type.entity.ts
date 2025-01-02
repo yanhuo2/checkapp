@@ -1,5 +1,6 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany } from 'typeorm';
 import { Advice } from '../../advice/entities/advice.entity';
+import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 
 @Entity()
 export class AdviceType {
@@ -11,4 +12,7 @@ export class AdviceType {
 
   @OneToMany(() => Advice, advice => advice.adviceType)
   advices: Advice[];
+
+  @ManyToMany(() => AdviceModule, adviceModule => adviceModule.adviceTypes)
+  adviceModules: AdviceModule[];
 }
