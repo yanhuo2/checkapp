@@ -73,15 +73,20 @@
 
 根据数据库文件，和 类文件，进行 nestjs 项目转化重构。
 
-src/Class_Campus.js
+src/Class_Advice_Module.js
 
-对应路由文件:
-src/Router/campus_router.js
+对应路由文件: 
+src/Router/advice_module_router.js
 
-将这个两个文件转换成 nestjs 的 module，controller，service。 并生成 spec 测试用例
-放置在 nestjs/src/campus
+根据 init_db.js 文件正常对应的 entities.
+将类文件和路由文件转换成 nestjs 的 module，controller，service。 
+其中 service 要完成 Class 中的类函数。
+其中 controller 要完成 路由文件的路由。
 
-下。如果对应的文件已经创建，做更新处理。
+并生成 spec 测试用例
+放置在 nestjs/src/advice-module 下。
+
+如果对应的文件已经创建，做更新处理。
 创建完成后，使用 cd nestjs;yarn test --testPathPattern=xxx 进行用例测试。
 
 所有操作都需要在 nestjs 下进行。 cd nestjs; 
