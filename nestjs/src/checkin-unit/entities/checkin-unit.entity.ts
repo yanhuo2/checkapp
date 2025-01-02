@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { CheckinGoal } from '../../checkin-goal/entities/checkin-goal.entity';
 import { CheckinRecord } from '../../checkin-record/entities/checkin-record.entity';
 

@@ -67,3 +67,22 @@
 删除文件前必须通过用户确认。
 
 
+### 分模块创建，更新
+
+@/init_db.js
+
+根据数据库文件，和 类文件，进行 nestjs 项目转化重构。
+
+src/Class_Campus.js
+
+对应路由文件:
+src/Router/campus_router.js
+
+将这个两个文件转换成 nestjs 的 module，controller，service。 并生成 spec 测试用例
+放置在 nestjs/src/campus
+
+下。如果对应的文件已经创建，做更新处理。
+创建完成后，使用 cd nestjs;yarn test --testPathPattern=xxx 进行用例测试。
+
+所有操作都需要在 nestjs 下进行。 cd nestjs; 
+nestjs 目录下已经安装了 @nestjs/typeorm typeorm sqlite3。

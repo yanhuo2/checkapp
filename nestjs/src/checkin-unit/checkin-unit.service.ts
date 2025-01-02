@@ -7,21 +7,28 @@ import { CheckinUnit } from './entities/checkin-unit.entity';
 export class CheckinUnitService {
   constructor(
     @InjectRepository(CheckinUnit)
-    private readonly checkinUnitRepository: Repository<CheckinUnit>,
+    private checkinUnitRepository: Repository<CheckinUnit>,
   ) {}
 
+  async create(createCheckinUnitDto: Partial<CheckinUnit>): Promise<CheckinUnit> {
+    const checkinUnit = this.checkinUnitRepository.create(createCheckinUnitDto);
+    return this.checkinUnitRepository.save(checkinUnit);
+  }
 
-  async findAll() {
+  async findAll(): Promise<CheckinUnit[]> {
     return this.checkinUnitRepository.find();
   }
 
-  async findOne(id: number) {
-    return this.checkinUnitRepository.findOne({ where: { id } });
+  async findOne(id: number): Promise<CheckinUnit> {
+    return this.checkinUnitRepository.findOneBy({ id });
   }
 
+  async update(id: number, updateCheckinUnitDto: Partial<CheckinUnit>): Promise<CheckinUnit> {
+    await this.checkinUnitRepository.update(id, updateCheckinUnitDto);
+    return this.findOne(id);
+  }
 
-
-  async remove(id: number) {
-    return this.checkinUnitRepository.delete(id);
+  async remove(id: number): Promise<void> {
+    await this.checkinUnitRepository.delete(id);
   }
 }

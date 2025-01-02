@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckinGoal } from './entities/checkin-goal.entity';
-import { CheckinGoalController } from './checkin_goal.controller';
-import { CheckinGoalService } from './checkin_goal.service';
+import { CheckinGoalController } from './checkin-goal.controller';
+import { CheckinGoalService } from './checkin-goal.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([CheckinGoal])],

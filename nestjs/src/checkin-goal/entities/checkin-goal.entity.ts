@@ -16,9 +16,9 @@ export class CheckinGoal {
   @JoinColumn({ name: 'phone', referencedColumnName: 'phone' })
   customer: Customer;
 
-  @ManyToOne(() => CheckinType, checkinType => checkinType.checkinGoals)
-  @JoinColumn({ name: 'checkinTypeId', referencedColumnName: 'id' })
-  checkinType: CheckinType;
+@ManyToOne(() => CheckinType, checkinType => checkinType.checkinGoals)
+@JoinColumn({ name: 'checkinTypeId', referencedColumnName: 'id' })
+checkinType: CheckinType;
 
   @Column()
   quantity: number;

@@ -19,7 +19,7 @@ import { CheckinTypeModule } from './checkin-type/checkin-type.module';
 import { AdviceTypeModule } from './advice-type/advice-type.module';
 import { ReviewSummaryModule } from './review-summary/review-summary.module';
 import { SummaryExamModule } from './summary-exam/summary-exam.module';
-import { CheckinGoalModule } from './checkin_goal/checkin_goal.module';
+import { CheckinGoalModule } from './checkin-goal/checkin-goal.module';
 import { CheckinRecordModule } from './checkin-record/checkin_record.module';
 
 @Module({

@@ -1,27 +1,33 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
 import { CheckinUnitService } from './checkin-unit.service';
-
+import { CheckinUnit } from './entities/checkin-unit.entity';
 
 @Controller('checkin-unit')
 export class CheckinUnitController {
   constructor(private readonly checkinUnitService: CheckinUnitService) {}
 
-
+  @Post()
+  create(@Body() createCheckinUnitDto: Partial<CheckinUnit>) {
+    return this.checkinUnitService.create(createCheckinUnitDto);
+  }
 
   @Get()
-  async findAll() {
-    return await this.checkinUnitService.findAll();
+  findAll() {
+    return this.checkinUnitService.findAll();
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string) {
-    return await this.checkinUnitService.findOne(+id);
+  findOne(@Param('id') id: string) {
+    return this.checkinUnitService.findOne(+id);
   }
 
-
+  @Put(':id')
+  update(@Param('id') id: string, @Body() updateCheckinUnitDto: Partial<CheckinUnit>) {
+    return this.checkinUnitService.update(+id, updateCheckinUnitDto);
+  }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return await this.checkinUnitService.remove(+id);
+  remove(@Param('id') id: string) {
+    return this.checkinUnitService.remove(+id);
   }
 }

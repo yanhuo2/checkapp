@@ -1,5 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Campus } from '../../campus/entities/campus.entity';
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
 @Entity()
 export class Department {
@@ -9,7 +8,6 @@ export class Department {
   @Column()
   name: string;
 
-  @ManyToOne(() => Campus)
-  @JoinColumn({ name: 'campusId' })
-  campus: Campus;
+  @Column()
+  campusId: number;
 }
