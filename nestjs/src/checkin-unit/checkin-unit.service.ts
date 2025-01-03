@@ -7,12 +7,12 @@ import { CheckinUnit } from './entities/checkin-unit.entity';
 export class CheckinUnitService {
   constructor(
     @InjectRepository(CheckinUnit)
-    private checkinUnitRepository: Repository<CheckinUnit>,
+    private readonly checkinUnitRepository: Repository<CheckinUnit>,
   ) {}
 
-  async create(createCheckinUnitDto: Partial<CheckinUnit>): Promise<CheckinUnit> {
-    const checkinUnit = this.checkinUnitRepository.create(createCheckinUnitDto);
-    return this.checkinUnitRepository.save(checkinUnit);
+  async create(checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {
+    const newCheckinUnit = this.checkinUnitRepository.create(checkinUnit);
+    return this.checkinUnitRepository.save(newCheckinUnit);
   }
 
   async findAll(): Promise<CheckinUnit[]> {
@@ -23,8 +23,8 @@ export class CheckinUnitService {
     return this.checkinUnitRepository.findOneBy({ id });
   }
 
-  async update(id: number, updateCheckinUnitDto: Partial<CheckinUnit>): Promise<CheckinUnit> {
-    await this.checkinUnitRepository.update(id, updateCheckinUnitDto);
+  async update(id: number, checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {
+    await this.checkinUnitRepository.update(id, checkinUnit);
     return this.findOne(id);
   }
 

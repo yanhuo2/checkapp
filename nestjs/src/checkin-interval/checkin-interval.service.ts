@@ -10,12 +10,22 @@ export class CheckinIntervalService {
     private readonly checkinIntervalRepository: Repository<CheckinInterval>,
   ) {}
 
-  findAll(): Promise<CheckinInterval[]> {
+  async create(checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {
+    const newCheckinInterval = this.checkinIntervalRepository.create(checkinInterval);
+    return this.checkinIntervalRepository.save(newCheckinInterval);
+  }
+
+  async findAll(): Promise<CheckinInterval[]> {
     return this.checkinIntervalRepository.find();
   }
 
-  findOne(id: number): Promise<CheckinInterval> {
-    return this.checkinIntervalRepository.findOne({ where: { id } });
+  async findOne(id: number): Promise<CheckinInterval> {
+    return this.checkinIntervalRepository.findOneBy({ id });
+  }
+
+  async update(id: number, checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {
+    await this.checkinIntervalRepository.update(id, checkinInterval);
+    return this.findOne(id);
   }
 
   async remove(id: number): Promise<void> {

@@ -7,22 +7,28 @@ import { Campus } from './entities/campus.entity';
 export class CampusService {
   constructor(
     @InjectRepository(Campus)
-    private campusRepository: Repository<Campus>,
+    private readonly campusRepository: Repository<Campus>,
   ) {}
 
-findAll(): Promise<Campus[]> {
-  return this.campusRepository.find();
-}
+  async create(campus: Partial<Campus>): Promise<Campus> {
+    const newCampus = this.campusRepository.create(campus);
+    return this.campusRepository.save(newCampus);
+  }
 
-findOne(id: number): Promise<Campus> {
-  return this.campusRepository.findOne({ where: { id } });
-}
+  async findAll(): Promise<Campus[]> {
+    return this.campusRepository.find();
+  }
 
-async remove(id: number): Promise<void> {
-  await this.campusRepository.delete(id);
-}
+  async findOne(id: number): Promise<Campus> {
+    return this.campusRepository.findOneBy({ id });
+  }
 
-async create(campus: Campus): Promise<Campus> {
-  return this.campusRepository.save(campus);
-}
+  async update(id: number, campus: Partial<Campus>): Promise<Campus> {
+    await this.campusRepository.update(id, campus);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.campusRepository.delete(id);
+  }
 }

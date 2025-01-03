@@ -1,22 +1,16 @@
-import { Entity, Column, PrimaryColumn, OneToMany } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
 import { SummaryExam } from '../../summary-exam/entities/summary-exam.entity';
 
 @Entity()
-export class SummaryEntity {
-  @PrimaryColumn()
-  summaryID: string;
+export class Summary {
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Column()
-  diagnosisCode: string;
+  content: string;
 
   @Column()
-  diagnosisName: string;
-
-  @Column()
-  summaryAdvise: string;
-
-  @Column()
-  consultAdvise: string;
+  createdAt: Date;
 
   @OneToMany(() => SummaryExam, (summaryExam) => summaryExam.summary)
   summaryExams: SummaryExam[];

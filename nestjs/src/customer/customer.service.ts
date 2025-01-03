@@ -2,52 +2,33 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
-import { CreateCustomerDto } from './dto/create-customer.dto';
-import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 @Injectable()
 export class CustomerService {
   constructor(
     @InjectRepository(Customer)
-    private customerRepository: Repository<Customer>,
+    private readonly customerRepository: Repository<Customer>,
   ) {}
 
-  async create(createCustomerDto: CreateCustomerDto): Promise<Customer> {
-    const customer = this.customerRepository.create(createCustomerDto);
-    return this.customerRepository.save(customer);
+  async create(customer: Partial<Customer>): Promise<Customer> {
+    const newCustomer = this.customerRepository.create(customer);
+    return this.customerRepository.save(newCustomer);
   }
 
-  async update(customerId: string, updateCustomerDto: UpdateCustomerDto): Promise<Customer> {
-    await this.customerRepository.update({ customer_id: customerId }, updateCustomerDto);
-    return this.findByCustomerId(customerId);
+  async findAll(): Promise<Customer[]> {
+    return this.customerRepository.find();
   }
 
-  async findByCustomerId(customerId: string): Promise<Customer> {
-    return this.customerRepository.findOne({ where: { customer_id: customerId } });
+  async findOne(id: number): Promise<Customer> {
+    return this.customerRepository.findOneBy({ id });
   }
 
-  async getCheckinGoalAndAdviceByPhone(phone: string): Promise<any> {
-    const customer = await this.customerRepository.findOne({ 
-      where: { phone },
-      relations: [
-        'checkinGoals',
-        'orders',
-        'checkinRecords',
-        'assignedAdvices',
-        'givenAdvices'
-      ]
-    });
+  async update(id: number, customer: Partial<Customer>): Promise<Customer> {
+    await this.customerRepository.update(id, customer);
+    return this.findOne(id);
+  }
 
-    if (!customer) {
-      return null;
-    }
-
-    return {
-      customer_id: customer.customer_id,
-      phone: customer.phone,
-      checkinGoals: customer.checkinGoals,
-      advices: [...customer.assignedAdvices, ...customer.givenAdvices],
-      records: customer.checkinRecords
-    };
+  async remove(id: number): Promise<void> {
+    await this.customerRepository.delete(id);
   }
 }

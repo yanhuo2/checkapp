@@ -1,29 +1,34 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { SummaryEntity } from './entities/summary.entity';
+import { Summary } from './entities/summary.entity';
 
 @Injectable()
 export class SummaryService {
   constructor(
-    @InjectRepository(SummaryEntity)
-    private readonly summaryRepository: Repository<SummaryEntity>,
+    @InjectRepository(Summary)
+    private readonly summaryRepository: Repository<Summary>,
   ) {}
 
-  async create(summary: Partial<SummaryEntity>): Promise<SummaryEntity> {
-    return this.summaryRepository.save(summary);
+  async create(summary: Partial<Summary>): Promise<Summary> {
+    const newSummary = this.summaryRepository.create(summary);
+    return this.summaryRepository.save(newSummary);
   }
 
-  async update(summaryID: string, summary: Partial<SummaryEntity>): Promise<SummaryEntity> {
-    await this.summaryRepository.update({ summaryID }, summary);
-    return this.summaryRepository.findOne({ where: { summaryID } });
+  async findAll(): Promise<Summary[]> {
+    return this.summaryRepository.find();
   }
 
-  async findByDiagnosisCode(diagnosisCode: string): Promise<SummaryEntity | null> {
-    return this.summaryRepository.findOne({ where: { diagnosisCode } });
+  async findOne(id: number): Promise<Summary | null> {
+    return this.summaryRepository.findOneBy({ id });
   }
 
-  async findBySummaryID(summaryID: string): Promise<SummaryEntity | null> {
-    return this.summaryRepository.findOne({ where: { summaryID } });
+  async update(id: number, summary: Partial<Summary>): Promise<Summary> {
+    await this.summaryRepository.update(id, summary);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.summaryRepository.delete(id);
   }
 }

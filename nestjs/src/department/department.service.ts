@@ -10,7 +10,7 @@ export class DepartmentService {
     private readonly departmentRepository: Repository<Department>,
   ) {}
 
-  async create(department: { name: string; campusId: number; }): Promise<Department> {
+  async create(department: Partial<Department>): Promise<Department> {
     const newDepartment = this.departmentRepository.create(department);
     return this.departmentRepository.save(newDepartment);
   }
@@ -23,7 +23,7 @@ export class DepartmentService {
     return this.departmentRepository.findOneBy({ id });
   }
 
-  async update(id: number, department: { name: string; campusId: number; }): Promise<Department> {
+  async update(id: number, department: Partial<Department>): Promise<Department> {
     await this.departmentRepository.update(id, department);
     return this.findOne(id);
   }

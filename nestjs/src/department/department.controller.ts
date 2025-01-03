@@ -1,57 +1,102 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { DepartmentService } from './department.service';
 import { Department } from './entities/department.entity';
 
-@Controller('departments')
+@ApiTags('department')
+@Controller('department')
 export class DepartmentController {
   constructor(private readonly departmentService: DepartmentService) {}
 
   @Post()
-async create(@Body() department: { name: string; campusId: number; }): Promise<Department> {
-  try {
-    return this.departmentService.create(department);
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  @ApiOperation({ summary: 'Create a new department' })
+  @ApiBody({
+    description: 'Department object to create',
+    type: Department,
+    examples: {
+      'Example 1': {
+        value: { name: '部门1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { name: '部门2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Department created successfully', type: Department })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() department: Partial<Department>): Promise<Department> {
+    try {
+      return this.departmentService.create(department);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
 
   @Get()
-async findAll(): Promise<Department[]> {
-  try {
-    return this.departmentService.findAll();
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  @ApiOperation({ summary: 'Retrieve all departments' })
+  @ApiResponse({ status: 200, description: 'Return an array of departments', type: [Department] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<Department[]> {
+    try {
+      return this.departmentService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
 
   @Get(':id')
-async findOne(@Param('id') id: string): Promise<Department> {
-  try {
-    const department = await this.departmentService.findOne(+id);
-    if (!department) {
-      throw new HttpException('Department not found', HttpStatus.NOT_FOUND);
+  @ApiOperation({ summary: 'Retrieve a department by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the department to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single department', type: Department })
+  @ApiResponse({ status: 404, description: 'Department not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<Department> {
+    try {
+      const department = await this.departmentService.findOne(+id);
+      if (!department) {
+        throw new HttpException('Department not found', HttpStatus.NOT_FOUND);
+      }
+      return department;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
-    return department;
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
-}
 
   @Put(':id')
-async update(@Param('id') id: string, @Body() department: { name: string; campusId: number; }): Promise<Department> {
-  try {
-    return this.departmentService.update(+id, department);
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  @ApiOperation({ summary: 'Update a department by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the department to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'Department object to update',
+    type: Department,
+    examples: {
+      'Example 1': {
+        value: { name: '部门1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { name: '部门2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Department updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() department: Partial<Department>): Promise<Department> {
+    try {
+      return this.departmentService.update(+id, department);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
 
   @Delete(':id')
-async remove(@Param('id') id: string): Promise<void> {
-  try {
-    await this.departmentService.remove(+id);
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  @ApiOperation({ summary: 'Delete a department by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the department to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Department deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.departmentService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
 }

@@ -1,48 +1,116 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Patch } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { UserService } from './user.service';
+import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
 
+@ApiTags('users')
 @Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Post()
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.userService.create(createUserDto);
+  @ApiOperation({ summary: 'Create a new user' })
+  @ApiBody({
+    description: 'User object to create',
+    type: CreateUserDto,
+    examples: {
+      'Example 1': {
+        value: { username: 'setup', password: 'g3nt00567', name: '管理员', phone: '0000', groupId: 1, campusId: 1, departmentId: 1, positionId: 1, enable: 1 },
+      },
+      'Example 2': {
+        value: { username: 'yang', password: '123', name: '杨军', phone: '0000', groupId: 1, campusId: 1, departmentId: 1, positionId: 2, enable: 1 },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'User created successfully', type: User })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() user: CreateUserDto): Promise<User> {
+    try {
+      return this.userService.create(user);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get()
-  findAll() {
-    return this.userService.findAll();
+  @ApiOperation({ summary: 'Retrieve all users' })
+  @ApiResponse({ status: 200, description: 'Return an array of users', type: [User] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<User[]> {
+    try {
+      return this.userService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.userService.findOne(+id);
+  @ApiOperation({ summary: 'Retrieve a user by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the user to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single user', type: User })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<User> {
+    try {
+      const user = await this.userService.findOne(+id);
+      if (!user) {
+        throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+      }
+      return user;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(+id, updateUserDto);
+  @ApiOperation({ summary: 'Partially update a user by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the user to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'User object to update',
+    type: User,
+    examples: {
+      'Example 1': {
+        value: { name: '管理员', phone: '1234567890', enable: 1 },
+      },
+      'Example 2': {
+        value: { name: '杨军', phone: '0987654321', enable: 0 },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'User updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() user: Partial<User>): Promise<User> {
+    try {
+      return this.userService.update(+id, user);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.userService.remove(+id);
+  @ApiOperation({ summary: 'Delete a user by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the user to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'User deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.userService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get('search')
-  findByUsername(@Query('username') username: string) {
-    return this.userService.findByUsername(username);
+  @ApiOperation({ summary: 'Search users by query' })
+  @ApiParam({ name: 'query', description: 'Search query for users', required: true, example: 'name=管理员' })
+  @ApiResponse({ status: 200, description: 'Return an array of users matching the query', type: [User] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async search(@Param('query') query: string): Promise<User[]> {
+    try {
+      return this.userService.search(query);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

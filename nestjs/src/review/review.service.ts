@@ -10,27 +10,25 @@ export class ReviewService {
     private readonly reviewRepository: Repository<Review>,
   ) {}
 
-  async createReview(orderId: string, reviewId: string, reportURL: string): Promise<Review> {
-    const review = new Review();
-    review.orderId = orderId;
-    review.reviewId = reviewId;
-    review.reportURL = reportURL;
-    return this.reviewRepository.save(review);
-  }
-
-  async updateReview(reviewId: string, orderId: string, reportURL: string): Promise<number> {
-    const result = await this.reviewRepository.update(
-      { reviewId },
-      { orderId, reportURL }
-    );
-    return result.affected;
-  }
-
-  async getReviewByReviewId(reviewId: string): Promise<Review> {
-    return this.reviewRepository.findOne({ where: { reviewId } });
+  async create(review: Partial<Review>): Promise<Review> {
+    const newReview = this.reviewRepository.create(review);
+    return this.reviewRepository.save(newReview);
   }
 
   async findAll(): Promise<Review[]> {
     return this.reviewRepository.find();
+  }
+
+  async findOne(id: number): Promise<Review> {
+    return this.reviewRepository.findOneBy({ id });
+  }
+
+  async update(id: number, review: Partial<Review>): Promise<Review> {
+    await this.reviewRepository.update(id, review);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.reviewRepository.delete(id);
   }
 }

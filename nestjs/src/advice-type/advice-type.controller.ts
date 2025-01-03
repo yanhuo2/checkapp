@@ -1,33 +1,102 @@
-import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AdviceTypeService } from './advice-type.service';
 import { AdviceType } from './entities/advice-type.entity';
 
+@ApiTags('advice-type')
 @Controller('advice-type')
 export class AdviceTypeController {
   constructor(private readonly adviceTypeService: AdviceTypeService) {}
 
+  @Post()
+  @ApiOperation({ summary: 'Create a new advice type' })
+  @ApiBody({
+    description: 'AdviceType object to create',
+    type: AdviceType,
+    examples: {
+      'Example 1': {
+        value: { name: '类型1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { name: '类型2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Advice type created successfully', type: AdviceType })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() adviceType: Partial<AdviceType>): Promise<AdviceType> {
+    try {
+      return this.adviceTypeService.create(adviceType);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get()
+  @ApiOperation({ summary: 'Retrieve all advice types' })
+  @ApiResponse({ status: 200, description: 'Return an array of advice types', type: [AdviceType] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<AdviceType[]> {
-    return this.adviceTypeService.findAll();
+    try {
+      return this.adviceTypeService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: number): Promise<AdviceType> {
-    return this.adviceTypeService.findOne(id);
-  }
-
-  @Post()
-  async create(@Body() adviceType: Partial<AdviceType>): Promise<AdviceType> {
-    return this.adviceTypeService.create(adviceType);
+  @ApiOperation({ summary: 'Retrieve an advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice type to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single advice type', type: AdviceType })
+  @ApiResponse({ status: 404, description: 'Advice type not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<AdviceType> {
+    try {
+      const adviceType = await this.adviceTypeService.findOne(+id);
+      if (!adviceType) {
+        throw new HttpException('Advice type not found', HttpStatus.NOT_FOUND);
+      }
+      return adviceType;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Put(':id')
-  async update(@Param('id') id: number, @Body() adviceType: Partial<AdviceType>): Promise<AdviceType> {
-    return this.adviceTypeService.update(id, adviceType);
+  @ApiOperation({ summary: 'Update an advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice type to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'AdviceType object to update',
+    type: AdviceType,
+    examples: {
+      'Example 1': {
+        value: { name: '类型1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { name: '类型2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Advice type updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() adviceType: Partial<AdviceType>): Promise<AdviceType> {
+    try {
+      return this.adviceTypeService.update(+id, adviceType);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return this.adviceTypeService.remove(id);
+  @ApiOperation({ summary: 'Delete an advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice type to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Advice type deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.adviceTypeService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

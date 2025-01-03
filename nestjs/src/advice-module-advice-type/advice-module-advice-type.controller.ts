@@ -1,78 +1,109 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Delete,
-  Param,
-  Body,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AdviceModuleAdviceTypeService } from './advice-module-advice-type.service';
-import { CreateAdviceModuleAdviceTypeDto } from './dto/create-advice-module-advice-type.dto';
-import { UpdateAdviceModuleAdviceTypeDto } from './dto/update-advice-module-advice-type.dto';
+import { AdviceModuleAdviceType } from './entities/advice-module-advice-type.entity';
 
+@ApiTags('advice-module-advice-type')
 @Controller('advice-module-advice-type')
 export class AdviceModuleAdviceTypeController {
-  constructor(
-    private readonly adviceModuleAdviceTypeService: AdviceModuleAdviceTypeService,
-  ) {}
-
-  @Get()
-  async findAll() {
-    return this.adviceModuleAdviceTypeService.findAll();
-  }
-
-  @Get(':adviceModuleId')
-  async findByAdviceModuleId(@Param('adviceModuleId') adviceModuleId: string) {
-    return this.adviceModuleAdviceTypeService.findByAdviceModuleId(
-      parseInt(adviceModuleId),
-    );
-  }
+  constructor(private readonly adviceModuleAdviceTypeService: AdviceModuleAdviceTypeService) {}
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
-  async create(@Body() createDto: CreateAdviceModuleAdviceTypeDto) {
-    return this.adviceModuleAdviceTypeService.create(
-      createDto.adviceModuleId,
-      createDto.adviceTypeId,
-    );
+  @ApiOperation({ summary: 'Create a new advice module advice type' })
+  @ApiBody({
+    description: 'AdviceModuleAdviceType object to create',
+    type: AdviceModuleAdviceType,
+    examples: {
+      'Example 1': {
+        value: { moduleName: '模块1', adviceTypeName: '类型1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { moduleName: '模块2', adviceTypeName: '类型2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Advice module advice type created successfully', type: AdviceModuleAdviceType })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() adviceModuleAdviceType: Partial<AdviceModuleAdviceType>): Promise<AdviceModuleAdviceType> {
+    try {
+      return this.adviceModuleAdviceTypeService.create(adviceModuleAdviceType.adviceModuleId, adviceModuleAdviceType.adviceTypeId);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
-  @Get(':adviceModuleId/:adviceTypeId')
-  async findOne(
-    @Param('adviceModuleId') adviceModuleId: string,
-    @Param('adviceTypeId') adviceTypeId: string,
-  ) {
-    return this.adviceModuleAdviceTypeService.findOne(
-      parseInt(adviceModuleId),
-      parseInt(adviceTypeId),
-    );
+  @Get()
+  @ApiOperation({ summary: 'Retrieve all advice module advice types' })
+  @ApiResponse({ status: 200, description: 'Return an array of advice module advice types', type: [AdviceModuleAdviceType] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<AdviceModuleAdviceType[]> {
+    try {
+      return this.adviceModuleAdviceTypeService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
-  @Put(':adviceModuleId/:adviceTypeId')
-  async update(
-    @Param('adviceModuleId') adviceModuleId: string,
-    @Param('adviceTypeId') adviceTypeId: string,
-    @Body() updateDto: UpdateAdviceModuleAdviceTypeDto,
-  ) {
-    return this.adviceModuleAdviceTypeService.update(
-      parseInt(adviceModuleId),
-      parseInt(adviceTypeId),
-      updateDto.newAdviceTypeId,
-    );
+  @Get(':id')
+  @ApiOperation({ summary: 'Retrieve an advice module advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice module advice type to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single advice module advice type', type: AdviceModuleAdviceType })
+  @ApiResponse({ status: 404, description: 'Advice module advice type not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+async findOne(@Param('id') id: string, @Param('adviceTypeId') adviceTypeId: string): Promise<AdviceModuleAdviceType> {
+  try {
+    const adviceModuleId = parseInt(id, 10);
+    const adviceTypeIdInt = parseInt(adviceTypeId, 10);
+    const adviceModuleAdviceType = await this.adviceModuleAdviceTypeService.findOne(adviceModuleId, adviceTypeIdInt);
+    if (!adviceModuleAdviceType) {
+      throw new HttpException('Advice module advice type not found', HttpStatus.NOT_FOUND);
+    }
+    return adviceModuleAdviceType;
+  } catch (error) {
+    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
+}
 
-  @Delete(':adviceModuleId/:adviceTypeId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(
-    @Param('adviceModuleId') adviceModuleId: string,
-    @Param('adviceTypeId') adviceTypeId: string,
-  ) {
-    return this.adviceModuleAdviceTypeService.remove(
-      parseInt(adviceModuleId),
-      parseInt(adviceTypeId),
-    );
+  @Put(':id')
+  @ApiOperation({ summary: 'Update an advice module advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice module advice type to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'AdviceModuleAdviceType object to update',
+    type: AdviceModuleAdviceType,
+    examples: {
+      'Example 1': {
+        value: { moduleName: '模块1', adviceTypeName: '类型1', description: '描述1' },
+      },
+      'Example 2': {
+        value: { moduleName: '模块2', adviceTypeName: '类型2', description: '描述2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Advice module advice type updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+async update(@Param('id') id: string, @Body() adviceModuleAdviceType: Partial<AdviceModuleAdviceType>): Promise<AdviceModuleAdviceType> {
+  try {
+    const adviceModuleId = parseInt(id, 10);
+    const adviceTypeId = adviceModuleAdviceType.adviceTypeId as number; // Ensure adviceTypeId is treated as a number
+    const newAdviceTypeId = adviceModuleAdviceType.adviceTypeId as number; // Ensure newAdviceTypeId is treated as a number
+    return this.adviceModuleAdviceTypeService.update(adviceModuleId, adviceTypeId, newAdviceTypeId);
+  } catch (error) {
+    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
   }
+}
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete an advice module advice type by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice module advice type to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Advice module advice type deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+async remove(@Param('id') id: string, @Param('adviceTypeId') adviceTypeId: string): Promise<void> {
+  try {
+    const adviceModuleId = parseInt(id, 10);
+    const adviceTypeIdInt = parseInt(adviceTypeId, 10);
+    await this.adviceModuleAdviceTypeService.remove(adviceModuleId, adviceTypeIdInt);
+  } catch (error) {
+    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+}
 }

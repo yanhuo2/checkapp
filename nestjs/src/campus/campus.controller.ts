@@ -1,28 +1,102 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CampusService } from './campus.service';
 import { Campus } from './entities/campus.entity';
 
+@ApiTags('campus')
 @Controller('campus')
 export class CampusController {
   constructor(private readonly campusService: CampusService) {}
 
+  @Post()
+  @ApiOperation({ summary: 'Create a new campus' })
+  @ApiBody({
+    description: 'Campus object to create',
+    type: Campus,
+    examples: {
+      'Example 1': {
+        value: { name: '校园1', address: '地址1' },
+      },
+      'Example 2': {
+        value: { name: '校园2', address: '地址2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Campus created successfully', type: Campus })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() campus: Partial<Campus>): Promise<Campus> {
+    try {
+      return this.campusService.create(campus);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get()
-  findAll(): Promise<Campus[]> {
-    return this.campusService.findAll();
+  @ApiOperation({ summary: 'Retrieve all campuses' })
+  @ApiResponse({ status: 200, description: 'Return an array of campuses', type: [Campus] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<Campus[]> {
+    try {
+      return this.campusService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Promise<Campus> {
-    return this.campusService.findOne(+id);
+  @ApiOperation({ summary: 'Retrieve a campus by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the campus to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single campus', type: Campus })
+  @ApiResponse({ status: 404, description: 'Campus not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<Campus> {
+    try {
+      const campus = await this.campusService.findOne(+id);
+      if (!campus) {
+        throw new HttpException('Campus not found', HttpStatus.NOT_FOUND);
+      }
+      return campus;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
-  @Post()
-  create(@Body() campus: Campus): Promise<Campus> {
-    return this.campusService.create(campus);
+  @Put(':id')
+  @ApiOperation({ summary: 'Update a campus by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the campus to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'Campus object to update',
+    type: Campus,
+    examples: {
+      'Example 1': {
+        value: { name: '校园1', address: '地址1' },
+      },
+      'Example 2': {
+        value: { name: '校园2', address: '地址2' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Campus updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() campus: Partial<Campus>): Promise<Campus> {
+    try {
+      return this.campusService.update(+id, campus);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string): Promise<void> {
-    return this.campusService.remove(+id);
+  @ApiOperation({ summary: 'Delete a campus by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the campus to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Campus deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.campusService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

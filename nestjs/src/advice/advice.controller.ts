@@ -1,55 +1,102 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AdviceService } from './advice.service';
 import { Advice } from './entities/advice.entity';
 
+@ApiTags('advice')
 @Controller('advice')
 export class AdviceController {
   constructor(private readonly adviceService: AdviceService) {}
 
   @Post()
-  create(@Body() advice: Partial<Advice>) {
-    return this.adviceService.create(advice);
+  @ApiOperation({ summary: 'Create a new advice' })
+  @ApiBody({
+    description: 'Advice object to create',
+    type: Advice,
+    examples: {
+      'Example 1': {
+        value: { content: '建议内容1', createdAt: new Date() },
+      },
+      'Example 2': {
+        value: { content: '建议内容2', createdAt: new Date() },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Advice created successfully', type: Advice })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() advice: Partial<Advice>): Promise<Advice> {
+    try {
+      return this.adviceService.create(advice);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get()
-  findAll() {
-    return this.adviceService.findAll();
+  @ApiOperation({ summary: 'Retrieve all advices' })
+  @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<Advice[]> {
+    try {
+      return this.adviceService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.adviceService.findOne(+id);
+  @ApiOperation({ summary: 'Retrieve an advice by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single advice', type: Advice })
+  @ApiResponse({ status: 404, description: 'Advice not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<Advice> {
+    try {
+      const advice = await this.adviceService.findOne(+id);
+      if (!advice) {
+        throw new HttpException('Advice not found', HttpStatus.NOT_FOUND);
+      }
+      return advice;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() advice: Partial<Advice>) {
-    return this.adviceService.update(+id, advice);
+  @ApiOperation({ summary: 'Update an advice by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'Advice object to update',
+    type: Advice,
+    examples: {
+      'Example 1': {
+        value: { content: '建议内容1', createdAt: new Date() },
+      },
+      'Example 2': {
+        value: { content: '建议内容2', createdAt: new Date() },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Advice updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() advice: Partial<Advice>): Promise<Advice> {
+    try {
+      return this.adviceService.update(+id, advice);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.adviceService.remove(+id);
-  }
-
-  @Get('byOrderID/:orderID')
-  getByOrderID(@Param('orderID') orderID: string) {
-    return this.adviceService.getByOrderID(+orderID);
-  }
-
-  @Put('UpdatebyOrderID/:orderID')
-  updateByOrderID(@Param('orderID') orderID: string, @Body() adviceUpdates: { adviceId: number, adviceText: string }[]) {
-    return Promise.all(adviceUpdates.map(update => 
-      this.adviceService.updateByOrderIDAndAdviceTypeID(orderID, update.adviceId, update.adviceText)
-    ));
-  }
-
-  @Get('byAdviceUserID/:adviceUserID')
-  getByAdviceUserID(@Param('adviceUserID') adviceUserID: string) {
-    return this.adviceService.getByAdviceUserID(+adviceUserID);
-  }
-
-  @Put('updateByAdviceID/:adviceID')
-  updateByAdviceID(@Param('adviceID') adviceID: string, @Body('adviceText') adviceText: string) {
-    return this.adviceService.updateByAdviceID(+adviceID, adviceText);
+  @ApiOperation({ summary: 'Delete an advice by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Advice deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.adviceService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

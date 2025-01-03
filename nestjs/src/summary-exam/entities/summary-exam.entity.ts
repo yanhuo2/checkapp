@@ -1,5 +1,5 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
-import { SummaryEntity as Summary } from '../../summary/entities/summary.entity';
+import { Summary } from '../../summary/entities/summary.entity';
 import { Exam } from '../../exam/entities/exam.entity';
 
 @Entity()

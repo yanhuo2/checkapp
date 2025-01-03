@@ -10,20 +10,25 @@ export class CheckinTypeService {
     private readonly checkinTypeRepository: Repository<CheckinType>,
   ) {}
 
-  create(createCheckinTypeDto: Partial<CheckinType>): Promise<CheckinType> {
-    const checkinType = this.checkinTypeRepository.create(createCheckinTypeDto);
-    return this.checkinTypeRepository.save(checkinType);
+  async create(checkinType: Partial<CheckinType>): Promise<CheckinType> {
+    const newCheckinType = this.checkinTypeRepository.create(checkinType);
+    return this.checkinTypeRepository.save(newCheckinType);
   }
 
-  findAll(): Promise<CheckinType[]> {
+  async findAll(): Promise<CheckinType[]> {
     return this.checkinTypeRepository.find();
   }
 
-  findOne(id: number): Promise<CheckinType | null> {
-    return this.checkinTypeRepository.findOne({ where: { id } });
+  async findOne(id: number): Promise<CheckinType> {
+    return this.checkinTypeRepository.findOneBy({ id });
   }
 
-  remove(id: number): Promise<void> {
-    return this.checkinTypeRepository.delete(id).then(() => undefined);
+  async update(id: number, checkinType: Partial<CheckinType>): Promise<CheckinType> {
+    await this.checkinTypeRepository.update(id, checkinType);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.checkinTypeRepository.delete(id);
   }
 }

@@ -9,7 +9,7 @@ import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity'; // Comment out if Review entity does not exist
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity'; // Comment out if ReviewSummary entity does not exist
-import { SummaryEntity } from '../summary/entities/summary.entity'; // Ensure this path is correct
+import { Summary } from '../summary/entities/summary.entity'; // Ensure this path is correct
 import { Connection } from 'typeorm';
 
 @Injectable()
@@ -29,8 +29,8 @@ export class AdviceService {
     private reviewRepository: Repository<Review>,
     @InjectRepository(ReviewSummary)
     private reviewSummaryRepository: Repository<ReviewSummary>,
-    @InjectRepository(SummaryEntity)
-    private summaryRepository: Repository<SummaryEntity>,
+    @InjectRepository(Summary)
+    private summaryRepository: Repository<Summary>,
     private connection: Connection,
   ) {}
 

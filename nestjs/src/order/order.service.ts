@@ -7,64 +7,28 @@ import { Order } from './entities/order.entity';
 export class OrderService {
   constructor(
     @InjectRepository(Order)
-    private orderRepository: Repository<Order>,
+    private readonly orderRepository: Repository<Order>,
   ) {}
 
-  async getOrderById(orderId: string): Promise<any> {
-    return this.orderRepository
-      .createQueryBuilder('order')
-      .leftJoinAndSelect('order.customer', 'customer')
-      .leftJoinAndSelect('order.reviews', 'review')
-      .leftJoinAndSelect('review.summaries', 'summary')
-      .leftJoinAndSelect('order.advices', 'advice')
-      .leftJoinAndSelect('advice.adviceModule', 'adviceModule')
-      .select([
-        'order.id',
-        'order.orderTime',
-        'order.orderCode',
-        'customer.name',
-        'customer.phone',
-        'customer.customerId',
-        'customer.gender',
-        'review.id',
-        'summary.diagnosisName',
-        'advice.adviceModuleId',
-        'adviceModule.name',
-      ])
-      .where('order.orderId = :orderId', { orderId })
-      .getOne();
+  async create(order: Partial<Order>): Promise<Order> {
+    const newOrder = this.orderRepository.create(order);
+    return this.orderRepository.save(newOrder);
   }
 
-  async getOrdersByDate(date: string): Promise<any[]> {
-    return this.orderRepository
-      .createQueryBuilder('order')
-      .leftJoinAndSelect('order.customer', 'customer')
-      .leftJoinAndSelect('order.reviews', 'review')
-      .leftJoinAndSelect('review.summaries', 'summary')
-      .leftJoinAndSelect('order.advices', 'advice')
-      .leftJoinAndSelect('advice.adviceModule', 'adviceModule')
-      .select([
-        'order.orderId',
-        'customer.name',
-        'customer.phone',
-        'customer.gender',
-        'order.orderTime',
-        'review.id',
-        'summary.diagnosisName',
-        'advice.adviceModuleId',
-        'adviceModule.name',
-      ])
-      .where('order.orderTime BETWEEN :startDate AND :endDate', {
-        startDate: date,
-        endDate: date,
-      })
-      .groupBy('order.id')
-      .addGroupBy('customer.name')
-      .addGroupBy('customer.phone')
-      .addGroupBy('customer.gender')
-      .addGroupBy('order.orderTime')
-      .addGroupBy('advice.adviceModuleId')
-      .addGroupBy('adviceModule.name')
-      .getMany();
+  async findAll(): Promise<Order[]> {
+    return this.orderRepository.find();
+  }
+
+  async findOne(id: number): Promise<Order | null> {
+    return this.orderRepository.findOneBy({ id });
+  }
+
+  async update(id: number, order: Partial<Order>): Promise<Order> {
+    await this.orderRepository.update(id, order);
+    return this.findOne(id);
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.orderRepository.delete(id);
   }
 }

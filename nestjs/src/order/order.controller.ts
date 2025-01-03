@@ -1,21 +1,102 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { OrderService } from './order.service';
+import { Order } from './entities/order.entity';
 
+@ApiTags('order')
 @Controller('order')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
-  @Get('past-day')
-  async getOrdersByDate(@Query('date') date: string) {
-    return this.orderService.getOrdersByDate(date || '2024-12-03');
+  @Post()
+  @ApiOperation({ summary: 'Create a new order' })
+  @ApiBody({
+    description: 'Order object to create',
+    type: Order,
+    examples: {
+      'Example 1': {
+        value: { customerId: 1, productId: 1, quantity: 2, totalAmount: 100.0 },
+      },
+      'Example 2': {
+        value: { customerId: 2, productId: 2, quantity: 1, totalAmount: 50.0 },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Order created successfully', type: Order })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async create(@Body() order: Partial<Order>): Promise<Order> {
+    try {
+      return this.orderService.create(order);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
-  @Get(':orderId')
-  async getOrderById(@Param('orderId') orderId: string) {
-    const order = await this.orderService.getOrderById(orderId);
-    if (!order) {
-      throw new Error('Order not found');
+  @Get()
+  @ApiOperation({ summary: 'Retrieve all orders' })
+  @ApiResponse({ status: 200, description: 'Return an array of orders', type: [Order] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findAll(): Promise<Order[]> {
+    try {
+      return this.orderService.findAll();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
-    return order;
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Retrieve an order by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the order to retrieve', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return a single order', type: Order })
+  @ApiResponse({ status: 404, description: 'Order not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(@Param('id') id: string): Promise<Order> {
+    try {
+      const order = await this.orderService.findOne(+id);
+      if (!order) {
+        throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
+      }
+      return order;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Update an order by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the order to update', required: true, example: 1 })
+  @ApiBody({
+    description: 'Order object to update',
+    type: Order,
+    examples: {
+      'Example 1': {
+        value: { customerId: 1, productId: 1, quantity: 3, totalAmount: 150.0 },
+      },
+      'Example 2': {
+        value: { customerId: 2, productId: 2, quantity: 2, totalAmount: 100.0 },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Order updated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async update(@Param('id') id: string, @Body() order: Partial<Order>): Promise<Order> {
+    try {
+      return this.orderService.update(+id, order);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete an order by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the order to delete', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Order deleted successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async remove(@Param('id') id: string): Promise<void> {
+    try {
+      await this.orderService.remove(+id);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

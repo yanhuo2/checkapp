@@ -1,29 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Group } from './entities/group.entity';
+import { Groups } from './entities/groups.entity';
 
 @Injectable()
 export class GroupsService {
   constructor(
-    @InjectRepository(Group)
-    private groupsRepository: Repository<Group>,
+    @InjectRepository(Groups)
+    private readonly groupsRepository: Repository<Groups>,
   ) {}
 
-  async findAll(): Promise<Group[]> {
+  async create(group: Partial<Groups>): Promise<Groups> {
+    const newGroup = this.groupsRepository.create(group);
+    return this.groupsRepository.save(newGroup);
+  }
+
+  async findAll(): Promise<Groups[]> {
     return this.groupsRepository.find();
   }
 
-  async findOne(id: number): Promise<Group> {
+  async findOne(id: number): Promise<Groups | null> {
     return this.groupsRepository.findOneBy({ id });
   }
 
-  async create(group: Partial<Group>): Promise<Group> {
-    return this.groupsRepository.save(group);
-  }
-
-  async update(id: number, group: Partial<Group>): Promise<void> {
+  async update(id: number, group: Partial<Groups>): Promise<Groups> {
     await this.groupsRepository.update(id, group);
+    return this.findOne(id);
   }
 
   async remove(id: number): Promise<void> {
