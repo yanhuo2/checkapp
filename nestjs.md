@@ -91,3 +91,29 @@ src/Router/advice_module_router.js
 
 所有操作都需要在 nestjs 下进行。 cd nestjs; 
 nestjs 目录下已经安装了 @nestjs/typeorm typeorm sqlite3。
+
+
+### 只有 Class 无路由的文件
+
+@/init_db.js
+
+根据数据库文件，和 类文件，进行 nestjs 项目转化重构。
+
+src/Class_Advice.js
+
+对应路由文件: 
+src/Router/advice_router.js
+
+
+根据 init_db.js 文件检查对应的 entities，进行创建或更新。
+将类文件和路由文件转换成 nestjs 的 module，controller，service。 
+其中 service 要完成 Class 中的类函数。
+
+并生成 spec 测试用例
+放置在 nestjs/src/advice 下。
+
+如果对应的文件已经创建，做更新处理。并生成 controller.spec, service.spec。
+创建完成后，使用 cd nestjs;yarn test --testPathPattern=xxx 进行用例测试。
+
+所有操作都需要在 nestjs 下进行。 cd nestjs; 
+nestjs 目录下已经安装了 @nestjs/typeorm typeorm sqlite3。
