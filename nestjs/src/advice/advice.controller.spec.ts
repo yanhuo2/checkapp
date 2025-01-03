@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdviceController } from './advice.controller';
 import { AdviceService } from './advice.service';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { Advice } from './entities/advice.entity';
 import { User } from '../user/entities/user.entity';
 import { Customer } from '../customer/entities/customer.entity';
@@ -9,14 +9,10 @@ import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../summary/entities/summary.entity';
-import { AdviceModuleModule } from '../advice-module/advice-module.module';
-import { UserModule } from '../user/user.module';
-import { OrderModule } from '../order/order.module';
-import { ReviewModule } from '../review/review.module';
-import { ReviewSummaryModule } from '../review-summary/review-summary.module';
-import { SummaryModule } from '../summary/summary.module';
-import { Prompt } from '../prompt/entities/prompt.entity';
+import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
+import { Prompt } from '../prompt/entities/prompt.entity';
+import { Connection } from 'typeorm';
 
 describe('AdviceController', () => {
   let controller: AdviceController;
@@ -28,11 +24,11 @@ describe('AdviceController', () => {
     password: 'testpassword',
     name: 'Test User',
     phone: '1234567890',
-    group: { id: 1, name: 'Test Group' } as any,
-    campus: { id: 1, name: 'Test Campus' } as any,
-    department: { id: 1, name: 'Test Department' } as any,
-    position: { id: 1, name: 'Test Position' } as any,
     enable: true,
+    group: null,
+    campus: null,
+    department: null,
+    position: null,
     prompts: [],
     reviews: [],
   };
@@ -50,7 +46,7 @@ describe('AdviceController', () => {
     givenAdvices: [],
   };
 
-  const mockAdviceModule: AdviceModuleModule = {
+  const mockAdviceModule: AdviceModuleEntity = {
     id: 1,
     name: 'Test Module',
     advices: [],
@@ -68,26 +64,121 @@ describe('AdviceController', () => {
 
   const mockPrompt: Prompt = {
     id: 1,
+    prompt: 'Test Prompt',
     user: mockUser,
     adviceModule: mockAdviceModule,
     adviceType: mockAdviceType,
-    prompt: 'Test Prompt',
+  };
+
+  const mockAdvice: Advice = {
+    id: 1,
+    orderID: 'order1',
+    adviceModuleId: 1,
+    adviceTypeId: 1,
+    promptId: 1,
+    adviceText: 'Test Advice',
+    assignUserId: 1,
+    adviceUserId: 1,
+    datetime: new Date(),
+    enable: true,
+    aiCreated: false,
+    adviceModule: mockAdviceModule,
+    adviceType: mockAdviceType,
+    assignUser: mockCustomer,
+    adviceUser: mockCustomer,
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      imports: [
-        TypeOrmModule.forRoot({ type: 'sqlite', database: ':memory:' }),
-        TypeOrmModule.forFeature([Advice, User, Order, Review, ReviewSummary, SummaryEntity]),
-        AdviceModuleModule,
-        UserModule,
-        OrderModule,
-        ReviewModule,
-        ReviewSummaryModule,
-        SummaryModule,
+      providers: [
+        AdviceService,
+        {
+          provide: getRepositoryToken(Advice),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdvice]),
+            findOne: jest.fn().mockResolvedValue(mockAdvice),
+            save: jest.fn().mockResolvedValue(mockAdvice),
+            delete: jest.fn().mockResolvedValue({ affected: 1 }),
+          },
+        },
+        {
+          provide: getRepositoryToken(User),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockUser]),
+            findOne: jest.fn().mockResolvedValue(mockUser),
+          },
+        },
+        {
+          provide: getRepositoryToken(Customer),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockCustomer]),
+            findOne: jest.fn().mockResolvedValue(mockCustomer),
+          },
+        },
+        {
+          provide: getRepositoryToken(AdviceModuleEntity),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdviceModule]),
+            findOne: jest.fn().mockResolvedValue(mockAdviceModule),
+          },
+        },
+        {
+          provide: getRepositoryToken(AdviceType),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdviceType]),
+            findOne: jest.fn().mockResolvedValue(mockAdviceType),
+          },
+        },
+        {
+          provide: getRepositoryToken(Prompt),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockPrompt]),
+            findOne: jest.fn().mockResolvedValue(mockPrompt),
+          },
+        },
+        {
+          provide: getRepositoryToken(Order),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(Review),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(ReviewSummary),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(SummaryEntity),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: Connection,
+          useValue: {
+            createQueryRunner: jest.fn().mockImplementation(() => ({
+              connect: jest.fn(),
+              startTransaction: jest.fn(),
+              commitTransaction: jest.fn(),
+              rollbackTransaction: jest.fn(),
+              release: jest.fn(),
+            })),
+            getRepository: jest.fn(),
+          },
+        },
       ],
       controllers: [AdviceController],
-      providers: [AdviceService],
     }).compile();
 
     controller = module.get<AdviceController>(AdviceController);
@@ -100,46 +191,7 @@ describe('AdviceController', () => {
 
   describe('findAll', () => {
     it('should return an array of advice', async () => {
-      const result = [
-        {
-          id: 1,
-          orderID: 'order1',
-          adviceModuleID: 1,
-          adviceTypeID: 1,
-          promptID: 1,
-          adviceText: 'Advice 1',
-          assignUserID: 1,
-          adviceUserID: 1,
-          datetime: new Date(),
-          enable: true,
-          aiCreated: false,
-          adviceModule: mockAdviceModule,
-          adviceType: mockAdviceType,
-          prompt: mockPrompt,
-          assignUser: mockCustomer,
-          adviceUser: mockCustomer,
-          promptId: 1,
-        },
-        {
-          id: 2,
-          orderID: 'order2',
-          adviceModuleID: 2,
-          adviceTypeID: 2,
-          promptID: 2,
-          adviceText: 'Advice 2',
-          assignUserID: 2,
-          adviceUserID: 2,
-          datetime: new Date(),
-          enable: true,
-          aiCreated: false,
-          adviceModule: mockAdviceModule,
-          adviceType: mockAdviceType,
-          prompt: mockPrompt,
-          assignUser: mockCustomer,
-          adviceUser: mockCustomer,
-          promptId: 2,
-        },
-      ];
+      const result = [mockAdvice];
       jest.spyOn(service, 'findAll').mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.findAll()).toBe(result);
@@ -148,25 +200,7 @@ describe('AdviceController', () => {
 
   describe('findOne', () => {
     it('should return a single advice', async () => {
-      const result = {
-        id: 1,
-        orderID: 'order1',
-        adviceModuleID: 1,
-        adviceTypeID: 1,
-        promptID: 1,
-        adviceText: 'Advice 1',
-        assignUserID: 1,
-        adviceUserID: 1,
-        datetime: new Date(),
-        enable: true,
-        aiCreated: false,
-        adviceModule: mockAdviceModule,
-        adviceType: mockAdviceType,
-        prompt: mockPrompt,
-        assignUser: mockCustomer,
-        adviceUser: mockCustomer,
-        promptId: 1,
-      };
+      const result = mockAdvice;
       jest.spyOn(service, 'findOne').mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.findOne('1')).toBe(result);
@@ -177,12 +211,12 @@ describe('AdviceController', () => {
     it('should create a new advice', async () => {
       const dto = {
         orderID: 'order1',
-        adviceModuleID: 1,
-        adviceTypeID: 1,
-        promptID: 1,
+        adviceModuleId: 1,
+        adviceTypeId: 1,
+        promptId: 1,
         adviceText: 'New Advice',
-        assignUserID: 1,
-        adviceUserID: 1,
+        assignUserId: 1,
+        adviceUserId: 1,
         enable: true,
         aiCreated: false,
       };
@@ -195,7 +229,6 @@ describe('AdviceController', () => {
         prompt: mockPrompt,
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
-        promptId: 1,
       };
       jest.spyOn(service, 'create').mockImplementation(() => Promise.resolve(result));
 
@@ -208,12 +241,12 @@ describe('AdviceController', () => {
       const id = '1';
       const dto = {
         orderID: 'order1',
-        adviceModuleID: 1,
-        adviceTypeID: 1,
-        promptID: 1,
+        adviceModuleId: 1,
+        adviceTypeId: 1,
+        promptId: 1,
         adviceText: 'Updated Advice',
-        assignUserID: 1,
-        adviceUserID: 1,
+        assignUserId: 1,
+        adviceUserId: 1,
         enable: true,
         aiCreated: false,
       };
@@ -226,7 +259,6 @@ describe('AdviceController', () => {
         prompt: mockPrompt,
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
-        promptId: 1,
       };
       jest.spyOn(service, 'update').mockImplementation(() => Promise.resolve(result));
 

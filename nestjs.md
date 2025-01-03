@@ -117,3 +117,12 @@ src/Router/advice_router.js
 
 所有操作都需要在 nestjs 下进行。 cd nestjs; 
 nestjs 目录下已经安装了 @nestjs/typeorm typeorm sqlite3。
+
+
+2025.01.02：未完成的路由是：
+
+checkin_data_router.js
+checkin_router.js
+login_router.js
+section_router.js
+wechat_motion_router.js
