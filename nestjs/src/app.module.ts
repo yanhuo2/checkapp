@@ -22,6 +22,7 @@ import { SummaryExamModule } from './summary-exam/summary-exam.module';
 import { CheckinGoalModule } from './checkin-goal/checkin-goal.module';
 import { CheckinRecordModule } from './checkin-record/checkin_record.module';
 import { AdviceModuleModule } from './advice-module/advice-module.module';
+import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice-module-advice-type.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { AdviceModuleModule } from './advice-module/advice-module.module';
     CheckinGoalModule,
     CheckinRecordModule,
     AdviceModuleModule,
+    AdviceModuleAdviceTypeModule,
   ],
   controllers: [AppController],
   providers: [AppService],
