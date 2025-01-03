@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { ReviewSummary } from './entities/review-summary.entity';
 
 @Injectable()
 export class ReviewSummaryService {
   constructor(
-    @InjectRepository(ReviewSummaryEntity)
-    private reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+    @InjectRepository(ReviewSummary)
+    private reviewSummaryRepository: Repository<ReviewSummary>,
   ) {}
 
   async save(reviewId: number, summaryID: string): Promise<number | void> {
@@ -28,7 +28,7 @@ export class ReviewSummaryService {
     return result.id;
   }
 
-  async getReviewSummaryByReviewAndSummary(reviewId: number, summaryID: string): Promise<ReviewSummaryEntity | null> {
+  async getReviewSummaryByReviewAndSummary(reviewId: number, summaryID: string): Promise<ReviewSummary | null> {
     return this.reviewSummaryRepository.findOne({
       where: { ReviewID: reviewId, SummaryID: summaryID },
     });

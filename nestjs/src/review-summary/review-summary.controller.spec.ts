@@ -1,14 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { ReviewSummary } from './entities/review-summary.entity';
 import { ReviewSummaryService } from './review-summary.service';
 import { ReviewSummaryController } from './review-summary.controller';
 
 describe('ReviewSummaryController', () => {
   let controller: ReviewSummaryController;
   let service: ReviewSummaryService;
-  let repository: jest.Mocked<Repository<ReviewSummaryEntity>>;
+  let repository: jest.Mocked<Repository<ReviewSummary>>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -16,7 +16,7 @@ describe('ReviewSummaryController', () => {
       providers: [
         ReviewSummaryService,
         {
-          provide: getRepositoryToken(ReviewSummaryEntity),
+          provide: getRepositoryToken(ReviewSummary),
           useValue: {
             findOne: jest.fn(),
             create: jest.fn(),

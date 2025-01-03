@@ -8,7 +8,7 @@ import { AdviceModule } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity'; // Comment out if Review entity does not exist
-import { ReviewSummaryEntity } from '../review-summary/entities/review-summary.entity'; // Comment out if ReviewSummary entity does not exist
+import { ReviewSummary } from '../review-summary/entities/review-summary.entity'; // Comment out if ReviewSummary entity does not exist
 import { SummaryEntity } from '../summary/entities/summary.entity'; // Ensure this path is correct
 import { Connection } from 'typeorm';
 
@@ -27,8 +27,8 @@ constructor(
   private orderRepository: Repository<Order>,
   @InjectRepository(Review)
   private reviewRepository: Repository<Review>,
-  @InjectRepository(ReviewSummaryEntity)
-  private reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+  @InjectRepository(ReviewSummary)
+  private reviewSummaryRepository: Repository<ReviewSummary>,
   @InjectRepository(SummaryEntity)
   private summaryRepository: Repository<SummaryEntity>,
   private connection: Connection,

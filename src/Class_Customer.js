@@ -88,28 +88,28 @@ class Customer {
             console.error('Error fetching checkin goal and advice ID:', err.message);
             reject(err);
           } else {
-            const advicesMap = new Map();
-
-rows.forEach(row => {
-  const { Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Checkin_Type_ID } = row;
-
-  if (!advicesMap.has(Advice_Text)) {
+            consas(Advice_Text)) {
     advicesMap.set(Advice_Text, {
-      Advice_Module_Name,
-      Advice_Type_Name,
+odule_Name,
+ype_Name,
       Advice_Text,
-      Advice_User_ID,
+ser_ID,
+
+
+
+
+
       datetime
     });
   }
 });
 
-            const advices = Array.from(advicesMap.values());
+ const adconstadvices=Array.from(advicesMap.values());
 
-            db.all(
-              `SELECT 
-                cg.Quantity,
-                cu.Name AS Unit_Name,
+db.all(
+             d`SELECTb
+.a              cg.Quantity,                cg.Quantity,
+              const advices = Array.from(advicesMap.values());
                 ci.Name AS Interval_Name,
                 ct.Name AS Checkin_Type_Name,
                 ct.ID AS Checkin_Type_ID,

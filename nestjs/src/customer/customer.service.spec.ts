@@ -132,5 +132,24 @@ describe('CustomerService', () => {
         ]
       });
     });
+
+    it('should return null if no customer is found', async () => {
+      const phone = '987654321';
+
+      mockRepository.findOne.mockResolvedValue(null);
+
+      const result = await service.getCheckinGoalAndAdviceByPhone(phone);
+      expect(result).toBeNull();
+      expect(mockRepository.findOne).toBeCalledWith({
+        where: { phone },
+        relations: [
+          'checkinGoals',
+          'orders',
+          'checkinRecords',
+          'assignedAdvices',
+          'givenAdvices'
+        ]
+      });
+    });
   });
 });

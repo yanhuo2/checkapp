@@ -14,9 +14,9 @@ describe('CheckinIntervalController', () => {
         {
           provide: CheckinIntervalService,
           useValue: {
-            findAll: jest.fn().mockResolvedValue([]),
-            findOne: jest.fn().mockResolvedValue({}),
-            remove: jest.fn().mockResolvedValue(undefined),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            remove: jest.fn(),
           },
         },
       ],
@@ -32,23 +32,34 @@ describe('CheckinIntervalController', () => {
 
   describe('findAll', () => {
     it('should return an array of checkin intervals', async () => {
-      const result = [];
-      jest.spyOn(service, 'findAll').mockResolvedValue(result);
-      expect(await controller.findAll()).toBe(result);
+      const mockCheckinIntervals: CheckinInterval[] = [
+        { id: 1, name: 'Daily', checkinGoals: [] },
+        { id: 2, name: 'Weekly', checkinGoals: [] },
+      ];
+
+      jest.spyOn(service, 'findAll').mockResolvedValue(mockCheckinIntervals);
+
+      expect(await controller.findAll()).toBe(mockCheckinIntervals);
+      expect(service.findAll).toHaveBeenCalled();
     });
   });
 
   describe('findOne', () => {
     it('should return a single checkin interval', async () => {
-      const result = {} as CheckinInterval;
-      jest.spyOn(service, 'findOne').mockResolvedValue(result);
-      expect(await controller.findOne('1')).toBe(result);
+      const mockCheckinInterval: CheckinInterval = { id: 1, name: 'Daily', checkinGoals: [] };
+
+      jest.spyOn(service, 'findOne').mockResolvedValue(mockCheckinInterval);
+
+      expect(await controller.findOne('1')).toBe(mockCheckinInterval);
+      expect(service.findOne).toHaveBeenCalledWith(1);
     });
   });
 
   describe('remove', () => {
     it('should remove a checkin interval', async () => {
-      await controller.remove('1');
+      jest.spyOn(service, 'remove').mockResolvedValue(undefined);
+
+      expect(await controller.remove('1')).toBeUndefined();
       expect(service.remove).toHaveBeenCalledWith(1);
     });
   });

@@ -46,8 +46,8 @@ describe('AdviceModuleController', () => {
   describe('findAll', () => {
     it('should return an array of advice modules', async () => {
       const expectedResult = [
-        { id: 1, name: 'BMI 管理', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [] }], advices: [] },
-        { id: 2, name: '血脂管理', adviceTypes: [{ id: 2, name: '饮食建议', advices: [], adviceModules: [] }], advices: [] },
+        { id: 1, name: 'BMI 管理', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [], prompts: [] }], advices: [], prompts: [] },
+        { id: 2, name: '血脂管理', adviceTypes: [{ id: 2, name: '饮食建议', advices: [], adviceModules: [], prompts: [] }], advices: [], prompts: [] },
       ];
       jest.spyOn(service, 'findAll').mockResolvedValue(expectedResult);
       expect(await controller.findAll()).toBe(expectedResult);
@@ -56,7 +56,7 @@ describe('AdviceModuleController', () => {
 
   describe('findOne', () => {
     it('should return a single advice module', async () => {
-      const expectedResult = { id: 1, name: 'BMI 管理', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [] }], advices: [] };
+      const expectedResult = { id: 1, name: 'BMI 管理', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [], prompts: [] }], advices: [], prompts: [] };
       jest.spyOn(service, 'findOne').mockResolvedValue(expectedResult);
       expect(await controller.findOne(1)).toBe(expectedResult);
     });
@@ -65,7 +65,7 @@ describe('AdviceModuleController', () => {
   describe('create', () => {
     it('should create a new advice module', async () => {
       const createAdviceModuleDto = { name: '新模块', adviceTypeIds: [1, 2] };
-      const expectedResult = { id: 3, name: '新模块', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [] }, { id: 2, name: '饮食建议', advices: [], adviceModules: [] }], advices: [] };
+      const expectedResult = { id: 3, name: '新模块', adviceTypes: [{ id: 1, name: '运动建议', advices: [], adviceModules: [], prompts: [] }, { id: 2, name: '饮食建议', advices: [], adviceModules: [], prompts: [] }], advices: [], prompts: [] };
       jest.spyOn(service, 'create').mockResolvedValue(expectedResult);
       expect(await controller.create(createAdviceModuleDto)).toBe(expectedResult);
     });
@@ -74,7 +74,7 @@ describe('AdviceModuleController', () => {
   describe('update', () => {
     it('should update an existing advice module', async () => {
       const updateAdviceModuleDto = { name: '更新后的模块', adviceTypeIds: [3] };
-      const expectedResult = { id: 1, name: '更新后的模块', adviceTypes: [{ id: 3, name: '其他建议', advices: [], adviceModules: [] }], advices: [] };
+      const expectedResult = { id: 1, name: '更新后的模块', adviceTypes: [{ id: 3, name: '其他建议', advices: [], adviceModules: [], prompts: [] }], advices: [], prompts: [] };
       jest.spyOn(service, 'update').mockResolvedValue(expectedResult);
       expect(await controller.update(1, updateAdviceModuleDto)).toBe(expectedResult);
     });
