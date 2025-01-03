@@ -4,7 +4,7 @@ import { PositionService } from './position.service';
 import { Position } from './entities/position.entity';
 
 @ApiTags('position')
-@Controller('position')
+@Controller('api/position')
 export class PositionController {
   constructor(private readonly positionService: PositionService) {}
 

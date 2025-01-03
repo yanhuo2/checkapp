@@ -2,18 +2,18 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GroupsService } from './groups.service';
-import { Group } from './entities/group.entity';
+import { Groups } from './entities/groups.entity';
 
 describe('GroupsService', () => {
   let service: GroupsService;
-  let repository: Repository<Group>;
+  let repository: Repository<Groups>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GroupsService,
         {
-          provide: getRepositoryToken(Group),
+          provide: getRepositoryToken(Groups),
           useValue: {
             find: jest.fn().mockResolvedValue([]),
             findOneBy: jest.fn().mockResolvedValue({}),
@@ -26,7 +26,7 @@ describe('GroupsService', () => {
     }).compile();
 
     service = module.get<GroupsService>(GroupsService);
-    repository = module.get<Repository<Group>>(getRepositoryToken(Group));
+    repository = module.get<Repository<Groups>>(getRepositoryToken(Groups));
   });
 
   it('should be defined', () => {
@@ -43,7 +43,7 @@ describe('GroupsService', () => {
 
   describe('findOne', () => {
     it('should return a single group', async () => {
-      const result: Group = { id: 1, name: 'Test Group' };
+      const result: Groups = { id: 1, name: 'Test Group' };
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(result);
       expect(await service.findOne(1)).toBe(result);
     });
@@ -51,7 +51,7 @@ describe('GroupsService', () => {
 
   describe('create', () => {
     it('should create a new group', async () => {
-      const result: Group = { id: 1, name: 'Test Group' };
+      const result: Groups = { id: 1, name: 'Test Group' };
       jest.spyOn(repository, 'save').mockResolvedValue(result);
       expect(await service.create({ name: 'Test Group' })).toBe(result);
     });

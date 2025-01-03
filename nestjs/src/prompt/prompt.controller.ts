@@ -5,7 +5,7 @@ import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
 
 @ApiTags('prompt')
-@Controller('prompt')
+@Controller('api/prompt')
 export class PromptController {
   constructor(private readonly promptService: PromptService) {}
 

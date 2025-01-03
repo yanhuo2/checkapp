@@ -3,10 +3,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckinRecord } from './entities/checkin-record.entity';
 import { CheckinRecordController } from './checkin_record.controller';
 import { CheckinRecordService } from './checkin_record.service';
+import { CheckinRecordRepository } from './entities/checkin-record.repository';
+import { UserModule } from '../user/user.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([CheckinRecord])],
+  imports: [
+    TypeOrmModule.forFeature([CheckinRecordRepository, CheckinRecord]),
+    UserModule
+  ],
   controllers: [CheckinRecordController],
-  providers: [CheckinRecordService],
+  providers: [CheckinRecordService, CheckinRecordRepository],
+  exports: [CheckinRecordService, CheckinRecordRepository],
 })
 export class CheckinRecordModule {}

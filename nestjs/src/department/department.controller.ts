@@ -4,7 +4,7 @@ import { DepartmentService } from './department.service';
 import { Department } from './entities/department.entity';
 
 @ApiTags('department')
-@Controller('department')
+@Controller('api/department')
 export class DepartmentController {
   constructor(private readonly departmentService: DepartmentService) {}
 

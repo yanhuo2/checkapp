@@ -5,7 +5,7 @@ import { Summary } from './entities/summary.entity';
 import { CreateSummaryDto } from './dto/create-summary.dto';
 
 @ApiTags('summary')
-@Controller('summary')
+@Controller('api/summary')
 export class SummaryController {
   constructor(private readonly summaryService: SummaryService) {}
 

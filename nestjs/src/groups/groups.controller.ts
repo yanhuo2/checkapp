@@ -4,7 +4,7 @@ import { GroupsService } from './groups.service';
 import { Groups } from './entities/groups.entity';
 
 @ApiTags('groups')
-@Controller('groups')
+@Controller('api/groups')
 export class GroupsController {
   constructor(private readonly groupsService: GroupsService) {}
 

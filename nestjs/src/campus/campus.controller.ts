@@ -4,7 +4,7 @@ import { CampusService } from './campus.service';
 import { Campus } from './entities/campus.entity';
 
 @ApiTags('campus')
-@Controller('campus')
+@Controller('api/campus')
 export class CampusController {
   constructor(private readonly campusService: CampusService) {}
 

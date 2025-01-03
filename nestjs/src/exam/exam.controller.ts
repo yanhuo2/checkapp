@@ -2,7 +2,7 @@ import { Controller, Post, Body, Put, Param, Get } from '@nestjs/common';
 import { ExamService } from './exam.service';
 import { Exam } from './entities/exam.entity';
 
-@Controller('exams')
+@Controller('api/exams')
 export class ExamController {
   constructor(private readonly examService: ExamService) {}
 

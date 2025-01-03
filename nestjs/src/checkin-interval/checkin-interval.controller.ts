@@ -4,7 +4,7 @@ import { CheckinIntervalService } from './checkin-interval.service';
 import { CheckinInterval } from './entities/checkin-interval.entity';
 
 @ApiTags('checkin-interval')
-@Controller('checkin-interval')
+@Controller('api/checkin-interval')
 export class CheckinIntervalController {
   constructor(private readonly checkinIntervalService: CheckinIntervalService) {}
 

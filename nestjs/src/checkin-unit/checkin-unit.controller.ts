@@ -4,7 +4,7 @@ import { CheckinUnitService } from './checkin-unit.service';
 import { CheckinUnit } from './entities/checkin-unit.entity';
 
 @ApiTags('checkin-unit')
-@Controller('checkin-unit')
+@Controller('api/checkin-unit')
 export class CheckinUnitController {
   constructor(private readonly checkinUnitService: CheckinUnitService) {}
 

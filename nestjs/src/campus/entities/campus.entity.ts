@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
-import { Group } from '../../groups/entities/group.entity';
+import { Groups } from '../../groups/entities/groups.entity';
 import { Department } from '../../department/entities/department.entity';
 
 @Entity()
@@ -10,9 +10,9 @@ export class Campus {
   @Column()
   name: string;
 
-  @ManyToOne(() => Group)
+  @ManyToOne(() => Groups)
   @JoinColumn({ name: 'groupId' })
-  group: Group;
+  group: Groups;
 
   @OneToMany(() => Department, department => department.campusId)
   departments: Department[];

@@ -4,7 +4,7 @@ import { AdviceModuleAdviceTypeService } from './advice-module-advice-type.servi
 import { AdviceModuleAdviceType } from './entities/advice-module-advice-type.entity';
 
 @ApiTags('advice-module-advice-type')
-@Controller('advice-module-advice-type')
+@Controller('api/advice-module-advice-type')
 export class AdviceModuleAdviceTypeController {
   constructor(private readonly adviceModuleAdviceTypeService: AdviceModuleAdviceTypeService) {}
 

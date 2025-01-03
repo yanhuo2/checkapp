@@ -8,7 +8,7 @@ import { Customer } from '../customer/entities/customer.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
-import { SummaryEntity } from '../summary/entities/summary.entity';
+import { Summary } from '../summary/entities/summary.entity';
 import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Prompt } from '../prompt/entities/prompt.entity';
@@ -158,7 +158,7 @@ describe('AdviceController', () => {
           },
         },
         {
-          provide: getRepositoryToken(SummaryEntity),
+          provide: getRepositoryToken(Summary),
           useValue: {
             find: jest.fn().mockResolvedValue([]),
             findOne: jest.fn().mockResolvedValue(null),

@@ -1,13 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { AuthRepository } from './auth.repository';
 import { Auth } from './entities/auth.entity';
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(Auth)
-    private readonly authRepository: Repository<Auth>,
+    private readonly authRepository: AuthRepository,
   ) {}
 
   async register(auth: Partial<Auth>): Promise<Auth> {

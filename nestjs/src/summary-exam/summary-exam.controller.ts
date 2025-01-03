@@ -4,7 +4,7 @@ import { SummaryExamService } from './summary-exam.service';
 import { SummaryExam } from './entities/summary-exam.entity';
 
 @ApiTags('summary-exam')
-@Controller('summary-exam')
+@Controller('api/summary-exam')
 export class SummaryExamController {
   constructor(private readonly summaryExamService: SummaryExamService) {}
 

@@ -4,7 +4,7 @@ import { ReviewService } from './review.service';
 import { Review } from './entities/review.entity';
 
 @ApiTags('review')
-@Controller('review')
+@Controller('api/review')
 export class ReviewController {
   constructor(private readonly reviewService: ReviewService) {}
 

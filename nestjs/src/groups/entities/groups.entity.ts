@@ -8,6 +8,4 @@ export class Groups {
   @Column()
   name: string;
 
-  @Column()
-  description: string;
 }

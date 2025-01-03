@@ -10,6 +10,7 @@ import { AdviceService } from './advice.service';
 import { ReviewSummaryModule } from '../review-summary/review-summary.module';
 import { Advice } from './entities/advice.entity';
 import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
+import { AdviceRepository } from './entities/advice.repository';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/ad
     SummaryModule
   ],
   controllers: [AdviceController],
-  providers: [AdviceService],
+  providers: [AdviceService, AdviceRepository],
+  exports: [AdviceService, AdviceRepository],
 })
 export class AdviceModule {}

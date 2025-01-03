@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Param } from '@nestjs/common';
 import { ReviewSummaryService } from './review-summary.service';
 
-@Controller('review-summary')
+@Controller('api/review-summary')
 export class ReviewSummaryController {
   constructor(private readonly reviewSummaryService: ReviewSummaryService) {}
 
