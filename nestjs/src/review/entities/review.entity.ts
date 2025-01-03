@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Order } from '../../order/entities/order.entity';
 import { User } from '../../user/entities/user.entity';
 
 @Entity()
@@ -7,17 +8,17 @@ export class Review {
   id: number;
 
   @Column()
-  title: string;
+  orderId: string;
 
-  @Column({ type: 'text' })
-  content: string;
+  @Column({ unique: true })
+  reviewId: string;
+
+  @Column()
+  reportURL: string;
+
+  @ManyToOne(() => Order, order => order.reviews)
+  order: Order;
 
   @ManyToOne(() => User, user => user.reviews)
   user: User;
-
-  @CreateDateColumn()
-  createdAt: Date;
-
-  @UpdateDateColumn()
-  updatedAt: Date;
 }

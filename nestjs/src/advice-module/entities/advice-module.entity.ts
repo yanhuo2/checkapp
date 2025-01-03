@@ -1,6 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTable } from 'typeorm';
 import { Advice } from '../../advice/entities/advice.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
+import { Prompt } from '../../prompt/entities/prompt.entity';
 
 @Entity()
 export class AdviceModule {
@@ -26,4 +27,7 @@ export class AdviceModule {
     },
   })
   adviceTypes: AdviceType[];
+
+  @OneToMany(() => Prompt, prompt => prompt.adviceModule)
+  prompts: Prompt[];
 }

@@ -86,53 +86,31 @@ async getByOrderID(orderID: number): Promise<any[]> {
 }
 
 async getByAdviceUserID(adviceUserId: number): Promise<any[]> {
-  const advices = await this.connection.query(`
+  return this.connection.query(`
     SELECT 
-      a.OrderID,
-      a.Advice_Module_ID,
-      a.Prompt_ID,
-      a.Advice_Text,
-      a.Assign_User_ID,
-      a.Advice_User_ID,
+      a.id,
+      a.orderID,
+      a.adviceModuleId,
+      a.promptId,
+      a.adviceText,
+      a.assignUserId,
+      a.adviceUserId,
       c.name,
       c.phone,
       c.gender,
-      o.Order_Time,
-      am.name AS AdviceModuleName,
+      o.orderTime,
+      am.name AS adviceModuleName,
       GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
-    FROM Advice a
-    JOIN Orders o ON a.OrderID = o.OrderID
-    JOIN Customer c ON o.UserID = c.customer_id
-    LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-    LEFT JOIN Review r ON o.OrderID = r.OrderID
-    LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-    LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-    WHERE a.Advice_User_ID = ?
-    GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_User_ID, a.Advice_User_ID, c.name, c.phone, c.gender, o.Order_Time, am.name
+    FROM advice a
+    JOIN orders o ON a.orderID = o.orderID
+    JOIN customer c ON o.userID = c.customer_id
+    LEFT JOIN advice_module am ON a.adviceModuleId = am.id
+    LEFT JOIN review r ON o.orderID = r.orderID
+    LEFT JOIN review_summary rs ON r.reviewID = rs.reviewID
+    LEFT JOIN summary s ON rs.summaryID = s.summaryID
+    WHERE a.adviceUserId = ?
+    GROUP BY a.id, a.orderID, a.adviceModuleId, a.promptId, a.adviceText, a.assignUserId, a.adviceUserId, c.name, c.phone, c.gender, o.orderTime, am.name
   `, [adviceUserId]);
-
-  const uniqueAdvicesMap = new Map();
-  advices.forEach(row => {
-    const key = `${row.OrderID}-${row.Advice_Module_ID}`;
-    if (!uniqueAdvicesMap.has(key)) {
-      uniqueAdvicesMap.set(key, {
-        id: row.ID,
-        orderID: row.OrderID,
-        adviceModuleId: row.Advice_Module_ID,
-        promptId: row.Prompt_ID,
-        adviceText: row.Advice_Text,
-        assignUserId: row.Assign_User_ID,
-        adviceUserId: row.Advice_User_ID,
-        name: row.name,
-        phone: row.phone,
-        gender: row.gender,
-        orderTime: row.Order_Time,
-        adviceModuleName: row.AdviceModuleName,
-        diagnosisNames: row.diagnosisNames
-      });
-    }
-  });
-  return Array.from(uniqueAdvicesMap.values());
 }
 
 async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {

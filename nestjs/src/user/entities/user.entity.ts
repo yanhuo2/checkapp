@@ -1,12 +1,15 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
-import { Advice } from '../../advice/entities/advice.entity';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Group } from '../../groups/entities/group.entity';
+import { Campus } from '../../campus/entities/campus.entity';
+import { Department } from '../../department/entities/department.entity';
+import { Position } from '../../position/entities/position.entity';
 
 @Entity()
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ unique: true })
   username: string;
 
   @Column()
@@ -18,27 +21,22 @@ export class User {
   @Column()
   phone: string;
 
-  @Column()
-  groupId: number;
+  @ManyToOne(() => Group)
+  @JoinColumn({ name: 'groupId' })
+  group: Group;
 
-  @Column()
-  campusId: number;
+  @ManyToOne(() => Campus)
+  @JoinColumn({ name: 'campusId' })
+  campus: Campus;
 
-  @Column()
-  departmentId: number;
+  @ManyToOne(() => Department)
+  @JoinColumn({ name: 'departmentId' })
+  department: Department;
 
-  @Column()
-  positionId: number;
+  @ManyToOne(() => Position)
+  @JoinColumn({ name: 'positionId' })
+  position: Position;
 
-  @Column()
+  @Column({ default: true })
   enable: boolean;
-
-  @OneToMany(() => Advice, advice => advice.assignUser)
-  assignedAdvices: Advice[];
-
-  @OneToMany(() => Advice, advice => advice.adviceUser)
-  givenAdvices: Advice[];
-
-  @OneToMany(() => Review, review => review.user)
-  reviews: Review[];
 }

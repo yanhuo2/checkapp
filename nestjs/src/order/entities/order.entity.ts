@@ -1,5 +1,5 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
-import { Advice } from '../../advice/entities/advice.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
+import { Review } from '../../review/entities/review.entity';
 import { Customer } from '../../customer/entities/customer.entity';
 
 @Entity()
@@ -7,8 +7,8 @@ export class Order {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
-  orderID: string;
+  @Column({ unique: true })
+  orderId: string;
 
   @Column()
   userId: string;
@@ -19,10 +19,6 @@ export class Order {
   @Column()
   orderTime: Date;
 
-  @ManyToOne(() => Customer, customer => customer.orders)
-  @JoinColumn({ name: 'userId', referencedColumnName: 'customer_id' })
-  customer: Customer;
-
-  @OneToMany(() => Advice, advice => advice.orderID)
-  advices: Advice[];
+  @OneToMany(() => Review, review => review.order)
+  reviews: Review[];
 }

@@ -21,6 +21,8 @@ describe('AdviceController', () => {
             remove: jest.fn(),
             getByOrderID: jest.fn(),
             updateByOrderIDAndAdviceTypeID: jest.fn(),
+          getByAdviceUserID: jest.fn(),
+          updateByAdviceID: jest.fn(),
           },
         },
       ],

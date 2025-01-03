@@ -11,6 +11,15 @@ export class CheckinRecord {
   @Column()
   phone: string;
 
+  @Column()
+  checkinTypeId: number;
+
+  @Column('float')
+  quantity: number;
+
+  @Column()
+  unitId: number;
+
   @ManyToOne(() => Customer, customer => customer.checkinRecords)
   @JoinColumn({ name: 'phone', referencedColumnName: 'phone' })
   customer: Customer;
@@ -24,5 +33,5 @@ export class CheckinRecord {
   unit: CheckinUnit;
 
   @Column()
-  completionTime: Date;
+  completionTime: string;
 }

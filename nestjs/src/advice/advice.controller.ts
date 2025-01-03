@@ -42,4 +42,14 @@ export class AdviceController {
       this.adviceService.updateByOrderIDAndAdviceTypeID(orderID, update.adviceId, update.adviceText)
     ));
   }
+
+  @Get('byAdviceUserID/:adviceUserID')
+  getByAdviceUserID(@Param('adviceUserID') adviceUserID: string) {
+    return this.adviceService.getByAdviceUserID(+adviceUserID);
+  }
+
+  @Put('updateByAdviceID/:adviceID')
+  updateByAdviceID(@Param('adviceID') adviceID: string, @Body('adviceText') adviceText: string) {
+    return this.adviceService.updateByAdviceID(+adviceID, adviceText);
+  }
 }

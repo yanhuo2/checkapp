@@ -29,4 +29,44 @@ export class CheckinRecordService {
   remove(id: number): Promise<any> {
     return this.checkinRecordRepository.delete(id);
   }
+
+  async findRecordByFields(
+    phone: string,
+    checkinTypeId: number,
+    unitId: number,
+    date: string
+  ): Promise<CheckinRecord | null> {
+    return this.checkinRecordRepository.findOne({
+      where: {
+        phone,
+        checkinTypeId,
+        unitId,
+        completionTime: date
+      }
+    });
+  }
+
+  async updateQuantity(id: number, quantity: number): Promise<void> {
+    await this.checkinRecordRepository.update(id, { quantity });
+  }
+
+  async getByPhone(phone: string): Promise<any[]> {
+    return this.checkinRecordRepository
+      .createQueryBuilder('cr')
+      .select([
+        'cr.id',
+        'cr.phone',
+        'cr.checkinTypeId',
+        'ct.name',
+        'cr.quantity',
+        'cr.unitId',
+        'cu.name',
+        'cr.completionTime'
+      ])
+      .leftJoin('cr.checkinType', 'ct')
+      .leftJoin('cr.unit', 'cu')
+      .where('cr.phone = :phone', { phone })
+      .orderBy('cr.completionTime', 'ASC')
+      .getRawMany();
+  }
 }
