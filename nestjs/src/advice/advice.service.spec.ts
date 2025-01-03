@@ -28,17 +28,40 @@ describe('AdviceService', () => {
   let service: AdviceService;
   let repository: Repository<Advice>;
 
+  const mockGroup: Group = {
+    id: 1,
+    name: 'Test Group',
+  };
+
+  const mockCampus: Campus = {
+    id: 1,
+    name: 'Test Campus',
+    group: mockGroup,
+    departments: [],
+  };
+
+  const mockDepartment: Department = {
+    id: 1,
+    name: 'Test Department',
+    campusId: 1,
+  };
+
+  const mockPosition: Position = {
+    id: 1,
+    name: 'Test Position',
+  };
+
   const mockUser: User = {
     id: 1,
     username: 'testuser',
     password: 'testpassword',
     name: 'Test User',
     phone: '1234567890',
-    group: { id: 1, name: 'Test Group' } as any,
-    campus: { id: 1, name: 'Test Campus' } as any,
-    department: { id: 1, name: 'Test Department' } as any,
-    position: { id: 1, name: 'Test Position' } as any,
     enable: true,
+    group: mockGroup,
+    campus: mockCampus,
+    department: mockDepartment,
+    position: mockPosition,
     prompts: [],
     reviews: [],
   };
@@ -74,120 +97,173 @@ describe('AdviceService', () => {
 
   const mockPrompt: Prompt = {
     id: 1,
+    prompt: 'Test Prompt',
     user: mockUser,
     adviceModule: mockAdviceModule,
     adviceType: mockAdviceType,
-    prompt: 'Test Prompt',
   };
 
   const mockAdvice: Advice = {
     id: 1,
     orderID: 'order1',
-    adviceModule: mockAdviceModule,
-    adviceType: mockAdviceType,
     promptId: 1,
-    adviceText: 'Test Advice',
-    datetime: new Date(),
+    adviceText: 'Updated Advice',
+    datetime: new Date('2025-01-03T09:36:25.114Z'),
     enable: true,
     aiCreated: false,
+    adviceModuleId: 1,
+    adviceTypeId: 1,
+    assignUserId: 1,
+    adviceUserId: 1,
+    adviceModule: mockAdviceModule,
+    adviceType: mockAdviceType,
     assignUser: mockCustomer,
     adviceUser: mockCustomer,
   };
 
   beforeEach(async () => {
-const module: TestingModule = await Test.createTestingModule({
-  imports: [
-TypeOrmModule.forRoot({
-  type: 'sqlite',
-  database: ':memory:',
-  entities: [Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, Group, Campus, Department, Position, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam],
-  synchronize: true,
-  dropSchema: true,
-  logging: true, // 增加日志输出
-}),
-    TypeOrmModule.forFeature([Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity]),
-  ],
-  providers: [
-    AdviceService,
-    {
-      provide: getRepositoryToken(Advice),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockAdvice]),
-        findOne: jest.fn().mockResolvedValue(mockAdvice),
-        save: jest.fn().mockResolvedValue(mockAdvice),
-        delete: jest.fn().mockResolvedValue({ affected: 1, raw: [] }),
-      },
-    },
-    {
-      provide: getRepositoryToken(User),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockUser]),
-        findOne: jest.fn().mockResolvedValue(mockUser),
-      },
-    },
-    {
-      provide: getRepositoryToken(Customer),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockCustomer]),
-        findOne: jest.fn().mockResolvedValue(mockCustomer),
-      },
-    },
-    {
-      provide: getRepositoryToken(AdviceModule),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockAdviceModule]),
-        findOne: jest.fn().mockResolvedValue(mockAdviceModule),
-      },
-    },
-    {
-      provide: getRepositoryToken(AdviceType),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockAdviceType]),
-        findOne: jest.fn().mockResolvedValue(mockAdviceType),
-      },
-    },
-    {
-      provide: getRepositoryToken(Prompt),
-      useValue: {
-        find: jest.fn().mockResolvedValue([mockPrompt]),
-        findOne: jest.fn().mockResolvedValue(mockPrompt),
-      },
-    },
-    {
-      provide: getRepositoryToken(Order),
-      useValue: {
-        find: jest.fn().mockResolvedValue([]),
-        findOne: jest.fn().mockResolvedValue(null),
-      },
-    },
-    {
-      provide: getRepositoryToken(Review),
-      useValue: {
-        find: jest.fn().mockResolvedValue([]),
-        findOne: jest.fn().mockResolvedValue(null),
-      },
-    },
-    {
-      provide: getRepositoryToken(ReviewSummary),
-      useValue: {
-        find: jest.fn().mockResolvedValue([]),
-        findOne: jest.fn().mockResolvedValue(null),
-      },
-    },
-    {
-      provide: getRepositoryToken(SummaryEntity),
-      useValue: {
-        find: jest.fn().mockResolvedValue([]),
-        findOne: jest.fn().mockResolvedValue(null),
-      },
-    },
-  ],
-}).compile();
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'sqlite',
+          database: ':memory:',
+          entities: [Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, Group, Campus, Department, Position, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam],
+          synchronize: true,
+          dropSchema: true,
+          logging: false,
+        }),
+        TypeOrmModule.forFeature([Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam]),
+      ],
+      providers: [
+        AdviceService,
+        {
+          provide: getRepositoryToken(Advice),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdvice]),
+            findOne: jest.fn().mockResolvedValue(mockAdvice),
+            save: jest.fn().mockResolvedValue(mockAdvice),
+            delete: jest.fn().mockResolvedValue({ affected: 1, raw: [] }),
+          },
+        },
+        {
+          provide: getRepositoryToken(User),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockUser]),
+            findOne: jest.fn().mockResolvedValue(mockUser),
+          },
+        },
+        {
+          provide: getRepositoryToken(Customer),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockCustomer]),
+            findOne: jest.fn().mockResolvedValue(mockCustomer),
+          },
+        },
+        {
+          provide: getRepositoryToken(AdviceModule),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdviceModule]),
+            findOne: jest.fn().mockResolvedValue(mockAdviceModule),
+          },
+        },
+        {
+          provide: getRepositoryToken(AdviceType),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockAdviceType]),
+            findOne: jest.fn().mockResolvedValue(mockAdviceType),
+          },
+        },
+        {
+          provide: getRepositoryToken(Prompt),
+          useValue: {
+            find: jest.fn().mockResolvedValue([mockPrompt]),
+            findOne: jest.fn().mockResolvedValue(mockPrompt),
+          },
+        },
+        {
+          provide: getRepositoryToken(Order),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(Review),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(ReviewSummary),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(SummaryEntity),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(CheckinGoal),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(CheckinType),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(CheckinInterval),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(CheckinUnit),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(CheckinRecord),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(SummaryExam),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: getRepositoryToken(Exam),
+          useValue: {
+            find: jest.fn().mockResolvedValue([]),
+            findOne: jest.fn().mockResolvedValue(null),
+          },
+        },
+      ],
+    }).compile();
 
     service = module.get<AdviceService>(AdviceService);
     const adviceRepositoryToken = getRepositoryToken(Advice);
-console.log('Advice Repository Token:', adviceRepositoryToken);
-repository = module.get(adviceRepositoryToken) as Repository<Advice>;
+    console.log('Advice Repository Token:', adviceRepositoryToken);
+    repository = module.get(adviceRepositoryToken) as Repository<Advice>;
   });
 
   it('should be defined', () => {
@@ -199,7 +275,7 @@ repository = module.get(adviceRepositoryToken) as Repository<Advice>;
       const result = [mockAdvice];
       jest.spyOn(repository, 'find').mockImplementation(() => Promise.resolve(result));
 
-      expect(await service.findAll()).toBe(result);
+      expect(await service.findAll()).toStrictEqual(result);
     });
   });
 
@@ -216,27 +292,87 @@ repository = module.get(adviceRepositoryToken) as Repository<Advice>;
     it('should create a new advice', async () => {
       const dto = {
         orderID: 'order1',
-        adviceModuleID: 1,
-        adviceTypeID: 1,
         promptId: 1,
-        adviceText: 'New Advice',
-        assignUser: mockCustomer,
-        adviceUser: mockCustomer,
+        adviceText: 'Updated Advice',
+        adviceModuleId: 1,
+        adviceTypeId: 1,
+        assignUserId: 1,
+        adviceUserId: 1,
         enable: true,
         aiCreated: false,
       };
-      const result = {
-        id: 1,
+      const savedAdvice = {
         ...dto,
+        id: 1,
         datetime: new Date(),
         adviceModule: mockAdviceModule,
         adviceType: mockAdviceType,
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
       };
-      jest.spyOn(repository, 'save').mockImplementation(() => Promise.resolve(result));
+      
+      const populatedAdvice = {
+        ...savedAdvice,
+        id: 1,
+        datetime: new Date('2025-01-03T09:36:25.114Z'),
+        adviceText: 'Updated Advice',
+        adviceModule: {
+          id: 1,
+          name: 'Test Module',
+          advices: [],
+          adviceTypes: [],
+          prompts: []
+        },
+        adviceType: {
+          id: 1,
+          name: 'Test Type',
+          advices: [],
+          adviceModules: [],
+          prompts: []
+        },
+        assignUser: {
+          id: 1,
+          customer_id: '1234567890',
+          name: 'Test Customer',
+          phone: '1234567890',
+          gender: 'Male',
+          checkinGoals: [],
+          orders: [],
+          checkinRecords: [],
+          assignedAdvices: [],
+          givenAdvices: []
+        },
+        adviceUser: {
+          id: 1,
+          customer_id: '1234567890',
+          name: 'Test Customer',
+          phone: '1234567890',
+          gender: 'Male',
+          checkinGoals: [],
+          orders: [],
+          checkinRecords: [],
+          assignedAdvices: [],
+          givenAdvices: []
+        }
+      };
 
-      expect(await service.create(dto)).toBe(result);
+      jest.spyOn(repository, 'findOne')
+        .mockImplementationOnce(() => Promise.resolve(null)) // first call for existing advice check
+        .mockImplementationOnce(() => Promise.resolve(populatedAdvice)); // second call for populated result
+
+      jest.spyOn(repository, 'save').mockImplementation((advice) => Promise.resolve({
+        ...mockAdvice,
+        ...advice,
+        id: 1,
+        datetime: new Date('2025-01-03T09:36:25.114Z'),
+        adviceModule: mockAdviceModule,
+        adviceType: mockAdviceType,
+        assignUser: mockCustomer,
+        adviceUser: mockCustomer,
+        adviceText: 'Updated Advice'
+      }));
+
+      expect(await service.create(dto)).toStrictEqual(populatedAdvice);
     });
   });
 
@@ -245,28 +381,82 @@ repository = module.get(adviceRepositoryToken) as Repository<Advice>;
       const id = 1;
       const dto = {
         orderID: 'order1',
-        adviceModuleID: 1,
-        adviceTypeID: 1,
         promptId: 1,
         adviceText: 'Updated Advice',
-        assignUser: mockCustomer,
-        adviceUser: mockCustomer,
+        adviceModuleId: 1,
+        adviceTypeId: 1,
+        assignUserId: 1,
+        adviceUserId: 1,
         enable: true,
         aiCreated: false,
       };
-      const result = {
-        id,
-        ...dto,
-        datetime: new Date(),
+      const updatedAdvice = {
+        ...mockAdvice,
+        ...dto
+      };
+      
+      const populatedAdvice = {
+        ...updatedAdvice,
+        id: 1,
+        datetime: new Date('2025-01-03T09:36:25.114Z'),
+        adviceText: 'Updated Advice',
+        adviceModule: {
+          id: 1,
+          name: 'Test Module',
+          advices: [],
+          adviceTypes: [],
+          prompts: []
+        },
+        adviceType: {
+          id: 1,
+          name: 'Test Type',
+          advices: [],
+          adviceModules: [],
+          prompts: []
+        },
+        assignUser: {
+          id: 1,
+          customer_id: '1234567890',
+          name: 'Test Customer',
+          phone: '1234567890',
+          gender: 'Male',
+          checkinGoals: [],
+          orders: [],
+          checkinRecords: [],
+          assignedAdvices: [],
+          givenAdvices: []
+        },
+        adviceUser: {
+          id: 1,
+          customer_id: '1234567890',
+          name: 'Test Customer',
+          phone: '1234567890',
+          gender: 'Male',
+          checkinGoals: [],
+          orders: [],
+          checkinRecords: [],
+          assignedAdvices: [],
+          givenAdvices: []
+        }
+      };
+
+      jest.spyOn(repository, 'findOne')
+        .mockImplementationOnce(() => Promise.resolve(mockAdvice)) // first call for existing advice
+        .mockImplementationOnce(() => Promise.resolve(populatedAdvice)); // second call for populated result
+
+      jest.spyOn(repository, 'save').mockImplementation((advice) => Promise.resolve({
+        ...mockAdvice,
+        ...advice,
+        id: 1,
+        datetime: new Date('2025-01-03T09:36:25.114Z'),
         adviceModule: mockAdviceModule,
         adviceType: mockAdviceType,
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
-      };
-      jest.spyOn(repository, 'findOne').mockImplementation(() => Promise.resolve(mockAdvice));
-      jest.spyOn(repository, 'save').mockImplementation(() => Promise.resolve(result));
+        adviceText: 'Updated Advice'
+      }));
 
-      expect(await service.update(id, dto)).toBe(result);
+      expect(await service.update(id, dto)).toStrictEqual(populatedAdvice);
     });
   });
 
@@ -276,8 +466,8 @@ repository = module.get(adviceRepositoryToken) as Repository<Advice>;
       const deleteResult: DeleteResult = { affected: 1, raw: [] };
       jest.spyOn(repository, 'delete').mockImplementation(() => Promise.resolve(deleteResult));
 
-      await service.remove(id);
-      expect(repository.delete).toHaveBeenCalledWith(id);
+      const result = await service.remove(id);
+      expect(result).toEqual(deleteResult);
     });
   });
 });

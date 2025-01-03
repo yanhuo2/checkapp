@@ -11,9 +11,15 @@ export class Advice {
   @Column()
   orderID: string;
 
+  @Column()
+  adviceModuleId: number;
+
   @ManyToOne(() => AdviceModule, adviceModule => adviceModule.advices)
   @JoinColumn({ name: 'adviceModuleId', referencedColumnName: 'id' })
   adviceModule: AdviceModule;
+
+  @Column()
+  adviceTypeId: number;
 
   @ManyToOne(() => AdviceType, adviceType => adviceType.advices)
   @JoinColumn({ name: 'adviceTypeId', referencedColumnName: 'id' })
@@ -23,15 +29,21 @@ export class Advice {
   promptId: number;
 
   @Column()
-  adviceText: string;
+  assignUserId: number;
 
   @ManyToOne(() => Customer, customer => customer.assignedAdvices)
   @JoinColumn({ name: 'assignUserId', referencedColumnName: 'id' })
   assignUser: Customer;
 
+  @Column()
+  adviceUserId: number;
+
   @ManyToOne(() => Customer, customer => customer.givenAdvices)
   @JoinColumn({ name: 'adviceUserId', referencedColumnName: 'id' })
   adviceUser: Customer;
+
+  @Column()
+  adviceText: string;
 
   @Column()
   datetime: Date;
