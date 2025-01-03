@@ -6,7 +6,9 @@ import { Campus } from './entities/campus.entity';
 export class CampusService {
   constructor(
     private readonly campusRepository: CampusRepository,
-  ) {}
+  ) {
+    console.log('CampusRepository:', campusRepository);
+  }
 
   async create(campus: Partial<Campus>): Promise<Campus> {
     const newCampus = this.campusRepository.create(campus);

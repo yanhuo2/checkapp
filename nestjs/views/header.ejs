@@ -1,3 +1,8 @@
+<div id="session-data" 
+  data-position-id="<%= session.positionId %>"
+  data-user-id="<%= session.user?.ID %>"
+  style="display:none"></div>
+
 <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-lg">
   <div class="container-fluid">
     <a class="navbar-brand text-dark" href="#">健康管理</a>
@@ -15,8 +20,8 @@
 <script src="/static/js/jquery.min.js"></script>
 <script>
 $(document).ready(function() {
-    var positionId = <%= req.session.positionId %>;
-    var userId = <%= req.session.userId %>;
+    var positionId = $('#session-data').data('position-id');
+    var userId = $('#session-data').data('user-id');
     console.log("header.ejs: UserID: ", userId);
     var links = '';
     if (positionId === 1) {
@@ -35,7 +40,7 @@ $(document).ready(function() {
     $('#logout-btn').on('click', function(e) {
         e.preventDefault();
         $.ajax({
-            url: '/api/logout',
+            url: '/api/auth/logout',
             method: 'POST',
             success: function(response) {
                 window.location.href = '/login';

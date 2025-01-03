@@ -35,6 +35,13 @@
   </head>
 
   <body class="bg-light">
+    <!-- Session数据容器 -->
+    <div id="session-data" 
+         data-position-id="<%= session.positionId %>"
+         data-user-id="<%= session.userId %>"
+         style="display:none;">
+    </div>
+    
     <!-- 引入公共头部文件 -->
     <%- include('header.ejs'); %>
 

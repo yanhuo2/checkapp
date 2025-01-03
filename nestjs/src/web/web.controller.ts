@@ -3,8 +3,8 @@ import { Request } from 'express';
 
 @Controller()
 export class WebController {
-  @Get('/setup')
-  @Render('setup')
+  @Get('/Setup')
+  @Render('Setup')
   setup(@Req() req: Request) {
     return { 
       title: 'Setup',
@@ -14,67 +14,100 @@ export class WebController {
 
   @Get('/OrderList')
   @Render('OrderList')
-  orderList() {
-    return { title: 'Order List' };
+  orderList(@Req() req: Request) {
+    return { 
+      title: 'Order List',
+      session: req.session
+    };
   }
 
   @Get('/Users')
   @Render('Users')
-  users() {
-    return { title: 'Users' };
+  users(@Req() req: Request) {
+    return { 
+      title: 'Users',
+      session: req.session
+    };
   }
 
   @Get('/Users/:id')
   @Render('Users')
-  userById() {
-    return { title: 'User Details' };
+  userById(@Req() req: Request) {
+    return { 
+      title: 'User Details',
+      session: req.session
+    };
   }
 
   @Get('/Prompt')
   @Render('Prompt')
-  prompt() {
-    return { title: 'Prompt' };
+  prompt(@Req() req: Request) {
+    return { 
+      title: 'Prompt',
+      session: req.session
+    };
   }
 
   @Get('/AdviceList')
   @Render('AdviceList')
-  adviceList() {
-    return { title: 'Advice List' };
+  adviceList(@Req() req: Request) {
+    return { 
+      title: 'Advice List',
+      session: req.session
+    };
   }
 
   @Get('/AdviceEdit/:OrderID')
   @Render('AdviceEdit')
-  adviceEdit() {
-    return { title: 'Advice Edit' };
+  adviceEdit(@Req() req: Request) {
+    return { 
+      title: 'Advice Edit',
+      session: req.session
+    };
   }
 
   @Get('/Checkin')
   @Render('Checkin')
-  checkin() {
-    return { title: 'Checkin' };
+  checkin(@Req() req: Request) {
+    return { 
+      title: 'Checkin',
+      session: req.session
+    };
   }
 
   @Get('/')
   @Render('index')
-  index() {
-    return { title: 'Index' };
+  index(@Req() req: Request) {
+    return { 
+      title: 'Index',
+      session: req.session
+    };
   }
 
   @Get('/Record')
   @Render('Record')
-  record() {
-    return { title: 'Record' };
+  record(@Req() req: Request) {
+    return { 
+      title: 'Record',
+      session: req.session
+    };
   }
 
   @Get('/header')
   @Render('header')
-  header() {
-    return { title: 'Header' };
+  header(@Req() req: Request) {
+    return { 
+      title: 'Header',
+      session: req.session
+    };
   }
 
   @Get('/login')
   @Render('login')
-  login() {
-    return { title: 'Login' };
+  login(@Req() req: Request) {
+    return { 
+      title: 'Login',
+      session: req.session
+    };
   }
 }

@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
+import * as express from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -13,6 +14,10 @@ async function bootstrap() {
   // 配置ejs模板引擎
   app.setBaseViewsDir(join(__dirname, '..', 'views'));
   app.setViewEngine('ejs');
+
+  // 配置静态文件服务
+  app.use('/static', express.static(join(__dirname, '..', 'static')));
+  app.use('/public', express.static(join(__dirname, '..', 'public')));
 
   // Swagger配置
   const config = new DocumentBuilder()

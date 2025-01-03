@@ -15,7 +15,10 @@ export class AuthService {
 
   async login(auth: Partial<Auth>): Promise<Auth | null> {
     const user = await this.authRepository.findOne({
-      where: { userName: auth.userName, password: auth.password },
+      where: { 
+        Username: auth.userName || auth.Username,
+        Password: auth.password || auth.Password 
+      },
     });
     return user || null;
   }
@@ -25,15 +28,15 @@ export class AuthService {
   }
 
   async findOne(id: number): Promise<Auth | null> {
-    return this.authRepository.findOneBy({ id });
+    return this.authRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, auth: Partial<Auth>): Promise<Auth> {
-    await this.authRepository.update(id, auth);
+    await this.authRepository.update({ ID: id }, auth);
     return this.findOne(id);
   }
 
   async remove(id: number): Promise<void> {
-    await this.authRepository.delete(id);
+    await this.authRepository.delete({ ID: id });
   }
 }

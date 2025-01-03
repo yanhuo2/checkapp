@@ -6,7 +6,7 @@ import { CampusController } from './campus.controller';
 import { CampusRepository } from './entities/campus.repository';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Campus])],
+  imports: [TypeOrmModule.forFeature([Campus, CampusRepository])],
   providers: [CampusService, CampusRepository],
   controllers: [CampusController],
   exports: [CampusService, CampusRepository],
