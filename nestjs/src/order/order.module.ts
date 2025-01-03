@@ -8,5 +8,6 @@ import { OrderController } from './order.controller';
   imports: [TypeOrmModule.forFeature([Order])],
   controllers: [OrderController],
   providers: [OrderService],
+  exports: [TypeOrmModule]
 })
 export class OrderModule {}

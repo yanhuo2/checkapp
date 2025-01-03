@@ -30,7 +30,7 @@ import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice
       type: 'sqlite',
       database: 'my_app.sqlite',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: true,
+      synchronize: false,
     }),
     GroupsModule,
     DepartmentModule,

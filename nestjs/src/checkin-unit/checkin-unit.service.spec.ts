@@ -19,8 +19,7 @@ describe('CheckinUnitService', () => {
             save: jest.fn(),
             find: jest.fn(),
             findOneBy: jest.fn(),
-            update: jest.fn(),
-            delete: jest.fn(),
+            remove: jest.fn(),
           },
         },
       ],
@@ -32,12 +31,18 @@ describe('CheckinUnitService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+    expect(repository).toBeDefined();
   });
 
   describe('create', () => {
     it('should create a new checkin unit', async () => {
       const createCheckinUnitDto = { name: '步数' };
-      const expectedResult = { id: 1, name: '步数' };
+      const expectedResult = {
+        id: 1,
+        name: '步数',
+        checkinGoals: [],
+        checkinRecords: []
+      };
 
       jest.spyOn(repository, 'create').mockReturnValue(expectedResult);
       jest.spyOn(repository, 'save').mockResolvedValue(expectedResult);
@@ -49,7 +54,20 @@ describe('CheckinUnitService', () => {
 
   describe('findAll', () => {
     it('should return an array of checkin units', async () => {
-      const expectedResult = [{ id: 1, name: '步数' }, { id: 2, name: '公里' }];
+      const expectedResult = [
+        {
+          id: 1,
+          name: '步数',
+          checkinGoals: [],
+          checkinRecords: []
+        },
+        {
+          id: 2,
+          name: '公里',
+          checkinGoals: [],
+          checkinRecords: []
+        }
+      ];
 
       jest.spyOn(repository, 'find').mockResolvedValue(expectedResult);
 
@@ -60,7 +78,12 @@ describe('CheckinUnitService', () => {
 
   describe('findOne', () => {
     it('should return a single checkin unit', async () => {
-      const expectedResult = { id: 1, name: '步数' };
+      const expectedResult = {
+        id: 1,
+        name: '步数',
+        checkinGoals: [],
+        checkinRecords: []
+      };
 
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);
 
@@ -72,10 +95,15 @@ describe('CheckinUnitService', () => {
   describe('update', () => {
     it('should update a checkin unit', async () => {
       const updateCheckinUnitDto = { name: '新的名称' };
-      const expectedResult = { id: 1, name: '新的名称' };
+      const expectedResult = {
+        id: 1,
+        name: '新的名称',
+        checkinGoals: [],
+        checkinRecords: []
+      };
 
-      jest.spyOn(repository, 'update').mockResolvedValue(undefined);
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);
+      jest.spyOn(repository, 'save').mockResolvedValue(expectedResult);
 
       const result = await service.update(1, updateCheckinUnitDto);
       expect(result).toEqual(expectedResult);
@@ -84,10 +112,18 @@ describe('CheckinUnitService', () => {
 
   describe('remove', () => {
     it('should remove a checkin unit', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue(undefined);
+      const expectedResult = {
+        id: 1,
+        name: '步数',
+        checkinGoals: [],
+        checkinRecords: []
+      };
+
+      jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);
+      jest.spyOn(repository, 'remove').mockResolvedValue(undefined);
 
       await service.remove(1);
-      expect(repository.delete).toHaveBeenCalledWith(1);
+      expect(repository.remove).toHaveBeenCalledWith(expectedResult);
     });
   });
 });

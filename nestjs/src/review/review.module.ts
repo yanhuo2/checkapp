@@ -8,6 +8,6 @@ import { ReviewController } from './review.controller';
   imports: [TypeOrmModule.forFeature([Review])],
   providers: [ReviewService],
   controllers: [ReviewController],
-  exports: [ReviewService],
+  exports: [ReviewService, TypeOrmModule]
 })
 export class ReviewModule {}

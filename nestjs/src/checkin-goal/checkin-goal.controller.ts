@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { CheckinGoalService } from './checkin-goal.service';
 import { CheckinGoal } from './entities/checkin-goal.entity';
+import { UpdateResult, DeleteResult } from 'typeorm';
 
 @Controller('checkin-goal')
 export class CheckinGoalController {
@@ -27,12 +28,12 @@ export class CheckinGoalController {
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() checkinGoal: CheckinGoal): Promise<void> {
+  update(@Param('id') id: string, @Body() checkinGoal: CheckinGoal): Promise<UpdateResult> {
     return this.checkinGoalService.update(+id, checkinGoal);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string): Promise<void> {
+  remove(@Param('id') id: string): Promise<DeleteResult> {
     return this.checkinGoalService.remove(+id);
   }
 }

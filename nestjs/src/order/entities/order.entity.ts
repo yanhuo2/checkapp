@@ -10,8 +10,9 @@ export class Order {
   @Column({ unique: true })
   orderId: string;
 
-  @Column()
-  userId: string;
+  @ManyToOne(() => Customer, customer => customer.orders)
+  @JoinColumn({ name: 'userId', referencedColumnName: 'customer_id' })
+  customer: Customer;
 
   @Column()
   orderCode: string;

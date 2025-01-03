@@ -24,7 +24,7 @@ export class Customer {
   @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.customer)
   checkinGoals: CheckinGoal[];
 
-  @OneToMany(() => Order, order => order.userId)
+  @OneToMany(() => Order, order => order.customer)
   orders: Order[];
 
   @OneToMany(() => CheckinRecord, checkinRecord => checkinRecord.customer)
