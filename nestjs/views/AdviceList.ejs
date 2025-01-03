@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建议列表</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/public/css/AdviceList.css">
+</head>
+<body>
+    <!-- 引入公共头部文件 -->
+    <%- include('header.ejs'); %>
+
+    <div class="container mt-5">
+        <div id="editPromptButtonContainer">
+            <h1 style="text-align: justify;">建议列表</h1>
+            <a href="/Prompt">
+                <button id="editPromptButton">修改提示词</button>
+            </a>
+        </div>
+        <table class="table table-striped w-full border-collapse bg-white text-left text-sm text-gray-500 mt-4">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3">姓名</th>
+                    <th class="px-6 py-3">电话</th>
+                    <th class="px-6 py-3" width="50px">性别</th>
+                    <th class="px-6 py-3">订单时间</th>
+                    <th class="px-6 py-3">管理模块</th>
+                    <th class="px-6 py-3">诊断名称</th>
+                </tr>
+            </thead>
+            <tbody id="advice-list">
+                <!-- 建议数据将动态插入到这里 -->
+            </tbody>
+        </table>
+    </div>
+    <script>
+        window.userId = <%= req.session.userId %>;
+    </script>
+    <script src="/public/js/AdviceList.js"></script>
+</body>
+</html>

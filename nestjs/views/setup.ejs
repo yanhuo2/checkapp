@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Setup Page</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css" />
+    <style>
+      /* 确保 header 不被隐藏 */
+      .navbar {
+        display: block !important;
+      }
+
+      .li-list li {
+        margin: 10px 0;
+      }
+
+      .li-list li button {
+        border: none;
+      }
+
+      .error-color {
+        color: var(--bs-form-invalid-color);
+      }
+
+      .error-bs {
+        color: #007bff;
+      }
+
+      .border-node {
+        border: none;
+        background: none;
+      }
+    </style>
+  </head>
+
+  <body class="bg-light">
+    <!-- 引入公共头部文件 -->
+    <%- include('header.ejs'); %>
+
+    <div class="d-flex min-vh-100">
+      <!-- 左侧导航栏 -->
+      <nav class="col-md-3 bg-white border-end border-secondary py-4 px-3">
+        <ul class="list-unstyled li-list">
+          <li>
+            <button
+              id="checkin-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              打卡类型
+            </button>
+          </li>
+          <li>
+            <button
+              id="checkin-unit-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              对应单位
+            </button>
+          </li>
+          <li>
+            <button
+              id="checkin-interval-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              打卡时长
+            </button>
+          </li>
+          <li>
+            <button
+              id="groups-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              集团
+            </button>
+          </li>
+          <li>
+            <button
+              id="campus-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              院区
+            </button>
+          </li>
+          <li>
+            <button
+              id="department-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              部门
+            </button>
+          </li>
+          <li>
+            <button
+              id="position-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              职务
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-module-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              管理模块
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              建议类型
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-module-advice-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              建议类型-管理模块关联表
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- 右侧内容区域 -->
+      <div class="flex-grow p-4" style="flex: 1;background-color: #F3F4F6;">
+        <h1 id="department-title" class="text-2xl font-bold mb-4"></h1>
+
+        <!-- 表单区域 -->
+        <div class="mt-4">
+          <form id="add-form" class="d-flex flex-column gap-3">
+            <input type="hidden" id="entry-id" name="id" />
+            <div id="advice-module-select-container" class="hidden me-2">
+              <label
+                for="advice-module-id"
+                class="block text-sm font-medium text-gray-700"
+                >管理模块 ID</label
+              >
+              <select
+                id="advice-module-id"
+                name="advice-module-id"
+                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10"
+              >
+                <!-- Options will be populated dynamically -->
+              </select>
+            </div>
+            <div id="advice-type-select-container" class="hidden me-2">
+              <label
+                for="advice-type-id"
+                class="block text-sm font-medium text-gray-700"
+                >建议类型 ID</label
+              >
+              <select
+                id="advice-type-id"
+                name="advice-type-id"
+                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm w-full md:w-2/3 h-10"
+              >
+                <!-- Options will be populated dynamically -->
+              </select>
+            </div>
+            <div style="display: flex; align-items: center">
+              <div class="mb-3">
+                <label for="name" class="form-label">名称</label>
+                <input type="text" id="name" name="name" class="form-control" />
+              </div>
+              <div id="group-select-container" class="mb-3 hidden">
+                <label for="group-id" class="form-label">集团 ID</label>
+                <select id="group-id" name="group-id" class="form-select">
+                  <!-- Options will be populated dynamically -->
+                </select>
+              </div>
+              <div id="campus-select-container" class="mb-3 hidden">
+                <label for="campus-id" class="form-label">院区 ID</label>
+                <select id="campus-id" name="campus-id" class="form-select">
+                  <!-- Options will be populated dynamically -->
+                </select>
+              </div>
+              <div class="d-flex justify-content-end mt-3" id="add-button">
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  style="width: 70px; height: 40px; margin: 0 20px"
+                >
+                  添加
+                </button>
+              </div>
+              <div
+                id="update-button"
+                class="d-flex justify-content-end mt-3 hidden"
+              >
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  style="width: 70px; height: 40px"
+                >
+                  更新
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <table id="data-table" class="table table-bordered table-striped mt-4">
+          <thead>
+            <tr>
+              <th scope="col" width="100px">ID</th>
+              <th scope="col" width="100px">名称</th>
+              <th scope="col" width="100px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="data-table-body" class="align-middle">
+            <!-- 数据行将动态插入到这里 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/public/js/Setup.js"></script>
+  </body>
+</html>
