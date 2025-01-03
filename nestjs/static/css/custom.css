@@ -1,0 +1,32 @@
+/* 外层 card-header 的背景色为蓝色，文字颜色为白色 */
+.advice-card-header {
+  background-color: #007bff; /* 蓝色 */
+  color: white;
+}
+
+/* 外层 card-body 的背景色为浅蓝色 */
+.advice-card-body {
+  background-color: #add8e6; /* 浅蓝色 */
+}
+
+/* Goal card-header 的背景色为浅绿色，文字颜色为黑色 */
+.goal-card-header {
+  background-color: #d4edda; /* 更浅的绿色 */
+  color: black;
+}
+
+/* Goal card-body 的背景色为更浅的绿色 */
+.goal-card-body {
+  background-color: #e9f7ef; /* 更浅的绿色 */
+}
+/* 确保整个 body 的内容向上对齐 */
+body {
+  display: flex;
+  justify-content: flex-start; /* 确保内容向上对齐 */
+  align-items: flex-start; /* 确保内容向上对齐 */
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+
+

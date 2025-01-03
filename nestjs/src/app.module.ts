@@ -1,7 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer } from '@nestjs/common';
+import * as session from 'express-session';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { WebController } from './web/web.controller';
 import { GroupsModule } from './groups/groups.module';
 import { CampusModule } from './campus/campus.module';
 import { DepartmentModule } from './department/department.module';
@@ -23,6 +26,8 @@ import { CheckinGoalModule } from './checkin-goal/checkin-goal.module';
 import { CheckinRecordModule } from './checkin-record/checkin_record.module';
 import { AdviceModuleModule } from './advice-module/advice-module.module';
 import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice-module-advice-type.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 @Module({
   imports: [
@@ -32,6 +37,11 @@ import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
       synchronize: false,
     }),
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'static'),
+      serveRoot: '/static/', // 当请求以 /static 开头时，服务这些静态文件
+    }),
+
     GroupsModule,
     DepartmentModule,
     CampusModule,
@@ -54,7 +64,23 @@ import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice
     AdviceModuleModule,
     AdviceModuleAdviceTypeModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, WebController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(
+        session({
+          secret: 'your-secret-key',
+          resave: false,
+          saveUninitialized: false,
+          cookie: {
+            httpOnly: true,
+            maxAge: 1000 * 60 * 60 * 24, // 1 day
+          },
+        }),
+      )
+      .forRoutes('*');
+  }
+}

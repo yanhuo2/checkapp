@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Auth } from './entities/auth.entity';
@@ -49,13 +49,33 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'User logged in successfully', type: Auth })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async login(@Body() auth: Partial<Auth>): Promise<Auth> {
+  async login(@Body() auth: Partial<Auth>, @Req() req): Promise<Auth> {
+    console.log(auth)
     try {
       const loggedInUser = await this.authService.login(auth);
       if (!loggedInUser) {
         throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
       }
+      req.session.user = loggedInUser;
       return loggedInUser;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Post('logout')
+  @ApiOperation({ summary: 'Logout current user' })
+  @ApiResponse({ status: 200, description: 'User logged out successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async logout(@Req() req, @Res() res): Promise<void> {
+    try {
+      req.session.destroy((err) => {
+        if (err) {
+          throw new HttpException(err.message, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+        res.clearCookie('connect.sid');
+        res.status(HttpStatus.OK).send();
+      });
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

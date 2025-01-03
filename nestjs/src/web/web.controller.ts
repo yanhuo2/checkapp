@@ -1,11 +1,15 @@
-import { Controller, Get, Render } from '@nestjs/common';
+import { Controller, Get, Render, Req } from '@nestjs/common';
+import { Request } from 'express';
 
 @Controller()
 export class WebController {
   @Get('/setup')
   @Render('setup')
-  setup() {
-    return { title: 'Setup' };
+  setup(@Req() req: Request) {
+    return { 
+      title: 'Setup',
+      session: req.session
+    };
   }
 
   @Get('/OrderList')
