@@ -1,5 +1,10 @@
-import { EntityRepository, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Campus } from './campus.entity';
+import { Injectable } from '@nestjs/common';
 
-@EntityRepository(Campus)
-export class CampusRepository extends Repository<Campus> {}
+@Injectable()
+export class CampusRepository extends Repository<Campus> {
+  constructor(private dataSource: DataSource) {
+    super(Campus, dataSource.createEntityManager());
+  }
+}

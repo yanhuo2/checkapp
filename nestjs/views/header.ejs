@@ -23,6 +23,7 @@ $(document).ready(function() {
     var positionId = $('#session-data').data('position-id');
     var userId = $('#session-data').data('user-id');
     console.log("header.ejs: UserID: ", userId);
+    console.log("header.ejs: positionId: ", positionId);
     var links = '';
     if (positionId === 1) {
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
