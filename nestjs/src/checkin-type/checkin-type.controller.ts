@@ -1,13 +1,13 @@
 import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
 import { CheckinTypeService } from './checkin-type.service';
-import { CheckinTypeEntity } from './entities/checkin-type.entity';
+import { CheckinType } from './entities/checkin-type.entity';
 
 @Controller('checkin-type')
 export class CheckinTypeController {
   constructor(private readonly checkinTypeService: CheckinTypeService) {}
 
   @Post()
-  create(@Body() createCheckinTypeDto: Partial<CheckinTypeEntity>) {
+  create(@Body() createCheckinTypeDto: Partial<CheckinType>) {
     return this.checkinTypeService.create(createCheckinTypeDto);
   }
 

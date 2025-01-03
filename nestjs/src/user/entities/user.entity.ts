@@ -1,8 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { Group } from '../../groups/entities/group.entity';
 import { Campus } from '../../campus/entities/campus.entity';
 import { Department } from '../../department/entities/department.entity';
 import { Position } from '../../position/entities/position.entity';
+import { Prompt } from '../../prompt/entities/prompt.entity';
+import { Review } from '../../review/entities/review.entity';
 
 @Entity()
 export class User {
@@ -39,4 +41,10 @@ export class User {
 
   @Column({ default: true })
   enable: boolean;
+
+  @OneToMany(() => Prompt, prompt => prompt.user)
+  prompts: Prompt[];
+
+  @OneToMany(() => Review, review => review.user)
+  reviews: Review[];
 }

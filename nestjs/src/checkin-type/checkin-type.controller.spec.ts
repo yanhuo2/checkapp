@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CheckinTypeController } from './checkin-type.controller';
 import { CheckinTypeService } from './checkin-type.service';
-import { CheckinTypeEntity } from './entities/checkin-type.entity';
+import { CheckinType } from './entities/checkin-type.entity';
 
 describe('CheckinTypeController', () => {
   let controller: CheckinTypeController;
@@ -33,8 +33,8 @@ describe('CheckinTypeController', () => {
 
   describe('create', () => {
     it('should create a new checkin type', async () => {
-      const createCheckinTypeDto: Partial<CheckinTypeEntity> = { name: 'Walking' };
-      const mockCheckinType: CheckinTypeEntity = { id: 1, name: 'Walking' };
+      const createCheckinTypeDto: Partial<CheckinType> = { name: 'Walking' };
+      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
 
       jest.spyOn(service, 'create').mockResolvedValue(mockCheckinType);
 
@@ -45,9 +45,9 @@ describe('CheckinTypeController', () => {
 
   describe('findAll', () => {
     it('should return an array of checkin types', async () => {
-      const mockCheckinTypes: CheckinTypeEntity[] = [
-        { id: 1, name: 'Walking' },
-        { id: 2, name: 'Running' },
+      const mockCheckinTypes: CheckinType[] = [
+        { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] },
+        { id: 2, name: 'Running', checkinGoals: [], checkinRecords: [] },
       ];
 
       jest.spyOn(service, 'findAll').mockResolvedValue(mockCheckinTypes);
@@ -59,7 +59,7 @@ describe('CheckinTypeController', () => {
 
   describe('findOne', () => {
     it('should return a single checkin type', async () => {
-      const mockCheckinType: CheckinTypeEntity = { id: 1, name: 'Walking' };
+      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
 
       jest.spyOn(service, 'findOne').mockResolvedValue(mockCheckinType);
 

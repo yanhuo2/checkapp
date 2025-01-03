@@ -4,10 +4,37 @@ import { Repository } from 'typeorm';
 import { PromptService } from './prompt.service';
 import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
+import { Group } from '../groups/entities/group.entity';
+import { Campus } from '../campus/entities/campus.entity';
+import { Department } from '../department/entities/department.entity';
+import { Position } from '../position/entities/position.entity';
 
 describe('PromptService', () => {
   let service: PromptService;
   let repository: Repository<Prompt>;
+
+  const mockGroup: Group = {
+    id: 1,
+    name: '汉吉健康'
+  };
+
+  const mockCampus: Campus = {
+    id: 1,
+    name: '南昌院区',
+    group: mockGroup,
+    departments: []
+  };
+
+  const mockDepartment: Department = {
+    id: 1,
+    name: '客户运营部',
+    campusId: 1
+  };
+
+  const mockPosition: Position = {
+    id: 1,
+    name: '系统管理员'
+  };
 
   const mockPrompt: Prompt = {
     id: 1,
@@ -17,15 +44,13 @@ describe('PromptService', () => {
       password: 'test',
       name: 'test',
       phone: '123',
-      groupId: 1,
-      campusId: 1,
-      departmentId: 1,
-      positionId: 1,
+      group: mockGroup,
+      campus: mockCampus,
+      department: mockDepartment,
+      position: mockPosition,
       enable: true,
-      assignedAdvices: [],
-      givenAdvices: [],
-      reviews: [],
-      prompts: []
+      prompts: [],
+      reviews: []
     },
     adviceModule: {
       id: 1,
