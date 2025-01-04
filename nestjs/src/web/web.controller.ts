@@ -1,4 +1,4 @@
-import { Controller, Get, Render, Req } from '@nestjs/common';
+import { Controller, Get, Render, Req, Param } from '@nestjs/common';
 import { Request } from 'express';
 
 @Controller()
@@ -59,10 +59,11 @@ export class WebController {
 
   @Get('/AdviceEdit/:OrderID')
   @Render('AdviceEdit')
-  adviceEdit(@Req() req: Request) {
+  adviceEdit(@Req() req: Request, @Param('OrderID') OrderID: string) {
     return { 
       title: 'Advice Edit',
-      session: req.session
+      session: req.session,
+      OrderID: OrderID
     };
   }
 

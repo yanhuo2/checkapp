@@ -10,18 +10,19 @@ document.addEventListener('DOMContentLoaded', () => {
             return response.json();
         })
         .then(data => {
-            console.log('Data:', data);
+            console.log('Data:', data.data);
             const adviceList = document.getElementById('advice-list');
-            data.forEach(advice => {
+            data.data.forEach(advice => {
                 const row = document.createElement('tr');
-                console.log(advice.orderTime)
-                const orderTime = new Date(advice.orderTime).toISOString().split('T')[0];
+                console.log(advice)
+                console.log(advice.Order_Time)
+                // const orderTime = new Date(advice.Order_Time).toISOString().split('T')[0];
                 row.innerHTML = `
                   <td width="50pt">${advice.name}</td>
                   <td>${advice.phone}</td>
                   <td >${advice.gender}</td>
-                  <td>${orderTime}</td>
-                  <td><a href="/AdviceEdit/${advice.orderID}">${advice.adviceModuleName ? `${advice.adviceModuleName}` : '-'}</a></td>
+                  <td>${advice.Order_Time}</td>
+                  <td><a href="/AdviceEdit/${advice.OrderID}">${advice.AdviceModuleName ? `${advice.AdviceModuleName}` : '-'}</a></td>
                   <td width="500pt">${advice.diagnosisNames}</td>
                 `;
                 adviceList.appendChild(row);

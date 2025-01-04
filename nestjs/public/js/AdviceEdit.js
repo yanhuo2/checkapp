@@ -13,7 +13,11 @@ function showToast(message) {
 document.addEventListener("DOMContentLoaded", () => {
   const url = new URL(window.location.href);
   const orderId = url.pathname.split("/").pop();
-
+  const positionId = $('#session-data').data('position-id');
+  const userId = $('#session-data').data('user-id');
+  console.log("Users.js: UserID: ", userId);
+  console.log("Users.js: positionId: ", positionId);
+  
   if (!orderId) {
     alert("无效的 OrderID");
     window.location.href = "/AdviceList.html";
