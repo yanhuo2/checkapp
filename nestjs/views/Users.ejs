@@ -83,5 +83,13 @@
     </div>
     <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/public/js/Users.js"></script>
+    <script>
+        $(document).ready(function() {
+            var positionId = $('#session-data').data('position-id');
+            var userId = $('#session-data').data('user-id');
+            console.log("Users.ejs: UserID: ", userId);
+            console.log("Users.ejs: positionId: ", positionId);
+        });
+    </script>
 </body>
 </html>

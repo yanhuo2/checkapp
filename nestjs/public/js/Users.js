@@ -1,4 +1,9 @@
 document.addEventListener("DOMContentLoaded", function () {
+  const positionId = $('#session-data').data('position-id');
+  const userId = $('#session-data').data('user-id');
+  console.log("Users.js: UserID: ", userId);
+  console.log("Users.js: positionId: ", positionId);
+
   const form = document.getElementById("userForm");
   const messageDiv = document.getElementById("message");
   const usersTableBody = document

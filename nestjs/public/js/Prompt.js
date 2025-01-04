@@ -1,4 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const positionId = $('#session-data').data('position-id');
+    const userId = $('#session-data').data('user-id');
+    console.log("Users.js: UserID: ", userId);
+    console.log("Users.js: positionId: ", positionId);
+
+
     const form = document.getElementById('prompt-form');
     const adviceModuleIdInput = document.getElementById('advice-module-id');
     const saveButton = document.getElementById('save-prompt');
@@ -6,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
     var UpdatePrompt = false;
     saveButton.addEventListener('click', savePrompt);
     // 用户ID 从 EJS 模板中注入
-    const userId = window.userId;
 
     function fetchPrompts(userId) {
         const selectedAdviceModuleId = adviceModuleIdInput.value;

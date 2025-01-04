@@ -50,9 +50,7 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async login(@Body() auth: Partial<Auth>, @Req() req): Promise<Auth> {
-    console.log(auth)
     const loggedInUser = await this.authService.login(auth);
-    console.log(loggedInUser)
 
     try {
       const loggedInUser = await this.authService.login(auth);
@@ -61,14 +59,17 @@ export class AuthController {
       }
       req.session.user = loggedInUser;
       req.session.positionId = loggedInUser.PositionID;
-
+      console.log(loggedInUser.ID)
       let redirectUrl;
+      console.log('User position:', loggedInUser.PositionID);
+      console.log('User ID:', loggedInUser.ID);
       switch (loggedInUser.PositionID) {
         case 1:
           redirectUrl = '/Setup';
           break;
         case 2:
-          redirectUrl = `/Users/${loggedInUser.ID}`;
+          redirectUrl = `/AdviceList`;
+          console.log('Redirecting to:', redirectUrl);
           break;
         case 3:
           redirectUrl = '/OrderList';
@@ -76,6 +77,7 @@ export class AuthController {
         default:
           redirectUrl = '/';
       }
+      console.log('Final redirect URL:', redirectUrl);
       
       return { 
         ...loggedInUser,

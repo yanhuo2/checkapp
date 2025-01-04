@@ -3,11 +3,15 @@ import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/s
 import { UserService } from './user.service';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import { AdviceService } from '../advice/advice.service';
 
 @ApiTags('users')
 @Controller('api/users')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly adviceService: AdviceService
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new user' })
@@ -52,6 +56,7 @@ export class UserController {
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string): Promise<User> {
+    console.log("Here is api/users/:id : ", id);
     try {
       const user = await this.userService.findOne(+id);
       if (!user) {
@@ -109,6 +114,28 @@ export class UserController {
   async search(@Param('query') query: string): Promise<User[]> {
     try {
       return this.userService.search(query);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get(':id/advice')
+  @ApiOperation({ summary: 'Get advice for a user' })
+  @ApiParam({ name: 'id', description: 'ID of the user', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return advice for the user' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getAdvice(@Param('id') id: string): Promise<any> {
+    console.log("UserController is calling :id/advice with ID: ", id);
+    try {
+
+      const adviceList = await this.adviceService.getByAdviceUserID(+id);
+      console.log(adviceList)
+      return {
+        status: 'success',
+        data: adviceList,
+        message: 'Advice retrieved successfully'
+      };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

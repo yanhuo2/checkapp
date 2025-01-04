@@ -10,7 +10,6 @@
 <body>
     <!-- 引入公共头部文件 -->
     <%- include('header.ejs'); %>
-
     <div class="container mt-5">
         <div id="editPromptButtonContainer">
             <h1 style="text-align: justify;">建议列表</h1>
@@ -35,7 +34,11 @@
         </table>
     </div>
     <script>
-        window.userId = <%= req.session.userId %>;
+        $(document).ready(function() {
+        var positionId = $('#session-data').data('position-id');
+        var userId = $('#session-data').data('user-id');
+        console.log(positionId)
+        console.log(userId)});
     </script>
     <script src="/public/js/AdviceList.js"></script>
 </body>

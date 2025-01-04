@@ -1,7 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const userID = window.userId;
+    const positionId = $('#session-data').data('position-id');
+    const userId = $('#session-data').data('user-id');
+    console.log("Users.js: UserID: ", userId);
+    console.log("Users.js: positionId: ", positionId);
 
-    fetch(`/api/users/${userID}/advice`)
+    fetch(`/api/users/${userId}/advice`)
         .then(response => {
             console.log('Response:', response);
             return response.json();

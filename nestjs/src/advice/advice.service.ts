@@ -127,31 +127,40 @@ async create(advice: Partial<Advice>): Promise<Advice> {
   }
 
   async getByAdviceUserID(adviceUserId: number): Promise<any[]> {
-    return this.connection.query(`
-      SELECT 
-        a.id,
-        a.orderID,
-        a.adviceModuleId,
-        a.promptId,
-        a.adviceText,
-        a.assignUserId,
-        a.adviceUserId,
-        c.name,
-        c.phone,
-        c.gender,
-        o.orderTime,
-        am.name AS adviceModuleName,
-        GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
-      FROM advice a
-      JOIN orders o ON a.orderID = o.orderID
-      JOIN customer c ON o.userID = c.customer_id
-      LEFT JOIN advice_module am ON a.adviceModuleId = am.id
-      LEFT JOIN review r ON o.orderID = r.orderID
-      LEFT JOIN review_summary rs ON r.reviewID = rs.reviewID
-      LEFT JOIN summary s ON rs.summaryID = s.summaryID
-      WHERE a.adviceUserId = ?
-      GROUP BY a.id, a.orderID, a.adviceModuleId, a.promptId, a.adviceText, a.assignUserId, a.adviceUserId, c.name, c.phone, c.gender, o.orderTime, am.name
-    `, [adviceUserId]);
+    try {
+      console.log(`Executing getByAdviceUserID query for user ID: ${adviceUserId}`);
+      const result = await this.connection.query(`
+        SELECT 
+          a.ID,
+          a.OrderID,
+          a.Advice_Module_ID,
+          a.Prompt_ID,
+          a.Advice_Text,
+          a.Assign_User_ID,
+          a.Advice_User_ID,
+          c.name,
+          c.phone,
+          c.gender,
+          o.orderTime,
+          am.name AS adviceModuleName,
+          GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
+        FROM advice a
+        JOIN orders o ON a.orderID = o.orderID
+        JOIN customer c ON o.userID = c.customer_id
+        LEFT JOIN advice_module am ON a.adviceModuleId = am.id
+        LEFT JOIN review r ON o.orderID = r.orderID
+        LEFT JOIN review_summary rs ON r.reviewID = rs.reviewID
+        LEFT JOIN summary s ON rs.summaryID = s.summaryID
+        WHERE a.adviceUserId = ?
+        GROUP BY a.id, a.orderID, a.adviceModuleId, a.promptId, a.adviceText, a.assignUserId, a.adviceUserId, c.name, c.phone, c.gender, o.orderTime, am.name
+      `, [adviceUserId]);
+      
+      console.log(`Query result for user ID ${adviceUserId}:`, result);
+      return result;
+    } catch (error) {
+      console.error(`Error in getByAdviceUserID for user ID ${adviceUserId}:`, error);
+      throw error;
+    }
   }
 
   async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {

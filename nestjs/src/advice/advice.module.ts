@@ -1,4 +1,4 @@
-             import { Module } from '@nestjs/common';
+             import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from '../user/user.module';
 import { AdviceTypeModule } from '../advice-type/advice-type.module';
@@ -16,7 +16,7 @@ import { AdviceRepository } from './entities/advice.repository';
   imports: [
     TypeOrmModule.forFeature([Advice, AdviceModuleEntity]),
     ReviewSummaryModule,
-    UserModule,
+    forwardRef(() => UserModule),
     AdviceTypeModule,
     OrderModule,
     ReviewModule,
