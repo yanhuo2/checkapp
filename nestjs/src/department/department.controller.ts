@@ -91,12 +91,23 @@ export class DepartmentController {
   @ApiOperation({ summary: 'Delete a department by ID' })
   @ApiParam({ name: 'id', description: 'ID of the department to delete', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Department deleted successfully' })
+  @ApiResponse({ status: 404, description: 'Department not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {
     try {
+      console.log(`Attempting to delete department with ID: ${id}`);
+      const department = await this.departmentService.findOne(+id);
+      if (!department) {
+        throw new HttpException('Department not found', HttpStatus.NOT_FOUND);
+      }
       await this.departmentService.remove(+id);
+      console.log(`Successfully deleted department with ID: ${id}`);
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      console.error('Error deleting department:', error);
+      throw new HttpException(
+        error.message || 'Internal server error',
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 }

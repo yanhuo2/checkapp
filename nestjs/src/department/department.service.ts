@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Department } from './entities/department.entity';
 
 @Injectable()
@@ -8,6 +8,7 @@ export class DepartmentService {
   constructor(
     @InjectRepository(Department)
     private readonly departmentRepository: Repository<Department>,
+    private dataSource: DataSource
   ) {}
 
   async create(department: Partial<Department>): Promise<Department> {
@@ -29,6 +30,32 @@ export class DepartmentService {
   }
 
   async remove(id: number): Promise<void> {
-    await this.departmentRepository.delete(id);
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    
+    try {
+      // 先将引用该部门的用户的部门ID设为 NULL
+      await queryRunner.query(`
+        UPDATE User 
+        SET DepartmentID = NULL 
+        WHERE DepartmentID = ?
+      `, [id]);
+
+      // 然后删除部门
+      const result = await this.departmentRepository.delete(id);
+      if (result.affected === 0) {
+        throw new HttpException('Department not found', HttpStatus.NOT_FOUND);
+      }
+      
+      await queryRunner.commitTransaction();
+      console.log(`Delete result:`, result);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      console.error('Delete error:', error);
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

@@ -15,10 +15,16 @@ export class CampusController {
     type: Campus,
     examples: {
       'Example 1': {
-        value: { name: '校园1', address: '地址1' },
+        value: { 
+          name: '南昌院区',
+          groupId: 1
+        },
       },
       'Example 2': {
-        value: { name: '校园2', address: '地址2' },
+        value: { 
+          name: '黄冈中心医院',
+          groupId: 2
+        },
       },
     },
   })
@@ -26,9 +32,13 @@ export class CampusController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async create(@Body() campus: Partial<Campus>): Promise<Campus> {
     try {
-      return this.campusService.create(campus);
+      return await this.campusService.create(campus);
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      console.error('Error creating campus:', error);
+      throw new HttpException(
+        error.message || 'Internal server error',
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 
@@ -70,10 +80,16 @@ export class CampusController {
     type: Campus,
     examples: {
       'Example 1': {
-        value: { name: '校园1', address: '地址1' },
+        value: { 
+          name: '南昌院区',
+          groupId: 1
+        },
       },
       'Example 2': {
-        value: { name: '校园2', address: '地址2' },
+        value: { 
+          name: '黄冈中心医院',
+          groupId: 2
+        },
       },
     },
   })

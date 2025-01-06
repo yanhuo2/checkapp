@@ -2,16 +2,19 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMan
 import { Groups } from '../../groups/entities/groups.entity';
 import { Department } from '../../department/entities/department.entity';
 
-@Entity()
+@Entity('Campus')
 export class Campus {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   id: number;
 
-  @Column()
+  @Column({ name: 'Name' })
   name: string;
 
+  @Column({ name: 'GroupID' })
+  groupId: number;
+
   @ManyToOne(() => Groups)
-  @JoinColumn({ name: 'groupId' })
+  @JoinColumn({ name: 'GroupID' })
   group: Groups;
 
   @OneToMany(() => Department, department => department.campusId)

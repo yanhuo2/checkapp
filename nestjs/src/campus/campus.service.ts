@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { CampusRepository } from './entities/campus.repository';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Campus } from './entities/campus.entity';
 
 @Injectable()
 export class CampusService {
   constructor(
-    private readonly campusRepository: CampusRepository,
-  ) {
-    console.log('CampusRepository:', campusRepository);
-  }
+    @InjectRepository(Campus)
+    private readonly campusRepository: Repository<Campus>
+  ) {}
 
   async create(campus: Partial<Campus>): Promise<Campus> {
     const newCampus = this.campusRepository.create(campus);
