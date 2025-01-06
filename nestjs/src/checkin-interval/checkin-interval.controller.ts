@@ -15,10 +15,10 @@ export class CheckinIntervalController {
     type: CheckinInterval,
     examples: {
       'Example 1': {
-        value: { intervalName: '间隔1', intervalDescription: '描述1', duration: 30 },
+        value: { name: '每天' },
       },
       'Example 2': {
-        value: { intervalName: '间隔2', intervalDescription: '描述2', duration: 60 },
+        value: { name: '每周' },
       },
     },
   })
@@ -38,7 +38,7 @@ export class CheckinIntervalController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<CheckinInterval[]> {
     try {
-      return this.checkinIntervalService.findAll();
+      return await this.checkinIntervalService.findAll();
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

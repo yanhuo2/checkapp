@@ -28,6 +28,7 @@ import { AdviceModuleModule } from './advice-module/advice-module.module';
 import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice-module-advice-type.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { CheckinIntervalModule } from './checkin-interval/checkin-interval.module';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ import { join } from 'path';
       type: 'sqlite',
       database: 'my_app.sqlite',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: false,
+      synchronize: false, // 开发环境使用
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
@@ -63,6 +64,7 @@ import { join } from 'path';
     CheckinRecordModule,
     AdviceModuleModule,
     AdviceModuleAdviceTypeModule,
+    CheckinIntervalModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
