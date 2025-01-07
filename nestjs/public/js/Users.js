@@ -116,19 +116,19 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         users = userList
-
         userList.forEach((user) => {
+          console.log(user)
           if (user.Username === username && user.PositionID === 1) {
             isAdmin = user.PositionID;
           }
           const row = usersTableBody.insertRow();
-          row.insertCell(0).textContent = user.ID;
-          row.insertCell(1).textContent = user.Name;
-          row.insertCell(2).textContent = user.Phone;
-          row.insertCell(3).textContent = user.GroupName;
-          row.insertCell(4).textContent = user.DepartmentName;
-          row.insertCell(5).textContent = user.SectionName;
-          row.insertCell(6).textContent = user.PositionName;
+          row.insertCell(0).textContent = user.id;
+          row.insertCell(1).textContent = user.name;
+          row.insertCell(2).textContent = user.phone;
+          row.insertCell(3).textContent = user.group.name;
+          row.insertCell(4).textContent = user.campus.name;
+          row.insertCell(5).textContent = user.department.name;
+          row.insertCell(6).textContent = user.position.name;
 
           // 显示状态
           const statusCell = document.createElement("td");

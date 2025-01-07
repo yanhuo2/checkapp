@@ -17,7 +17,28 @@ export class UserService {
   }
 
   async findAll(): Promise<User[]> {
-    return this.userRepository.find();
+    return this.userRepository.find({
+      relations: ['group', 'department', 'position', 'campus'],
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        phone: true,
+        enable: true,
+        group: {
+          name: true
+        },
+        campus: {
+          name: true
+        },
+        department: {
+          name: true
+        },
+        position: {
+          name: true
+        }
+      }
+    });
   }
 
   async findOne(id: number): Promise<User> {
