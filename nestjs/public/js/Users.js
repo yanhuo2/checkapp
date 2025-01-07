@@ -179,19 +179,19 @@ form.addEventListener("submit", function (event) {
   const url  = isEditing ? `/api/users/${currentUserId}` : "/api/users"
 
   fetch(url, {
-    method: isEditing ? "PUT" : "POST",
+    method: isEditing ? "PATCH" : "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       name: name,
       phone: phone,
-      password: password,
+      ...(password && { password: password }), // 仅在密码存在时包含密码字段
       username: username,
-      groupId: groupId,
-      campusId: campusId,
-      departmentId: departmentId,
-      positionId: positionId,
+      group: groupId ? { id: groupId } : null,
+      campus: campusId ? { id: campusId } : null,
+      department: departmentId ? { id: departmentId } : null,
+      position: positionId ? { id: positionId } : null,
     }),
   })
     .then((response) => response.json())
