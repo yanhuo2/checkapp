@@ -15,7 +15,7 @@ export class Customer {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ unique: true })
   phone: string;
 
   @Column()

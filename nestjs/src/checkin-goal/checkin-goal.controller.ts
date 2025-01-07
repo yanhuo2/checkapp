@@ -1,33 +1,46 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CheckinGoalService } from './checkin-goal.service';
 import { CheckinGoal } from './entities/checkin-goal.entity';
+import { CreateCheckinGoalDto } from './dto/create-checkin-goal.dto';
 
 @ApiTags('checkin-goal')
 @Controller('api/checkin-goal')
 export class CheckinGoalController {
-  constructor(private readonly checkinGoalService: CheckinGoalService) {}
+  constructor(private readonly checkinGoalService: CheckinGoalService) {
+    console.log('CheckinGoalController initialized');
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new check-in goal' })
   @ApiBody({
     description: 'CheckinGoal object to create',
-    type: CheckinGoal,
+    type: CreateCheckinGoalDto,
     examples: {
       'Example 1': {
-        value: { goalName: '目标1', goalDescription: '描述1', targetDate: new Date() },
-      },
-      'Example 2': {
-        value: { goalName: '目标2', goalDescription: '描述2', targetDate: new Date() },
+        value: { phone: '15118816703', checkinTypeId: 1, quantity: 324, unitId: 1, intervalId: 1 },
       },
     },
   })
   @ApiResponse({ status: 201, description: 'Check-in goal created successfully', type: CheckinGoal })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() checkinGoal: Partial<CheckinGoal>): Promise<CheckinGoal> {
+  async create(@Body() checkinGoal: CreateCheckinGoalDto): Promise<CheckinGoal> {
     try {
       return this.checkinGoalService.create(checkinGoal);
     } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get('byphone')
+  @ApiOperation({ summary: 'Retrieve check-in goals by phone number' })
+  @ApiResponse({ status: 200, description: 'Return an array of check-in goals', type: [CheckinGoal] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findByPhone(@Query('phone') phone: string): Promise<CheckinGoal[]> {
+    try {
+      return this.checkinGoalService.findByPhone(phone);
+    } catch (error) {
+      console.error('Error in findByPhone:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
@@ -52,6 +65,7 @@ export class CheckinGoalController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string): Promise<CheckinGoal> {
     try {
+      console.log("Get :id", id)
       const checkinGoal = await this.checkinGoalService.findOne(+id);
       if (!checkinGoal) {
         throw new HttpException('Check-in goal not found', HttpStatus.NOT_FOUND);
@@ -67,19 +81,16 @@ export class CheckinGoalController {
   @ApiParam({ name: 'id', description: 'ID of the check-in goal to update', required: true, example: 1 })
   @ApiBody({
     description: 'CheckinGoal object to update',
-    type: CheckinGoal,
+    type: CreateCheckinGoalDto,
     examples: {
       'Example 1': {
-        value: { goalName: '目标1', goalDescription: '描述1', targetDate: new Date() },
-      },
-      'Example 2': {
-        value: { goalName: '目标2', goalDescription: '描述2', targetDate: new Date() },
+        value: { phone: '15118816703', checkinTypeId: 1, quantity: 324, unitId: 1, intervalId: 1 },
       },
     },
   })
   @ApiResponse({ status: 200, description: 'Check-in goal updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() checkinGoal: Partial<CheckinGoal>): Promise<CheckinGoal> {
+  async update(@Param('id') id: string, @Body() checkinGoal: CreateCheckinGoalDto): Promise<CheckinGoal> {
     try {
       return this.checkinGoalService.update(+id, checkinGoal);
     } catch (error) {

@@ -1,0 +1,11 @@
+POST http://localhost:3000/api/checkin-goal/
+Content-Type: application/json
+
+{ 
+  "phone": "15118816703",
+  "checkinTypeId": 1,
+  "quantity": 34,
+  "unitId": 1,
+  "intervalId": 1
+}
+

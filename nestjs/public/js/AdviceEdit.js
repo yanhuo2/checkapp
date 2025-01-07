@@ -36,20 +36,20 @@ document.addEventListener("DOMContentLoaded", () => {
       return response.json();
     })
     .then((data) => {
-      
+      const customer_name = data[0].customer_name
       console.log('data 0', data[0]);
-      console.log('name ', data[0].customer_name);
+      console.log('customer_name: ', customer_name);
+      console.log('phone ', data[0].customer_phone);
       // 填充客户信息
-      document.getElementById("customer-name").textContent = data[0].customer_name;
-      document.getElementById("customer-phone").textContent =
-        data.customer_phone;
+      document.getElementById("customer-name").textContent = customer_name;
+      document.getElementById("customer-phone").textContent = data[0].customer_phone;
       // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
-      document.getElementById("customer-age").textContent =
-        data.customer_gender;
-      document.getElementById("customer-orderid").textContent = data.Order_Code;
+      document.getElementById("customer-age").textContent = data[0].customer_gender;
+      document.getElementById("customer-orderid").textContent = data[0].Order_Code;
 
       // 填充订单信息
-      document.getElementById("order-time").textContent = data.Order_Time;
+      document.getElementById("order-time").textContent = data[0].Order_Time;
+      fetchCheckinGoalsByPhone(data[0].customer_phone);
 
       // 获取建议内容并填充到表单中
       fetch(`/api/advice/byOrderID/${orderId}`)

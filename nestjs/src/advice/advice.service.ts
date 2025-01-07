@@ -174,7 +174,7 @@ WHERE a.Advice_User_ID = ?
 GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_User_ID, a.Advice_User_ID, c.name, c.phone, c.gender, o.Order_Time, am.name
       `, [adviceUserId]);
       
-      console.log(`Query result for user ID ${adviceUserId}:`, result);
+      // console.log(`Query result for user ID ${adviceUserId}:`, result);
       return result;
     } catch (error) {
       console.error(`Error in getByAdviceUserID for user ID ${adviceUserId}:`, error);

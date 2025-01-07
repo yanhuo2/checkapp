@@ -16,18 +16,18 @@ export class CheckinGoal {
   @JoinColumn({ name: 'phone', referencedColumnName: 'phone' })
   customer: Customer;
 
-@ManyToOne(() => CheckinType, checkinType => checkinType.checkinGoals)
-@JoinColumn({ name: 'checkinTypeId', referencedColumnName: 'id' })
-checkinType: CheckinType;
+  @ManyToOne(() => CheckinType, checkinType => checkinType.checkinGoals)
+  @JoinColumn({ name: 'Checkin_Type_ID', referencedColumnName: 'id' })
+  checkinType: CheckinType;
 
   @Column()
   quantity: number;
 
   @ManyToOne(() => CheckinUnit, checkinUnit => checkinUnit.checkinGoals)
-  @JoinColumn({ name: 'unitId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Unit_ID', referencedColumnName: 'id' })
   unit: CheckinUnit;
 
   @ManyToOne(() => CheckinInterval, checkinInterval => checkinInterval.checkinGoals)
-  @JoinColumn({ name: 'intervalId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Interval_ID', referencedColumnName: 'id' })
   interval: CheckinInterval;
 }

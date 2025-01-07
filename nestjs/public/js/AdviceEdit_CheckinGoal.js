@@ -167,34 +167,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('order-id').value = orderId;
     document.getElementById('order-id-display').textContent = orderId;
 
-    // 获取订单详情并填充到页面中
-    fetch(`/api/orders/${orderId}`)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log(data)
-            // 填充客户信息
-            document.getElementById('customer-name').textContent = data.customer_name;
-            document.getElementById('customer-phone').textContent = data.customer_phone;
-            // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
-            document.getElementById('customer-age').textContent = data.customer_gender;
-            document.getElementById('customer-orderid').textContent = data.Order_Code;
-
-            // 填充订单信息
-            document.getElementById('order-time').textContent = data.Order_Time;
-
-    // 获取 Checkin_Goal 并填充到表格中
-    fetchCheckinGoalsByPhone(data.customer_phone);
-        })
-        .catch(error => {
-            console.error('Error fetching order details:', error);
-            alert('无法获取订单详情');
-        });
-
     // 处理编辑打卡目标表单提交事件
     document.getElementById('edit-checkin-goal-form').addEventListener('submit', (event) => {
         event.preventDefault();

@@ -1,0 +1,3 @@
+GET http://localhost:3000/api/checkin-goal/byphone?phone=15118816703
+
+
