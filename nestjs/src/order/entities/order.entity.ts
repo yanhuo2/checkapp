@@ -8,7 +8,7 @@ export class Order {
   id: number;
 
   @Column({ name: 'OrderID', unique: true })
-  orderId: string;
+  orderID: string;
 
   @Column({ name: 'UserID' })
   userId: string;

@@ -2,55 +2,56 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 't
 import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
 import { Customer } from '../../customer/entities/customer.entity';
+import { User } from '../../user/entities/user.entity';
 
-@Entity()
+@Entity('Advice')
 export class Advice {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   id: number;
 
-  @Column()
+  @Column({ name: 'OrderID' })
   orderID: string;
 
   @Column({ name: 'Advice_Module_ID' })
   adviceModuleId: number;
 
-  @ManyToOne(() => AdviceModule, adviceModule => adviceModule.advices)
+  @ManyToOne(() => AdviceModule)
   @JoinColumn({ name: 'Advice_Module_ID', referencedColumnName: 'id' })
   adviceModule: AdviceModule;
 
   @Column({ name: 'Advice_Type_ID' })
   adviceTypeId: number;
 
-  @ManyToOne(() => AdviceType, adviceType => adviceType.advices)
+  @ManyToOne(() => AdviceType)
   @JoinColumn({ name: 'Advice_Type_ID', referencedColumnName: 'id' })
   adviceType: AdviceType;
 
-  @Column({ name: 'Prompt_ID' })
-  promptId: number;
+  @Column({ name: 'Prompt_ID', nullable: true })
+  promptId: number | null;
 
   @Column({ name: 'Assign_User_ID' })
   assignUserId: number;
 
-  @ManyToOne(() => Customer, customer => customer.assignedAdvices)
+  @ManyToOne(() => User)
   @JoinColumn({ name: 'Assign_User_ID', referencedColumnName: 'id' })
-  assignUser: Customer;
+  assignUser: User;
 
   @Column({ name: 'Advice_User_ID' })
   adviceUserId: number;
 
-  @ManyToOne(() => Customer, customer => customer.givenAdvices)
+  @ManyToOne(() => User)
   @JoinColumn({ name: 'Advice_User_ID', referencedColumnName: 'id' })
-  adviceUser: Customer;
+  adviceUser: User;
 
-  @Column({ name: 'Advice_Text'})
+  @Column({ name: 'Advice_Text', default: '' })
   adviceText: string;
 
-  @Column({ name: 'Datetime'})
+  @Column({ name: 'datetime', type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
   datetime: Date;
 
-  @Column({ name: 'Enable'})
+  @Column({ name: 'Enable', default: 0 })
   enable: number;
 
-  @Column({ name: 'AI_Created'})
+  @Column({ name: 'AI_Created', default: 0 })
   aiCreated: number;
 }
