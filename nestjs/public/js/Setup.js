@@ -90,11 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 加载指定部分的数据
-    function loadSection(section) {
+    async function loadSection(section) {
         currentSection = section;
         sectionTitle.textContent = getSectionTitle(section);
         dataTableBody.innerHTML = '';
-        fetchEntries();
 
         // 高亮显示当前激活的按钮
         checkinTypeLink.classList.remove('active');
@@ -130,8 +129,8 @@ document.addEventListener('DOMContentLoaded', () => {
             adviceTypeLink.classList.add('active');
         } else if (section === 'advice-module-advice-type') {
             adviceModuleAdviceTypeLink.classList.add('active');
-            loadAdviceModules();
-            loadAdviceTypes();
+            // 先加载管理模块和建议类型数据，再加载关联数据
+            await Promise.all([loadAdviceModules(), loadAdviceTypes()]);
         }
 
         // 显示或隐藏相应的下拉菜单
@@ -149,6 +148,9 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelector('label[for="name"]').style.display = 'block';
             document.querySelector('input[name="name"]').style.display = 'block';
         }
+
+        // 加载数据
+        fetchEntries();
     }
 
     // 获取部分标题
@@ -180,23 +182,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 获取数据
-    function fetchEntries() {
-        if (currentSection === 'advice-module-advice-type') {
-            fetch(`/api/advice-module-advice-type`)
-                .then(response => response.json())
-                .then(entries => {
-                    console.log('Fetched entries:', entries); // 添加调试信息
-                    renderTable(entries);
-                })
-                .catch(error => console.error('Error fetching entries:', error));
-        } else {
-            fetch(`/api/${currentSection}`)
-                .then(response => response.json())
-                .then(entries => {
-                    console.log('Fetched entries:', entries); // 添加调试信息
-                    renderTable(entries);
-                })
-                .catch(error => console.error('Error fetching entries:', error));
+    async function fetchEntries() {
+        try {
+            const response = await fetch(`/api/${currentSection}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const entries = await response.json();
+            console.log('Fetched entries:', entries);
+            renderTable(entries);
+        } catch (error) {
+            console.error('Error fetching entries:', error);
+            alert('获取数据失败，请检查网络连接');
         }
     }
 
@@ -204,13 +201,32 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTable(entries) {
         dataTableBody.innerHTML = '';
         console.log('Rendering entries:', entries);
+
+        // 修改表头
+        const tableHeaders = document.querySelector('#data-table thead tr');
+        if (currentSection === 'advice-module-advice-type') {
+            tableHeaders.innerHTML = `
+                <th scope="col" width="100px">管理模块</th>
+                <th scope="col" width="100px">建议类型</th>
+                <th scope="col" width="100px">操作</th>
+            `;
+        } else {
+            tableHeaders.innerHTML = `
+                <th scope="col" width="100px">ID</th>
+                <th scope="col" width="100px">名称</th>
+                <th scope="col" width="100px">操作</th>
+            `;
+        }
+
         entries.forEach(entry => {
             console.log('Entry:', entry);
             const row = document.createElement('tr');
             if (currentSection === 'advice-module-advice-type') {
+                const moduleName = AdviceModulesMap[entry.adviceModuleId] || `模块 ${entry.adviceModuleId}`;
+                const typeName = AdviceTypesMap[entry.adviceTypeId] || `类型 ${entry.adviceTypeId}`;
                 row.innerHTML = `
-                    <td class="px-6 py-4">${AdviceModulesMap[entry.adviceModuleId] || entry.adviceModuleId}</td>
-                    <td class="px-6 py-4">${AdviceTypesMap[entry.adviceTypeId] || entry.adviceTypeId}</td>
+                    <td class="px-6 py-4">${moduleName}</td>
+                    <td class="px-6 py-4">${typeName}</td>
                     <td class="px-6 py-4">
                         <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
                         <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>

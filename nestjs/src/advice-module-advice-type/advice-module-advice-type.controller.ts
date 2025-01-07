@@ -92,18 +92,26 @@ async update(@Param('id') id: string, @Body() adviceModuleAdviceType: Partial<Ad
   }
 }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete an advice module advice type by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice module advice type to delete', required: true, example: 1 })
+  @Delete(':moduleId/:typeId')
+  @ApiOperation({ summary: 'Delete an advice module advice type by module ID and type ID' })
+  @ApiParam({ name: 'moduleId', description: 'ID of the advice module', required: true, example: 1 })
+  @ApiParam({ name: 'typeId', description: 'ID of the advice type', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Advice module advice type deleted successfully' })
+  @ApiResponse({ status: 404, description: 'Advice module advice type not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-async remove(@Param('id') id: string, @Param('adviceTypeId') adviceTypeId: string): Promise<void> {
-  try {
-    const adviceModuleId = parseInt(id, 10);
-    const adviceTypeIdInt = parseInt(adviceTypeId, 10);
-    await this.adviceModuleAdviceTypeService.remove(adviceModuleId, adviceTypeIdInt);
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  async remove(
+    @Param('moduleId') moduleId: string,
+    @Param('typeId') typeId: string
+  ): Promise<void> {
+    try {
+      const adviceModuleId = parseInt(moduleId, 10);
+      const adviceTypeId = parseInt(typeId, 10);
+      await this.adviceModuleAdviceTypeService.remove(adviceModuleId, adviceTypeId);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
 }

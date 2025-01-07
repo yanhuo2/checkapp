@@ -48,6 +48,10 @@ export class AdviceModuleAdviceTypeService {
   }
 
   async remove(adviceModuleId: number, adviceTypeId: number): Promise<void> {
+    const record = await this.findOne(adviceModuleId, adviceTypeId);
+    if (!record) {
+      throw new Error('Advice module advice type not found');
+    }
     await this.adviceModuleAdviceTypeRepository.delete({ adviceModuleId, adviceTypeId });
   }
 }
