@@ -1,10 +1,10 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { OrderService } from './order.service';
 import { Order } from './entities/order.entity';
 
 @ApiTags('order')
-@Controller('api/order')
+@Controller('api/orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
@@ -40,6 +40,20 @@ export class OrderController {
     try {
       return this.orderService.findAll();
     } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get('past-day')
+  @ApiOperation({ summary: 'Retrieve orders by date' })
+  @ApiResponse({ status: 200, description: 'Return orders for the specified date', type: [Order] })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getOrdersByDate(@Query('date') date: string): Promise<Order[]> {
+    try {
+      console.log('Getting orders for date:', date);
+      return this.orderService.getOrdersByDate(date);
+    } catch (error) {
+      console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }

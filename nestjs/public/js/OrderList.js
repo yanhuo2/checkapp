@@ -70,19 +70,15 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const doctors = await response.json();
-      // console.log("Fetched Doctors:", doctors); // 添加日志记录
+      console.log("Fetched Doctors:", doctors); // 添加日志记录
 
       const doctorSelect = document.getElementById("doctor-select");
       doctorSelect.innerHTML = '<option value="">请选择医生</option>'; // 清空容器
       doctors.forEach((doctor) => {
-        if (doctor.ID !== undefined && doctor.Name !== undefined) {
-          const option = document.createElement("option");
-          option.value = doctor.ID;
-          option.textContent = doctor.Name;
-          doctorSelect.appendChild(option);
-        } else {
-          console.error("Undefined ID or Name in Doctor:", doctor); // 添加日志记录
-        }
+        const option = document.createElement("option");
+        option.value = doctor.ID;
+        option.textContent = doctor.Name;
+        doctorSelect.appendChild(option);
       });
     } catch (error) {
       console.error("Failed to fetch doctors:", error);

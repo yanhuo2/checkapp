@@ -55,15 +55,9 @@ export class UserService {
       const doctors = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.position', 'position')
-        .where('position.id = :positionId', { positionId: 2 })
+        .where('position.name = :positionName', { positionName: '总检医生' })
         .andWhere('user.enable = :enable', { enable: true })
-        .select([
-          'user.id as ID',
-          'user.name as Name',
-          'position.id as positionId',
-          'position.name as positionName'
-        ])
-        .getRawMany();
+        .getMany();
       
       console.log('Found doctors:', JSON.stringify(doctors, null, 2));
       return doctors;

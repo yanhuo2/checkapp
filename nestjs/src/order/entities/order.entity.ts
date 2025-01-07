@@ -2,23 +2,26 @@ import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColum
 import { Review } from '../../review/entities/review.entity';
 import { Customer } from '../../customer/entities/customer.entity';
 
-@Entity()
+@Entity('Orders')
 export class Order {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   id: number;
 
-  @Column({ unique: true })
+  @Column({ name: 'OrderID', unique: true })
   orderId: string;
 
-  @ManyToOne(() => Customer, customer => customer.orders)
-  @JoinColumn({ name: 'userId', referencedColumnName: 'customer_id' })
-  customer: Customer;
+  @Column({ name: 'UserID' })
+  userId: string;
 
-  @Column()
+  @Column({ name: 'Order_Code' })
   orderCode: string;
 
-  @Column()
+  @Column({ name: 'Order_Time', type: 'date' })
   orderTime: Date;
+
+  @ManyToOne(() => Customer, customer => customer.orders)
+  @JoinColumn({ name: 'UserID', referencedColumnName: 'customer_id' })
+  customer: Customer;
 
   @OneToMany(() => Review, review => review.order)
   reviews: Review[];
