@@ -31,4 +31,47 @@ export class OrderService {
   async remove(id: number): Promise<void> {
     await this.orderRepository.delete(id);
   }
+
+  async getOrdersByDate(date: string): Promise<Order[]> {
+    try {
+      console.log('Service: Getting orders for date:', date);
+      
+      // 使用原始 SQL 查询
+      const query = `
+        SELECT 
+          o.*,
+          c.name,
+          c.phone,
+          c.gender,
+          r.reviewId,
+          r.ReportURL,
+          GROUP_CONCAT(DISTINCT e.examName) as diagnosisNames
+        FROM Orders o
+        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.reviewId = rs.ReviewID
+        LEFT JOIN Summary_Exam se ON rs.SummaryID = se.summaryID
+        LEFT JOIN Exam e ON se.examId = e.examId
+        WHERE o.Order_Time = ?
+        GROUP BY o.OrderID
+      `;
+      
+      console.log('SQL Query:', query);
+      console.log('Parameters:', [date]);
+      
+      // 执行查询
+      const orders = await this.orderRepository.query(query, [date]);
+      console.log('Found orders:', orders);
+      
+      return orders;
+    } catch (error) {
+      console.error('Service: Error details:', {
+        message: error.message,
+        stack: error.stack,
+        query: error.query,
+        parameters: error.parameters
+      });
+      throw new Error(`Failed to get orders: ${error.message}`);
+    }
+  }
 }

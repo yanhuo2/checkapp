@@ -22,7 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       orders = await response.json();
-      console.log("Fetched Orders:", orders.length); // 添加日志记录
+      console.log("Fetched Orders:", orders); // 打印完整的订单数据
+      console.log("First Order Sample:", orders[0]); // 打印第一个订单的示例
       if (orders) {
         searchAsync();
       }
@@ -33,31 +34,53 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function searchAsync() {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
-    const filteredOrders = orders.filter(
-      (order) =>
-        order.diagnosisNames &&
-        order.diagnosisNames.toLowerCase().includes(searchTerm)
-    );
+    console.log("Search Term:", searchTerm); // 打印搜索词
+    
+    // 根据诊断名称过滤订单
+    const filteredOrders = orders.filter(order => {
+      console.log("Filtering Order:", order); // 打印正在过滤的订单
+      
+      // 如果搜索词为空，返回所有订单
+      if (!searchTerm) {
+        return true;
+      }
+      
+      // 如果有诊断名称，则进行搜索匹配
+      if (order.diagnosisNames) {
+        return order.diagnosisNames.toLowerCase().includes(searchTerm);
+      }
+      
+      // 如果没有诊断名称，但搜索词为空，则显示
+      return searchTerm === '';
+    });
+    
+    console.log('Filtered Orders:', filteredOrders);
     renderOrders(filteredOrders);
   }
 
   // 渲染订单数据
   function renderOrders(data) {
+    console.log("Rendering Orders:", data); // 打印要渲染的数据
     orderTableBody.innerHTML = "";
-    data.forEach((order) => {
+    if (!data || data.length === 0) {
       const row = document.createElement("tr");
-      const orderTime = new Date(order.Order_Time).toISOString().split("T")[0];
+      row.innerHTML = '<td colspan="7" class="text-center">没有找到相关订单</td>';
+      orderTableBody.appendChild(row);
+      return;
+    }
+
+    data.forEach((order) => {
+      console.log("Rendering Order:", order); // 打印正在渲染的订单
+      const row = document.createElement("tr");
       row.innerHTML = `
-  <td><input type="checkbox" class="order-checkbox" rowKey="${
-    order.OrderID
-  }" ></td>
-  <td>${order.name}</td>
-  <td>${order.phone}</td>
-  <td>${order.gender}</td>
-  <td>${orderTime}</td>
-  <td>${order.Advice_Module_ID ? `${order.AdviceModuleName}` : "-"}</td>
-  <td>${order.diagnosisNames}</td>
-`;
+        <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+        <td>${order.name || '-'}</td>
+        <td>${order.phone || '-'}</td>
+        <td>${order.gender || '-'}</td>
+        <td>${order.Order_Time || '-'}</td>
+        <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+        <td>${order.diagnosisNames || '-'}</td>
+      `;
       orderTableBody.appendChild(row);
     });
   }
@@ -70,22 +93,22 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const doctors = await response.json();
-      // console.log("Fetched Doctors:", doctors); // 添加日志记录
+      console.log("Fetched Doctors:", doctors);
 
       const doctorSelect = document.getElementById("doctor-select");
-      doctorSelect.innerHTML = '<option value="">请选择医生</option>'; // 清空容器
+      doctorSelect.innerHTML = '<option value="">请选择医生</option>';
       doctors.forEach((doctor) => {
-        if (doctor.ID !== undefined && doctor.Name !== undefined) {
-          const option = document.createElement("option");
-          option.value = doctor.ID;
-          option.textContent = doctor.Name;
-          doctorSelect.appendChild(option);
-        } else {
-          console.error("Undefined ID or Name in Doctor:", doctor); // 添加日志记录
-        }
+        const option = document.createElement("option");
+        option.value = doctor.id;
+        option.textContent = doctor.name;
+        doctorSelect.appendChild(option);
       });
     } catch (error) {
       console.error("Failed to fetch doctors:", error);
+      showMessage({
+        message: "获取医生列表失败，请刷新页面重试",
+        type: "error"
+      });
     }
   };
 

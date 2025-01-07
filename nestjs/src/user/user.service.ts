@@ -74,6 +74,7 @@ export class UserService {
     }
   }
 
+<<<<<<< HEAD
   async toggleEnable(id: number): Promise<void> {
     const user = await this.userRepository.findOneBy({ id });
     if (!user) {
@@ -89,5 +90,23 @@ export class UserService {
       throw new Error('User not found');
     }
     await this.userRepository.update(id, { password });
+=======
+  async findDoctors(): Promise<User[]> {
+    try {
+      console.log('Finding doctors in service');
+      const doctors = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.position', 'position')
+        .where('position.name = :positionName', { positionName: '总检医生' })
+        .andWhere('user.enable = :enable', { enable: true })
+        .getMany();
+      
+      console.log('Found doctors:', JSON.stringify(doctors, null, 2));
+      return doctors;
+    } catch (error) {
+      console.error('Error in findDoctors:', error);
+      throw new Error(`Failed to find doctors: ${error.message}`);
+    }
+>>>>>>> origin/hotfix-20250107
   }
 }
