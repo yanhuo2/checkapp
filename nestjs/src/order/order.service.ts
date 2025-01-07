@@ -74,4 +74,49 @@ export class OrderService {
       throw new Error(`Failed to get orders: ${error.message}`);
     }
   }
+
+
+  async getOrdersByID(orderId: string): Promise<Order[]> {
+    try {
+      
+      // 使用原始 SQL 查询
+      const query = `
+          SELECT 
+            o.ID,
+            o.Order_Time,
+            o.Order_Code,
+            c.name AS customer_name,
+            c.phone AS customer_phone,
+            c.customer_id AS customer_id,
+            c.gender AS customer_gender,
+            r.ReviewID as ReviewID,
+            GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
+            a.Advice_Module_ID,
+            am.name AS AdviceModuleName
+          FROM Orders o
+          JOIN Customer c ON o.UserID = c.customer_id
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Advice a ON o.OrderID = a.OrderID
+          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+          WHERE o.orderId = ?
+      `;
+      
+      // 执行查询
+      const orders = await this.orderRepository.query(query, [orderId]);
+      
+      return orders;
+    } catch (error) {
+      console.error('Service: Error details:', {
+        message: error.message,
+        stack: error.stack,
+        query: error.query,
+        parameters: error.parameters
+      });
+      throw new Error(`Failed to get orders: ${error.message}`);
+    }
+  }
+
+
 }

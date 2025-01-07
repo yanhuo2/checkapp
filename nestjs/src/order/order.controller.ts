@@ -64,13 +64,13 @@ export class OrderController {
   @ApiResponse({ status: 200, description: 'Return a single order', type: Order })
   @ApiResponse({ status: 404, description: 'Order not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<Order> {
+  async findOne(@Param('id') id: string): Promise<Order[]> {
     try {
-      const order = await this.orderService.findOne(+id);
-      if (!order) {
+      const orders = await this.orderService.getOrdersByID(id);
+      if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      return order;
+      return orders;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
