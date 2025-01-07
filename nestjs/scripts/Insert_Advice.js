@@ -14,6 +14,8 @@ async function Query(Prompt_System, Prompt_User) {
   });
   const openai = new OpenAI(configuration);
 
+  console.log(Prompt_System)
+  console.log(Prompt_User)
   try {
     const response = await openai.chat.completions.create({
       model: "qwen-plus",
@@ -67,12 +69,12 @@ async function main() {
     for (const prompt of advicePrompts) {
       const orderDetails = await fetchOrderDetails(prompt.OrderID);
       if (orderDetails) {
-        console.log("===============");
+        // console.log("===============");
         // console.log(orderDetails);
-        console.log(`AdviceID :`, prompt.AdviceID);
-        console.log(`Prompt :`, prompt.prompt_text);
-        console.log(`Data :`, orderDetails.diagnosisNames);
-        const queryResult = await Query(prompt.prompt_text, orderDetails.diagnosisNames);
+        // console.log(`AdviceID :`, prompt.AdviceID);
+        // console.log(`Prompt :`, prompt.prompt_text);
+        // console.log(`Data :`, orderDetails[0].diagnosisNames);
+        const queryResult = await Query(prompt.prompt_text, orderDetails[0].diagnosisNames);
         console.log("Query Result:", queryResult.Result);
         try {
           const updateResponse = await axios.put(
@@ -86,6 +88,7 @@ async function main() {
       } else {
         console.log(`No order found with the given OrderID ${prompt.OrderID}.`);
       }
+      break;
     }
   } catch (error) {
     console.error('Error:', error.message);
