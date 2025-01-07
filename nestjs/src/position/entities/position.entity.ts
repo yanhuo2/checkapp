@@ -5,6 +5,6 @@ export class Position {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ name: 'Name' })
   name: string;
 }
