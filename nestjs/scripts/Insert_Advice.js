@@ -70,7 +70,7 @@ async function main() {
       const orderDetails = await fetchOrderDetails(prompt.OrderID);
       if (orderDetails) {
         // console.log("===============");
-        // console.log(orderDetails);
+        console.log(orderDetails);
         // console.log(`AdviceID :`, prompt.AdviceID);
         // console.log(`Prompt :`, prompt.prompt_text);
         // console.log(`Data :`, orderDetails[0].diagnosisNames);

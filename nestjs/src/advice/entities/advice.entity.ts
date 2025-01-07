@@ -11,46 +11,46 @@ export class Advice {
   @Column()
   orderID: string;
 
-  @Column()
+  @Column({ name: 'Advice_Module_ID' })
   adviceModuleId: number;
 
   @ManyToOne(() => AdviceModule, adviceModule => adviceModule.advices)
-  @JoinColumn({ name: 'adviceModuleId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Advice_Module_ID', referencedColumnName: 'id' })
   adviceModule: AdviceModule;
 
-  @Column()
+  @Column({ name: 'Advice_Type_ID' })
   adviceTypeId: number;
 
   @ManyToOne(() => AdviceType, adviceType => adviceType.advices)
-  @JoinColumn({ name: 'adviceTypeId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Advice_Type_ID', referencedColumnName: 'id' })
   adviceType: AdviceType;
 
-  @Column()
+  @Column({ name: 'Prompt_ID' })
   promptId: number;
 
-  @Column()
+  @Column({ name: 'Assign_User_ID' })
   assignUserId: number;
 
   @ManyToOne(() => Customer, customer => customer.assignedAdvices)
-  @JoinColumn({ name: 'assignUserId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Assign_User_ID', referencedColumnName: 'id' })
   assignUser: Customer;
 
-  @Column()
+  @Column({ name: 'Advice_User_ID' })
   adviceUserId: number;
 
   @ManyToOne(() => Customer, customer => customer.givenAdvices)
-  @JoinColumn({ name: 'adviceUserId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Advice_User_ID', referencedColumnName: 'id' })
   adviceUser: Customer;
 
-  @Column()
+  @Column({ name: 'Advice_Text'})
   adviceText: string;
 
-  @Column()
+  @Column({ name: 'Datetime'})
   datetime: Date;
 
-  @Column()
-  enable: boolean;
+  @Column({ name: 'Enable'})
+  enable: number;
 
-  @Column()
-  aiCreated: boolean;
+  @Column({ name: 'AI_Created'})
+  aiCreated: number;
 }

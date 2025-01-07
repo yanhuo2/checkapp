@@ -163,7 +163,7 @@ GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_Use
   }
 
   async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {
-    const result = await this.adviceRepository.update(adviceID, { adviceText, aiCreated: true });
+    const result = await this.adviceRepository.update(adviceID, { adviceText, aiCreated: 1 });
     return result.affected > 0 ? { adviceID, adviceText } : null;
   }
 
@@ -180,6 +180,11 @@ async update(id: number, advice: Partial<Advice>): Promise<Advice> {
   const existingAdvice = await this.adviceRepository.findOne({ where: { id } });
   if (!existingAdvice) {
     throw new Error('Advice not found');
+  }
+  console.log(advice)
+  // 确保 aiCreated 字段被更新
+  if (advice.aiCreated !== undefined) {
+    existingAdvice.aiCreated = advice.aiCreated;
   }
   const updatedAdvice = await this.adviceRepository.save({ ...existingAdvice, ...advice });
   const populatedAdvice = await this.adviceRepository.findOne({
