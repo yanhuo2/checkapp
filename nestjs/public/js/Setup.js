@@ -203,17 +203,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // 渲染表格
     function renderTable(entries) {
         dataTableBody.innerHTML = '';
-        console.log('Rendering entries:', entries); // 添加调试信息
+        console.log('Rendering entries:', entries);
         entries.forEach(entry => {
-            console.log('Entry:', entry); // 添加调试信息
+            console.log('Entry:', entry);
             const row = document.createElement('tr');
             if (currentSection === 'advice-module-advice-type') {
                 row.innerHTML = `
-                    <td class="px-6 py-4">${AdviceModulesMap[entry.id] ? AdviceModulesMap[entry.id] : entry.id }</td>
-                    <td class="px-6 py-4">${AdviceTypesMap[entry.adviceTypeId] ? AdviceTypesMap[entry.adviceTypeId] : entry.adviceTypeId }</td>
+                    <td class="px-6 py-4">${AdviceModulesMap[entry.adviceModuleId] || entry.adviceModuleId}</td>
+                    <td class="px-6 py-4">${AdviceTypesMap[entry.adviceTypeId] || entry.adviceTypeId}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.id}" data-advice-type-id="${entry.adviceTypeId}" class=" error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>
                     </td>
                 `;
             } else {
@@ -221,8 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="px-6 py-4">${entry.id}</td>
                     <td class="px-6 py-4">${entry.name}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.id}" class=" border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.id}" class=" border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-id="${entry.id}" class="border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.id}" class="border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
                     </td>
                 `;
             }
@@ -235,52 +235,71 @@ document.addEventListener('DOMContentLoaded', () => {
 
         editButtons.forEach(button => {
             button.addEventListener('click', () => {
-                const id = button.getAttribute('data-id');
-                const adviceTypeId = button.getAttribute('data-advice-type-id');
-                fetchEntry(id, adviceTypeId);
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = button.getAttribute('data-module-id');
+                    const typeId = button.getAttribute('data-type-id');
+                    fetchEntry(moduleId, typeId);
+                } else {
+                    const id = button.getAttribute('data-id');
+                    fetchEntry(id);
+                }
             });
         });
 
         deleteButtons.forEach(button => {
             button.addEventListener('click', () => {
-                const id = button.getAttribute('data-id');
-                const adviceTypeId = button.getAttribute('data-advice-type-id');
-                deleteEntry(id, adviceTypeId);
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = button.getAttribute('data-module-id');
+                    const typeId = button.getAttribute('data-type-id');
+                    deleteEntry(moduleId, typeId);
+                } else {
+                    const id = button.getAttribute('data-id');
+                    deleteEntry(id);
+                }
             });
         });
     }
 
     // 获取单个条目
-    function fetchEntry(id, adviceTypeId) {
+    async function fetchEntry(id, typeId) {
         if (currentSection === 'advice-module-advice-type') {
-            fetch(`/api/advice-module-advice-type/${id}/${adviceTypeId}`)
-                .then(response => response.json())
-                .then(entry => {
-                    entryIdInput.value = entry.id;
-                    adviceModuleSelect.value = entry.id;
-                    adviceTypeSelect.value = entry.adviceTypeId;
-
-                    addButton.style.display = 'none';
-                    updateButton.style.display = 'flex';
-                })
-                .catch(error => console.error('Error fetching entry:', error));
+            try {
+                const response = await fetch(`/api/${currentSection}/${id}/${typeId}`);
+                const entry = await response.json();
+                
+                // 设置选择框的值
+                adviceModuleSelect.value = entry.adviceModuleId;
+                adviceTypeSelect.value = entry.adviceTypeId;
+                
+                // 显示更新按钮，隐藏添加按钮
+                addButton.style.display = 'none';
+                updateButton.style.display = 'block';
+                
+                // 存储当前编辑的记录ID
+                entryIdInput.value = entry.adviceModuleId;
+                document.getElementById('current-type-id').value = entry.adviceTypeId;
+            } catch (error) {
+                console.error('Error fetching entry:', error);
+            }
         } else {
-            fetch(`/api/${currentSection}/${id}`)
-                .then(response => response.json())
-                .then(entry => {
-                    entryIdInput.value = entry.id;
-                    nameInput.value = entry.name;
-
-                    // if (currentSection === 'campus') {
-                    //     groupSelect.value = entry.groupId;
-                    // } else if (currentSection === 'department') {
-                    //     campusSelect.value = entry.campusId;
-                    // }
-
-                    addButton.style.display = 'none';
-                    updateButton.style.display = 'flex';
-                })
-                .catch(error => console.error('Error fetching entry:', error));
+            try {
+                const response = await fetch(`/api/${currentSection}/${id}`);
+                const entry = await response.json();
+                
+                nameInput.value = entry.name;
+                entryIdInput.value = entry.id;
+                
+                if (currentSection === 'campus' && entry.groupId) {
+                    groupSelect.value = entry.groupId;
+                } else if (currentSection === 'department' && entry.campusId) {
+                    campusSelect.value = entry.campusId;
+                }
+                
+                addButton.style.display = 'none';
+                updateButton.style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching entry:', error);
+            }
         }
     }
 
@@ -381,65 +400,70 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 删除条目
-    function deleteEntry(id, adviceTypeId) {
-        if (!confirm('确定要删除此条目吗？')) return;
+    async function deleteEntry(id, typeId) {
+        if (!confirm('确定要删除这条记录吗？')) {
+            return;
+        }
 
-        if (currentSection === 'advice-module-advice-type') {
-            fetch(`/api/advice-module-advice-type/${id}/${adviceTypeId}`, {
-                method: 'DELETE'
-            })
-                .then(response => response.json())
-                .then(function () {
-                    alert('条目已删除');
-                    fetchEntries();
-                })
-                .catch(error => console.error('Error deleting entry:', error));
-        } else {
-            fetch(`/api/${currentSection}/${id}`, {
-                method: 'DELETE'
-            })
-                .then(response => response.json())
-                .then(function () {
-                    alert('条目已删除');
-                    fetchEntries();
-                })
-                .catch(error => console.error('Error deleting entry:', error));
+        try {
+            let url;
+            if (currentSection === 'advice-module-advice-type') {
+                url = `/api/${currentSection}/${id}/${typeId}`;
+            } else {
+                url = `/api/${currentSection}/${id}`;
+            }
+
+            const response = await fetch(url, {
+                method: 'DELETE',
+            });
+
+            if (response.ok) {
+                alert('删除成功');
+                fetchEntries();
+            } else {
+                const error = await response.json();
+                alert(`删除失败: ${error.message}`);
+            }
+        } catch (error) {
+            console.error('Error deleting entry:', error);
+            alert('删除失败，请检查网络连接');
         }
     }
 
     // 加载 Advice Modules
-    function loadAdviceModules() {
-        adviceModuleSelect.innerHTML = '';
-        fetch('/api/advice-module')
-            .then(response => response.json())
-            .then(adviceModules => {
-                adviceModules.forEach(adviceModule => {
-                    const option = document.createElement('option');
-                    option.value = adviceModule.id;
-                    option.textContent = adviceModule.name;
-                    AdviceModulesMap[adviceModule.id] = adviceModule.name
-                    adviceModuleSelect.appendChild(option);
-                });
-            })
-            .catch(error => console.error('Error fetching advice modules:', error));
+    async function loadAdviceModules() {
+        try {
+            const response = await fetch('/api/advice-module');
+            const modules = await response.json();
+            adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>';
+            modules.forEach(module => {
+                AdviceModulesMap[module.id] = module.name;
+                const option = document.createElement('option');
+                option.value = module.id;
+                option.textContent = module.name;
+                adviceModuleSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading advice modules:', error);
+        }
     }
 
     // 加载 Advice Types
-    function loadAdviceTypes() {
-        adviceTypeSelect.innerHTML = '';
-        fetch('/api/advice-type')
-            .then(response => response.json())
-            .then(adviceTypes => {
-                adviceTypes.forEach(adviceType => {
-                    const option = document.createElement('option');
-                    option.value = adviceType.id;
-                    option.textContent = adviceType.name;
-                    adviceTypeSelect.appendChild(option);
-                    AdviceTypesMap[adviceType.id] = adviceType.name
-
-                });
-            })
-            .catch(error => console.error('Error fetching advice types:', error));
+    async function loadAdviceTypes() {
+        try {
+            const response = await fetch('/api/advice-type');
+            const types = await response.json();
+            adviceTypeSelect.innerHTML = '<option value="">请选择建议类型</option>';
+            types.forEach(type => {
+                AdviceTypesMap[type.id] = type.name;
+                const option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
+                adviceTypeSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading advice types:', error);
+        }
     }
 
     // 加载 Groups
