@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 加载组数据
   function loadGroups() {
-    fetch("/api/groups")
+    return fetch("/api/groups")
       .then((response) => response.json())
       .then((data) => {
         data.forEach((group) => {
@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 加载部门数据
   function loadDepartments() {
-    fetch("/api/department")
+    return fetch("/api/department")
       .then((response) => response.json())
       .then((data) => {
         data.forEach((department) => {
@@ -58,9 +58,9 @@ document.addEventListener("DOMContentLoaded", function () {
       });
   }
 
-  // 加载部门数据
+  // 加载院区数据
   function loadCampus() {
-    fetch("/api/campus")
+    return fetch("/api/campus")
       .then((response) => response.json())
       .then((data) => {
         data.forEach((campus) => {
@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
       })
       .catch((error) => {
-        console.error("Error loading sections:", error);
+        console.error("Error loading campus:", error);
       });
   }
 
@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 加载职位数据
   function loadPositions() {
-    fetch("/api/position")
+    return fetch("/api/position")
       .then((response) => response.json())
       .then((data) => {
         const posList = getAdmin(data);
@@ -217,54 +217,62 @@ form.addEventListener("submit", function (event) {
 });
 
 async function editUser(userId) {
-   currentUserId = userId
-  try {
-    const userData = users.find(item => item.ID === userId);
-    if (!userData) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
+   // 清除之前编辑的用户信息
+   document.getElementById("username").value = "";
+   document.getElementById("name").value = "";
+   document.getElementById("phone").value = "";
+   document.getElementById("password").value = "";
+   document.getElementById("groupId").selectedIndex = 0;
+   document.getElementById("campusId").selectedIndex = 0;
+   document.getElementById("departmentId").selectedIndex = 0;
+   document.getElementById("positionId").selectedIndex = 0;
 
-    document.getElementById("username").value = userData.Username;
-    document.getElementById("name").value = userData.Name;
-    document.getElementById("phone").value = userData.Phone;
-    document.getElementById("password").value = userData.Password;
-    document.getElementById("groupId").value = userData.GroupID;
-    document.getElementById("campusId").value = userData.CampusID;
-    document.getElementById("departmentId").value = userData.DepartmentID;
-    document.getElementById("positionId").value = userData.PositionID;
-    console.log(document.getElementById("submitButton"),'document.getElementById("submitButton")')
+   currentUserId = userId;
+   try {
+     const userData = users.find(item => item.ID === userId);
+     if (!userData) {
+       throw new Error(`HTTP error! Status: ${response.status}`);
+     }
 
-    document.getElementById("submitButton").textContent = "更新"; // 改为“更新”
-    isEditing = true;
+     // 设置表单值
+     document.getElementById("username").value = userData.username || "";
+     document.getElementById("name").value = userData.name || "";
+     document.getElementById("phone").value = userData.phone || "";
+     document.getElementById("password").value = ""; // 编辑时不显示密码
+
+     // 设置下拉菜单选中项
+     const groupIdSelect = document.getElementById("groupId");
+     const campusIdSelect = document.getElementById("campusId");
+     const departmentIdSelect = document.getElementById("departmentId");
+     const positionIdSelect = document.getElementById("positionId");
+
+     if (userData.group && userData.group.id) {
+       groupIdSelect.value = userData.group.id;
+     }
+     if (userData.campus && userData.campus.id) {
+       campusIdSelect.value = userData.campus.id;
+     }
+     if (userData.department && userData.department.id) {
+       departmentIdSelect.value = userData.department.id;
+     }
+     if (userData.position && userData.position.id) {
+       positionIdSelect.value = userData.position.id;
+     }
+
+     // 设置启用状态
+     const enableCheckbox = document.getElementById("enable");
+     if (enableCheckbox) {
+       enableCheckbox.checked = userData.enable === 1;
+     }
+
+     document.getElementById("submitButton").textContent = "更新";
+     isEditing = true;
   } catch (error) {
     console.error("Error fetching user data:", error);
     messageDiv.style.color = "red";
     messageDiv.textContent = "获取用户信息时发生错误，请稍后再试。";
   }
 }
-
-  // 编辑用户
-// async function editUser(userId) {
-//   try {
-//     const userData = users.find(item => item.ID === userId);
-//     if (!userData) {
-//       throw new Error(`HTTP error! Status: ${response.status}`);
-//     }
-
-//     document.getElementById("username").value = userData.Username;
-//     document.getElementById("name").value = userData.Name;
-//     document.getElementById("phone").value = userData.Phone;
-//     document.getElementById("password").value = userData.Password;
-//     document.getElementById("groupId").value = userData.GroupID;
-//     document.getElementById("campusId").value = userData.CampusID;
-//     document.getElementById("departmentId").value = userData.DepartmentID;
-//     document.getElementById("positionId").value = userData.PositionID;
-//   } catch (error) {
-//     console.error("Error fetching user data:", error);
-//     messageDiv.style.color = "red";
-//     messageDiv.textContent = "获取用户信息时发生错误，请稍后再试。";
-//   }
-// }
 
   // 禁用用户
   function toggleEnable(userId, currentEnable) {
@@ -305,15 +313,17 @@ async function editUser(userId) {
   }
 
   async function initData() {
-    // 初始化时加载数据
+    // 先加载所有选项数据
+    await Promise.all([
+      loadGroups(),
+      loadDepartments(), 
+      loadCampus(),
+      loadPositions()
+    ]);
+    
+    // 然后加载用户数据
     await loadUsers();
-    loadGroups();
-    loadDepartments();
-    loadCampus();
-    loadPositions();
   }
 
-
   initData()
-
 });

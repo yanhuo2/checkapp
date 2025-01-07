@@ -26,15 +26,19 @@ export class UserService {
         phone: true,
         enable: true,
         group: {
+          id: true,
           name: true
         },
         campus: {
+          id: true,
           name: true
         },
         department: {
+          id: true,
           name: true
         },
         position: {
+          id: true,
           name: true
         }
       }
