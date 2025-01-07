@@ -74,7 +74,6 @@ export class UserService {
     }
   }
 
-<<<<<<< HEAD
   async toggleEnable(id: number): Promise<void> {
     const user = await this.userRepository.findOneBy({ id });
     if (!user) {
@@ -89,8 +88,8 @@ export class UserService {
     if (!user) {
       throw new Error('User not found');
     }
-    await this.userRepository.update(id, { password });
-=======
+    await this.userRepository.update(id, { password }); 
+  }
   async findDoctors(): Promise<User[]> {
     try {
       console.log('Finding doctors in service');
@@ -107,6 +106,5 @@ export class UserService {
       console.error('Error in findDoctors:', error);
       throw new Error(`Failed to find doctors: ${error.message}`);
     }
->>>>>>> origin/hotfix-20250107
   }
 }
