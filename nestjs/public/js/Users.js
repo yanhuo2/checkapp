@@ -132,23 +132,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
           // 显示状态
           const statusCell = document.createElement("td");
-          statusCell.textContent = user.Enable === 1 ? "启用" : "禁用";
+          statusCell.textContent = user.enable === 1 ? "启用" : "禁用";
           row.insertCell(7).appendChild(statusCell);
 
           // 编辑按钮
           const editButton = document.createElement("button");
           editButton.className = "btn btn-warning btn-sm mx-1";
           editButton.textContent = "编辑";
-          editButton.onclick = () => editUser(user.ID);
+          editButton.onclick = () => editUser(user.id);
           row.insertCell(8).appendChild(editButton);
 
           // 启用/禁用按钮
           const toggleButton = document.createElement("button");
           toggleButton.className =
-            "btn btn-" + (user.Enable === 1 ? "danger" : "success") + " btn-sm";
-          toggleButton.textContent = user.Enable === 1 ? "禁用" : "启用";
+            "btn btn-" + (user.enable === 1 ? "danger" : "success") + " btn-sm";
+          toggleButton.textContent = user.enable === 1 ? "禁用" : "启用";
           toggleButton.onclick = () => {
-            toggleEnable(user.ID, user.Enable).catch((error) => {
+            toggleEnable(user.id, user.enable).catch((error) => {
               console.error("Error toggling user enable status:", error);
               messageDiv.style.color = "red";
               messageDiv.textContent = "禁用用户时发生错误，请稍后再试。";
@@ -229,7 +229,7 @@ async function editUser(userId) {
 
    currentUserId = userId;
    try {
-     const userData = users.find(item => item.ID === userId);
+     const userData = users.find(item => item.id === userId);
      if (!userData) {
        throw new Error(`HTTP error! Status: ${response.status}`);
      }
@@ -292,11 +292,7 @@ async function editUser(userId) {
         return response.json();
       })
       .then((data) => {
-        if (data.id) {
-          messageDiv.style.color = "green";
-          messageDiv.textContent = `用户 ${
-            currentEnable === 1 ? "禁用" : "启用"
-          } 成功!`;
+        if (data.status === 'success') {
           loadUsers(); // 刷新用户列表
         } else {
           messageDiv.style.color = "red";

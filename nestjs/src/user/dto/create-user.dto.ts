@@ -30,5 +30,5 @@ export class CreateUserDto {
   positionId?: number;
 
   @IsOptional()
-  enable?: boolean;
+  enable?: number;
 }

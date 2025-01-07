@@ -140,4 +140,29 @@ export class UserController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+  @Put(':id/enable')
+  @ApiOperation({ summary: 'Toggle user enable status' })
+  @ApiParam({ name: 'id', description: 'ID of the user to toggle', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'User enable status toggled successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async toggleEnable(@Param('id') id: string): Promise<{ status: string }> {
+    try {
+      await this.userService.toggleEnable(+id);
+      return { status: 'success' };
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Put(':id/disable')
+  @ApiOperation({ summary: 'Disable a user' })
+  @ApiParam({ name: 'id', description: 'ID of the user to disable', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'User disabled successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async disableUser(@Param('id') id: string): Promise<{ status: string }> {
+    return this.toggleEnable(id);
+  }
 }

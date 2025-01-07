@@ -39,8 +39,8 @@ export class User {
   @JoinColumn({ name: 'positionId' })
   position: Position;
 
-  @Column({ default: true })
-  enable: boolean;
+  @Column({ default: 1 })
+  enable: number;
 
   @OneToMany(() => Prompt, prompt => prompt.user)
   prompts: Prompt[];

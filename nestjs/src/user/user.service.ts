@@ -73,4 +73,13 @@ export class UserService {
       throw new Error(error.message);
     }
   }
+
+  async toggleEnable(id: number): Promise<void> {
+    const user = await this.userRepository.findOneBy({ id });
+    if (!user) {
+      throw new Error('User not found');
+    }
+    const newEnable = user.enable === 1 ? 0 : 1;
+    await this.userRepository.update(id, { enable: newEnable });
+  }
 }

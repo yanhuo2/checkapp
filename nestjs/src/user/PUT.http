@@ -1,0 +1,4 @@
+PUT http://localhost:3000/api/users/1/enable
+
+
+PUT http://localhost:3000/api/users/1/disable
