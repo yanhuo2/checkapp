@@ -202,21 +202,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const advicePromises = selectedOrders.map((order) => {
+      console.log('Processing order for advice:', order);
+      
+      // 验证选择的医生和管理模块
+      const doctorId = parseInt(selectedDoctorId, 10);
+      const moduleId = parseInt(selectedAdviceModuleId, 10);
+      
+      if (isNaN(doctorId) || isNaN(moduleId)) {
+        throw new Error('医生ID或管理模块ID无效');
+      }
+      
+      // 打印订单ID以便调试
+      console.log('Order ID:', order.OrderID);
+      
       const adviceData = {
-        OrderID: order.OrderID,
-        Advice_Module_ID: selectedAdviceModuleId,
-        Advice_Type_ID: 1, // Placeholder, adjust as needed
-        Prompt_ID: null,
-        Advice_Text: "Generated Advice", // Placeholder, adjust as needed
-        Assign_User_ID: selectedDoctorId,
-        Advice_User_ID: selectedDoctorId, // Placeholder, adjust as needed
+        orderID: order.OrderID,  // 确保这里使用的是正确的 OrderID
+        adviceModuleId: moduleId,
+        adviceTypeId: 1,
+        promptId: null,
+        adviceText: "",
+        assignUserId: doctorId,
+        adviceUserId: doctorId,
+        enable: 0
       };
+
+      console.log('Submitting advice data:', adviceData);
+      
+      if (!adviceData.orderID) {
+        throw new Error(`订单ID不能为空: ${JSON.stringify(order)}`);
+      }
+
+      // 验证所有必需的外键
+      if (!adviceData.adviceModuleId || !adviceData.adviceTypeId || !adviceData.assignUserId) {
+        throw new Error('缺少必要的关联数据');
+      }
+
+      // 验证 OrderID 格式
+      if (typeof adviceData.orderID !== 'string' || !adviceData.orderID.trim()) {
+        throw new Error(`无效的订单ID格式: ${adviceData.orderID}`);
+      }
+
       return fetch("/api/advice", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(adviceData),
+      }).then(async response => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to submit advice');
+        }
+        return data;
       });
     });
 
@@ -225,14 +262,16 @@ document.addEventListener("DOMContentLoaded", () => {
       showMessage({
         message: "建议已成功提交",
       });
-
-      // fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
-      // fetchOrders("2024-12-03"); // Refresh orders list after submission
+      
+      // 刷新当前日期的订单列表
+      if (searchDateInput.value) {
+        fetchOrders(searchDateInput.value);
+      }
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({
-        message: "提交失败，请重试",
-        type: "warning",
+        message: error.message || "提交失败，请重试",
+        type: "error"
       });
     }
   });

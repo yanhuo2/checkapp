@@ -38,14 +38,44 @@ async create(advice: Partial<Advice>): Promise<Advice> {
   const queryRunner = this.connection.createQueryRunner();
   await queryRunner.connect();
   await queryRunner.startTransaction();
+  
   try {
-    const existingAdvice = await this.adviceRepository.findOne({ where: { orderID: advice.orderID } });
+    // 验证必需字段
+    if (!advice.orderID) {
+      throw new Error('OrderID is required');
+    }
+
+    console.log('Creating advice with data:', advice);
+
+    // 检查是否已存在相同 OrderID 的建议
+    const existingAdvice = await this.adviceRepository.findOne({
+      where: { orderID: advice.orderID }
+    });
+
     if (existingAdvice) {
+      console.log('Found existing advice, deleting:', existingAdvice);
       await this.adviceRepository.delete(existingAdvice.id);
     }
-    const newAdvice = new Advice();
-    Object.assign(newAdvice, advice);
+
+    // 创建新的建议记录
+    const newAdvice = this.adviceRepository.create({
+      orderID: advice.orderID,
+      adviceModuleId: advice.adviceModuleId,
+      adviceTypeId: advice.adviceTypeId,
+      promptId: advice.promptId,
+      adviceText: advice.adviceText || '',
+      assignUserId: advice.assignUserId,
+      adviceUserId: advice.adviceUserId,
+      enable: advice.enable || 0,
+      aiCreated: advice.aiCreated || 0
+    });
+
+    console.log('Saving new advice:', newAdvice);
+
     const savedAdvice = await this.adviceRepository.save(newAdvice);
+    console.log('Saved advice:', savedAdvice);
+
+    // 获取完整的建议信息
     const populatedAdvice = await this.adviceRepository.findOne({
       where: { id: savedAdvice.id },
       relations: {
@@ -53,42 +83,13 @@ async create(advice: Partial<Advice>): Promise<Advice> {
         adviceType: true,
         assignUser: true,
         adviceUser: true
-      },
-      select: {
-        id: true,
-        orderID: true,
-        adviceText: true,
-        datetime: true,
-        enable: true,
-        aiCreated: true,
-        promptId: true,
-        adviceModule: {
-          id: true,
-          name: true
-        },
-        adviceType: {
-          id: true,
-          name: true
-        },
-        assignUser: {
-          id: true,
-          name: true,
-          customer_id: true,
-          phone: true,
-          gender: true
-        },
-        adviceUser: {
-          id: true,
-          name: true,
-          customer_id: true,
-          phone: true,
-          gender: true
-        }
       }
     });
+
     await queryRunner.commitTransaction();
     return populatedAdvice;
   } catch (err) {
+    console.error('Error creating advice:', err);
     await queryRunner.rollbackTransaction();
     throw err;
   } finally {
@@ -163,7 +164,7 @@ GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_Use
   }
 
   async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {
-    const result = await this.adviceRepository.update(adviceID, { adviceText, aiCreated: true });
+    const result = await this.adviceRepository.update(adviceID, { adviceText, aiCreated: 1 });
     return result.affected > 0 ? { adviceID, adviceText } : null;
   }
 

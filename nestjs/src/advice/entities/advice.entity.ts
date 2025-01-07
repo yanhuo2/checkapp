@@ -2,55 +2,56 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 't
 import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
 import { Customer } from '../../customer/entities/customer.entity';
+import { User } from '../../user/entities/user.entity';
 
-@Entity()
+@Entity('Advice')
 export class Advice {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   id: number;
 
-  @Column()
+  @Column({ name: 'OrderID' })
   orderID: string;
 
-  @Column()
+  @Column({ name: 'Advice_Module_ID' })
   adviceModuleId: number;
 
-  @ManyToOne(() => AdviceModule, adviceModule => adviceModule.advices)
-  @JoinColumn({ name: 'adviceModuleId', referencedColumnName: 'id' })
+  @ManyToOne(() => AdviceModule)
+  @JoinColumn({ name: 'Advice_Module_ID', referencedColumnName: 'id' })
   adviceModule: AdviceModule;
 
-  @Column()
+  @Column({ name: 'Advice_Type_ID' })
   adviceTypeId: number;
 
-  @ManyToOne(() => AdviceType, adviceType => adviceType.advices)
-  @JoinColumn({ name: 'adviceTypeId', referencedColumnName: 'id' })
+  @ManyToOne(() => AdviceType)
+  @JoinColumn({ name: 'Advice_Type_ID', referencedColumnName: 'id' })
   adviceType: AdviceType;
 
-  @Column()
-  promptId: number;
+  @Column({ name: 'Prompt_ID', nullable: true })
+  promptId: number | null;
 
-  @Column()
+  @Column({ name: 'Assign_User_ID' })
   assignUserId: number;
 
-  @ManyToOne(() => Customer, customer => customer.assignedAdvices)
-  @JoinColumn({ name: 'assignUserId', referencedColumnName: 'id' })
-  assignUser: Customer;
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'Assign_User_ID', referencedColumnName: 'id' })
+  assignUser: User;
 
-  @Column()
+  @Column({ name: 'Advice_User_ID' })
   adviceUserId: number;
 
-  @ManyToOne(() => Customer, customer => customer.givenAdvices)
-  @JoinColumn({ name: 'adviceUserId', referencedColumnName: 'id' })
-  adviceUser: Customer;
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'Advice_User_ID', referencedColumnName: 'id' })
+  adviceUser: User;
 
-  @Column()
+  @Column({ name: 'Advice_Text', default: '' })
   adviceText: string;
 
-  @Column()
+  @Column({ name: 'datetime', type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
   datetime: Date;
 
-  @Column()
-  enable: boolean;
+  @Column({ name: 'Enable', default: 0 })
+  enable: number;
 
-  @Column()
-  aiCreated: boolean;
+  @Column({ name: 'AI_Created', default: 0 })
+  aiCreated: number;
 }
