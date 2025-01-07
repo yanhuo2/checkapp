@@ -69,17 +69,18 @@ async function main() {
     for (const prompt of advicePrompts) {
       const orderDetails = await fetchOrderDetails(prompt.OrderID);
       if (orderDetails) {
-        // console.log("===============");
+        console.log(prompt)
+        console.log("===============");
         console.log(orderDetails);
         // console.log(`AdviceID :`, prompt.AdviceID);
         // console.log(`Prompt :`, prompt.prompt_text);
         // console.log(`Data :`, orderDetails[0].diagnosisNames);
         const queryResult = await Query(prompt.prompt_text, orderDetails[0].diagnosisNames);
-        console.log("Query Result:", queryResult.Result);
+        // console.log("Query Result:", queryResult.Result);
         try {
           const updateResponse = await axios.put(
             `http://localhost:3000/api/advice/${prompt.AdviceID}`,
-            { adviceText: queryResult.Result }
+            { adviceText: queryResult.Result , aiCreated: 1}
           );
           console.log("Advice updated successfully:", updateResponse.data);
         } catch (error) {

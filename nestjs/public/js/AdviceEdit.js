@@ -36,9 +36,11 @@ document.addEventListener("DOMContentLoaded", () => {
       return response.json();
     })
     .then((data) => {
-      console.log(data);
+      
+      console.log('data 0', data[0]);
+      console.log('name ', data[0].customer_name);
       // 填充客户信息
-      document.getElementById("customer-name").textContent = data.customer_name;
+      document.getElementById("customer-name").textContent = data[0].customer_name;
       document.getElementById("customer-phone").textContent =
         data.customer_phone;
       // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
@@ -58,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return response.json();
         })
         .then((data) => {
+          console.log("Get Advice ", data)
           const container = document.getElementById("advice-inputs-container");
           container.innerHTML = ""; // 清空容器
 

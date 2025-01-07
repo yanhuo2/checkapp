@@ -101,30 +101,49 @@ async create(advice: Partial<Advice>): Promise<Advice> {
     return this.adviceRepository.find();
   }
 
-  async getByOrderID(orderID: number): Promise<any[]> {
-    const advices = await this.adviceRepository
-      .createQueryBuilder('advice')
-      .leftJoinAndSelect('advice.adviceModule', 'adviceModule')
-      .leftJoinAndSelect('advice.adviceType', 'adviceType')
-      .leftJoinAndSelect('advice.assignUser', 'assignUser')
-      .leftJoinAndSelect('advice.adviceUser', 'adviceUser')
-      .where('advice.orderID = :orderID', { orderID })
-      .getMany();
-
-    return advices.map(advice => ({
-      id: advice.id,
-      orderID: advice.orderID,
-      adviceModuleId: advice.adviceModule.id,
-      adviceModuleName: advice.adviceModule.name,
-      adviceTypeId: advice.adviceType.id,
-      adviceTypeName: advice.adviceType.name,
-      promptId: advice.promptId,
-      adviceText: advice.adviceText,
-      assignUserId: advice.assignUser.id,
-      assignUserName: advice.assignUser.name,
-      adviceUserId: advice.adviceUser.id,
-      adviceUserName: advice.adviceUser.name,
-    }));
+  async getByOrderID(orderID: string): Promise<any[]> {
+    const query = `
+      SELECT
+        a.ID,
+        a.OrderID,
+        a.Advice_Module_ID,
+        a.Advice_Type_ID,
+        a.Prompt_ID,
+        a.Advice_Text,
+        a.Assign_User_ID,
+        a.Advice_User_ID,
+        am.Name AS AdviceModuleName,
+        at.Name AS AdviceTypeName,
+        au.Name AS AssignUserName,
+        adu.Name AS AdviceUserName
+      FROM Advice a
+      LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+      LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+      LEFT JOIN User au ON a.Assign_User_ID = au.ID
+      LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
+      WHERE a.OrderID = ?
+    `;
+    
+    try {
+      const result = await this.connection.query(query, [orderID]);
+      return result.map(row => ({
+        id: row.ID,
+        orderID: row.OrderID,
+        adviceModuleId: row.Advice_Module_ID,
+        adviceModuleName: row.AdviceModuleName,
+        adviceTypeId: row.Advice_Type_ID,
+        adviceTypeName: row.AdviceTypeName,
+        promptId: row.Prompt_ID,
+        adviceText: row.Advice_Text,
+        assignUserId: row.Assign_User_ID,
+        assignUserName: row.AssignUserName,
+        adviceUserId: row.Advice_User_ID,
+        adviceUserName: row.AdviceUserName
+      }));
+    } catch (error) {
+      console.error('Error executing getByOrderID query:', error);
+      throw error;
+    }
   }
 
   async getByAdviceUserID(adviceUserId: number): Promise<any[]> {

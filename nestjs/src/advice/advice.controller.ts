@@ -62,6 +62,24 @@ export class AdviceController {
     }
   }
 
+  @Get('byOrderID/:orderID')
+  @ApiOperation({ summary: 'Retrieve advices by Order ID' })
+  @ApiParam({ name: 'orderID', description: 'Order ID to retrieve advices for', required: true, example: 'c32da2689a4c' })
+  @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })
+  @ApiResponse({ status: 404, description: 'No advices found for this order' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findByOrderID(@Param('orderID') orderID: string): Promise<any[]> {
+    try {
+      const advices = await this.adviceService.getByOrderID(orderID);
+      if (!advices || advices.length === 0) {
+        throw new HttpException('No advices found for this order', HttpStatus.NOT_FOUND);
+      }
+      return advices;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Update an advice by ID' })
   @ApiParam({ name: 'id', description: 'ID of the advice to update', required: true, example: 1 })
