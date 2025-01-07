@@ -81,6 +81,48 @@
             </tbody>
         </table>
     </div>
+    <!-- 修改密码Modal -->
+    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="changePasswordModalLabel">修改密码</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <form id="changePasswordForm">
+              <div class="mb-3">
+                <label for="userName" class="form-label">用户名</label>
+                <input type="text" class="form-control" id="userName" readonly>
+              </div>
+              <div class="mb-3">
+                <label for="newPassword" class="form-label">新密码</label>
+                <div class="input-group">
+                  <input type="password" class="form-control" id="newPassword" required>
+                  <button class="btn btn-outline-secondary" type="button" id="toggleNewPassword">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="confirmPassword" class="form-label">确认密码</label>
+                <div class="input-group">
+                  <input type="password" class="form-control" id="confirmPassword" required>
+                  <button class="btn btn-outline-secondary" type="button" id="toggleConfirmPassword">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="button" class="btn btn-primary" id="savePasswordBtn">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/public/js/Users.js"></script>
     <script>
@@ -89,6 +131,21 @@
             var userId = $('#session-data').data('user-id');
             console.log("Users.ejs: UserID: ", userId);
             console.log("Users.ejs: positionId: ", positionId);
+
+            // 密码显示/隐藏切换
+            $('#toggleNewPassword').click(function() {
+              const passwordInput = $('#newPassword');
+              const type = passwordInput.attr('type') === 'password' ? 'text' : 'password';
+              passwordInput.attr('type', type);
+              $(this).find('i').toggleClass('bi-eye bi-eye-slash');
+            });
+
+            $('#toggleConfirmPassword').click(function() {
+              const passwordInput = $('#confirmPassword');
+              const type = passwordInput.attr('type') === 'password' ? 'text' : 'password';
+              passwordInput.attr('type', type);
+              $(this).find('i').toggleClass('bi-eye bi-eye-slash');
+            });
         });
     </script>
 </body>

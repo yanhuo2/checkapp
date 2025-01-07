@@ -82,4 +82,12 @@ export class UserService {
     const newEnable = user.enable === 1 ? 0 : 1;
     await this.userRepository.update(id, { enable: newEnable });
   }
+
+  async changePassword(id: number, password: string): Promise<void> {
+    const user = await this.userRepository.findOneBy({ id });
+    if (!user) {
+      throw new Error('User not found');
+    }
+    await this.userRepository.update(id, { password });
+  }
 }

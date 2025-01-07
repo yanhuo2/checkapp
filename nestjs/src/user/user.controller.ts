@@ -165,4 +165,34 @@ export class UserController {
   async disableUser(@Param('id') id: string): Promise<{ status: string }> {
     return this.toggleEnable(id);
   }
+
+  @Put(':id/password')
+  @ApiOperation({ summary: 'Change user password' })
+  @ApiParam({ name: 'id', description: 'ID of the user to change password', required: true, example: 1 })
+  @ApiBody({
+    description: 'New password',
+    schema: {
+      type: 'object',
+      properties: {
+        password: {
+          type: 'string',
+          description: 'New password'
+        }
+      }
+    }
+  })
+  @ApiResponse({ status: 200, description: 'Password changed successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async changePassword(
+    @Param('id') id: string,
+    @Body('password') password: string
+  ): Promise<{ status: string }> {
+    try {
+      await this.userService.changePassword(+id, password);
+      return { status: 'success' };
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 }

@@ -142,6 +142,18 @@ document.addEventListener("DOMContentLoaded", function () {
           editButton.onclick = () => editUser(user.id);
           row.insertCell(8).appendChild(editButton);
 
+          // 修改密码按钮
+          const changePasswordButton = document.createElement("button");
+          changePasswordButton.className = "btn btn-info btn-sm mx-1";
+          changePasswordButton.textContent = "修改密码";
+          changePasswordButton.onclick = () => {
+            $('#userName').val(user.username);
+            $('#newPassword').val('');
+            $('#confirmPassword').val('');
+            $('#changePasswordModal').modal('show');
+          };
+          row.insertCell(8).appendChild(changePasswordButton);
+
           // 启用/禁用按钮
           const toggleButton = document.createElement("button");
           toggleButton.className =
@@ -155,6 +167,39 @@ document.addEventListener("DOMContentLoaded", function () {
             });
           };
           row.insertCell(8).appendChild(toggleButton);
+
+          // 保存密码按钮点击事件
+          document.getElementById('savePasswordBtn').onclick = async function() {
+            const newPassword = $('#newPassword').val();
+            const confirmPassword = $('#confirmPassword').val();
+            
+            if (newPassword !== confirmPassword) {
+              alert('两次输入的密码不一致');
+              return;
+            }
+
+            try {
+              const response = await fetch(`/api/users/${user.id}/password`, {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  password: newPassword
+                })
+              });
+
+              if (!response.ok) {
+                throw new Error('修改密码失败');
+              }
+
+              $('#changePasswordModal').modal('hide');
+              alert('密码修改成功');
+            } catch (error) {
+              console.error('Error changing password:', error);
+              alert('修改密码时发生错误');
+            }
+          };
         });
       })
       .catch((error) => {
