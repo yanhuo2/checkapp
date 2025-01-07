@@ -49,6 +49,22 @@ export class UserController {
     }
   }
 
+  @Get('order-doctors')
+  @ApiOperation({ summary: 'Get all doctors for order assignment' })
+  @ApiResponse({ status: 200, description: 'Return an array of doctors' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getOrderDoctors() {
+    try {
+      console.log('Getting doctors for order assignment');
+      const doctors = await this.userService.findDoctors();
+      console.log('Found doctors:', doctors);
+      return doctors;
+    } catch (error) {
+      console.error('Error getting doctors:', error);
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a user by ID' })
   @ApiParam({ name: 'id', description: 'ID of the user to retrieve', required: true, example: 1 })
