@@ -16,15 +16,15 @@
         .table th:nth-child(6), .table td:nth-child(6) {
             min-width: 12ch;
         }
-        .order-row {
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-        }
-        .order-row:hover {
-            background-color: rgba(0, 123, 255, 0.1) !important;
-        }
         .btn-edit {
             min-width: 80px;
+        }
+        /* 悬停效果 */
+        .table {
+            --bs-table-hover-bg: rgba(13, 110, 253, 0.1);
+        }
+        .table > tbody > tr:hover > * {
+            background-color: var(--bs-table-hover-bg);
         }
     </style>
 </head>
@@ -43,7 +43,7 @@
         </div>
 
         <!-- 表格 -->
-        <table class="table table-striped">
+        <table class="table table-hover">
             <thead>
                 <tr>
                     <th><input type="checkbox" id="check-all"></th>

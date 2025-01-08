@@ -72,7 +72,6 @@ document.addEventListener("DOMContentLoaded", () => {
     data.forEach((order) => {
       console.log("Rendering Order:", order);
       const row = document.createElement("tr");
-      row.className = 'order-row';
       
       row.innerHTML = `
         <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
