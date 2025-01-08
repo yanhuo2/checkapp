@@ -16,6 +16,16 @@
         .table th:nth-child(6), .table td:nth-child(6) {
             min-width: 12ch;
         }
+        .order-row {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .order-row:hover {
+            background-color: rgba(0, 123, 255, 0.1) !important;
+        }
+        .btn-edit {
+            min-width: 80px;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -43,6 +53,7 @@
                     <th width="120px">订单时间</th>
                     <th>管理模块</th>
                     <th>诊断名称</th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody id="order-table-body">

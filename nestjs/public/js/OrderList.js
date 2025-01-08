@@ -60,18 +60,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 渲染订单数据
   function renderOrders(data) {
-    console.log("Rendering Orders:", data); // 打印要渲染的数据
+    console.log("Rendering Orders:", data);
     orderTableBody.innerHTML = "";
     if (!data || data.length === 0) {
       const row = document.createElement("tr");
-      row.innerHTML = '<td colspan="7" class="text-center">没有找到相关订单</td>';
+      row.innerHTML = '<td colspan="8" class="text-center">没有找到相关订单</td>';
       orderTableBody.appendChild(row);
       return;
     }
 
     data.forEach((order) => {
-      console.log("Rendering Order:", order); // 打印正在渲染的订单
+      console.log("Rendering Order:", order);
       const row = document.createElement("tr");
+      row.className = 'order-row';
+      
       row.innerHTML = `
         <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
         <td>${order.name || '-'}</td>
@@ -80,7 +82,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <td>${order.Order_Time || '-'}</td>
         <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
         <td>${order.diagnosisNames || '-'}</td>
+        <td>
+          <button type="button" class="btn btn-primary btn-sm btn-edit">
+            编辑建议
+          </button>
+        </td>
       `;
+
+      // 添加编辑按钮点击事件
+      const editBtn = row.querySelector('.btn-edit');
+      editBtn.addEventListener('click', () => {
+        window.location.href = `/AdviceEdit/${order.OrderID}`;
+      });
+
       orderTableBody.appendChild(row);
     });
   }
