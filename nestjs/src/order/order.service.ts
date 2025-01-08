@@ -59,12 +59,8 @@ export class OrderService {
         GROUP BY o.OrderID
       `;
       
-      console.log('SQL Query:', query);
-      console.log('Parameters:', [date]);
-      
       // 执行查询
       const orders = await this.orderRepository.query(query, [date]);
-      console.log('Found orders:', orders);
       
       return orders;
     } catch (error) {

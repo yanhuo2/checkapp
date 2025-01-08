@@ -45,7 +45,7 @@ async create(advice: Partial<Advice>): Promise<Advice> {
       throw new Error('OrderID is required');
     }
 
-    console.log('Creating advice with data:', advice);
+    // console.log('Creating advice with data:', advice);
 
     // 检查是否已存在相同 OrderID 的建议
     const existingAdvice = await this.adviceRepository.findOne({
@@ -70,10 +70,10 @@ async create(advice: Partial<Advice>): Promise<Advice> {
       aiCreated: advice.aiCreated || 0
     });
 
-    console.log('Saving new advice:', newAdvice);
+    // console.log('Saving new advice:', newAdvice);
 
     const savedAdvice = await this.adviceRepository.save(newAdvice);
-    console.log('Saved advice:', savedAdvice);
+    // console.log('Saved advice:', savedAdvice);
 
     // 获取完整的建议信息
     const populatedAdvice = await this.adviceRepository.findOne({
@@ -201,7 +201,7 @@ async update(id: number, advice: Partial<Advice>): Promise<Advice> {
   if (!existingAdvice) {
     throw new Error('Advice not found');
   }
-  console.log(advice)
+  // console.log(advice)
   // 确保 aiCreated 字段被更新
   if (advice.aiCreated !== undefined) {
     existingAdvice.aiCreated = advice.aiCreated;
