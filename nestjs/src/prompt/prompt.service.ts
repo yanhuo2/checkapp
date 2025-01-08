@@ -3,35 +3,40 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
-import { UpdatePromptDto } from './dto/update-prompt.dto';
 
 @Injectable()
 export class PromptService {
   constructor(
     @InjectRepository(Prompt)
-    private readonly promptRepository: Repository<Prompt>
+    private readonly promptRepository: Repository<Prompt>,
   ) {}
 
-  async create(createPromptDto: CreatePromptDto): Promise<Prompt> {
-    const prompt = this.promptRepository.create(createPromptDto);
-    return await this.promptRepository.save(prompt);
+  async create(promptDto: CreatePromptDto): Promise<Prompt> {
+    return this.promptRepository.save(promptDto);
   }
 
   async findAll(): Promise<Prompt[]> {
-    return await this.promptRepository.find({
-      relations: ['user', 'adviceModule', 'adviceType']
-    });
+    return this.promptRepository.find();
   }
 
-  async findOne(id: number): Promise<Prompt> {
-    return await this.promptRepository.findOne({
-      where: { id },
-      relations: ['user', 'adviceModule', 'adviceType']
-    });
+  async findOne(id: number): Promise<Prompt | null> {
+    return this.promptRepository.findOne({ where: { id } });
   }
 
-  async update(id: number, updatePromptDto: UpdatePromptDto): Promise<Prompt> {
-    await this.promptRepository.update(id, updatePromptDto);
+  async findByUserAndAdviceModule(userId: number, adviceModuleId: number): Promise<Prompt[]> {
+    const query = `SELECT * FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
+    const result = await this.promptRepository.query(query, [userId, adviceModuleId]);
+    return result.map(row => ({
+      id: row.ID,
+      userId: row.UserID,
+      adviceModuleId: row.Advice_Module_ID,
+      prompt: row.Prompt,
+      adviceTypeId: row.Advice_Type_ID
+    }));
+  }
+
+  async update(id: number, prompt: Partial<Prompt>): Promise<Prompt> {
+    await this.promptRepository.update(id, prompt);
     return this.findOne(id);
   }
 

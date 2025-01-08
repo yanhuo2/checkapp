@@ -45,20 +45,15 @@ export class AdviceModuleAdviceTypeController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Retrieve an advice module advice type by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice module advice type to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single advice module advice type', type: AdviceModuleAdviceType })
-  @ApiResponse({ status: 404, description: 'Advice module advice type not found' })
+  @ApiOperation({ summary: 'Retrieve advice types by module ID' })
+  @ApiParam({ name: 'id', description: 'ID of the advice module', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return an array of advice type IDs', type: [Number] })
+  @ApiResponse({ status: 404, description: 'Advice module not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-async findOne(@Param('id') id: string, @Param('adviceTypeId') adviceTypeId: string): Promise<AdviceModuleAdviceType> {
+async findByAdviceModuleId(@Param('id') id: string): Promise<number[]> {
   try {
     const adviceModuleId = parseInt(id, 10);
-    const adviceTypeIdInt = parseInt(adviceTypeId, 10);
-    const adviceModuleAdviceType = await this.adviceModuleAdviceTypeService.findOne(adviceModuleId, adviceTypeIdInt);
-    if (!adviceModuleAdviceType) {
-      throw new HttpException('Advice module advice type not found', HttpStatus.NOT_FOUND);
-    }
-    return adviceModuleAdviceType;
+    return this.adviceModuleAdviceTypeService.findByAdviceModuleId(adviceModuleId);
   } catch (error) {
     throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
   }

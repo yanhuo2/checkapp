@@ -1,11 +1,11 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { PromptService } from './prompt.service';
 import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
 
 @ApiTags('prompt')
-@Controller('api/prompt')
+@Controller('api/prompts')
 export class PromptController {
   constructor(private readonly promptService: PromptService) {}
 
@@ -45,6 +45,26 @@ export class PromptController {
     }
   }
 
+  @Get('user/:userId')
+  @ApiOperation({ summary: 'Retrieve prompts by user ID and advice module ID' })
+  @ApiParam({ name: 'userId', description: 'ID of the user', required: true, example: 1 })
+  @ApiQuery({ name: 'adviceModuleId', description: 'ID of the advice module', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return an array of prompts', type: [Prompt] })
+  @ApiResponse({ status: 404, description: 'Prompts not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findByUserAndAdviceModule(@Param('userId') userId: string, @Query('adviceModuleId') adviceModuleId: string): Promise<Prompt[]> {
+    console.log("Calling prompt.controller user/:userId ")
+    try {
+      const prompts = await this.promptService.findByUserAndAdviceModule(+userId, +adviceModuleId);
+      if (!prompts || prompts.length === 0) {
+        throw new HttpException('Prompts not found', HttpStatus.NOT_FOUND);
+      }
+      return prompts;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a prompt by ID' })
   @ApiParam({ name: 'id', description: 'ID of the prompt to retrieve', required: true, example: 1 })
@@ -62,6 +82,8 @@ export class PromptController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a prompt by ID' })

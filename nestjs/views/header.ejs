@@ -26,16 +26,18 @@ $(document).ready(function() {
     console.log("header.ejs: positionId: ", positionId);
     var links = '';
     if (positionId === 1) {
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/setup">设置</a></li>';
+        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Users\'">编辑用户</button></li>';
+        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Prompt\'">编辑提示词</button></li>';
+
+        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/setup\'">系统设置</button></li>';
     } else if (positionId === 2) {
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">编辑提示词</a></li>';
         links += `<li class="nav-item"><a class="nav-link text-dark" href="/AdviceList">编辑建议</a></li>`;
     } else if (positionId === 3) {
-      links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/OrderList">订单列表</a></li>';
+      links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Users\'">编辑用户</button></li>';
+        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/OrderList\'">订单列表</button></li>';
     }
-    links += '<li class="nav-item"><a class="nav-link text-dark" href="#" id="logout-btn">退出</a></li>';
+    links += '<li class="nav-item" style="margin: 0 20px 0 50px;"><button class="btn btn-danger" id="logout-btn">退出</button></li>';
     $('#navbar-links').html(links);
 
     $('#logout-btn').on('click', function(e) {

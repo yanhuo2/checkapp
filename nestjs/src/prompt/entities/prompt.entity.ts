@@ -8,6 +8,15 @@ export class Prompt {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column({ name: 'UserID' })
+  userId: number;
+
+  @Column({ name: 'Advice_Module_ID' })
+  adviceModuleId: number;
+
+  @Column({ name: 'Advice_Type_ID' })
+  adviceTypeId: number;
+
   @ManyToOne(() => User, (user) => user.prompts)
   user: User;
 
