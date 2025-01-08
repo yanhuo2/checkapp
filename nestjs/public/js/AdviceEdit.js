@@ -75,14 +75,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const textarea = document.createElement("textarea");
             textarea.className = "form-control";
-            textarea.id = `advice-text-${advice.adviceTypeId}`;
-            textarea.name = `advice-text-${advice.adviceTypeId}`;
+            textarea.id = `advice-text-${advice.id}`;
+            textarea.name = `advice-text-${advice.id}`;
             textarea.rows = 5;
             textarea.required = true;
             textarea.value = advice.adviceText;
 
+            // 添加隐藏字段存储建议ID
+            const hiddenInput = document.createElement("input");
+            hiddenInput.type = "hidden";
+            hiddenInput.name = `advice-id-${advice.id}`;
+            hiddenInput.value = advice.id;
+
             div.appendChild(label);
             div.appendChild(textarea);
+            div.appendChild(hiddenInput);
             container.appendChild(div);
           });
         })
@@ -103,48 +110,42 @@ document.addEventListener("DOMContentLoaded", () => {
       event.preventDefault();
 
       const adviceInputs = document.querySelectorAll('[name^="advice-text-"]');
-      const adviceData = {};
+      const adviceData = [];
 
       adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
-        adviceData[adviceId] = input.value;
+        adviceData.push({
+          adviceId,
+          adviceText: input.value
+        });
       });
 
       console.log("正在发送更新请求，OrderID:", orderId);
-      console.log(
-        "更新数据:",
-        Object.entries(adviceData).map(([adviceId, adviceText]) => ({
-          adviceId,
-          adviceText,
-        }))
-      );
+      console.log("更新数据:", adviceData);
 
       fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(
-          Object.entries(adviceData).map(([adviceId, adviceText]) => ({
-            adviceId,
-            adviceText,
-          }))
-        ),
+        body: JSON.stringify(adviceData),
       })
         .then((response) => {
-          if (response.status == 200) {
+          if (response.status === 200) {
             showToast("提交成功");
             setTimeout(() => {
               window.history.back();
             }, 3000);
           } else {
             console.log("响应状态:", response.status);
-            return response.json();
+            return response.json().then(data => {
+              throw new Error(data.message || "更新失败");
+            });
           }
         })
         .catch((error) => {
           console.error("Error updating advice:", error);
-          alert("无法更新建议内容");
+          showToast(error.message || "无法更新建议内容");
         });
     });
 

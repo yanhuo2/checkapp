@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/s
 import { AdviceService } from './advice.service';
 import { Advice } from './entities/advice.entity';
 import { CreateAdviceDto } from './dto/create-advice.dto';
+import { UpdateAdviceDto } from './dto/update-advice.dto';
 
 @ApiTags('advice')
 @Controller('api/advice')
@@ -111,6 +112,33 @@ export class AdviceController {
       await this.adviceService.remove(+id);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Put('UpdatebyOrderID/:orderID')
+  @ApiOperation({ summary: '根据订单ID批量更新建议' })
+  @ApiParam({ name: 'orderID', description: '订单ID', required: true })
+  @ApiBody({ 
+    description: '建议更新数组',
+    type: [UpdateAdviceDto]
+  })
+  async updateByOrderID(
+    @Param('orderID') orderID: string,
+    @Body() updateAdvices: UpdateAdviceDto[]
+  ) {
+    try {
+      const results = await this.adviceService.updateMultiple(updateAdvices);
+      return {
+        code: 200,
+        message: '建议更新成功',
+        data: results
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '建议更新失败',
+        data: null
+      };
     }
   }
 }

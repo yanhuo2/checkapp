@@ -225,4 +225,46 @@ async update(id: number, advice: Partial<Advice>): Promise<Advice> {
     }
     return result;
   }
+
+  async updateMultiple(updateAdvices: { adviceId: number | string; adviceText: string }[]): Promise<any[]> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const results = [];
+      for (const advice of updateAdvices) {
+        // 确保 adviceId 是数字类型
+        const adviceId = typeof advice.adviceId === 'string' ? parseInt(advice.adviceId, 10) : advice.adviceId;
+        
+        console.log('Updating advice:', { adviceId, adviceText: advice.adviceText });
+        
+        const result = await this.adviceRepository.update(
+          adviceId,
+          { adviceText: advice.adviceText }
+        );
+        
+        console.log('Update result:', result);
+        
+        if (result.affected > 0) {
+          const updatedAdvice = await this.adviceRepository.findOne({
+            where: { id: adviceId },
+            relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser']
+          });
+          results.push(updatedAdvice);
+        } else {
+          console.log(`No advice found with ID: ${adviceId}`);
+        }
+      }
+
+      await queryRunner.commitTransaction();
+      return results;
+    } catch (error) {
+      console.error('Error updating advices:', error);
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
 }
