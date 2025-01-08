@@ -202,7 +202,7 @@ async function main() {
       } else {
         console.log(`No order found with the given OrderID ${prompt.OrderID}.`);
       }
-      break;
+      // break;
     }
   } catch (error) {
     console.error('Error:', error.message);
