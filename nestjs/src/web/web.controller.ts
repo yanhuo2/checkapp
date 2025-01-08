@@ -1,10 +1,14 @@
 import { Controller, Get, Render, Req, Param, Post, Body } from '@nestjs/common';
 import { Request } from 'express';
 import { WxBizDataCryptService } from '../WXBizDataCrypt/wx-biz-data-crypt.service';
+import { WebService } from './web.service';
 
 @Controller()
 export class WebController {
-  constructor(private readonly wxBizDataCryptService: WxBizDataCryptService) {}
+  constructor(
+    // private readonly wxBizDataCryptService: WxBizDataCryptService,
+    private readonly webService: WebService
+  ) {}
 
   @Get('/Setup')
   @Render('Setup')
@@ -82,10 +86,19 @@ export class WebController {
   @Get('/')
   @Render('index')
   index(@Req() req: Request) {
-    return { 
+    return {
       title: 'Index',
       session: req.session
     };
+  }
+
+  @Post('/AI_query')
+  async AI_query(
+    @Body('systemPrompt') systemPrompt: string,
+    @Body('AdviceTypeID') AdviceTypeID: string,
+    @Body('userPrompt') userPrompt: string
+  ) {
+    return this.webService.AI_query(systemPrompt, userPrompt, AdviceTypeID);
   }
 
   @Get('/Record')
@@ -129,10 +142,10 @@ export class WebController {
     const { sessionKey, encryptedData, iv } = body;
 
     try {
-      const motionData = this.wxBizDataCryptService.decryptData(sessionKey, encryptedData, iv);
+      // const motionData = this.wxBizDataCryptService.decryptData(sessionKey, encryptedData, iv);
 
       // 返回解密后的数据
-      res.status(200).json(motionData);
+      res.status(200);
     } catch (err) {
       console.error('Error decrypting data:', err.message);
       res.status(500).json({ error: err.message });

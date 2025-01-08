@@ -30,6 +30,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { CheckinIntervalModule } from './checkin-interval/checkin-interval.module';
 import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
+import { WebModule } from './web/web.module';
 
 @Module({
   imports: [
@@ -44,7 +45,7 @@ import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module'
       rootPath: join(__dirname, '..', 'static'),
       serveRoot: '/static/', // 当请求以 /static 开头时，服务这些静态文件
     }),
-
+    WebModule,
     GroupsModule,
     DepartmentModule,
     CampusModule,

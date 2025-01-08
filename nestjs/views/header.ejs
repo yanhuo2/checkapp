@@ -31,8 +31,8 @@ $(document).ready(function() {
 
         links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/setup\'">系统设置</button></li>';
     } else if (positionId === 2) {
-        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">编辑提示词</a></li>';
-        links += `<li class="nav-item"><a class="nav-link text-dark" href="/AdviceList">编辑建议</a></li>`;
+        links += '<li class="nav-item"><a class="btn btn-primary me-2 href="/Prompt">编辑提示词</a></li>';
+        links += `<li class="nav-item"><a class="btn btn-primary me-2" href="/AdviceList">编辑建议</a></li>`;
     } else if (positionId === 3) {
       links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Users\'">编辑用户</button></li>';
         links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/OrderList\'">订单列表</button></li>';
