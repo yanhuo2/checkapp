@@ -16,10 +16,7 @@ export class WebService {
   }
 
   async AI_query(Prompt_System: string, Prompt_User: string, AdviceTypeID: string) {
-    console.log(`AdviceTypeID: ${AdviceTypeID}`);
-    console.log(Prompt_System);
-    console.log(Prompt_User);
-    
+   
     try {
       const response = await this.openai.chat.completions.create({
         model: "qwen-plus",
@@ -30,7 +27,6 @@ export class WebService {
         ]
       });
 
-      console.log("Response:", response);
       return {
         Result: response.choices[0].message.content,
         Token_Input: response.usage.prompt_tokens,

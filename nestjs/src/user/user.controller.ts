@@ -142,11 +142,9 @@ export class UserController {
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async getAdvice(@Param('id') id: string): Promise<any> {
-    console.log("UserController is calling :id/advice with ID: ", id);
     try {
 
       const adviceList = await this.adviceService.getByAdviceUserID(+id);
-      console.log(adviceList)
       return {
         status: 'success',
         data: adviceList,

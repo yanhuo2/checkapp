@@ -99,9 +99,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         // 添加点击事件监听器
                         const button = div.querySelector(`button[advice-button-id="${adviceType.id}"]`);
                         button.addEventListener('click', () => {
+                            const loadingGif = document.querySelector('#loading-gif');
+                            loadingGif.style.display = 'block'; // 显示加载动画
                             const SystemPrompt = document.querySelector(`textarea[data-advice-type-id="${adviceType.id}"]`).value;
                             const userPrompt = document.querySelector('textarea[advice-userprompt-id="UserPrompt"]').value;
                             const adviceTypeId = adviceType.id;
+                            const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.id}"]`);
+                            resultTextarea.value = `等待生成新结果。。。`;
                             fetch('/AI_query', {
                                 method: 'POST',
                                 headers: {
@@ -117,8 +121,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             .then(data => {
                                 const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.id}"]`);
                                 resultTextarea.value = `${data.Result}`;
+                                loadingGif.style.display = 'none'; // 隐藏加载动画
                             })
-                            .catch(error => console.error('Error fetching AI query:', error));
+                            .catch(error => {
+                                console.error('Error fetching AI query:', error);
+                                loadingGif.style.display = 'none'; // 隐藏加载动画
+                            });
                         });
                     }
                 });

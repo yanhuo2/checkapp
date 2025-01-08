@@ -39,7 +39,7 @@ import { WebModule } from './web/web.module';
       database: 'my_app.sqlite',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
       synchronize: false, // 开发环境使用
-      logging: true
+      logging: false  // 是否在服务器 console 中展示数据库 SQL 语句
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
