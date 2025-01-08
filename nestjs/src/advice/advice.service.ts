@@ -34,60 +34,64 @@ export class AdviceService {
     private connection: Connection,
   ) {}
 
-async create(advice: Partial<Advice>): Promise<Advice> {
+async create(advice: Partial<Advice>): Promise<Advice[]> {
   const queryRunner = this.connection.createQueryRunner();
   await queryRunner.connect();
   await queryRunner.startTransaction();
   
   try {
     // 验证必需字段
-    if (!advice.orderID) {
-      throw new Error('OrderID is required');
+    if (!advice.orderID || !advice.adviceModuleId) {
+      throw new Error('OrderID and adviceModuleId are required');
     }
 
-    // console.log('Creating advice with data:', advice);
+    // 获取该管理模块关联的所有建议类型
+    const relatedAdviceTypes = await this.connection.query(`
+      SELECT Advice_Type_ID 
+      FROM Advice_Module_Advice_Type 
+      WHERE Advice_Module_ID = ?
+    `, [advice.adviceModuleId]);
 
-    // 检查是否已存在相同 OrderID 的建议
-    const existingAdvice = await this.adviceRepository.findOne({
-      where: { orderID: advice.orderID }
-    });
-
-    if (existingAdvice) {
-      console.log('Found existing advice, deleting:', existingAdvice);
-      await this.adviceRepository.delete(existingAdvice.id);
-    }
-
-    // 创建新的建议记录
-    const newAdvice = this.adviceRepository.create({
+    // 删除该订单下该管理模块的所有已存在建议
+    await this.adviceRepository.delete({
       orderID: advice.orderID,
-      adviceModuleId: advice.adviceModuleId,
-      adviceTypeId: advice.adviceTypeId,
-      promptId: advice.promptId,
-      adviceText: advice.adviceText || '',
-      assignUserId: advice.assignUserId,
-      adviceUserId: advice.adviceUserId,
-      enable: advice.enable || 0,
-      aiCreated: advice.aiCreated || 0
+      adviceModuleId: advice.adviceModuleId
     });
 
-    // console.log('Saving new advice:', newAdvice);
+    const savedAdvices = [];
 
-    const savedAdvice = await this.adviceRepository.save(newAdvice);
-    // console.log('Saved advice:', savedAdvice);
+    // 为每个关联的建议类型创建一条记录
+    for (const type of relatedAdviceTypes) {
+      const newAdvice = this.adviceRepository.create({
+        orderID: advice.orderID,
+        adviceModuleId: advice.adviceModuleId,
+        adviceTypeId: type.Advice_Type_ID,
+        promptId: advice.promptId,
+        adviceText: advice.adviceText || '',
+        assignUserId: advice.assignUserId,
+        adviceUserId: advice.adviceUserId,
+        enable: advice.enable || 0,
+        aiCreated: advice.aiCreated || 0
+      });
 
-    // 获取完整的建议信息
-    const populatedAdvice = await this.adviceRepository.findOne({
-      where: { id: savedAdvice.id },
-      relations: {
-        adviceModule: true,
-        adviceType: true,
-        assignUser: true,
-        adviceUser: true
-      }
-    });
+      const savedAdvice = await this.adviceRepository.save(newAdvice);
+      
+      // 获取完整的建议信息
+      const populatedAdvice = await this.adviceRepository.findOne({
+        where: { id: savedAdvice.id },
+        relations: {
+          adviceModule: true,
+          adviceType: true,
+          assignUser: true,
+          adviceUser: true
+        }
+      });
+
+      savedAdvices.push(populatedAdvice);
+    }
 
     await queryRunner.commitTransaction();
-    return populatedAdvice;
+    return savedAdvices;
   } catch (err) {
     console.error('Error creating advice:', err);
     await queryRunner.rollbackTransaction();

@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpSta
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AdviceService } from './advice.service';
 import { Advice } from './entities/advice.entity';
+import { CreateAdviceDto } from './dto/create-advice.dto';
 
 @ApiTags('advice')
 @Controller('api/advice')
@@ -9,26 +10,21 @@ export class AdviceController {
   constructor(private readonly adviceService: AdviceService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a new advice' })
-  @ApiBody({
-    description: 'Advice object to create',
-    type: Advice,
-    examples: {
-      'Example 1': {
-        value: { content: '建议内容1', createdAt: new Date() },
-      },
-      'Example 2': {
-        value: { content: '建议内容2', createdAt: new Date() },
-      },
-    },
-  })
-  @ApiResponse({ status: 201, description: 'Advice created successfully', type: Advice })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() advice: Partial<Advice>): Promise<Advice> {
+  @ApiOperation({ summary: '创建建议' })
+  async create(@Body() createAdviceDto: CreateAdviceDto) {
     try {
-      return this.adviceService.create(advice);
+      const advices = await this.adviceService.create(createAdviceDto);
+      return {
+        code: 200,
+        message: '建议创建成功',
+        data: advices
+      };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      return {
+        code: 500,
+        message: error.message || '建议创建失败',
+        data: null
+      };
     }
   }
 
