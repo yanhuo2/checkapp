@@ -40,6 +40,21 @@ export class PromptService {
     return this.findOne(id);
   }
 
+  async updateMany(prompts: Partial<Prompt>[]): Promise<void> {
+    const updatePromises = prompts.map(prompt => {
+      return this.promptRepository
+        .createQueryBuilder()
+        .update(Prompt)
+        .set({
+          prompt: prompt.prompt
+        })
+        .where('id = :id', { id: prompt.id })
+        .execute();
+    });
+
+    await Promise.all(updatePromises);
+  }
+
   async remove(id: number): Promise<void> {
     await this.promptRepository.delete(id);
   }

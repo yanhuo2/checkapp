@@ -148,7 +148,7 @@ async create(advice: Partial<Advice>): Promise<Advice> {
 
   async getByAdviceUserID(adviceUserId: number): Promise<any[]> {
     try {
-      console.log(`Executing getByAdviceUserID query for user ID: ${adviceUserId}`);
+      // console.log(`Executing getByAdviceUserID query for user ID: ${adviceUserId}`);
       const result = await this.connection.query(`
 SELECT 
   a.OrderID,

@@ -85,26 +85,28 @@ export class PromptController {
 
 
 
-  @Put(':id')
-  @ApiOperation({ summary: 'Update a prompt by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the prompt to update', required: true, example: 1 })
+  @Put()
+  @ApiOperation({ summary: 'Update multiple prompts' })
   @ApiBody({
-    description: 'Prompt object to update',
-    type: Prompt,
+    description: 'Array of prompt objects to update',
+    type: [Prompt],
     examples: {
       'Example 1': {
-        value: { content: '提示内容1', createdAt: new Date() },
-      },
-      'Example 2': {
-        value: { content: '提示内容2', createdAt: new Date() },
+        value: [
+          { id: 1, userId: 1, adviceModuleId: 1, adviceTypeId: 1, prompt: '更新内容1' },
+          { id: 2, userId: 1, adviceModuleId: 1, adviceTypeId: 2, prompt: '更新内容2' }
+        ],
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Prompt updated successfully' })
+  @ApiResponse({ status: 200, description: 'Prompts updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() prompt: Partial<Prompt>): Promise<Prompt> {
+  async updateMany(@Body() prompts: Partial<Prompt>[]): Promise<{ success: boolean }> {
+    console.log("Prompt controller PUT")
+    console.log(prompts)
     try {
-      return this.promptService.update(+id, prompt);
+      await this.promptService.updateMany(prompts);
+      return { success: true };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

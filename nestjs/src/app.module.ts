@@ -37,6 +37,7 @@ import { CheckinIntervalModule } from './checkin-interval/checkin-interval.modul
       database: 'my_app.sqlite',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
       synchronize: false, // 开发环境使用
+      logging: true
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
