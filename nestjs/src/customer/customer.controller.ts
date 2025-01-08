@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CustomerService } from './customer.service';
 import { Customer } from './entities/customer.entity';
@@ -44,6 +44,19 @@ export class CustomerController {
     }
   }
 
+  @Get('checkin-data')
+  @ApiOperation({ summary: 'Retrieve checkin goal and advice ID by phone' })
+  @ApiParam({ name: 'phone', description: 'Phone number of the customer', required: true, example: '1234567890' })
+  @ApiResponse({ status: 200, description: 'Return checkin goal and advice ID', type: Object })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getCheckinGoalAndAdviceIdByPhone(@Query('phone') phone: string): Promise<any> {
+    try {
+      return this.customerService.getCheckinGoalAndAdviceIdByPhone(phone);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+  
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a customer by ID' })
   @ApiParam({ name: 'id', description: 'ID of the customer to retrieve', required: true, example: 1 })
@@ -99,4 +112,6 @@ export class CustomerController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+
 }
