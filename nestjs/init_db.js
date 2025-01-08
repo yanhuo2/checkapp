@@ -243,6 +243,8 @@ db.serialize(() => {
     FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
   )`);
 
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_prompt_unique ON Prompt (UserID, Advice_Module_ID, Advice_Type_ID)`);
+
   // 插入 Prompt 表初始值 如果不存在
   db.run(`
     INSERT INTO Prompt (UserID, Advice_Module_ID, Advice_Type_ID, Prompt, isActive)

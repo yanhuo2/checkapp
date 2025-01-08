@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Not } from 'typeorm';
 import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
 
@@ -12,6 +12,18 @@ export class PromptService {
   ) {}
 
   async create(promptDto: CreatePromptDto): Promise<Prompt> {
+    const exists = await this.promptRepository.findOne({
+      where: {
+        userId: promptDto.userId,
+        adviceModuleId: promptDto.adviceModuleId,
+        adviceTypeId: promptDto.adviceTypeId
+      }
+    });
+
+    if (exists) {
+      throw new Error('Prompt with the same UserID, AdviceModuleID and AdviceTypeID already exists');
+    }
+
     return this.promptRepository.save(promptDto);
   }
 
@@ -36,6 +48,21 @@ export class PromptService {
   }
 
   async update(id: number, prompt: Partial<Prompt>): Promise<Prompt> {
+    if (prompt.userId && prompt.adviceModuleId && prompt.adviceTypeId) {
+      const exists = await this.promptRepository.findOne({
+        where: {
+          userId: prompt.userId,
+          adviceModuleId: prompt.adviceModuleId,
+          adviceTypeId: prompt.adviceTypeId,
+          id: Not(id) // Exclude current record
+        }
+      });
+
+      if (exists) {
+        throw new Error('Another prompt with the same UserID, AdviceModuleID and AdviceTypeID already exists');
+      }
+    }
+
     await this.promptRepository.update(id, prompt);
     return this.findOne(id);
   }
