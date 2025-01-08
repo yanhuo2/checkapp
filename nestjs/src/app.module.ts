@@ -29,6 +29,7 @@ import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { CheckinIntervalModule } from './checkin-interval/checkin-interval.module';
+import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { CheckinIntervalModule } from './checkin-interval/checkin-interval.modul
     AdviceModuleModule,
     AdviceModuleAdviceTypeModule,
     CheckinIntervalModule,
+    WxBizDataCryptModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],

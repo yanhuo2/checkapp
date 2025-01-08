@@ -1,8 +1,11 @@
-import { Controller, Get, Render, Req, Param } from '@nestjs/common';
+import { Controller, Get, Render, Req, Param, Post, Body } from '@nestjs/common';
 import { Request } from 'express';
+import { WxBizDataCryptService } from '../WXBizDataCrypt/wx-biz-data-crypt.service';
 
 @Controller()
 export class WebController {
+  constructor(private readonly wxBizDataCryptService: WxBizDataCryptService) {}
+
   @Get('/Setup')
   @Render('Setup')
   setup(@Req() req: Request) {
@@ -110,5 +113,29 @@ export class WebController {
       title: 'Login',
       session: req.session
     };
+  }
+
+  @Get('/wechat/motion')
+  @Render('wechat/motion')
+  wechatMotionGet(@Req() req: Request) {
+    return {
+      title: 'Wechat Motion',
+      session: req.session
+    };
+  }
+
+  @Post('/wechat/motion')
+  async wechatMotionPost(@Body() body: { sessionKey: string; encryptedData: string; iv: string }, res) {
+    const { sessionKey, encryptedData, iv } = body;
+
+    try {
+      const motionData = this.wxBizDataCryptService.decryptData(sessionKey, encryptedData, iv);
+
+      // 返回解密后的数据
+      res.status(200).json(motionData);
+    } catch (err) {
+      console.error('Error decrypting data:', err.message);
+      res.status(500).json({ error: err.message });
+    }
   }
 }
