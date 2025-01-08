@@ -369,11 +369,12 @@ db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Goal (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     phone TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
     Checkin_Type_ID INTEGER NOT NULL,
     Quantity REAL NOT NULL,
     Unit_ID INTEGER NOT NULL,
     Interval_ID INTEGER NOT NULL,
-    FOREIGN KEY(phone) REFERENCES Customer(phone),
+    FOREIGN KEY(customer_id) REFERENCES Customer(customer_id),
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID),
     FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
