@@ -84,12 +84,84 @@ export class CheckinGoalService {
   }
 
   async findOne(id: number): Promise<CheckinGoal> {
-    return this.checkinGoalRepository.findOneBy({ id });
+    try {
+      const query = `
+            SELECT
+            cg.ID,
+            cg.phone,
+            cg.customer_id,
+            cg.Checkin_Type_ID,
+            cg.quantity,
+            cg.Unit_ID,
+            cg.Interval_ID,
+            ct.Name AS Checkin_Type_Name,
+            cu.Name AS Unit_Name,
+            ci.Name AS Interval_Name
+          FROM
+            Checkin_Goal cg
+          JOIN
+            Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+          JOIN
+            Checkin_Unit cu ON cg.Unit_ID = cu.ID
+          JOIN
+            Checkin_Interval ci ON cg.Interval_ID = ci.ID
+          WHERE
+            cg.ID = ?
+            `;
+      // 执行查询
+      const goals = await this.checkinGoalRepository.query(query, [id]);
+      
+      return goals[0];
+    } catch (error) {
+      console.error('Service: Error details:', {
+        message: error.message,
+        stack: error.stack,
+        query: error.query,
+        parameters: error.parameters
+      });
+      throw new Error(`Failed to get checkin goal: ${error.message}`);
+    }
   }
 
   async update(id: number, checkinGoal: Partial<CheckinGoal>): Promise<CheckinGoal> {
     console.log('Updating CheckinGoal with data:', checkinGoal);
-    await this.checkinGoalRepository.update(id, checkinGoal);
+
+    // 检查关联实体是否存在
+    if (checkinGoal.checkinTypeId) {
+      const checkinType = await this.checkinGoalRepository.manager.findOne(CheckinType, {
+        where: { id: checkinGoal.checkinTypeId },
+      });
+      if (!checkinType) {
+        throw new Error(`CheckinType with id ${checkinGoal.checkinTypeId} does not exist`);
+      }
+    }
+
+    if (checkinGoal.unitId) {
+      const unit = await this.checkinGoalRepository.manager.findOne(CheckinUnit, {
+        where: { id: checkinGoal.unitId },
+      });
+      if (!unit) {
+        throw new Error(`CheckinUnit with id ${checkinGoal.unitId} does not exist`);
+      }
+    }
+
+    if (checkinGoal.intervalId) {
+      const interval = await this.checkinGoalRepository.manager.findOne(CheckinInterval, {
+        where: { id: checkinGoal.intervalId },
+      });
+      if (!interval) {
+        throw new Error(`CheckinInterval with id ${checkinGoal.intervalId} does not exist`);
+      }
+    }
+
+    // 更新打卡目标
+    await this.checkinGoalRepository.update(id, {
+      checkinTypeId: checkinGoal.checkinTypeId,
+      quantity: checkinGoal.quantity,
+      unitId: checkinGoal.unitId,
+      intervalId: checkinGoal.intervalId,
+    });
+
     return this.findOne(id);
   }
 
@@ -104,7 +176,10 @@ export class CheckinGoalService {
             cg.ID,
             cg.phone,
             cg.customer_id,
+            cg.Checkin_Type_ID,
             cg.quantity,
+            cg.Unit_ID,
+            cg.Interval_ID,
             ct.Name AS Checkin_Type_Name,
             cu.Name AS Unit_Name,
             ci.Name AS Interval_Name
@@ -118,11 +193,13 @@ export class CheckinGoalService {
             Checkin_Interval ci ON cg.Interval_ID = ci.ID
           WHERE
             cg.phone = ?
+          ORDER BY
+            cg.ID DESC
             `;
       // 执行查询
-      const orders = await this.checkinGoalRepository.query(query, [phone]);
+      const goals = await this.checkinGoalRepository.query(query, [phone]);
       
-      return orders;
+      return goals;
     } catch (error) {
       console.error('Service: Error details:', {
         message: error.message,
@@ -130,7 +207,7 @@ export class CheckinGoalService {
         query: error.query,
         parameters: error.parameters
       });
-      throw new Error(`Failed to get orders: ${error.message}`);
+      throw new Error(`Failed to get checkin goals: ${error.message}`);
     }
   }
 }
