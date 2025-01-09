@@ -26,8 +26,29 @@ export class CheckinRecordService {
     return this.checkinRecordRepository.findOneBy({ id });
   }
 
-  async findByPhone(phone: string): Promise<CheckinRecord[]> {
-    return this.checkinRecordRepository.find({ where: { phone } });
+  async findByPhone(phone: string): Promise<any[]> {
+    const query = `
+      SELECT 
+        cr.id,
+        cr.phone,
+        cr.Checkin_Type_ID,
+        ct.Name AS Checkin_Type_Name,
+        cr.Quantity,
+        cr.Unit_ID,
+        cu.Name AS Unit_Name,
+        cr.Completion_Time
+      FROM 
+        Checkin_Record cr
+      JOIN 
+        Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+      JOIN 
+        Checkin_Unit cu ON cr.Unit_ID = cu.ID
+      WHERE 
+        cr.phone = ?
+      ORDER BY
+        cr.Completion_Time ASC
+    `;
+    return this.checkinRecordRepository.query(query, [phone] );
   }
 
   async update(id: number, checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {

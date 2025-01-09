@@ -50,14 +50,26 @@ export class CheckinRecordController {
   @ApiResponse({ status: 200, description: 'Return matching check-in records', type: [CheckinRecord] })
   @ApiResponse({ status: 404, description: 'No records found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByPhone(@Param('phone') phone: string): Promise<CheckinRecord[]> {
+  async findByPhone(@Param('phone') phone: string): Promise<{ [key: string]: CheckinRecord[] }> {
     console.log("checkin_record.controller ")
     try {
       const records = await this.checkinRecordService.findByPhone(phone);
+      console.log("checkin_record.controller")
+      console.log(records)
+      
       if (!records || records.length === 0) {
         throw new HttpException('No records found', HttpStatus.NOT_FOUND);
       }
-      return records;
+      // 按 Checkin_Type_ID 进行分类
+      const classifiedRecords: { [key: string]: CheckinRecord[] } = {};
+      records.forEach(record => {
+        const checkinTypeName = record.Checkin_Type_Name ? record.Checkin_Type_Name.toString() : 'Unknown'; // 确保 checkinType 不是 undefined
+        if (!classifiedRecords[record.Checkin_Type_Name]) {
+          classifiedRecords[record.Checkin_Type_Name] = [];
+        }
+        classifiedRecords[record.Checkin_Type_Name].push(record);
+      });
+      return classifiedRecords;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
