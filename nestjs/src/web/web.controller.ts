@@ -74,12 +74,13 @@ export class WebController {
     };
   }
 
-  @Get('/Checkin')
+  @Get('/Checkin/:Phone')
   @Render('Checkin')
-  checkin(@Req() req: Request) {
+  checkin(@Req() req: Request, @Param('OrderID') Phone: string) {
     return { 
       title: 'Checkin',
-      session: req.session
+      session: req.session,
+      Phone: Phone
     };
   }
 

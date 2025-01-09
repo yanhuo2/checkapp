@@ -54,8 +54,8 @@ export class CheckinRecordController {
     console.log("checkin_record.controller ")
     try {
       const records = await this.checkinRecordService.findByPhone(phone);
-      console.log("checkin_record.controller")
-      console.log(records)
+      // console.log("checkin_record.controller")
+      // console.log(records)
       
       if (!records || records.length === 0) {
         throw new HttpException('No records found', HttpStatus.NOT_FOUND);
