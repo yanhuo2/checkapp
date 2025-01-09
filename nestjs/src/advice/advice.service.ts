@@ -119,17 +119,20 @@ async create(advice: Partial<Advice>): Promise<Advice[]> {
         am.Name AS AdviceModuleName,
         at.Name AS AdviceTypeName,
         au.Name AS AssignUserName,
-        adu.Name AS AdviceUserName
+        adu.Name AS AdviceUserName,
+        r.ReportURL
       FROM Advice a
       LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
       LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
       LEFT JOIN User au ON a.Assign_User_ID = au.ID
       LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
+      LEFT JOIN Review r ON a.OrderID = r.OrderID
       WHERE a.OrderID = ?
     `;
     
     try {
       const result = await this.connection.query(query, [orderID]);
+      const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       return result.map(row => ({
         id: row.ID,
         orderID: row.OrderID,
@@ -142,7 +145,8 @@ async create(advice: Partial<Advice>): Promise<Advice[]> {
         assignUserId: row.Assign_User_ID,
         assignUserName: row.AssignUserName,
         adviceUserId: row.Advice_User_ID,
-        adviceUserName: row.AdviceUserName
+        adviceUserName: row.AdviceUserName,
+        reportUrl: row.ReportURL ? `${baseUrl}${row.ReportURL}` : null
       }));
     } catch (error) {
       console.error('Error executing getByOrderID query:', error);
