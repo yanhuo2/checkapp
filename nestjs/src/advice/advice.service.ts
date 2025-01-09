@@ -156,33 +156,37 @@ async create(advice: Partial<Advice>): Promise<Advice[]> {
 
   async getByAdviceUserID(adviceUserId: number): Promise<any[]> {
     try {
-      // console.log(`Executing getByAdviceUserID query for user ID: ${adviceUserId}`);
       const result = await this.connection.query(`
-SELECT 
-  a.OrderID,
-  a.Advice_Module_ID,
-  a.Prompt_ID,
-  a.Advice_Text,
-  a.Assign_User_ID,
-  a.Advice_User_ID,
-  c.name,
-  c.phone,
-  c.gender,
-  o.Order_Time,
-  am.name AS AdviceModuleName,
-  GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames
-FROM Advice a
-JOIN Orders o ON a.OrderID = o.OrderID
-JOIN Customer c ON o.UserID = c.customer_id
-LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-LEFT JOIN Review r ON o.OrderID = r.OrderID
-LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-WHERE a.Advice_User_ID = ?
-GROUP BY a.OrderID, a.Advice_Module_ID, a.Prompt_ID, a.Advice_Text, a.Assign_User_ID, a.Advice_User_ID, c.name, c.phone, c.gender, o.Order_Time, am.name
+        SELECT 
+          a.OrderID,
+          a.Advice_Module_ID,
+          a.Prompt_ID,
+          a.Advice_Text,
+          a.Assign_User_ID,
+          a.Advice_User_ID,
+          c.name,
+          c.phone,
+          c.gender,
+          o.Order_Time,
+          am.name AS AdviceModuleName,
+          GROUP_CONCAT(s.diagnosisName) AS diagnosisNames
+        FROM Advice a
+        JOIN Orders o ON a.OrderID = o.OrderID
+        JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        WHERE a.OrderID IN (
+          SELECT OrderID
+          FROM Advice
+          WHERE Advice_User_ID = ?
+          GROUP BY OrderID
+        )
+        GROUP BY a.OrderID
+        ORDER BY o.Order_Time DESC
       `, [adviceUserId]);
       
-      // console.log(`Query result for user ID ${adviceUserId}:`, result);
       return result;
     } catch (error) {
       console.error(`Error in getByAdviceUserID for user ID ${adviceUserId}:`, error);
