@@ -84,10 +84,10 @@ export class WebController {
   }
 
   @Get('/')
-  @Render('index')
+  @Render('login')
   index(@Req() req: Request) {
     return {
-      title: 'Index',
+      title: 'login',
       session: req.session
     };
   }

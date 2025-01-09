@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
             textarea.className = "form-control";
             textarea.id = `advice-text-${advice.id}`;
             textarea.name = `advice-text-${advice.id}`;
-            textarea.rows = 5;
+            textarea.rows = 15;
             textarea.required = true;
             textarea.value = advice.adviceText;
 
