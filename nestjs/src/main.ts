@@ -50,6 +50,9 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 
+  // 启用CORS，允许所有跨域请求
+  app.enableCors();
+
   await app.listen(3000);
 }
 bootstrap();

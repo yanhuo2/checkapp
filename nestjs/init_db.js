@@ -387,11 +387,12 @@ db.serialize(() => {
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
     phone TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
     Checkin_Type_ID INTEGER NOT NULL,
     Quantity REAL NOT NULL,
     Unit_ID INTEGER NOT NULL,
     Completion_Time DATE DEFAULT CURRENT_DATE,
-    FOREIGN KEY(phone) REFERENCES Customer(phone),
+    FOREIGN KEY(customer_id) REFERENCES Customer(customer_id),
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)
   )`);
