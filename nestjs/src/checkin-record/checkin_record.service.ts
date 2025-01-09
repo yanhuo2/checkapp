@@ -48,4 +48,24 @@ export class CheckinRecordService {
     const fields = this.checkinRecordRepository.metadata.columns.map(column => column.propertyName);
     return fields;
   }
+
+  async findRecordByFields(
+    phone: string,
+    checkinTypeId: number,
+    unitId: number,
+    date: string,
+    customer_id: string
+  ): Promise<number | null> {
+    const record = await this.checkinRecordRepository.findOne({
+      where: {
+        phone,
+        checkinTypeId,
+        unitId,
+        completionTime: date,
+        customer_id,
+      },
+      select: ['id']
+    });
+    return record ? record.id : null;
+  }
 }

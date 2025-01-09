@@ -3,7 +3,7 @@ import { CheckinType } from '../../checkin-type/entities/checkin-type.entity';
 import { CheckinUnit } from '../../checkin-unit/entities/checkin-unit.entity';
 import { Customer } from '../../customer/entities/customer.entity';
 
-@Entity()
+@Entity("Checkin_Record")
 export class CheckinRecord {
   @PrimaryGeneratedColumn()
   id: number;
@@ -11,27 +11,30 @@ export class CheckinRecord {
   @Column()
   phone: string;
 
-  @Column()
+  
+  @ManyToOne(() => Customer, customer_id => customer_id.checkinRecords)
+  @JoinColumn({ name: 'customer_id', referencedColumnName: 'customer_id' })
+  customer_id: string;
+  
+
+  @Column({name: "Checkin_Type_ID"})
   checkinTypeId: number;
 
   @Column('float')
   quantity: number;
 
-  @Column()
+  @Column({name: "Unit_ID"})
   unitId: number;
 
-  @ManyToOne(() => Customer, customer => customer.checkinRecords)
-  @JoinColumn({ name: 'phone', referencedColumnName: 'phone' })
-  customer: Customer;
 
   @ManyToOne(() => CheckinType, checkinType => checkinType.checkinRecords)
-  @JoinColumn({ name: 'checkinTypeId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Checkin_Type_ID', referencedColumnName: 'id' })
   checkinType: CheckinType;
 
   @ManyToOne(() => CheckinUnit, checkinUnit => checkinUnit.checkinRecords)
-  @JoinColumn({ name: 'unitId', referencedColumnName: 'id' })
+  @JoinColumn({ name: 'Unit_ID', referencedColumnName: 'id' })
   unit: CheckinUnit;
 
-  @Column()
+  @Column({name: "Completion_Time"})
   completionTime: string;
 }

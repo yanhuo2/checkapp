@@ -38,6 +38,7 @@ export class CustomerService {
         `SELECT
           c.customer_id,
           c.phone AS Customer_Phone,
+          c.customer_id as Customer_ID,
           am.Name AS Advice_Module_Name,
           at.Name AS Advice_Type_Name,
           a.Advice_Text,
