@@ -92,6 +92,24 @@ document.addEventListener("DOMContentLoaded", () => {
             div.appendChild(hiddenInput);
             container.appendChild(div);
           });
+
+          // 处理电子报告链接
+          const reportLinkContainer = document.getElementById('report-link-container');
+          if (data[0] && data[0].reportUrl) {
+              reportLinkContainer.innerHTML = `
+                  <div class="alert alert-info">
+                      <i class="fas fa-file-pdf"></i>
+                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                  </div>
+              `;
+          } else {
+              reportLinkContainer.innerHTML = `
+                  <div class="alert alert-warning">
+                      <i class="fas fa-exclamation-triangle"></i>
+                      <span class="ms-2">暂无电子报告</span>
+                  </div>
+              `;
+          }
         })
         .catch((error) => {
           console.error("Error fetching advice:", error);
@@ -226,3 +244,30 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 });
+
+async function fetchAdviceData() {
+    try {
+        const response = await fetch(`/api/advice/order/${orderId}`);
+        if (!response.ok) {
+            throw new Error('Failed to fetch advice data');
+        }
+        const adviceData = await response.json();
+        
+        // 处理电子报告链接
+        const reportLinkContainer = document.getElementById('reportLink');
+        if (adviceData[0] && adviceData[0].reportUrl) {
+            reportLinkContainer.innerHTML = `
+                <a href="${adviceData[0].reportUrl}" target="_blank" class="btn btn-primary">
+                    <i class="fas fa-file-pdf me-2"></i>查看电子报告
+                </a>
+            `;
+        } else {
+            reportLinkContainer.innerHTML = '<p class="text-muted mb-0">暂无电子报告</p>';
+        }
+
+        // ... existing code for handling other data ...
+    } catch (error) {
+        console.error('Error fetching advice data:', error);
+        showMessage('获取建议数据失败', 'error');
+    }
+}
