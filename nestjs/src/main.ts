@@ -4,8 +4,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import * as express from 'express';
-import * as session from 'express-session';
-import * as SQLiteStore from 'connect-sqlite3';
+import session from 'express-session';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -60,13 +59,8 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   // Session配置
-  const SQLiteStoreSession = SQLiteStore(session);
   app.use(
     session({
-      store: new SQLiteStoreSession({
-        db: 'sessions.db',
-        dir: '.',
-      }),
       secret: 'your-secret-key',
       resave: false,
       saveUninitialized: false,
