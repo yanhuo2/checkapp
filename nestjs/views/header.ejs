@@ -3,9 +3,12 @@
   data-user-id="<%= session.user?.ID %>"
   style="display:none"></div>
 
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-lg">
-  <div class="container-fluid">
-    <a class="navbar-brand text-dark" href="#">健康管理</a>
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+  <div class="container">
+    <div class="nav-title">
+      <span>健康管理</span>
+      <span>订单列表</span>
+    </div>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -16,6 +19,31 @@
     </div>
   </div>
 </nav>
+
+<style>
+  .nav-title {
+    font-size: 1.5rem;
+    color: #1a73e8;
+    font-weight: 500;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-title span {
+    position: relative;
+    padding-right: 16px;
+  }
+
+  .nav-title span:not(:last-child)::after {
+    content: "›";
+    position: absolute;
+    right: 0;
+    color: #666;
+  }
+</style>
 
 <script src="/static/js/jquery.min.js"></script>
 <script>
