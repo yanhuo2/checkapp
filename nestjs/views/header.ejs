@@ -13,9 +13,18 @@
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-      <ul class="navbar-nav" id="navbar-links">
-        <!-- Links will be dynamically inserted here -->
-      </ul>
+      <div class="navbar-nav me-4 d-flex flex-row">
+        <div id="navbar-links" class="d-flex">
+          <!-- Links will be dynamically inserted here -->
+        </div>
+      </div>
+      <div class="user-info d-flex align-items-center">
+        <div class="user-details me-4">
+          <span class="user-name"></span>
+          <small class="text-muted ms-2 user-position"></small>
+        </div>
+        <a href="#" class="nav-link text-danger" id="logout-btn">退出</a>
+      </div>
     </div>
   </div>
 </nav>
@@ -43,6 +52,79 @@
     right: 0;
     color: #666;
   }
+
+  #navbar-links {
+    gap: 0.5rem;
+  }
+
+  .navbar-nav .nav-link {
+    color: #1a73e8;
+    padding: 0.5rem 1rem;
+    transition: all 0.2s ease;
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .navbar-nav .nav-link:hover {
+    color: #174ea6;
+  }
+
+  .navbar-nav .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background-color: #1a73e8;
+    transition: all 0.2s ease;
+    transform: translateX(-50%);
+  }
+
+  .navbar-nav .nav-link:hover::after {
+    width: calc(100% - 2rem);
+  }
+
+  .user-info {
+    border-left: 1px solid #e0e0e0;
+    padding-left: 1.5rem;
+    white-space: nowrap;
+  }
+
+  .user-name {
+    font-weight: 500;
+    color: #333;
+  }
+
+  .user-position {
+    color: #666;
+  }
+
+  #logout-btn {
+    font-weight: 500;
+    transition: color 0.2s ease;
+  }
+
+  #logout-btn:hover {
+    color: #dc3545 !important;
+    text-decoration: none;
+  }
+
+  @media (max-width: 991.98px) {
+    .navbar-nav {
+      flex-direction: column !important;
+    }
+    
+    #navbar-links {
+      flex-direction: column;
+    }
+    
+    .user-info {
+      border-left: none;
+      padding-left: 0;
+      margin-top: 1rem;
+    }
+  }
 </style>
 
 <script src="/static/js/jquery.min.js"></script>
@@ -50,22 +132,43 @@
 $(document).ready(function() {
     var positionId = $('#session-data').data('position-id');
     var userId = $('#session-data').data('user-id');
-    console.log("header.ejs: UserID: ", userId);
-    console.log("header.ejs: positionId: ", positionId);
+    
+    // 获取用户信息和职务信息
+    fetch('/api/users')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(users => {
+            // 将 userId 转换为数字类型进行比较
+            const currentUser = users.find(user => user.id === Number(userId));
+            if (currentUser) {
+                $('.user-name').text(currentUser.name);
+                if (currentUser.position && currentUser.position.name) {
+                    $('.user-position').text(currentUser.position.name);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching user info:', error);
+            $('.user-name').text('');
+            $('.user-position').text('');
+        });
+    
     var links = '';
     if (positionId === 1) {
-        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Users\'">编辑用户</button></li>';
-        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Prompt\'">编辑提示词</button></li>';
-
-        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/setup\'">系统设置</button></li>';
+        links += '<a class="nav-link" href="/Users">编辑用户</a>';
+        links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
+        links += '<a class="nav-link" href="/setup">系统设置</a>';
     } else if (positionId === 2) {
-      links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Prompt\'">编辑提示词</button></li>';
-      links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/AdviceList\'">编辑建议</button></li>';
+        links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
+        links += '<a class="nav-link" href="/AdviceList">编辑建议</a>';
     } else if (positionId === 3) {
-      links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/Users\'">编辑用户</button></li>';
-        links += '<li class="nav-item"><button class="btn btn-primary me-2" onclick="window.location.href=\'/OrderList\'">订单列表</button></li>';
+        links += '<a class="nav-link" href="/Users">编辑用户</a>';
+        links += '<a class="nav-link" href="/OrderList">订单列表</a>';
     }
-    links += '<li class="nav-item" style="margin: 0 20px 0 50px;"><button class="btn btn-danger" id="logout-btn">退出</button></li>';
     $('#navbar-links').html(links);
 
     $('#logout-btn').on('click', function(e) {
