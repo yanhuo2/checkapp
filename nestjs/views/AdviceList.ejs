@@ -6,17 +6,116 @@
     <title>建议列表</title>
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="/public/css/OrderList.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
     <style>
         .table th {
             white-space: nowrap;
         }
-        .table th:nth-child(1) { width: 100px; }
-        .table th:nth-child(2) { width: 120px; }
-        .table th:nth-child(3) { width: 60px; }
-        .table th:nth-child(4) { width: 120px; }
+        .table th:nth-child(1) { width: 60px; }
+        .table th:nth-child(2) { width: 100px; }
+        .table th:nth-child(3) { width: 120px; }
+        .table th:nth-child(4) { width: 60px; }
         .table th:nth-child(5) { width: 120px; }
-        .table th:nth-child(6) { width: 300px; }
-        .table th:nth-child(7) { width: 100px; }
+        .table th:nth-child(6) { width: 120px; }
+        .table th:nth-child(7) { width: 300px; }
+        .table th:nth-child(8) { width: 100px; }
+
+        .search-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .search-item {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-item label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .search-item input {
+            width: 100%;
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            transition: border-color 0.2s ease;
+            cursor: pointer;
+        }
+
+        .search-item input:focus {
+            border-color: #ddd;
+            outline: none;
+            box-shadow: none;
+        }
+
+        .search-buttons {
+            display: flex;
+            gap: 10px;
+            padding-bottom: 1px;
+        }
+
+        .search-buttons button {
+            height: 35px;
+            padding: 0 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .scroll-buttons {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .scroll-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #1a73e8;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .scroll-button:hover {
+            background: #1557b0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .scroll-button svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
     </style>
 </head>
 <body>
@@ -24,10 +123,36 @@
     <%- include('header.ejs'); %>
 
     <div class="container mt-4">
+        <div class="search-container">
+            <div class="search-row">
+                <div class="search-item">
+                    <label>姓名</label>
+                    <input type="text" id="search-name" placeholder="请输入姓名">
+                </div>
+                <div class="search-item">
+                    <label>电话</label>
+                    <input type="text" id="search-phone" placeholder="请输入电话">
+                </div>
+                <div class="search-item">
+                    <label>订单时间</label>
+                    <input type="text" id="search-date" placeholder="选择日期" readonly>
+                </div>
+                <div class="search-item">
+                    <label>诊断名称</label>
+                    <input type="text" id="search-diagnosis" placeholder="请输入诊断名称">
+                </div>
+                <div class="search-buttons">
+                    <button class="btn btn-primary" id="search-btn">搜索</button>
+                    <button class="btn btn-outline-secondary" id="reset-btn">重置</button>
+                </div>
+            </div>
+        </div>
+
         <div class="table-container">
             <table class="table table-hover">
                 <thead>
                     <tr>
+                        <th scope="col">序号</th>
                         <th scope="col">姓名</th>
                         <th scope="col">电话</th>
                         <th scope="col">性别</th>
@@ -44,7 +169,23 @@
         </div>
     </div>
 
+    <!-- 返回顶部和底部按钮 -->
+    <div class="scroll-buttons">
+        <button class="scroll-button" id="scroll-top" title="返回顶部">
+            <svg viewBox="0 0 24 24">
+                <path d="M18 15l-6-6-6 6"></path>
+            </svg>
+        </button>
+        <button class="scroll-button" id="scroll-bottom" title="返回底部">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 9l6 6 6-6"></path>
+            </svg>
+        </button>
+    </div>
+
     <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
     <script src="/public/js/AdviceList.js"></script>
 </body>
 </html>
