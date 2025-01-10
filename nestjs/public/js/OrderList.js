@@ -7,11 +7,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let orders = [];
 
-  searchDiagnosisInput.value = "BMI";
-  searchDateInput.addEventListener("change", () => {
-    const specificDate = searchDateInput.value;
-    fetchOrders(specificDate);
+  // 设置默认日期为昨天
+  const today = new Date();
+  today.setDate(today.getDate() - 1);
+  const yesterdayStr = today.toISOString().split("T")[0];
+  
+  // 初始化日期选择器
+  const datePicker = flatpickr(searchDateInput, {
+    dateFormat: "Y-m-d",
+    defaultDate: yesterdayStr,
+    locale: "zh",
+    onChange: function(selectedDates, dateStr) {
+      fetchOrders(dateStr);
+    }
   });
+  
+  searchDiagnosisInput.value = "BMI";
 
   // 获取特定日期的新订单数据
   const fetchOrders = async (date) => {
@@ -283,10 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 获取特定日期并传递给 fetchOrders
-  const today = new Date();
-  today.setDate(today.getDate() - 1);
-  const specificDate = today.toISOString().split("T")[0]; // 设置为昨天的日期
-  fetchOrders(specificDate);
+  fetchOrders(yesterdayStr);
   populateDoctors();
   populateAdviceModules();
 });
