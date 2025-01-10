@@ -7,7 +7,7 @@
   <div class="container">
     <div class="nav-title">
       <span>健康管理</span>
-      <span>订单列表</span>
+      <span class="current-page"></span>
     </div>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -156,6 +156,10 @@ $(document).ready(function() {
             $('.user-name').text('');
             $('.user-position').text('');
         });
+
+    // 设置当前页面标题
+    var pageTitle = document.title.replace('- 健康管理系统', '').trim();
+    $('.current-page').text(pageTitle);
     
     var links = '';
     if (positionId === 1) {
