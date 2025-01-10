@@ -2,7 +2,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderTableBody = document.getElementById("order-table-body");
   const searchDiagnosisInput = document.getElementById("search-diagnosis");
   const searchDateInput = document.getElementById("search-date");
-  const selectAllButton = document.getElementById("select-all");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
 
@@ -156,12 +155,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 搜索功能
   searchDiagnosisInput.addEventListener("input", searchAsync);
-
-  // 全选按钮
-  selectAllButton.addEventListener("click", () => {
-    const checkboxes = document.querySelectorAll(".order-checkbox");
-    checkboxes.forEach((checkbox) => (checkbox.checked = true));
-  });
 
   // 全选复选框
   checkAllCheckbox.addEventListener("change", (event) => {
