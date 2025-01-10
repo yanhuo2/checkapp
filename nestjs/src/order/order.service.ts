@@ -74,6 +74,23 @@ export class OrderService {
     }
   }
 
+  async getDatesWithOrders(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT Order_Time 
+        FROM Orders 
+        WHERE Order_Time IS NOT NULL 
+        ORDER BY Order_Time DESC
+        LIMIT 90
+      `;
+      
+      const result = await this.orderRepository.query(query);
+      return result.map(row => row.Order_Time);
+    } catch (error) {
+      console.error('Error getting dates with orders:', error);
+      throw new Error(`Failed to get dates with orders: ${error.message}`);
+    }
+  }
 
   async getOrdersByID(orderId: string): Promise<Order[]> {
     try {
@@ -116,6 +133,5 @@ export class OrderService {
       throw new Error(`Failed to get orders: ${error.message}`);
     }
   }
-
 
 }

@@ -12,15 +12,41 @@ document.addEventListener("DOMContentLoaded", () => {
   today.setDate(today.getDate() - 1);
   const yesterdayStr = today.toISOString().split("T")[0];
   
-  // 初始化日期选择器
-  const datePicker = flatpickr(searchDateInput, {
-    dateFormat: "Y-m-d",
-    defaultDate: yesterdayStr,
-    locale: "zh",
-    onChange: function(selectedDates, dateStr) {
-      fetchOrders(dateStr);
+  // 获取有订单的日期列表
+  async function getDatesWithOrders() {
+    try {
+      const response = await fetch('/api/orders/dates-with-orders');
+      if (!response.ok) {
+        throw new Error('Failed to fetch dates with orders');
+      }
+      const dates = await response.json();
+      return dates;
+    } catch (error) {
+      console.error('Error fetching dates with orders:', error);
+      return [];
     }
-  });
+  }
+
+  // 初始化日期选择器
+  async function initializeDatePicker() {
+    const datesWithOrders = await getDatesWithOrders();
+    
+    const datePicker = flatpickr(searchDateInput, {
+      dateFormat: "Y-m-d",
+      defaultDate: yesterdayStr,
+      locale: "zh",
+      onChange: function(selectedDates, dateStr) {
+        fetchOrders(dateStr);
+      },
+      enable: datesWithOrders, // 只启用有数据的日期
+      inline: false, // 不要内联显示
+      disable: [ // 禁用未来日期
+        function(date) {
+          return date > new Date();
+        }
+      ]
+    });
+  }
   
   searchDiagnosisInput.value = "BMI";
 
@@ -297,4 +323,5 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchOrders(yesterdayStr);
   populateDoctors();
   populateAdviceModules();
+  initializeDatePicker();
 });

@@ -58,6 +58,17 @@ export class OrderController {
     }
   }
 
+  @Get('dates-with-orders')
+  @ApiOperation({ summary: 'Get all dates that have orders' })
+  @ApiResponse({ status: 200, description: 'Return an array of dates' })
+  async getDatesWithOrders(): Promise<string[]> {
+    try {
+      return this.orderService.getDatesWithOrders();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve an order by ID' })
   @ApiParam({ name: 'id', description: 'ID of the order to retrieve', required: true, example: 1 })
