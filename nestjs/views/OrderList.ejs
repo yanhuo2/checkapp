@@ -77,26 +77,28 @@
         padding: 1px;
       }
 
+      /* 表格基础样式 */
       .table {
         margin-bottom: 0;
-      }
-
-      .table th {
-        background-color: var(--secondary-color);
-        border-bottom: 2px solid var(--border-color);
-        color: var(--text-color);
-        font-weight: 500;
-        padding: 12px;
       }
 
       .table td {
         vertical-align: middle;
         padding: 12px;
-        border-bottom: 1px solid var(--border-color);
       }
 
-      .table tr:hover {
-        background-color: rgba(26,115,232,0.05);
+      /* 表格行悬停和选中样式 */
+      .table tbody tr.table-row:hover {
+        background-color: rgba(0, 123, 255, 0.05) !important;
+        cursor: pointer;
+      }
+
+      .table tbody tr.table-row.table-active {
+        background-color: rgba(0, 123, 255, 0.15) !important;
+      }
+
+      .table tbody tr.table-row.table-active:hover {
+        background-color: rgba(0, 123, 255, 0.2) !important;
       }
 
       /* 诊断名称列样式 */
@@ -104,6 +106,13 @@
         max-width: 300px;
         white-space: normal;
         word-wrap: break-word;
+      }
+
+      /* 复选框样式 */
+      .order-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
       }
 
       /* 按钮样式 */
@@ -172,13 +181,6 @@
         opacity: 1;
         background-color: #1557b0;
       }
-
-      /* 复选框样式 */
-      .order-checkbox {
-        width: 18px;
-        height: 18px;
-        cursor: pointer;
-      }
     </style>
   </head>
   <body class="bg-light">
@@ -196,7 +198,7 @@
 
         <!-- 表格容器 -->
         <div class="table-container">
-            <table class="table">
+            <table class="table table-hover">
                 <thead>
                     <tr>
                         <th width="40px"><input type="checkbox" id="check-all"></th>

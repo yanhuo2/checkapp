@@ -150,6 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
     data.forEach((order, index) => {
       console.log("Rendering Order:", order);
       const row = document.createElement("tr");
+      row.className = 'table-row'; // 添加自定义类名
       
       row.innerHTML = `
         <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
@@ -184,12 +185,16 @@ document.addEventListener("DOMContentLoaded", () => {
         checkbox.checked = !checkbox.checked;
         // 触发 change 事件
         checkbox.dispatchEvent(new Event('change'));
+        // 更新行的选中状态
+        row.classList.toggle('table-active', checkbox.checked);
       });
 
       // 添加复选框点击事件
       const checkbox = row.querySelector('.order-checkbox');
       checkbox.addEventListener('click', (e) => {
         e.stopPropagation(); // 阻止事件冒泡
+        // 更新行的选中状态
+        row.classList.toggle('table-active', e.target.checked);
       });
 
       orderTableBody.appendChild(row);
@@ -266,6 +271,8 @@ document.addEventListener("DOMContentLoaded", () => {
       checkbox.checked = isChecked;
       // 触发 change 事件
       checkbox.dispatchEvent(new Event('change'));
+      // 更新行的选中状态
+      checkbox.closest('tr').classList.toggle('table-active', isChecked);
     });
   });
 
