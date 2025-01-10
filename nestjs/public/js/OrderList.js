@@ -143,8 +143,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = document.createElement("tr");
       
       row.innerHTML = `
-        <td>${index + 1}</td>
         <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+        <td>${index + 1}</td>
         <td>${order.name || '-'}</td>
         <td>${order.phone || '-'}</td>
         <td>${order.gender || '-'}</td>
@@ -160,8 +160,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 添加编辑按钮点击事件
       const editBtn = row.querySelector('.btn-edit');
-      editBtn.addEventListener('click', () => {
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 阻止事件冒泡
         window.location.href = `/AdviceEdit/${order.OrderID}`;
+      });
+
+      // 添加行点击事件
+      row.addEventListener('click', (e) => {
+        // 如果点击的是编辑按钮，不处理
+        if (e.target.closest('.btn-edit')) {
+          return;
+        }
+        const checkbox = row.querySelector('.order-checkbox');
+        checkbox.checked = !checkbox.checked;
+        // 触发 change 事件
+        checkbox.dispatchEvent(new Event('change'));
+      });
+
+      // 添加复选框点击事件
+      const checkbox = row.querySelector('.order-checkbox');
+      checkbox.addEventListener('click', (e) => {
+        e.stopPropagation(); // 阻止事件冒泡
       });
 
       orderTableBody.appendChild(row);
@@ -231,7 +250,16 @@ document.addEventListener("DOMContentLoaded", () => {
   checkAllCheckbox.addEventListener("change", (event) => {
     const isChecked = event.target.checked;
     const checkboxes = document.querySelectorAll(".order-checkbox");
-    checkboxes.forEach((checkbox) => (checkbox.checked = isChecked));
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = isChecked;
+      // 触发 change 事件
+      checkbox.dispatchEvent(new Event('change'));
+    });
+  });
+
+  // 阻止全选复选框的点击事件冒泡
+  checkAllCheckbox.addEventListener('click', (e) => {
+    e.stopPropagation();
   });
 
   // 提交按钮
