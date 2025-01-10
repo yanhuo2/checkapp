@@ -69,6 +69,17 @@ export class OrderController {
     }
   }
 
+  @Get('diagnosis-names')
+  @ApiOperation({ summary: 'Get all unique diagnosis names' })
+  @ApiResponse({ status: 200, description: 'Return an array of diagnosis names' })
+  async getDiagnosisNames(): Promise<string[]> {
+    try {
+      return this.orderService.getDiagnosisNames();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve an order by ID' })
   @ApiParam({ name: 'id', description: 'ID of the order to retrieve', required: true, example: 1 })

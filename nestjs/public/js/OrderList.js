@@ -12,6 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
   today.setDate(today.getDate() - 1);
   const yesterdayStr = today.toISOString().split("T")[0];
   
+  // 设置诊断名称搜索框的 placeholder
+  searchDiagnosisInput.placeholder = "诊断名称";
+  
   // 获取有订单的日期列表
   async function getDatesWithOrders() {
     try {
@@ -24,6 +27,36 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error('Error fetching dates with orders:', error);
       return [];
+    }
+  }
+
+  // 获取诊断名称列表并设置搜索提示
+  async function setupDiagnosisSearch() {
+    try {
+      const response = await fetch('/api/orders/diagnosis-names');
+      if (!response.ok) {
+        throw new Error('Failed to fetch diagnosis names');
+      }
+      const diagnosisNames = await response.json();
+      
+      // 创建 datalist 元素
+      const datalist = document.createElement('datalist');
+      datalist.id = 'diagnosis-list';
+      
+      // 添加选项
+      diagnosisNames.forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        datalist.appendChild(option);
+      });
+      
+      // 添加到页面
+      document.body.appendChild(datalist);
+      
+      // 将 datalist 与输入框关联
+      searchDiagnosisInput.setAttribute('list', 'diagnosis-list');
+    } catch (error) {
+      console.error('Error setting up diagnosis search:', error);
     }
   }
 
@@ -100,16 +133,17 @@ document.addEventListener("DOMContentLoaded", () => {
     orderTableBody.innerHTML = "";
     if (!data || data.length === 0) {
       const row = document.createElement("tr");
-      row.innerHTML = '<td colspan="8" class="text-center">没有找到相关订单</td>';
+      row.innerHTML = '<td colspan="9" class="text-center">没有找到相关订单</td>';
       orderTableBody.appendChild(row);
       return;
     }
 
-    data.forEach((order) => {
+    data.forEach((order, index) => {
       console.log("Rendering Order:", order);
       const row = document.createElement("tr");
       
       row.innerHTML = `
+        <td>${index + 1}</td>
         <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
         <td>${order.name || '-'}</td>
         <td>${order.phone || '-'}</td>
@@ -324,4 +358,37 @@ document.addEventListener("DOMContentLoaded", () => {
   populateDoctors();
   populateAdviceModules();
   initializeDatePicker();
+  setupDiagnosisSearch();
+
+  // 返回顶部和底部按钮功能
+  const scrollTopBtn = document.getElementById('scroll-top');
+  const scrollBottomBtn = document.getElementById('scroll-bottom');
+
+  // 返回顶部
+  scrollTopBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
+
+  // 返回底部
+  scrollBottomBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: 'smooth'
+    });
+  });
+
+  // 控制按钮显示/隐藏
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    const pageHeight = document.documentElement.scrollHeight - window.innerHeight;
+    
+    // 当页面滚动超过100px时显示返回顶部按钮
+    scrollTopBtn.style.display = scrollY > 100 ? 'flex' : 'none';
+    
+    // 当距离底部超过100px时显示返回底部按钮
+    scrollBottomBtn.style.display = (pageHeight - scrollY) > 100 ? 'flex' : 'none';
+  });
 });

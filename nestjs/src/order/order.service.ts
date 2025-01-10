@@ -134,4 +134,21 @@ export class OrderService {
     }
   }
 
+  async getDiagnosisNames(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT diagnosisName
+        FROM Summary
+        WHERE diagnosisName IS NOT NULL
+        ORDER BY diagnosisName
+      `;
+      
+      const result = await this.orderRepository.query(query);
+      return result.map(row => row.diagnosisName);
+    } catch (error) {
+      console.error('Error getting diagnosis names:', error);
+      throw new Error(`Failed to get diagnosis names: ${error.message}`);
+    }
+  }
+
 }
