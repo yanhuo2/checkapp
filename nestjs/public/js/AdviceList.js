@@ -16,14 +16,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const row = document.createElement('tr');
                 console.log(advice)
                 console.log(advice.Order_Time)
-                // const orderTime = new Date(advice.Order_Time).toISOString().split('T')[0];
                 row.innerHTML = `
-                  <td width="50pt">${advice.name}</td>
-                  <td>${advice.phone}</td>
-                  <td >${advice.gender}</td>
-                  <td>${advice.Order_Time}</td>
-                  <td><a href="/AdviceEdit/${advice.OrderID}">${advice.AdviceModuleName ? `${advice.AdviceModuleName}` : '-'}</a></td>
-                  <td width="500pt">${advice.diagnosisNames}</td>
+                  <td style="width: 100px">${advice.name}</td>
+                  <td style="width: 120px">${advice.phone}</td>
+                  <td style="width: 60px">${advice.gender}</td>
+                  <td style="width: 120px">${advice.Order_Time}</td>
+                  <td style="width: 120px">${advice.AdviceModuleName ? advice.AdviceModuleName : '-'}</td>
+                  <td style="width: 300px; white-space: normal; word-break: break-word;">${advice.diagnosisNames}</td>
+                  <td style="width: 100px">
+                    <button class="btn btn-primary btn-sm edit-advice-btn" 
+                            onclick="window.open('/AdviceEdit/${advice.OrderID}', '_blank')">
+                      编辑建议
+                    </button>
+                  </td>
                 `;
                 adviceList.appendChild(row);
             });
@@ -31,12 +36,4 @@ document.addEventListener('DOMContentLoaded', () => {
         .catch(error => {
             console.error('Error fetching advice:', error);
         });
-
-    const editPromptButton = document.getElementById('editPromptButton');
-    editPromptButton.addEventListener('click', () => {
-        // 跳转到 Prompt 页面，并传递 userID 作为参数
-        // window.location.href = `/Prompt?userId=${userID}`;
-        console.log("Clicked");
-        // window.location.href = '/Prompt';
-    });
 });

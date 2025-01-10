@@ -4,42 +4,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>建议列表</title>
-    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/public/css/AdviceList.css">
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/public/css/OrderList.css" rel="stylesheet">
+    <style>
+        .table th {
+            white-space: nowrap;
+        }
+        .table th:nth-child(1) { width: 100px; }
+        .table th:nth-child(2) { width: 120px; }
+        .table th:nth-child(3) { width: 60px; }
+        .table th:nth-child(4) { width: 120px; }
+        .table th:nth-child(5) { width: 120px; }
+        .table th:nth-child(6) { width: 300px; }
+        .table th:nth-child(7) { width: 100px; }
+    </style>
 </head>
 <body>
     <!-- 引入公共头部文件 -->
     <%- include('header.ejs'); %>
-    <div class="container mt-5">
-        <div id="editPromptButtonContainer">
-            <h1 style="text-align: justify;">建议列表</h1>
-            <a href="/Prompt">
-                <button id="editPromptButton">修改提示词</button>
-            </a>
+
+    <div class="container mt-4">
+        <div class="table-container">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th scope="col">姓名</th>
+                        <th scope="col">电话</th>
+                        <th scope="col">性别</th>
+                        <th scope="col">订单时间</th>
+                        <th scope="col">管理模块</th>
+                        <th scope="col">诊断名称</th>
+                        <th scope="col">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="advice-list">
+                    <!-- 数据将通过JavaScript动态插入 -->
+                </tbody>
+            </table>
         </div>
-        <table class="table table-striped w-full border-collapse bg-white text-left text-sm text-gray-500 mt-4">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th class="px-6 py-3">姓名</th>
-                    <th class="px-6 py-3">电话</th>
-                    <th class="px-6 py-3" width="50px">性别</th>
-                    <th class="px-6 py-3">订单时间</th>
-                    <th class="px-6 py-3">管理模块</th>
-                    <th class="px-6 py-3">诊断名称</th>
-                </tr>
-            </thead>
-            <tbody id="advice-list">
-                <!-- 建议数据将动态插入到这里 -->
-            </tbody>
-        </table>
     </div>
-    <script>
-        $(document).ready(function() {
-        var positionId = $('#session-data').data('position-id');
-        var userId = $('#session-data').data('user-id');
-        console.log(positionId)
-        console.log(userId)});
-    </script>
+
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/public/js/AdviceList.js"></script>
 </body>
 </html>
