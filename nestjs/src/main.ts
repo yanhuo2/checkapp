@@ -4,6 +4,8 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import * as express from 'express';
+import * as session from 'express-session';
+import * as SQLiteStore from 'connect-sqlite3';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -18,6 +20,13 @@ async function bootstrap() {
   // 配置静态文件服务
   app.use('/static', express.static(join(__dirname, '..', 'static')));
   app.use('/public', express.static(join(__dirname, '..', 'public')));
+
+  // 配置跨域
+  app.enableCors({
+    origin: true, // 在生产环境中应该设置为具体的域名
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
 
   // Swagger配置
   const config = new DocumentBuilder()
@@ -50,8 +59,22 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 
-  // 启用CORS，允许所有跨域请求
-  app.enableCors();
+  // Session配置
+  const SQLiteStoreSession = SQLiteStore(session);
+  app.use(
+    session({
+      store: new SQLiteStoreSession({
+        db: 'sessions.db',
+        dir: '.',
+      }),
+      secret: 'your-secret-key',
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        maxAge: 1000 * 60 * 60 * 24, // 24小时
+      },
+    }),
+  );
 
   await app.listen(3000);
 }
