@@ -12,8 +12,19 @@ document.addEventListener("DOMContentLoaded", () => {
   today.setDate(today.getDate() - 1);
   const yesterdayStr = today.toISOString().split("T")[0];
   
-  // 设置诊断名称搜索框的 placeholder
+  // 从 localStorage 恢复搜索值，如果没有则使用默认值
+  const savedDiagnosis = localStorage.getItem('orderList_diagnosis') || "BMI";
+  const savedDate = localStorage.getItem('orderList_date') || yesterdayStr;
+  
+  // 设置诊断名称搜索框的值和 placeholder
+  searchDiagnosisInput.value = savedDiagnosis;
   searchDiagnosisInput.placeholder = "诊断名称";
+
+  // 保存搜索值到 localStorage
+  function saveSearchValues() {
+    localStorage.setItem('orderList_diagnosis', searchDiagnosisInput.value);
+    localStorage.setItem('orderList_date', searchDateInput.value);
+  }
   
   // 获取有订单的日期列表
   async function getDatesWithOrders() {
@@ -66,10 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
     
     const datePicker = flatpickr(searchDateInput, {
       dateFormat: "Y-m-d",
-      defaultDate: yesterdayStr,
+      defaultDate: savedDate,
       locale: "zh",
       onChange: function(selectedDates, dateStr) {
         fetchOrders(dateStr);
+        saveSearchValues();
       },
       enable: datesWithOrders, // 只启用有数据的日期
       inline: false, // 不要内联显示
@@ -81,8 +93,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   
-  searchDiagnosisInput.value = "BMI";
-
   // 获取特定日期的新订单数据
   const fetchOrders = async (date) => {
     try {
@@ -91,8 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       orders = await response.json();
-      console.log("Fetched Orders:", orders); // 打印完整的订单数据
-      console.log("First Order Sample:", orders[0]); // 打印第一个订单的示例
+      console.log("Fetched Orders:", orders);
       if (orders) {
         searchAsync();
       }
@@ -244,7 +253,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // 搜索功能
-  searchDiagnosisInput.addEventListener("input", searchAsync);
+  searchDiagnosisInput.addEventListener("input", () => {
+    searchAsync();
+    saveSearchValues();
+  });
 
   // 全选复选框
   checkAllCheckbox.addEventListener("change", (event) => {
@@ -266,24 +278,24 @@ document.addEventListener("DOMContentLoaded", () => {
   submitButton.addEventListener("click", async () => {
     const selectedOrders = [];
     const selectedDoctorId = document.getElementById("doctor-select").value;
-    const selectedAdviceModuleId = document.getElementById(
-      "advice-module-select"
-    ).value;
+    const selectedAdviceModuleId = document.getElementById("advice-module-select").value;
+    const selectedAdviceModuleName = document.getElementById("advice-module-select").options[
+      document.getElementById("advice-module-select").selectedIndex
+    ].text;
 
     if (!selectedDoctorId || !selectedAdviceModuleId) {
       showMessage({
-        message: "请选择医生和 Advice_Module",
+        message: "请选择医生和管理模块",
         type: "warning",
       });
       return;
     }
 
-    document.querySelectorAll(".order-checkbox").forEach((checkbox, index) => {
-      const orderId = checkbox.getAttribute("rowKey");
-
+    // 获取选中的订单
+    document.querySelectorAll(".order-checkbox").forEach((checkbox) => {
       if (checkbox.checked) {
+        const orderId = checkbox.getAttribute("rowKey");
         const orderInfo = orders.find((item) => item.OrderID === orderId);
-
         if (orderInfo) {
           selectedOrders.push(orderInfo);
         }
@@ -298,80 +310,53 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    console.log("Selected Orders:", selectedOrders); // 添加日志记录
-
-    selectedOrders.forEach((order) => {
-      if (!order.OrderID) {
-        console.error("Order without OrderID:", order); // 添加日志记录
-      }
-    });
-
-    const advicePromises = selectedOrders.map((order) => {
-      console.log('Processing order for advice:', order);
-      
-      // 验证选择的医生和管理模块
-      const doctorId = parseInt(selectedDoctorId, 10);
-      const moduleId = parseInt(selectedAdviceModuleId, 10);
-      
-      if (isNaN(doctorId) || isNaN(moduleId)) {
-        throw new Error('医生ID或管理模块ID无效');
-      }
-      
-      // 打印订单ID以便调试
-      console.log('Order ID:', order.OrderID);
-      
-      const adviceData = {
-        orderID: order.OrderID,  // 确保这里使用的是正确的 OrderID
-        adviceModuleId: moduleId,
-        adviceTypeId: 1,
-        promptId: null,
-        adviceText: "",
-        assignUserId: doctorId,
-        adviceUserId: doctorId,
-        enable: 0
-      };
-
-      console.log('Submitting advice data:', adviceData);
-      
-      if (!adviceData.orderID) {
-        throw new Error(`订单ID不能为空: ${JSON.stringify(order)}`);
-      }
-
-      // 验证所有必需的外键
-      if (!adviceData.adviceModuleId || !adviceData.adviceTypeId || !adviceData.assignUserId) {
-        throw new Error('缺少必要的关联数据');
-      }
-
-      // 验证 OrderID 格式
-      if (typeof adviceData.orderID !== 'string' || !adviceData.orderID.trim()) {
-        throw new Error(`无效的订单ID格式: ${adviceData.orderID}`);
-      }
-
-      return fetch("/api/advice", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(adviceData),
-      }).then(async response => {
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || 'Failed to submit advice');
-        }
-        return data;
-      });
-    });
-
     try {
+      // 提交所有选中的订单
+      const advicePromises = selectedOrders.map((order) => {
+        // 构建正确的请求数据格式
+        const adviceData = {
+          orderID: order.OrderID,
+          adviceModuleId: parseInt(selectedAdviceModuleId),
+          adviceTypeId: 1,
+          promptId: null,
+          adviceText: "",
+          assignUserId: parseInt(selectedDoctorId),
+          adviceUserId: parseInt(selectedDoctorId),
+          enable: 0
+        };
+
+        return fetch("/api/advice", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(adviceData),
+        }).then(async response => {
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.message || `提交订单 ${order.OrderID} 失败`);
+          }
+          return data;
+        });
+      });
+
       await Promise.all(advicePromises);
+      
+      // 更新本地数据
+      selectedOrders.forEach(order => {
+        const orderInList = orders.find(o => o.OrderID === order.OrderID);
+        if (orderInList) {
+          orderInList.Advice_Module_ID = selectedAdviceModuleId;
+          orderInList.AdviceModuleName = selectedAdviceModuleName;
+        }
+      });
+
       showMessage({
         message: "建议已成功提交",
       });
       
-      // 刷新当前日期的订单列表
-      if (searchDateInput.value) {
-        fetchOrders(searchDateInput.value);
-      }
+      // 重新获取最新数据
+      await fetchOrders(searchDateInput.value);
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({
@@ -381,12 +366,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 获取特定日期并传递给 fetchOrders
-  fetchOrders(yesterdayStr);
-  populateDoctors();
-  populateAdviceModules();
-  initializeDatePicker();
-  setupDiagnosisSearch();
+  // 初始化页面数据
+  async function initializePageData() {
+    await Promise.all([
+      populateDoctors(),
+      populateAdviceModules(),
+      initializeDatePicker(),
+      setupDiagnosisSearch()
+    ]);
+    // 使用保存的日期获取订单数据
+    await fetchOrders(savedDate);
+  }
 
   // 返回顶部和底部按钮功能
   const scrollTopBtn = document.getElementById('scroll-top');
@@ -419,4 +409,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 当距离底部超过100px时显示返回底部按钮
     scrollBottomBtn.style.display = (pageHeight - scrollY) > 100 ? 'flex' : 'none';
   });
+
+  // 初始化页面
+  initializePageData();
 });
