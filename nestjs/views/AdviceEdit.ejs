@@ -161,6 +161,105 @@
         .btn-delete-goal:hover {
             transform: translateY(-1px);
         }
+
+        /* 按钮基础样式 */
+        .btn-action {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-action i {
+            font-size: 0.875rem;
+        }
+
+        /* 添加目标按钮 */
+        #add-checkin-goal-button {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: white;
+            height: 42px;
+            width: 100%;
+        }
+
+        #add-checkin-goal-button:hover {
+            background-color: #0b5ed7;
+            border-color: #0b5ed7;
+            box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
+        }
+
+        /* 编辑按钮 */
+        .btn-edit-goal {
+            background-color: #198754;
+            border-color: #198754;
+            color: white;
+            padding: 6px 12px;
+        }
+
+        .btn-edit-goal:hover {
+            background-color: #157347;
+            border-color: #157347;
+            box-shadow: 0 2px 4px rgba(25, 135, 84, 0.2);
+        }
+
+        /* 删除按钮 */
+        .btn-delete-goal {
+            background-color: #dc3545;
+            border-color: #dc3545;
+            color: white;
+            padding: 6px 12px;
+            margin-left: 8px;
+        }
+
+        .btn-delete-goal:hover {
+            background-color: #bb2d3b;
+            border-color: #bb2d3b;
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
+        }
+
+        /* 操作按钮容器 */
+        .goal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* 表格样式优化 */
+        .table thead th {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            color: #495057;
+            font-weight: 600;
+            padding: 12px 16px;
+        }
+
+        .table tbody td {
+            padding: 12px 16px;
+            vertical-align: middle;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        /* 输入组样式优化 */
+        .checkin-input-group {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
     </style>
 </head>
 <body>
@@ -250,8 +349,9 @@
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <button class="btn btn-primary w-100" id="add-checkin-goal-button">
-                            <i class="fas fa-plus me-1"></i>添加目标
+                        <button class="btn btn-action" id="add-checkin-goal-button">
+                            <i class="fas fa-plus"></i>
+                            <span>添加目标</span>
                         </button>
                     </div>
                 </div>
@@ -265,11 +365,30 @@
                             <th>数量</th>
                             <th>单位</th>
                             <th>间隔</th>
-                            <th class="text-end">操作</th>
+                            <th class="text-end" style="min-width: 150px;">操作</th>
                         </tr>
                     </thead>
                     <tbody id="checkin-goals-table-body">
-                        <!-- 行将在这里动态添加 -->
+                        <!-- 动态生成的行模板 -->
+                        <template id="goal-row-template">
+                            <tr>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td class="goal-actions">
+                                    <button class="btn btn-action btn-edit-goal">
+                                        <i class="fas fa-edit"></i>
+                                        <span>编辑</span>
+                                    </button>
+                                    <button class="btn btn-action btn-delete-goal">
+                                        <i class="fas fa-trash-alt"></i>
+                                        <span>删除</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
                     </tbody>
                 </table>
             </div>

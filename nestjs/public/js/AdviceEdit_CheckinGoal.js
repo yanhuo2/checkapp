@@ -35,18 +35,30 @@ function fetchCheckinGoalsByPhone(phone) {
                 row.appendChild(intervalCell);
 
                 const actionCell = document.createElement('td');
+                actionCell.className = 'goal-actions';
+
                 const editButton = document.createElement('button');
-                editButton.className = 'btn btn-warning btn-sm me-2';
-                editButton.textContent = '编辑';
+                editButton.className = 'btn btn-action btn-edit-goal';
+                const editIcon = document.createElement('i');
+                editIcon.className = 'fas fa-edit';
+                const editText = document.createElement('span');
+                editText.textContent = '编辑';
+                editButton.appendChild(editIcon);
+                editButton.appendChild(editText);
                 editButton.onclick = () => editCheckinGoal(goal.ID);
-                actionCell.appendChild(editButton);
 
                 const deleteButton = document.createElement('button');
-                deleteButton.className = 'btn btn-danger btn-sm';
-                deleteButton.textContent = '删除';
+                deleteButton.className = 'btn btn-action btn-delete-goal';
+                const deleteIcon = document.createElement('i');
+                deleteIcon.className = 'fas fa-trash-alt';
+                const deleteText = document.createElement('span');
+                deleteText.textContent = '删除';
+                deleteButton.appendChild(deleteIcon);
+                deleteButton.appendChild(deleteText);
                 deleteButton.onclick = () => deleteCheckinGoal(goal.ID);
-                actionCell.appendChild(deleteButton);
 
+                actionCell.appendChild(editButton);
+                actionCell.appendChild(deleteButton);
                 row.appendChild(actionCell);
                 tbody.appendChild(row);
             });
