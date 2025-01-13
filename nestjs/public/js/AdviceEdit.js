@@ -43,6 +43,9 @@ document.addEventListener("DOMContentLoaded", () => {
       // 填充客户信息
       document.getElementById("customer-name").textContent = customer_name;
       document.getElementById("customer-phone").textContent = data[0].customer_phone;
+      // 设置打卡记录链接
+      const checkinLink = document.getElementById("checkin-link");
+      checkinLink.href = `/Checkin/${data[0].customer_phone}`;
       // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
       document.getElementById("customer-age").textContent = data[0].customer_gender;
       document.getElementById("customer-orderid").textContent = data[0].Order_Code;
