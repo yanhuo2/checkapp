@@ -104,37 +104,38 @@ export class DataSyncService {
         throw new Error('Customer identity number is missing');
       }
 
+      // 1. 保存客户信息
       const idNumber = data.order.customerIdentity.idNumber;
+      const customerName = data.order.customerName || 'Unknown';
+      const contactPhone = data.order.contactPhone || '';
+      const customerGender = data.order.customerGender || 'Unknown';
+
       this.logger.debug(`Processing customer with ID number: ${idNumber}`);
 
-      // 使用原生 SQL 保存客户信息，确保使用身份证号作为 customer_id
-      const customerInsertQuery = `INSERT INTO Customer (customer_id, name, phone, gender) 
+      // 检查客户是否存在
+      let existingCustomer = await this.customerRepository.findOne({
+        where: { customer_id: idNumber }
+      });
+
+      // 保存或更新客户信息
+      await this.customerRepository.query(
+        `INSERT INTO Customer (customer_id, name, phone, gender) 
          VALUES (?, ?, ?, ?) 
          ON CONFLICT(customer_id) 
          DO UPDATE SET 
            name = excluded.name,
            phone = excluded.phone,
-           gender = excluded.gender`;
-      
-      const customerParams = [
-        idNumber,  // 使用身份证号作为 customer_id
-        data.order.customerName || 'Unknown', 
-        data.order.contactPhone || '', 
-        data.order.customerGender || 'Unknown'
-      ];
+           gender = excluded.gender`,
+        [idNumber, customerName, contactPhone, customerGender]
+      );
 
-      this.logger.debug('Customer insert query:', customerInsertQuery);
-      this.logger.debug('Customer parameters:', customerParams);
-
-      await this.customerRepository.query(customerInsertQuery, customerParams);
-
-      // 查询保存的客户信息
+      // 获取保存的客户信息
       const customer = await this.customerRepository.findOne({
         where: { customer_id: idNumber }
       });
       this.logger.debug('Saved customer:', JSON.stringify(customer, null, 2));
 
-      // 使用原生 SQL 保存订单信息，确保使用身份证号作为 UserID
+      // 2. 保存订单信息
       await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
@@ -145,13 +146,13 @@ export class DataSyncService {
            Order_Time = excluded.Order_Time`,
         [
           data.order.id, 
-          idNumber,  // 使用身份证号作为 UserID
+          idNumber,
           data.order.code || '', 
           new Date(data.order.createDateTime || Date.now())
         ]
       );
 
-      // 查询保存的订单信息
+      // 获取保存的订单信息
       const savedOrder = await this.orderRepository.query(
         `SELECT * FROM Orders WHERE OrderID = ?`,
         [data.order.id]
@@ -162,7 +163,7 @@ export class DataSyncService {
       }
       this.logger.debug('Saved order:', JSON.stringify(savedOrder[0], null, 2));
 
-      // 使用原生 SQL 保存评审信息，确保 OrderID 是整数
+      // 3. 保存评审信息
       await this.reviewRepository.query(
         `INSERT INTO Review (OrderID, reviewId, ReportURL) 
          VALUES (?, ?, ?) 
@@ -173,19 +174,77 @@ export class DataSyncService {
         [savedOrder[0].ID, data.id, data.guideFileUrl || '', savedOrder[0].ID, data.guideFileUrl || '']
       );
 
-      // 查询保存的评审信息
+      // 获取保存的评审信息
       const review = await this.reviewRepository.query(
         `SELECT * FROM Review WHERE reviewId = ?`,
         [data.id]
       );
       this.logger.debug('Saved review:', JSON.stringify(review[0], null, 2));
 
+      // 4. 处理摘要和检查项目
+      let summaryCount = 0;
+      let examCount = 0;
+
+      if (data.summaries && Array.isArray(data.summaries)) {
+        for (const summary of data.summaries) {
+          // 保存摘要信息
+          await this.summaryRepository.query(
+            `INSERT INTO Summary (summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise) 
+             VALUES (?, ?, ?, ?, ?) 
+             ON CONFLICT(summaryID) 
+             DO UPDATE SET 
+               diagnosisCode = excluded.diagnosisCode,
+               diagnosisName = excluded.diagnosisName,
+               summaryAdvise = excluded.summaryAdvise,
+               consultAdvise = excluded.consultAdvise`,
+            [
+              summary.id,
+              summary.diagnosisCode?.trim() || '',
+              summary.diagnosisName?.trim() || '',
+              summary.summaryAdvise?.trim() || '',
+              summary.consultAdvise?.trim() || ''
+            ]
+          );
+          summaryCount++;
+
+          // 处理检查项目
+          if (summary.exams?.items && Array.isArray(summary.exams.items)) {
+            for (const exam of summary.exams.items) {
+              // 保存检查项目
+              await this.examRepository.query(
+                `INSERT INTO Exam (examId, examName) 
+                 VALUES (?, ?) 
+                 ON CONFLICT(examId) 
+                 DO UPDATE SET 
+                   examName = excluded.examName`,
+                [exam.examId, exam.examName || '']
+              );
+              examCount++;
+
+              // 保存摘要和检查项目的关系
+              await this.summaryExamRepository.query(
+                `INSERT OR IGNORE INTO Summary_Exam (summaryID, examId) 
+                 VALUES (?, ?)`,
+                [summary.id, exam.examId]
+              );
+            }
+          }
+
+          // 保存评审和摘要的关系
+          await this.reviewSummaryRepository.query(
+            `INSERT OR IGNORE INTO Review_Summary (ReviewID, SummaryID) 
+             VALUES (?, ?)`,
+            [review[0].ID, summary.id]
+          );
+        }
+      }
+
       return {
         customer,
         order: savedOrder[0],
         review: review[0],
-        summaryCount: 0,
-        examCount: 0
+        summaryCount,
+        examCount
       };
 
     } catch (error) {
@@ -255,6 +314,31 @@ export class DataSyncService {
         message: `Sync failed: ${error.message}`,
         error: error.message
       };
+    }
+  }
+
+  async syncAllCustomerData(startDate: string, endDate: string): Promise<any> {
+    // ... existing code ...
+  }
+
+  async clearAllData(): Promise<{ message: string }> {
+    try {
+      this.logger.log('开始清除所有数据...');
+
+      // 按照关系依赖顺序清除数据
+      await this.reviewSummaryRepository.query('DELETE FROM Review_Summary');
+      await this.summaryExamRepository.query('DELETE FROM Summary_Exam');
+      await this.reviewRepository.query('DELETE FROM Review');
+      await this.summaryRepository.query('DELETE FROM Summary');
+      await this.examRepository.query('DELETE FROM Exam');
+      await this.orderRepository.query('DELETE FROM Orders');
+      await this.customerRepository.query('DELETE FROM Customer');
+
+      this.logger.log('所有数据已清除');
+      return { message: '所有数据已成功清除' };
+    } catch (error) {
+      this.logger.error(`清除数据失败: ${error.message}`);
+      throw new Error(`清除数据失败: ${error.message}`);
     }
   }
 } 
