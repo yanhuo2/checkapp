@@ -1,6 +1,5 @@
 import { Module, MiddlewareConsumer } from '@nestjs/common';
 import session from 'express-session';
-import { NestExpressApplication } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
@@ -33,6 +32,7 @@ import { CheckinIntervalModule } from './checkin-interval/checkin-interval.modul
 import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
 import { WebModule } from './web/web.module';
 import { DataSyncModule } from './data-sync/data-sync.module';
+import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
 
 @Module({
   imports: [
@@ -75,6 +75,7 @@ import { DataSyncModule } from './data-sync/data-sync.module';
     CheckinIntervalModule,
     WxBizDataCryptModule,
     DataSyncModule,
+    WechatMotionModule, // 添加 WechatMotionModule
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
