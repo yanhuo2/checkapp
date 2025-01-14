@@ -2,6 +2,7 @@ import { Module, MiddlewareConsumer } from '@nestjs/common';
 import session from 'express-session';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { WebController } from './web/web.controller';
@@ -31,19 +32,23 @@ import { join } from 'path';
 import { CheckinIntervalModule } from './checkin-interval/checkin-interval.module';
 import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
 import { WebModule } from './web/web.module';
+import { DataSyncModule } from './data-sync/data-sync.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     TypeOrmModule.forRoot({
       type: 'sqlite',
       database: 'my_app.sqlite',
       entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: false, // 开发环境使用
-      logging: false  // 是否在服务器 console 中展示数据库 SQL 语句
+      synchronize: false,
+      logging: false
     }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
-      serveRoot: '/static/', // 当请求以 /static 开头时，服务这些静态文件
+      serveRoot: '/static/',
     }),
     WebModule,
     GroupsModule,
@@ -69,6 +74,7 @@ import { WebModule } from './web/web.module';
     AdviceModuleAdviceTypeModule,
     CheckinIntervalModule,
     WxBizDataCryptModule,
+    DataSyncModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
@@ -83,7 +89,7 @@ export class AppModule {
           saveUninitialized: false,
           cookie: {
             httpOnly: true,
-            maxAge: 1000 * 60 * 60 * 24, // 1 day
+            maxAge: 1000 * 60 * 60 * 24,
           },
         }),
       )

@@ -1,0 +1,531 @@
+1、获取token
+const axios = require('axios');
+let data = JSON.stringify({
+  "userName": "丁瑶",
+  "password": "123456",
+  "scope": "AccountService InstitutionService offline_access"
+});
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://wx-agent.medicheck.com.cn/ygxrmyy/authserver/api/account/password-login?__tenant=3a0f6e2a-bf07-45f8-f228-776103260605',
+  headers: { 
+    'Content-Type': 'application/json', 
+    'Cookie': '.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=3a0f6e2a-bf07-45f8-f228-776103260605'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+返回值：
+{
+    "token": {
+        "accessToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjU5Q0Q5OUMyRjg4RjlDMzVCODM0NThENkJDREU5MkQzOTI2MUU4Q0QiLCJ4NXQiOiJXYzJad3ZpUG5EVzRORmpXdk42UzA1Smg2TTAiLCJ0eXAiOiJhdCtqd3QifQ.eyJpc3MiOiJodHRwOi8vaHlnZWlhbi1wZWlzLWlucy1hdXRoc2VydmVyLyIsImV4cCI6MTczNjc1OTIxOCwiaWF0IjoxNzM2NzU1NjE4LCJhdWQiOlsiSW5zdGl0dXRpb25TZXJ2aWNlIiwiQWNjb3VudFNlcnZpY2UiXSwic2NvcGUiOiJBY2NvdW50U2VydmljZSBJbnN0aXR1dGlvblNlcnZpY2Ugb2ZmbGluZV9hY2Nlc3MiLCJqdGkiOiJiZDM4MzI2ZS1mMWJmLTQ1NTEtYTEyZC02Njg3M2RkYmE2OGEiLCJzdWIiOiIzYTE0MTRlNi05N2EyLWZiYTEtODQ4Ny1jN2U0ZDJhMDYzN2EiLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiLkuIHnkbYiLCJlbWFpbCI6IuS4geeRtkAzYTBmNmUyYWJmMDc0NWY4ZjIyODc3NjEwMzI2MDYwNS5oeWcuY29tLmNuIiwiZGVwdHMiOlsiM2ExNDE5YzAtNjJhYi03MjIxLTAzNTItYmI3NmU1MTJlZGIwIiwiM2ExNDE5YmMtMmQ0Yy1lNjU0LWZmM2UtYTk4MzQ5YjI1MDk2IiwiM2ExNDE5YmItMTFlOS04M2ZkLTk3MmYtNjU3Y2I1NzIwNzVmIiwiM2ExNDE5YzItMTEyMy0yZmI1LWFjZGMtYzNkZDY4Yzc3NTcyIiwiM2ExNDE5YmQtNzQ4Zi0wN2YzLTBjZmYtMTc1NTE1NmU0NDgzIiwiM2ExNDE5YmEtNDIxYi1mYmFjLWY4MGEtYmNkNGJkYzc4MTI4IiwiM2ExNDE5YmItNjE1Zi0zMTFmLTliYzktNTY4MTAzMTQxYzM2IiwiM2ExNDE5YjYtZWRhOS1hMjcwLTdkOGYtYmY0MWUyYmNlZjEwIiwiM2ExNDE5YjctYjliMS04MjQwLWJmZGItNzU5MTE2NmJhN2U3IiwiM2ExNDE5YmEtOGVkMS0xNjUwLTYzZTgtYTVmNmMwN2VhMmYzIiwiM2ExNDE5YzEtZWQwNy0wZWJlLTczNmYtZDAzZmVjZWFlODNmIiwiM2ExNDE5YzEtOThhYS1lNzNmLWFlYzQtMzYyOTFiMDY3ZjdiIiwiM2ExNDE5YmUtNGVlNS01MzA4LWEzNzYtN2E1NjE0MjUzNzBkIiwiM2ExNDE5YmUtYTY4OS05NGM2LTZjNzgtYmEzZGZkM2ZhMzMyIiwiM2ExNDE5YjgtM2EyYi1hODM3LTYxZTAtMDVkNjYwN2MyMDE3IiwiM2ExNDE5YzEtYmQxOC0zNTlhLTFjZDMtZjVmNGJmN2VlYjhjIiwiM2ExNDE5YjktZTljZi1hNjQwLTM4NTUtNDcxOTU0ZWNjZjc4IiwiM2ExNDE5YzEtM2QzMC1jYjNkLTczMTgtZjQxMzA4ZGJmNTc3IiwiM2ExNDE5YzEtNzIxZC0zMDE3LTNjYjgtZmE4ZDZiZTYzOTVmIiwiM2ExNDE5YjYtNDI1NS01MzNjLTk2OTQtNWZhZmQxNjNjYTFjIiwiM2ExNDE5YmUtZjBiZC1lZWI0LTQ3ZWMtNDNmMGJlNTA0MzdiIiwiM2ExNDE5YmQtZWM4Zi1jNzQ0LTVhMzYtZWI0ODZlMmIyOTZkIl0sImVtcF9uYW1lIjoi6YK15a-M6I6yIiwiZW1wX251bSI6IjAwMzAwMS0yMDAxMTYzNCIsInJvbGUiOlsi5YiG56eR5Yy755SfIiwi5YmN5Y-wIiwi5a-86K-K5Zue5pS25Y-wIiwi5oC75qOA5Yy755SfIiwi5oql5ZGK5Y-R5pS-Iiwi5oql5ZGK5omT5Y2wIiwi55CG5Y2VIiwi57O757uf566h55CG5ZGYIiwi57uI5a6h5Yy755SfIiwi6Zmi5YaF6L-Q6JClIl0sInRlbmFudGlkIjoiM2EwZjZlMmEtYmYwNy00NWY4LWYyMjgtNzc2MTAzMjYwNjA1IiwiZ2l2ZW5fbmFtZSI6IuS4geeRtiIsInBob25lX251bWJlcl92ZXJpZmllZCI6IkZhbHNlIiwiZW1haWxfdmVyaWZpZWQiOiJGYWxzZSIsInVuaXF1ZV9uYW1lIjoi5LiB55G2Iiwib2lfcHJzdCI6InNlcnZpY2UtYWNjb3VudCIsIm9pX2F1X2lkIjoiM2ExNzcwZTAtN2M0MC0yOGQ1LTVjODUtOGRkZmE0NGIxMjU0IiwiY2xpZW50X2lkIjoic2VydmljZS1hY2NvdW50Iiwib2lfdGtuX2lkIjoiM2ExNzcwZTAtN2M0Yy1iYjgyLTg4NjUtOTlkMDI2NmY1NjY2In0.hy4A3RnM5QFNthl6zUqqRPWWYbhZqptDtjR-zxtUu_QE-PvBfvM6K4FDuu-HWJhKbEwbS4IiSORvvAduRmqyqLVg4akRLrMLeppeDnKEi210I8_K6keuEqz3uglPhT1c5KgVjykaeOphzTiSlWeFXaApZpHY5EhCQMYMpWaJEXmzZp9bOr7T9ZGsm7mN5rf_168ys9FMUpfnRYZL_THEDgnuh88nSA5PPunCNeHRTFEfDkAhgciXcnC8eDP8aNXtPp0GByDUdy-K5SgHw98Wef5502KG7ZPdL16k3tnT73BxxDiKh7Wuh4zA48Ta17e8zFJUSfPyv3eBv4u31ye-2w",
+        "identityToken": null,
+        "scope": null,
+        "issuedTokenType": null,
+        "tokenType": "Bearer",
+        "refreshToken": "eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkEyNTZDQkMtSFM1MTIiLCJraWQiOiI1MkFCMkJEQjkzOTlBRjg2RDVDRThGMDEzRkNDREZGQTc4RkM1QkYxIiwidHlwIjoib2lfcmVmdCtqd3QiLCJjdHkiOiJKV1QifQ.dCOYbuE14OXeDusI5lUhBh-HPmMdglqs2q1AWgEPdytPGhVj4UlgqEFvPgOfob1ECKknpznMBf3szDqJt5LmsNT4zpO0c8JmR7bAbBFJzzuFc1wMEyDoM3Uqvscq80cEUucX15551J-QlO4GAPvFkPp0ZeK5xY6KvE3bGzaMJODAuYms-VyFSBKFShWZtoJ9kxSpNK_cKAEE9KydFuxr633sXuox5U6a-mkbCrq7uUu-DnYjq81FUuR7IqkWddr5xGoFZ3jKU_x9mHwO_5dsVAAOIsjXNA2_T7EKtik7xrFBTYKGwecsR1_1UvoOOMAUoCN6B52Picu4vhxxiqfmvw.p5iiNo3hGqiUn1sLG3bXrA.BmI_glKQUsi2aJHMy7saFuDhcrvuprIQNUW8GvktR7IWwzXMi_HWw2mpqSi93BK0IdnWqC-oYZT5KpA2xcpwppGKRmKbquM3IzfCK5jqqJn3Zw5DEXMZlV9v4BpbVW-Ri3jF5sko9whpMeEFZkv_vNwhD0p-81B2uegEHythC74i3oyKi04qu7Cx34ciNM6m6fsMeqLAp89mxs-LR26HbADBizAyQ7ThwcvY5th3CWf-QDAdZLyOQ8rlqUP-PNPUeLEtixzVu1fi7PFgicmJl5pGCztyjCKkbhp1ATsIrajpkcjlwSkYKAuT1k1JFNkyFMSWln0FQRQtJ4mSRPP-Tb3XU652ZRlkbIMl2DP4Ar7OShXdiS9alBFtooHJIiEGCzsZQWgTlVtgJJJwNLuJBxBrG5DwHilBP4ulfY8nCTNjZO9CMxxYp3uLndDLBIS3GUfiDbXBbi6s7o-ZBSSt4UwAfgr-6WbhMR4nAG3tGJASDCzdkLEr__6xkkzDZnCvUXgM1bSNmI3_hz5yk24ZcP0V27p3VMUXq3ZiQx4eRb3zKmG168sGyzlk18bF3zzaDbFlnP1REcymVTY9XMTt4oMZAy9YtltWFTXyEdEWyrcPnXK0ybLU8gTbd7EUq02DN5CJy5MK4nSw4xDjQwz_fFgETqmBbFSjzHlgwgkrzxJc5YzrkuCCYZa83fZGWq85hfKb-ZGqHit9KG_MSbkTN_tBWPyKLAoam_fWlAGyR-A3aJsvvOv1-P6Rl5crS9Fukouio2WQcgtgpAGPJHBHKyELYhrJ357XVf5T7wXnBhauw8WdmiqZdalUW_1qziqsIzbcHDImJZ4vML-WKfZeXWUile9Vw9nwSiKq55-jzm_bjP9afpbou6dW8UEjFRUl7YzauR4uD7YYHKsDgM68HykCpSbxUE9no8LqRKtpoHld5I-Hl0rphBbMJPzxLUeMvqqQkXH5Pnd2WWhP6rXfQrLNqQWhu6mPkSjqwR3SMLdNLiZFW9o3fwy_5zYkiXM-6XfXXag5x7uyFlsZBCAKnaUFBERcsZet6lQpAdwbiljWqEQ3nCmeDsh48jkAKLAZGRVJGPkR9Y6zTnKniPUsZQyAC2_iQsNQhyKgmSwDdAadMwVSrIssx49-vUE_-2HRriYgYxQAr0E-nwKA7S6lhYee-zlwjRwVaqJ4yCWR5VpJEbsUbQoCFqAKVh2_3hFsYzRo7c-3GTQeC6IWuGbhD1CDiFg5H1haPYBdib3SdJv-hKnQvZqFC66iZlcKF77THJDWAJlooqWsowQOu443ouL6xlvaD6OqnDn3a-PzXuteCSPb41UjOlVbcZimqPUzZUI6E3YxxMB39WiK6_Hv4wN__On6NDC5o6yBMlOeoRK5f5-xlpTQjjG9ywfp_pBmgxcJOyP1pj5ixEfUhKAUth17Kqe8FuEARrywPCR35tOL9yUjNBrW3UXiewGFzR4oJL2OyZhEVRyQLoVSHSWzZLo89pwxsYcifzSK6Ex7xaSFrjbkOuqrImyekkXIPq3EeYtPkb4hgiPWL17ijf-0jOtcEPqpCs7TLEGOo3HpXmR6Nt0xklqVD1kfU9FEUIkT7mshSjzVMcopI8iLlrhRKxte3IJj33UOHdddvmemFQKvhEmjsguYezQop-u9xZAqoquKXhvQn2Dafhz00g0tqPkxm81AiK01NSoBYNiLZ2B6LLEcZKR2ucjm7Ekx5bwxjVWfYH_Vrx_yaOWBwevGPtrIr-Az0AvnRRHNziV7LpPsX_dytK1KxbY6BQtu9c1U-Qo2o2By2EcDTx4UeqI_65OU8FUy6B_6clVM40v_rLZ7NwlaAlKv-vNGOVtMFCqdHhzcl7NfF_R0xWIfy_saRoLd5Ro0KgmrlkRvl6M7t_iD3pMgH5NJRkQwDerCwI9jxD4C_YKnEfJJAGCSbL7eLBjSiHt-n9uifZq1U-PhH7BJUmcSFGQomTw8k5zMtRtXUj4NSABf6aV0e4VtlrZeOu7RAUxJ0VU3vuC8T-qKC_xHGZaC3gZsUQdQ5m55INbbG5q4d6haitcgK_ozCAivIcJ8YV0zzw5bEkNzAQywIY4bvmbz-xJjvQDXUFFw-C_Jk8dXriFYyloRQ1oBEAM_MzGdja5VnvtiJtGBpM73I0jipNndjHrAPAe1Nm0Mk1hNxTFWmKTaSSzCHzGJUu56luwwOhaHVJqBUVoVkVy6rZ82f0xLnzKObDVn8T9n6M4NjcNAbLfFXgYpqS8DRdq6_gdUxSgJuO5j7Euwigcgzp4Wc9fQYEh-lhV5B8YhC3RrOgRzWj9MKVb1a1TGfqRTKVlWToPii9Xr5eagIzxzJh-EbdfUIFtgct0VkCnQor8VyFEOzhCUhpv3xSWo8pxogEkkx27jTVNfx8LdjjI7T3-QPkA0GkfYurwJPre67YhG1GjSu1IN_tQ48UO_tkQbzYhEugCKlZkQqzAasanFemJdeFIxXYc1i5kmhdnUpxkST1hqOf4niXYtBOk6TWtFSU18asiXJx-gyQ-ZEsi1691SjA1dBTt67riuY52meo6EF1o8Q4-C5W8AFHqoarUWsl4Xotsh7LYw3NMGZKRqExRjb2jtEbnDdAWLI9ULQOdfAZX2eowKDe_30GDSswqMd1YXgSbQbqio8l50uWchQngFcogilZY5hb1fhaSszE-K7n2acAvZPRYWzzgOgHqWZlFBm4MeXgPdcyjg_JuZ7W9xisemyoALqeHmRYSLN86NjscsaYb_V_yEdnRRAO6pxWN98l80Kl05nfmBcQnxB7DlXDcbhCC9TAPxgvEUfWxUcmJiXaX8Kew5nEK4w7LKVETw76LXaqSCtGdGEtlKKWlDu9dHn-oYq2lC_nRSMdDbN5BLBY5oc3wY1hSuzIRdRh6XMQWjTugSyMtVCemLW2wCarIF_FKxfk_dEtpGX43U0wS5kRVP3LWdgpZdov9kLz3LCj_In1kkSx_yupNmUictGk-QJJJJq2J-0XpWS4nh5jZazjLZfOSOfYM69O06KwC_k4Doj8MBGwD2Ouo-IeVSQdMcDl2xl8nUxU6kZiHLnjPsJHptk7RRlQBGgEtJm6z8tGe1EdfZtiDcbhmB4Fo1sbnnFUAalsttZVVpm9MMdP8UqB7J1uFKntVPzxtFUkRNd8S8i3XmhUxr7gPVIlMxzpm-KY1t9piBVs_tFrLCv23imSYmsnf0pR-PZI0BvvE4E-7SSVm0iX0aZL9yyZtLnsSJS2Xjuy_zMamkgy8Haj2fKQIzJuP8F_50CZsyWF_2qHH3-DiyBYynW3QCnCWGgDEM-oRCCj9BXc7agOeUfgJSUkGuwel0Qwa4DzV2T3Jn2Ymh0QHiU2VC2Ir6HepFMe0IqRoQ1Zm9H08wFEToCOzqDocU7X3EOtpuGe7fU-ARR5u4lLXOuM-VHxGbmjJzTEWhBWq2HyI1HBOBuL1lFjUIgg4Yo3jn5ZCxm5ydkkIHGP6Vv0_mO70zhbHLH2iYTVzFFGpTy67aa-RbiI6YFQ1hTgPHBCo1Oil2SUZLlrzc1oHjkt_cJOkSOXqzo37ohAra5J-lj2uySHp4HKrDaUcGYxfWaRFVwU7qAxA5G4R_bVnYRgio5ELKrmQVCNFZUHexVVjuSc6XdWRC8f3GCEL0JJv7nZuxRnBGPo13S4Wy-taoO_HH0e_yvNbXqsQq531bSJQedi_w2nCM_TcuIY0dzURHNd_8JoQx84zUyGssYFBtmb_Mc0udTc2t3unnI3aG3VIPOY2LCtvhJ6hmmGzCe9Ejq5NS_yK0utOh_rqQ1oq5nOqh80On-1szpNQiWJ8auX2oIj0VLYnhSIR6hxu_xw_bFwFLkZE3OP838LKDILhLZfoTlSbTWtup-YAT0Ox4lZev8qg8sJjmzLHn_4CvnpJMm6iKVuOf8gzxwJai5MTK0CuqrUanQliyOGFHjiLqYa1--FjB3oWHuJFa1kTWcSIChinkqc2cH_zfgdFN5hknd-8E9YFqwKsCpQwvTCXbbOH-z_nPx-MlD610VdCgqGg_6qE2JBXS5IeqXeMjgqANXlq2IslUhi-dSTKS9mWNlLvVuw9ZDGZ66EEItRco_DCCehNKaJ21euaFvZD5UedDGDHAIzwwvpJL8-kUeThRhXlA_Th4E2HxrUkUduHldAwOKDcGYLxLh2Xqhf2wz9GU3KLCUHX0KWfrQKyfaYWeRCgdthNTA0bG6BiBXo9rNO2U_rYsainhUa6kUoRYlIwQfHxhoOvA-dYbvs6lrFK6FZ0GjOoWJD3Ier52ux84BYkhmRyRyeOvwrzqfgVBT8jsCFUqLMdD9EXa8RfWBAejvt-ZT0gDM9ZiFrGF7bl2h6PJD8Iooagn5G-i9duKwH4pgvvJaAs3-45Nt54sxxxl8XR3ASFk4yASDVA20kUMLuOczlzB3pAPi6rQZPlQdmA6U_rTAKLL6R3d8NmLrDUtT_AgyaXFJJ7fEywP_PEeXhUla1pSIQL-zpnJM7sJZdopHtdaWyu6lm00-W3gwYXfR-fRjJWp6CIxJI7vn-uwtiRKd10tQyAV2o5_o2deor73xiF-OTEwV1FgjqCw1hRk8WAxRy4MIMXIrWIgjBUo82mH1n3fXRL_nBAopVcJ5VHLPcHEtzpSYOWa1edjBW3RLE9ZA9RUva7NQjeE.LhVi06k_e6P27o8h42cLOY9_UVMwB6DbZGPsCWmB6LY",
+        "errorDescription": null,
+        "expiresIn": 3599
+    }
+}
+2、获取客户列表
+const axios = require('axios');
+let data = JSON.stringify({
+  "maxResultCount": 100,
+  "skipCount": 0,
+  "reviewStatuses": [
+    "已完成"
+  ],
+  "reviewStartDateTime": "2025-01-10T00:00:00.000Z",
+  "reviewEndDateTime": "2025-01-10T23:59:59.999Z"
+});
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/reviews/query/list-with-order?__tenant=3a0f6e2a-bf07-45f8-f228-776103260605',
+  headers: { 
+    'Content-Type': 'application/json', 
+    'Authorization': '••••••', 
+    'Cookie': '.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=3a0f6e2a-bf07-45f8-f228-776103260605'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+
+返回值：
+{
+    "totalCount": 19,
+    "items": [
+        {
+            "order": {
+                "code": "2501090010",
+                "parentId": null,
+                "patientId": "60118096",
+                "customerName": "江淑丁",
+                "customerGender": "女",
+                "customerDob": "1979-09-10",
+                "customerAge": {
+                    "years": 45,
+                    "months": 3,
+                    "totalMonths": 544,
+                    "days": 29,
+                    "totalDays": 16558,
+                    "display": "45岁"
+                },
+                "customerIdentity": {
+                    "idType": "身份证",
+                    "idNumber": "362329197909104229"
+                },
+                "customerPhoto": "",
+                "customerSign": null,
+                "customerMaritalStatus": null,
+                "isAutoCollateEnabled": false,
+                "isVIP": false,
+                "isAsap": false,
+                "guardianName": null,
+                "guardianIdentity": null,
+                "contactName": "江淑丁",
+                "contactPhone": "18296333880",
+                "contactAddress": null,
+                "orderType": "团检",
+                "checkGroupId": "3a16071c-1f56-e55e-adbc-ffac608ee6aa",
+                "checkGroupName": "余干县住建局-2024-年度体检",
+                "companyId": "3a16071a-eee9-8605-e7b0-17ab41d38843",
+                "companyName": "余干县住建局",
+                "companyDeptName": null,
+                "employerCompanyId": null,
+                "employerCompanyName": null,
+                "workingCompanyId": null,
+                "workingCompanyName": null,
+                "checkGroupUnitId": "3a16071c-c653-327e-13cc-22390e1515df",
+                "checkGroupUnitName": "2024年住建局",
+                "checkGroupCustomerId": "3a175ac0-eb70-5169-e2a4-77c364e76853",
+                "checkGroupCustomerName": "江淑丁",
+                "examTypeId": "3a141d7d-79b0-f404-e2a7-5f4754fbe1af",
+                "examTypeCode": "1",
+                "examType": "健康体检",
+                "examSubTypeId": "3a141d7f-35f6-db82-de9d-1f792dbaca29",
+                "examSubTypeCode": "jtkj",
+                "examSubType": "健康体检",
+                "isJobEntry": false,
+                "isHealthCheck": true,
+                "certificateTypeId": null,
+                "certificateTypeName": null,
+                "isOccCheck": false,
+                "occJobId": null,
+                "occJobName": null,
+                "occStatus": null,
+                "status": "已完成",
+                "examStatus": "结果已回传",
+                "pkgId": "3a16071d-3d0c-4ce5-3106-0ab542e24cdd",
+                "pkgName": "女性套餐",
+                "apptDateTime": null,
+                "agreedContDateTime": null,
+                "remark": null,
+                "reviewFlag": "需要总检",
+                "isAuditEnabled": true,
+                "createOpName": "李爱兰",
+                "createDoctorNumber": "003001-20011729",
+                "createDoctorName": "李爱兰",
+                "createDateTime": "2025-01-09T01:01:05.893017+00:00",
+                "regOpName": "李爱兰",
+                "regDateTime": "2025-01-09T01:01:08.548487+00:00",
+                "checkDateTime": "2025-01-09T01:01:48.717987+00:00",
+                "guideFileUrl": "UploadFiles/2025-01-09_guid-rpt/01-01-09_348c57477efb4e0191e416a53c875392.pdf",
+                "isGuideRecovered": false,
+                "guideRecoverDateTime": null,
+                "guideRecoverOpName": null,
+                "isCanceled": false,
+                "cancelOpName": null,
+                "cancelDateTime": null,
+                "cancelReason": null,
+                "cost": 684.85,
+                "charge": 500.0,
+                "groupCharge": 500.0,
+                "personalCharge": 0,
+                "personalFee": 0,
+                "collateOpName": "黄婕",
+                "collateDateTime": "2025-01-10T00:27:08.547521+00:00",
+                "completedDateTime": "2025-01-10T00:37:55.129422+00:00",
+                "channel": "线下",
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "id": "3a175ac1-23e4-bd6b-dd72-1ababc308470",
+                "extraProperties": {
+                    "推荐人": "",
+                    "备注": "",
+                    "工种": ""
+                }
+            },
+            "review": {
+                "orderId": "3a175ac1-23e4-bd6b-dd72-1ababc308470",
+                "orderCode": "2501090010",
+                "reviewStatus": "已完成",
+                "assignedReviewDoctorNumber": null,
+                "assignedReviewDoctorName": null,
+                "reviewDoctorNumber": "003001-20011021",
+                "reviewDoctorName": "舒早生",
+                "reviewOpId": "3a144c61-71ea-ada6-21c7-a600b38b6b62",
+                "reviewOpName": "舒早生",
+                "reviewStartDateTime": "2025-01-10T00:27:08.566593+00:00",
+                "reviewEndDateTime": "2025-01-10T00:28:29.846044+00:00",
+                "isAuditEnable": true,
+                "assignedAuditDoctorNumber": null,
+                "assignedAuditDoctorName": null,
+                "auditDoctorNumber": "003001-20011021",
+                "auditDoctorName": "舒早生",
+                "auditOpId": "3a144c61-71ea-ada6-21c7-a600b38b6b62",
+                "auditOpName": "舒早生",
+                "auditStartDateTime": "2025-01-10T00:28:29.846044+00:00",
+                "auditEndDateTime": "2025-01-10T00:37:55.095311+00:00",
+                "conclusionType": null,
+                "conclusionDesc": null,
+                "isAsap": false,
+                "rechecks": {
+                    "items": []
+                },
+                "isInvalid": false,
+                "rejectReviewReason": null,
+                "cancelReviewReason": null,
+                "cancelAuditReason": null,
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "id": "3a175fc8-6996-a8ed-f8b3-1ff5ef131446"
+            }
+        },
+        {
+            "order": {
+                "code": "2501090009",
+                "parentId": null,
+                "patientId": "60032281",
+                "customerName": "连慧娇",
+                "customerGender": "女",
+                "customerDob": "1999-03-05",
+                "customerAge": {
+                    "years": 25,
+                    "months": 10,
+                    "totalMonths": 310,
+                    "days": 4,
+                    "totalDays": 9442,
+                    "display": "25岁"
+                },
+                "customerIdentity": {
+                    "idType": "身份证",
+                    "idNumber": "140524199903051520"
+                },
+                "customerPhoto": "",
+                "customerSign": null,
+                "customerMaritalStatus": null,
+                "isAutoCollateEnabled": false,
+                "isVIP": false,
+                "isAsap": false,
+                "guardianName": null,
+                "guardianIdentity": null,
+                "contactName": "连慧娇",
+                "contactPhone": "19170395750",
+                "contactAddress": null,
+                "orderType": "团检",
+                "checkGroupId": "3a16071c-1f56-e55e-adbc-ffac608ee6aa",
+                "checkGroupName": "余干县住建局-2024-年度体检",
+                "companyId": "3a16071a-eee9-8605-e7b0-17ab41d38843",
+                "companyName": "余干县住建局",
+                "companyDeptName": null,
+                "employerCompanyId": null,
+                "employerCompanyName": null,
+                "workingCompanyId": null,
+                "workingCompanyName": null,
+                "checkGroupUnitId": "3a16071c-c653-327e-13cc-22390e1515df",
+                "checkGroupUnitName": "2024年住建局",
+                "checkGroupCustomerId": "3a175abf-b07b-12d0-f2a5-f7d9ea8e0e2c",
+                "checkGroupCustomerName": "连慧娇",
+                "examTypeId": "3a141d7d-79b0-f404-e2a7-5f4754fbe1af",
+                "examTypeCode": "1",
+                "examType": "健康体检",
+                "examSubTypeId": "3a141d7f-35f6-db82-de9d-1f792dbaca29",
+                "examSubTypeCode": "jtkj",
+                "examSubType": "健康体检",
+                "isJobEntry": false,
+                "isHealthCheck": true,
+                "certificateTypeId": null,
+                "certificateTypeName": null,
+                "isOccCheck": false,
+                "occJobId": null,
+                "occJobName": null,
+                "occStatus": null,
+                "status": "已完成",
+                "examStatus": "结果已回传",
+                "pkgId": "3a16071d-3d0c-4ce5-3106-0ab542e24cdd",
+                "pkgName": "女性套餐",
+                "apptDateTime": null,
+                "agreedContDateTime": null,
+                "remark": null,
+                "reviewFlag": "需要总检",
+                "isAuditEnabled": true,
+                "createOpName": "鲁洪荣",
+                "createDoctorNumber": "003001-20011634",
+                "createDoctorName": "邵富莲",
+                "createDateTime": "2025-01-09T01:00:27.245423+00:00",
+                "regOpName": "鲁洪荣",
+                "regDateTime": "2025-01-09T01:00:29.943418+00:00",
+                "checkDateTime": "2025-01-09T01:00:51.892919+00:00",
+                "guideFileUrl": "UploadFiles/2025-01-09_guid-rpt/01-00-31_224193679a1741fba7e13154f3792905.pdf",
+                "isGuideRecovered": false,
+                "guideRecoverDateTime": null,
+                "guideRecoverOpName": null,
+                "isCanceled": false,
+                "cancelOpName": null,
+                "cancelDateTime": null,
+                "cancelReason": null,
+                "cost": 684.85,
+                "charge": 500.0,
+                "groupCharge": 500.0,
+                "personalCharge": 0,
+                "personalFee": 0,
+                "collateOpName": "黄婕",
+                "collateDateTime": "2025-01-10T00:28:09.414107+00:00",
+                "completedDateTime": "2025-01-10T00:37:58.033636+00:00",
+                "channel": "线下",
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "id": "3a175ac0-8ced-1123-7439-e19a23b3d53b",
+                "extraProperties": {
+                    "推荐人": "",
+                    "备注": "",
+                    "工种": ""
+                }
+            },
+            "review": {
+                "orderId": "3a175ac0-8ced-1123-7439-e19a23b3d53b",
+                "orderCode": "2501090009",
+                "reviewStatus": "已完成",
+                "assignedReviewDoctorNumber": null,
+                "assignedReviewDoctorName": null,
+                "reviewDoctorNumber": "003001-20011021",
+                "reviewDoctorName": "舒早生",
+                "reviewOpId": "3a144c61-71ea-ada6-21c7-a600b38b6b62",
+                "reviewOpName": "舒早生",
+                "reviewStartDateTime": "2025-01-10T00:28:09.429291+00:00",
+                "reviewEndDateTime": "2025-01-10T00:28:54.217785+00:00",
+                "isAuditEnable": true,
+                "assignedAuditDoctorNumber": null,
+                "assignedAuditDoctorName": null,
+                "auditDoctorNumber": "003001-20011021",
+                "auditDoctorName": "舒早生",
+                "auditOpId": "3a144c61-71ea-ada6-21c7-a600b38b6b62",
+                "auditOpName": "舒早生",
+                "auditStartDateTime": "2025-01-10T00:28:54.217785+00:00",
+                "auditEndDateTime": "2025-01-10T00:37:57.989109+00:00",
+                "conclusionType": null,
+                "conclusionDesc": null,
+                "isAsap": false,
+                "rechecks": {
+                    "items": []
+                },
+                "isInvalid": false,
+                "rejectReviewReason": null,
+                "cancelReviewReason": null,
+                "cancelAuditReason": null,
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "id": "3a175fc9-5755-cd23-e2cc-713511a2afd9"
+            }
+        }
+    ]
+}
+3、获取某个客户的体检详情
+const axios = require('axios');
+let data = JSON.stringify({
+  "code": "2501080018",
+  "filter": "",
+  "companyIds": [],
+  "checkGroupIds": [],
+  "checkGroupUnitIds": [],
+  "startDateTime": null,
+  "endDateTime": null,
+  "contactPhone": "",
+  "orderTypes": [],
+  "isPrinted": null,
+  "examTypes": [],
+  "isVIP": null,
+  "statuses": [
+    "已完成"
+  ],
+  "generateStatus": [
+    "已生成"
+  ],
+  "maxResultCount": 15,
+  "skipCount": 0
+});
+
+let config = {
+  method: 'post',
+  maxBodyLength: Infinity,
+  url: 'https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/report/review-reports/query/list-with-detail?__tenant=3a0f6e2a-bf07-45f8-f228-776103260605',
+  headers: { 
+    'Content-Type': 'application/json', 
+    'Authorization': '••••••', 
+    'Cookie': '.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=3a0f6e2a-bf07-45f8-f228-776103260605'
+  },
+  data : data
+};
+
+axios.request(config)
+.then((response) => {
+  console.log(JSON.stringify(response.data));
+})
+.catch((error) => {
+  console.log(error);
+});
+返回值：
+{
+    "totalCount": 1,
+    "items": [
+        {
+            "order": {
+                "code": "2501080018",
+                "parentId": null,
+                "patientId": "60543705",
+                "customerName": "程肥香",
+                "customerGender": "女",
+                "customerDob": "1969-12-17",
+                "customerAge": {
+                    "years": 55,
+                    "months": 0,
+                    "totalMonths": 661,
+                    "days": 22,
+                    "totalDays": 20111,
+                    "display": "55岁"
+                },
+                "customerIdentity": {
+                    "idType": "身份证",
+                    "idNumber": "362329196912174522"
+                },
+                "customerPhoto": "UploadFiles/2025-01-08_/02-43-05_e6312dbd6e4b4150a9e8710bf9d0a8db.png",
+                "customerSign": null,
+                "customerMaritalStatus": null,
+                "isAutoCollateEnabled": false,
+                "isVIP": false,
+                "isAsap": false,
+                "guardianName": null,
+                "guardianIdentity": null,
+                "contactName": "程肥香",
+                "contactPhone": "18170357600",
+                "contactAddress": "江西省上饶市余干县三塘乡桥头村览下小组27号",
+                "orderType": "个检",
+                "checkGroupId": null,
+                "checkGroupName": null,
+                "companyId": null,
+                "companyName": null,
+                "companyDeptName": null,
+                "employerCompanyId": null,
+                "employerCompanyName": null,
+                "workingCompanyId": null,
+                "workingCompanyName": null,
+                "checkGroupUnitId": null,
+                "checkGroupUnitName": null,
+                "checkGroupCustomerId": null,
+                "checkGroupCustomerName": null,
+                "examTypeId": "3a141d7d-79b0-f404-e2a7-5f4754fbe1af",
+                "examTypeCode": "1",
+                "examType": "健康体检",
+                "examSubTypeId": "3a141d7f-35f6-db82-de9d-1f792dbaca29",
+                "examSubTypeCode": "jtkj",
+                "examSubType": "健康体检",
+                "isJobEntry": false,
+                "isHealthCheck": true,
+                "certificateTypeId": null,
+                "certificateTypeName": null,
+                "isOccCheck": false,
+                "occJobId": null,
+                "occJobName": null,
+                "occStatus": null,
+                "status": "已完成",
+                "examStatus": "结果已回传",
+                "pkgId": "3a144722-5dae-70ac-9b0f-2bef64409a4b",
+                "pkgName": "基础套餐1",
+                "apptDateTime": null,
+                "agreedContDateTime": null,
+                "remark": null,
+                "reviewFlag": "需要总检",
+                "isAuditEnabled": true,
+                "createOpName": "万梦春",
+                "createDoctorNumber": "003001-20011634",
+                "createDoctorName": "邵富莲",
+                "createDateTime": "2025-01-08T02:43:43.931395+00:00",
+                "regOpName": "万梦春",
+                "regDateTime": "2025-01-08T02:43:46.767814+00:00",
+                "checkDateTime": "2025-01-08T02:46:14.997369+00:00",
+                "guideFileUrl": "UploadFiles/2025-01-08_guid-rpt/02-43-47_edefaabca54c42b99f0da65d62e08b73.pdf",
+                "isGuideRecovered": false,
+                "guideRecoverDateTime": null,
+                "guideRecoverOpName": null,
+                "isCanceled": false,
+                "cancelOpName": null,
+                "cancelDateTime": null,
+                "cancelReason": null,
+                "cost": 479.85,
+                "charge": 431.86,
+                "groupCharge": 0,
+                "personalCharge": 431.86,
+                "personalFee": 0,
+                "collateOpName": "黄婕",
+                "collateDateTime": "2025-01-09T02:07:26.480052+00:00",
+                "completedDateTime": "2025-01-09T02:19:58.382415+00:00",
+                "channel": "线下",
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "id": "3a1755f8-bebb-180a-005a-5cab109d9569",
+                "extraProperties": {
+                    "推荐人": "",
+                    "备注": "",
+                    "工种": ""
+                }
+            },
+            "reportOrder": {
+                "sourceOrderId": "3a1755f8-bebb-180a-005a-5cab109d9569",
+                "sourceOrderCode": "2501080018",
+                "generatedCount": 1,
+                "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+                "isDeleted": false,
+                "deleterId": null,
+                "deletionTime": null,
+                "lastModificationTime": "2025-01-09T02:20:06.558304Z",
+                "lastModifierId": null,
+                "creationTime": "2025-01-09T02:19:59.983547Z",
+                "creatorId": null,
+                "id": "3a175b09-606f-195b-1493-1094116e4063"
+            },
+            "tenantId": "3a0f6e2a-bf07-45f8-f228-776103260605",
+            "orderId": "3a175b09-606f-195b-1493-1094116e4063",
+            "reportCode": "2501080018-1",
+            "generateStatus": "已生成",
+            "lastGeneratedByOpName": "System",
+            "lastGeneratedDateTime": "2025-01-09T02:20:06.556365+00:00",
+            "fileUrl": "UploadFiles/2025-01-09_review-rpt/02-20-06_e00f7dbb81234a88bf9726daef7b3c12.pdf",
+            "currentPrintedCount": 1,
+            "totalPrintedCount": 1,
+            "lastPrintedByOpName": "李火女",
+            "lastPrintedDateTime": "2025-01-10T01:03:35.983609+00:00",
+            "isDeleted": false,
+            "deleterId": null,
+            "deletionTime": null,
+            "lastModificationTime": "2025-01-10T01:03:35.985142Z",
+            "lastModifierId": "3a1419c4-1551-db1c-8b67-92a45dec6879",
+            "creationTime": "2025-01-09T02:20:06.557423Z",
+            "creatorId": null,
+            "id": "3a175b09-7a1c-0d64-a0a4-adb98fdf3b69"
+        }
+    ]
+}
