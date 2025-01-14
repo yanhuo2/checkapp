@@ -47,18 +47,15 @@ export class CheckinRecordController {
   @Get('phone/:phone')
   @ApiOperation({ summary: 'Retrieve check-in records by phone number' })
   @ApiParam({ name: 'phone', description: 'Phone number to search for', required: true, example: '13879339363' })
-  @ApiResponse({ status: 200, description: 'Return matching check-in records or empty result with message', type: [CheckinRecord] })
+  @ApiResponse({ status: 200, description: 'Return matching check-in records', type: [CheckinRecord] })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByPhone(@Param('phone') phone: string): Promise<{ data?: { [key: string]: CheckinRecord[] }, message?: string }> {
+  async findByPhone(@Param('phone') phone: string): Promise<{ [key: string]: CheckinRecord[] }> {
     console.log("checkin_record.controller ")
     try {
       const records = await this.checkinRecordService.findByPhone(phone);
       
       if (!records || records.length === 0) {
-        return {
-          message: `未找到手机号 ${phone} 的打卡记录`,
-          data: {}
-        };
+        return { '未找到记录': [{ message: `未找到手机号 ${phone} 的打卡记录` } as any] };
       }
 
       // 按 Checkin_Type_ID 进行分类
@@ -70,10 +67,7 @@ export class CheckinRecordController {
         }
         classifiedRecords[record.Checkin_Type_Name].push(record);
       });
-
-      return {
-        data: classifiedRecords
-      };
+      return classifiedRecords;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
