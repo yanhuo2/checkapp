@@ -97,24 +97,36 @@ export class DataSyncService {
       );
 
       const data = response.data;
+      this.logger.debug('API Response data:', JSON.stringify(data, null, 2));
+      
       if (!data.order?.customerIdentity?.idNumber) {
+        this.logger.error('Customer identity data:', JSON.stringify(data.order?.customerIdentity, null, 2));
         throw new Error('Customer identity number is missing');
       }
 
       const idNumber = data.order.customerIdentity.idNumber;
       this.logger.debug(`Processing customer with ID number: ${idNumber}`);
 
-      // 使用原生 SQL 保存客户信息
-      await this.customerRepository.query(
-        `INSERT INTO Customer (customer_id, name, phone, gender) 
+      // 使用原生 SQL 保存客户信息，确保使用身份证号作为 customer_id
+      const customerInsertQuery = `INSERT INTO Customer (customer_id, name, phone, gender) 
          VALUES (?, ?, ?, ?) 
          ON CONFLICT(customer_id) 
          DO UPDATE SET 
            name = excluded.name,
            phone = excluded.phone,
-           gender = excluded.gender`,
-        [idNumber, data.order.customerName || 'Unknown', data.order.contactPhone || '', data.order.customerGender || 'Unknown']
-      );
+           gender = excluded.gender`;
+      
+      const customerParams = [
+        idNumber,  // 使用身份证号作为 customer_id
+        data.order.customerName || 'Unknown', 
+        data.order.contactPhone || '', 
+        data.order.customerGender || 'Unknown'
+      ];
+
+      this.logger.debug('Customer insert query:', customerInsertQuery);
+      this.logger.debug('Customer parameters:', customerParams);
+
+      await this.customerRepository.query(customerInsertQuery, customerParams);
 
       // 查询保存的客户信息
       const customer = await this.customerRepository.findOne({
@@ -122,7 +134,7 @@ export class DataSyncService {
       });
       this.logger.debug('Saved customer:', JSON.stringify(customer, null, 2));
 
-      // 使用原生 SQL 保存订单信息
+      // 使用原生 SQL 保存订单信息，确保使用身份证号作为 UserID
       await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
@@ -131,7 +143,12 @@ export class DataSyncService {
            UserID = excluded.UserID,
            Order_Code = excluded.Order_Code,
            Order_Time = excluded.Order_Time`,
-        [data.order.id, idNumber, data.order.code || '', new Date(data.order.createDateTime || Date.now())]
+        [
+          data.order.id, 
+          idNumber,  // 使用身份证号作为 UserID
+          data.order.code || '', 
+          new Date(data.order.createDateTime || Date.now())
+        ]
       );
 
       // 查询保存的订单信息
