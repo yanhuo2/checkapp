@@ -55,7 +55,7 @@ export class OrderService {
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         LEFT JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        WHERE o.Order_Time = ?
+        WHERE DATE(o.Order_Time) = DATE(?)
         GROUP BY o.OrderID
       `;
       

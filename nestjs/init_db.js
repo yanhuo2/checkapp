@@ -101,7 +101,7 @@ db.serialize(() => {
     OrderID TEXT NOT NULL,
     reviewId TEXT UNIQUE NOT NULL,
     ReportURL TEXT NOT NULL,
-    FOREIGN KEY(OrderID) REFERENCES Orders(ID)
+    FOREIGN KEY(OrderID) REFERENCES Orders(OrderID)
   )`);
 
   // 创建 Summary 表
@@ -143,9 +143,9 @@ db.serialize(() => {
   // 创建 Review_Summary 表
   db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    ReviewID INTEGER NOT NULL,
+    ReviewID TEXT NOT NULL,
     SummaryID TEXT NOT NULL,
-    FOREIGN KEY(ReviewID) REFERENCES Review(ID),
+    FOREIGN KEY(ReviewID) REFERENCES Review(reviewId),
     FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
   )`);
 

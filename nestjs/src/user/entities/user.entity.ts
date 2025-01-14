@@ -23,19 +23,31 @@ export class User {
   @Column()
   phone: string;
 
-  @ManyToOne(() => Groups)
+  @Column()
+  groupId: number;
+
+  @ManyToOne(() => Groups, { nullable: false })
   @JoinColumn({ name: 'groupId' })
   group: Groups;
 
-  @ManyToOne(() => Campus)
+  @Column()
+  campusId: number;
+
+  @ManyToOne(() => Campus, { nullable: false })
   @JoinColumn({ name: 'campusId' })
   campus: Campus;
 
-  @ManyToOne(() => Department)
+  @Column()
+  departmentId: number;
+
+  @ManyToOne(() => Department, { nullable: false })
   @JoinColumn({ name: 'departmentId' })
   department: Department;
 
-  @ManyToOne(() => Position)
+  @Column()
+  positionId: number;
+
+  @ManyToOne(() => Position, { nullable: false })
   @JoinColumn({ name: 'positionId' })
   position: Position;
 

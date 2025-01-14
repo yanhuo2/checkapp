@@ -12,7 +12,6 @@ import { SummaryEntity } from './entities/summary.entity';
 import { ExamEntity } from './entities/exam.entity';
 import { SummaryExamEntity } from './entities/summary-exam.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
-import { delay } from 'rxjs/operators';
 
 @Injectable()
 export class DataSyncService {
@@ -66,6 +65,12 @@ export class DataSyncService {
 
     const url = `${baseUrl}/apihost/api/ins/reviews/query/list-with-order?__tenant=${tenant}`;
     
+    this.logger.debug('Fetching customer list with params:', {
+      startDate,
+      endDate,
+      url
+    });
+
     const response = await this.retryRequest(() => 
       firstValueFrom(
         this.httpService.post(url, {
@@ -77,6 +82,19 @@ export class DataSyncService {
         }, { headers })
       )
     );
+
+    this.logger.debug('Customer list response:', JSON.stringify(response.data, null, 2));
+
+    if (!response.data?.items) {
+      throw new Error('Invalid response format: missing items array');
+    }
+
+    // 验证每个项目的数据结构
+    response.data.items.forEach((item, index) => {
+      if (!item?.review?.id) {
+        this.logger.warn(`Item at index ${index} has invalid structure:`, JSON.stringify(item, null, 2));
+      }
+    });
 
     return response.data;
   }
@@ -110,13 +128,6 @@ export class DataSyncService {
       const contactPhone = data.order.contactPhone || '';
       const customerGender = data.order.customerGender || 'Unknown';
 
-      this.logger.debug(`Processing customer with ID number: ${idNumber}`);
-
-      // 检查客户是否存在
-      let existingCustomer = await this.customerRepository.findOne({
-        where: { customer_id: idNumber }
-      });
-
       // 保存或更新客户信息
       await this.customerRepository.query(
         `INSERT INTO Customer (customer_id, name, phone, gender) 
@@ -128,12 +139,6 @@ export class DataSyncService {
            gender = excluded.gender`,
         [idNumber, customerName, contactPhone, customerGender]
       );
-
-      // 获取保存的客户信息
-      const customer = await this.customerRepository.findOne({
-        where: { customer_id: idNumber }
-      });
-      this.logger.debug('Saved customer:', JSON.stringify(customer, null, 2));
 
       // 2. 保存订单信息
       await this.orderRepository.query(
@@ -148,22 +153,12 @@ export class DataSyncService {
           data.order.id, 
           idNumber,
           data.order.code || '', 
-          new Date(data.order.createDateTime || Date.now())
+          new Date(data.order.createDateTime || Date.now()).toISOString().split('T')[0]
         ]
       );
 
-      // 获取保存的订单信息
-      const savedOrder = await this.orderRepository.query(
-        `SELECT * FROM Orders WHERE OrderID = ?`,
-        [data.order.id]
-      );
-      
-      if (!savedOrder || !savedOrder[0]) {
-        throw new Error(`Order not found after save: ${data.order.id}`);
-      }
-      this.logger.debug('Saved order:', JSON.stringify(savedOrder[0], null, 2));
-
       // 3. 保存评审信息
+      const reportURL = data.order.guideFileUrl || '';
       await this.reviewRepository.query(
         `INSERT INTO Review (OrderID, reviewId, ReportURL) 
          VALUES (?, ?, ?) 
@@ -171,15 +166,8 @@ export class DataSyncService {
          DO UPDATE SET 
            OrderID = ?,
            ReportURL = ?`,
-        [savedOrder[0].ID, data.id, data.guideFileUrl || '', savedOrder[0].ID, data.guideFileUrl || '']
+        [data.order.id, reviewId, reportURL, data.order.id, reportURL]
       );
-
-      // 获取保存的评审信息
-      const review = await this.reviewRepository.query(
-        `SELECT * FROM Review WHERE reviewId = ?`,
-        [data.id]
-      );
-      this.logger.debug('Saved review:', JSON.stringify(review[0], null, 2));
 
       // 4. 处理摘要和检查项目
       let summaryCount = 0;
@@ -207,6 +195,14 @@ export class DataSyncService {
           );
           summaryCount++;
 
+          // 保存评审和摘要的关系
+          await this.reviewSummaryRepository.query(
+            `INSERT INTO Review_Summary (ReviewID, SummaryID) 
+             VALUES (?, ?)
+             ON CONFLICT(ReviewID, SummaryID) DO NOTHING`,
+            [reviewId, summary.id]
+          );
+
           // 处理检查项目
           if (summary.exams?.items && Array.isArray(summary.exams.items)) {
             for (const exam of summary.exams.items) {
@@ -229,22 +225,14 @@ export class DataSyncService {
               );
             }
           }
-
-          // 保存评审和摘要的关系
-          await this.reviewSummaryRepository.query(
-            `INSERT OR IGNORE INTO Review_Summary (ReviewID, SummaryID) 
-             VALUES (?, ?)`,
-            [review[0].ID, summary.id]
-          );
         }
       }
 
       return {
-        customer,
-        order: savedOrder[0],
-        review: review[0],
+        success: true,
         summaryCount,
-        examCount
+        examCount,
+        message: `Successfully processed customer detail for review ${reviewId}`
       };
 
     } catch (error) {
@@ -279,28 +267,42 @@ export class DataSyncService {
       // 同步每个客户的数据
       for (const item of customerData.items) {
         try {
+          this.logger.debug('Processing review:', JSON.stringify(item, null, 2));
+          
+          if (!item?.review?.id) {
+            throw new Error('Review ID is missing in the response');
+          }
+
           const result = await this.getCustomerDetail(item.review.id);
           stats.successCount++;
-          stats.summaryCount += result.summaryCount;
-          stats.examCount += result.examCount;
+          stats.summaryCount += result.summaryCount || 0;
+          stats.examCount += result.examCount || 0;
           stats.details.push({
             reviewId: item.review.id,
             status: 'success',
-            customer: result.customer.name,
-            summaryCount: result.summaryCount,
-            examCount: result.examCount
+            summaryCount: result.summaryCount || 0,
+            examCount: result.examCount || 0
           });
-          this.logger.log(`Synced customer data for review ${item.review.id}`);
+          this.logger.log(`Successfully synced customer data for review ${item.review.id}`);
         } catch (error) {
           stats.failCount++;
+          this.logger.error('Error processing review:', {
+            reviewId: item.review?.id,
+            error: error.message,
+            stack: error.stack,
+            item: JSON.stringify(item, null, 2)
+          });
           stats.details.push({
-            reviewId: item.review.id,
+            reviewId: item.review?.id,
             status: 'failed',
             error: error.message
           });
-          this.logger.error(`Failed to sync customer detail for review ${item.review.id}:`, error.message);
         }
       }
+
+      // 修正成功计数（之前的逻辑有误）
+      stats.successCount = stats.details.filter(d => d.status === 'success').length;
+      stats.failCount = stats.details.filter(d => d.status === 'failed').length;
 
       return {
         success: true,
@@ -315,10 +317,6 @@ export class DataSyncService {
         error: error.message
       };
     }
-  }
-
-  async syncAllCustomerData(startDate: string, endDate: string): Promise<any> {
-    // ... existing code ...
   }
 
   async clearAllData(): Promise<{ message: string }> {
@@ -341,4 +339,4 @@ export class DataSyncService {
       throw new Error(`清除数据失败: ${error.message}`);
     }
   }
-} 
+}
