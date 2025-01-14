@@ -99,6 +99,49 @@ export class DataSyncService {
     return response.data;
   }
 
+  private async getReportUrl(orderCode: string): Promise<string> {
+    try {
+      const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
+      const tenant = this.configService.get<string>('MEDICHECK_TENANT');
+      const headers = this.authService.getAuthHeaders(tenant);
+
+      const url = `${baseUrl}/apihost/api/ins/report/review-reports/query/list-with-detail?__tenant=${tenant}`;
+      
+      const response = await this.retryRequest(() =>
+        firstValueFrom(
+          this.httpService.post(url, {
+            code: orderCode,
+            filter: "",
+            companyIds: [],
+            checkGroupIds: [],
+            checkGroupUnitIds: [],
+            startDateTime: null,
+            endDateTime: null,
+            contactPhone: "",
+            orderTypes: [],
+            isPrinted: null,
+            examTypes: [],
+            isVIP: null,
+            statuses: ["已完成"],
+            generateStatus: ["已生成"],
+            maxResultCount: 15,
+            skipCount: 0
+          }, { headers })
+        )
+      );
+
+      if (response.data?.items?.[0]?.fileUrl) {
+        return response.data.items[0].fileUrl;
+      }
+      
+      this.logger.warn(`No report URL found for order code: ${orderCode}`);
+      return '';
+    } catch (error) {
+      this.logger.error(`Error getting report URL for order code ${orderCode}: ${error.message}`);
+      return '';
+    }
+  }
+
   async getCustomerDetail(reviewId: string): Promise<any> {
     try {
       const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
@@ -157,8 +200,8 @@ export class DataSyncService {
         ]
       );
 
-      // 3. 保存评审信息
-      const reportURL = data.order.guideFileUrl || '';
+      // 3. 获取报告URL并保存评审信息
+      const reportURL = await this.getReportUrl(data.order.code);
       await this.reviewRepository.query(
         `INSERT INTO Review (OrderID, reviewId, ReportURL) 
          VALUES (?, ?, ?) 
@@ -320,23 +363,58 @@ export class DataSyncService {
   }
 
   async clearAllData(): Promise<{ message: string }> {
+    const queryRunner = this.customerRepository.manager.connection.createQueryRunner();
+    
     try {
       this.logger.log('开始清除所有数据...');
+      
+      // 开始事务
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      
+      // 删除所有表的数据
+      const tables = [
+        'Review_Summary',
+        'Summary_Exam',
+        'Review',
+        'Summary',
+        'Exam',
+        'Orders',
+        'Customer'
+      ];
 
-      // 按照关系依赖顺序清除数据
-      await this.reviewSummaryRepository.query('DELETE FROM Review_Summary');
-      await this.summaryExamRepository.query('DELETE FROM Summary_Exam');
-      await this.reviewRepository.query('DELETE FROM Review');
-      await this.summaryRepository.query('DELETE FROM Summary');
-      await this.examRepository.query('DELETE FROM Exam');
-      await this.orderRepository.query('DELETE FROM Orders');
-      await this.customerRepository.query('DELETE FROM Customer');
-
+      for (const table of tables) {
+        try {
+          // 每次删除前都禁用外键约束
+          await queryRunner.query('PRAGMA foreign_keys=OFF');
+          this.logger.debug(`正在清除 ${table} 表数据...`);
+          await queryRunner.query(`DELETE FROM ${table}`);
+          this.logger.debug(`${table} 表数据已清除`);
+        } catch (err) {
+          this.logger.error(`清除 ${table} 表数据时出错:`, err.message);
+          throw err;
+        }
+      }
+      
+      // 提交事务
+      await queryRunner.commitTransaction();
+      
       this.logger.log('所有数据已清除');
       return { message: '所有数据已成功清除' };
     } catch (error) {
-      this.logger.error(`清除数据失败: ${error.message}`);
+      // 如果发生错误，回滚事务
+      await queryRunner.rollbackTransaction();
+      this.logger.error(`清除数据失败: ${error.message}`, error.stack);
       throw new Error(`清除数据失败: ${error.message}`);
+    } finally {
+      // 确保重新启用外键约束
+      try {
+        await queryRunner.query('PRAGMA foreign_keys=ON');
+      } catch (e) {
+        this.logger.warn('重新启用外键约束失败:', e.message);
+      }
+      // 释放查询运行器
+      await queryRunner.release();
     }
   }
 }
