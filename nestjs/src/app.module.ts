@@ -32,6 +32,7 @@ import { CheckinIntervalModule } from './checkin-interval/checkin-interval.modul
 import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
 import { WebModule } from './web/web.module';
 import { DataSyncModule } from './data-sync/data-sync.module';
+import { WechatSessionModule } from './wechat-session/wechat-session.module';
 import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
 
 @Module({
@@ -75,6 +76,7 @@ import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
     CheckinIntervalModule,
     WxBizDataCryptModule,
     DataSyncModule,
+    WechatSessionModule,
     WechatMotionModule, // 添加 WechatMotionModule
   ],
   controllers: [AppController, WebController],
