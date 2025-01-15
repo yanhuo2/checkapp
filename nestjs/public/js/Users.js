@@ -123,12 +123,12 @@ document.addEventListener("DOMContentLoaded", function () {
       .then((data) => {
         usersTableBody.innerHTML = ""; // 清空表格
 
-        const adminUser =  data.find(user => user.Username === username && user.PositionID === 1)
+        const adminUser = data.find(user => user.username === username && user.position?.id === 1)
 
         let userList = data;
 
         if(!adminUser){
-            userList = data.filter(user => user.PositionID !== 1) 
+            userList = data.filter(user => user.position?.id !== 1) 
         }
 
         users = userList
@@ -141,10 +141,10 @@ document.addEventListener("DOMContentLoaded", function () {
           row.insertCell(1).textContent = user.username;
           row.insertCell(2).textContent = user.name;
           row.insertCell(3).textContent = user.phone;
-          row.insertCell(4).textContent = user.group.name;
-          row.insertCell(5).textContent = user.campus.name;
-          row.insertCell(6).textContent = user.department.name;
-          row.insertCell(7).textContent = user.position.name;
+          row.insertCell(4).textContent = user.group?.name || 'N/A';
+          row.insertCell(5).textContent = user.campus?.name || 'N/A';
+          row.insertCell(6).textContent = user.department?.name || 'N/A';
+          row.insertCell(7).textContent = user.position?.name || 'N/A';
 
           // 显示状态
           const statusCell = document.createElement("td");

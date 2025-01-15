@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Not, IsNull } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 
@@ -46,7 +46,33 @@ export class UserService {
   }
 
   async findOne(id: number): Promise<User> {
-    return this.userRepository.findOneBy({ id });
+    return this.userRepository.findOne({
+      where: { id },
+      relations: ['group', 'department', 'position', 'campus'],
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        phone: true,
+        enable: true,
+        group: {
+          id: true,
+          name: true
+        },
+        campus: {
+          id: true,
+          name: true
+        },
+        department: {
+          id: true,
+          name: true
+        },
+        position: {
+          id: true,
+          name: true
+        }
+      }
+    });
   }
 
   async update(id: number, user: Partial<User>): Promise<User> {

@@ -3,6 +3,77 @@ import sqlite3 from 'sqlite3';
 const db = new sqlite3.Database('my_app.sqlite');
 
 db.serialize(() => {
+  // 创建 Customer 表
+  console.log('Creating Customer table...');
+  db.run(`CREATE TABLE IF NOT EXISTS Customer (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    gender TEXT NOT NULL
+  )`, (err) => {
+    if (err) {
+      console.error('Error creating Customer table:', err.message);
+    } else {
+      console.log('Customer table created successfully.');
+    }
+  });
+
+  // 创建 Orders 表
+  db.run(`CREATE TABLE IF NOT EXISTS Orders (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    OrderID TEXT UNIQUE NOT NULL,
+    UserID TEXT NOT NULL,
+    Order_Code TEXT NOT NULL,
+    Order_Time DATE NOT NULL,
+    FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
+  )`);
+
+  // 创建 Review 表
+  db.run(`CREATE TABLE IF NOT EXISTS Review (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    OrderID TEXT NOT NULL,
+    reviewId TEXT UNIQUE NOT NULL,
+    ReportURL TEXT NOT NULL,
+    FOREIGN KEY(OrderID) REFERENCES Orders(OrderID)
+  )`);
+
+  // 创建 Summary 表
+  db.run(`CREATE TABLE IF NOT EXISTS Summary (
+    summaryID TEXT PRIMARY KEY,
+    diagnosisCode TEXT NOT NULL,
+    diagnosisName TEXT NOT NULL,
+    summaryAdvise TEXT NOT NULL,
+    consultAdvise TEXT NOT NULL
+  )`);
+
+  // 创建 Exam 表
+  db.run(`CREATE TABLE IF NOT EXISTS Exam (
+    examId TEXT PRIMARY KEY NOT NULL,
+    examName TEXT NOT NULL
+  )`);
+
+  // 创建 Summary_Exam 表
+  db.run(`CREATE TABLE IF NOT EXISTS Summary_Exam (
+    summaryID TEXT NOT NULL,
+    examId TEXT NOT NULL,
+    FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
+    FOREIGN KEY(examId) REFERENCES Exam(examId)
+  )`);
+
+  // 创建 Review_Summary 表
+  db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    ReviewID TEXT NOT NULL,
+    SummaryID TEXT NOT NULL,
+    FOREIGN KEY(ReviewID) REFERENCES Review(reviewId),
+    FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
+  )`);
+
+  // 添加唯一约束
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_summary_exam ON Summary_Exam (summaryID, examId)`);
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_review_summary ON Review_Summary (ReviewID, SummaryID)`);
+
   // 创建 Groups 表
   db.run(`CREATE TABLE IF NOT EXISTS Groups (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,78 +150,6 @@ db.serialize(() => {
     SELECT '客服经理'
     WHERE NOT EXISTS (SELECT 1 FROM Position WHERE Name = '客服经理')
   `);
-  // 创建 Customer 表
-  console.log('Creating Customer table...');
-  db.run(`CREATE TABLE IF NOT EXISTS Customer (
-    ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    customer_id TEXT UNIQUE NOT NULL,
-    name TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    gender TEXT NOT NULL
-  )`, (err) => {
-    if (err) {
-      console.error('Error creating Customer table:', err.message);
-    } else {
-      console.log('Customer table created successfully.');
-    }
-  });
-
-  // 创建 Review 表
-  db.run(`CREATE TABLE IF NOT EXISTS Review (
-    ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    OrderID TEXT NOT NULL,
-    reviewId TEXT UNIQUE NOT NULL,
-    ReportURL TEXT NOT NULL,
-    FOREIGN KEY(OrderID) REFERENCES Orders(ID)
-  )`);
-
-  // 创建 Summary 表
-  db.run(`CREATE TABLE IF NOT EXISTS Summary (
-    summaryID TEXT PRIMARY KEY,
-    diagnosisCode TEXT NOT NULL,
-    diagnosisName TEXT NOT NULL,
-    summaryAdvise TEXT NOT NULL,
-    consultAdvise TEXT NOT NULL
-  )`);
-
-  // 创建 Orders 表
-  db.run(`CREATE TABLE IF NOT EXISTS Orders (
-    ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    OrderID TEXT UNIQUE NOT NULL,
-    UserID TEXT NOT NULL,
-    Order_Code TEXT NOT NULL,
-    Order_Time DATE NOT NULL,
-    FOREIGN KEY(UserID) REFERENCES Customer(customer_id)
-  )`);
-
-  // 创建 Exam 表
-  db.run(`CREATE TABLE IF NOT EXISTS Exam (
-    examId TEXT PRIMARY KEY NOT NULL,
-    examName TEXT NOT NULL
-  )`);
-
-  // 创建 Summary_Exam 表
-  db.run(`CREATE TABLE IF NOT EXISTS Summary_Exam (
-    summaryID TEXT NOT NULL,
-    examId TEXT NOT NULL,
-    FOREIGN KEY(summaryID) REFERENCES Summary(summaryID),
-    FOREIGN KEY(examId) REFERENCES Exam(examId)
-  )`);
-
-  // 添加唯一约束到 Summary_Exam 表
-  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_summary_exam ON Summary_Exam (summaryID, examId)`);
-
-  // 创建 Review_Summary 表
-  db.run(`CREATE TABLE IF NOT EXISTS Review_Summary (
-    ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    ReviewID INTEGER NOT NULL,
-    SummaryID TEXT NOT NULL,
-    FOREIGN KEY(ReviewID) REFERENCES Review(ID),
-    FOREIGN KEY(SummaryID) REFERENCES Summary(summaryID)
-  )`);
-
-  // 添加唯一约束到 Review_Summary 表
-  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_review_summary ON Review_Summary (ReviewID, SummaryID)`);
 
   // 创建 User 表
   db.run(`CREATE TABLE IF NOT EXISTS User (
@@ -287,8 +286,6 @@ db.serialize(() => {
     FOREIGN KEY(Advice_User_ID) REFERENCES User(ID)
   )`);
 
-
-
   // 创建 Advice_Module_Advice_Type 表
   db.run(`CREATE TABLE IF NOT EXISTS Advice_Module_Advice_Type (
     Advice_Module_ID INTEGER NOT NULL,
@@ -381,8 +378,6 @@ db.serialize(() => {
     FOREIGN KEY(Interval_ID) REFERENCES Checkin_Interval(ID)
   )`);
 
-
-
   // 创建 Checkin_Record 表
   db.run(`CREATE TABLE IF NOT EXISTS Checkin_Record (
     ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -397,32 +392,32 @@ db.serialize(() => {
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID)
   )`);
 
-// 创建 advice_prompt 视图
-db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
-  SELECT
-    COALESCE(p.UserID, 1) AS prompt_userID,
-    a.Advice_Module_ID AS prompt_advice_module_id,
-    a.Advice_Type_ID AS prompt_advice_type_id,
-    COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = a.Advice_Module_ID AND Advice_Type_ID = a.Advice_Type_ID LIMIT 1)) AS prompt_text,
-    a.ID as AdviceID,
-    a.Advice_Text,
-    a.datetime,
-    a.Enable,
-    a.AI_Created,
-    a.OrderID,
-    a.Prompt_ID,
-    a.Assign_User_ID,
-    a.Advice_User_ID
-  FROM
-    Advice a
-  LEFT JOIN
-    Prompt p ON p.UserID = a.Advice_User_ID AND
-                p.Advice_Module_ID = a.Advice_Module_ID AND
-                p.Advice_Type_ID = a.Advice_Type_ID
-  WHERE
-    (p.UserID IS NOT NULL OR a.Advice_User_ID NOT IN (SELECT UserID FROM Prompt))
-    AND a.Enable = 0
-`);
+  // 创建 advice_prompt 视图
+  db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
+    SELECT
+      COALESCE(p.UserID, 1) AS prompt_userID,
+      a.Advice_Module_ID AS prompt_advice_module_id,
+      a.Advice_Type_ID AS prompt_advice_type_id,
+      COALESCE(p.Prompt, (SELECT Prompt FROM Prompt WHERE UserID = 1 AND Advice_Module_ID = a.Advice_Module_ID AND Advice_Type_ID = a.Advice_Type_ID LIMIT 1)) AS prompt_text,
+      a.ID as AdviceID,
+      a.Advice_Text,
+      a.datetime,
+      a.Enable,
+      a.AI_Created,
+      a.OrderID,
+      a.Prompt_ID,
+      a.Assign_User_ID,
+      a.Advice_User_ID
+    FROM
+      Advice a
+    LEFT JOIN
+      Prompt p ON p.UserID = a.Advice_User_ID AND
+                  p.Advice_Module_ID = a.Advice_Module_ID AND
+                  p.Advice_Type_ID = a.Advice_Type_ID
+    WHERE
+      (p.UserID IS NOT NULL OR a.Advice_User_ID NOT IN (SELECT UserID FROM Prompt))
+      AND a.Enable = 0
+  `);
 });
 
 db.close((err) => {
