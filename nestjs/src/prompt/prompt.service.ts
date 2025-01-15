@@ -36,15 +36,9 @@ export class PromptService {
   }
 
   async findByUserAndAdviceModule(userId: number, adviceModuleId: number): Promise<Prompt[]> {
-    const query = `SELECT * FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
+    const query = `SELECT ID as id, UserID as userId, Advice_Module_ID as adviceModuleId, Advice_Type_ID as adviceTypeId, Prompt as prompt FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
     const result = await this.promptRepository.query(query, [userId, adviceModuleId]);
-    return result.map(row => ({
-      id: row.ID,
-      userId: row.UserID,
-      adviceModuleId: row.Advice_Module_ID,
-      prompt: row.Prompt,
-      adviceTypeId: row.Advice_Type_ID
-    }));
+    return result;
   }
 
   async update(id: number, prompt: Partial<Prompt>): Promise<Prompt> {

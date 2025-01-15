@@ -57,10 +57,7 @@ export class AuthController {
       }
       
       // Set user info in session
-      req.session.user = {
-        id: loggedInUser.ID,
-        userName: loggedInUser.Username
-      };
+      req.session.userId = loggedInUser.ID;
       req.session.positionId = loggedInUser.PositionID;
       
       let redirectUrl;

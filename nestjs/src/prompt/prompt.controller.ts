@@ -45,15 +45,18 @@ export class PromptController {
     }
   }
 
-  @Get('user/:userId')
+  @Get('user')
   @ApiOperation({ summary: 'Retrieve prompts by user ID and advice module ID' })
-  @ApiParam({ name: 'userId', description: 'ID of the user', required: true, example: 1 })
+  @ApiQuery({ name: 'userId', description: 'ID of the user', required: true, example: 1 })
   @ApiQuery({ name: 'adviceModuleId', description: 'ID of the advice module', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Return an array of prompts', type: [Prompt] })
   @ApiResponse({ status: 404, description: 'Prompts not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByUserAndAdviceModule(@Param('userId') userId: string, @Query('adviceModuleId') adviceModuleId: string): Promise<Prompt[]> {
-    console.log("Calling prompt.controller user/:userId ")
+  async findByUserAndAdviceModule(
+    @Query('userId') userId: string,
+    @Query('adviceModuleId') adviceModuleId: string
+  ): Promise<Prompt[]> {
+    console.log("Calling prompt.controller /user with userId:", userId, "adviceModuleId:", adviceModuleId);
     try {
       const prompts = await this.promptService.findByUserAndAdviceModule(+userId, +adviceModuleId);
       if (!prompts || prompts.length === 0) {

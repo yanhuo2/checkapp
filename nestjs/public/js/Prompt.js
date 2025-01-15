@@ -15,11 +15,22 @@ document.addEventListener('DOMContentLoaded', () => {
     function fetchPrompts(userId) {
         const selectedAdviceModuleId = adviceModuleIdInput.value;
 
-        // console.log("UserID :", userId);
-        // console.log("selectedAdviceModuleId :", selectedAdviceModuleId);
+        console.log("fetchPrompts - UserID:", userId);
+        console.log("fetchPrompts - Session UserID:", $('#session-data').data('user-id'));
+        console.log("fetchPrompts - AdviceModuleId:", selectedAdviceModuleId);
         
-        fetch(`/api/prompts/user/${userId}?adviceModuleId=${selectedAdviceModuleId}`)
-            .then(response => response.json())
+        if (!userId) {
+            console.error("Error: userId is undefined or empty");
+            return;
+        }
+        
+        fetch(`/api/prompts/user?userId=${userId}&adviceModuleId=${selectedAdviceModuleId}`)
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => Promise.reject(err));
+                }
+                return response.json();
+            })
             .then(prompts => {
                 console.log(prompts);
                 promptList.innerHTML = '';
