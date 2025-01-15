@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { DataSyncService } from './data-sync.service';
 
 @Controller('api/data-sync')
@@ -19,7 +19,7 @@ export class DataSyncController {
     return this.dataSyncService.syncAllCustomerDataWithStats(startDate, endDate);
   }
 
-  @Post('clear-data')
+  @Get('clear-data')
   async clearAllData() {
     return this.dataSyncService.clearAllData();
   }
