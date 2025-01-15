@@ -1,7 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
   const orderTableBody = document.getElementById("order-table-body");
   const searchDiagnosisInput = document.getElementById("search-diagnosis");
-  const searchDateInput = document.getElementById("search-date");
+  const searchStartDateInput = document.getElementById("search-start-date");
+  const searchEndDateInput = document.getElementById("search-end-date");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
 
@@ -14,7 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
   
   // 从 localStorage 恢复搜索值，如果没有则使用默认值
   const savedDiagnosis = localStorage.getItem('orderList_diagnosis') || "BMI";
-  const savedDate = localStorage.getItem('orderList_date') || yesterdayStr;
+  const savedStartDate = localStorage.getItem('orderList_startDate') || yesterdayStr;
+  const savedEndDate = localStorage.getItem('orderList_endDate') || yesterdayStr;
   
   // 设置诊断名称搜索框的值和 placeholder
   searchDiagnosisInput.value = savedDiagnosis;
@@ -23,7 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // 保存搜索值到 localStorage
   function saveSearchValues() {
     localStorage.setItem('orderList_diagnosis', searchDiagnosisInput.value);
-    localStorage.setItem('orderList_date', searchDateInput.value);
+    localStorage.setItem('orderList_startDate', searchStartDateInput.value);
+    localStorage.setItem('orderList_endDate', searchEndDateInput.value);
   }
   
   // 获取有订单的日期列表
@@ -75,17 +78,48 @@ document.addEventListener("DOMContentLoaded", () => {
   async function initializeDatePicker() {
     const datesWithOrders = await getDatesWithOrders();
     
-    const datePicker = flatpickr(searchDateInput, {
+    // 初始化开始日期选择器
+    const startDatePicker = flatpickr(searchStartDateInput, {
       dateFormat: "Y-m-d",
-      defaultDate: savedDate,
+      defaultDate: savedStartDate,
       locale: "zh",
       onChange: function(selectedDates, dateStr) {
-        fetchOrders(dateStr);
+        // 更新结束日期选择器的最小日期
+        endDatePicker.set('minDate', dateStr);
+        
+        if (searchEndDateInput.value) {
+          // 如果结束日期小于开始日期，将结束日期设置为开始日期
+          if (new Date(searchEndDateInput.value) < new Date(dateStr)) {
+            endDatePicker.setDate(dateStr);
+          }
+          fetchOrders(dateStr, searchEndDateInput.value);
+        }
         saveSearchValues();
       },
-      enable: datesWithOrders, // 只启用有数据的日期
-      inline: false, // 不要内联显示
-      disable: [ // 禁用未来日期
+      enable: datesWithOrders,
+      inline: false,
+      disable: [
+        function(date) {
+          return date > new Date();
+        }
+      ]
+    });
+
+    // 初始化结束日期选择器
+    const endDatePicker = flatpickr(searchEndDateInput, {
+      dateFormat: "Y-m-d",
+      defaultDate: savedEndDate,
+      locale: "zh",
+      onChange: function(selectedDates, dateStr) {
+        if (searchStartDateInput.value) {
+          fetchOrders(searchStartDateInput.value, dateStr);
+        }
+        saveSearchValues();
+      },
+      enable: datesWithOrders,
+      inline: false,
+      minDate: savedStartDate, // 设置最小日期为开始日期
+      disable: [
         function(date) {
           return date > new Date();
         }
@@ -93,10 +127,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   
-  // 获取特定日期的新订单数据
-  const fetchOrders = async (date) => {
+  // 获取特定日期范围的订单数据
+  const fetchOrders = async (startDate, endDate) => {
     try {
-      const response = await fetch(`/api/orders/past-day?date=${date}`);
+      const response = await fetch(`/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -363,7 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       
       // 重新获取最新数据
-      await fetchOrders(searchDateInput.value);
+      await fetchOrders(savedStartDate, savedEndDate);
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({
@@ -381,8 +415,8 @@ document.addEventListener("DOMContentLoaded", () => {
       initializeDatePicker(),
       setupDiagnosisSearch()
     ]);
-    // 使用保存的日期获取订单数据
-    await fetchOrders(savedDate);
+    // 使用保存的日期范围获取订单数据
+    await fetchOrders(savedStartDate, savedEndDate);
   }
 
   // 返回顶部和底部按钮功能

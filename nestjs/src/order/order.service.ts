@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Order } from './entities/order.entity';
 
 @Injectable()
 export class OrderService {
+  private readonly logger = new Logger(OrderService.name);
+
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
@@ -32,45 +34,34 @@ export class OrderService {
     await this.orderRepository.delete(id);
   }
 
-  async getOrdersByDate(date: string): Promise<Order[]> {
+  async getOrdersByDate(startDate: string, endDate: string): Promise<Order[]> {
     try {
-      console.log('Service: Getting orders for date:', date);
-      
-      // 使用原始 SQL 查询
       const query = `
         SELECT 
           o.*,
           c.name,
           c.phone,
           c.gender,
-          r.reviewId,
-          r.ReportURL,
-          GROUP_CONCAT(DISTINCT s.diagnosisCode) as diagnosisNames,
-          GROUP_CONCAT(DISTINCT am.Name) as AdviceModuleName,
-          a.Advice_Module_ID
+          c.customer_id,
+          GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames,
+          a.Advice_Module_ID,
+          am.name as AdviceModuleName
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.reviewId = rs.ReviewID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        LEFT JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        WHERE DATE(o.Order_Time) = DATE(?)
+        LEFT JOIN Advice a ON o.OrderID = a.orderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+        WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         GROUP BY o.OrderID
+        ORDER BY o.Order_Time DESC
       `;
       
-      // 执行查询
-      const orders = await this.orderRepository.query(query, [date]);
-      
-      return orders;
+      return this.orderRepository.query(query, [startDate, endDate]);
     } catch (error) {
-      console.error('Service: Error details:', {
-        message: error.message,
-        stack: error.stack,
-        query: error.query,
-        parameters: error.parameters
-      });
-      throw new Error(`Failed to get orders: ${error.message}`);
+      this.logger.error(`Error getting orders by date range: ${error.message}`, error.stack);
+      throw new Error('Failed to get orders by date range');
     }
   }
 

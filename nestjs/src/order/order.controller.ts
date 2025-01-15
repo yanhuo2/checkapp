@@ -45,13 +45,26 @@ export class OrderController {
   }
 
   @Get('past-day')
-  @ApiOperation({ summary: 'Retrieve orders by date' })
-  @ApiResponse({ status: 200, description: 'Return orders for the specified date', type: [Order] })
+  @ApiOperation({ summary: 'Retrieve orders by date range' })
+  @ApiResponse({ status: 200, description: 'Return orders for the specified date range', type: [Order] })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async getOrdersByDate(@Query('date') date: string): Promise<Order[]> {
+  async getOrdersByDate(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string
+  ): Promise<Order[]> {
     try {
-      console.log('Getting orders for date:', date);
-      return this.orderService.getOrdersByDate(date);
+      console.log('Getting orders for date range:', { startDate, endDate });
+      
+      // 如果未提供日期参数，使用昨天的日期
+      if (!startDate || !endDate) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const formattedDate = yesterday.toISOString().split('T')[0];
+        startDate = formattedDate;
+        endDate = formattedDate;
+      }
+      
+      return this.orderService.getOrdersByDate(startDate, endDate);
     } catch (error) {
       console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
