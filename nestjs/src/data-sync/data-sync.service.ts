@@ -171,48 +171,19 @@ export class DataSyncService {
       const contactPhone = data.order.contactPhone || '';
       const customerGender = data.order.customerGender || 'Unknown';
 
-<<<<<<< HEAD
-      // 使用原生 SQL 保存客户信息，确保使用身份证号作为 customer_id
-      const customerInsertQuery = `INSERT INTO Customer (customer_id, name, phone, gender) 
-=======
       // 保存或更新客户信息
       await this.customerRepository.query(
         `INSERT INTO Customer (customer_id, name, phone, gender) 
->>>>>>> origin/feature-dataSync
          VALUES (?, ?, ?, ?) 
          ON CONFLICT(customer_id) 
          DO UPDATE SET 
            name = excluded.name,
            phone = excluded.phone,
-<<<<<<< HEAD
-           gender = excluded.gender`;
-      
-      const customerParams = [
-        idNumber,  // 使用身份证号作为 customer_id
-        data.order.customerName || 'Unknown', 
-        data.order.contactPhone || '', 
-        data.order.customerGender || 'Unknown'
-      ];
-
-      this.logger.debug('Customer insert query:', customerInsertQuery);
-      this.logger.debug('Customer parameters:', customerParams);
-
-      await this.customerRepository.query(customerInsertQuery, customerParams);
-
-      // 查询保存的客户信息
-      const customer = await this.customerRepository.findOne({
-        where: { customer_id: idNumber }
-      });
-      this.logger.debug('Saved customer:', JSON.stringify(customer, null, 2));
-
-      // 使用原生 SQL 保存订单信息，确保使用身份证号作为 UserID
-=======
            gender = excluded.gender`,
         [idNumber, customerName, contactPhone, customerGender]
       );
 
       // 2. 保存订单信息
->>>>>>> origin/feature-dataSync
       await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
@@ -223,15 +194,9 @@ export class DataSyncService {
            Order_Time = excluded.Order_Time`,
         [
           data.order.id, 
-<<<<<<< HEAD
-          idNumber,  // 使用身份证号作为 UserID
-          data.order.code || '', 
-          new Date(data.order.createDateTime || Date.now())
-=======
           idNumber,
           data.order.code || '', 
           new Date(data.order.createDateTime || Date.now()).toISOString().split('T')[0]
->>>>>>> origin/feature-dataSync
         ]
       );
 
