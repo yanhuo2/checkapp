@@ -352,6 +352,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
+      // 获取当前登录用户的ID
+      const currentUserResponse = await fetch('/api/users/current');
+      if (!currentUserResponse.ok) {
+        throw new Error('Failed to get current user information');
+      }
+      const currentUser = await currentUserResponse.json();
+      
       // 提交所有选中的订单
       const advicePromises = selectedOrders.map((order) => {
         // 构建正确的请求数据格式
@@ -361,8 +368,8 @@ document.addEventListener("DOMContentLoaded", () => {
           adviceTypeId: 1,
           promptId: null,
           adviceText: "",
-          assignUserId: parseInt(selectedDoctorId),
-          adviceUserId: parseInt(selectedDoctorId),
+          assignUserId: currentUser.id, // 使用当前登录用户的ID
+          adviceUserId: parseInt(selectedDoctorId), // 使用选择的医生ID
           enable: 0
         };
 

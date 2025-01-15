@@ -50,16 +50,19 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async login(@Body() auth: Partial<Auth>, @Req() req): Promise<Auth> {
-    const loggedInUser = await this.authService.login(auth);
-
     try {
       const loggedInUser = await this.authService.login(auth);
       if (!loggedInUser) {
         throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
       }
-      req.session.user = loggedInUser;
+      
+      // Set user info in session
+      req.session.user = {
+        id: loggedInUser.ID,
+        userName: loggedInUser.Username
+      };
       req.session.positionId = loggedInUser.PositionID;
-      console.log(loggedInUser.ID)
+      
       let redirectUrl;
       console.log('User position:', loggedInUser.PositionID);
       console.log('User ID:', loggedInUser.ID);

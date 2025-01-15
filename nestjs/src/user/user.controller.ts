@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Patch } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Patch, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { AdviceService } from '../advice/advice.service';
+import { Request } from 'express';
 
 @ApiTags('users')
 @Controller('api/users')
@@ -12,6 +13,21 @@ export class UserController {
     private readonly userService: UserService,
     private readonly adviceService: AdviceService
   ) {}
+
+  @Get('current')
+  @ApiOperation({ summary: 'Get current logged in user' })
+  @ApiResponse({ status: 200, description: 'Return current user', type: User })
+  @ApiResponse({ status: 401, description: 'Not logged in' })
+  async getCurrentUser(@Req() req: Request): Promise<User> {
+    if (!req.session?.user?.id) {
+      throw new HttpException('Not logged in', HttpStatus.UNAUTHORIZED);
+    }
+    const user = await this.userService.findOne(req.session.user.id);
+    if (!user) {
+      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+    }
+    return user;
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new user' })
