@@ -261,7 +261,48 @@
             border: 1px solid #e9ecef;
         }
 
-        /* 诊断情况样式 */
+        /* 信息卡片通用样式 */
+        .info-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .info-card h2 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        .info-card .row p {
+            margin-bottom: 0.8rem;
+            color: #495057;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .info-card .row strong {
+            color: #343a40;
+            font-weight: 500;
+            margin-right: 0.5rem;
+        }
+
+        .info-card .row span {
+            color: #495057;
+        }
+
+        /* 诊断情况样式优化 */
         #diagnosis-names {
             padding: 0.5rem 0;
         }
@@ -276,6 +317,12 @@
             border: 1px solid #cfe2ff;
             border-radius: 25px;
             display: inline-block;
+            transition: all 0.2s ease;
+        }
+
+        #diagnosis-names .badge:hover {
+            background-color: #e3f2ff;
+            transform: translateY(-1px);
         }
 
         #diagnosis-names .text-muted {
@@ -283,6 +330,22 @@
             color: #6c757d;
             padding: 0.5rem 0;
             display: inline-block;
+        }
+
+        /* 容器样式优化 */
+        .container {
+            max-width: 1140px;
+            padding: 0 1rem;
+        }
+
+        /* 页面标题样式 */
+        h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid #f8f9fa;
         }
 
         /* 保存按钮样式 */
@@ -319,7 +382,8 @@
         </div>
 
         <h1>编辑建议</h1>
-        <div id="customer-info" class="mb-3">
+        
+        <div id="customer-info" class="info-card">
             <h2>客户信息</h2>
             <div class="row">
                 <div class="col-md-6">
@@ -339,7 +403,7 @@
             </div>
         </div>
 
-        <div id="order-info" class="mb-3">
+        <div id="order-info" class="info-card">
             <h2>订单信息</h2>
             <div class="row">
                 <div class="col-md-6">
@@ -351,7 +415,7 @@
             </div>
         </div>
 
-        <div id="diagnosis-info" class="mb-3">
+        <div id="diagnosis-info" class="info-card">
             <h2>诊断情况</h2>
             <div id="diagnosis-names">
                 <!-- 诊断情况将通过JavaScript动态插入 -->
