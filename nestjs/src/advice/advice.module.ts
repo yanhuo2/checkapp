@@ -1,29 +1,31 @@
-             import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { UserModule } from '../user/user.module';
-import { AdviceTypeModule } from '../advice-type/advice-type.module';
-import { OrderModule } from '../order/order.module';
-import { ReviewModule } from '../review/review.module';
-import { SummaryModule } from '../summary/summary.module';
 import { AdviceController } from './advice.controller';
 import { AdviceService } from './advice.service';
-import { ReviewSummaryModule } from '../review-summary/review-summary.module';
 import { Advice } from './entities/advice.entity';
+import { User } from '../user/entities/user.entity';
 import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
-import { AdviceRepository } from './entities/advice.repository';
+import { AdviceType } from '../advice-type/entities/advice-type.entity';
+import { Order } from '../order/entities/order.entity';
+import { Review } from '../review/entities/review.entity';
+import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
+import { SummaryEntity } from '../data-sync/entities/summary.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Advice, AdviceModuleEntity]),
-    ReviewSummaryModule,
-    forwardRef(() => UserModule),
-    AdviceTypeModule,
-    OrderModule,
-    ReviewModule,
-    SummaryModule
+    TypeOrmModule.forFeature([
+      Advice,
+      User,
+      AdviceModuleEntity,
+      AdviceType,
+      Order,
+      Review,
+      ReviewSummary,
+      SummaryEntity
+    ])
   ],
   controllers: [AdviceController],
-  providers: [AdviceService, AdviceRepository],
-  exports: [AdviceService, AdviceRepository],
+  providers: [AdviceService],
+  exports: [AdviceService]
 })
 export class AdviceModule {}

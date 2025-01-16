@@ -1,16 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection } from 'typeorm';
 import { Advice } from './entities/advice.entity';
 import { User } from '../user/entities/user.entity';
-
 import { AdviceModule } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
-import { Review } from '../review/entities/review.entity'; // Comment out if Review entity does not exist
-import { ReviewSummary } from '../review-summary/entities/review-summary.entity'; // Comment out if ReviewSummary entity does not exist
-import { Summary } from '../summary/entities/summary.entity'; // Ensure this path is correct
-import { Connection } from 'typeorm';
+import { Review } from '../review/entities/review.entity';
+import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
+import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { OpenAI } from 'openai';
 
 @Injectable()
 export class AdviceService {
@@ -29,8 +28,8 @@ export class AdviceService {
     private reviewRepository: Repository<Review>,
     @InjectRepository(ReviewSummary)
     private reviewSummaryRepository: Repository<ReviewSummary>,
-    @InjectRepository(Summary)
-    private summaryRepository: Repository<Summary>,
+    @InjectRepository(SummaryEntity)
+    private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
   ) {}
 
@@ -269,6 +268,159 @@ async update(id: number, advice: Partial<Advice>): Promise<Advice> {
       return results;
     } catch (error) {
       console.error('Error updating advices:', error);
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async generateAIAdvice(orderID: string): Promise<any> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      console.log('Starting AI advice generation for order:', orderID);
+
+      // Get advice prompts from the database
+      const advicePrompts = await this.connection.query(`
+        SELECT
+          COALESCE(p.UserID, 1) AS prompt_userID,
+          a.Advice_Module_ID AS prompt_advice_module_id,
+          a.Advice_Type_ID AS prompt_advice_type_id,
+          COALESCE(p.Prompt, (
+            SELECT Prompt 
+            FROM Prompt 
+            WHERE UserID = 1 
+            AND Advice_Module_ID = a.Advice_Module_ID 
+            AND Advice_Type_ID = a.Advice_Type_ID 
+            LIMIT 1
+          )) AS prompt_text,
+          a.ID as AdviceID,
+          a.Advice_Text,
+          a.datetime,
+          a.Enable,
+          a.AI_Created,
+          a.OrderID,
+          a.Prompt_ID,
+          a.Assign_User_ID,
+          a.Advice_User_ID
+        FROM Advice a
+        LEFT JOIN Prompt p ON p.UserID = a.Advice_User_ID 
+          AND p.Advice_Module_ID = a.Advice_Module_ID 
+          AND p.Advice_Type_ID = a.Advice_Type_ID
+        WHERE a.OrderID = ?
+          AND a.AI_Created = 0
+      `, [orderID]);
+
+      console.log('Found advice prompts:', advicePrompts);
+
+      if (!advicePrompts || advicePrompts.length === 0) {
+        return {
+          code: 200,
+          message: 'All advice has been generated for this order',
+          data: []
+        };
+      }
+
+      // Get review for the order using raw query
+      const reviews = await this.connection.query(`
+        SELECT ID, reviewId, OrderID
+        FROM Review
+        WHERE OrderID = ?
+      `, [orderID]);
+
+      console.log('Found reviews:', reviews);
+
+      if (!reviews || reviews.length === 0) {
+        throw new Error('Review not found for this order');
+      }
+
+      const review = reviews[0];
+      console.log('Selected review:', review);
+
+      // Get review summaries using reviewId
+      const reviewSummaries = await this.connection.query(`
+        SELECT ReviewID, SummaryID
+        FROM Review_Summary
+        WHERE ReviewID = ?
+      `, [review.reviewId]);
+
+      console.log('Found review summaries:', reviewSummaries);
+
+      if (!reviewSummaries || reviewSummaries.length === 0) {
+        throw new Error('No summaries found for this review');
+      }
+
+      // Get summaries
+      const summaryIds = reviewSummaries.map(rs => rs.SummaryID);
+      console.log('Summary IDs:', summaryIds);
+
+      const summariesQuery = `
+        SELECT summaryID, diagnosisName
+        FROM Summary
+        WHERE summaryID IN (${summaryIds.map(() => '?').join(',')})
+      `;
+      const summaries = await this.connection.query(summariesQuery, summaryIds);
+
+      console.log('Found summaries:', summaries);
+
+      if (!summaries || summaries.length === 0) {
+        throw new Error('No summaries found');
+      }
+
+      // Get diagnosis names from summaries
+      const diagnosisNames = summaries.map(s => s.diagnosisName).join(', ');
+      console.log('Diagnosis names:', diagnosisNames);
+
+      const openai = new OpenAI({
+        apiKey: process.env.DASHSCOPE_API_KEY,
+        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      });
+
+      const results = [];
+
+      // Generate advice for each prompt
+      for (const prompt of advicePrompts) {
+        try {
+          console.log('Generating advice for prompt:', prompt.AdviceID);
+
+          const response = await openai.chat.completions.create({
+            model: "qwen-plus",
+            temperature: 0.1,
+            messages: [
+              { role: 'system', content: prompt.prompt_text },
+              { role: 'user', content: diagnosisNames }
+            ]
+          });
+
+          const adviceText = response.choices[0].message.content;
+          console.log('Generated advice text:', adviceText);
+
+          // Update the advice in the database
+          await this.updateByAdviceID(prompt.AdviceID, adviceText);
+
+          results.push({
+            adviceID: prompt.AdviceID,
+            adviceText,
+            moduleID: prompt.prompt_advice_module_id,
+            typeID: prompt.prompt_advice_type_id
+          });
+        } catch (error) {
+          console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+          throw error;
+        }
+      }
+
+      await queryRunner.commitTransaction();
+      return {
+        code: 200,
+        message: 'AI advice generated successfully',
+        data: results
+      };
+    } catch (error) {
+      console.error('Error in generateAIAdvice:', error);
       await queryRunner.rollbackTransaction();
       throw error;
     } finally {

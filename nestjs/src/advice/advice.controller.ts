@@ -141,4 +141,22 @@ export class AdviceController {
       };
     }
   }
+
+  @Get('generate/:orderID')
+  @ApiOperation({ summary: 'Generate AI advice for an order' })
+  @ApiParam({ name: 'orderID', description: 'Order ID to generate advice for', required: true })
+  @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
+  @ApiResponse({ status: 404, description: 'Order not found or no prompts available' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async generateAIAdvice(@Param('orderID') orderID: string) {
+    try {
+      const result = await this.adviceService.generateAIAdvice(orderID);
+      return result;
+    } catch (error) {
+      if (error.message.includes('not found')) {
+        throw new HttpException(error.message, HttpStatus.NOT_FOUND);
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 }
