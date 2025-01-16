@@ -236,7 +236,62 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("无法获取订单详情");
     });
 
-  // 修改表单提交事件处理，添加日志记录
+  // 存储AI生成的建议内容
+  let aiGeneratedAdvice = {};
+
+  // 生成AI建议
+  window.generateAIAdvice = async function() {
+    const orderId = document.getElementById('order-id').value;
+    if (!orderId) {
+        showToast('无法获取订单ID');
+        return;
+    }
+
+    // 检查是否有现有内容并提示用户
+    const hasExistingContent = Array.from(document.querySelectorAll('textarea[id^="advice-text-"]'))
+        .some(textarea => textarea.value.trim() !== '');
+
+    if (hasExistingContent) {
+        if (!confirm('当前已有建议内容，是否使用新生成的AI建议替换？')) {
+            return;
+        }
+    }
+
+    try {
+        showLoading();
+        const response = await fetch(`/api/advice-generator/generate/${orderId}`, {
+            method: 'GET'
+        });
+        
+        if (!response.ok) {
+            throw new Error('生成建议失败');
+        }
+
+        const result = await response.json();
+        
+        if (result.code === 200 && result.data) {
+            // 更新建议内容并存储AI生成的内容
+            result.data.forEach(advice => {
+                const textarea = document.getElementById(`advice-text-${advice.adviceID}`);
+                if (textarea) {
+                    textarea.value = advice.adviceText;
+                    // 存储AI生成的内容
+                    aiGeneratedAdvice[advice.adviceID] = advice.adviceText;
+                }
+            });
+            showToast('AI建议生成成功');
+        } else {
+            throw new Error(result.message || '生成建议失败');
+        }
+    } catch (error) {
+        console.error('Error generating AI advice:', error);
+        showToast(error.message);
+    } finally {
+        hideLoading();
+    }
+  };
+
+  // 修改表单提交事件处理
   document.getElementById("edit-advice-form").addEventListener("submit", (event) => {
     event.preventDefault();
 
@@ -244,41 +299,56 @@ document.addEventListener("DOMContentLoaded", () => {
     const adviceData = [];
 
     adviceInputs.forEach((input) => {
-      const adviceId = input.id.split("-").pop();
-      adviceData.push({
-        adviceId,
-        adviceText: input.value,
-        submitUserId: userId // 使用当前登录用户的ID
-      });
+        const adviceId = input.id.split("-").pop();
+        const currentText = input.value.trim();
+        const aiGeneratedText = aiGeneratedAdvice[adviceId] || '';
+
+        // 只有当当前内容与AI生成的内容不同时，才添加到更新列表
+        if (currentText !== aiGeneratedText) {
+            adviceData.push({
+                adviceId,
+                adviceText: currentText,
+                submitUserId: userId
+            });
+        }
     });
+
+    // 如果没有需要更新的内容，直接返回上一页
+    if (adviceData.length === 0) {
+        showToast("保存成功");
+        setTimeout(() => {
+            window.history.back();
+        }, 3000);
+        return;
+    }
 
     console.log("正在发送更新请求，OrderID:", orderId);
     console.log("更新数据:", adviceData);
 
     fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(adviceData),
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(adviceData),
     })
-      .then((response) => {
-        if (response.status === 200) {
-          showToast("提交成功");
-          setTimeout(() => {
-            window.history.back();
-          }, 3000);
-        } else {
-          console.log("响应状态:", response.status);
-          return response.json().then(data => {
-            throw new Error(data.message || "更新失败");
-          });
-        }
-      })
-      .catch((error) => {
-        console.error("Error updating advice:", error);
-        showToast(error.message || "无法更新建议内容");
-      });
+        .then((response) => {
+            if (response.status === 200) {
+                showToast("提交成功");
+                setTimeout(() => {
+                    window.history.back();
+                }, 3000);
+            } else {
+                console.log("响应状态:", response.status);
+                return response.json().then(data => {
+                    throw new Error(data.message || "更新失败");
+                });
+            }
+        })
+        .catch((error) => {
+            console.error("Error updating advice:", error);
+            showToast(error.message || "无法更新建议内容");
+        });
   });
 
   // 处理添加打卡目标表单提交事件
@@ -374,57 +444,6 @@ function hideLoading() {
         loadingDiv.remove();
     }
 }
-
-// 生成AI建议
-window.generateAIAdvice = async function() {
-    const orderId = document.getElementById('order-id').value;
-    if (!orderId) {
-        showToast('无法获取订单ID');
-        return;
-    }
-
-    // 检查是否有现有内容并提示用户
-    const hasExistingContent = Array.from(document.querySelectorAll('textarea[id^="advice-text-"]'))
-        .some(textarea => textarea.value.trim() !== '');
-
-    if (hasExistingContent) {
-        if (!confirm('当前已有建议内容，是否使用新生成的AI建议替换？')) {
-            return;
-        }
-    }
-
-    try {
-        showLoading();
-        // 使用正确的API路径
-        const response = await fetch(`/api/advice-generator/generate/${orderId}`, {
-            method: 'GET'  // 根据控制器定义，这是一个GET请求
-        });
-        
-        if (!response.ok) {
-            throw new Error('生成建议失败');
-        }
-
-        const result = await response.json();
-        
-        if (result.code === 200 && result.data) {
-            // 更新建议内容
-            result.data.forEach(advice => {
-                const textarea = document.getElementById(`advice-text-${advice.adviceID}`);
-                if (textarea) {
-                    textarea.value = advice.adviceText;
-                }
-            });
-            showToast('AI建议生成成功');
-        } else {
-            throw new Error(result.message || '生成建议失败');
-        }
-    } catch (error) {
-        console.error('Error generating AI advice:', error);
-        showToast(error.message);
-    } finally {
-        hideLoading();
-    }
-};
 
 // 添加loading样式
 const style = document.createElement('style');
