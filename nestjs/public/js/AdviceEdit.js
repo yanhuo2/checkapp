@@ -176,10 +176,16 @@ document.addEventListener("DOMContentLoaded", () => {
           headerDiv.className = "advice-header d-flex justify-content-between align-items-center";
           headerDiv.innerHTML = `
             <h3>建议内容</h3>
-            <button type="button" class="history-btn" onclick="showHistory()">
-              <i class="fas fa-history"></i>
-              <span>历史记录</span>
-            </button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary" onclick="generateAIAdvice()">
+                    <i class="fas fa-robot"></i>
+                    <span>AI建议</span>
+                </button>
+                <button type="button" class="history-btn" onclick="showHistory()">
+                    <i class="fas fa-history"></i>
+                    <span>历史记录</span>
+                </button>
+            </div>
           `;
           adviceContainer.appendChild(headerDiv);
 
@@ -345,3 +351,110 @@ async function fetchAdviceData() {
         showMessage('获取建议数据失败', 'error');
     }
 }
+
+// 显示loading效果
+function showLoading() {
+    const loadingDiv = document.createElement('div');
+    loadingDiv.id = 'loading-overlay';
+    loadingDiv.innerHTML = `
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="mt-2">AI正在生成建议内容...</div>
+        </div>
+    `;
+    document.body.appendChild(loadingDiv);
+}
+
+// 隐藏loading效果
+function hideLoading() {
+    const loadingDiv = document.getElementById('loading-overlay');
+    if (loadingDiv) {
+        loadingDiv.remove();
+    }
+}
+
+// 生成AI建议
+window.generateAIAdvice = async function() {
+    const orderId = document.getElementById('order-id').value;
+    if (!orderId) {
+        showToast('无法获取订单ID');
+        return;
+    }
+
+    // 检查是否有现有内容并提示用户
+    const hasExistingContent = Array.from(document.querySelectorAll('textarea[id^="advice-text-"]'))
+        .some(textarea => textarea.value.trim() !== '');
+
+    if (hasExistingContent) {
+        if (!confirm('当前已有建议内容，是否使用新生成的AI建议替换？')) {
+            return;
+        }
+    }
+
+    try {
+        showLoading();
+        // 使用正确的API路径
+        const response = await fetch(`/api/advice-generator/generate/${orderId}`, {
+            method: 'GET'  // 根据控制器定义，这是一个GET请求
+        });
+        
+        if (!response.ok) {
+            throw new Error('生成建议失败');
+        }
+
+        const result = await response.json();
+        
+        if (result.code === 200 && result.data) {
+            // 更新建议内容
+            result.data.forEach(advice => {
+                const textarea = document.getElementById(`advice-text-${advice.adviceID}`);
+                if (textarea) {
+                    textarea.value = advice.adviceText;
+                }
+            });
+            showToast('AI建议生成成功');
+        } else {
+            throw new Error(result.message || '生成建议失败');
+        }
+    } catch (error) {
+        console.error('Error generating AI advice:', error);
+        showToast(error.message);
+    } finally {
+        hideLoading();
+    }
+};
+
+// 添加loading样式
+const style = document.createElement('style');
+style.textContent = `
+    #loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    .loading-spinner {
+        text-align: center;
+    }
+
+    .btn-outline-primary {
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .btn-outline-primary i {
+        font-size: 0.9rem;
+    }
+`;
+document.head.appendChild(style);

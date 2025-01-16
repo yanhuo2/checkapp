@@ -75,7 +75,6 @@ export class AdviceGeneratorService {
           AND p.Advice_Module_ID = a.Advice_Module_ID 
           AND p.Advice_Type_ID = a.Advice_Type_ID
         WHERE a.OrderID = ?
-          AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
       `, [orderID]);
 
       console.log('Found advice prompts:', advicePrompts);
