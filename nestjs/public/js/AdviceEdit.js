@@ -36,23 +36,40 @@ document.addEventListener("DOMContentLoaded", () => {
       return response.json();
     })
     .then((data) => {
-      const customer_name = data[0].customer_name
-      console.log('data 0', data[0]);
-      console.log('customer_name: ', customer_name);
-      console.log('phone ', data[0].customer_phone);
+      console.log("Order data:", data);
+      const orderData = data[0];
+      
       // 填充客户信息
-      document.getElementById("customer-name").textContent = customer_name;
-      document.getElementById("customer-phone").textContent = data[0].customer_phone;
+      document.getElementById("customer-name").textContent = orderData.customer_name || "-";
+      document.getElementById("customer-phone").textContent = orderData.customer_phone || "-";
+      document.getElementById("customer-age").textContent = orderData.customer_gender || "-";
+      document.getElementById("customer-orderid").textContent = orderData.Order_Code || "-";
+      document.getElementById("order-time").textContent = orderData.Order_Time || "-";
+      document.getElementById("order-id-display").textContent = orderData.Order_Code || "-";
+
+      // 填充诊断名称 - 检查多个可能的字段名
+      const diagnosisNames = orderData.diagnosis_names || orderData.diagnosisNames || orderData.DiagnosisNames || orderData.diagnosis_name || '';
+      const diagnosisArray = diagnosisNames ? diagnosisNames.split('|||').map(name => name.trim()).filter(Boolean) : [];
+      
+      console.log("Diagnosis names data:", {
+        original: diagnosisNames,
+        processed: diagnosisArray,
+        orderData: orderData
+      });
+
+      if (diagnosisArray.length > 0) {
+        document.getElementById("diagnosis-names").innerHTML = diagnosisArray
+          .map(name => `<span class="badge">${name}</span>`)
+          .join('');
+      } else {
+        document.getElementById("diagnosis-names").innerHTML = '<span class="text-muted">暂无诊断信息</span>';
+      }
+
       // 设置打卡记录链接
       const checkinLink = document.getElementById("checkin-link");
-      checkinLink.href = `/Checkin/${data[0].customer_phone}`;
-      // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
-      document.getElementById("customer-age").textContent = data[0].customer_gender;
-      document.getElementById("customer-orderid").textContent = data[0].Order_Code;
+      checkinLink.href = `/Checkin/${orderData.customer_phone}`;
 
-      // 填充订单信息
-      document.getElementById("order-time").textContent = data[0].Order_Time;
-      fetchCheckinGoalsByPhone(data[0].customer_phone);
+      fetchCheckinGoalsByPhone(orderData.customer_phone);
 
       // 获取建议内容并填充到表单中
       fetch(`/api/advice/byOrderID/${orderId}`)
