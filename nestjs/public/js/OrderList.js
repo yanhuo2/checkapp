@@ -485,6 +485,22 @@ document.addEventListener("DOMContentLoaded", () => {
     scrollBottomBtn.style.display = (pageHeight - scrollY) > 100 ? 'flex' : 'none';
   });
 
+  // 添加页面可见性变化监听
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      // 当页面变为可见时，重新获取数据
+      if (searchStartDateInput.value && searchEndDateInput.value) {
+        fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      } else {
+        // 如果没有日期范围，使用默认的昨天日期
+        const today = new Date();
+        today.setDate(today.getDate() - 1);
+        const yesterdayStr = today.toISOString().split("T")[0];
+        fetchOrders(yesterdayStr, yesterdayStr);
+      }
+    }
+  });
+
   // 初始化页面
   initializePageData();
 });
