@@ -45,7 +45,9 @@ export class OrderService {
           c.customer_id,
           GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames,
           a.Advice_Module_ID,
-          am.name as AdviceModuleName
+          am.name as AdviceModuleName,
+          u1.Name as managerName,
+          u2.Name as doctorName
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
         LEFT JOIN Review r ON o.OrderID = r.OrderID
@@ -53,6 +55,8 @@ export class OrderService {
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         LEFT JOIN Advice a ON o.OrderID = a.orderID
         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+        LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         GROUP BY o.OrderID
         ORDER BY o.Order_Time DESC
@@ -85,8 +89,6 @@ export class OrderService {
 
   async getOrdersByID(orderId: string): Promise<Order[]> {
     try {
-      
-      // 使用原始 SQL 查询
       const query = `
           SELECT 
             o.ID,
@@ -99,7 +101,9 @@ export class OrderService {
             r.ReviewID as ReviewID,
             GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
             a.Advice_Module_ID,
-            am.name AS AdviceModuleName
+            am.name AS AdviceModuleName,
+            u1.Name as managerName,
+            u2.Name as doctorName
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
           LEFT JOIN Review r ON o.OrderID = r.OrderID
@@ -107,10 +111,11 @@ export class OrderService {
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           LEFT JOIN Advice a ON o.OrderID = a.OrderID
           LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
+          LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
+          LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
           WHERE o.orderId = ?
       `;
       
-      // 执行查询
       const orders = await this.orderRepository.query(query, [orderId]);
       
       return orders;

@@ -394,7 +394,7 @@ db.serialize(() => {
 
   // 创建 advice_prompt 视图
   db.run(`CREATE VIEW IF NOT EXISTS advice_prompt AS
-    SELECT
+    SELECT 
       COALESCE(p.UserID, 1) AS prompt_userID,
       a.Advice_Module_ID AS prompt_advice_module_id,
       a.Advice_Type_ID AS prompt_advice_type_id,
@@ -417,6 +417,24 @@ db.serialize(() => {
     WHERE
       (p.UserID IS NOT NULL OR a.Advice_User_ID NOT IN (SELECT UserID FROM Prompt))
       AND a.Enable = 0
+  `);
+
+  // 创建订单列表视图
+  db.run(`CREATE VIEW IF NOT EXISTS OrderList AS
+    SELECT 
+      o.*,
+      GROUP_CONCAT(d.Name, '|||') as diagnosisNames,
+      am.Name as AdviceModuleName,
+      u1.Name as managerName,
+      u2.Name as doctorName
+    FROM Orders o
+    LEFT JOIN Order_Diagnosis od ON o.OrderID = od.OrderID
+    LEFT JOIN Diagnosis d ON od.DiagnosisID = d.ID
+    LEFT JOIN Advice a ON o.OrderID = a.OrderID
+    LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+    LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
+    LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
+    GROUP BY o.OrderID
   `);
 });
 

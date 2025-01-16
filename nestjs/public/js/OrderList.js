@@ -193,8 +193,10 @@ document.addEventListener("DOMContentLoaded", () => {
         <td>${order.phone || '-'}</td>
         <td>${order.gender || '-'}</td>
         <td>${order.Order_Time || '-'}</td>
-        <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
         <td>${order.diagnosisNames || '-'}</td>
+        <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+        <td>${order.managerName || '-'}</td>
+        <td>${order.doctorName || '-'}</td>
         <td>
           <button type="button" class="btn btn-primary btn-sm btn-edit">
             编辑建议
