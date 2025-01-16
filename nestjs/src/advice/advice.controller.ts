@@ -142,6 +142,22 @@ export class AdviceController {
     }
   }
 
+  @Get('generate/pending')
+  @ApiOperation({ summary: 'Generate AI advice for all pending orders' })
+  @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async generateAllPendingAdvice() {
+    try {
+      const result = await this.adviceService.generateAllPendingAdvice();
+      return result;
+    } catch (error) {
+      if (error.message.includes('not found')) {
+        throw new HttpException(error.message, HttpStatus.NOT_FOUND);
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get('generate/:orderID')
   @ApiOperation({ summary: 'Generate AI advice for an order' })
   @ApiParam({ name: 'orderID', description: 'Order ID to generate advice for', required: true })
