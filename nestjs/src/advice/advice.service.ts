@@ -819,4 +819,34 @@ export class AdviceService {
       }
     });
   }
+
+  async getLatestAdviceLog(orderId: string): Promise<any> {
+    console.log('Service: Getting latest log for order:', orderId);
+    return new Promise((resolve, reject) => {
+      this.db.get(
+        `SELECT 
+          l.*,
+          u.Name as UserName,
+          at.Name as AdviceTypeName
+        FROM Advice_Edit_Log l
+        LEFT JOIN User u ON l.Submit_User_ID = u.ID
+        LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
+        WHERE l.Advice_ID IN (
+          SELECT ID FROM Advice WHERE OrderID = ?
+        )
+        ORDER BY l.Submit_Time DESC
+        LIMIT 1`,
+        [orderId],
+        (err, row) => {
+          if (err) {
+            console.error('Error fetching latest advice log:', err);
+            reject(new Error('获取最新日志失败'));
+            return;
+          }
+          console.log('Found latest log:', row);
+          resolve(row || null);
+        }
+      );
+    });
+  }
 }

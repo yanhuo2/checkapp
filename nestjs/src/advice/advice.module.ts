@@ -22,7 +22,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
       Review,
       ReviewSummary,
       SummaryEntity
-    ])
+    ]),
   ],
   controllers: [AdviceController],
   providers: [AdviceService],

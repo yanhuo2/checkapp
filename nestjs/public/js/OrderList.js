@@ -170,70 +170,95 @@ document.addEventListener("DOMContentLoaded", () => {
     renderOrders(filteredOrders);
   }
 
-  // 渲染订单数据
+  // 在文件开头添加新的函数
+  async function getLatestAdviceLog(orderId) {
+    try {
+        const response = await fetch(`/api/advice/latest-log/${orderId}`);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const result = await response.json();
+        if (result.code === 200) {
+            return result.data;
+        }
+        console.error('Error response:', result);
+        return null;
+    } catch (error) {
+        console.error(`Error fetching advice log for order ${orderId}:`, error);
+        return null;
+    }
+  }
+
+  // 修改现有的 renderOrders 函数，添加状态图标
   function renderOrders(data) {
     console.log("Rendering Orders:", data);
     orderTableBody.innerHTML = "";
     if (!data || data.length === 0) {
-      const row = document.createElement("tr");
-      row.innerHTML = '<td colspan="9" class="text-center">没有找到相关订单</td>';
-      orderTableBody.appendChild(row);
-      return;
+        const row = document.createElement("tr");
+        row.innerHTML = '<td colspan="12" class="text-center">没有找到相关订单</td>';
+        orderTableBody.appendChild(row);
+        return;
     }
 
-    data.forEach((order, index) => {
-      console.log("Rendering Order:", order);
-      const row = document.createElement("tr");
-      row.className = 'table-row'; // 添加自定义类名
-      
-      row.innerHTML = `
-        <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
-        <td>${index + 1}</td>
-        <td>${order.name || '-'}</td>
-        <td>${order.phone || '-'}</td>
-        <td>${order.gender || '-'}</td>
-        <td>${order.Order_Time || '-'}</td>
-        <td>${order.diagnosisNames || '-'}</td>
-        <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
-        <td>${order.managerName || '-'}</td>
-        <td>${order.doctorName || '-'}</td>
-        <td>
-          <button type="button" class="btn btn-primary btn-sm btn-edit">
-            编辑建议
-          </button>
-        </td>
-      `;
+    data.forEach(async (order, index) => {
+        // 获取最新的建议日志
+        const latestLog = await getLatestAdviceLog(order.OrderID);
 
-      // 添加编辑按钮点击事件
-      const editBtn = row.querySelector('.btn-edit');
-      editBtn.addEventListener('click', (e) => {
-        e.stopPropagation(); // 阻止事件冒泡
-        window.location.href = `/AdviceEdit/${order.OrderID}`;
-      });
+        // 创建状态图标
+        const robotIcon = `<i class="fas fa-robot status-icon ${latestLog && latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
+        const humanIcon = `<i class="fas fa-user status-icon ${latestLog && !latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
 
-      // 添加行点击事件
-      row.addEventListener('click', (e) => {
-        // 如果点击的是编辑按钮，不处理
-        if (e.target.closest('.btn-edit')) {
-          return;
-        }
+        const row = document.createElement("tr");
+        row.className = 'table-row';
+        row.innerHTML = `
+            <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+            <td>${index + 1}</td>
+            <td>${order.name || '-'}</td>
+            <td>${order.phone || '-'}</td>
+            <td>${order.gender || '-'}</td>
+            <td>${order.Order_Time || '-'}</td>
+            <td>${order.diagnosisNames || '-'}</td>
+            <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+            <td>${order.managerName || '-'}</td>
+            <td>${order.doctorName || '-'}</td>
+            <td style="text-align: center">${robotIcon}${humanIcon}</td>
+            <td>
+                <button type="button" class="btn btn-primary btn-sm btn-edit">
+                    编辑建议
+                </button>
+            </td>
+        `;
+
+        // 添加编辑按钮点击事件
+        const editBtn = row.querySelector('.btn-edit');
+        editBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // 阻止事件冒泡
+            window.location.href = `/AdviceEdit/${order.OrderID}`;
+        });
+
+        // 添加行点击事件
+        row.addEventListener('click', (e) => {
+            // 如果点击的是编辑按钮，不处理
+            if (e.target.closest('.btn-edit')) {
+                return;
+            }
+            const checkbox = row.querySelector('.order-checkbox');
+            checkbox.checked = !checkbox.checked;
+            // 触发 change 事件
+            checkbox.dispatchEvent(new Event('change'));
+            // 更新行的选中状态
+            row.classList.toggle('table-active', checkbox.checked);
+        });
+
+        // 添加复选框点击事件
         const checkbox = row.querySelector('.order-checkbox');
-        checkbox.checked = !checkbox.checked;
-        // 触发 change 事件
-        checkbox.dispatchEvent(new Event('change'));
-        // 更新行的选中状态
-        row.classList.toggle('table-active', checkbox.checked);
-      });
+        checkbox.addEventListener('click', (e) => {
+            e.stopPropagation(); // 阻止事件冒泡
+            // 更新行的选中状态
+            row.classList.toggle('table-active', e.target.checked);
+        });
 
-      // 添加复选框点击事件
-      const checkbox = row.querySelector('.order-checkbox');
-      checkbox.addEventListener('click', (e) => {
-        e.stopPropagation(); // 阻止事件冒泡
-        // 更新行的选中状态
-        row.classList.toggle('table-active', e.target.checked);
-      });
-
-      orderTableBody.appendChild(row);
+        orderTableBody.appendChild(row);
     });
   }
 

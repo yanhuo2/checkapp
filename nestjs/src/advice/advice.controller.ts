@@ -218,4 +218,27 @@ export class AdviceController {
       );
     }
   }
+
+  @Get('latest-log/:orderId')
+  @ApiOperation({ summary: '获取订单最新的建议日志' })
+  @ApiParam({ name: 'orderId', description: '订单ID' })
+  @ApiResponse({ status: 200, description: '成功获取最新日志' })
+  async getLatestAdviceLog(@Param('orderId') orderId: string) {
+    try {
+      console.log('Getting latest log for order:', orderId);
+      const latestLog = await this.adviceService.getLatestAdviceLog(orderId);
+      return {
+        code: 200,
+        data: latestLog || null,
+        message: latestLog ? '获取成功' : '未找到日志'
+      };
+    } catch (error) {
+      console.error('Error in getLatestAdviceLog:', error);
+      throw new HttpException({
+        code: 500,
+        message: error.message || '获取最新日志失败',
+        data: null
+      }, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 }

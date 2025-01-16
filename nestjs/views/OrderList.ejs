@@ -181,6 +181,18 @@
         opacity: 1;
         background-color: #1557b0;
       }
+
+      /* 状态图标样式 */
+      .status-icon {
+        margin: 0 5px;
+        font-size: 1.2em;
+      }
+      .status-icon.active {
+        color: #007bff;
+      }
+      .status-icon.inactive {
+        color: #ccc;
+      }
     </style>
   </head>
   <body class="bg-light">
@@ -215,6 +227,7 @@
                         <th width="120px">管理模块</th>
                         <th width="100px">客户经理</th>
                         <th width="100px">医生</th>
+                        <th width="100px">完成状态</th>
                         <th width="100px">操作</th>
                     </tr>
                 </thead>
