@@ -187,40 +187,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-  // 动态加载打卡类型、打卡单位和间隔的选项
-  function loadOptions(selectId, apiUrl) {
-    fetch(apiUrl)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Network response was not ok");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        console.log(`Data fetched for ${selectId}:`, data); // 添加调试信息
-        const select = document.getElementById(selectId);
-        data.forEach((item) => {
-          const option = document.createElement("option");
-          option.value = item.id;
-          option.textContent = item.name;
-          select.appendChild(option);
-        });
-      })
-      .catch((error) => {
-        console.error("Error fetching options:", error);
-        alert("无法获取选项");
-      });
-  }
-
-  // 加载打卡类型选项
-  loadOptions("checkin-type-select", "/api/checkin-type");
-
-  // 加载打卡单位选项
-  loadOptions("unit-select", "/api/checkin-unit");
-
-  // 加载间隔选项
-  loadOptions("interval-select", "/api/checkin-interval");
-
   // 处理添加打卡目标表单提交事件
   document
     .getElementById("add-checkin-goal-button")

@@ -360,6 +360,110 @@
             transform: translateY(-2px);
             box-shadow: 0 4px 8px rgba(13, 110, 253, 0.2);
         }
+
+        /* 建议内容区域样式 */
+        #advice-inputs-container {
+            background: linear-gradient(to bottom, #ffffff, #fafbfc);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-top: 2.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #edf2f7;
+        }
+
+        #advice-inputs-container .mb-3 {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2.5rem !important;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        #advice-inputs-container .mb-3:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            border-color: #cfd8dc;
+            transform: translateY(-2px);
+        }
+
+        #advice-inputs-container .form-label {
+            color: #1a73e8;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: block;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid #e8f0fe;
+            letter-spacing: 0.3px;
+        }
+
+        #advice-inputs-container textarea.form-control {
+            border: 2px solid #e8f0fe;
+            border-radius: 12px;
+            padding: 1.2rem;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+            resize: vertical;
+            min-height: 250px;
+            background-color: #fafbfc;
+        }
+
+        #advice-inputs-container textarea.form-control:focus {
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.1);
+            background-color: #ffffff;
+        }
+
+        #advice-inputs-container textarea.form-control:hover {
+            border-color: #1a73e8;
+            background-color: #ffffff;
+        }
+
+        /* 建议内容标题样式 */
+        #advice-inputs-container::before {
+            content: '建议内容';
+            display: block;
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 3px solid #e8f0fe;
+            letter-spacing: 0.5px;
+        }
+
+        /* 保存按钮样式优化 */
+        .text-center .btn-primary {
+            background: linear-gradient(45deg, #1a73e8, #4285f4);
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .text-center .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(26, 115, 232, 0.3);
+            background: linear-gradient(45deg, #1557b0, #1a73e8);
+        }
+
+        .text-center .btn-primary:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.2);
+        }
+
+        .text-center .btn-primary i {
+            font-size: 1.2rem;
+            vertical-align: middle;
+            margin-right: 0.5rem;
+        }
     </style>
 </head>
 <body>
