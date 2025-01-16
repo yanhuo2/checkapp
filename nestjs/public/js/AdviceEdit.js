@@ -10,6 +10,103 @@ function showToast(message) {
   showMessage({ message});
 }
 
+// 显示建议内容修改历史
+window.showHistory = function() {
+  const orderId = document.getElementById("order-id").value;
+  
+  fetch(`/api/advice/byOrderID/${orderId}`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    })
+    .then(advices => {
+      if (!advices || advices.length === 0) {
+        throw new Error('未找到建议内容');
+      }
+      
+      // 获取所有建议ID
+      const adviceIds = advices.map(advice => advice.id);
+      
+      // 获取这些建议的历史记录
+      return Promise.all(adviceIds.map(id => 
+        fetch(`/api/advice/history/${id}`).then(res => res.json())
+      ));
+    })
+    .then(historyArrays => {
+      // 合并所有历史记录并按时间排序
+      const allHistory = historyArrays.flat().sort((a, b) => 
+        new Date(b.Submit_Time) - new Date(a.Submit_Time)
+      );
+
+      const historyContent = document.getElementById('historyContent');
+      historyContent.innerHTML = '';
+
+      if (allHistory.length === 0) {
+        historyContent.innerHTML = '<div class="text-center text-muted py-4">暂无修改历史</div>';
+        return;
+      }
+
+      // 创建表格
+      const table = document.createElement('table');
+      table.className = 'table table-striped table-hover';
+      
+      // 添加表头
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th scope="col" style="width: 60px">序号</th>
+            <th scope="col" style="width: 120px">建议类型</th>
+            <th scope="col">建议内容</th>
+            <th scope="col" style="width: 100px">创建人</th>
+            <th scope="col" style="width: 160px">创建时间</th>
+            <th scope="col" style="width: 100px">AI生成</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+
+      // 添加数据行
+      allHistory.forEach((item, index) => {
+        const submitTime = new Date(item.Submit_Time).toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${item.AdviceTypeName || '未知类型'}</td>
+          <td style="white-space: pre-wrap;">${item.Advice_Text || ''}</td>
+          <td>${item.UserName || '未知用户'}</td>
+          <td>${submitTime}</td>
+          <td>
+            ${item.Is_AI_Generated ? 
+              '<span class="badge bg-info"><i class="fas fa-robot me-1"></i>是</span>' : 
+              '<span class="badge bg-secondary">否</span>'}
+          </td>
+        `;
+        
+        table.querySelector('tbody').appendChild(row);
+      });
+
+      historyContent.appendChild(table);
+    })
+    .catch(error => {
+      console.error('Error fetching history:', error);
+      const historyContent = document.getElementById('historyContent');
+      historyContent.innerHTML = `<div class="text-center text-danger py-4">获取历史记录失败: ${error.message}</div>`;
+    });
+
+  const historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
+  historyModal.show();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const url = new URL(window.location.href);
   const orderId = url.pathname.split("/").pop();
@@ -80,37 +177,38 @@ document.addEventListener("DOMContentLoaded", () => {
           return response.json();
         })
         .then((data) => {
-          console.log("Get Advice ", data)
-          const container = document.getElementById("advice-inputs-container");
-          container.innerHTML = ""; // 清空容器
+          console.log("Advice data:", data);
+          const adviceContainer = document.getElementById("advice-inputs-container");
+          
+          // 创建标题和历史记录按钮容器
+          const headerDiv = document.createElement("div");
+          headerDiv.className = "advice-header d-flex justify-content-between align-items-center";
+          headerDiv.innerHTML = `
+            <h3>建议内容</h3>
+            <button type="button" class="history-btn" onclick="showHistory()">
+              <i class="fas fa-history"></i>
+              <span>历史记录</span>
+            </button>
+          `;
+          adviceContainer.appendChild(headerDiv);
 
+          // 创建建议内容区域
           data.forEach((advice) => {
-            const div = document.createElement("div");
-            div.className = "mb-3";
-
-            const label = document.createElement("label");
-            label.className = "form-label";
-            label.textContent = advice.adviceTypeName;
-            label.setAttribute("for", `advice-text-${advice.id}`);
-
-            const textarea = document.createElement("textarea");
-            textarea.className = "form-control";
-            textarea.id = `advice-text-${advice.id}`;
-            textarea.name = `advice-text-${advice.id}`;
-            textarea.rows = 15;
-            textarea.required = true;
-            textarea.value = advice.adviceText;
-
-            // 添加隐藏字段存储建议ID
-            const hiddenInput = document.createElement("input");
-            hiddenInput.type = "hidden";
-            hiddenInput.name = `advice-id-${advice.id}`;
-            hiddenInput.value = advice.id;
-
-            div.appendChild(label);
-            div.appendChild(textarea);
-            div.appendChild(hiddenInput);
-            container.appendChild(div);
+            const adviceDiv = document.createElement("div");
+            adviceDiv.className = "mb-3 position-relative";
+            adviceDiv.innerHTML = `
+              <label for="advice-text-${advice.id}" class="form-label">
+                <span>${advice.adviceTypeName}</span>
+              </label>
+              <textarea
+                class="form-control"
+                id="advice-text-${advice.id}"
+                name="advice-text-${advice.id}"
+                rows="4"
+                required
+              >${advice.adviceText || ""}</textarea>
+            `;
+            adviceContainer.appendChild(adviceDiv);
           });
 
           // 处理电子报告链接
@@ -141,51 +239,50 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("无法获取订单详情");
     });
 
-  // 处理表单提交事件
-  document
-    .getElementById("edit-advice-form")
-    .addEventListener("submit", (event) => {
-      event.preventDefault();
+  // 修改表单提交事件处理，添加日志记录
+  document.getElementById("edit-advice-form").addEventListener("submit", (event) => {
+    event.preventDefault();
 
-      const adviceInputs = document.querySelectorAll('[name^="advice-text-"]');
-      const adviceData = [];
+    const adviceInputs = document.querySelectorAll('[name^="advice-text-"]');
+    const adviceData = [];
 
-      adviceInputs.forEach((input) => {
-        const adviceId = input.id.split("-").pop();
-        adviceData.push({
-          adviceId,
-          adviceText: input.value
-        });
+    adviceInputs.forEach((input) => {
+      const adviceId = input.id.split("-").pop();
+      adviceData.push({
+        adviceId,
+        adviceText: input.value,
+        submitUserId: userId // 使用当前登录用户的ID
       });
-
-      console.log("正在发送更新请求，OrderID:", orderId);
-      console.log("更新数据:", adviceData);
-
-      fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(adviceData),
-      })
-        .then((response) => {
-          if (response.status === 200) {
-            showToast("提交成功");
-            setTimeout(() => {
-              window.history.back();
-            }, 3000);
-          } else {
-            console.log("响应状态:", response.status);
-            return response.json().then(data => {
-              throw new Error(data.message || "更新失败");
-            });
-          }
-        })
-        .catch((error) => {
-          console.error("Error updating advice:", error);
-          showToast(error.message || "无法更新建议内容");
-        });
     });
+
+    console.log("正在发送更新请求，OrderID:", orderId);
+    console.log("更新数据:", adviceData);
+
+    fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(adviceData),
+    })
+      .then((response) => {
+        if (response.status === 200) {
+          showToast("提交成功");
+          setTimeout(() => {
+            window.history.back();
+          }, 3000);
+        } else {
+          console.log("响应状态:", response.status);
+          return response.json().then(data => {
+            throw new Error(data.message || "更新失败");
+          });
+        }
+      })
+      .catch((error) => {
+        console.error("Error updating advice:", error);
+        showToast(error.message || "无法更新建议内容");
+      });
+  });
 
   // 处理添加打卡目标表单提交事件
   document

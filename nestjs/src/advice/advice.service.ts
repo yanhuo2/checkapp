@@ -10,9 +10,17 @@ import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OpenAI } from 'openai';
+import { Database } from 'sqlite3';
+import * as path from 'path';
+
+interface AdviceRow {
+  Advice_Type_ID: number;
+}
 
 @Injectable()
 export class AdviceService {
+  private db: Database;
+
   constructor(
     @InjectRepository(Advice)
     private adviceRepository: Repository<Advice>,
@@ -31,74 +39,76 @@ export class AdviceService {
     @InjectRepository(SummaryEntity)
     private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
-  ) {}
-
-async create(advice: Partial<Advice>): Promise<Advice[]> {
-  const queryRunner = this.connection.createQueryRunner();
-  await queryRunner.connect();
-  await queryRunner.startTransaction();
-  
-  try {
-    // 验证必需字段
-    if (!advice.orderID || !advice.adviceModuleId) {
-      throw new Error('OrderID and adviceModuleId are required');
-    }
-
-    // 获取该管理模块关联的所有建议类型
-    const relatedAdviceTypes = await this.connection.query(`
-      SELECT Advice_Type_ID 
-      FROM Advice_Module_Advice_Type 
-      WHERE Advice_Module_ID = ?
-    `, [advice.adviceModuleId]);
-
-    // 删除该订单下该管理模块的所有已存在建议
-    await this.adviceRepository.delete({
-      orderID: advice.orderID,
-      adviceModuleId: advice.adviceModuleId
-    });
-
-    const savedAdvices = [];
-
-    // 为每个关联的建议类型创建一条记录
-    for (const type of relatedAdviceTypes) {
-      const newAdvice = this.adviceRepository.create({
-        orderID: advice.orderID,
-        adviceModuleId: advice.adviceModuleId,
-        adviceTypeId: type.Advice_Type_ID,
-        promptId: advice.promptId,
-        adviceText: advice.adviceText || '',
-        assignUserId: advice.assignUserId,
-        adviceUserId: advice.adviceUserId,
-        enable: advice.enable || 0,
-        aiCreated: advice.aiCreated || 0
-      });
-
-      const savedAdvice = await this.adviceRepository.save(newAdvice);
-      
-      // 获取完整的建议信息
-      const populatedAdvice = await this.adviceRepository.findOne({
-        where: { id: savedAdvice.id },
-        relations: {
-          adviceModule: true,
-          adviceType: true,
-          assignUser: true,
-          adviceUser: true
-        }
-      });
-
-      savedAdvices.push(populatedAdvice);
-    }
-
-    await queryRunner.commitTransaction();
-    return savedAdvices;
-  } catch (err) {
-    console.error('Error creating advice:', err);
-    await queryRunner.rollbackTransaction();
-    throw err;
-  } finally {
-    await queryRunner.release();
+  ) {
+    this.db = new Database(path.join(process.cwd(), 'my_app.sqlite'));
   }
-}
+
+  async create(advice: Partial<Advice>): Promise<Advice[]> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    
+    try {
+      // 验证必需字段
+      if (!advice.orderID || !advice.adviceModuleId) {
+        throw new Error('OrderID and adviceModuleId are required');
+      }
+
+      // 获取该管理模块关联的所有建议类型
+      const relatedAdviceTypes = await this.connection.query(`
+        SELECT Advice_Type_ID 
+        FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = ?
+      `, [advice.adviceModuleId]);
+
+      // 删除该订单下该管理模块的所有已存在建议
+      await this.adviceRepository.delete({
+        orderID: advice.orderID,
+        adviceModuleId: advice.adviceModuleId
+      });
+
+      const savedAdvices = [];
+
+      // 为每个关联的建议类型创建一条记录
+      for (const type of relatedAdviceTypes) {
+        const newAdvice = this.adviceRepository.create({
+          orderID: advice.orderID,
+          adviceModuleId: advice.adviceModuleId,
+          adviceTypeId: type.Advice_Type_ID,
+          promptId: advice.promptId,
+          adviceText: advice.adviceText || '',
+          assignUserId: advice.assignUserId,
+          adviceUserId: advice.adviceUserId,
+          enable: advice.enable || 0,
+          aiCreated: advice.aiCreated || 0
+        });
+
+        const savedAdvice = await this.adviceRepository.save(newAdvice);
+        
+        // 获取完整的建议信息
+        const populatedAdvice = await this.adviceRepository.findOne({
+          where: { id: savedAdvice.id },
+          relations: {
+            adviceModule: true,
+            adviceType: true,
+            assignUser: true,
+            adviceUser: true
+          }
+        });
+
+        savedAdvices.push(populatedAdvice);
+      }
+
+      await queryRunner.commitTransaction();
+      return savedAdvices;
+    } catch (err) {
+      console.error('Error creating advice:', err);
+      await queryRunner.rollbackTransaction();
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
+  }
 
   async findAll(): Promise<Advice[]> {
     return this.adviceRepository.find();
@@ -207,23 +217,23 @@ async create(advice: Partial<Advice>): Promise<Advice[]> {
     return this.adviceRepository.findOne({ where: { id } });
   }
 
-async update(id: number, advice: Partial<Advice>): Promise<Advice> {
-  const existingAdvice = await this.adviceRepository.findOne({ where: { id } });
-  if (!existingAdvice) {
-    throw new Error('Advice not found');
+  async update(id: number, advice: Partial<Advice>): Promise<Advice> {
+    const existingAdvice = await this.adviceRepository.findOne({ where: { id } });
+    if (!existingAdvice) {
+      throw new Error('Advice not found');
+    }
+    // console.log(advice)
+    // 确保 aiCreated 字段被更新
+    if (advice.aiCreated !== undefined) {
+      existingAdvice.aiCreated = advice.aiCreated;
+    }
+    const updatedAdvice = await this.adviceRepository.save({ ...existingAdvice, ...advice });
+    const populatedAdvice = await this.adviceRepository.findOne({
+      where: { id: updatedAdvice.id },
+      relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser'],
+    });
+    return populatedAdvice;
   }
-  // console.log(advice)
-  // 确保 aiCreated 字段被更新
-  if (advice.aiCreated !== undefined) {
-    existingAdvice.aiCreated = advice.aiCreated;
-  }
-  const updatedAdvice = await this.adviceRepository.save({ ...existingAdvice, ...advice });
-  const populatedAdvice = await this.adviceRepository.findOne({
-    where: { id: updatedAdvice.id },
-    relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser'],
-  });
-  return populatedAdvice;
-}
 
   async remove(id: number): Promise<any> {
     const result = await this.adviceRepository.delete(id);
@@ -626,5 +636,181 @@ async update(id: number, advice: Partial<Advice>): Promise<Advice> {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async getAdviceHistory(adviceId: string): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      this.db.all(
+        `SELECT 
+          l.*,
+          u.Name as UserName,
+          at.Name as AdviceTypeName
+        FROM Advice_Edit_Log l
+        LEFT JOIN User u ON l.Submit_User_ID = u.ID
+        LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
+        WHERE l.Advice_ID = ?
+        ORDER BY l.Submit_Time DESC`,
+        [adviceId],
+        (err, rows) => {
+          if (err) {
+            console.error('Error fetching advice history:', err);
+            reject(new Error('获取历史记录失败'));
+            return;
+          }
+          resolve(rows);
+        }
+      );
+    });
+  }
+
+  async updateByOrderID(orderId: string, adviceData: any[]): Promise<void> {
+    console.log('Starting updateByOrderID with:', { orderId, adviceData });
+    
+    return new Promise(async (resolve, reject) => {
+      try {
+        for (const advice of adviceData) {
+          const { adviceId, adviceText, submitUserId } = advice;
+          console.log('Processing advice:', { adviceId, adviceText, submitUserId });
+          
+          // 获取建议类型ID
+          const adviceTypeId = await new Promise<number>((innerResolve, innerReject) => {
+            this.db.get(
+              'SELECT Advice_Type_ID FROM Advice WHERE ID = ?',
+              [adviceId],
+              (err, row: any) => {
+                if (err) {
+                  console.error('Error getting Advice_Type_ID:', err);
+                  innerReject(err);
+                  return;
+                }
+                if (!row) {
+                  console.error('No advice found with ID:', adviceId);
+                  innerReject(new Error(`No advice found with ID: ${adviceId}`));
+                  return;
+                }
+                console.log('Got Advice_Type_ID:', row.Advice_Type_ID);
+                innerResolve(row.Advice_Type_ID);
+              }
+            );
+          });
+
+          // 更新建议内容
+          await new Promise<void>((updateResolve, updateReject) => {
+            this.db.run(
+              'UPDATE Advice SET Advice_Text = ? WHERE ID = ?',
+              [adviceText, adviceId],
+              function(err) {
+                if (err) {
+                  console.error('Error updating advice:', err);
+                  updateReject(err);
+                  return;
+                }
+                console.log('Update result:', this.changes);
+                updateResolve();
+              }
+            );
+          });
+
+          // 检查表是否存在
+          const tableExists = await new Promise<boolean>((checkResolve, checkReject) => {
+            this.db.get(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='Advice_Edit_Log'",
+              [],
+              (err, row) => {
+                if (err) {
+                  console.error('Error checking table:', err);
+                  checkReject(err);
+                  return;
+                }
+                checkResolve(!!row);
+              }
+            );
+          });
+
+          if (!tableExists) {
+            console.log('Creating Advice_Edit_Log table...');
+            await new Promise<void>((createResolve, createReject) => {
+              this.db.run(`
+                CREATE TABLE IF NOT EXISTS Advice_Edit_Log (
+                  ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                  Advice_ID INTEGER NOT NULL,
+                  Advice_Text TEXT NOT NULL,
+                  Advice_Type_ID INTEGER NOT NULL,
+                  Submit_User_ID INTEGER NOT NULL,
+                  Submit_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
+                  Is_AI_Generated INTEGER DEFAULT 0,
+                  FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
+                  FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID),
+                  FOREIGN KEY(Submit_User_ID) REFERENCES User(ID)
+                )
+              `, (err) => {
+                if (err) {
+                  console.error('Error creating table:', err);
+                  createReject(err);
+                  return;
+                }
+                console.log('Table created successfully');
+                createResolve();
+              });
+            });
+          }
+
+          // 记录修改历史
+          const insertSql = `
+            INSERT INTO Advice_Edit_Log (
+              Advice_ID,
+              Advice_Text,
+              Advice_Type_ID,
+              Submit_User_ID,
+              Is_AI_Generated
+            ) VALUES (?, ?, ?, ?, ?)
+          `;
+          const insertParams = [adviceId, adviceText, adviceTypeId, submitUserId || 0, 0];
+          console.log('Executing insert with params:', insertParams);
+          
+          await new Promise<void>((insertResolve, insertReject) => {
+            this.db.run(insertSql, insertParams, function(err) {
+              if (err) {
+                console.error('Error inserting log:', err);
+                insertReject(err);
+                return;
+              }
+              console.log('Log insert result:', this.lastID);
+              insertResolve();
+            });
+          });
+        }
+        
+        console.log('All operations completed successfully');
+        resolve();
+      } catch (error) {
+        console.error('Error in updateByOrderID:', error);
+        reject(error);
+      }
+    });
+  }
+
+  async getAllAdviceHistory(): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      this.db.all(
+        `SELECT 
+          l.*,
+          u.Name as UserName,
+          at.Name as AdviceTypeName
+        FROM Advice_Edit_Log l
+        LEFT JOIN User u ON l.Submit_User_ID = u.ID
+        LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
+        ORDER BY l.Submit_Time DESC`,
+        [],
+        (err, rows) => {
+          if (err) {
+            console.error('Error fetching all advice history:', err);
+            reject(new Error('获取历史记录失败'));
+            return;
+          }
+          resolve(rows);
+        }
+      );
+    });
   }
 }

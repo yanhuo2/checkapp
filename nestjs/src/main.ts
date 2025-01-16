@@ -5,12 +5,17 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import * as express from 'express';
 import session from 'express-session';
+import { Logger } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     snapshot: true,
     abortOnError: false,
+    logger: ['error', 'warn', 'log', 'debug', 'verbose'],
   });
+
+  const logger = new Logger('Bootstrap');
+  logger.log('Application starting...');
 
   // 配置ejs模板引擎
   app.setBaseViewsDir(join(__dirname, '..', 'views'));
@@ -71,5 +76,6 @@ async function bootstrap() {
   );
 
   await app.listen(3000);
+  logger.log('Application is running on: http://localhost:3000');
 }
 bootstrap();

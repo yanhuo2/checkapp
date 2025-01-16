@@ -436,6 +436,19 @@ db.serialize(() => {
     LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
     GROUP BY o.OrderID
   `);
+
+  // Create Advice_Edit_Log table
+  db.run(`CREATE TABLE IF NOT EXISTS Advice_Edit_Log (
+    ID INTEGER PRIMARY KEY AUTOINCREMENT,
+    Advice_ID INTEGER NOT NULL,
+    Advice_Text TEXT NOT NULL,
+    Advice_Type_ID INTEGER NOT NULL,
+    Submit_User_ID INTEGER NOT NULL DEFAULT 0,
+    Submit_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    Is_AI_Generated INTEGER DEFAULT 0,
+    FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
+    FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID)
+  )`);
 });
 
 db.close((err) => {

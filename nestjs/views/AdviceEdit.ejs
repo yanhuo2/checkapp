@@ -422,17 +422,40 @@
             background-color: #ffffff;
         }
 
-        /* 建议内容标题样式 */
-        #advice-inputs-container::before {
-            content: '建议内容';
-            display: block;
-            font-size: 1.75rem;
-            font-weight: 600;
-            color: #1a73e8;
+        /* 建议内容标题和历史记录按钮样式 */
+        .advice-header {
             margin-bottom: 2rem;
             padding-bottom: 1rem;
             border-bottom: 3px solid #e8f0fe;
+        }
+
+        .advice-header h3 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #1a73e8;
             letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        .history-btn {
+            padding: 6px 12px;
+            background-color: #e8f0fe;
+            border: 1px solid #1a73e8;
+            color: #1a73e8;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .history-btn:hover {
+            background-color: #1a73e8;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(26, 115, 232, 0.2);
         }
 
         /* 保存按钮样式优化 */
@@ -463,6 +486,96 @@
             font-size: 1.2rem;
             vertical-align: middle;
             margin-right: 0.5rem;
+        }
+
+        /* Add styles for history button and modal */
+        /*.history-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            padding: 6px 12px;
+            background-color: #e8f0fe;
+            border: 1px solid #1a73e8;
+            color: #1a73e8;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }*/
+        
+        .history-btn:hover {
+            background-color: #1a73e8;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(26, 115, 232, 0.2);
+        }
+        
+        .history-modal .modal-body {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 15px;
+            border-bottom: 1px solid #e8f0fe;
+            position: relative;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-meta {
+            color: #5f6368;
+            font-size: 0.875rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .history-content {
+            background-color: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #202124;
+        }
+        
+        .history-content .advice-type {
+            color: #1a73e8;
+            font-weight: 500;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e8f0fe;
+        }
+        
+        .history-content .advice-text {
+            white-space: pre-wrap;
+        }
+        
+        .ai-generated {
+            background-color: #e8f0fe;
+        }
+        
+        .ai-badge {
+            background-color: #1a73e8;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .ai-badge i {
+            font-size: 0.8rem;
         }
     </style>
 </head>
@@ -678,6 +791,24 @@
                             </button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add modal for displaying edit history -->
+    <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="historyModalLabel">建议内容修改历史</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                    <div id="historyContent"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
                 </div>
             </div>
         </div>

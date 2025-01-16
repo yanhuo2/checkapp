@@ -127,13 +127,14 @@ export class AdviceController {
     @Body() updateAdvices: UpdateAdviceDto[]
   ) {
     try {
-      const results = await this.adviceService.updateMultiple(updateAdvices);
+      await this.adviceService.updateByOrderID(orderID, updateAdvices);
       return {
         code: 200,
         message: '建议更新成功',
-        data: results
+        data: null
       };
     } catch (error) {
+      console.error('Error in updateByOrderID:', error);
       return {
         code: 500,
         message: error.message || '建议更新失败',
@@ -173,6 +174,37 @@ export class AdviceController {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get('history/:id')
+  @ApiOperation({ summary: '获取建议内容修改历史' })
+  @ApiParam({ name: 'id', description: '建议ID' })
+  @ApiResponse({ status: 200, description: '成功获取历史记录' })
+  async getAdviceHistory(@Param('id') id: string) {
+    try {
+      const history = await this.adviceService.getAdviceHistory(id);
+      return history;
+    } catch (error) {
+      throw new HttpException(
+        error.message || '获取历史记录失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Get('history/all')
+  @ApiOperation({ summary: '获取所有建议内容修改历史' })
+  @ApiResponse({ status: 200, description: '成功获取历史记录' })
+  async getAllAdviceHistory() {
+    try {
+      const history = await this.adviceService.getAllAdviceHistory();
+      return history;
+    } catch (error) {
+      throw new HttpException(
+        error.message || '获取历史记录失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }
