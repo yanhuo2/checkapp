@@ -35,6 +35,7 @@ import { WebModule } from './web/web.module';
 import { DataSyncModule } from './data-sync/data-sync.module';
 import { WechatSessionModule } from './wechat-session/wechat-session.module';
 import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
+import { AdviceGeneratorModule } from './advice-generator/advice-generator.module';
 
 @Module({
   imports: [
@@ -79,6 +80,7 @@ import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
     DataSyncModule,
     WechatSessionModule,
     WechatMotionModule,
+    AdviceGeneratorModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
