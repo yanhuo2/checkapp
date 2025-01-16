@@ -1,0 +1,381 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, Connection } from 'typeorm';
+import { Advice } from '../advice/entities/advice.entity';
+import { Review } from '../review/entities/review.entity';
+import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
+import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { OpenAI } from 'openai';
+
+@Injectable()
+export class AdviceGeneratorService {
+  constructor(
+    @InjectRepository(Advice)
+    private adviceRepository: Repository<Advice>,
+    @InjectRepository(Review)
+    private reviewRepository: Repository<Review>,
+    @InjectRepository(ReviewSummary)
+    private reviewSummaryRepository: Repository<ReviewSummary>,
+    @InjectRepository(SummaryEntity)
+    private summaryRepository: Repository<SummaryEntity>,
+    private connection: Connection,
+  ) {}
+
+  async generateAIAdvice(orderID: string): Promise<any> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      console.log('Starting AI advice generation for order:', orderID);
+
+      // Get advice prompts from the database
+      const advicePrompts = await this.connection.query(`
+        SELECT
+          COALESCE(p.UserID, 1) AS prompt_userID,
+          a.Advice_Module_ID AS prompt_advice_module_id,
+          a.Advice_Type_ID AS prompt_advice_type_id,
+          COALESCE(p.Prompt, (
+            SELECT Prompt 
+            FROM Prompt 
+            WHERE UserID = 1 
+            AND Advice_Module_ID = a.Advice_Module_ID 
+            AND Advice_Type_ID = a.Advice_Type_ID 
+            LIMIT 1
+          )) AS prompt_text,
+          a.ID as AdviceID,
+          a.Advice_Text,
+          a.datetime,
+          a.Enable,
+          a.AI_Created,
+          a.OrderID,
+          a.Prompt_ID,
+          a.Assign_User_ID,
+          a.Advice_User_ID
+        FROM Advice a
+        LEFT JOIN Prompt p ON p.UserID = a.Advice_User_ID 
+          AND p.Advice_Module_ID = a.Advice_Module_ID 
+          AND p.Advice_Type_ID = a.Advice_Type_ID
+        WHERE a.OrderID = ?
+          AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
+      `, [orderID]);
+
+      console.log('Found advice prompts:', advicePrompts);
+
+      if (!advicePrompts || advicePrompts.length === 0) {
+        return {
+          code: 200,
+          message: 'No pending advice found for this order',
+          data: []
+        };
+      }
+
+      // Get review and summaries in a single query
+      const summaryData = await this.connection.query(`
+        WITH ReviewData AS (
+          SELECT r.reviewId, r.OrderID
+          FROM Review r
+          WHERE r.OrderID = ?
+        ),
+        SummaryData AS (
+          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
+          FROM ReviewData rd
+          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
+          JOIN Summary s ON rs.SummaryID = s.summaryID
+        )
+        SELECT 
+          GROUP_CONCAT(diagnosisName) as diagnosisNames,
+          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
+          GROUP_CONCAT(consultAdvise) as consultAdvises
+        FROM SummaryData
+      `, [orderID]);
+
+      console.log('Summary data:', summaryData);
+
+      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
+        throw new Error('No summary data found for this order');
+      }
+
+      const openai = new OpenAI({
+        apiKey: process.env.DASHSCOPE_API_KEY,
+        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      });
+
+      const results = [];
+
+      // Generate advice for each prompt
+      for (const prompt of advicePrompts) {
+        try {
+          console.log('Generating advice for prompt:', prompt.AdviceID);
+
+          const userContent = `
+诊断结果：${summaryData[0].diagnosisNames}
+总检建议：${summaryData[0].summaryAdvises}
+就医建议：${summaryData[0].consultAdvises}
+`;
+
+          const response = await openai.chat.completions.create({
+            model: "qwen-plus",
+            temperature: 0.1,
+            messages: [
+              { role: 'system', content: prompt.prompt_text },
+              { role: 'user', content: userContent }
+            ]
+          });
+
+          const adviceText = response.choices[0].message.content;
+          console.log('Generated advice text:', adviceText);
+
+          // Update the advice in the database
+          await this.adviceRepository.update(prompt.AdviceID, { 
+            adviceText: adviceText,
+            aiCreated: 1
+          });
+
+          results.push({
+            adviceID: prompt.AdviceID,
+            adviceText,
+            moduleID: prompt.prompt_advice_module_id,
+            typeID: prompt.prompt_advice_type_id
+          });
+        } catch (error) {
+          console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+          throw error;
+        }
+      }
+
+      await queryRunner.commitTransaction();
+      return {
+        code: 200,
+        message: 'AI advice generated successfully',
+        data: results
+      };
+    } catch (error) {
+      console.error('Error in generateAIAdvice:', error);
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async generateAllPendingAdvice(): Promise<any> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      console.log('Starting generateAllPendingAdvice...');
+      
+      // 获取所有未生成建议的订单ID，添加更多调试信息
+      const pendingOrders = await this.connection.query(`
+        SELECT 
+          a.OrderID, 
+          COUNT(*) as advice_count,
+          GROUP_CONCAT(a.ID) as advice_ids,
+          GROUP_CONCAT(a.AI_Created) as ai_created_status,
+          GROUP_CONCAT(CASE 
+            WHEN a.Advice_Text IS NULL THEN 'NULL'
+            WHEN a.Advice_Text = '' THEN 'EMPTY'
+            ELSE 'HAS_TEXT'
+          END) as text_status,
+          GROUP_CONCAT(a.Advice_User_ID) as advice_user_ids
+        FROM Advice a
+        WHERE (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
+        GROUP BY a.OrderID
+      `);
+
+      console.log('SQL Query completed. Found pending orders:', pendingOrders);
+
+      if (!pendingOrders || pendingOrders.length === 0) {
+        // 添加更详细的诊断查询
+        console.log('No pending orders found, running diagnostic queries...');
+        
+        const totalAdvice = await this.connection.query(`
+          SELECT COUNT(*) as total FROM Advice
+        `);
+        console.log('Total advice records:', totalAdvice);
+
+        const pendingAdvice = await this.connection.query(`
+          SELECT COUNT(*) as pending 
+          FROM Advice 
+          WHERE AI_Created = 0 OR Advice_Text = '' OR Advice_Text IS NULL
+        `);
+        console.log('Total pending advice records:', pendingAdvice);
+
+        const sampleAdvice = await this.connection.query(`
+          SELECT ID, OrderID, AI_Created, Advice_Text, Advice_User_ID,
+                 CASE 
+                   WHEN Advice_Text IS NULL THEN 'NULL'
+                   WHEN Advice_Text = '' THEN 'EMPTY'
+                   ELSE 'HAS_TEXT'
+                 END as text_status
+          FROM Advice 
+          LIMIT 5
+        `);
+        console.log('Sample of Advice records:', sampleAdvice);
+        
+        return {
+          code: 200,
+          message: 'No pending advice found',
+          data: {
+            totalAdvice,
+            pendingAdvice,
+            sampleAdvice
+          }
+        };
+      }
+
+      const results = [];
+      let successCount = 0;
+      let failureCount = 0;
+
+      // 为每个订单生成建议
+      for (const order of pendingOrders) {
+        try {
+          console.log(`Processing order ${order.OrderID}:`, {
+            adviceCount: order.advice_count,
+            adviceIds: order.advice_ids,
+            aiCreatedStatus: order.ai_created_status,
+            textStatus: order.text_status,
+            adviceUserIds: order.advice_user_ids
+          });
+
+          // 获取该订单的Review和Summary数据
+          const summaryData = await this.connection.query(`
+            WITH ReviewData AS (
+              SELECT r.reviewId, r.OrderID
+              FROM Review r
+              WHERE r.OrderID = ?
+            ),
+            SummaryData AS (
+              SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
+              FROM ReviewData rd
+              JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
+              JOIN Summary s ON rs.SummaryID = s.summaryID
+            )
+            SELECT 
+              GROUP_CONCAT(diagnosisName) as diagnosisNames,
+              GROUP_CONCAT(summaryAdvise) as summaryAdvises,
+              GROUP_CONCAT(consultAdvise) as consultAdvises
+            FROM SummaryData
+          `, [order.OrderID]);
+
+          if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
+            console.log(`No summary data found for order ${order.OrderID}, skipping...`);
+            failureCount++;
+            results.push({
+              orderID: order.OrderID,
+              status: 'failed',
+              error: 'No summary data found',
+              adviceCount: order.advice_count,
+              adviceIds: order.advice_ids
+            });
+            continue;
+          }
+
+          // 获取每个建议的提示词
+          const advicePrompts = await this.connection.query(`
+            SELECT
+              COALESCE(p.UserID, 1) AS prompt_userID,
+              a.Advice_Module_ID AS prompt_advice_module_id,
+              a.Advice_Type_ID AS prompt_advice_type_id,
+              COALESCE(p.Prompt, (
+                SELECT Prompt 
+                FROM Prompt 
+                WHERE UserID = 1 
+                AND Advice_Module_ID = a.Advice_Module_ID 
+                AND Advice_Type_ID = a.Advice_Type_ID 
+                LIMIT 1
+              )) AS prompt_text,
+              a.ID as AdviceID,
+              a.Advice_Text,
+              a.datetime,
+              a.Enable,
+              a.AI_Created,
+              a.OrderID,
+              a.Prompt_ID,
+              a.Assign_User_ID,
+              a.Advice_User_ID
+            FROM Advice a
+            LEFT JOIN Prompt p ON p.UserID = a.Advice_User_ID 
+              AND p.Advice_Module_ID = a.Advice_Module_ID 
+              AND p.Advice_Type_ID = a.Advice_Type_ID
+            WHERE a.OrderID = ?
+              AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
+          `, [order.OrderID]);
+
+          const openai = new OpenAI({
+            apiKey: process.env.DASHSCOPE_API_KEY,
+            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+          });
+
+          // 为每个建议生成内容
+          for (const prompt of advicePrompts) {
+            try {
+              console.log('Generating advice for prompt:', prompt.AdviceID);
+
+              const userContent = `
+诊断结果：${summaryData[0].diagnosisNames}
+总检建议：${summaryData[0].summaryAdvises}
+就医建议：${summaryData[0].consultAdvises}
+`;
+
+              const response = await openai.chat.completions.create({
+                model: "qwen-plus",
+                temperature: 0.1,
+                messages: [
+                  { role: 'system', content: prompt.prompt_text },
+                  { role: 'user', content: userContent }
+                ]
+              });
+
+              const adviceText = response.choices[0].message.content;
+              console.log('Generated advice text:', adviceText);
+
+              // Update the advice in the database
+              await this.adviceRepository.update(prompt.AdviceID, {
+                adviceText: adviceText,
+                aiCreated: 1
+              });
+
+              successCount++;
+            } catch (error) {
+              console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+              failureCount++;
+            }
+          }
+
+          results.push({
+            orderID: order.OrderID,
+            status: 'success',
+            processedAdviceIds: order.advice_ids
+          });
+        } catch (error) {
+          console.error(`Error processing order ${order.OrderID}:`, error);
+          failureCount++;
+          results.push({
+            orderID: order.OrderID,
+            status: 'failed',
+            error: error.message,
+            adviceCount: order.advice_count,
+            adviceIds: order.advice_ids
+          });
+        }
+      }
+
+      await queryRunner.commitTransaction();
+      return {
+        code: 200,
+        message: `Generated ${successCount} advice(s) successfully, ${failureCount} advice(s) failed`,
+        data: results
+      };
+    } catch (error) {
+      console.error('Error in generateAllPendingAdvice:', error);
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+} 

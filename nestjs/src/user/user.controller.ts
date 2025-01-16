@@ -19,10 +19,11 @@ export class UserController {
   @ApiResponse({ status: 200, description: 'Return current user', type: User })
   @ApiResponse({ status: 401, description: 'Not logged in' })
   async getCurrentUser(@Req() req: Request): Promise<User> {
-    if (!req.session?.user?.id) {
+    console.log('Session data:', req.session);
+    if (!req.session?.userId) {
       throw new HttpException('Not logged in', HttpStatus.UNAUTHORIZED);
     }
-    const user = await this.userService.findOne(req.session.user.id);
+    const user = await this.userService.findOne(req.session.userId);
     if (!user) {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
