@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AdviceService } from './advice.service';
 import { Advice } from './entities/advice.entity';
 import { CreateAdviceDto } from './dto/create-advice.dto';
 import { UpdateAdviceDto } from './dto/update-advice.dto';
+import { Request } from 'express';
 
 @ApiTags('advice')
 @Controller('api/advice')
@@ -181,8 +182,13 @@ export class AdviceController {
   @ApiOperation({ summary: '获取建议内容修改历史' })
   @ApiParam({ name: 'id', description: '建议ID' })
   @ApiResponse({ status: 200, description: '成功获取历史记录' })
-  async getAdviceHistory(@Param('id') id: string) {
+  async getAdviceHistory(@Param('id') id: string, @Req() req: Request) {
     try {
+      // 检查用户是否登录
+      if (!req.session?.userId) {
+        throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
+      }
+
       const history = await this.adviceService.getAdviceHistory(id);
       return history;
     } catch (error) {
@@ -196,8 +202,13 @@ export class AdviceController {
   @Get('history/all')
   @ApiOperation({ summary: '获取所有建议内容修改历史' })
   @ApiResponse({ status: 200, description: '成功获取历史记录' })
-  async getAllAdviceHistory() {
+  async getAllAdviceHistory(@Req() req: Request) {
     try {
+      // 检查用户是否登录
+      if (!req.session?.userId) {
+        throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
+      }
+
       const history = await this.adviceService.getAllAdviceHistory();
       return history;
     } catch (error) {

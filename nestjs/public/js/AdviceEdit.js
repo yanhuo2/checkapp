@@ -12,100 +12,91 @@ function showToast(message) {
 
 // 显示建议内容修改历史
 window.showHistory = function() {
-  const orderId = document.getElementById("order-id").value;
-  
-  fetch(`/api/advice/byOrderID/${orderId}`)
-    .then(response => {
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      return response.json();
-    })
-    .then(advices => {
-      if (!advices || advices.length === 0) {
-        throw new Error('未找到建议内容');
-      }
-      
-      // 获取所有建议ID
-      const adviceIds = advices.map(advice => advice.id);
-      
-      // 获取这些建议的历史记录
-      return Promise.all(adviceIds.map(id => 
-        fetch(`/api/advice/history/${id}`).then(res => res.json())
-      ));
-    })
-    .then(historyArrays => {
-      // 合并所有历史记录并按时间排序
-      const allHistory = historyArrays.flat().sort((a, b) => 
-        new Date(b.Submit_Time) - new Date(a.Submit_Time)
-      );
-
-      const historyContent = document.getElementById('historyContent');
-      historyContent.innerHTML = '';
-
-      if (allHistory.length === 0) {
-        historyContent.innerHTML = '<div class="text-center text-muted py-4">暂无修改历史</div>';
+    const orderId = document.getElementById('order-id').value;
+    if (!orderId) {
+        console.error('No order ID found');
         return;
-      }
+    }
 
-      // 创建表格
-      const table = document.createElement('table');
-      table.className = 'table table-striped table-hover';
-      
-      // 添加表头
-      table.innerHTML = `
-        <thead>
-          <tr>
-            <th scope="col" style="width: 60px">序号</th>
-            <th scope="col" style="width: 120px">建议类型</th>
-            <th scope="col">建议内容</th>
-            <th scope="col" style="width: 100px">创建人</th>
-            <th scope="col" style="width: 160px">创建时间</th>
-            <th scope="col" style="width: 100px">AI生成</th>
-          </tr>
-        </thead>
-        <tbody>
-      `;
+    // 显示模态框
+    const historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
+    historyModal.show();
 
-      // 添加数据行
-      allHistory.forEach((item, index) => {
-        const submitTime = new Date(item.Submit_Time).toLocaleString('zh-CN', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        });
+    // 获取当前订单下所有建议内容的历史记录
+    const adviceIds = Array.from(document.querySelectorAll('textarea[id^="advice-text-"]'))
+        .map(textarea => textarea.id.split('-').pop());
 
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${index + 1}</td>
-          <td>${item.AdviceTypeName || '未知类型'}</td>
-          <td style="white-space: pre-wrap;">${item.Advice_Text || ''}</td>
-          <td>${item.UserName || '未知用户'}</td>
-          <td>${submitTime}</td>
-          <td>
-            ${item.Is_AI_Generated ? 
-              '<span class="badge bg-info"><i class="fas fa-robot me-1"></i>是</span>' : 
-              '<span class="badge bg-secondary">否</span>'}
-          </td>
-        `;
+    // 使用 Promise.all 并行获取所有建议内容的历史记录
+    Promise.all(adviceIds.map(id => 
+        fetch(`/api/advice/history/${id}`)
+            .then(response => {
+                if (response.status === 401) {
+                    throw new Error('请先登录');
+                }
+                if (!response.ok) {
+                    throw new Error('获取历史记录失败');
+                }
+                return response.json();
+            })
+    ))
+    .then(results => {
+        // 合并所有历史记录并按时间排序
+        const allHistory = results.flat().sort((a, b) => 
+            new Date(b.Submit_Time) - new Date(a.Submit_Time)
+        );
+
+        const historyContent = document.getElementById('historyContent');
+        if (!allHistory || allHistory.length === 0) {
+            historyContent.innerHTML = '<p class="text-center text-muted my-4">暂无修改历史</p>';
+            return;
+        }
+
+        // 创建表格
+        const table = document.createElement('table');
+        table.className = 'history-table';
         
-        table.querySelector('tbody').appendChild(row);
-      });
+        // 添加表头
+        const thead = document.createElement('thead');
+        thead.innerHTML = `
+            <tr>
+                <th style="width: 80px;">序号</th>
+                <th style="width: 120px;">建议类型</th>
+                <th>建议内容</th>
+                <th style="width: 100px;">创建人</th>
+                <th style="width: 150px;">创建时间</th>
+            </tr>
+        `;
+        table.appendChild(thead);
 
-      historyContent.appendChild(table);
+        // 添加表格内容
+        const tbody = document.createElement('tbody');
+        allHistory.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            const creatorName = item.Submit_User_ID === 0 ? 
+                '<span class="ai-badge">AI</span>' : 
+                (item.UserName || '未知用户');
+            
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${item.AdviceTypeName || '未知类型'}</td>
+                <td><div class="advice-content">${item.Advice_Text}</div></td>
+                <td>${creatorName}</td>
+                <td>${new Date(item.Submit_Time).toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+
+        // 更新内容
+        historyContent.innerHTML = '';
+        historyContent.appendChild(table);
     })
     .catch(error => {
-      console.error('Error fetching history:', error);
-      const historyContent = document.getElementById('historyContent');
-      historyContent.innerHTML = `<div class="text-center text-danger py-4">获取历史记录失败: ${error.message}</div>`;
+        console.error('Error fetching history:', error);
+        document.getElementById('historyContent').innerHTML = 
+            `<p class="text-center text-danger my-4">${error.message}</p>`;
     });
-
-  const historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
-  historyModal.show();
-}
+};
 
 document.addEventListener("DOMContentLoaded", () => {
   const url = new URL(window.location.href);
@@ -197,16 +188,16 @@ document.addEventListener("DOMContentLoaded", () => {
             const adviceDiv = document.createElement("div");
             adviceDiv.className = "mb-3 position-relative";
             adviceDiv.innerHTML = `
-              <label for="advice-text-${advice.id}" class="form-label">
-                <span>${advice.adviceTypeName}</span>
-              </label>
-              <textarea
-                class="form-control"
-                id="advice-text-${advice.id}"
-                name="advice-text-${advice.id}"
-                rows="4"
-                required
-              >${advice.adviceText || ""}</textarea>
+                <label for="advice-text-${advice.id}" class="form-label">
+                    <span>${advice.adviceTypeName}</span>
+                </label>
+                <textarea
+                    class="form-control"
+                    id="advice-text-${advice.id}"
+                    name="advice-text-${advice.id}"
+                    rows="4"
+                    required
+                >${advice.adviceText || ""}</textarea>
             `;
             adviceContainer.appendChild(adviceDiv);
           });

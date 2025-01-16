@@ -21,6 +21,24 @@ export class AdviceGeneratorService {
     private connection: Connection,
   ) {}
 
+  private async logAdviceGeneration(adviceId: number, adviceText: string, adviceTypeId: number): Promise<void> {
+    try {
+      await this.connection.query(
+        `INSERT INTO Advice_Edit_Log (
+          Advice_ID,
+          Advice_Text,
+          Advice_Type_ID,
+          Submit_User_ID,
+          Is_AI_Generated
+        ) VALUES (?, ?, ?, ?, ?)`,
+        [adviceId, adviceText, adviceTypeId, 0, 1] // Submit_User_ID 设为0表示AI，Is_AI_Generated 设为1
+      );
+    } catch (error) {
+      console.error('Error logging AI advice generation:', error);
+      throw error;
+    }
+  }
+
   async generateAIAdvice(orderID: string): Promise<any> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
@@ -127,10 +145,13 @@ export class AdviceGeneratorService {
           console.log('Generated advice text:', adviceText);
 
           // Update the advice in the database
-          await this.adviceRepository.update(prompt.AdviceID, { 
+          await this.adviceRepository.update(prompt.AdviceID, {
             adviceText: adviceText,
             aiCreated: 1
           });
+
+          // Log the AI-generated advice
+          await this.logAdviceGeneration(prompt.AdviceID, adviceText, prompt.prompt_advice_type_id);
 
           results.push({
             adviceID: prompt.AdviceID,

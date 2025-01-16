@@ -514,7 +514,7 @@
         }
         
         .history-modal .modal-body {
-            max-height: 500px;
+            max-height: 70vh;
             overflow-y: auto;
         }
         
@@ -576,6 +576,56 @@
         
         .ai-badge i {
             font-size: 0.8rem;
+        }
+
+        /* 历史记录模态框样式优化 */
+        .history-modal .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 0;
+        }
+
+        .history-table th {
+            background-color: #f8f9fa;
+            padding: 12px;
+            border-bottom: 2px solid #dee2e6;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .history-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: top;
+        }
+
+        .history-table .advice-content {
+            max-height: 150px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .history-table .ai-badge {
+            background-color: #1a73e8;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+        }
+
+        .history-table tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
         }
     </style>
 </head>

@@ -40,7 +40,13 @@ export class AdviceService {
     private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
   ) {
-    this.db = new Database(path.join(process.cwd(), 'my_app.sqlite'));
+    this.db = new Database(path.join(process.cwd(), 'my_app.sqlite'), (err) => {
+      if (err) {
+        console.error('Error connecting to database:', err);
+      } else {
+        console.log('Successfully connected to database');
+      }
+    });
   }
 
   async create(advice: Partial<Advice>): Promise<Advice[]> {
@@ -663,6 +669,30 @@ export class AdviceService {
     });
   }
 
+  async getAllAdviceHistory(): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      this.db.all(
+        `SELECT 
+          l.*,
+          u.Name as UserName,
+          at.Name as AdviceTypeName
+        FROM Advice_Edit_Log l
+        LEFT JOIN User u ON l.Submit_User_ID = u.ID
+        LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
+        ORDER BY l.Submit_Time DESC`,
+        [],
+        (err, rows) => {
+          if (err) {
+            console.error('Error fetching all advice history:', err);
+            reject(new Error('获取历史记录失败'));
+            return;
+          }
+          resolve(rows);
+        }
+      );
+    });
+  }
+
   async updateByOrderID(orderId: string, adviceData: any[]): Promise<void> {
     console.log('Starting updateByOrderID with:', { orderId, adviceData });
     
@@ -787,30 +817,6 @@ export class AdviceService {
         console.error('Error in updateByOrderID:', error);
         reject(error);
       }
-    });
-  }
-
-  async getAllAdviceHistory(): Promise<any[]> {
-    return new Promise((resolve, reject) => {
-      this.db.all(
-        `SELECT 
-          l.*,
-          u.Name as UserName,
-          at.Name as AdviceTypeName
-        FROM Advice_Edit_Log l
-        LEFT JOIN User u ON l.Submit_User_ID = u.ID
-        LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
-        ORDER BY l.Submit_Time DESC`,
-        [],
-        (err, rows) => {
-          if (err) {
-            console.error('Error fetching all advice history:', err);
-            reject(new Error('获取历史记录失败'));
-            return;
-          }
-          resolve(rows);
-        }
-      );
     });
   }
 }
