@@ -78,52 +78,88 @@ document.addEventListener("DOMContentLoaded", () => {
   async function initializeDatePicker() {
     const datesWithOrders = await getDatesWithOrders();
     
+    const commonConfig = {
+      dateFormat: "Y-m-d",
+      locale: "zh",
+      inline: false,
+      disable: [
+        function(date) {
+          return date > new Date();
+        }
+      ],
+      // 修改启用日期的逻辑
+      enable: datesWithOrders,
+      // 添加自定义样式
+      onReady: function(selectedDates, dateStr, instance) {
+        const customStyle = document.createElement('style');
+        customStyle.innerHTML = `
+          /* 无订单数据的日期（禁用状态） */
+          .flatpickr-calendar .flatpickr-day.flatpickr-disabled:not(.prevMonthDay):not(.nextMonthDay) {
+            color: #aaa !important;
+            opacity: 1 !important;
+            background-color: transparent !important;
+            cursor: default !important;
+          }
+          
+          /* 有订单数据的日期（启用状态） */
+          .flatpickr-calendar .flatpickr-day:not(.flatpickr-disabled):not(.prevMonthDay):not(.nextMonthDay) {
+            color: #1a73e8 !important;
+            background-color: #e8f0fe !important;
+            font-weight: 600 !important;
+          }
+          
+          /* 上个月和下个月的日期 */
+          .flatpickr-calendar .flatpickr-day.prevMonthDay,
+          .flatpickr-calendar .flatpickr-day.nextMonthDay {
+            color: #ccc !important;
+            opacity: 1 !important;
+          }
+          
+          /* 选中的日期 */
+          .flatpickr-calendar .flatpickr-day.selected {
+            background-color: #1a73e8 !important;
+            color: white !important;
+            border-color: #1a73e8 !important;
+            font-weight: 600 !important;
+          }
+          
+          /* 鼠标悬停效果 */
+          .flatpickr-calendar .flatpickr-day:not(.flatpickr-disabled):hover {
+            background-color: #d2e3fc !important;
+          }
+        `;
+        instance.calendarContainer.appendChild(customStyle);
+      }
+    };
+
     // 初始化开始日期选择器
     const startDatePicker = flatpickr(searchStartDateInput, {
-      dateFormat: "Y-m-d",
+      ...commonConfig,
       defaultDate: savedStartDate,
-      locale: "zh",
       onChange: function(selectedDates, dateStr) {
-        // 更新结束日期选择器的最小日期
         endDatePicker.set('minDate', dateStr);
         
         if (searchEndDateInput.value) {
-          // 如果结束日期小于开始日期，将结束日期设置为开始日期
           if (new Date(searchEndDateInput.value) < new Date(dateStr)) {
             endDatePicker.setDate(dateStr);
           }
           fetchOrders(dateStr, searchEndDateInput.value);
         }
         saveSearchValues();
-      },
-      enable: datesWithOrders,
-      inline: false,
-      disable: [
-        function(date) {
-          return date > new Date();
-        }
-      ]
+      }
     });
 
     // 初始化结束日期选择器
     const endDatePicker = flatpickr(searchEndDateInput, {
-      dateFormat: "Y-m-d",
+      ...commonConfig,
       defaultDate: savedEndDate,
-      locale: "zh",
+      minDate: savedStartDate,
       onChange: function(selectedDates, dateStr) {
         if (searchStartDateInput.value) {
           fetchOrders(searchStartDateInput.value, dateStr);
         }
         saveSearchValues();
-      },
-      enable: datesWithOrders,
-      inline: false,
-      minDate: savedStartDate, // 设置最小日期为开始日期
-      disable: [
-        function(date) {
-          return date > new Date();
-        }
-      ]
+      }
     });
   }
   
