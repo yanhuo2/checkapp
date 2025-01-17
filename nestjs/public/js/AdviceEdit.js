@@ -131,7 +131,6 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("customer-name").textContent = orderData.customer_name || "-";
       document.getElementById("customer-phone").textContent = orderData.customer_phone || "-";
       document.getElementById("customer-age").textContent = orderData.customer_gender || "-";
-      document.getElementById("customer-orderid").textContent = orderData.Order_Code || "-";
       document.getElementById("order-time").textContent = orderData.Order_Time || "-";
       document.getElementById("order-id-display").textContent = orderData.Order_Code || "-";
 
