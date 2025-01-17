@@ -3,6 +3,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchDiagnosisInput = document.getElementById("search-diagnosis");
   const searchStartDateInput = document.getElementById("search-start-date");
   const searchEndDateInput = document.getElementById("search-end-date");
+  const searchModuleSelect = document.getElementById("search-module");
+  const searchDoctorSelect = document.getElementById("search-doctor");
+  const adviceModuleSelect = document.getElementById("advice-module-select");
+  const doctorSelect = document.getElementById("doctor-select");
+  const searchButton = document.getElementById("search-btn");
+  const resetButton = document.getElementById("reset-btn");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
 
@@ -13,22 +19,123 @@ document.addEventListener("DOMContentLoaded", () => {
   today.setDate(today.getDate() - 1);
   const yesterdayStr = today.toISOString().split("T")[0];
   
-  // 从 localStorage 恢复搜索值，如果没有则使用默认值
+  // 从 localStorage 恢复搜索值
   const savedDiagnosis = localStorage.getItem('orderList_diagnosis') || "BMI";
   const savedStartDate = localStorage.getItem('orderList_startDate') || yesterdayStr;
   const savedEndDate = localStorage.getItem('orderList_endDate') || yesterdayStr;
-  
-  // 设置诊断名称搜索框的值和 placeholder
+  const savedModule = localStorage.getItem('orderList_module') || "";
+  const savedDoctor = localStorage.getItem('orderList_doctor') || "";
+
+  // 设置初始值
   searchDiagnosisInput.value = savedDiagnosis;
-  searchDiagnosisInput.placeholder = "诊断名称";
+  searchStartDateInput.value = savedStartDate;
+  searchEndDateInput.value = savedEndDate;
+
+  // 重置搜索条件
+  function resetSearch() {
+    // 重置输入框和选择框的值
+    searchDiagnosisInput.value = "BMI";
+    searchStartDateInput.value = yesterdayStr;
+    searchEndDateInput.value = yesterdayStr;
+    searchModuleSelect.value = "";
+    searchDoctorSelect.value = "";
+
+    // 清除本地存储的搜索值
+    localStorage.removeItem('orderList_diagnosis');
+    localStorage.removeItem('orderList_startDate');
+    localStorage.removeItem('orderList_endDate');
+    localStorage.removeItem('orderList_module');
+    localStorage.removeItem('orderList_doctor');
+
+    // 重新获取数据
+    fetchOrders(yesterdayStr, yesterdayStr);
+  }
 
   // 保存搜索值到 localStorage
   function saveSearchValues() {
     localStorage.setItem('orderList_diagnosis', searchDiagnosisInput.value);
     localStorage.setItem('orderList_startDate', searchStartDateInput.value);
     localStorage.setItem('orderList_endDate', searchEndDateInput.value);
+    localStorage.setItem('orderList_module', searchModuleSelect.value);
+    localStorage.setItem('orderList_doctor', searchDoctorSelect.value);
   }
-  
+
+  // 初始化管理模块选项
+  async function initModuleOptions() {
+    try {
+      const response = await fetch("/api/advice-module");
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const modules = await response.json();
+
+      // 清空现有选项
+      searchModuleSelect.innerHTML = '<option value="">全部管理模块</option>';
+      adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>';
+
+      // 添加选项
+      modules.forEach(module => {
+        // 为搜索区域的下拉框添加选项
+        const searchOption = document.createElement('option');
+        searchOption.value = module.id;
+        searchOption.textContent = module.name;
+        searchModuleSelect.appendChild(searchOption);
+
+        // 为底部工具栏的下拉框添加选项
+        const adviceOption = document.createElement('option');
+        adviceOption.value = module.id;
+        adviceOption.textContent = module.name;
+        adviceModuleSelect.appendChild(adviceOption);
+      });
+
+      // 恢复保存的选择
+      if (savedModule) {
+        searchModuleSelect.value = savedModule;
+      }
+    } catch (error) {
+      console.error("Failed to fetch advice modules:", error);
+      showMessage('获取管理模块列表失败，请刷新页面重试');
+    }
+  }
+
+  // 初始化医生选项
+  async function initDoctorOptions() {
+    try {
+      const response = await fetch("/api/users/order-doctors");
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const doctors = await response.json();
+
+      // 清空现有选项
+      searchDoctorSelect.innerHTML = '<option value="">全部医生</option>';
+      doctorSelect.innerHTML = '<option value="">请选择医生</option>';
+
+      // 添加选项
+      doctors.forEach(doctor => {
+        // 为搜索区域的下拉框添加选项
+        const searchOption = document.createElement('option');
+        searchOption.value = doctor.id;
+        searchOption.textContent = doctor.name;
+        searchDoctorSelect.appendChild(searchOption);
+
+        // 为底部工具栏的下拉框添加选项
+        const doctorOption = document.createElement('option');
+        doctorOption.value = doctor.id;
+        doctorOption.textContent = doctor.name;
+        doctorSelect.appendChild(doctorOption);
+      });
+
+      // 恢复保存的选择
+      if (savedDoctor) {
+        searchDoctorSelect.value = savedDoctor;
+      }
+    } catch (error) {
+      console.error("Failed to fetch doctors:", error);
+      showMessage('获取医生列表失败，请刷新页面重试');
+    }
+  }
+
   // 获取有订单的日期列表
   async function getDatesWithOrders() {
     try {
@@ -166,7 +273,18 @@ document.addEventListener("DOMContentLoaded", () => {
   // 获取特定日期范围的订单数据
   const fetchOrders = async (startDate, endDate) => {
     try {
-      const response = await fetch(`/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`);
+      const moduleFilter = searchModuleSelect.value;
+      const doctorFilter = searchDoctorSelect.value;
+      
+      let url = `/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`;
+      if (moduleFilter) {
+        url += `&moduleId=${moduleFilter}`;
+      }
+      if (doctorFilter) {
+        url += `&doctorId=${doctorFilter}`;
+      }
+
+      const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -182,23 +300,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function searchAsync() {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
-    console.log("Search Term:", searchTerm); // 打印搜索词
+    console.log("Search Term:", searchTerm);
     
-    // 根据诊断名称过滤订单
+    // 只根据诊断名称在前端过滤
     const filteredOrders = orders.filter(order => {
-      console.log("Filtering Order:", order); // 打印正在过滤的订单
-      
-      // 如果搜索词为空，返回所有订单
       if (!searchTerm) {
         return true;
       }
       
-      // 如果有诊断名称，则进行搜索匹配
       if (order.diagnosisNames) {
         return order.diagnosisNames.toLowerCase().includes(searchTerm);
       }
       
-      // 如果没有诊断名称，但搜索词为空，则显示
       return searchTerm === '';
     });
     
@@ -479,14 +592,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 初始化页面数据
   async function initializePageData() {
-    await Promise.all([
-      populateDoctors(),
-      populateAdviceModules(),
-      initializeDatePicker(),
-      setupDiagnosisSearch()
-    ]);
-    // 使用保存的日期范围获取订单数据
-    await fetchOrders(savedStartDate, savedEndDate);
+    try {
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch()
+      ]);
+      // 使用保存的日期范围获取订单数据
+      await fetchOrders(savedStartDate, savedEndDate);
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showMessage('页面初始化失败，请刷新重试');
+    }
   }
 
   // 返回顶部和底部按钮功能
@@ -536,6 +654,24 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
+
+  // 事件监听器
+  searchButton.addEventListener('click', () => {
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
+  
+  resetButton.addEventListener('click', resetSearch);
+  
+  // 当选择管理模块或医生时，重新获取数据
+  searchModuleSelect.addEventListener('change', () => {
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
+  
+  searchDoctorSelect.addEventListener('change', () => {
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
+  
+  searchDiagnosisInput.addEventListener('input', searchAsync);
 
   // 初始化页面
   initializePageData();

@@ -34,17 +34,42 @@ export class OrderService {
     await this.orderRepository.delete(id);
   }
 
-  async getOrdersByDate(startDate: string, endDate: string): Promise<Order[]> {
+  async getOrdersByDate(startDate: string, endDate: string, moduleId?: string, doctorId?: string): Promise<Order[]> {
     try {
+      const params = [startDate, endDate];
+      let additionalWhere = '';
+      
+      if (moduleId) {
+        additionalWhere += ' AND la.Advice_Module_ID = ?';
+        params.push(moduleId);
+      }
+      
+      if (doctorId) {
+        additionalWhere += ' AND la.Advice_User_ID = ?';
+        params.push(doctorId);
+      }
+
       const query = `
-        SELECT 
+        WITH LatestAdvice AS (
+          SELECT 
+            orderID,
+            Advice_Module_ID,
+            Advice_User_ID,
+            datetime,
+            ROW_NUMBER() OVER (PARTITION BY orderID ORDER BY datetime DESC) as rn
+          FROM Advice
+          WHERE Advice_Module_ID IS NOT NULL 
+            AND Advice_User_ID IS NOT NULL
+        )
+        SELECT DISTINCT
           o.*,
           c.name,
           c.phone,
           c.gender,
           c.customer_id,
           GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames,
-          a.Advice_Module_ID,
+          la.Advice_Module_ID,
+          la.Advice_User_ID,
           am.name as AdviceModuleName,
           u1.Name as managerName,
           u2.Name as doctorName
@@ -53,16 +78,20 @@ export class OrderService {
         LEFT JOIN Review r ON o.OrderID = r.OrderID
         LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        LEFT JOIN Advice a ON o.OrderID = a.orderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-        LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.orderID AND la.rn = 1
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+        LEFT JOIN User u1 ON la.Advice_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
+        ${additionalWhere}
         GROUP BY o.OrderID
         ORDER BY o.Order_Time DESC
       `;
       
-      return this.orderRepository.query(query, [startDate, endDate]);
+      const orders = await this.orderRepository.query(query, params);
+      console.log('Query params:', params);
+      console.log('Query result sample:', orders.slice(0, 2));
+      return orders;
     } catch (error) {
       this.logger.error(`Error getting orders by date range: ${error.message}`, error.stack);
       throw new Error('Failed to get orders by date range');

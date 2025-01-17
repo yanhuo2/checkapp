@@ -50,10 +50,12 @@ export class OrderController {
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async getOrdersByDate(
     @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string
+    @Query('endDate') endDate?: string,
+    @Query('moduleId') moduleId?: string,
+    @Query('doctorId') doctorId?: string
   ): Promise<Order[]> {
     try {
-      console.log('Getting orders for date range:', { startDate, endDate });
+      console.log('Getting orders with filters:', { startDate, endDate, moduleId, doctorId });
       
       // 如果未提供日期参数，使用昨天的日期
       if (!startDate || !endDate) {
@@ -64,7 +66,7 @@ export class OrderController {
         endDate = formattedDate;
       }
       
-      return this.orderService.getOrdersByDate(startDate, endDate);
+      return this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId);
     } catch (error) {
       console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
