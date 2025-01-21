@@ -20,7 +20,7 @@ export class CheckinRecord {
   @Column({name: "Checkin_Type_ID"})
   checkinTypeId: number;
 
-  @Column('float')
+  @Column('float', { nullable: true })
   quantity: number;
 
   @Column({name: "Unit_ID"})

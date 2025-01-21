@@ -2,11 +2,15 @@ import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpSta
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CheckinRecordService } from './checkin_record.service';
 import { CheckinRecord } from './entities/checkin-record.entity';
+import { CheckinGoalService } from '../checkin-goal/checkin-goal.service';
 
 @ApiTags('checkin-record')
 @Controller('api/checkin-records')
 export class CheckinRecordController {
-  constructor(private readonly checkinRecordService: CheckinRecordService) {}
+  constructor(
+    private readonly checkinRecordService: CheckinRecordService,
+    private readonly checkinGoalService: CheckinGoalService
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new check-in record' })
@@ -152,18 +156,24 @@ export class CheckinRecordController {
   async createOrUpdate(@Body() body: {
     phone: string;
     checkinTypeId: string;
-    quantity: string;
+    quantity?: string;
     unitId: string;
     date: string;
     customer_id: string;
   }): Promise<{ id: number; message: string }> {
-    console.log('Received body:', body); // 添加日志
+    console.log('Received body:', body);
     try {
       const { phone, checkinTypeId, quantity, unitId, date, customer_id } = body;
 
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
-      const parsedQuantity = parseFloat(quantity);
+      const parsedQuantity = quantity ? parseFloat(quantity) : null;
+
+      // 检查该打卡类型是否需要数量
+      const checkinGoal = await this.checkinGoalService.findByPhoneAndType(phone, parsedCheckinTypeId);
+      if (checkinGoal && checkinGoal.isQuantityRequired && !quantity) {
+        throw new Error('该打卡类型需要填写数量');
+      }
 
       const existingRecordId = await this.checkinRecordService.findRecordByFields(
         phone,
@@ -183,7 +193,7 @@ export class CheckinRecordController {
           quantity: parsedQuantity,
           unitId: parsedUnitId,
           completionTime: date,
-          customer_id: customer_id // 确保 customer_id 被传递
+          customer_id
         });
         return { id: newRecord.id, message: 'New record created' };
       }

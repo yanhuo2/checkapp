@@ -218,4 +218,47 @@ export class CheckinGoalService {
       throw new Error(`Failed to get checkin goals: ${error.message}`);
     }
   }
+
+  async findByPhoneAndType(phone: string, checkinTypeId: number): Promise<CheckinGoal> {
+    try {
+      const query = `
+            SELECT
+            cg.ID,
+            cg.phone,
+            cg.customer_id,
+            cg.Checkin_Type_ID,
+            cg.quantity,
+            cg.Unit_ID,
+            cg.Interval_ID,
+            cg.comparison_operator,
+            cg.is_quantity_required,
+            ct.Name AS Checkin_Type_Name,
+            cu.Name AS Unit_Name,
+            ci.Name AS Interval_Name
+          FROM
+            Checkin_Goal cg
+          JOIN
+            Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+          JOIN
+            Checkin_Unit cu ON cg.Unit_ID = cu.ID
+          JOIN
+            Checkin_Interval ci ON cg.Interval_ID = ci.ID
+          WHERE
+            cg.phone = ? AND cg.Checkin_Type_ID = ?
+          LIMIT 1
+            `;
+      // 执行查询
+      const goals = await this.checkinGoalRepository.query(query, [phone, checkinTypeId]);
+      
+      return goals[0];
+    } catch (error) {
+      console.error('Service: Error details:', {
+        message: error.message,
+        stack: error.stack,
+        query: error.query,
+        parameters: error.parameters
+      });
+      throw new Error(`Failed to get checkin goal: ${error.message}`);
+    }
+  }
 }

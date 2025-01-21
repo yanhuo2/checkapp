@@ -5,11 +5,13 @@ import { CheckinRecordController } from './checkin_record.controller';
 import { CheckinRecordService } from './checkin_record.service';
 import { CheckinRecordRepository } from './entities/checkin-record.repository';
 import { UserModule } from '../user/user.module';
+import { CheckinGoalModule } from '../checkin-goal/checkin-goal.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([CheckinRecordRepository, CheckinRecord]),
-    UserModule
+    UserModule,
+    CheckinGoalModule
   ],
   controllers: [CheckinRecordController],
   providers: [CheckinRecordService, CheckinRecordRepository],

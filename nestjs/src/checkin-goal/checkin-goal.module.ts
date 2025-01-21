@@ -9,5 +9,6 @@ import { CheckinGoalRepository } from './entities/checkin-goal.repository';
   imports: [TypeOrmModule.forFeature([CheckinGoal])],
   controllers: [CheckinGoalController],
   providers: [CheckinGoalService, CheckinGoalRepository],
+  exports: [CheckinGoalService],
 })
 export class CheckinGoalModule {}
