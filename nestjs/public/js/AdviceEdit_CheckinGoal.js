@@ -23,7 +23,7 @@ function fetchCheckinGoalsByPhone(phone) {
                 row.appendChild(typeCell);
 
                 const quantityCell = document.createElement('td');
-                quantityCell.textContent = goal.Quantity;
+                quantityCell.textContent = `${goal.comparison_operator} ${goal.Quantity}`;
                 row.appendChild(quantityCell);
 
                 const unitCell = document.createElement('td');
@@ -33,6 +33,10 @@ function fetchCheckinGoalsByPhone(phone) {
                 const intervalCell = document.createElement('td');
                 intervalCell.textContent = goal.Interval_Name;
                 row.appendChild(intervalCell);
+
+                const requiredCell = document.createElement('td');
+                requiredCell.textContent = goal.is_quantity_required ? '必填' : '选填';
+                row.appendChild(requiredCell);
 
                 const actionCell = document.createElement('td');
                 actionCell.className = 'goal-actions';
@@ -86,9 +90,11 @@ function editCheckinGoal(id) {
         // 填充编辑表单
         document.getElementById('edit-checkin-goal-id').value = goal.ID;
         document.getElementById('edit-checkin-type-select').value = goal.Checkin_Type_ID;
+        document.getElementById('edit-comparison-operator-select').value = goal.comparison_operator;
         document.getElementById('edit-quantity-input').value = goal.Quantity;
         document.getElementById('edit-unit-select').value = goal.Unit_ID;
         document.getElementById('edit-interval-select').value = goal.Interval_ID;
+        document.getElementById('edit-is-quantity-required').checked = goal.is_quantity_required;
 
         // 显示编辑模态框
         $('#editCheckinGoalModal').modal('show');
@@ -229,16 +235,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const id = document.getElementById('edit-checkin-goal-id').value;
         const checkinTypeId = document.getElementById('edit-checkin-type-select').value;
+        const comparisonOperator = document.getElementById('edit-comparison-operator-select').value;
         const quantity = document.getElementById('edit-quantity-input').value;
         const unitId = document.getElementById('edit-unit-select').value;
         const intervalId = document.getElementById('edit-interval-select').value;
+        const isQuantityRequired = document.getElementById('edit-is-quantity-required').checked;
 
         fetch(`/api/checkin-goal/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ phone: document.getElementById('customer-phone').textContent, checkinTypeId, quantity, unitId, intervalId })
+            body: JSON.stringify({ 
+                phone: document.getElementById('customer-phone').textContent, 
+                checkinTypeId, 
+                comparisonOperator,
+                quantity, 
+                unitId, 
+                intervalId,
+                isQuantityRequired
+            })
         })
         .then(response => {
             if (response.status === 200) {
@@ -263,9 +279,11 @@ document.addEventListener('DOMContentLoaded', () => {
     newAddButton.addEventListener('click', () => {
         const phone = document.getElementById('customer-phone').textContent;
         const checkinTypeId = document.getElementById('checkin-type-select').value;
+        const comparisonOperator = document.getElementById('comparison-operator-select').value;
         const quantity = document.getElementById('quantity-input').value;
         const unitId = document.getElementById('unit-select').value;
         const intervalId = document.getElementById('interval-select').value;
+        const isQuantityRequired = document.getElementById('is-quantity-required').checked;
 
         if (!phone || !checkinTypeId || !quantity || !unitId || !intervalId) {
             alert('请填写所有必填字段');
@@ -277,7 +295,15 @@ document.addEventListener('DOMContentLoaded', () => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ phone, checkinTypeId, quantity, unitId, intervalId })
+            body: JSON.stringify({ 
+                phone, 
+                checkinTypeId, 
+                comparisonOperator,
+                quantity, 
+                unitId, 
+                intervalId,
+                isQuantityRequired
+            })
         })
         .then(response => {
             if (response.status === 201) {

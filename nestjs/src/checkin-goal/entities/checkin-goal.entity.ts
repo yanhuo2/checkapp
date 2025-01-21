@@ -39,6 +39,12 @@ export class CheckinGoal {
   @Column({ name: 'Interval_ID' })
   intervalId: number;
 
+  @Column({ name: 'comparison_operator', default: '>=' })
+  comparisonOperator: string;
+
+  @Column({ name: 'is_quantity_required', default: true })
+  isQuantityRequired: boolean;
+
   @ManyToOne(() => CheckinInterval, checkinInterval => checkinInterval.checkinGoals)
   @JoinColumn({ name: 'Interval_ID' })
   interval: CheckinInterval;

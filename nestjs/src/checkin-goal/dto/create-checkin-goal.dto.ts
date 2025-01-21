@@ -1,4 +1,4 @@
-import { IsString, IsInt, Min } from 'class-validator';
+import { IsString, IsInt, Min, IsBoolean, IsOptional } from 'class-validator';
 
 export class CreateCheckinGoalDto {
   @IsString()
@@ -16,4 +16,12 @@ export class CreateCheckinGoalDto {
 
   @IsInt()
   intervalId: number;
+
+  @IsString()
+  @IsOptional()
+  comparisonOperator?: string = '>=';
+
+  @IsBoolean()
+  @IsOptional()
+  isQuantityRequired?: boolean = true;
 }

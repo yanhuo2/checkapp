@@ -74,6 +74,8 @@ export class CheckinGoalService {
       quantity: createCheckinGoalDto.quantity,
       unitId: createCheckinGoalDto.unitId,
       intervalId: createCheckinGoalDto.intervalId,
+      comparisonOperator: createCheckinGoalDto.comparisonOperator || '>=',
+      isQuantityRequired: createCheckinGoalDto.isQuantityRequired ?? true,
     });
 
     return this.checkinGoalRepository.save(newCheckinGoal);
@@ -94,6 +96,8 @@ export class CheckinGoalService {
             cg.quantity,
             cg.Unit_ID,
             cg.Interval_ID,
+            cg.comparison_operator,
+            cg.is_quantity_required,
             ct.Name AS Checkin_Type_Name,
             cu.Name AS Unit_Name,
             ci.Name AS Interval_Name
@@ -160,6 +164,8 @@ export class CheckinGoalService {
       quantity: checkinGoal.quantity,
       unitId: checkinGoal.unitId,
       intervalId: checkinGoal.intervalId,
+      comparisonOperator: checkinGoal.comparisonOperator,
+      isQuantityRequired: checkinGoal.isQuantityRequired,
     });
 
     return this.findOne(id);
@@ -180,6 +186,8 @@ export class CheckinGoalService {
             cg.quantity,
             cg.Unit_ID,
             cg.Interval_ID,
+            cg.comparison_operator,
+            cg.is_quantity_required,
             ct.Name AS Checkin_Type_Name,
             cu.Name AS Unit_Name,
             ci.Name AS Interval_Name

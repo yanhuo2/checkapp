@@ -372,6 +372,8 @@ db.serialize(() => {
     Quantity REAL NOT NULL,
     Unit_ID INTEGER NOT NULL,
     Interval_ID INTEGER NOT NULL,
+    comparison_operator TEXT DEFAULT '>=',
+    is_quantity_required INTEGER DEFAULT 1,
     FOREIGN KEY(customer_id) REFERENCES Customer(customer_id),
     FOREIGN KEY(Checkin_Type_ID) REFERENCES Checkin_Type(ID),
     FOREIGN KEY(Unit_ID) REFERENCES Checkin_Unit(ID),
