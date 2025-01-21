@@ -22,9 +22,17 @@ function fetchCheckinGoalsByPhone(phone) {
                 typeCell.textContent = goal.Checkin_Type_Name;
                 row.appendChild(typeCell);
 
+                const operatorCell = document.createElement('td');
+                operatorCell.textContent = goal.comparison_operator;
+                row.appendChild(operatorCell);
+
                 const quantityCell = document.createElement('td');
-                quantityCell.textContent = `${goal.comparison_operator} ${goal.Quantity}`;
+                quantityCell.textContent = goal.Quantity;
                 row.appendChild(quantityCell);
+
+                const requiredCell = document.createElement('td');
+                requiredCell.textContent = goal.is_quantity_required ? '数量必填' : '数量非必填';
+                row.appendChild(requiredCell);
 
                 const unitCell = document.createElement('td');
                 unitCell.textContent = goal.Unit_Name;
@@ -33,10 +41,6 @@ function fetchCheckinGoalsByPhone(phone) {
                 const intervalCell = document.createElement('td');
                 intervalCell.textContent = goal.Interval_Name;
                 row.appendChild(intervalCell);
-
-                const requiredCell = document.createElement('td');
-                requiredCell.textContent = goal.is_quantity_required ? '必填' : '选填';
-                row.appendChild(requiredCell);
 
                 const actionCell = document.createElement('td');
                 actionCell.className = 'goal-actions';
