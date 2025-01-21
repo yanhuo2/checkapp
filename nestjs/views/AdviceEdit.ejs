@@ -702,42 +702,44 @@
             </div>
             <div class="checkin-input-group">
                 <div class="row g-3">
-                    <div class="col-md-3">
+                    <div class="col-auto" style="width: 22%;">
                         <select id="checkin-type-select" class="form-select" required>
                             <option value="">选择打卡类型</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-auto" style="width: 10%;">
                         <select id="comparison-operator-select" class="form-select" required>
-                            <option value=">=">&gt;=</option>
-                            <option value=">">&gt;</option>
+                            <option value=">=">≥</option>
+                            <option value=">">></option>
                             <option value="=">=</option>
-                            <option value="<">&lt;</option>
-                            <option value="<=">&lt;=</option>
+                            <option value="<"><</option>
+                            <option value="<=">≤</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-auto" style="width: 12%;">
                         <input type="number" id="quantity-input" class="form-control" placeholder="数量" required>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-auto" style="width: 18%;">
+                        <select id="is-quantity-required" class="form-select" required>
+                            <option value="true">数量必填</option>
+                            <option value="false">数量非必填</option>
+                        </select>
+                    </div>
+                    <div class="col-auto" style="width: 18%;">
                         <select id="unit-select" class="form-select" required>
                             <option value="">选择单位</option>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-auto" style="width: 18%;">
                         <select id="interval-select" class="form-select" required>
                             <option value="">选择间隔</option>
                         </select>
                     </div>
-                    <div class="col-md-1">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="is-quantity-required" checked>
-                            <label class="form-check-label" for="is-quantity-required">必填</label>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-action" id="add-checkin-goal-button">
-                            <i class="fas fa-plus"></i>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-auto">
+                        <button class="btn btn-primary" id="add-checkin-goal-button">
+                            <i class="fas fa-plus me-1"></i>
                             <span>添加目标</span>
                         </button>
                     </div>
@@ -819,17 +821,26 @@
                         <div class="mb-3">
                             <label for="edit-comparison-operator-select" class="form-label">比较运算符</label>
                             <select id="edit-comparison-operator-select" class="form-select" required>
-                                <option value=">=">&gt;=</option>
-                                <option value=">">&gt;</option>
+                                <option value=">=">≥</option>
+                                <option value=">">></option>
                                 <option value="=">=</option>
-                                <option value="<">&lt;</option>
-                                <option value="<=">&lt;=</option>
+                                <option value="<"><</option>
+                                <option value="<=">≤</option>
                             </select>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="edit-quantity-input" class="form-label">数量</label>
-                            <input type="number" id="edit-quantity-input" class="form-control" required>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-quantity-input" class="form-label">数量</label>
+                                <input type="number" id="edit-quantity-input" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="edit-is-quantity-required" class="form-label">数量是否必填</label>
+                                <select id="edit-is-quantity-required" class="form-select" required>
+                                    <option value="true">数量必填</option>
+                                    <option value="false">数量非必填</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -842,13 +853,6 @@
                             <label for="edit-interval-select" class="form-label">间隔</label>
                             <select id="edit-interval-select" class="form-select" required>
                             </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit-is-quantity-required" checked>
-                                <label class="form-check-label" for="edit-is-quantity-required">数量必填</label>
-                            </div>
                         </div>
 
                         <div class="modal-footer border-0 px-0 pb-0">
