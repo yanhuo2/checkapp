@@ -98,7 +98,7 @@ function editCheckinGoal(id) {
         document.getElementById('edit-quantity-input').value = goal.Quantity;
         document.getElementById('edit-unit-select').value = goal.Unit_ID;
         document.getElementById('edit-interval-select').value = goal.Interval_ID;
-        document.getElementById('edit-is-quantity-required').checked = goal.is_quantity_required;
+        document.getElementById('edit-is-quantity-required').value = goal.is_quantity_required ? 'true' : 'false';
 
         // 显示编辑模态框
         $('#editCheckinGoalModal').modal('show');
@@ -243,7 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const quantity = document.getElementById('edit-quantity-input').value;
         const unitId = document.getElementById('edit-unit-select').value;
         const intervalId = document.getElementById('edit-interval-select').value;
-        const isQuantityRequired = document.getElementById('edit-is-quantity-required').checked;
+        const isQuantityRequired = document.getElementById('edit-is-quantity-required').value === 'true';
 
         fetch(`/api/checkin-goal/${id}`, {
             method: 'PUT',
@@ -287,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const quantity = document.getElementById('quantity-input').value;
         const unitId = document.getElementById('unit-select').value;
         const intervalId = document.getElementById('interval-select').value;
-        const isQuantityRequired = document.getElementById('is-quantity-required').checked;
+        const isQuantityRequired = document.getElementById('is-quantity-required').value === 'true';
 
         if (!phone || !checkinTypeId || !quantity || !unitId || !intervalId) {
             alert('请填写所有必填字段');
