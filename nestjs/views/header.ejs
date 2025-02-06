@@ -143,12 +143,16 @@ $(document).ready(function() {
         })
         .then(users => {
             // 将 userId 转换为数字类型进行比较
-            const currentUser = users.find(user => user.id === Number(userId));
+            const currentUser = users.find(user => user.ID === Number(userId));
             if (currentUser) {
                 $('.user-name').text(currentUser.name);
                 if (currentUser.position && currentUser.position.name) {
                     $('.user-position').text(currentUser.position.name);
                 }
+            } else {
+                console.error('User not found:', userId);
+                $('.user-name').text('未知用户');
+                $('.user-position').text('未知职位');
             }
         })
         .catch(error => {

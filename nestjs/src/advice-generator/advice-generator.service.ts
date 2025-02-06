@@ -146,7 +146,7 @@ export class AdviceGeneratorService {
           // Update the advice in the database
           await this.adviceRepository.update(prompt.AdviceID, {
             adviceText: adviceText,
-            aiCreated: 1
+            aiCreated: true
           });
 
           // Log the AI-generated advice
@@ -356,7 +356,7 @@ export class AdviceGeneratorService {
               // Update the advice in the database
               await this.adviceRepository.update(prompt.AdviceID, {
                 adviceText: adviceText,
-                aiCreated: 1
+                aiCreated: true
               });
 
               successCount++;

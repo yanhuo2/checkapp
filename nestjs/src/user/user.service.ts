@@ -1,87 +1,96 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Not, IsNull } from 'typeorm';
+import { InjectRepository, InjectEntityManager } from '@nestjs/typeorm';
+import { Repository, FindOptionsWhere, FindOneOptions, FindOptionsRelations, FindOptionsSelect, EntityManager } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { Group } from '../groups/entities/group.entity';
+import { Campus } from '../campus/entities/campus.entity';
+import { Department } from '../department/entities/department.entity';
+import { StaffPosition } from '../position/entities/staff-position.entity';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectEntityManager()
+    private readonly entityManager: EntityManager,
   ) {}
 
-  async create(user: CreateUserDto): Promise<User> {
-    const newUser = this.userRepository.create(user);
-    return this.userRepository.save(newUser);
+  private readonly relations: FindOptionsRelations<User> = {
+    group: true,
+    campus: true,
+    department: true,
+    position: true,
+  };
+
+  private readonly select: FindOptionsSelect<User> = {
+    ID: true,
+    username: true,
+    name: true,
+    phone: true,
+    enable: true,
+    group: {
+      ID: true,
+      name: true,
+    },
+    campus: {
+      ID: true,
+      name: true,
+    },
+    department: {
+      ID: true,
+      name: true,
+    },
+    position: {
+      ID: true,
+      name: true,
+    },
+  };
+
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    const user = this.userRepository.create({
+      ...createUserDto,
+      enable: true
+    });
+    return this.userRepository.save(user);
   }
 
-  async findAll(): Promise<User[]> {
+  findAll() {
     return this.userRepository.find({
-      relations: ['group', 'department', 'position', 'campus'],
-      select: {
-        id: true,
-        username: true,
-        name: true,
-        phone: true,
-        enable: true,
-        group: {
-          id: true,
-          name: true
-        },
-        campus: {
-          id: true,
-          name: true
-        },
-        department: {
-          id: true,
-          name: true
-        },
-        position: {
-          id: true,
-          name: true
-        }
+      relations: {
+        group: true,
+        campus: true,
+        department: true,
+        position: true
       }
     });
   }
 
-  async findOne(id: number): Promise<User> {
+  findOne(id: number) {
     return this.userRepository.findOne({
-      where: { id },
-      relations: ['group', 'department', 'position', 'campus'],
-      select: {
-        id: true,
-        username: true,
-        name: true,
-        phone: true,
-        enable: true,
-        group: {
-          id: true,
-          name: true
-        },
-        campus: {
-          id: true,
-          name: true
-        },
-        department: {
-          id: true,
-          name: true
-        },
-        position: {
-          id: true,
-          name: true
-        }
-      }
+      where: { ID: id } as FindOptionsWhere<User>,
+      relations: this.relations,
+      select: this.select,
     });
   }
 
-  async update(id: number, user: Partial<User>): Promise<User> {
-    await this.userRepository.update(id, user);
-    return this.findOne(id);
+  async update(ID: number, updateUserDto: UpdateUserDto) {
+    const user = await this.findOne(ID);
+    if (!user) {
+      return null;
+    }
+    Object.assign(user, updateUserDto);
+    return this.userRepository.save(user);
   }
 
-  async remove(id: number): Promise<void> {
-    await this.userRepository.delete(id);
+  async remove(ID: number) {
+    const user = await this.findOne(ID);
+    if (!user) {
+      return null;
+    }
+    return this.userRepository.remove(user);
   }
 
   async search(query: string): Promise<User[]> {
@@ -100,37 +109,62 @@ export class UserService {
     }
   }
 
-  async toggleEnable(id: number): Promise<void> {
-    const user = await this.userRepository.findOneBy({ id });
+  async toggleEnable(ID: number) {
+    const user = await this.findOne(ID);
     if (!user) {
-      throw new Error('User not found');
+      return null;
     }
-    const newEnable = user.enable === 1 ? 0 : 1;
-    await this.userRepository.update(id, { enable: newEnable });
+    user.enable = !user.enable;
+    return this.userRepository.save(user);
   }
 
   async changePassword(id: number, password: string): Promise<void> {
-    const user = await this.userRepository.findOneBy({ id });
+    const user = await this.userRepository.findOneBy({ ID: id });
     if (!user) {
       throw new Error('User not found');
     }
-    await this.userRepository.update(id, { password }); 
+    await this.userRepository.update({ ID: id }, { password }); 
   }
+
   async findDoctors(): Promise<User[]> {
     try {
-      console.log('Finding doctors in service');
-      const doctors = await this.userRepository
+      return await this.entityManager
+        .getRepository(User)
         .createQueryBuilder('user')
+        .leftJoinAndSelect('user.group', 'group')
+        .leftJoinAndSelect('user.campus', 'campus')
+        .leftJoinAndSelect('user.department', 'department')
         .leftJoinAndSelect('user.position', 'position')
-        .where('position.name = :positionName', { positionName: '总检医生' })
+        .where('position.ID = :positionId', { positionId: 1 })
         .andWhere('user.enable = :enable', { enable: true })
+        .select([
+          'user.ID',
+          'user.username',
+          'user.name',
+          'user.phone',
+          'user.enable',
+          'group.ID',
+          'group.name',
+          'campus.ID',
+          'campus.name',
+          'department.ID',
+          'department.name',
+          'position.ID',
+          'position.name'
+        ])
         .getMany();
-      
-      console.log('Found doctors:', JSON.stringify(doctors, null, 2));
-      return doctors;
     } catch (error) {
-      console.error('Error in findDoctors:', error);
-      throw new Error(`Failed to find doctors: ${error.message}`);
+      console.error('Error finding doctors:', error);
+      return [];
     }
+  }
+
+  async updatePassword(ID: number, password: string): Promise<void> {
+    const user = await this.findOne(ID);
+    if (!user) {
+      return;
+    }
+    user.password = password;
+    await this.userRepository.save(user);
   }
 }

@@ -20,7 +20,7 @@ export class CheckinIntervalService {
   }
 
   async findOne(id: number): Promise<CheckinInterval> {
-    return this.checkinIntervalRepository.findOneBy({ id });
+    return this.checkinIntervalRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {

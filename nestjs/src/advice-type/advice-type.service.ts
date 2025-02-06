@@ -2,33 +2,39 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AdviceType } from './entities/advice-type.entity';
+import { CreateAdviceTypeDto } from './dto/create-advice-type.dto';
+import { UpdateAdviceTypeDto } from './dto/update-advice-type.dto';
 
 @Injectable()
 export class AdviceTypeService {
   constructor(
     @InjectRepository(AdviceType)
-    private adviceTypeRepository: Repository<AdviceType>,
+    private readonly adviceTypeRepository: Repository<AdviceType>,
   ) {}
+
+  async create(createAdviceTypeDto: CreateAdviceTypeDto): Promise<AdviceType> {
+    const adviceType = this.adviceTypeRepository.create({
+      name: createAdviceTypeDto.name,
+    });
+    return this.adviceTypeRepository.save(adviceType);
+  }
 
   async findAll(): Promise<AdviceType[]> {
     return this.adviceTypeRepository.find();
   }
 
-async findOne(id: number): Promise<AdviceType | undefined> {
-  return this.adviceTypeRepository.findOne({ where: { id } });
-}
-
-  async create(adviceType: Partial<AdviceType>): Promise<AdviceType> {
-    const newAdviceType = this.adviceTypeRepository.create(adviceType);
-    return this.adviceTypeRepository.save(newAdviceType);
+  async findOne(ID: number): Promise<AdviceType | null> {
+    return this.adviceTypeRepository.findOneBy({ ID });
   }
 
-async update(id: number, adviceType: Partial<AdviceType>): Promise<AdviceType> {
-  await this.adviceTypeRepository.update({ id }, adviceType);
-  return this.adviceTypeRepository.findOne({ where: { id } });
-}
+  async update(ID: number, updateAdviceTypeDto: UpdateAdviceTypeDto): Promise<AdviceType> {
+    await this.adviceTypeRepository.update({ ID }, {
+      name: updateAdviceTypeDto.name,
+    });
+    return this.findOne(ID);
+  }
 
-  async remove(id: number): Promise<void> {
-    await this.adviceTypeRepository.delete(id);
+  async remove(ID: number): Promise<void> {
+    await this.adviceTypeRepository.delete(ID);
   }
 }

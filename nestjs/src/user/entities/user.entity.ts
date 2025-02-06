@@ -1,63 +1,66 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
-import { Groups } from '../../groups/entities/groups.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { Group } from '../../groups/entities/group.entity';
 import { Campus } from '../../campus/entities/campus.entity';
 import { Department } from '../../department/entities/department.entity';
-import { Position } from '../../position/entities/position.entity';
+import { StaffPosition } from '../../position/entities/staff-position.entity';
+import { Advice } from '../../advice/entities/advice.entity';
 import { Prompt } from '../../prompt/entities/prompt.entity';
-import { Review } from '../../review/entities/review.entity';
 
-@Entity()
+@Entity('User')
 export class User {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column({ unique: true })
+  @Column({ name: 'Username', length: 50 })
   username: string;
 
-  @Column()
+  @Column({ name: 'Password', length: 100 })
   password: string;
 
-  @Column()
+  @Column({ name: 'Name', length: 100 })
   name: string;
 
-  @Column()
+  @Column({ name: 'Phone', length: 20 })
   phone: string;
 
-  @Column()
+  @Column({ name: 'GroupID', nullable: true })
   groupId: number;
 
-  @ManyToOne(() => Groups, { nullable: false })
-  @JoinColumn({ name: 'groupId' })
-  group: Groups;
-
-  @Column()
+  @Column({ name: 'CampusID', nullable: true })
   campusId: number;
 
-  @ManyToOne(() => Campus, { nullable: false })
-  @JoinColumn({ name: 'campusId' })
-  campus: Campus;
-
-  @Column()
+  @Column({ name: 'DepartmentID', nullable: true })
   departmentId: number;
 
-  @ManyToOne(() => Department, { nullable: false })
-  @JoinColumn({ name: 'departmentId' })
-  department: Department;
-
-  @Column()
+  @Column({ name: 'PositionID', nullable: true })
   positionId: number;
 
-  @ManyToOne(() => Position, { nullable: false })
-  @JoinColumn({ name: 'positionId' })
-  position: Position;
+  @Column({ name: 'Enable', type: 'tinyint', default: 1 })
+  enable: boolean;
 
-  @Column({ default: 1 })
-  enable: number;
+  @ManyToOne(() => Group)
+  @JoinColumn({ name: 'GroupID' })
+  group: Group;
+
+  @ManyToOne(() => Campus)
+  @JoinColumn({ name: 'CampusID' })
+  campus: Campus;
+
+  @ManyToOne(() => Department)
+  @JoinColumn({ name: 'DepartmentID' })
+  department: Department;
+
+  @ManyToOne(() => StaffPosition)
+  @JoinColumn({ name: 'PositionID' })
+  position: StaffPosition;
+
+  @OneToMany(() => Advice, advice => advice.assignUser)
+  assignedAdvices: Advice[];
+
+  @OneToMany(() => Advice, advice => advice.adviceUser)
+  givenAdvices: Advice[];
 
   @OneToMany(() => Prompt, prompt => prompt.user)
   prompts: Prompt[];
-
-  @OneToMany(() => Review, review => review.user)
-  reviews: Review[];
 }
 

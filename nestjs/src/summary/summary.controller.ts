@@ -10,21 +10,33 @@ export class SummaryController {
   constructor(private readonly summaryService: SummaryService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a new summary' })
+  @ApiOperation({ summary: '创建新的摘要' })
   @ApiBody({
-    description: 'Summary object to create',
+    description: '创建摘要对象',
     type: CreateSummaryDto,
     examples: {
       'Example 1': {
-        value: { content: '摘要内容1', createdAt: new Date() },
+        value: {
+          summaryId: 'SUM123456',
+          diagnosisCode: 'DX001',
+          diagnosisName: '高血压',
+          summaryAdvise: '建议定期监测血压，保持良好的生活习惯',
+          consultAdvise: '建议每周进行血压检查，记录数据'
+        },
       },
       'Example 2': {
-        value: { content: '摘要内容2', createdAt: new Date() },
+        value: {
+          summaryId: 'SUM789012',
+          diagnosisCode: 'DX002',
+          diagnosisName: '糖尿病',
+          summaryAdvise: '控制饮食，规律运动，定期监测血糖',
+          consultAdvise: '建议每日监测血糖，记录饮食情况'
+        },
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Summary created successfully', type: Summary })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
+  @ApiResponse({ status: 201, description: '摘要创建成功', type: Summary })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
   async create(@Body() summaryDto: CreateSummaryDto): Promise<Summary> {
     try {
       return this.summaryService.create(summaryDto);
@@ -34,9 +46,9 @@ export class SummaryController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Retrieve all summaries' })
-  @ApiResponse({ status: 200, description: 'Return an array of summaries', type: [Summary] })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
+  @ApiOperation({ summary: '获取所有摘要' })
+  @ApiResponse({ status: 200, description: '返回摘要数组', type: [Summary] })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
   async findAll(): Promise<Summary[]> {
     try {
       return this.summaryService.findAll();
@@ -45,17 +57,17 @@ export class SummaryController {
     }
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Retrieve a summary by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single summary', type: Summary })
-  @ApiResponse({ status: 404, description: 'Summary not found' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<Summary> {
+  @Get(':summaryId')
+  @ApiOperation({ summary: '通过ID获取摘要' })
+  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
+  @ApiResponse({ status: 200, description: '返回单个摘要', type: Summary })
+  @ApiResponse({ status: 404, description: '摘要未找到' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  async findOne(@Param('summaryId') summaryId: string): Promise<Summary> {
     try {
-      const summary = await this.summaryService.findOne(+id);
+      const summary = await this.summaryService.findOne(summaryId);
       if (!summary) {
-        throw new HttpException('Summary not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('摘要未找到', HttpStatus.NOT_FOUND);
       }
       return summary;
     } catch (error) {
@@ -63,39 +75,43 @@ export class SummaryController {
     }
   }
 
-  @Put(':id')
-  @ApiOperation({ summary: 'Update a summary by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary to update', required: true, example: 1 })
+  @Put(':summaryId')
+  @ApiOperation({ summary: '通过ID更新摘要' })
+  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
   @ApiBody({
-    description: 'Summary object to update',
-    type: Summary,
+    description: '更新摘要对象',
+    type: CreateSummaryDto,
     examples: {
       'Example 1': {
-        value: { content: '摘要内容1', createdAt: new Date() },
-      },
-      'Example 2': {
-        value: { content: '摘要内容2', createdAt: new Date() },
+        value: {
+          diagnosisCode: 'DX001',
+          diagnosisName: '高血压',
+          summaryAdvise: '建议定期监测血压，保持良好的生活习惯',
+          consultAdvise: '建议每周进行血压检查，记录数据'
+        },
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Summary updated successfully' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() summary: Partial<Summary>): Promise<Summary> {
+  @ApiResponse({ status: 200, description: '摘要更新成功' })
+  @ApiResponse({ status: 404, description: '摘要未找到' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  async update(@Param('summaryId') summaryId: string, @Body() summary: Partial<CreateSummaryDto>): Promise<Summary> {
     try {
-      return this.summaryService.update(+id, summary);
+      return this.summaryService.update(summaryId, summary);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete a summary by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary to delete', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Summary deleted successfully' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async remove(@Param('id') id: string): Promise<void> {
+  @Delete(':summaryId')
+  @ApiOperation({ summary: '通过ID删除摘要' })
+  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
+  @ApiResponse({ status: 200, description: '摘要删除成功' })
+  @ApiResponse({ status: 404, description: '摘要未找到' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  async remove(@Param('summaryId') summaryId: string): Promise<void> {
     try {
-      await this.summaryService.remove(+id);
+      await this.summaryService.remove(summaryId);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

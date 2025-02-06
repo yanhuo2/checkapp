@@ -2,29 +2,33 @@ import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTabl
 import { Advice } from '../../advice/entities/advice.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
 import { Prompt } from '../../prompt/entities/prompt.entity';
+import { AdviceModuleAdviceType } from '../../advice-module-advice-type/entities/advice-module-advice-type.entity';
 
-@Entity()
+@Entity('Advice_Module')
 export class AdviceModule {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column()
+  @Column({ name: 'Name', length: 100 })
   name: string;
 
   @OneToMany(() => Advice, advice => advice.adviceModule)
   advices: Advice[];
 
-  @ManyToMany(() => AdviceType, adviceType => adviceType.adviceModules)
+  @OneToMany(() => AdviceModuleAdviceType, amAt => amAt.adviceModule)
+  adviceModuleAdviceTypes: AdviceModuleAdviceType[];
+
+  @ManyToMany(() => AdviceType)
   @JoinTable({
-    name: 'advice_module_advice_type',
+    name: 'Advice_Module_Advice_Type',
     joinColumn: {
-      name: 'advice_module_id',
-      referencedColumnName: 'id',
+      name: 'Advice_Module_ID',
+      referencedColumnName: 'ID'
     },
     inverseJoinColumn: {
-      name: 'advice_type_id',
-      referencedColumnName: 'id',
-    },
+      name: 'Advice_Type_ID',
+      referencedColumnName: 'ID'
+    }
   })
   adviceTypes: AdviceType[];
 

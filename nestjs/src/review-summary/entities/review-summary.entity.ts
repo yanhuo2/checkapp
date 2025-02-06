@@ -1,13 +1,23 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Review } from '../../review/entities/review.entity';
+import { Summary } from '../../summary/entities/summary.entity';
 
-@Entity({ name: 'Review_Summary' })
+@Entity('Review_Summary')
 export class ReviewSummary {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column()
-  ReviewID: number;
+  @Column({ name: 'ReviewID' })
+  ReviewID: string;
 
-  @Column()
+  @Column({ name: 'SummaryID' })
   SummaryID: string;
+
+  @ManyToOne(() => Review)
+  @JoinColumn({ name: 'ReviewID', referencedColumnName: 'reviewId' })
+  review: Review;
+
+  @ManyToOne(() => Summary)
+  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryId' })
+  summary: Summary;
 }

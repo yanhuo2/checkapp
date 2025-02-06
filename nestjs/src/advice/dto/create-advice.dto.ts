@@ -1,30 +1,45 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateAdviceDto {
   @ApiProperty({ description: '订单ID' })
-  orderID: string;
+  @IsString()
+  orderId: string;
 
   @ApiProperty({ description: '管理模块ID' })
+  @IsNumber()
   adviceModuleId: number;
 
   @ApiProperty({ description: '建议类型ID', required: false })
+  @IsNumber()
+  @IsOptional()
   adviceTypeId?: number;
 
   @ApiProperty({ description: '提示ID', required: false })
+  @IsNumber()
+  @IsOptional()
   promptId?: number;
 
   @ApiProperty({ description: '建议内容', required: false })
+  @IsString()
+  @IsOptional()
   adviceText?: string;
 
   @ApiProperty({ description: '分配用户ID' })
+  @IsNumber()
   assignUserId: number;
 
   @ApiProperty({ description: '建议用户ID' })
+  @IsNumber()
   adviceUserId: number;
 
-  @ApiProperty({ description: '是否启用', required: false, default: 0 })
-  enable?: number;
+  @ApiProperty({ description: '是否启用', required: false, default: false })
+  @IsBoolean()
+  @IsOptional()
+  enable?: boolean;
 
-  @ApiProperty({ description: '是否AI创建', required: false, default: 0 })
-  aiCreated?: number;
+  @ApiProperty({ description: '是否AI创建', required: false, default: false })
+  @IsBoolean()
+  @IsOptional()
+  aiCreated?: boolean;
 } 

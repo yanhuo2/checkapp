@@ -1,61 +1,64 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Department } from './entities/department.entity';
+import { CreateDepartmentDto } from './dto/create-department.dto';
+import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { CampusService } from '../campus/campus.service';
 
 @Injectable()
 export class DepartmentService {
   constructor(
     @InjectRepository(Department)
-    private readonly departmentRepository: Repository<Department>,
-    private dataSource: DataSource
+    private departmentRepository: Repository<Department>,
+    private campusService: CampusService,
   ) {}
 
-  async create(department: Partial<Department>): Promise<Department> {
-    const newDepartment = this.departmentRepository.create(department);
-    return this.departmentRepository.save(newDepartment);
-  }
-
-  async findAll(): Promise<Department[]> {
-    return this.departmentRepository.find();
-  }
-
-  async findOne(id: number): Promise<Department> {
-    return this.departmentRepository.findOneBy({ id });
-  }
-
-  async update(id: number, department: Partial<Department>): Promise<Department> {
-    await this.departmentRepository.update(id, department);
-    return this.findOne(id);
-  }
-
-  async remove(id: number): Promise<void> {
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    
-    try {
-      // 先将引用该部门的用户的部门ID设为 NULL
-      await queryRunner.query(`
-        UPDATE User 
-        SET DepartmentID = NULL 
-        WHERE DepartmentID = ?
-      `, [id]);
-
-      // 然后删除部门
-      const result = await this.departmentRepository.delete(id);
-      if (result.affected === 0) {
-        throw new HttpException('Department not found', HttpStatus.NOT_FOUND);
-      }
-      
-      await queryRunner.commitTransaction();
-      console.log(`Delete result:`, result);
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      console.error('Delete error:', error);
-      throw error;
-    } finally {
-      await queryRunner.release();
+  async create(createDepartmentDto: CreateDepartmentDto) {
+    const campus = await this.campusService.findOne(createDepartmentDto.campusId);
+    if (!campus) {
+      throw new NotFoundException(`Campus with ID ${createDepartmentDto.campusId} not found`);
     }
+
+    const department = this.departmentRepository.create(createDepartmentDto);
+    return this.departmentRepository.save(department);
+  }
+
+  findAll() {
+    return this.departmentRepository.find({
+      relations: ['campus', 'users'],
+    });
+  }
+
+  findOne(id: number) {
+    return this.departmentRepository.findOne({
+      where: { ID: id },
+      relations: ['campus', 'users'],
+    });
+  }
+
+  async update(id: number, updateDepartmentDto: UpdateDepartmentDto) {
+    const department = await this.departmentRepository.findOne({ where: { ID: id } });
+    if (!department) {
+      return null;
+    }
+
+    if (updateDepartmentDto.campusId) {
+      const campus = await this.campusService.findOne(updateDepartmentDto.campusId);
+      if (!campus) {
+        throw new NotFoundException(`Campus with ID ${updateDepartmentDto.campusId} not found`);
+      }
+    }
+
+    Object.assign(department, updateDepartmentDto);
+    return this.departmentRepository.save(department);
+  }
+
+  async remove(id: number) {
+    const department = await this.departmentRepository.findOne({ where: { ID: id } });
+    if (!department) {
+      return null;
+    }
+    return this.departmentRepository.remove(department);
   }
 }

@@ -1,34 +1,44 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Groups } from './entities/groups.entity';
+import { Group } from './entities/group.entity';
+import { CreateGroupDto } from './dto/create-group.dto';
+import { UpdateGroupDto } from './dto/update-group.dto';
 
 @Injectable()
 export class GroupsService {
   constructor(
-    @InjectRepository(Groups)
-    private readonly groupsRepository: Repository<Groups>,
+    @InjectRepository(Group)
+    private groupRepository: Repository<Group>,
   ) {}
 
-  async create(group: Partial<Groups>): Promise<Groups> {
-    const newGroup = this.groupsRepository.create(group);
-    return this.groupsRepository.save(newGroup);
+  create(createGroupDto: CreateGroupDto) {
+    const group = this.groupRepository.create(createGroupDto);
+    return this.groupRepository.save(group);
   }
 
-  async findAll(): Promise<Groups[]> {
-    return this.groupsRepository.find();
+  findAll() {
+    return this.groupRepository.find();
   }
 
-  async findOne(id: number): Promise<Groups | null> {
-    return this.groupsRepository.findOneBy({ id });
+  findOne(id: number) {
+    return this.groupRepository.findOne({ where: { ID: id } });
   }
 
-  async update(id: number, group: Partial<Groups>): Promise<Groups> {
-    await this.groupsRepository.update(id, group);
-    return this.findOne(id);
+  async update(id: number, updateGroupDto: UpdateGroupDto) {
+    const group = await this.groupRepository.findOne({ where: { ID: id } });
+    if (!group) {
+      return null;
+    }
+    Object.assign(group, updateGroupDto);
+    return this.groupRepository.save(group);
   }
 
-  async remove(id: number): Promise<void> {
-    await this.groupsRepository.delete(id);
+  async remove(id: number) {
+    const group = await this.groupRepository.findOne({ where: { ID: id } });
+    if (!group) {
+      return null;
+    }
+    return this.groupRepository.remove(group);
   }
 }

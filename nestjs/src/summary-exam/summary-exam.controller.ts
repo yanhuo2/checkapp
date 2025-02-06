@@ -44,15 +44,19 @@ export class SummaryExamController {
     }
   }
 
-  @Get(':id')
+  @Get(':summaryId/:examId')
   @ApiOperation({ summary: 'Retrieve a summary exam by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary exam to retrieve', required: true, example: 1 })
+  @ApiParam({ name: 'summaryId', description: 'Summary ID', required: true })
+  @ApiParam({ name: 'examId', description: 'Exam ID', required: true })
   @ApiResponse({ status: 200, description: 'Return a single summary exam', type: SummaryExam })
   @ApiResponse({ status: 404, description: 'Summary exam not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<SummaryExam> {
+  async findOne(
+    @Param('summaryId') summaryId: string,
+    @Param('examId') examId: string,
+  ): Promise<SummaryExam> {
     try {
-      const summaryExam = await this.summaryExamService.findOne(+id);
+      const summaryExam = await this.summaryExamService.findOne(summaryId, examId);
       if (!summaryExam) {
         throw new HttpException('Summary exam not found', HttpStatus.NOT_FOUND);
       }
@@ -62,9 +66,10 @@ export class SummaryExamController {
     }
   }
 
-  @Put(':id')
+  @Put(':summaryId/:examId')
   @ApiOperation({ summary: 'Update a summary exam by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary exam to update', required: true, example: 1 })
+  @ApiParam({ name: 'summaryId', description: 'Summary ID', required: true })
+  @ApiParam({ name: 'examId', description: 'Exam ID', required: true })
   @ApiBody({
     description: 'SummaryExam object to update',
     type: SummaryExam,
@@ -79,22 +84,30 @@ export class SummaryExamController {
   })
   @ApiResponse({ status: 200, description: 'Summary exam updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() summaryExam: Partial<SummaryExam>): Promise<SummaryExam> {
+  async update(
+    @Param('summaryId') summaryId: string,
+    @Param('examId') examId: string,
+    @Body() summaryExam: Partial<SummaryExam>,
+  ): Promise<SummaryExam> {
     try {
-      return this.summaryExamService.update(+id, summaryExam);
+      return this.summaryExamService.update(summaryId, examId, summaryExam);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
-  @Delete(':id')
+  @Delete(':summaryId/:examId')
   @ApiOperation({ summary: 'Delete a summary exam by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the summary exam to delete', required: true, example: 1 })
+  @ApiParam({ name: 'summaryId', description: 'Summary ID', required: true })
+  @ApiParam({ name: 'examId', description: 'Exam ID', required: true })
   @ApiResponse({ status: 200, description: 'Summary exam deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(
+    @Param('summaryId') summaryId: string,
+    @Param('examId') examId: string,
+  ): Promise<void> {
     try {
-      await this.summaryExamService.remove(+id);
+      await this.summaryExamService.remove(summaryId, examId);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

@@ -20,7 +20,7 @@ export class ReviewService {
   }
 
   async findOne(id: number): Promise<Review> {
-    return this.reviewRepository.findOneBy({ id });
+    return this.reviewRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, review: Partial<Review>): Promise<Review> {

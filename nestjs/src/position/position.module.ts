@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Position } from './entities/position.entity';
 import { PositionService } from './position.service';
 import { PositionController } from './position.controller';
+import { StaffPosition } from './entities/staff-position.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Position])],
-  providers: [PositionService],
+  imports: [TypeOrmModule.forFeature([StaffPosition])],
   controllers: [PositionController],
-  exports: [PositionService],
+  providers: [PositionService],
+  exports: [PositionService]
 })
 export class PositionModule {}

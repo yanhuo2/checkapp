@@ -14,16 +14,16 @@ export class CheckinRecordService {
   ) {}
 
   async create(checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
-    const newCheckinRecord = this.checkinRecordRepository.create(checkinRecord);
-    return this.checkinRecordRepository.save(newCheckinRecord);
+    const record = this.checkinRecordRepository.create(checkinRecord);
+    return this.checkinRecordRepository.save(record);
   }
 
   async findAll(): Promise<CheckinRecord[]> {
     return this.checkinRecordRepository.find();
   }
 
-  async findOne(id: number): Promise<CheckinRecord> {
-    return this.checkinRecordRepository.findOneBy({ id });
+  async findOne(ID: number): Promise<CheckinRecord> {
+    return this.checkinRecordRepository.findOneBy({ ID });
   }
 
   async findByPhone(phone: string): Promise<any[]> {
@@ -82,11 +82,32 @@ export class CheckinRecordService {
         phone,
         checkinTypeId,
         unitId,
-        completionTime: date,
-        customer_id,
+        completionTime: new Date(date),
+        customerId: customer_id,
       },
-      select: ['id']
+      select: ['ID']
     });
-    return record ? record.id : null;
+    return record ? record.ID : null;
+  }
+
+  async createRecord(
+    phone: string,
+    customerId: string,
+    checkinTypeId: number,
+    quantity: number,
+    unitId: number,
+    date: string
+  ): Promise<number | null> {
+    const record = this.checkinRecordRepository.create({
+      phone,
+      customerId,
+      checkinTypeId,
+      quantity,
+      unitId,
+      completionTime: new Date(date),
+    });
+
+    const savedRecord = await this.checkinRecordRepository.save(record);
+    return savedRecord.ID;
   }
 }

@@ -1,40 +1,40 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Customer } from '../../customer/entities/customer.entity';
 import { CheckinType } from '../../checkin-type/entities/checkin-type.entity';
 import { CheckinUnit } from '../../checkin-unit/entities/checkin-unit.entity';
-import { Customer } from '../../customer/entities/customer.entity';
 
-@Entity("Checkin_Record")
+@Entity('Checkin_Record')
 export class CheckinRecord {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column()
+  @Column({ name: 'phone', length: 20 })
   phone: string;
 
-  
-  @ManyToOne(() => Customer, customer_id => customer_id.checkinRecords)
-  @JoinColumn({ name: 'customer_id', referencedColumnName: 'customer_id' })
-  customer_id: string;
-  
+  @Column({ name: 'customer_id' })
+  customerId: string;
 
-  @Column({name: "Checkin_Type_ID"})
+  @Column({ name: 'Checkin_Type_ID' })
   checkinTypeId: number;
 
-  @Column('float', { nullable: true })
+  @Column({ name: 'Quantity', type: 'decimal', precision: 10, scale: 2 })
   quantity: number;
 
-  @Column({name: "Unit_ID"})
+  @Column({ name: 'Unit_ID' })
   unitId: number;
 
+  @Column({ name: 'Completion_Time', type: 'date', default: () => 'CURRENT_DATE' })
+  completionTime: Date;
 
-  @ManyToOne(() => CheckinType, checkinType => checkinType.checkinRecords)
-  @JoinColumn({ name: 'Checkin_Type_ID', referencedColumnName: 'id' })
+  @ManyToOne(() => Customer)
+  @JoinColumn({ name: 'customer_id', referencedColumnName: 'customerId' })
+  customer: Customer;
+
+  @ManyToOne(() => CheckinType)
+  @JoinColumn({ name: 'Checkin_Type_ID' })
   checkinType: CheckinType;
 
-  @ManyToOne(() => CheckinUnit, checkinUnit => checkinUnit.checkinRecords)
-  @JoinColumn({ name: 'Unit_ID', referencedColumnName: 'id' })
+  @ManyToOne(() => CheckinUnit)
+  @JoinColumn({ name: 'Unit_ID' })
   unit: CheckinUnit;
-
-  @Column({name: "Completion_Time"})
-  completionTime: string;
 }

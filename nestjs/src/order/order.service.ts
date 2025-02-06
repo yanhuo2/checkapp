@@ -22,7 +22,7 @@ export class OrderService {
   }
 
   async findOne(id: number): Promise<Order | null> {
-    return this.orderRepository.findOneBy({ id });
+    return this.orderRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, order: Partial<Order>): Promise<Order> {
@@ -84,7 +84,11 @@ export class OrderService {
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
-        GROUP BY o.OrderID
+        GROUP BY 
+          o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time,
+          c.name, c.phone, c.gender, c.customer_id,
+          la.Advice_Module_ID, la.Advice_User_ID,
+          am.name, u1.Name, u2.Name
         ORDER BY o.Order_Time DESC
       `;
       

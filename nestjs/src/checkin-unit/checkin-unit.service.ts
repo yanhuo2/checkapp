@@ -20,7 +20,7 @@ export class CheckinUnitService {
   }
 
   async findOne(id: number): Promise<CheckinUnit> {
-    return this.checkinUnitRepository.findOneBy({ id });
+    return this.checkinUnitRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {

@@ -52,24 +52,18 @@ export class AuthController {
   async login(@Body() auth: Partial<Auth>, @Req() req): Promise<Auth> {
     try {
       const loggedInUser = await this.authService.login(auth);
-      if (!loggedInUser) {
-        throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
-      }
       
       // Set user info in session
       req.session.userId = loggedInUser.ID;
       req.session.positionId = loggedInUser.PositionID;
       
       let redirectUrl;
-      console.log('User position:', loggedInUser.PositionID);
-      console.log('User ID:', loggedInUser.ID);
       switch (loggedInUser.PositionID) {
         case 1:
           redirectUrl = '/Setup';
           break;
         case 2:
           redirectUrl = `/AdviceList`;
-          console.log('Redirecting to:', redirectUrl);
           break;
         case 3:
           redirectUrl = '/OrderList';
@@ -77,7 +71,6 @@ export class AuthController {
         default:
           redirectUrl = '/';
       }
-      console.log('Final redirect URL:', redirectUrl);
       
       return { 
         ...loggedInUser,
@@ -86,7 +79,10 @@ export class AuthController {
         redirect: redirectUrl 
       };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      if (error.status === 401) {
+        throw error;  // 直接抛出 UnauthorizedException
+      }
+      throw new HttpException(error.message || '登录失败', HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 

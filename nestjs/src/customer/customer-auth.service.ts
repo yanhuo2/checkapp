@@ -1,4 +1,4 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
@@ -20,7 +20,7 @@ export interface AuthResult {
 export class CustomerAuthService {
   constructor(
     @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>,
+    private readonly customerRepository: Repository<Customer>
   ) {}
 
   async verifyCustomer(phone: string, password: string): Promise<AuthResult> {
@@ -37,9 +37,9 @@ export class CustomerAuthService {
         };
       }
 
-      // 检查是否有任何一个customer_id的后六位匹配password
+      // 检查是否有任何一个customerId的后六位匹配password
       const matchedCustomer = customers.find(customer => {
-        const lastSixDigits = customer.customer_id.slice(-6);
+        const lastSixDigits = customer.customerId.slice(-6);
         return lastSixDigits === password;
       });
 
@@ -51,7 +51,7 @@ export class CustomerAuthService {
       }
 
       // 返回客户信息，但不包含敏感数据
-      const { customer_id, ...safeCustomerData } = matchedCustomer;
+      const { customerId, ...safeCustomerData } = matchedCustomer;
       return {
         code: AuthResultCode.SUCCESS,
         message: '认证成功',
@@ -65,5 +65,33 @@ export class CustomerAuthService {
         message: '服务器内部错误'
       };
     }
+  }
+
+  async validateCustomer(phone: string, code: string): Promise<Customer> {
+    const customer = await this.customerRepository.findOne({
+      where: { phone }
+    });
+
+    if (!customer) {
+      throw new UnauthorizedException('Customer not found');
+    }
+
+    // 使用客户ID的后6位作为验证码
+    const lastSixDigits = customer.customerId.slice(-6);
+    if (code !== lastSixDigits) {
+      throw new UnauthorizedException('Invalid code');
+    }
+
+    return customer;
+  }
+
+  async login(phone: string, code: string): Promise<Partial<Customer>> {
+    const matchedCustomer = await this.validateCustomer(phone, code);
+    if (!matchedCustomer) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const { customerId, ...safeCustomerData } = matchedCustomer;
+    return safeCustomerData;
   }
 } 

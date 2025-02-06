@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Advice } from './entities/advice.entity';
@@ -23,7 +23,7 @@ export class AdviceService {
 
   constructor(
     @InjectRepository(Advice)
-    private adviceRepository: Repository<Advice>,
+    private readonly adviceRepository: Repository<Advice>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
     @InjectRepository(AdviceModule)
@@ -49,75 +49,57 @@ export class AdviceService {
     });
   }
 
-  async create(advice: Partial<Advice>): Promise<Advice[]> {
-    const queryRunner = this.connection.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    
-    try {
-      // 验证必需字段
-      if (!advice.orderID || !advice.adviceModuleId) {
-        throw new Error('OrderID and adviceModuleId are required');
-      }
-
-      // 获取该管理模块关联的所有建议类型
-      const relatedAdviceTypes = await this.connection.query(`
-        SELECT Advice_Type_ID 
-        FROM Advice_Module_Advice_Type 
-        WHERE Advice_Module_ID = ?
-      `, [advice.adviceModuleId]);
-
-      // 删除该订单下该管理模块的所有已存在建议
-      await this.adviceRepository.delete({
-        orderID: advice.orderID,
-        adviceModuleId: advice.adviceModuleId
-      });
-
-      const savedAdvices = [];
-
-      // 为每个关联的建议类型创建一条记录
-      for (const type of relatedAdviceTypes) {
-        const newAdvice = this.adviceRepository.create({
-          orderID: advice.orderID,
-          adviceModuleId: advice.adviceModuleId,
-          adviceTypeId: type.Advice_Type_ID,
-          promptId: advice.promptId,
-          adviceText: advice.adviceText || '',
-          assignUserId: advice.assignUserId,
-          adviceUserId: advice.adviceUserId,
-          enable: advice.enable || 0,
-          aiCreated: advice.aiCreated || 0
-        });
-
-        const savedAdvice = await this.adviceRepository.save(newAdvice);
-        
-        // 获取完整的建议信息
-        const populatedAdvice = await this.adviceRepository.findOne({
-          where: { id: savedAdvice.id },
-          relations: {
-            adviceModule: true,
-            adviceType: true,
-            assignUser: true,
-            adviceUser: true
-          }
-        });
-
-        savedAdvices.push(populatedAdvice);
-      }
-
-      await queryRunner.commitTransaction();
-      return savedAdvices;
-    } catch (err) {
-      console.error('Error creating advice:', err);
-      await queryRunner.rollbackTransaction();
-      throw err;
-    } finally {
-      await queryRunner.release();
+  async create(advice: Partial<Advice>): Promise<Advice> {
+    if (!advice.orderId || !advice.adviceModuleId) {
+      throw new BadRequestException('OrderID and AdviceModuleID are required');
     }
+    const newAdvice = this.adviceRepository.create({
+      ...advice,
+      enable: false,
+      aiCreated: false
+    });
+    return this.adviceRepository.save(newAdvice);
   }
 
-  async findAll(): Promise<Advice[]> {
+  findAll() {
     return this.adviceRepository.find();
+  }
+
+  findOne(ID: number) {
+    return this.adviceRepository.findOne({ where: { ID } });
+  }
+
+  async update(ID: number, advice: Partial<Advice>) {
+    const existingAdvice = await this.findOne(ID);
+    if (!existingAdvice) {
+      return null;
+    }
+    Object.assign(existingAdvice, advice);
+    return this.adviceRepository.save(existingAdvice);
+  }
+
+  async remove(ID: number) {
+    const advice = await this.findOne(ID);
+    if (!advice) {
+      return null;
+    }
+    return this.adviceRepository.remove(advice);
+  }
+
+  async updateAdviceText(adviceID: number, adviceText: string) {
+    const result = await this.adviceRepository.update(adviceID, { 
+      adviceText, 
+      aiCreated: false 
+    });
+    return result.affected > 0;
+  }
+
+  async updateAdviceByOrderAndType(orderId: string, adviceTypeID: number, adviceText: string) {
+    const result = await this.adviceRepository.update(
+      { orderId, adviceType: { ID: adviceTypeID } }, 
+      { adviceText }
+    );
+    return result.affected > 0;
   }
 
   async getByOrderID(orderID: string): Promise<any[]> {
@@ -209,46 +191,6 @@ export class AdviceService {
     }
   }
 
-  async updateByAdviceID(adviceID: number, adviceText: string): Promise<any> {
-    const result = await this.adviceRepository.update(adviceID, { adviceText, aiCreated: 1 });
-    return result.affected > 0 ? { adviceID, adviceText } : null;
-  }
-
-  async updateByOrderIDAndAdviceTypeID(orderID: string, adviceTypeID: number, adviceText: string): Promise<any> {
-    const result = await this.adviceRepository.update({ orderID, adviceType: { id: adviceTypeID } }, { adviceText });
-    return result.affected > 0 ? { orderID, adviceTypeID, adviceText } : null;
-  }
-
-  findOne(id: number): Promise<Advice> {
-    return this.adviceRepository.findOne({ where: { id } });
-  }
-
-  async update(id: number, advice: Partial<Advice>): Promise<Advice> {
-    const existingAdvice = await this.adviceRepository.findOne({ where: { id } });
-    if (!existingAdvice) {
-      throw new Error('Advice not found');
-    }
-    // console.log(advice)
-    // 确保 aiCreated 字段被更新
-    if (advice.aiCreated !== undefined) {
-      existingAdvice.aiCreated = advice.aiCreated;
-    }
-    const updatedAdvice = await this.adviceRepository.save({ ...existingAdvice, ...advice });
-    const populatedAdvice = await this.adviceRepository.findOne({
-      where: { id: updatedAdvice.id },
-      relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser'],
-    });
-    return populatedAdvice;
-  }
-
-  async remove(id: number): Promise<any> {
-    const result = await this.adviceRepository.delete(id);
-    if (result.affected === 0) {
-      throw new Error('Advice not found');
-    }
-    return result;
-  }
-
   async updateMultiple(updateAdvices: { adviceId: number | string; adviceText: string }[]): Promise<any[]> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
@@ -271,7 +213,7 @@ export class AdviceService {
         
         if (result.affected > 0) {
           const updatedAdvice = await this.adviceRepository.findOne({
-            where: { id: adviceId },
+            where: { ID: adviceId },
             relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser']
           });
           results.push(updatedAdvice);
@@ -398,7 +340,7 @@ export class AdviceService {
           console.log('Generated advice text:', adviceText);
 
           // Update the advice in the database
-          await this.updateByAdviceID(prompt.AdviceID, adviceText);
+          await this.updateAdviceText(prompt.AdviceID, adviceText);
 
           results.push({
             adviceID: prompt.AdviceID,
@@ -602,7 +544,7 @@ export class AdviceService {
               console.log('Generated advice text:', adviceText);
 
               // Update the advice in the database
-              await this.updateByAdviceID(prompt.AdviceID, adviceText);
+              await this.updateAdviceText(prompt.AdviceID, adviceText);
 
               successCount++;
             } catch (error) {

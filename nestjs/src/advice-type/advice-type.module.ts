@@ -9,6 +9,6 @@ import { AdviceTypeRepository } from './entities/advice-type.repository';
   imports: [TypeOrmModule.forFeature([AdviceType])],
   controllers: [AdviceTypeController],
   providers: [AdviceTypeService, AdviceTypeRepository],
-  exports: [TypeOrmModule]
+  exports: [AdviceTypeService]
 })
 export class AdviceTypeModule {}

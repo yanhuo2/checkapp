@@ -1,12 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
 import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
 
-@Entity()
+@Entity('Prompt')
 export class Prompt {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
   @Column({ name: 'UserID' })
   userId: number;
@@ -17,15 +17,18 @@ export class Prompt {
   @Column({ name: 'Advice_Type_ID' })
   adviceTypeId: number;
 
-  @ManyToOne(() => User, (user) => user.prompts)
+  @Column({ name: 'Prompt', type: 'text' })
+  prompt: string;
+
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'UserID' })
   user: User;
 
-  @ManyToOne(() => AdviceModule, (adviceModule) => adviceModule.prompts)
+  @ManyToOne(() => AdviceModule)
+  @JoinColumn({ name: 'Advice_Module_ID' })
   adviceModule: AdviceModule;
 
-  @ManyToOne(() => AdviceType, (adviceType) => adviceType.prompts)
+  @ManyToOne(() => AdviceType)
+  @JoinColumn({ name: 'Advice_Type_ID' })
   adviceType: AdviceType;
-
-  @Column('text')
-  prompt: string;
 }

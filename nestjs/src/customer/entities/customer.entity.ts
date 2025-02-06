@@ -4,21 +4,21 @@ import { Order } from '../../order/entities/order.entity';
 import { CheckinRecord } from '../../checkin-record/entities/checkin-record.entity';
 import { Advice } from '../../advice/entities/advice.entity';
 
-@Entity()
+@Entity('Customer')
 export class Customer {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column({ unique: true })
-  customer_id: string;
+  @Column({ unique: true, name: 'customer_id' })
+  customerId: string;
 
-  @Column()
+  @Column({ length: 100 })
   name: string;
 
-  @Column({ unique: true })
+  @Column({ length: 20 })
   phone: string;
 
-  @Column()
+  @Column({ length: 10 })
   gender: string;
 
   @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.customer)
@@ -27,7 +27,7 @@ export class Customer {
   @OneToMany(() => Order, order => order.customer)
   orders: Order[];
 
-  @OneToMany(() => CheckinRecord, checkinRecord => checkinRecord.customer_id)
+  @OneToMany(() => CheckinRecord, checkinRecord => checkinRecord.customer)
   checkinRecords: CheckinRecord[];
 
   @OneToMany(() => Advice, advice => advice.assignUser)

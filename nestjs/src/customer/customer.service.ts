@@ -20,7 +20,7 @@ export class CustomerService {
   }
 
   async findOne(id: number): Promise<Customer> {
-    return this.customerRepository.findOneBy({ id });
+    return this.customerRepository.findOneBy({ ID: id });
   }
 
   async update(id: number, customer: Partial<Customer>): Promise<Customer> {

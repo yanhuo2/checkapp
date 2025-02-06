@@ -1,24 +1,25 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { Order } from '../../order/entities/order.entity';
-import { User } from '../../user/entities/user.entity';
+import { ReviewSummary } from '../../review-summary/entities/review-summary.entity';
 
-@Entity()
+@Entity('Review')
 export class Review {
   @PrimaryGeneratedColumn()
-  id: number;
+  ID: number;
 
-  @Column()
+  @Column({ name: 'OrderID' })
   orderId: string;
 
-  @Column({ unique: true })
+  @Column({ unique: true, name: 'reviewId' })
   reviewId: string;
 
-  @Column()
-  reportURL: string;
+  @Column({ name: 'ReportURL', type: 'text' })
+  reportUrl: string;
 
   @ManyToOne(() => Order, order => order.reviews)
+  @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
   order: Order;
 
-  @ManyToOne(() => User, user => user.reviews)
-  user: User;
+  @OneToMany(() => ReviewSummary, reviewSummary => reviewSummary.review)
+  reviewSummaries: ReviewSummary[];
 }

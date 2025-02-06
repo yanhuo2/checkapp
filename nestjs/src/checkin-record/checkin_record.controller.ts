@@ -1,11 +1,11 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CheckinRecordService } from './checkin_record.service';
 import { CheckinRecord } from './entities/checkin-record.entity';
 import { CheckinGoalService } from '../checkin-goal/checkin-goal.service';
 
 @ApiTags('checkin-record')
-@Controller('api/checkin-records')
+@Controller('checkin-record')
 export class CheckinRecordController {
   constructor(
     private readonly checkinRecordService: CheckinRecordService,
@@ -13,27 +13,26 @@ export class CheckinRecordController {
   ) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a new check-in record' })
-  @ApiBody({
-    description: 'CheckinRecord object to create',
-    type: CheckinRecord,
-    examples: {
-      'Example 1': {
-        value: { userId: 1, checkinTime: new Date(), checkinType: '类型1' },
-      },
-      'Example 2': {
-        value: { userId: 2, checkinTime: new Date(), checkinType: '类型2' },
-      },
-    },
-  })
-  @ApiResponse({ status: 201, description: 'Check-in record created successfully', type: CheckinRecord })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
-    try {
-      return this.checkinRecordService.create(checkinRecord);
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+  @ApiOperation({ summary: '创建打卡记录' })
+  @ApiResponse({ status: 201, description: '打卡记录创建成功' })
+  async create(
+    @Body('phone') phone: string,
+    @Body('customerId') customerId: string,
+    @Body('checkinTypeId') checkinTypeId: number,
+    @Body('quantity') quantity: number,
+    @Body('unitId') unitId: number,
+    @Body('date') date: string
+  ) {
+    const recordId = await this.checkinRecordService.createRecord(
+      phone,
+      customerId,
+      checkinTypeId,
+      quantity,
+      unitId,
+      date
+    );
+
+    return { ID: recordId, message: 'New record created' };
   }
 
   @Get()
@@ -78,21 +77,10 @@ export class CheckinRecordController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Retrieve a check-in record by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in record to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single check-in record', type: CheckinRecord })
-  @ApiResponse({ status: 404, description: 'Check-in record not found' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<CheckinRecord> {
-    try {
-      const checkinRecord = await this.checkinRecordService.findOne(+id);
-      if (!checkinRecord) {
-        throw new HttpException('Check-in record not found', HttpStatus.NOT_FOUND);
-      }
-      return checkinRecord;
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+  @ApiOperation({ summary: '获取打卡记录' })
+  @ApiResponse({ status: 200, description: '返回打卡记录' })
+  findOne(@Param('id') id: string) {
+    return this.checkinRecordService.findOne(+id);
   }
 
   @Put(':id')
@@ -160,7 +148,7 @@ export class CheckinRecordController {
     unitId: string;
     date: string;
     customer_id: string;
-  }): Promise<{ id: number; message: string }> {
+  }): Promise<{ ID: number; message: string }> {
     console.log('Received body:', body);
     try {
       const { phone, checkinTypeId, quantity, unitId, date, customer_id } = body;
@@ -185,17 +173,17 @@ export class CheckinRecordController {
 
       if (existingRecordId) {
         await this.checkinRecordService.updateQuantity(existingRecordId, parsedQuantity);
-        return { id: existingRecordId, message: 'Quantity updated' };
+        return { ID: existingRecordId, message: 'Quantity updated' };
       } else {
         const newRecord = await this.checkinRecordService.create({
           phone,
           checkinTypeId: parsedCheckinTypeId,
           quantity: parsedQuantity,
           unitId: parsedUnitId,
-          completionTime: date,
-          customer_id
+          completionTime: new Date(date),
+          customerId: customer_id
         });
-        return { id: newRecord.id, message: 'New record created' };
+        return { ID: newRecord.ID, message: 'New record created' };
       }
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

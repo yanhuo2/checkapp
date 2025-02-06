@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthRepository } from './auth.repository';
 import { Auth } from './entities/auth.entity';
 
@@ -13,14 +13,30 @@ export class AuthService {
     return this.authRepository.save(newUser);
   }
 
-  async login(auth: Partial<Auth>): Promise<Auth | null> {
+  async login(auth: Partial<Auth>): Promise<Auth> {
+    const { userName, password } = auth;
+    
+    if (!userName || !password) {
+      throw new UnauthorizedException('用户名和密码不能为空');
+    }
+
+    console.log('Login attempt:', { userName });
+    
     const user = await this.authRepository.findOne({
       where: { 
-        Username: auth.userName || auth.Username,
-        Password: auth.password || auth.Password 
+        Username: userName,
+        Password: password,
+        Enable: 1
       },
     });
-    return user || null;
+
+    console.log('User found:', user ? 'yes' : 'no');
+
+    if (!user) {
+      throw new UnauthorizedException('用户名或密码错误');
+    }
+
+    return user;
   }
 
   async findAll(): Promise<Auth[]> {

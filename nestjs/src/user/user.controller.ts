@@ -5,6 +5,7 @@ import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { AdviceService } from '../advice/advice.service';
 import { Request } from 'express';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @ApiTags('users')
 @Controller('api/users')
@@ -102,25 +103,34 @@ export class UserController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Partially update a user by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the user to update', required: true, example: 1 })
+  @ApiOperation({ summary: '更新用户信息' })
+  @ApiParam({ name: 'id', description: '用户ID', required: true, example: 1 })
   @ApiBody({
-    description: 'User object to update',
-    type: User,
+    description: '用户更新对象',
+    type: UpdateUserDto,
     examples: {
       'Example 1': {
-        value: { name: '管理员', phone: '1234567890', enable: 1 },
+        value: { 
+          name: '管理员', 
+          phone: '13800138000', 
+          enable: true 
+        },
       },
       'Example 2': {
-        value: { name: '杨军', phone: '0987654321', enable: 0 },
+        value: { 
+          name: '杨军', 
+          phone: '13900139000', 
+          enable: false 
+        },
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'User updated successfully' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() user: Partial<User>): Promise<User> {
+  @ApiResponse({ status: 200, description: '用户更新成功' })
+  @ApiResponse({ status: 404, description: '用户未找到' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto): Promise<User> {
     try {
-      return this.userService.update(+id, user);
+      return this.userService.update(+id, updateUserDto);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

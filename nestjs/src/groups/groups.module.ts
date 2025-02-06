@@ -1,14 +1,13 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Groups } from './entities/groups.entity';
-import { GroupsController } from './groups.controller';
 import { GroupsService } from './groups.service';
-import { GroupsRepository } from './entities/groups.repository';
+import { GroupsController } from './groups.controller';
+import { Group } from './entities/group.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Groups])],
+  imports: [TypeOrmModule.forFeature([Group])],
   controllers: [GroupsController],
-  providers: [GroupsService, GroupsRepository],
-  exports: [GroupsService, GroupsRepository],
+  providers: [GroupsService],
+  exports: [GroupsService]
 })
 export class GroupsModule {}

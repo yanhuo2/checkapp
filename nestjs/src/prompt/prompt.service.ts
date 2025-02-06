@@ -32,11 +32,11 @@ export class PromptService {
   }
 
   async findOne(id: number): Promise<Prompt | null> {
-    return this.promptRepository.findOne({ where: { id } });
+    return this.promptRepository.findOne({ where: { ID: id } });
   }
 
   async findByUserAndAdviceModule(userId: number, adviceModuleId: number): Promise<Prompt[]> {
-    const query = `SELECT ID as id, UserID as userId, Advice_Module_ID as adviceModuleId, Advice_Type_ID as adviceTypeId, Prompt as prompt FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
+    const query = `SELECT ID, UserID as userId, Advice_Module_ID as adviceModuleId, Advice_Type_ID as adviceTypeId, Prompt as prompt FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
     const result = await this.promptRepository.query(query, [userId, adviceModuleId]);
     return result;
   }
@@ -48,7 +48,7 @@ export class PromptService {
           userId: prompt.userId,
           adviceModuleId: prompt.adviceModuleId,
           adviceTypeId: prompt.adviceTypeId,
-          id: Not(id) // Exclude current record
+          ID: Not(id) // Exclude current record
         }
       });
 
@@ -57,7 +57,7 @@ export class PromptService {
       }
     }
 
-    await this.promptRepository.update(id, prompt);
+    await this.promptRepository.update({ ID: id }, prompt);
     return this.findOne(id);
   }
 
@@ -69,7 +69,7 @@ export class PromptService {
         .set({
           prompt: prompt.prompt
         })
-        .where('id = :id', { id: prompt.id })
+        .where('ID = :id', { id: prompt.ID })
         .execute();
     });
 
@@ -77,6 +77,6 @@ export class PromptService {
   }
 
   async remove(id: number): Promise<void> {
-    await this.promptRepository.delete(id);
+    await this.promptRepository.delete({ ID: id });
   }
 }

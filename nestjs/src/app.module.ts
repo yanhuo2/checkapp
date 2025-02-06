@@ -36,19 +36,15 @@ import { DataSyncModule } from './data-sync/data-sync.module';
 import { WechatSessionModule } from './wechat-session/wechat-session.module';
 import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
 import { AdviceGeneratorModule } from './advice-generator/advice-generator.module';
+import { AdviceEditLogModule } from './advice-edit-log/advice-edit-log.module';
+import { databaseConfig } from './config/database.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    TypeOrmModule.forRoot({
-      type: 'sqlite',
-      database: 'my_app.sqlite',
-      entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: false,
-      logging: false
-    }),
+    TypeOrmModule.forRoot(databaseConfig),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
       serveRoot: '/static/',
@@ -81,6 +77,7 @@ import { AdviceGeneratorModule } from './advice-generator/advice-generator.modul
     WechatSessionModule,
     WechatMotionModule,
     AdviceGeneratorModule,
+    AdviceEditLogModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],

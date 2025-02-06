@@ -1,22 +1,26 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
-import { Groups } from '../../groups/entities/groups.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { Group } from '../../groups/entities/group.entity';
 import { Department } from '../../department/entities/department.entity';
+import { User } from '../../user/entities/user.entity';
 
 @Entity('Campus')
 export class Campus {
-  @PrimaryGeneratedColumn({ name: 'ID' })
-  id: number;
+  @PrimaryGeneratedColumn()
+  ID: number;
 
-  @Column({ name: 'Name' })
+  @Column({ name: 'Name', length: 100 })
   name: string;
 
   @Column({ name: 'GroupID' })
   groupId: number;
 
-  @ManyToOne(() => Groups)
+  @ManyToOne(() => Group, group => group.campuses)
   @JoinColumn({ name: 'GroupID' })
-  group: Groups;
+  group: Group;
 
-  @OneToMany(() => Department, department => department.campusId)
+  @OneToMany(() => Department, department => department.campus)
   departments: Department[];
+
+  @OneToMany(() => User, user => user.campus)
+  users: User[];
 }

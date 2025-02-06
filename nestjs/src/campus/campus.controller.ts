@@ -1,57 +1,31 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CampusService } from './campus.service';
 import { Campus } from './entities/campus.entity';
+import { CreateCampusDto } from './dto/create-campus.dto';
+import { UpdateCampusDto } from './dto/update-campus.dto';
 
 @ApiTags('campus')
-@Controller('api/campus')
+@Controller('campus')
 export class CampusController {
   constructor(private readonly campusService: CampusService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new campus' })
-  @ApiBody({
-    description: 'Campus object to create',
-    type: Campus,
-    examples: {
-      'Example 1': {
-        value: { 
-          name: '南昌院区',
-          groupId: 1
-        },
-      },
-      'Example 2': {
-        value: { 
-          name: '黄冈中心医院',
-          groupId: 2
-        },
-      },
-    },
-  })
+  @ApiBody({ type: CreateCampusDto })
   @ApiResponse({ status: 201, description: 'Campus created successfully', type: Campus })
+  @ApiResponse({ status: 404, description: 'Group not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() campus: Partial<Campus>): Promise<Campus> {
-    try {
-      return await this.campusService.create(campus);
-    } catch (error) {
-      console.error('Error creating campus:', error);
-      throw new HttpException(
-        error.message || 'Internal server error',
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
+  create(@Body() createCampusDto: CreateCampusDto) {
+    return this.campusService.create(createCampusDto);
   }
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all campuses' })
   @ApiResponse({ status: 200, description: 'Return an array of campuses', type: [Campus] })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findAll(): Promise<Campus[]> {
-    try {
-      return this.campusService.findAll();
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+  findAll() {
+    return this.campusService.findAll();
   }
 
   @Get(':id')
@@ -60,59 +34,40 @@ export class CampusController {
   @ApiResponse({ status: 200, description: 'Return a single campus', type: Campus })
   @ApiResponse({ status: 404, description: 'Campus not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<Campus> {
-    try {
-      const campus = await this.campusService.findOne(+id);
-      if (!campus) {
-        throw new HttpException('Campus not found', HttpStatus.NOT_FOUND);
-      }
-      return campus;
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  async findOne(@Param('id') id: string) {
+    const campus = await this.campusService.findOne(+id);
+    if (!campus) {
+      throw new NotFoundException(`Campus with ID ${id} not found`);
     }
+    return campus;
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a campus by ID' })
   @ApiParam({ name: 'id', description: 'ID of the campus to update', required: true, example: 1 })
-  @ApiBody({
-    description: 'Campus object to update',
-    type: Campus,
-    examples: {
-      'Example 1': {
-        value: { 
-          name: '南昌院区',
-          groupId: 1
-        },
-      },
-      'Example 2': {
-        value: { 
-          name: '黄冈中心医院',
-          groupId: 2
-        },
-      },
-    },
-  })
-  @ApiResponse({ status: 200, description: 'Campus updated successfully' })
+  @ApiBody({ type: UpdateCampusDto })
+  @ApiResponse({ status: 200, description: 'Campus updated successfully', type: Campus })
+  @ApiResponse({ status: 404, description: 'Campus or Group not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() campus: Partial<Campus>): Promise<Campus> {
-    try {
-      return this.campusService.update(+id, campus);
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  async update(@Param('id') id: string, @Body() updateCampusDto: UpdateCampusDto) {
+    const campus = await this.campusService.update(+id, updateCampusDto);
+    if (!campus) {
+      throw new NotFoundException(`Campus with ID ${id} not found`);
     }
+    return campus;
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a campus by ID' })
   @ApiParam({ name: 'id', description: 'ID of the campus to delete', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Campus deleted successfully' })
+  @ApiResponse({ status: 200, description: 'Campus deleted successfully', type: Campus })
+  @ApiResponse({ status: 404, description: 'Campus not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async remove(@Param('id') id: string): Promise<void> {
-    try {
-      await this.campusService.remove(+id);
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  async remove(@Param('id') id: string) {
+    const campus = await this.campusService.remove(+id);
+    if (!campus) {
+      throw new NotFoundException(`Campus with ID ${id} not found`);
     }
+    return campus;
   }
 }
