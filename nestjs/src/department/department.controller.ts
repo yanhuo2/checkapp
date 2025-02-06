@@ -6,7 +6,7 @@ import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
 
 @ApiTags('department')
-@Controller('department')
+@Controller('api/department')
 export class DepartmentController {
   constructor(private readonly departmentService: DepartmentService) {}
 

@@ -6,7 +6,7 @@ import { CreatePositionDto } from './dto/create-position.dto';
 import { UpdatePositionDto } from './dto/update-position.dto';
 
 @ApiTags('position')
-@Controller('position')
+@Controller('api/position')
 export class PositionController {
   constructor(private readonly positionService: PositionService) {}
 

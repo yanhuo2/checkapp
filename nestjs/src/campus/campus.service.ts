@@ -24,16 +24,26 @@ export class CampusService {
     return this.campusRepository.save(campus);
   }
 
-  findAll() {
+  async findAll(): Promise<Campus[]> {
     return this.campusRepository.find({
-      relations: ['group', 'departments', 'users'],
+      relations: ['group'],
+      select: {
+        ID: true,
+        name: true,
+        groupId: true
+      }
     });
   }
 
-  findOne(id: number) {
+  async findOne(id: number): Promise<Campus> {
     return this.campusRepository.findOne({
       where: { ID: id },
-      relations: ['group', 'departments', 'users'],
+      relations: ['group'],
+      select: {
+        ID: true,
+        name: true,
+        groupId: true
+      }
     });
   }
 

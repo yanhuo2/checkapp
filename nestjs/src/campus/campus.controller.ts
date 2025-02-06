@@ -6,7 +6,7 @@ import { CreateCampusDto } from './dto/create-campus.dto';
 import { UpdateCampusDto } from './dto/update-campus.dto';
 
 @ApiTags('campus')
-@Controller('campus')
+@Controller('api/campus')
 export class CampusController {
   constructor(private readonly campusService: CampusService) {}
 

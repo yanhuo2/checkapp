@@ -6,7 +6,7 @@ import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 
 @ApiTags('groups')
-@Controller('groups')
+@Controller('api/groups')
 export class GroupsController {
   constructor(private readonly groupsService: GroupsService) {}
 

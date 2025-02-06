@@ -24,16 +24,26 @@ export class DepartmentService {
     return this.departmentRepository.save(department);
   }
 
-  findAll() {
+  async findAll(): Promise<Department[]> {
     return this.departmentRepository.find({
-      relations: ['campus', 'users'],
+      relations: ['campus'],
+      select: {
+        ID: true,
+        name: true,
+        campusId: true
+      }
     });
   }
 
-  findOne(id: number) {
+  async findOne(id: number): Promise<Department> {
     return this.departmentRepository.findOne({
       where: { ID: id },
-      relations: ['campus', 'users'],
+      relations: ['campus'],
+      select: {
+        ID: true,
+        name: true,
+        campusId: true
+      }
     });
   }
 

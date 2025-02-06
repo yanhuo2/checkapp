@@ -58,12 +58,14 @@ document.addEventListener('DOMContentLoaded', () => {
         let data = {};
 
         if (currentSection === 'advice-module-advice-type') {
-            const adviceModuleId = adviceModuleSelect.value;
-            const adviceTypeId = adviceTypeSelect.value;
-            if (!adviceModuleId) return alert('Advice Module ID 不能为空');
-            if (!adviceTypeId) return alert('Advice Type ID 不能为空');
-            data.adviceModuleId = parseInt(adviceModuleId, 10);
-            data.adviceTypeId = parseInt(adviceTypeId, 10);
+            const adviceModuleId = parseInt(adviceModuleSelect.value, 10);
+            const adviceTypeId = parseInt(adviceTypeSelect.value, 10);
+            if (!adviceModuleId) return alert('请选择管理模块');
+            if (!adviceTypeId) return alert('请选择建议类型');
+            data = {
+                adviceModuleId: adviceModuleId,
+                adviceTypeId: adviceTypeId
+            };
         } else {
             const name = nameInput.value.trim();
             if (!name) return alert('名称不能为空');
@@ -453,9 +455,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const modules = await response.json();
             adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>';
             modules.forEach(module => {
-                AdviceModulesMap[module.id] = module.name;
+                AdviceModulesMap[module.ID] = module.name;
                 const option = document.createElement('option');
-                option.value = module.id;
+                option.value = module.ID;
                 option.textContent = module.name;
                 adviceModuleSelect.appendChild(option);
             });
@@ -471,9 +473,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const types = await response.json();
             adviceTypeSelect.innerHTML = '<option value="">请选择建议类型</option>';
             types.forEach(type => {
-                AdviceTypesMap[type.id] = type.name;
+                AdviceTypesMap[type.ID] = type.name;
                 const option = document.createElement('option');
-                option.value = type.id;
+                option.value = type.ID;
                 option.textContent = type.name;
                 adviceTypeSelect.appendChild(option);
             });
@@ -490,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(groups => {
                 groups.forEach(group => {
                     const option = document.createElement('option');
-                    option.value = group.id;
+                    option.value = group.ID;
                     option.textContent = group.name;
                     groupSelect.appendChild(option);
                 });
@@ -506,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(campuses => {
                 campuses.forEach(campus => {
                     const option = document.createElement('option');
-                    option.value = campus.id;
+                    option.value = campus.ID;
                     option.textContent = campus.name;
                     campusSelect.appendChild(option);
                 });
@@ -522,7 +524,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(departments => {
                 departments.forEach(department => {
                     const option = document.createElement('option');
-                    option.value = department.id;
+                    option.value = department.ID;
                     option.textContent = department.name;
                     departmentSelect.appendChild(option);
                 });
