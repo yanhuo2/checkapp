@@ -175,11 +175,10 @@ export class DataSyncService {
       await this.customerRepository.query(
         `INSERT INTO Customer (customer_id, name, phone, gender) 
          VALUES (?, ?, ?, ?) 
-         ON CONFLICT(customer_id) 
-         DO UPDATE SET 
-           name = excluded.name,
-           phone = excluded.phone,
-           gender = excluded.gender`,
+         ON DUPLICATE KEY UPDATE 
+           name = VALUES(name),
+           phone = VALUES(phone),
+           gender = VALUES(gender)`,
         [idNumber, customerName, contactPhone, customerGender]
       );
 
@@ -187,11 +186,10 @@ export class DataSyncService {
       await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
-         ON CONFLICT(OrderID) 
-         DO UPDATE SET 
-           UserID = excluded.UserID,
-           Order_Code = excluded.Order_Code,
-           Order_Time = excluded.Order_Time`,
+         ON DUPLICATE KEY UPDATE 
+           UserID = VALUES(UserID),
+           Order_Code = VALUES(Order_Code),
+           Order_Time = VALUES(Order_Time)`,
         [
           data.order.id, 
           idNumber,
@@ -205,11 +203,10 @@ export class DataSyncService {
       await this.reviewRepository.query(
         `INSERT INTO Review (OrderID, reviewId, ReportURL) 
          VALUES (?, ?, ?) 
-         ON CONFLICT(reviewId) 
-         DO UPDATE SET 
-           OrderID = ?,
-           ReportURL = ?`,
-        [data.order.id, reviewId, reportURL, data.order.id, reportURL]
+         ON DUPLICATE KEY UPDATE 
+           OrderID = VALUES(OrderID),
+           ReportURL = VALUES(ReportURL)`,
+        [data.order.id, reviewId, reportURL]
       );
 
       // 4. 处理摘要和检查项目
@@ -222,12 +219,11 @@ export class DataSyncService {
           await this.summaryRepository.query(
             `INSERT INTO Summary (summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise) 
              VALUES (?, ?, ?, ?, ?) 
-             ON CONFLICT(summaryID) 
-             DO UPDATE SET 
-               diagnosisCode = excluded.diagnosisCode,
-               diagnosisName = excluded.diagnosisName,
-               summaryAdvise = excluded.summaryAdvise,
-               consultAdvise = excluded.consultAdvise`,
+             ON DUPLICATE KEY UPDATE 
+               diagnosisCode = VALUES(diagnosisCode),
+               diagnosisName = VALUES(diagnosisName),
+               summaryAdvise = VALUES(summaryAdvise),
+               consultAdvise = VALUES(consultAdvise)`,
             [
               summary.id,
               summary.diagnosisCode?.trim() || '',
@@ -240,9 +236,8 @@ export class DataSyncService {
 
           // 保存评审和摘要的关系
           await this.reviewSummaryRepository.query(
-            `INSERT INTO Review_Summary (ReviewID, SummaryID) 
-             VALUES (?, ?)
-             ON CONFLICT(ReviewID, SummaryID) DO NOTHING`,
+            `INSERT IGNORE INTO Review_Summary (ReviewID, SummaryID) 
+             VALUES (?, ?)`,
             [reviewId, summary.id]
           );
 
@@ -253,16 +248,15 @@ export class DataSyncService {
               await this.examRepository.query(
                 `INSERT INTO Exam (examId, examName) 
                  VALUES (?, ?) 
-                 ON CONFLICT(examId) 
-                 DO UPDATE SET 
-                   examName = excluded.examName`,
+                 ON DUPLICATE KEY UPDATE 
+                   examName = VALUES(examName)`,
                 [exam.examId, exam.examName || '']
               );
               examCount++;
 
               // 保存摘要和检查项目的关系
               await this.summaryExamRepository.query(
-                `INSERT OR IGNORE INTO Summary_Exam (summaryID, examId) 
+                `INSERT IGNORE INTO Summary_Exam (summaryID, examId) 
                  VALUES (?, ?)`,
                 [summary.id, exam.examId]
               );
