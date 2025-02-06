@@ -16,11 +16,22 @@ export class CheckinUnitService {
   }
 
   async findAll(): Promise<CheckinUnit[]> {
-    return this.checkinUnitRepository.find();
+    return this.checkinUnitRepository.find({
+      select: {
+        ID: true,
+        name: true
+      }
+    });
   }
 
   async findOne(id: number): Promise<CheckinUnit> {
-    return this.checkinUnitRepository.findOneBy({ ID: id });
+    return this.checkinUnitRepository.findOne({
+      where: { ID: id },
+      select: {
+        ID: true,
+        name: true
+      }
+    });
   }
 
   async update(id: number, checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {

@@ -16,11 +16,22 @@ export class CheckinIntervalService {
   }
 
   async findAll(): Promise<CheckinInterval[]> {
-    return this.checkinIntervalRepository.find();
+    return this.checkinIntervalRepository.find({
+      select: {
+        ID: true,
+        name: true
+      }
+    });
   }
 
   async findOne(id: number): Promise<CheckinInterval> {
-    return this.checkinIntervalRepository.findOneBy({ ID: id });
+    return this.checkinIntervalRepository.findOne({
+      where: { ID: id },
+      select: {
+        ID: true,
+        name: true
+      }
+    });
   }
 
   async update(id: number, checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {

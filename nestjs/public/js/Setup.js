@@ -234,11 +234,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             } else {
                 row.innerHTML = `
-                    <td class="px-6 py-4">${entry.id}</td>
+                    <td class="px-6 py-4">${entry.ID}</td>
                     <td class="px-6 py-4">${entry.name}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.id}" class="border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.id}" class="border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-id="${entry.ID}" class="border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
+                        <button data-id="${entry.ID}" class="border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
                     </td>
                 `;
             }
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const entry = await response.json();
                 
                 nameInput.value = entry.name;
-                entryIdInput.value = entry.id;
+                entryIdInput.value = entry.ID;
                 
                 if (currentSection === 'campus' && entry.groupId) {
                     groupSelect.value = entry.groupId;
