@@ -337,11 +337,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     entryIdInput.value = '';
                     adviceModuleSelect.value = '';
                     adviceTypeSelect.value = '';
-                    adviceModuleSelectContainer.style.display = 'none';
-                    adviceTypeSelectContainer.style.display = 'none';
                     fetchEntries();
                 })
-                .catch(error => console.error('Error adding entry:', error));
+                .catch(error => {
+                    console.error('Error adding entry:', error);
+                    alert('添加失败，请检查是否已存在相同的关联');
+                });
         } else {
             fetch(`/api/${currentSection}`, {
                 method: 'POST',
@@ -380,16 +381,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     return response.json();
                 })
                 .then(entry => {
+                    alert('更新成功');
                     entryIdInput.value = '';
                     adviceModuleSelect.value = '';
                     adviceTypeSelect.value = '';
-                    adviceModuleSelectContainer.style.display = 'none';
-                    adviceTypeSelectContainer.style.display = 'none';
                     addButton.style.display = 'flex';
                     updateButton.style.display = 'none';
                     fetchEntries();
                 })
-                .catch(error => console.error('Error updating entry:', error));
+                .catch(error => {
+                    console.error('Error updating entry:', error);
+                    alert('更新失败，请检查是否已存在相同的关联');
+                });
         } else {
             fetch(`/api/${currentSection}/${id}`, {
                 method: 'PUT',
@@ -405,6 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return response.json();
                 })
                 .then(entry => {
+                    alert('更新成功');
                     entryIdInput.value = '';
                     nameInput.value = '';
                     groupSelectContainer.style.display = 'none';
