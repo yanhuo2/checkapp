@@ -135,7 +135,7 @@ export class UserService {
         .leftJoinAndSelect('user.campus', 'campus')
         .leftJoinAndSelect('user.department', 'department')
         .leftJoinAndSelect('user.position', 'position')
-        .where('position.ID = :positionId', { positionId: 1 })
+        .where('position.ID = :positionId', { positionId: 2 })
         .andWhere('user.enable = :enable', { enable: true })
         .select([
           'user.ID',
