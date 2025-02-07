@@ -92,7 +92,7 @@ export class AdviceService {
 
   async getByOrderID(orderID: string): Promise<any[]> {
     const query = `
-      SELECT
+      SELECT DISTINCT
         a.ID,
         a.OrderID,
         a.Advice_Module_ID,
@@ -111,12 +111,16 @@ export class AdviceService {
       LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
       LEFT JOIN User au ON a.Assign_User_ID = au.ID
       LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
-      LEFT JOIN Review r ON a.OrderID = r.OrderID
+      LEFT JOIN (
+        SELECT DISTINCT OrderID, ReportURL 
+        FROM Review 
+        WHERE OrderID = ?
+      ) r ON a.OrderID = r.OrderID
       WHERE a.OrderID = ?
     `;
     
     try {
-      const result = await this.connection.query(query, [orderID]);
+      const result = await this.connection.query(query, [orderID, orderID]);
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       return result.map(row => ({
         id: row.ID,
