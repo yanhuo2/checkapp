@@ -74,7 +74,7 @@ export class DataSyncService {
     const response = await this.retryRequest(() => 
       firstValueFrom(
         this.httpService.post(url, {
-          maxResultCount: 100,
+          maxResultCount: 9999,
           skipCount: 0,
           reviewStatuses: ["已完成"],
           reviewStartDateTime: `${startDate}T00:00:00.000Z`,
