@@ -142,6 +142,15 @@ export class DataSyncService {
     }
   }
 
+  private convertToBeijingTime(utcTimeStr: string): string {
+    // 创建一个 UTC 时间的 Date 对象
+    const utcDate = new Date(utcTimeStr);
+    // 转换为北京时间（UTC+8）
+    const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000);
+    // 返回格式化的时间字符串 YYYY-MM-DD HH:mm:ss
+    return beijingDate.toISOString().replace('T', ' ').slice(0, 19);
+  }
+
   async getCustomerDetail(reviewId: string): Promise<any> {
     try {
       const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
@@ -182,8 +191,9 @@ export class DataSyncService {
         [idNumber, customerName, contactPhone, customerGender]
       );
 
-      // 2. 保存订单信息
-      await this.orderRepository.query(
+      // 2. 保存订单信息，使用转换后的北京时间
+      const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
+      await this.customerRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
@@ -194,7 +204,7 @@ export class DataSyncService {
           data.order.id, 
           idNumber,
           data.order.code || '', 
-          new Date(data.order.createDateTime || Date.now()).toISOString().split('T')[0]
+          orderTime
         ]
       );
 
