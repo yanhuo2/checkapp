@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </span>
                 </td>
                 <td>
-                    <button class="btn btn-primary btn-sm" onclick="window.location.href='/AdviceEdit?orderId=${advice.orderId}'">
+                    <button class="btn btn-primary btn-sm" onclick="window.open('/AdviceEdit/' + encodeURIComponent('${advice.orderId}'), '_blank')">
                         编辑建议
                     </button>
                 </td>

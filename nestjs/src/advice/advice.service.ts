@@ -146,69 +146,44 @@ export class AdviceService {
   async getByAdviceUserID(adviceUserId: number, startDate?: string, endDate?: string): Promise<any[]> {
     try {
       const result = await this.connection.query(`
-        WITH OrderedAdvice AS (
-          SELECT DISTINCT
-            a.OrderID as orderId,
-            a.Advice_Module_ID as adviceModuleId,
-            a.Prompt_ID as promptId,
-            a.Advice_Text as adviceText,
-            a.Assign_User_ID as assignUserId,
-            a.Advice_User_ID as adviceUserId,
-            c.name as customerName,
-            c.phone as customerPhone,
-            c.gender as customerGender,
-            o.Order_Time as orderTimeRaw,
-            DATE_FORMAT(o.Order_Time, '%Y-%m-%d %H:%i:%s') as orderTime,
-            am.name as adviceModuleName,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' | ') as diagnosisNames,
-            CASE 
-              WHEN a.Advice_Text IS NULL OR a.Advice_Text = '' THEN '待处理'
-              ELSE '已完成'
-            END as status
-          FROM Advice a
-          LEFT JOIN Orders o ON a.OrderID = o.OrderID
-          LEFT JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        WITH DiagnosisNames AS (
+          SELECT 
+            o.OrderID,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' | ') as diagnosisNames
+          FROM Orders o
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE a.Advice_User_ID = ?
-          AND (? IS NULL OR o.Order_Time >= ?)
-          AND (? IS NULL OR o.Order_Time <= ?)
-          GROUP BY 
-            a.OrderID,
-            a.Advice_Module_ID,
-            a.Prompt_ID,
-            a.Advice_Text,
-            a.Assign_User_ID,
-            a.Advice_User_ID,
-            c.name,
-            c.phone,
-            c.gender,
-            o.Order_Time,
-            am.name
+          GROUP BY o.OrderID
         )
-        SELECT 
-          orderId,
-          adviceModuleId,
-          promptId,
-          adviceText,
-          assignUserId,
-          adviceUserId,
-          customerName,
-          customerPhone,
-          customerGender,
-          orderTime,
-          adviceModuleName,
-          diagnosisNames,
-          status
-        FROM OrderedAdvice
-        ORDER BY orderTimeRaw DESC
+        SELECT DISTINCT
+          o.OrderID as orderId,
+          o.Order_Time as orderTimeRaw,
+          DATE_FORMAT(o.Order_Time, '%Y-%m-%d %H:%i:%s') as orderTime,
+          c.name as customerName,
+          c.phone as customerPhone,
+          c.gender as customerGender,
+          a.Advice_Module_ID as adviceModuleId,
+          am.name as adviceModuleName,
+          d.diagnosisNames,
+          CASE 
+            WHEN a.Advice_Text IS NULL OR a.Advice_Text = '' THEN '待处理'
+            ELSE '已完成'
+          END as status
+        FROM Orders o
+        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN DiagnosisNames d ON o.OrderID = d.OrderID
+        WHERE a.Advice_User_ID = ?
+        AND (? IS NULL OR o.Order_Time >= ?)
+        AND (? IS NULL OR o.Order_Time <= ?)
+        ORDER BY o.Order_Time DESC
       `, [adviceUserId, startDate, startDate, endDate, endDate]);
-      
+
       return result;
     } catch (error) {
-      console.error(`Error in getByAdviceUserID for user ID ${adviceUserId}:`, error);
+      console.error('Error in getByAdviceUserID:', error);
       throw error;
     }
   }
