@@ -57,33 +57,24 @@ document.addEventListener('DOMContentLoaded', function() {
         const commonConfig = {
             locale: 'zh',
             dateFormat: 'Y-m-d',
-            allowInput: true
+            allowInput: true,
+            enableTime: false,
+            onChange: function(selectedDates, dateStr) {
+                saveSearchValues();
+                fetchAdviceList();
+            }
         };
 
         // 初始化开始日期选择器
         flatpickr(searchStartDateInput, {
             ...commonConfig,
-            onChange: function(selectedDates, dateStr) {
-                endDatePicker.set('minDate', dateStr);
-                if (searchEndDateInput.value) {
-                    if (new Date(searchEndDateInput.value) < new Date(dateStr)) {
-                        endDatePicker.setDate(dateStr);
-                    }
-                    fetchAdviceList();
-                }
-                saveSearchValues();
-            }
+            maxDate: searchEndDateInput.value || 'today'
         });
 
         // 初始化结束日期选择器
-        const endDatePicker = flatpickr(searchEndDateInput, {
+        flatpickr(searchEndDateInput, {
             ...commonConfig,
-            onChange: function(selectedDates, dateStr) {
-                if (searchStartDateInput.value) {
-                    fetchAdviceList();
-                }
-                saveSearchValues();
-            }
+            minDate: searchStartDateInput.value
         });
     }
 
