@@ -18,11 +18,14 @@ beforeEach(async () => {
   module = await Test.createTestingModule({
     imports: [
       TypeOrmModule.forRoot({
-        type: 'sqlite',
-        database: ':memory:',
-        entities: [__dirname + '/**/*.entity{.ts,.js}', __dirname + '/../groups/entities/*.entity{.ts,.js}'],
+        type: 'mysql',
+        host: 'localhost',
+        port: 3306,
+        username: 'root',
+        password: '',
+        database: 'test_db',
+        entities: [Department],
         synchronize: true,
-        dropSchema: true,
       }),
       TypeOrmModule.forFeature([Department, Campus]),
     ],

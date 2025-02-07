@@ -123,8 +123,19 @@ export class OrderService {
   async getOrdersByID(orderId: string): Promise<Order[]> {
     try {
       const query = `
+          WITH LatestAdvice AS (
+            SELECT 
+              a.OrderID,
+              a.Advice_Module_ID,
+              a.Advice_User_ID,
+              a.Assign_User_ID,
+              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+            FROM Advice a
+            WHERE a.OrderID = ?
+          )
           SELECT 
             o.ID,
+            o.OrderID,
             o.Order_Time,
             o.Order_Code,
             c.name AS customer_name,
@@ -132,8 +143,8 @@ export class OrderService {
             c.customer_id AS customer_id,
             c.gender AS customer_gender,
             r.ReviewID as ReviewID,
-            GROUP_CONCAT(s.diagnosisName, ' ||| ') AS diagnosisNames,
-            a.Advice_Module_ID,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosisNames,
+            la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
             u2.Name as doctorName
@@ -142,14 +153,19 @@ export class OrderService {
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          LEFT JOIN Advice a ON o.OrderID = a.OrderID
-          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-          LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
-          LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
-          WHERE o.orderId = ?
+          LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          WHERE o.OrderID = ?
+          GROUP BY 
+            o.ID, o.OrderID, o.Order_Time, o.Order_Code,
+            c.name, c.phone, c.customer_id, c.gender,
+            r.ReviewID, la.Advice_Module_ID, am.name,
+            u1.Name, u2.Name
       `;
       
-      const orders = await this.orderRepository.query(query, [orderId]);
+      const orders = await this.orderRepository.query(query, [orderId, orderId]);
       
       return orders;
     } catch (error) {

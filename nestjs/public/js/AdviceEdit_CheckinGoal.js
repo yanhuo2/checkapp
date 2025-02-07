@@ -8,40 +8,64 @@ function fetchCheckinGoalsByPhone(phone) {
         })
         .then(checkinGoals => {
             const tbody = document.getElementById('checkin-goals-table-body');
-            console.log(checkinGoals)
+            console.log('Fetched checkin goals:', JSON.stringify(checkinGoals, null, 2));
             tbody.innerHTML = ''; // 清空表格
 
             checkinGoals.forEach(goal => {
+                console.log('Processing goal:', goal);
                 const row = document.createElement('tr');
 
+                // ID
                 const idCell = document.createElement('td');
                 idCell.textContent = goal.ID;
                 row.appendChild(idCell);
 
+                // 打卡类型
                 const typeCell = document.createElement('td');
-                typeCell.textContent = goal.Checkin_Type_Name;
+                typeCell.textContent = goal.checkinType?.name || goal.Checkin_Type_Name || '-';
                 row.appendChild(typeCell);
 
+                // 比较运算符
                 const operatorCell = document.createElement('td');
-                operatorCell.textContent = goal.comparison_operator;
+                operatorCell.textContent = goal.comparisonOperator || goal.comparison_operator || '>=';
                 row.appendChild(operatorCell);
 
+                // 数量
                 const quantityCell = document.createElement('td');
-                quantityCell.textContent = goal.Quantity;
+                quantityCell.textContent = goal.quantity || goal.Quantity || '-';
                 row.appendChild(quantityCell);
 
+                // 数量是否必填
                 const requiredCell = document.createElement('td');
-                requiredCell.textContent = goal.is_quantity_required ? '数量必填' : '数量非必填';
+                const isRequired = goal.isQuantityRequired ?? goal.is_quantity_required;
+                requiredCell.textContent = isRequired ? '数量必填' : '数量非必填';
                 row.appendChild(requiredCell);
 
+                // 单位
                 const unitCell = document.createElement('td');
-                unitCell.textContent = goal.Unit_Name;
+                const unitName = goal.checkinUnit?.name || goal.unit?.name || goal.Unit_Name || goal.unit_name;
+                console.log('Unit data:', {
+                    checkinUnit: goal.checkinUnit,
+                    unit: goal.unit,
+                    Unit_Name: goal.Unit_Name,
+                    unit_name: goal.unit_name
+                });
+                unitCell.textContent = unitName || '-';
                 row.appendChild(unitCell);
 
+                // 间隔
                 const intervalCell = document.createElement('td');
-                intervalCell.textContent = goal.Interval_Name;
+                const intervalName = goal.checkinInterval?.name || goal.interval?.name || goal.Interval_Name || goal.interval_name;
+                console.log('Interval data:', {
+                    checkinInterval: goal.checkinInterval,
+                    interval: goal.interval,
+                    Interval_Name: goal.Interval_Name,
+                    interval_name: goal.interval_name
+                });
+                intervalCell.textContent = intervalName || '-';
                 row.appendChild(intervalCell);
 
+                // 操作按钮
                 const actionCell = document.createElement('td');
                 actionCell.className = 'goal-actions';
 
@@ -73,11 +97,17 @@ function fetchCheckinGoalsByPhone(phone) {
         })
         .catch(error => {
             console.error('Error fetching checkin goals:', error);
-            alert('无法获取打卡目标');
+            showMessage({
+                message: '无法获取打卡目标，请重试',
+                type: 'error'
+            });
         });
 }
 
 function editCheckinGoal(id) {
+    console.log('Editing checkin goal with ID:', id);
+    
+    // 先获取打卡目标数据
     fetch(`/api/checkin-goal/${id}`, {
         method: 'GET',
         headers: {
@@ -91,25 +121,134 @@ function editCheckinGoal(id) {
         return response.json();
     })
     .then(goal => {
-        // 填充编辑表单
-        document.getElementById('edit-checkin-goal-id').value = goal.ID;
-        document.getElementById('edit-checkin-type-select').value = goal.Checkin_Type_ID;
-        document.getElementById('edit-comparison-operator-select').value = goal.comparison_operator;
-        document.getElementById('edit-quantity-input').value = goal.Quantity;
-        document.getElementById('edit-unit-select').value = goal.Unit_ID;
-        document.getElementById('edit-interval-select').value = goal.Interval_ID;
-        document.getElementById('edit-is-quantity-required').value = goal.is_quantity_required ? 'true' : 'false';
+        console.log('Fetched goal data:', goal);
+        
+        // 加载所有下拉选项数据
+        return Promise.all([
+            fetch('/api/checkin-type'),
+            fetch('/api/checkin-unit'),
+            fetch('/api/checkin-interval'),
+            Promise.resolve(goal)
+        ]);
+    })
+    .then(([typeResponse, unitResponse, intervalResponse, goal]) => 
+        Promise.all([
+            typeResponse.json(),
+            unitResponse.json(),
+            intervalResponse.json(),
+            Promise.resolve(goal)
+        ])
+    )
+    .then(([checkinTypes, units, intervals, goal]) => {
+        console.log('Loaded all data:', {
+            checkinTypes,
+            units,
+            intervals,
+            goal
+        });
 
-        // 显示编辑模态框
-        $('#editCheckinGoalModal').modal('show');
+        // 填充编辑表单的下拉框
+        const editCheckinTypeSelect = document.getElementById('edit-checkin-type-select');
+        const editUnitSelect = document.getElementById('edit-unit-select');
+        const editIntervalSelect = document.getElementById('edit-interval-select');
+
+        // 清空现有选项
+        editCheckinTypeSelect.innerHTML = '<option value="">请选择打卡类型</option>';
+        editUnitSelect.innerHTML = '<option value="">请选择单位</option>';
+        editIntervalSelect.innerHTML = '<option value="">请选择间隔</option>';
+
+        // 填充打卡类型选项
+        checkinTypes.forEach(type => {
+            const option = document.createElement('option');
+            option.value = type.ID;
+            option.textContent = type.name;
+            editCheckinTypeSelect.appendChild(option);
+        });
+
+        // 填充单位选项
+        units.forEach(unit => {
+            const option = document.createElement('option');
+            option.value = unit.ID;
+            option.textContent = unit.name;
+            editUnitSelect.appendChild(option);
+        });
+
+        // 填充间隔选项
+        intervals.forEach(interval => {
+            const option = document.createElement('option');
+            option.value = interval.ID;
+            option.textContent = interval.name;
+            editIntervalSelect.appendChild(option);
+        });
+
+        // 填充表单值
+        const editForm = {
+            id: document.getElementById('edit-checkin-goal-id'),
+            type: document.getElementById('edit-checkin-type-select'),
+            operator: document.getElementById('edit-comparison-operator-select'),
+            quantity: document.getElementById('edit-quantity-input'),
+            unit: document.getElementById('edit-unit-select'),
+            interval: document.getElementById('edit-interval-select'),
+            required: document.getElementById('edit-is-quantity-required')
+        };
+
+        try {
+            // 设置表单值
+            editForm.id.value = goal.ID;
+            editForm.type.value = goal.checkinType?.ID || goal.checkinTypeId;
+            editForm.operator.value = goal.comparisonOperator || '>=';
+            editForm.quantity.value = goal.quantity;
+            editForm.unit.value = goal.unit?.ID || goal.unitId;
+            editForm.interval.value = goal.interval?.ID || goal.intervalId;
+            editForm.required.value = goal.isQuantityRequired ? 'true' : 'false';
+
+            console.log('Original goal data:', goal);
+            console.log('Form elements:', editForm);
+            console.log('Set form values:', {
+                id: editForm.id.value,
+                type: editForm.type.value,
+                operator: editForm.operator.value,
+                quantity: editForm.quantity.value,
+                unit: editForm.unit.value,
+                interval: editForm.interval.value,
+                required: editForm.required.value
+            });
+
+            // 验证选项值是否存在
+            console.log('Available options:', {
+                types: Array.from(editForm.type.options).map(opt => ({ value: opt.value, text: opt.text })),
+                units: Array.from(editForm.unit.options).map(opt => ({ value: opt.value, text: opt.text })),
+                intervals: Array.from(editForm.interval.options).map(opt => ({ value: opt.value, text: opt.text }))
+            });
+
+            // 显示编辑模态框
+            $('#editCheckinGoalModal').modal('show');
+        } catch (error) {
+            console.error('Error setting form values:', error);
+            showMessage({
+                message: '设置表单数据时出错，请重试',
+                type: 'error'
+            });
+        }
     })
     .catch(error => {
-        console.error('Error fetching checkin goal:', error);
-        alert('无法获取打卡目标');
+        console.error('Error in editCheckinGoal:', error);
+        showMessage({
+            message: '加载数据失败，请重试',
+            type: 'error'
+        });
     });
 }
 
 function deleteCheckinGoal(id) {
+    if (!id) {
+        showMessage({
+            message: '无法获取打卡目标ID',
+            type: 'error'
+        });
+        return;
+    }
+
     if (confirm('确定要删除这个打卡目标吗？')) {
         fetch(`/api/checkin-goal/${id}`, {
             method: 'DELETE',
@@ -117,20 +256,26 @@ function deleteCheckinGoal(id) {
                 'Content-Type': 'application/json'
             }
         })
-        .then(response => {
+        .then(async response => {
             if (response.status === 200) {
-                showToast("打卡目标删除成功");
+                showMessage({
+                    message: "打卡目标删除成功",
+                    type: "success"
+                });
                 // 刷新打卡目标表格
                 const phone = document.getElementById('customer-phone').textContent;
                 fetchCheckinGoalsByPhone(phone);
             } else {
-                console.error('Error deleting checkin goal:', response.status);
-                alert('无法删除打卡目标');
+                const errorData = await response.json();
+                throw new Error(errorData.message || '删除失败');
             }
         })
         .catch(error => {
             console.error('Error deleting checkin goal:', error);
-            alert('无法删除打卡目标');
+            showMessage({
+                message: error.message || '无法删除打卡目标，请重试',
+                type: 'error'
+            });
         });
     }
 }
@@ -147,63 +292,63 @@ function fetchDropdownData() {
 
         // 填充添加表单的下拉框
         const addCheckinTypeSelect = document.getElementById('checkin-type-select');
-        addCheckinTypeSelect.innerHTML = ''; // 清空现有选项
+        addCheckinTypeSelect.innerHTML = '<option value="">请选择打卡类型</option>'; // 清空现有选项
         checkinTypes.forEach(type => {
             const option = document.createElement('option');
-            option.value = type.id;
-            option.textContent = type.name;
+            option.value = type.ID;  // 使用 ID 而不是 id
+            option.textContent = type.name;  // 使用 name 而不是 Name
             addCheckinTypeSelect.appendChild(option);
         });
 
         const addUnitSelect = document.getElementById('unit-select');
-        addUnitSelect.innerHTML = ''; // 清空现有选项
+        addUnitSelect.innerHTML = '<option value="">请选择单位</option>'; // 清空现有选项
         units.forEach(unit => {
             const option = document.createElement('option');
-            option.value = unit.id;
-            option.textContent = unit.name;
+            option.value = unit.ID;  // 使用 ID 而不是 id
+            option.textContent = unit.name;  // 使用 name 而不是 Name
             addUnitSelect.appendChild(option);
         });
 
         const addIntervalSelect = document.getElementById('interval-select');
-        addIntervalSelect.innerHTML = ''; // 清空现有选项
+        addIntervalSelect.innerHTML = '<option value="">请选择间隔</option>'; // 清空现有选项
         intervals.forEach(interval => {
             const option = document.createElement('option');
-            option.value = interval.id;
-            option.textContent = interval.name;
+            option.value = interval.ID;  // 使用 ID 而不是 id
+            option.textContent = interval.name;  // 使用 name 而不是 Name
             addIntervalSelect.appendChild(option);
         });
 
         // 填充编辑表单的下拉框
         const editCheckinTypeSelect = document.getElementById('edit-checkin-type-select');
-        editCheckinTypeSelect.innerHTML = ''; // 清空现有选项
+        editCheckinTypeSelect.innerHTML = '<option value="">请选择打卡类型</option>';
         checkinTypes.forEach(type => {
             const option = document.createElement('option');
-            option.value = type.id;
-            option.textContent = type.name;
+            option.value = type.ID;  // 使用 ID 而不是 id
+            option.textContent = type.name;  // 使用 name 而不是 Name
             editCheckinTypeSelect.appendChild(option);
         });
 
         const editUnitSelect = document.getElementById('edit-unit-select');
-        editUnitSelect.innerHTML = ''; // 清空现有选项
+        editUnitSelect.innerHTML = '<option value="">请选择单位</option>';
         units.forEach(unit => {
             const option = document.createElement('option');
-            option.value = unit.id;
-            option.textContent = unit.name;
+            option.value = unit.ID;  // 使用 ID 而不是 id
+            option.textContent = unit.name;  // 使用 name 而不是 Name
             editUnitSelect.appendChild(option);
         });
 
         const editIntervalSelect = document.getElementById('edit-interval-select');
-        editIntervalSelect.innerHTML = ''; // 清空现有选项
+        editIntervalSelect.innerHTML = '<option value="">请选择间隔</option>';
         intervals.forEach(interval => {
             const option = document.createElement('option');
-            option.value = interval.id;
+            option.value = interval.ID;
             option.textContent = interval.name;
             editIntervalSelect.appendChild(option);
         });
     })
     .catch(error => {
         console.error('Error fetching dropdown data:', error);
-        alert('无法获取下拉数据');
+        showMessage('获取下拉框数据失败，请刷新页面重试');
     });
 }
 
@@ -237,45 +382,88 @@ document.addEventListener('DOMContentLoaded', () => {
     newEditForm.addEventListener('submit', (event) => {
         event.preventDefault();
 
-        const id = document.getElementById('edit-checkin-goal-id').value;
-        const checkinTypeId = document.getElementById('edit-checkin-type-select').value;
-        const comparisonOperator = document.getElementById('edit-comparison-operator-select').value;
-        const quantity = document.getElementById('edit-quantity-input').value;
-        const unitId = document.getElementById('edit-unit-select').value;
-        const intervalId = document.getElementById('edit-interval-select').value;
-        const isQuantityRequired = document.getElementById('edit-is-quantity-required').value === 'true';
+        const formData = {
+            id: document.getElementById('edit-checkin-goal-id').value,
+            phone: document.getElementById('customer-phone').textContent,
+            checkinTypeId: parseInt(document.getElementById('edit-checkin-type-select').value, 10),
+            comparisonOperator: document.getElementById('edit-comparison-operator-select').value,
+            quantity: parseFloat(document.getElementById('edit-quantity-input').value),
+            unitId: parseInt(document.getElementById('edit-unit-select').value, 10),
+            intervalId: parseInt(document.getElementById('edit-interval-select').value, 10),
+            isQuantityRequired: document.getElementById('edit-is-quantity-required').value === 'true'
+        };
 
-        fetch(`/api/checkin-goal/${id}`, {
+        console.log('Submitting form data:', formData);
+
+        // 表单验证
+        if (!formData.id) {
+            showMessage({
+                message: '无法获取打卡目标ID',
+                type: 'error'
+            });
+            return;
+        }
+
+        if (!formData.checkinTypeId || isNaN(formData.checkinTypeId)) {
+            showMessage({
+                message: '请选择打卡类型',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!formData.quantity || isNaN(formData.quantity)) {
+            showMessage({
+                message: '请输入有效的数量',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!formData.unitId || isNaN(formData.unitId)) {
+            showMessage({
+                message: '请选择单位',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!formData.intervalId || isNaN(formData.intervalId)) {
+            showMessage({
+                message: '请选择间隔',
+                type: 'warning'
+            });
+            return;
+        }
+
+        fetch(`/api/checkin-goal/${formData.id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ 
-                phone: document.getElementById('customer-phone').textContent, 
-                checkinTypeId, 
-                comparisonOperator,
-                quantity, 
-                unitId, 
-                intervalId,
-                isQuantityRequired
-            })
+            body: JSON.stringify(formData)
         })
-        .then(response => {
+        .then(async response => {
             if (response.status === 200) {
-                showToast("打卡目标更新成功");
+                showMessage({
+                    message: "打卡目标更新成功",
+                    type: "success"
+                });
                 // 刷新打卡目标表格
-                const phone = document.getElementById('customer-phone').textContent;
-                fetchCheckinGoalsByPhone(phone);
+                fetchCheckinGoalsByPhone(formData.phone);
                 // 关闭模态框
                 $('#editCheckinGoalModal').modal('hide');
             } else {
-                console.error('Error updating checkin goal:', response.status);
-                alert('无法更新打卡目标');
+                const errorData = await response.json();
+                throw new Error(errorData.message || '更新失败');
             }
         })
         .catch(error => {
             console.error('Error updating checkin goal:', error);
-            alert('无法更新打卡目标');
+            showMessage({
+                message: error.message || '无法更新打卡目标，请重试',
+                type: 'error'
+            });
         });
     });
 
@@ -289,11 +477,48 @@ document.addEventListener('DOMContentLoaded', () => {
         const intervalId = document.getElementById('interval-select').value;
         const isQuantityRequired = document.getElementById('is-quantity-required').value === 'true';
 
-        if (!phone || !checkinTypeId || !quantity || !unitId || !intervalId) {
-            alert('请填写所有必填字段');
+        // 表单验证
+        if (!phone) {
+            showMessage({
+                message: '无法获取用户手机号',
+                type: 'error'
+            });
             return;
         }
 
+        if (!checkinTypeId) {
+            showMessage({
+                message: '请选择打卡类型',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!quantity) {
+            showMessage({
+                message: '请输入数量',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!unitId) {
+            showMessage({
+                message: '请选择单位',
+                type: 'warning'
+            });
+            return;
+        }
+
+        if (!intervalId) {
+            showMessage({
+                message: '请选择间隔',
+                type: 'warning'
+            });
+            return;
+        }
+
+        // 发送请求
         fetch('/api/checkin-goal', {
             method: 'POST',
             headers: {
@@ -301,29 +526,39 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             body: JSON.stringify({ 
                 phone, 
-                checkinTypeId, 
-                comparisonOperator,
-                quantity, 
-                unitId, 
-                intervalId,
+                checkinTypeId: parseInt(checkinTypeId, 10), 
+                comparisonOperator: comparisonOperator || '>=',
+                quantity: parseFloat(quantity), 
+                unitId: parseInt(unitId, 10), 
+                intervalId: parseInt(intervalId, 10),
                 isQuantityRequired
             })
         })
-        .then(response => {
+        .then(async response => {
             if (response.status === 201) {
-                showToast("打卡目标添加成功");
+                showMessage({
+                    message: "打卡目标添加成功",
+                    type: "success"
+                });
                 // 清空输入框
                 document.getElementById('quantity-input').value = '';
+                // 重置选择框
+                document.getElementById('checkin-type-select').value = '';
+                document.getElementById('unit-select').value = '';
+                document.getElementById('interval-select').value = '';
                 // 刷新打卡目标表格
                 fetchCheckinGoalsByPhone(phone);
             } else {
-                console.error('Error creating checkin goal:', response.status);
-                alert('无法添加打卡目标');
+                const errorData = await response.json();
+                throw new Error(errorData.message || '添加失败');
             }
         })
         .catch(error => {
             console.error('Error creating checkin goal:', error);
-            alert('无法添加打卡目标');
+            showMessage({
+                message: error.message || '无法添加打卡目标，请重试',
+                type: 'error'
+            });
         });
     });
 });

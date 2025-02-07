@@ -125,12 +125,14 @@ describe('AdviceService', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
-          type: 'sqlite',
-          database: ':memory:',
+          type: 'mysql',
+          host: 'localhost',
+          port: 3306,
+          username: 'root',
+          password: '',
+          database: 'test_db',
           entities: [Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, Group, Campus, Department, Position, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam],
           synchronize: true,
-          dropSchema: true,
-          logging: false,
         }),
         TypeOrmModule.forFeature([Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam]),
       ],

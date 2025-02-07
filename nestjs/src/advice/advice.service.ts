@@ -10,8 +10,6 @@ import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OpenAI } from 'openai';
-import { Database } from 'sqlite3';
-import * as path from 'path';
 
 interface AdviceRow {
   Advice_Type_ID: number;
@@ -19,8 +17,6 @@ interface AdviceRow {
 
 @Injectable()
 export class AdviceService {
-  private db: Database;
-
   constructor(
     @InjectRepository(Advice)
     private readonly adviceRepository: Repository<Advice>,
@@ -39,15 +35,7 @@ export class AdviceService {
     @InjectRepository(SummaryEntity)
     private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
-  ) {
-    this.db = new Database(path.join(process.cwd(), 'my_app.sqlite'), (err) => {
-      if (err) {
-        console.error('Error connecting to database:', err);
-      } else {
-        console.log('Successfully connected to database');
-      }
-    });
-  }
+  ) {}
 
   async create(advice: Partial<Advice>): Promise<Advice> {
     if (!advice.orderId || !advice.adviceModuleId) {

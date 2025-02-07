@@ -16,8 +16,12 @@ describe('CheckinUnitController', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
-          type: 'sqlite',
-          database: ':memory:',
+          type: 'mysql',
+          host: 'localhost',
+          port: 3306,
+          username: 'root',
+          password: '',
+          database: 'test_db',
           entities: [
             CheckinUnit,
             CheckinGoal,
