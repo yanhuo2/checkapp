@@ -338,6 +338,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function updateCheckAllState() {
+    const checkAllCheckbox = document.getElementById('check-all');
+    const orderCheckboxes = document.querySelectorAll('.order-checkbox');
+    const checkedCount = document.querySelectorAll('.order-checkbox:checked').length;
+    
+    if (orderCheckboxes.length > 0) {
+      checkAllCheckbox.checked = checkedCount === orderCheckboxes.length;
+      checkAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < orderCheckboxes.length;
+    } else {
+      checkAllCheckbox.checked = false;
+      checkAllCheckbox.indeterminate = false;
+    }
+  }
+
   // 修改现有的 renderOrders 函数，添加状态图标
   async function renderOrders(data) {
     console.log("Rendering Orders:", data);
@@ -421,6 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
         checkbox.addEventListener('click', (e) => {
             e.stopPropagation();
             row.classList.toggle('table-active', e.target.checked);
+            updateCheckAllState();
         });
     });
 
