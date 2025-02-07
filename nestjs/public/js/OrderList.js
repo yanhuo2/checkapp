@@ -339,7 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 修改现有的 renderOrders 函数，添加状态图标
-  function renderOrders(data) {
+  async function renderOrders(data) {
     console.log("Rendering Orders:", data);
     orderTableBody.innerHTML = "";
     if (!data || data.length === 0) {
@@ -349,66 +349,83 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    data.forEach(async (order, index) => {
-        // 获取最新的建议日志
+    // 使用 Promise.all 来并行获取所有订单的最新建议日志
+    const orderPromises = data.map(async (order, index) => {
         const latestLog = await getLatestAdviceLog(order.OrderID);
-
+        
         // 创建状态图标
         const robotIcon = `<i class="fas fa-robot status-icon ${latestLog && latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
         const humanIcon = `<i class="fas fa-user status-icon ${latestLog && !latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
 
-        const row = document.createElement("tr");
-        row.className = 'table-row';
-        row.innerHTML = `
-            <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
-            <td>${index + 1}</td>
-            <td>${order.name || '-'}</td>
-            <td>${order.phone || '-'}</td>
-            <td>${order.gender || '-'}</td>
-            <td>${order.Order_Time || '-'}</td>
-            <td>${order.diagnosisNames || '-'}</td>
-            <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
-            <td>${order.managerName || '-'}</td>
-            <td>${order.doctorName || '-'}</td>
-            <td style="text-align: center">${robotIcon}${humanIcon}</td>
-            <td>
-                <button type="button" class="btn btn-primary btn-sm btn-edit">
-                    编辑建议
-                </button>
-            </td>
-        `;
+        // 格式化订单时间为年月日时分
+        const orderTime = new Date(order.Order_Time);
+        const formattedTime = orderTime.getFullYear() + '-' + 
+                           String(orderTime.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(orderTime.getDate()).padStart(2, '0') + '  ' + 
+                           String(orderTime.getHours()).padStart(2, '0') + ':' + 
+                           String(orderTime.getMinutes()).padStart(2, '0');
 
+        return {
+            html: `
+                <tr class="table-row">
+                    <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+                    <td>${index + 1}</td>
+                    <td>${order.name || '-'}</td>
+                    <td>${order.phone || '-'}</td>
+                    <td>${order.gender || '-'}</td>
+                    <td>${formattedTime}</td>
+                    <td>${order.diagnosisNames || '-'}</td>
+                    <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+                    <td>${order.managerName || '-'}</td>
+                    <td>${order.doctorName || '-'}</td>
+                    <td style="text-align: center">${robotIcon}${humanIcon}</td>
+                    <td>
+                        <button type="button" class="btn btn-primary btn-sm btn-edit">
+                            编辑建议
+                        </button>
+                    </td>
+                </tr>
+            `,
+            orderId: order.OrderID
+        };
+    });
+
+    // 等待所有订单处理完成
+    const ordersHtml = await Promise.all(orderPromises);
+
+    // 按原始顺序添加到表格中
+    ordersHtml.forEach(({ html, orderId }) => {
+        orderTableBody.insertAdjacentHTML('beforeend', html);
+        const row = orderTableBody.lastElementChild;
+        
         // 添加编辑按钮点击事件
         const editBtn = row.querySelector('.btn-edit');
         editBtn.addEventListener('click', (e) => {
-            e.stopPropagation(); // 阻止事件冒泡
-            window.location.href = `/AdviceEdit/${order.OrderID}`;
+            e.stopPropagation();
+            window.location.href = `/AdviceEdit/${orderId}`;
         });
 
         // 添加行点击事件
         row.addEventListener('click', (e) => {
-            // 如果点击的是编辑按钮，不处理
             if (e.target.closest('.btn-edit')) {
                 return;
             }
             const checkbox = row.querySelector('.order-checkbox');
             checkbox.checked = !checkbox.checked;
-            // 触发 change 事件
             checkbox.dispatchEvent(new Event('change'));
-            // 更新行的选中状态
             row.classList.toggle('table-active', checkbox.checked);
         });
 
         // 添加复选框点击事件
         const checkbox = row.querySelector('.order-checkbox');
         checkbox.addEventListener('click', (e) => {
-            e.stopPropagation(); // 阻止事件冒泡
-            // 更新行的选中状态
+            e.stopPropagation();
             row.classList.toggle('table-active', e.target.checked);
         });
-
-        orderTableBody.appendChild(row);
     });
+
+    // 更新选中状态
+    updateCheckAllState();
   }
 
   // 填充医生下拉菜单
