@@ -143,38 +143,68 @@ export class AdviceService {
     }
   }
 
-  async getByAdviceUserID(adviceUserId: number): Promise<any[]> {
+  async getByAdviceUserID(adviceUserId: number, startDate?: string, endDate?: string): Promise<any[]> {
     try {
       const result = await this.connection.query(`
-        SELECT 
-          a.OrderID,
-          a.Advice_Module_ID,
-          a.Prompt_ID,
-          a.Advice_Text,
-          a.Assign_User_ID,
-          a.Advice_User_ID,
-          c.name,
-          c.phone,
-          c.gender,
-          o.Order_Time,
-          am.name AS AdviceModuleName,
-          GROUP_CONCAT(s.diagnosisName) AS diagnosisNames
-        FROM Advice a
-        JOIN Orders o ON a.OrderID = o.OrderID
-        JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        WHERE a.OrderID IN (
-          SELECT OrderID
-          FROM Advice
-          WHERE Advice_User_ID = ?
-          GROUP BY OrderID
+        WITH OrderedAdvice AS (
+          SELECT DISTINCT
+            a.OrderID as orderId,
+            a.Advice_Module_ID as adviceModuleId,
+            a.Prompt_ID as promptId,
+            a.Advice_Text as adviceText,
+            a.Assign_User_ID as assignUserId,
+            a.Advice_User_ID as adviceUserId,
+            c.name as customerName,
+            c.phone as customerPhone,
+            c.gender as customerGender,
+            o.Order_Time as orderTimeRaw,
+            DATE_FORMAT(o.Order_Time, '%Y-%m-%d %H:%i:%s') as orderTime,
+            am.name as adviceModuleName,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' | ') as diagnosisNames,
+            CASE 
+              WHEN a.Advice_Text IS NULL OR a.Advice_Text = '' THEN '待处理'
+              ELSE '已完成'
+            END as status
+          FROM Advice a
+          LEFT JOIN Orders o ON a.OrderID = o.OrderID
+          LEFT JOIN Customer c ON o.UserID = c.customer_id
+          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE a.Advice_User_ID = ?
+          AND (? IS NULL OR o.Order_Time >= ?)
+          AND (? IS NULL OR o.Order_Time <= ?)
+          GROUP BY 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Prompt_ID,
+            a.Advice_Text,
+            a.Assign_User_ID,
+            a.Advice_User_ID,
+            c.name,
+            c.phone,
+            c.gender,
+            o.Order_Time,
+            am.name
         )
-        GROUP BY a.OrderID
-        ORDER BY o.Order_Time DESC
-      `, [adviceUserId]);
+        SELECT 
+          orderId,
+          adviceModuleId,
+          promptId,
+          adviceText,
+          assignUserId,
+          adviceUserId,
+          customerName,
+          customerPhone,
+          customerGender,
+          orderTime,
+          adviceModuleName,
+          diagnosisNames,
+          status
+        FROM OrderedAdvice
+        ORDER BY orderTimeRaw DESC
+      `, [adviceUserId, startDate, startDate, endDate, endDate]);
       
       return result;
     } catch (error) {

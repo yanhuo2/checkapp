@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Patch, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Patch, Req, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -178,13 +178,18 @@ export class UserController {
   @Get(':id/advice')
   @ApiOperation({ summary: 'Get advice for a user' })
   @ApiParam({ name: 'id', description: 'ID of the user', required: true, example: 1 })
+  @ApiQuery({ name: 'startDate', required: false, description: 'Start date for filtering advice' })
+  @ApiQuery({ name: 'endDate', required: false, description: 'End date for filtering advice' })
   @ApiResponse({ status: 200, description: 'Return advice for the user' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async getAdvice(@Param('id') id: string): Promise<any> {
+  async getAdvice(
+    @Param('id') id: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string
+  ): Promise<any> {
     try {
-
-      const adviceList = await this.adviceService.getByAdviceUserID(+id);
+      const adviceList = await this.adviceService.getByAdviceUserID(+id, startDate, endDate);
       return {
         status: 'success',
         data: adviceList,

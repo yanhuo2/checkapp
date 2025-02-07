@@ -1,145 +1,174 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
     const positionId = $('#session-data').data('position-id');
     const userId = $('#session-data').data('user-id');
-    let allAdviceData = []; // 存储所有数据
+    
+    // DOM Elements
+    const searchDiagnosisInput = document.getElementById('search-diagnosis');
+    const searchStartDateInput = document.getElementById('search-start-date');
+    const searchEndDateInput = document.getElementById('search-end-date');
+    const searchModuleSelect = document.getElementById('search-module');
+    const searchButton = document.getElementById('search-btn');
+    const resetButton = document.getElementById('reset-btn');
+    const adviceTableBody = document.getElementById('advice-table-body');
+    const scrollTopButton = document.getElementById('scroll-top');
+    const scrollBottomButton = document.getElementById('scroll-bottom');
+
+    // 保存搜索条件
+    function saveSearchValues() {
+        localStorage.setItem('adviceList_diagnosis', searchDiagnosisInput.value);
+        localStorage.setItem('adviceList_startDate', searchStartDateInput.value);
+        localStorage.setItem('adviceList_endDate', searchEndDateInput.value);
+        localStorage.setItem('adviceList_module', searchModuleSelect.value);
+    }
+
+    // 重置搜索条件
+    function resetSearch() {
+        searchDiagnosisInput.value = '';
+        searchStartDateInput.value = '';
+        searchEndDateInput.value = '';
+        searchModuleSelect.value = '';
+        localStorage.removeItem('adviceList_diagnosis');
+        localStorage.removeItem('adviceList_startDate');
+        localStorage.removeItem('adviceList_endDate');
+        localStorage.removeItem('adviceList_module');
+        fetchAdviceList();
+    }
+
+    // 初始化管理模块选项
+    async function initModuleOptions() {
+        try {
+            const response = await fetch('/api/advice-module');
+            const modules = await response.json();
+            searchModuleSelect.innerHTML = '<option value="">全部管理模块</option>';
+            modules.forEach(module => {
+                const option = document.createElement('option');
+                option.value = module.ID;
+                option.textContent = module.name;
+                searchModuleSelect.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading advice modules:', error);
+            showMessage('加载管理模块失败', 'error');
+        }
+    }
 
     // 初始化日期选择器
-    flatpickr("#search-date", {
-        locale: "zh",
-        dateFormat: "Y-m-d",
-        allowInput: true,
-        altFormat: "Y-m-d",
-        altInput: true,
-        altInputClass: "form-control"
-    });
+    function initializeDatePicker() {
+        const commonConfig = {
+            locale: 'zh',
+            dateFormat: 'Y-m-d',
+            allowInput: true
+        };
 
-    // 滚动按钮功能
-    const scrollTopBtn = document.getElementById('scroll-top');
-    const scrollBottomBtn = document.getElementById('scroll-bottom');
-
-    scrollTopBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
+        // 初始化开始日期选择器
+        flatpickr(searchStartDateInput, {
+            ...commonConfig,
+            onChange: function(selectedDates, dateStr) {
+                endDatePicker.set('minDate', dateStr);
+                if (searchEndDateInput.value) {
+                    if (new Date(searchEndDateInput.value) < new Date(dateStr)) {
+                        endDatePicker.setDate(dateStr);
+                    }
+                    fetchAdviceList();
+                }
+                saveSearchValues();
+            }
         });
-    });
 
-    scrollBottomBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: document.documentElement.scrollHeight,
-            behavior: 'smooth'
+        // 初始化结束日期选择器
+        const endDatePicker = flatpickr(searchEndDateInput, {
+            ...commonConfig,
+            onChange: function(selectedDates, dateStr) {
+                if (searchStartDateInput.value) {
+                    fetchAdviceList();
+                }
+                saveSearchValues();
+            }
         });
-    });
+    }
 
-    // 检查滚动按钮显示状态
-    function checkScrollButtons() {
-        const scrollY = window.scrollY;
-        const pageHeight = document.documentElement.scrollHeight;
-        const windowHeight = window.innerHeight;
-        
-        // 当页面滚动超过一屏高度时显示返回顶部按钮
-        if (scrollY > windowHeight / 2) {
-            scrollTopBtn.style.display = 'flex';
-        } else {
-            scrollTopBtn.style.display = 'none';
-        }
-        
-        // 当距离底部超过一屏高度时显示返回底部按钮
-        if (pageHeight - (scrollY + windowHeight) > windowHeight / 2) {
-            scrollBottomBtn.style.display = 'flex';
-        } else {
-            scrollBottomBtn.style.display = 'none';
+    // 获取建议列表
+    async function fetchAdviceList() {
+        try {
+            const params = new URLSearchParams();
+            if (searchDiagnosisInput.value) params.append('diagnosis', searchDiagnosisInput.value);
+            if (searchStartDateInput.value) params.append('startDate', searchStartDateInput.value);
+            if (searchEndDateInput.value) params.append('endDate', searchEndDateInput.value);
+            if (searchModuleSelect.value) params.append('moduleId', searchModuleSelect.value);
+
+            const response = await fetch(`/api/users/${userId}/advice?${params.toString()}`);
+            if (!response.ok) throw new Error('获取建议列表失败');
+            
+            const data = await response.json();
+            renderAdviceList(data.data || []);
+        } catch (error) {
+            console.error('Error fetching advice list:', error);
+            showMessage('获取建议列表失败', 'error');
         }
     }
 
-    // 控制滚动按钮的显示和隐藏
-    window.addEventListener('scroll', checkScrollButtons);
-
-    function renderAdviceList(data) {
-        const adviceList = document.getElementById('advice-list');
-        adviceList.innerHTML = ''; // 清空现有数据
-        
-        data.forEach((advice, index) => {
+    // 渲染建议列表
+    function renderAdviceList(adviceList) {
+        adviceTableBody.innerHTML = '';
+        adviceList.forEach((advice, index) => {
             const row = document.createElement('tr');
+            row.className = 'table-row';
             row.innerHTML = `
-              <td style="width: 60px">${index + 1}</td>
-              <td style="width: 100px">${advice.name}</td>
-              <td style="width: 120px">${advice.phone}</td>
-              <td style="width: 60px">${advice.gender}</td>
-              <td style="width: 120px">${advice.Order_Time}</td>
-              <td style="width: 120px">${advice.AdviceModuleName ? advice.AdviceModuleName : '-'}</td>
-              <td style="width: 300px; white-space: normal; word-break: break-word;">${advice.diagnosisNames}</td>
-              <td style="width: 100px">
-                <button class="btn btn-primary btn-sm edit-advice-btn" 
-                        onclick="window.open('/AdviceEdit/${advice.OrderID}', '_blank')">
-                  编辑建议
-                </button>
-              </td>
+                <td>${index + 1}</td>
+                <td>${advice.customerName || '-'}</td>
+                <td>${advice.customerPhone || '-'}</td>
+                <td>${advice.customerGender || '-'}</td>
+                <td>${advice.orderTime || '-'}</td>
+                <td>${advice.diagnosisNames || '-'}</td>
+                <td>${advice.adviceModuleName || '-'}</td>
+                <td>
+                    <span class="badge ${advice.status === '已完成' ? 'bg-success' : 'bg-warning'}">
+                        ${advice.status || '待处理'}
+                    </span>
+                </td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick="window.location.href='/AdviceEdit?orderId=${advice.orderId}'">
+                        编辑建议
+                    </button>
+                </td>
             `;
-            adviceList.appendChild(row);
+            adviceTableBody.appendChild(row);
         });
-
-        // 在数据渲染完成后检查滚动按钮状态
-        setTimeout(checkScrollButtons, 100);
     }
 
-    function filterAdviceData() {
-        const searchName = document.getElementById('search-name').value.toLowerCase();
-        const searchPhone = document.getElementById('search-phone').value;
-        const searchDate = document.getElementById('search-date').value;
-        const searchDiagnosis = document.getElementById('search-diagnosis').value.toLowerCase();
+    // 初始化页面数据
+    async function initializePageData() {
+        await initModuleOptions();
+        initializeDatePicker();
 
-        const filteredData = allAdviceData.filter(advice => {
-            const matchName = !searchName || advice.name.toLowerCase().includes(searchName);
-            const matchPhone = !searchPhone || advice.phone.includes(searchPhone);
-            const matchDate = !searchDate || advice.Order_Time.includes(searchDate);
-            const matchDiagnosis = !searchDiagnosis || 
-                (advice.diagnosisNames && advice.diagnosisNames.toLowerCase().includes(searchDiagnosis));
+        // 恢复保存的搜索条件
+        searchDiagnosisInput.value = localStorage.getItem('adviceList_diagnosis') || '';
+        searchStartDateInput.value = localStorage.getItem('adviceList_startDate') || '';
+        searchEndDateInput.value = localStorage.getItem('adviceList_endDate') || '';
+        searchModuleSelect.value = localStorage.getItem('adviceList_module') || '';
 
-            return matchName && matchPhone && matchDate && matchDiagnosis;
-        });
-
-        renderAdviceList(filteredData);
+        fetchAdviceList();
     }
 
-    // 初始化数据
-    fetch(`/api/users/${userId}/advice`)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-        })
-        .then(data => {
-            allAdviceData = data.data;
-            renderAdviceList(allAdviceData);
-        })
-        .catch(error => {
-            console.error('Error fetching advice:', error);
-        });
-
-    // 搜索按钮点击事件
-    document.getElementById('search-btn').addEventListener('click', filterAdviceData);
-
-    // 重置按钮点击事件
-    document.getElementById('reset-btn').addEventListener('click', () => {
-        document.getElementById('search-name').value = '';
-        document.getElementById('search-phone').value = '';
-        document.getElementById('search-date').value = '';
-        document.getElementById('search-diagnosis').value = '';
-        renderAdviceList(allAdviceData);
+    // 事件监听器
+    searchButton.addEventListener('click', () => {
+        saveSearchValues();
+        fetchAdviceList();
     });
 
-    // 为搜索输入框添加回车键搜索功能
-    const searchInputs = ['search-name', 'search-phone', 'search-date', 'search-diagnosis'];
-    searchInputs.forEach(inputId => {
-        document.getElementById(inputId).addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                filterAdviceData();
-            }
-        });
+    resetButton.addEventListener('click', resetSearch);
+
+    // 滚动按钮事件
+    scrollTopButton.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    scrollBottomButton.addEventListener('click', () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+
+    // 监听滚动事件来显示/隐藏滚动按钮
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        scrollTopButton.style.display = scrollY > 200 ? 'flex' : 'none';
+        scrollBottomButton.style.display = scrollY < (document.documentElement.scrollHeight - window.innerHeight - 200) ? 'flex' : 'none';
     });
 
-    // 初始化时检查一次滚动按钮状态
-    setTimeout(checkScrollButtons, 500);
+    // 初始化页面
+    initializePageData();
 });
