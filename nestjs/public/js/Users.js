@@ -127,9 +127,9 @@ document.addEventListener("DOMContentLoaded", function () {
           <td>${user.position?.name || 'N/A'}</td>
           <td><span class="badge ${user.enable ? 'bg-success' : 'bg-danger'}">${user.enable ? '启用' : '禁用'}</span></td>
           <td>
-            <button class="btn btn-warning btn-sm mx-1" onclick="editUser('${user.ID}')">编辑</button>
-            <button class="btn btn-info btn-sm mx-1" onclick="showChangePassword('${user.ID}')">修改密码</button>
-            <button class="btn btn-${user.enable ? 'danger' : 'success'} btn-sm" onclick="toggleUserStatus('${user.ID}', ${user.enable})">
+            <button type="button" class="btn btn-warning btn-sm mx-1" onclick="editUser('${user.ID}')">编辑</button>
+            <button type="button" class="btn btn-info btn-sm mx-1" onclick="showChangePassword('${user.ID}')">修改密码</button>
+            <button type="button" class="btn btn-${user.enable ? 'danger' : 'success'} btn-sm" onclick="toggleUserStatus('${user.ID}', ${user.enable})">
               ${user.enable ? '禁用' : '启用'}
             </button>
           </td>
@@ -146,12 +146,47 @@ document.addEventListener("DOMContentLoaded", function () {
   function showMessage(message, type = "success") {
     const alertDiv = document.createElement('div');
     alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.style.fontSize = '1rem';
+    alertDiv.style.fontWeight = '500';
+    alertDiv.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
     alertDiv.innerHTML = `
+      ${type === 'error' ? '<i class="bi bi-exclamation-triangle-fill me-2"></i>' : ''}
       ${message}
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
     messageContainer.appendChild(alertDiv);
     setTimeout(() => alertDiv.remove(), 3000);
+  }
+
+  // 添加密码验证函数
+  function validatePasswords(form, password1Selector, password2Selector) {
+    const password1 = form.querySelector(password1Selector);
+    const password2 = form.querySelector(password2Selector);
+    
+    if (password1.value !== password2.value) {
+      // 添加错误样式
+      password1.classList.add('is-invalid');
+      password2.classList.add('is-invalid');
+      
+      // 移除之前的错误提示（如果存在）
+      const existingFeedback = form.querySelectorAll('.invalid-feedback');
+      existingFeedback.forEach(el => el.remove());
+      
+      // 添加错误提示
+      const feedback = document.createElement('div');
+      feedback.className = 'invalid-feedback';
+      feedback.style.display = 'block';
+      feedback.textContent = '两次输入的密码不一致';
+      password2.parentNode.appendChild(feedback);
+      
+      showMessage("两次输入的密码不一致", "error");
+      return false;
+    }
+    
+    // 移除错误样式
+    password1.classList.remove('is-invalid');
+    password2.classList.remove('is-invalid');
+    return true;
   }
 
   // 初始化页面
@@ -180,8 +215,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // 验证密码确认
-    if (formData.get('password') !== formData.get('confirmPassword')) {
-      showMessage("两次输入的密码不一致", "error");
+    if (!validatePasswords(this, '[name="password"]', '[name="confirmPassword"]')) {
       return;
     }
 
@@ -260,10 +294,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // 修改密码表单提交
   changePasswordForm.addEventListener("submit", async function (event) {
     event.preventDefault();
-    const formData = new FormData(this);
     
-    if (formData.get('password') !== formData.get('confirmPassword')) {
-      showMessage("两次输入的密码不一致", "error");
+    // 验证密码确认
+    if (!validatePasswords(this, '[name="password"]', '[name="confirmPassword"]')) {
       return;
     }
     
@@ -271,7 +304,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const response = await fetch(`/api/users/${currentUserId}/password`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: formData.get('password') })
+        body: JSON.stringify({ password: this.querySelector('[name="password"]').value })
       });
       
       if (!response.ok) throw new Error(await response.text());
@@ -316,20 +349,33 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 显示编辑用户模态框
   window.editUser = function(userId) {
-    currentUserId = userId;
-    const user = users.find(u => u.ID === userId);
-    if (!user) return;
+    console.log('Editing user:', userId);
+    currentUserId = parseInt(userId); // 确保 userId 是数字类型
+    const user = users.find(u => u.ID === parseInt(userId));
+    
+    if (!user) {
+      console.error('User not found:', userId);
+      showMessage('找不到用户信息', 'error');
+      return;
+    }
+    
+    console.log('Found user:', user);
     
     const form = document.getElementById('editUserForm');
-    form.querySelector('[name="username"]').value = user.username;
-    form.querySelector('[name="name"]').value = user.name;
-    form.querySelector('[name="phone"]').value = user.phone;
-    form.querySelector('[name="groupId"]').value = user.group?.ID || '';
-    form.querySelector('[name="campusId"]').value = user.campus?.ID || '';
-    form.querySelector('[name="departmentId"]').value = user.department?.ID || '';
-    form.querySelector('[name="positionId"]').value = user.position?.ID || '';
-    
-    editUserModal.show();
+    try {
+      form.querySelector('[name="username"]').value = user.username || '';
+      form.querySelector('[name="name"]').value = user.name || '';
+      form.querySelector('[name="phone"]').value = user.phone || '';
+      form.querySelector('[name="groupId"]').value = user.groupId || user.group?.ID || '';
+      form.querySelector('[name="campusId"]').value = user.campusId || user.campus?.ID || '';
+      form.querySelector('[name="departmentId"]').value = user.departmentId || user.department?.ID || '';
+      form.querySelector('[name="positionId"]').value = user.positionId || user.position?.ID || '';
+      
+      editUserModal.show();
+    } catch (error) {
+      console.error('Error setting form values:', error);
+      showMessage('加载用户信息失败', 'error');
+    }
   };
 
   // 显示修改密码模态框
