@@ -158,6 +158,11 @@ document.addEventListener("DOMContentLoaded", function () {
     setTimeout(() => alertDiv.remove(), 3000);
   }
 
+  // 添加 SHA-256 加密函数
+  function hashPassword(password) {
+    return CryptoJS.SHA256(password).toString();
+  }
+
   // 添加密码验证函数
   function validatePasswords(form, password1Selector, password2Selector) {
     const password1 = form.querySelector(password1Selector);
@@ -219,11 +224,14 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    // 对密码进行 SHA-256 加密
+    const hashedPassword = hashPassword(formData.get('password'));
+
     // 构造用户数据，确保ID字段为数字类型
     const userData = {
       username: formData.get('username'),
       name: formData.get('name'),
-      password: formData.get('password'),
+      password: hashedPassword,
       phone: formData.get('phone'),
       group: { ID: parseInt(formData.get('groupId')) },
       campus: { ID: parseInt(formData.get('campusId')) },
@@ -299,12 +307,15 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!validatePasswords(this, '[name="password"]', '[name="confirmPassword"]')) {
       return;
     }
+
+    // 对新密码进行 SHA-256 加密
+    const hashedPassword = hashPassword(this.querySelector('[name="password"]').value);
     
     try {
       const response = await fetch(`/api/users/${currentUserId}/password`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: this.querySelector('[name="password"]').value })
+        body: JSON.stringify({ password: hashedPassword })
       });
       
       if (!response.ok) throw new Error(await response.text());

@@ -6,6 +6,7 @@
     <title>登录 - 健康管理系统</title>
     <link rel="stylesheet" href="/static/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <style>
         body {
             background-color: #f8f9fa;
@@ -135,6 +136,9 @@
                 localStorage.removeItem('rememberMe');
             }
 
+            // 对密码进行 SHA-256 加密
+            const hashedPassword = CryptoJS.SHA256(password).toString();
+
             fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
@@ -142,7 +146,7 @@
                 },
                 body: JSON.stringify({
                     userName: username,
-                    password: password
+                    password: hashedPassword
                 })
             })
             .then(response => response.json())
