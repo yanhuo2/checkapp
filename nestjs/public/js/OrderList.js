@@ -535,7 +535,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     });
-
+    
     if (selectedOrders.length === 0) {
       showMessage({
         message: "请选择订单",
@@ -551,33 +551,46 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error('Failed to get current user information');
       }
       const currentUser = await currentUserResponse.json();
-      
-      // 提交所有选中的订单
-      const advicePromises = selectedOrders.map((order) => {
-        // 构建正确的请求数据格式
-        const adviceData = {
-          orderId: order.OrderID,
-          adviceModuleId: parseInt(selectedAdviceModuleId),
-          adviceTypeId: 1,
-          promptId: null,
-          adviceText: "",
-          assignUserId: currentUser.ID,
-          adviceUserId: parseInt(selectedDoctorId),
-          enable: 0
-        };
 
-        return fetch("/api/advice", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(adviceData),
-        }).then(async response => {
-          const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.message || `提交订单 ${order.OrderID} 失败`);
-          }
-          return data;
+      // 获取选中的建议模块的所有建议类型
+      const adviceTypesResponse = await fetch(`/api/advice-module-advice-type/${selectedAdviceModuleId}`);
+      if (!adviceTypesResponse.ok) {
+        throw new Error('获取建议类型失败');
+      }
+      const adviceTypeIds = await adviceTypesResponse.json();
+      
+      if (!adviceTypeIds || adviceTypeIds.length === 0) {
+        throw new Error('所选建议模块没有关联的建议类型');
+      }
+
+      // 提交所有选中的订单
+      const advicePromises = selectedOrders.flatMap((order) => {
+        // 为每个订单的每个建议类型创建建议记录
+        return adviceTypeIds.map(adviceTypeId => {
+          const adviceData = {
+            orderId: order.OrderID,
+            adviceModuleId: parseInt(selectedAdviceModuleId),
+            adviceTypeId: adviceTypeId,
+            promptId: null,
+            adviceText: "",
+            assignUserId: currentUser.ID,
+            adviceUserId: parseInt(selectedDoctorId),
+            enable: 0
+          };
+
+          return fetch("/api/advice", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(adviceData),
+          }).then(async response => {
+            const data = await response.json();
+            if (!response.ok) {
+              throw new Error(data.message || `提交订单 ${order.OrderID} 失败`);
+            }
+            return data;
+          });
         });
       });
 
@@ -594,6 +607,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       showMessage({
         message: "建议已成功提交",
+        type: "success",
       });
       
       // 重新获取最新数据
