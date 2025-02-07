@@ -36,9 +36,20 @@ export class PromptService {
   }
 
   async findByUserAndAdviceModule(userId: number, adviceModuleId: number): Promise<Prompt[]> {
-    const query = `SELECT ID, UserID as userId, Advice_Module_ID as adviceModuleId, Advice_Type_ID as adviceTypeId, Prompt as prompt FROM Prompt WHERE UserID = ? AND Advice_Module_ID = ?`;
-    const result = await this.promptRepository.query(query, [userId, adviceModuleId]);
-    return result;
+    console.log("Finding prompts for userId:", userId, "and adviceModuleId:", adviceModuleId);
+    try {
+      const prompts = await this.promptRepository.find({
+        where: {
+          userId: userId,
+          adviceModuleId: adviceModuleId
+        }
+      });
+      console.log("Found prompts:", prompts);
+      return prompts;
+    } catch (error) {
+      console.error('Error in findByUserAndAdviceModule service:', error);
+      throw error;
+    }
   }
 
   async update(id: number, prompt: Partial<Prompt>): Promise<Prompt> {

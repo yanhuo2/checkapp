@@ -50,7 +50,6 @@ export class PromptController {
   @ApiQuery({ name: 'userId', description: 'ID of the user', required: true, example: 1 })
   @ApiQuery({ name: 'adviceModuleId', description: 'ID of the advice module', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Return an array of prompts', type: [Prompt] })
-  @ApiResponse({ status: 404, description: 'Prompts not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findByUserAndAdviceModule(
     @Query('userId') userId: string,
@@ -59,12 +58,13 @@ export class PromptController {
     console.log("Calling prompt.controller /user with userId:", userId, "adviceModuleId:", adviceModuleId);
     try {
       const prompts = await this.promptService.findByUserAndAdviceModule(+userId, +adviceModuleId);
-      if (!prompts || prompts.length === 0) {
-        throw new HttpException('Prompts not found', HttpStatus.NOT_FOUND);
-      }
-      return prompts;
+      return prompts || [];
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      console.error('Error in findByUserAndAdviceModule:', error);
+      throw new HttpException(
+        error.message || 'Internal server error',
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 

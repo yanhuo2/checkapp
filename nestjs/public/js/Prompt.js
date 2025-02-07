@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 adviceModuleIdInput.innerHTML = '<option value="">选择管理模块</option>';
                 adviceModules.forEach(module => {
                     const option = document.createElement('option');
-                    option.value = module.id;
+                    option.value = module.ID;
                     option.textContent = module.name;
                     adviceModuleIdInput.appendChild(option);
                 });
@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 adviceTypeContainer.appendChild(fullWidthTextarea);
 
                 adviceTypeIds.forEach(adviceTypeId => {
-                    const adviceType = window.adviceTypes.find(type => type.id === adviceTypeId);
+                    const adviceType = window.adviceTypes.find(type => type.ID === adviceTypeId);
                     if (adviceType) {
                         const div = document.createElement('div');
                         div.style.position = 'relative';
@@ -101,21 +101,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         div.style.marginTop = '80px';
                         div.innerHTML = `
                             <label style="position: absolute; top: -30px; left: 0;">${adviceType.name}:</label>
-                            <button style="position: absolute; top: -50px; left: 100px;" advice-button-id="${adviceType.id}">测试提示词</button>
-                            <textarea class="advice-type-input height-2" data-advice-type-id="${adviceType.id}" placeholder="输入提示词" style="width: 50%; height: 400px; margin-right: 2%;"></textarea>
-                            <textarea class="advice-type-name" readonly style="width: 45%; height: 400px;" advice-result-id="${adviceType.id}">Result</textarea>
+                            <button style="position: absolute; top: -50px; left: 100px;" advice-button-id="${adviceType.ID}">测试提示词</button>
+                            <textarea class="advice-type-input height-2" data-advice-type-id="${adviceType.ID}" placeholder="输入提示词" style="width: 50%; height: 400px; margin-right: 2%;"></textarea>
+                            <textarea class="advice-type-name" readonly style="width: 45%; height: 400px;" advice-result-id="${adviceType.ID}">Result</textarea>
                         `;
                         adviceTypeContainer.appendChild(div);
 
                         // 添加点击事件监听器
-                        const button = div.querySelector(`button[advice-button-id="${adviceType.id}"]`);
+                        const button = div.querySelector(`button[advice-button-id="${adviceType.ID}"]`);
                         button.addEventListener('click', () => {
                             const loadingGif = document.querySelector('#loading-gif');
                             loadingGif.style.display = 'block'; // 显示加载动画
-                            const SystemPrompt = document.querySelector(`textarea[data-advice-type-id="${adviceType.id}"]`).value;
+                            const SystemPrompt = document.querySelector(`textarea[data-advice-type-id="${adviceType.ID}"]`).value;
                             const userPrompt = document.querySelector('textarea[advice-userprompt-id="UserPrompt"]').value;
-                            const adviceTypeId = adviceType.id;
-                            const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.id}"]`);
+                            const adviceTypeId = adviceType.ID;
+                            const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.ID}"]`);
                             resultTextarea.value = `等待生成新结果。。。`;
                             fetch('/AI_query', {
                                 method: 'POST',
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             })
                             .then(response => response.json())
                             .then(data => {
-                                const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.id}"]`);
+                                const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.ID}"]`);
                                 resultTextarea.value = `${data.Result}`;
                                 loadingGif.style.display = 'none'; // 隐藏加载动画
                             })
