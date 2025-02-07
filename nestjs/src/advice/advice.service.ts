@@ -587,9 +587,9 @@ export class AdviceService {
   }
 
   async getAdviceHistory(adviceId: string): Promise<any[]> {
-    return new Promise((resolve, reject) => {
-      this.db.all(
-        `SELECT 
+    try {
+      const query = `
+        SELECT 
           l.*,
           u.Name as UserName,
           at.Name as AdviceTypeName
@@ -597,176 +597,89 @@ export class AdviceService {
         LEFT JOIN User u ON l.Submit_User_ID = u.ID
         LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
         WHERE l.Advice_ID = ?
-        ORDER BY l.Submit_Time DESC`,
-        [adviceId],
-        (err, rows) => {
-          if (err) {
-            console.error('Error fetching advice history:', err);
-            reject(new Error('获取历史记录失败'));
-            return;
-          }
-          resolve(rows);
-        }
-      );
-    });
+        ORDER BY l.Submit_Time DESC
+      `;
+      
+      return await this.connection.query(query, [adviceId]);
+    } catch (error) {
+      console.error('Error fetching advice history:', error);
+      throw new Error('获取历史记录失败');
+    }
   }
 
   async getAllAdviceHistory(): Promise<any[]> {
-    return new Promise((resolve, reject) => {
-      this.db.all(
-        `SELECT 
+    try {
+      const query = `
+        SELECT 
           l.*,
           u.Name as UserName,
           at.Name as AdviceTypeName
         FROM Advice_Edit_Log l
         LEFT JOIN User u ON l.Submit_User_ID = u.ID
         LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
-        ORDER BY l.Submit_Time DESC`,
-        [],
-        (err, rows) => {
-          if (err) {
-            console.error('Error fetching all advice history:', err);
-            reject(new Error('获取历史记录失败'));
-            return;
-          }
-          resolve(rows);
-        }
-      );
-    });
+        ORDER BY l.Submit_Time DESC
+      `;
+      
+      return await this.connection.query(query);
+    } catch (error) {
+      console.error('Error fetching all advice history:', error);
+      throw new Error('获取历史记录失败');
+    }
   }
 
   async updateByOrderID(orderId: string, adviceData: any[]): Promise<void> {
-    console.log('Starting updateByOrderID with:', { orderId, adviceData });
-    
-    return new Promise(async (resolve, reject) => {
-      try {
-        for (const advice of adviceData) {
-          const { adviceId, adviceText, submitUserId } = advice;
-          console.log('Processing advice:', { adviceId, adviceText, submitUserId });
-          
-          // 获取建议类型ID
-          const adviceTypeId = await new Promise<number>((innerResolve, innerReject) => {
-            this.db.get(
-              'SELECT Advice_Type_ID FROM Advice WHERE ID = ?',
-              [adviceId],
-              (err, row: any) => {
-                if (err) {
-                  console.error('Error getting Advice_Type_ID:', err);
-                  innerReject(err);
-                  return;
-                }
-                if (!row) {
-                  console.error('No advice found with ID:', adviceId);
-                  innerReject(new Error(`No advice found with ID: ${adviceId}`));
-                  return;
-                }
-                console.log('Got Advice_Type_ID:', row.Advice_Type_ID);
-                innerResolve(row.Advice_Type_ID);
-              }
-            );
-          });
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
-          // 更新建议内容
-          await new Promise<void>((updateResolve, updateReject) => {
-            this.db.run(
-              'UPDATE Advice SET Advice_Text = ? WHERE ID = ?',
-              [adviceText, adviceId],
-              function(err) {
-                if (err) {
-                  console.error('Error updating advice:', err);
-                  updateReject(err);
-                  return;
-                }
-                console.log('Update result:', this.changes);
-                updateResolve();
-              }
-            );
-          });
-
-          // 检查表是否存在
-          const tableExists = await new Promise<boolean>((checkResolve, checkReject) => {
-            this.db.get(
-              "SELECT name FROM sqlite_master WHERE type='table' AND name='Advice_Edit_Log'",
-              [],
-              (err, row) => {
-                if (err) {
-                  console.error('Error checking table:', err);
-                  checkReject(err);
-                  return;
-                }
-                checkResolve(!!row);
-              }
-            );
-          });
-
-          if (!tableExists) {
-            console.log('Creating Advice_Edit_Log table...');
-            await new Promise<void>((createResolve, createReject) => {
-              this.db.run(`
-                CREATE TABLE IF NOT EXISTS Advice_Edit_Log (
-                  ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                  Advice_ID INTEGER NOT NULL,
-                  Advice_Text TEXT NOT NULL,
-                  Advice_Type_ID INTEGER NOT NULL,
-                  Submit_User_ID INTEGER NOT NULL,
-                  Submit_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
-                  Is_AI_Generated INTEGER DEFAULT 0,
-                  FOREIGN KEY(Advice_ID) REFERENCES Advice(ID),
-                  FOREIGN KEY(Advice_Type_ID) REFERENCES Advice_Type(ID),
-                  FOREIGN KEY(Submit_User_ID) REFERENCES User(ID)
-                )
-              `, (err) => {
-                if (err) {
-                  console.error('Error creating table:', err);
-                  createReject(err);
-                  return;
-                }
-                console.log('Table created successfully');
-                createResolve();
-              });
-            });
-          }
-
-          // 记录修改历史
-          const insertSql = `
-            INSERT INTO Advice_Edit_Log (
-              Advice_ID,
-              Advice_Text,
-              Advice_Type_ID,
-              Submit_User_ID,
-              Is_AI_Generated
-            ) VALUES (?, ?, ?, ?, ?)
-          `;
-          const insertParams = [adviceId, adviceText, adviceTypeId, submitUserId || 0, 0];
-          console.log('Executing insert with params:', insertParams);
-          
-          await new Promise<void>((insertResolve, insertReject) => {
-            this.db.run(insertSql, insertParams, function(err) {
-              if (err) {
-                console.error('Error inserting log:', err);
-                insertReject(err);
-                return;
-              }
-              console.log('Log insert result:', this.lastID);
-              insertResolve();
-            });
-          });
+    try {
+      for (const advice of adviceData) {
+        const { adviceId, adviceText, submitUserId } = advice;
+        
+        // 获取建议类型ID
+        const adviceTypeResult = await queryRunner.query(
+          'SELECT Advice_Type_ID FROM Advice WHERE ID = ?',
+          [adviceId]
+        );
+        
+        if (!adviceTypeResult || adviceTypeResult.length === 0) {
+          throw new Error(`No advice found with ID: ${adviceId}`);
         }
         
-        console.log('All operations completed successfully');
-        resolve();
-      } catch (error) {
-        console.error('Error in updateByOrderID:', error);
-        reject(error);
+        const adviceTypeId = adviceTypeResult[0].Advice_Type_ID;
+
+        // 更新建议内容
+        await queryRunner.query(
+          'UPDATE Advice SET Advice_Text = ? WHERE ID = ?',
+          [adviceText, adviceId]
+        );
+
+        // 记录修改历史
+        await queryRunner.query(`
+          INSERT INTO Advice_Edit_Log (
+            Advice_ID,
+            Advice_Text,
+            Advice_Type_ID,
+            Submit_User_ID,
+            Is_AI_Generated
+          ) VALUES (?, ?, ?, ?, ?)
+        `, [adviceId, adviceText, adviceTypeId, submitUserId || 0, 0]);
       }
-    });
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      console.error('Error in updateByOrderID:', error);
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async getLatestAdviceLog(orderId: string): Promise<any> {
-    console.log('Service: Getting latest log for order:', orderId);
-    return new Promise((resolve, reject) => {
-      this.db.get(
-        `SELECT 
+    try {
+      const query = `
+        SELECT 
           l.*,
           u.Name as UserName,
           at.Name as AdviceTypeName
@@ -777,18 +690,14 @@ export class AdviceService {
           SELECT ID FROM Advice WHERE OrderID = ?
         )
         ORDER BY l.Submit_Time DESC
-        LIMIT 1`,
-        [orderId],
-        (err, row) => {
-          if (err) {
-            console.error('Error fetching latest advice log:', err);
-            reject(new Error('获取最新日志失败'));
-            return;
-          }
-          console.log('Found latest log:', row);
-          resolve(row || null);
-        }
-      );
-    });
+        LIMIT 1
+      `;
+      
+      const result = await this.connection.query(query, [orderId]);
+      return result[0] || null;
+    } catch (error) {
+      console.error('Error fetching latest advice log:', error);
+      throw new Error('获取最新日志失败');
+    }
   }
 }
