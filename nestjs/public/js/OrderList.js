@@ -77,13 +77,13 @@ document.addEventListener("DOMContentLoaded", () => {
       modules.forEach(module => {
         // 为搜索区域的下拉框添加选项
         const searchOption = document.createElement('option');
-        searchOption.value = module.id;
+        searchOption.value = module.ID;
         searchOption.textContent = module.name;
         searchModuleSelect.appendChild(searchOption);
 
         // 为底部工具栏的下拉框添加选项
         const adviceOption = document.createElement('option');
-        adviceOption.value = module.id;
+        adviceOption.value = module.ID;
         adviceOption.textContent = module.name;
         adviceModuleSelect.appendChild(adviceOption);
       });
@@ -115,13 +115,13 @@ document.addEventListener("DOMContentLoaded", () => {
       doctors.forEach(doctor => {
         // 为搜索区域的下拉框添加选项
         const searchOption = document.createElement('option');
-        searchOption.value = doctor.id;
+        searchOption.value = doctor.ID;
         searchOption.textContent = doctor.name;
         searchDoctorSelect.appendChild(searchOption);
 
         // 为底部工具栏的下拉框添加选项
         const doctorOption = document.createElement('option');
-        doctorOption.value = doctor.id;
+        doctorOption.value = doctor.ID;
         doctorOption.textContent = doctor.name;
         doctorSelect.appendChild(doctorOption);
       });
@@ -425,7 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
       doctorSelect.innerHTML = '<option value="">请选择医生</option>';
       doctors.forEach((doctor) => {
         const option = document.createElement("option");
-        option.value = doctor.id;
+        option.value = doctor.ID;
         option.textContent = doctor.name;
         doctorSelect.appendChild(option);
       });
@@ -453,9 +453,9 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>'; // 清空容器
       adviceModules.forEach((module) => {
-        if (module.id !== undefined && module.name !== undefined) {
+        if (module.ID !== undefined && module.name !== undefined) {
           const option = document.createElement("option");
-          option.value = module.id;
+          option.value = module.ID;
           option.textContent = module.name;
           adviceModuleSelect.appendChild(option);
         } else {
@@ -539,13 +539,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const advicePromises = selectedOrders.map((order) => {
         // 构建正确的请求数据格式
         const adviceData = {
-          orderID: order.OrderID,
+          orderId: order.OrderID,
           adviceModuleId: parseInt(selectedAdviceModuleId),
           adviceTypeId: 1,
           promptId: null,
           adviceText: "",
-          assignUserId: currentUser.id, // 使用当前登录用户的ID
-          adviceUserId: parseInt(selectedDoctorId), // 使用选择的医生ID
+          assignUserId: currentUser.ID,
+          adviceUserId: parseInt(selectedDoctorId),
           enable: 0
         };
 
