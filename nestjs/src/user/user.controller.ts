@@ -32,7 +32,7 @@ export class UserController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new user' })
+  @ApiOperation({ summary: '创建新用户' })
   @ApiBody({
     description: 'User object to create',
     type: CreateUserDto,
@@ -47,21 +47,24 @@ export class UserController {
   })
   @ApiResponse({ status: 201, description: 'User created successfully', type: User })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() user: CreateUserDto): Promise<User> {
+  async create(@Body() createUserDto: CreateUserDto): Promise<User> {
     try {
-      return this.userService.create(user);
+      return await this.userService.create(createUserDto);
     } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw new HttpException('用户名已存在', HttpStatus.CONFLICT);
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
   @Get()
-  @ApiOperation({ summary: 'Retrieve all users' })
-  @ApiResponse({ status: 200, description: 'Return an array of users', type: [User] })
+  @ApiOperation({ summary: '获取所有用户列表' })
+  @ApiResponse({ status: 200, description: '返回用户列表' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<User[]> {
     try {
-      return this.userService.findAll();
+      return await this.userService.findAll();
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -84,7 +87,7 @@ export class UserController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Retrieve a user by ID' })
+  @ApiOperation({ summary: '根据ID获取用户信息' })
   @ApiParam({ name: 'id', description: 'ID of the user to retrieve', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Return a single user', type: User })
   @ApiResponse({ status: 404, description: 'User not found' })
@@ -94,10 +97,13 @@ export class UserController {
     try {
       const user = await this.userService.findOne(+id);
       if (!user) {
-        throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
       }
       return user;
     } catch (error) {
+      if (error.status === HttpStatus.NOT_FOUND) {
+        throw error;
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
@@ -125,19 +131,26 @@ export class UserController {
       },
     },
   })
-  @ApiResponse({ status: 200, description: '用户更新成功' })
+  @ApiResponse({ status: 200, description: '用户信息更新成功' })
   @ApiResponse({ status: 404, description: '用户未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })
   async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto): Promise<User> {
     try {
-      return this.userService.update(+id, updateUserDto);
+      const user = await this.userService.update(+id, updateUserDto);
+      if (!user) {
+        throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
+      }
+      return user;
     } catch (error) {
+      if (error.status === HttpStatus.NOT_FOUND) {
+        throw error;
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a user by ID' })
+  @ApiOperation({ summary: '删除用户' })
   @ApiParam({ name: 'id', description: 'ID of the user to delete', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'User deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
@@ -183,32 +196,37 @@ export class UserController {
   }
 
   @Put(':id/enable')
-  @ApiOperation({ summary: 'Toggle user enable status' })
+  @ApiOperation({ summary: '启用用户' })
   @ApiParam({ name: 'id', description: 'ID of the user to toggle', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'User enable status toggled successfully' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async toggleEnable(@Param('id') id: string): Promise<{ status: string }> {
+  async enable(@Param('id') id: string): Promise<User> {
     try {
-      await this.userService.toggleEnable(+id);
-      return { status: 'success' };
+      const user = await this.userService.toggleEnable(+id);
+      return user;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
   @Put(':id/disable')
-  @ApiOperation({ summary: 'Disable a user' })
-  @ApiParam({ name: 'id', description: 'ID of the user to disable', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'User disabled successfully' })
+  @ApiOperation({ summary: '禁用用户' })
+  @ApiParam({ name: 'id', description: 'ID of the user to toggle', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'User enable status toggled successfully' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async disableUser(@Param('id') id: string): Promise<{ status: string }> {
-    return this.toggleEnable(id);
+  async disable(@Param('id') id: string): Promise<User> {
+    try {
+      const user = await this.userService.toggleEnable(+id);
+      return user;
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Put(':id/password')
-  @ApiOperation({ summary: 'Change user password' })
+  @ApiOperation({ summary: '修改用户密码' })
   @ApiParam({ name: 'id', description: 'ID of the user to change password', required: true, example: 1 })
   @ApiBody({
     description: 'New password',
@@ -228,10 +246,9 @@ export class UserController {
   async changePassword(
     @Param('id') id: string,
     @Body('password') password: string
-  ): Promise<{ status: string }> {
+  ): Promise<void> {
     try {
       await this.userService.changePassword(+id, password);
-      return { status: 'success' };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
