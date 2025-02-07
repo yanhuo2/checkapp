@@ -115,13 +115,81 @@ export class CheckinGoalService {
   }
 
   async update(ID: number, updateCheckinGoalDto: UpdateCheckinGoalDto): Promise<CheckinGoal> {
+    console.log('=== UPDATE OPERATION START ===');
+    console.log('1. Received update request for ID:', ID);
+    console.log('2. Update DTO:', JSON.stringify(updateCheckinGoalDto, null, 2));
+
     const checkinGoal = await this.findOne(ID);
     if (!checkinGoal) {
       throw new NotFoundException(`CheckinGoal with ID ${ID} not found`);
     }
 
-    Object.assign(checkinGoal, updateCheckinGoalDto);
-    return this.checkinGoalRepository.save(checkinGoal);
+    console.log('3. Found original checkinGoal:', JSON.stringify(checkinGoal, null, 2));
+
+    // 验证 CheckinType 是否存在
+    if (updateCheckinGoalDto.checkinTypeId) {
+      console.log('4. Validating checkinTypeId:', updateCheckinGoalDto.checkinTypeId);
+      const checkinType = await this.checkinTypeRepository.findOne({
+        where: { ID: updateCheckinGoalDto.checkinTypeId },
+      });
+      if (!checkinType) {
+        throw new NotFoundException(`CheckinType with ID ${updateCheckinGoalDto.checkinTypeId} not found`);
+      }
+      console.log('5. Found valid checkinType:', JSON.stringify(checkinType, null, 2));
+    }
+
+    // 验证 CheckinUnit 是否存在
+    if (updateCheckinGoalDto.unitId) {
+      console.log('7. Validating unitId:', updateCheckinGoalDto.unitId);
+      const checkinUnit = await this.checkinUnitRepository.findOne({
+        where: { ID: updateCheckinGoalDto.unitId },
+      });
+      if (!checkinUnit) {
+        throw new NotFoundException(`CheckinUnit with ID ${updateCheckinGoalDto.unitId} not found`);
+      }
+      console.log('8. Found valid checkinUnit:', JSON.stringify(checkinUnit, null, 2));
+    }
+
+    // 验证 CheckinInterval 是否存在
+    if (updateCheckinGoalDto.intervalId) {
+      console.log('9. Validating intervalId:', updateCheckinGoalDto.intervalId);
+      const checkinInterval = await this.checkinIntervalRepository.findOne({
+        where: { ID: updateCheckinGoalDto.intervalId },
+      });
+      if (!checkinInterval) {
+        throw new NotFoundException(`CheckinInterval with ID ${updateCheckinGoalDto.intervalId} not found`);
+      }
+      console.log('10. Found valid checkinInterval:', JSON.stringify(checkinInterval, null, 2));
+    }
+
+    try {
+      // 使用 queryBuilder 进行更新
+      await this.checkinGoalRepository
+        .createQueryBuilder()
+        .update(CheckinGoal)
+        .set({
+          phone: updateCheckinGoalDto.phone,
+          checkinTypeId: updateCheckinGoalDto.checkinTypeId,
+          quantity: updateCheckinGoalDto.quantity,
+          unitId: updateCheckinGoalDto.unitId,
+          intervalId: updateCheckinGoalDto.intervalId,
+          comparisonOperator: updateCheckinGoalDto.comparisonOperator,
+          isQuantityRequired: updateCheckinGoalDto.isQuantityRequired,
+        })
+        .where('ID = :id', { id: ID })
+        .execute();
+
+      console.log('11. Update executed');
+
+      // 重新获取更新后的实体（包含关联关系）
+      const result = await this.findOne(ID);
+      console.log('12. Final result:', JSON.stringify(result, null, 2));
+      console.log('=== UPDATE OPERATION END ===');
+      return result;
+    } catch (error) {
+      console.error('Error during update operation:', error);
+      throw error;
+    }
   }
 
   async remove(ID: number): Promise<void> {
