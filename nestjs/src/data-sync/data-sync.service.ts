@@ -356,8 +356,8 @@ export class DataSyncService {
     }
   }
 
-  async clearAllData(): Promise<{ message: string }> {
-    const queryRunner = this.customerRepository.manager.connection.createQueryRunner();
+  async clearData(): Promise<void> {
+    const queryRunner = this.summaryRepository.manager.connection.createQueryRunner();
     
     try {
       this.logger.log('开始清除所有数据...');
@@ -377,36 +377,33 @@ export class DataSyncService {
         'Customer'
       ];
 
+      // 临时禁用外键约束
+      await queryRunner.query('SET FOREIGN_KEY_CHECKS = 0');
+
       for (const table of tables) {
         try {
-          // 每次删除前都禁用外键约束
-          await queryRunner.query('PRAGMA foreign_keys=OFF');
           this.logger.debug(`正在清除 ${table} 表数据...`);
-          await queryRunner.query(`DELETE FROM ${table}`);
+          await queryRunner.query(`TRUNCATE TABLE ${table}`);
           this.logger.debug(`${table} 表数据已清除`);
         } catch (err) {
           this.logger.error(`清除 ${table} 表数据时出错:`, err.message);
           throw err;
         }
       }
+
+      // 重新启用外键约束
+      await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1');
       
       // 提交事务
       await queryRunner.commitTransaction();
       
       this.logger.log('所有数据已清除');
-      return { message: '所有数据已成功清除' };
     } catch (error) {
       // 如果发生错误，回滚事务
       await queryRunner.rollbackTransaction();
       this.logger.error(`清除数据失败: ${error.message}`, error.stack);
       throw new Error(`清除数据失败: ${error.message}`);
     } finally {
-      // 确保重新启用外键约束
-      try {
-        await queryRunner.query('PRAGMA foreign_keys=ON');
-      } catch (e) {
-        this.logger.warn('重新启用外键约束失败:', e.message);
-      }
       // 释放查询运行器
       await queryRunner.release();
     }

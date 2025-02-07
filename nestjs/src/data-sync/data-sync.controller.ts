@@ -1,6 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { DataSyncService } from './data-sync.service';
 
+@ApiTags('data-sync')
 @Controller('api/data-sync')
 export class DataSyncController {
   constructor(private readonly dataSyncService: DataSyncService) {}
@@ -19,8 +21,22 @@ export class DataSyncController {
     return this.dataSyncService.syncAllCustomerDataWithStats(startDate, endDate);
   }
 
-  @Get('clear-data')
-  async clearAllData() {
-    return this.dataSyncService.clearAllData();
+  @Post('clear-data')
+  @ApiOperation({ summary: '清除同步的数据' })
+  @ApiResponse({ status: 200, description: '数据清除成功' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async clearData() {
+    try {
+      await this.dataSyncService.clearData();
+      return {
+        code: 200,
+        message: '数据清除成功'
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || '清除数据失败',
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
   }
 } 
