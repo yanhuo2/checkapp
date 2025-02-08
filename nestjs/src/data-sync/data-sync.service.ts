@@ -193,7 +193,7 @@ export class DataSyncService {
 
       // 2. 保存订单信息，使用转换后的北京时间
       const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
-      await this.customerRepository.query(
+      await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
          VALUES (?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
@@ -290,79 +290,85 @@ export class DataSyncService {
 
   async syncAllCustomerDataWithStats(startDate: string, endDate: string) {
     try {
-      // 获取 token（通过 AuthService 自动处理）
-      await this.authService.getToken();
-      this.logger.log('Successfully obtained token');
-
-      // 获取客户列表
-      const customerData = await this.getCustomerList(startDate, endDate);
-      this.logger.log(`Found ${customerData.items.length} customers to sync`);
-
       const stats = {
-        totalCustomers: customerData.items.length,
-        successCount: 0,
-        failCount: 0,
-        details: [],
-        summaryCount: 0,
-        examCount: 0,
-        dateRange: {
-          startDate,
-          endDate
-        }
+        totalCustomers: 0,
+        totalOrders: 0,
+        totalReviews: 0,
+        totalSummaries: 0,
+        totalExams: 0,
+        newCustomers: 0,
+        newOrders: 0,
+        newReviews: 0,
+        newSummaries: 0,
+        newExams: 0,
       };
 
-      // 同步每个客户的数据
-      for (const item of customerData.items) {
+      // 获取客户列表
+      const response = await this.getCustomerList(startDate, endDate);
+      const customerList = response.items || [];
+      stats.totalCustomers = customerList.length;
+
+      for (const item of customerList) {
         try {
-          this.logger.debug('Processing review:', JSON.stringify(item, null, 2));
-          
-          if (!item?.review?.id) {
-            throw new Error('Review ID is missing in the response');
+          // 从 item 中提取客户信息
+          const customer = {
+            customer_id: item.order?.customerIdentity?.idNumber,
+            name: item.order?.customerName || 'Unknown',
+            phone: item.order?.contactPhone || '',
+            gender: item.order?.customerGender || 'Unknown'
+          };
+
+          if (!customer.customer_id) {
+            this.logger.warn('跳过缺少客户ID的数据:', JSON.stringify(item, null, 2));
+            continue;
           }
 
-          const result = await this.getCustomerDetail(item.review.id);
-          stats.successCount++;
-          stats.summaryCount += result.summaryCount || 0;
-          stats.examCount += result.examCount || 0;
-          stats.details.push({
-            reviewId: item.review.id,
-            status: 'success',
-            summaryCount: result.summaryCount || 0,
-            examCount: result.examCount || 0
-          });
-          this.logger.log(`Successfully synced customer data for review ${item.review.id}`);
+          // 检查订单是否已存在
+          if (item.order && item.review) {
+            stats.totalOrders++;
+            
+            const existingOrder = await this.orderRepository.findOne({
+              where: { OrderID: item.order.id }
+            });
+
+            if (!existingOrder) {
+              // 获取并保存体检报告详情
+              const reviewData = await this.getCustomerDetail(item.review.id);
+              if (reviewData) {
+                stats.totalReviews++;
+                stats.newReviews++;
+                
+                // 更新统计信息
+                if (reviewData.summaryCount) {
+                  stats.totalSummaries += reviewData.summaryCount;
+                  stats.newSummaries += reviewData.summaryCount;
+                }
+                if (reviewData.examCount) {
+                  stats.totalExams += reviewData.examCount;
+                  stats.newExams += reviewData.examCount;
+                }
+              }
+            }
+          }
         } catch (error) {
-          stats.failCount++;
-          this.logger.error('Error processing review:', {
-            reviewId: item.review?.id,
-            error: error.message,
-            stack: error.stack,
-            item: JSON.stringify(item, null, 2)
-          });
-          stats.details.push({
-            reviewId: item.review?.id,
-            status: 'failed',
-            error: error.message
-          });
+          this.logger.error(`处理客户数据时出错: ${error.message}`, error.stack);
+          continue; // 继续处理下一个客户
         }
       }
 
-      // 修正成功计数（之前的逻辑有误）
-      stats.successCount = stats.details.filter(d => d.status === 'success').length;
-      stats.failCount = stats.details.filter(d => d.status === 'failed').length;
-
       return {
-        success: true,
-        message: `Sync completed for date range ${startDate} to ${endDate}`,
-        stats
+        message: '数据同步完成',
+        stats: {
+          customers: `${stats.newCustomers}/${stats.totalCustomers}`,
+          orders: `${stats.newOrders}/${stats.totalOrders}`,
+          reviews: `${stats.newReviews}/${stats.totalReviews}`,
+          summaries: `${stats.newSummaries}/${stats.totalSummaries}`,
+          exams: `${stats.newExams}/${stats.totalExams}`
+        }
       };
     } catch (error) {
-      this.logger.error('Failed to sync customer data:', error.message);
-      return {
-        success: false,
-        message: `Sync failed: ${error.message}`,
-        error: error.message
-      };
+      this.logger.error('数据同步过程中发生错误:', error);
+      throw error;
     }
   }
 
