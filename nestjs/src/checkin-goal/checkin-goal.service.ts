@@ -25,50 +25,63 @@ export class CheckinGoalService {
   ) {}
 
   async create(createCheckinGoalDto: CreateCheckinGoalDto): Promise<CheckinGoal> {
-    // 验证 CheckinType 是否存在
-    const checkinType = await this.checkinTypeRepository.findOne({
-      where: { ID: createCheckinGoalDto.checkinTypeId },
-    });
-    if (!checkinType) {
-      throw new NotFoundException(`CheckinType with ID ${createCheckinGoalDto.checkinTypeId} not found`);
+    try {
+      // 先通过电话号码查找客户
+      const customer = await this.customerRepository.findOne({
+        where: { phone: createCheckinGoalDto.phone }
+      });
+
+      if (!customer) {
+        throw new NotFoundException(`Customer with phone ${createCheckinGoalDto.phone} not found`);
+      }
+
+      // 验证 CheckinType 是否存在
+      const checkinType = await this.checkinTypeRepository.findOne({
+        where: { ID: createCheckinGoalDto.checkinTypeId },
+      });
+      if (!checkinType) {
+        throw new NotFoundException(`CheckinType with ID ${createCheckinGoalDto.checkinTypeId} not found`);
+      }
+
+      // 验证 CheckinUnit 是否存在
+      const checkinUnit = await this.checkinUnitRepository.findOne({
+        where: { ID: createCheckinGoalDto.unitId },
+      });
+      if (!checkinUnit) {
+        throw new NotFoundException(`CheckinUnit with ID ${createCheckinGoalDto.unitId} not found`);
+      }
+
+      // 验证 CheckinInterval 是否存在
+      const checkinInterval = await this.checkinIntervalRepository.findOne({
+        where: { ID: createCheckinGoalDto.intervalId },
+      });
+      if (!checkinInterval) {
+        throw new NotFoundException(`CheckinInterval with ID ${createCheckinGoalDto.intervalId} not found`);
+      }
+
+      // 创建打卡目标，使用客户的真实 customer_id
+      const checkinGoal = new CheckinGoal();
+      checkinGoal.phone = createCheckinGoalDto.phone;
+      checkinGoal.customerId = customer.customerId; // 使用从数据库查询到的 customerId
+      checkinGoal.checkinTypeId = createCheckinGoalDto.checkinTypeId;
+      checkinGoal.quantity = createCheckinGoalDto.quantity;
+      checkinGoal.unitId = createCheckinGoalDto.unitId;
+      checkinGoal.intervalId = createCheckinGoalDto.intervalId;
+      checkinGoal.comparisonOperator = createCheckinGoalDto.comparisonOperator || '>=';
+      checkinGoal.isQuantityRequired = createCheckinGoalDto.isQuantityRequired ?? true;
+
+      console.log('Creating checkin goal with data:', {
+        phone: checkinGoal.phone,
+        customerId: checkinGoal.customerId,
+        checkinTypeId: checkinGoal.checkinTypeId,
+        quantity: checkinGoal.quantity
+      });
+
+      return this.checkinGoalRepository.save(checkinGoal);
+    } catch (error) {
+      console.error('Error creating checkin goal:', error);
+      throw error;
     }
-
-    // 验证 CheckinUnit 是否存在
-    const checkinUnit = await this.checkinUnitRepository.findOne({
-      where: { ID: createCheckinGoalDto.unitId },
-    });
-    if (!checkinUnit) {
-      throw new NotFoundException(`CheckinUnit with ID ${createCheckinGoalDto.unitId} not found`);
-    }
-
-    // 验证 CheckinInterval 是否存在
-    const checkinInterval = await this.checkinIntervalRepository.findOne({
-      where: { ID: createCheckinGoalDto.intervalId },
-    });
-    if (!checkinInterval) {
-      throw new NotFoundException(`CheckinInterval with ID ${createCheckinGoalDto.intervalId} not found`);
-    }
-
-    // 验证 Customer 是否存在
-    const customer = await this.customerRepository.findOne({
-      where: { customerId: createCheckinGoalDto.customerId },
-    });
-    if (!customer) {
-      throw new NotFoundException(`Customer with ID ${createCheckinGoalDto.customerId} not found`);
-    }
-
-    const checkinGoal = this.checkinGoalRepository.create({
-      phone: createCheckinGoalDto.phone,
-      customerId: customer.customerId,
-      checkinTypeId: createCheckinGoalDto.checkinTypeId,
-      quantity: createCheckinGoalDto.quantity,
-      unitId: createCheckinGoalDto.unitId,
-      intervalId: createCheckinGoalDto.intervalId,
-      comparisonOperator: createCheckinGoalDto.comparisonOperator,
-      isQuantityRequired: createCheckinGoalDto.isQuantityRequired,
-    });
-
-    return this.checkinGoalRepository.save(checkinGoal);
   }
 
   async findAll(): Promise<CheckinGoal[]> {
@@ -208,10 +221,43 @@ export class CheckinGoalService {
     });
   }
 
-  async findByPhone(phone: string): Promise<CheckinGoal[]> {
-    return this.checkinGoalRepository.find({
-      where: { phone },
-      relations: ['customer', 'checkinType', 'unit', 'interval'],
-    });
+  async findByPhone(phone: string): Promise<any[]> {
+    try {
+      // 使用原生 SQL 查询来确保正确的连接关系
+      const query = `
+        SELECT 
+          cg.ID,
+          cg.phone,
+          cg.customer_id,
+          cg.Checkin_Type_ID,
+          cg.Quantity,
+          cg.Unit_ID,
+          cg.Interval_ID,
+          cg.comparison_operator,
+          cg.is_quantity_required,
+          ct.Name as Checkin_Type_Name,
+          cu.Name as Unit_Name,
+          ci.Name as Interval_Name
+        FROM Checkin_Goal cg
+        LEFT JOIN Checkin_Type ct ON ct.ID = cg.Checkin_Type_ID
+        LEFT JOIN Checkin_Unit cu ON cu.ID = cg.Unit_ID
+        LEFT JOIN Checkin_Interval ci ON ci.ID = cg.Interval_ID
+        WHERE cg.phone = ?
+        ORDER BY cg.ID DESC
+      `;
+
+      const results = await this.checkinGoalRepository.query(query, [phone]);
+      
+      if (!results || results.length === 0) {
+        console.log(`No goals found for phone: ${phone}`);
+        return [];
+      }
+
+      console.log(`Found ${results.length} goals for phone: ${phone}`);
+      return results;
+    } catch (error) {
+      console.error('Error in findByPhone:', error);
+      throw error;
+    }
   }
 }

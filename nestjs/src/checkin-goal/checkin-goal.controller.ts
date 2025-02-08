@@ -35,13 +35,31 @@ export class CheckinGoalController {
   @Get('byphone')
   @ApiOperation({ summary: 'Retrieve check-in goals by phone number' })
   @ApiResponse({ status: 200, description: 'Return an array of check-in goals', type: [CheckinGoal] })
+  @ApiResponse({ status: 404, description: 'No goals found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByPhone(@Query('phone') phone: string): Promise<CheckinGoal[]> {
+  async findByPhone(@Query('phone') phone: string): Promise<any[]> {
     try {
-      return this.checkinGoalService.findByPhone(phone);
+      console.log(`Searching for goals with phone: ${phone}`);
+      const goals = await this.checkinGoalService.findByPhone(phone);
+      
+      if (!goals || goals.length === 0) {
+        throw new HttpException({
+          status: HttpStatus.NOT_FOUND,
+          error: `No check-in goals found for phone number: ${phone}`,
+        }, HttpStatus.NOT_FOUND);
+      }
+
+      return goals;
     } catch (error) {
       console.error('Error in findByPhone:', error);
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException({
+        status: HttpStatus.INTERNAL_SERVER_ERROR,
+        error: 'Error retrieving check-in goals',
+        detail: error.message
+      }, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
