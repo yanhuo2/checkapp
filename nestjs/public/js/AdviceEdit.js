@@ -131,7 +131,17 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("customer-name").textContent = orderData.customer_name || "-";
       document.getElementById("customer-phone").textContent = orderData.customer_phone || "-";
       document.getElementById("customer-age").textContent = orderData.customer_gender || "-";
-      document.getElementById("order-time").textContent = orderData.Order_Time || "-";
+      document.getElementById("customer-id").textContent = orderData.customer_id || "-";
+
+      // 格式化订单时间为北京时间
+      const orderTime = new Date(orderData.Order_Time);
+      const formattedTime = orderTime.getFullYear() + '-' + 
+                         String(orderTime.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(orderTime.getDate()).padStart(2, '0') + ' ' + 
+                         String(orderTime.getHours()).padStart(2, '0') + ':' + 
+                         String(orderTime.getMinutes()).padStart(2, '0') + ':' + 
+                         String(orderTime.getSeconds()).padStart(2, '0');
+      document.getElementById("order-time").textContent = formattedTime;
       document.getElementById("order-id-display").textContent = orderData.Order_Code || "-";
 
       // 填充诊断名称 - 检查多个可能的字段名
