@@ -12,6 +12,8 @@ import { SummaryEntity } from './entities/summary.entity';
 import { ExamEntity } from './entities/exam.entity';
 import { SummaryExamEntity } from './entities/summary-exam.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class DataSyncService {
@@ -151,6 +153,162 @@ export class DataSyncService {
     return beijingDate.toISOString().replace('T', ' ').slice(0, 19);
   }
 
+  private async getPhysicalExamData(orderCode: string, customerId: string): Promise<void> {
+    try {
+      this.logger.log('==== 开始处理体检数据 ====');
+      this.logger.log(`订单号: ${orderCode}, 客户ID: ${customerId}`);
+
+      const tenant = this.configService.get<string>('MEDICHECK_TENANT');
+      const token = await this.authService.getToken();
+      
+      const url = `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/exam/query/get-order-with-exam?tenantId=${tenant}`;
+      
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+
+      const requestData = {
+        orderCode,
+        isReturned: false,
+        isInCludeMerged: true
+      };
+
+      this.logger.log(`发送请求到: ${url}`);
+      this.logger.log(`请求参数: ${JSON.stringify(requestData)}`);
+
+      const response = await this.retryRequest(() =>
+        firstValueFrom(
+          this.httpService.post(url, requestData, { headers })
+        )
+      );
+
+      this.logger.log(`成功获取体检数据响应`);
+
+      // 提取身高体重等数据
+      let physicalData = {
+        height: null,
+        weight: null,
+        bmi: null,
+        waist: null,
+        hip: null,
+        systolic_pressure: null,
+        diastolic_pressure: null,
+        exam_date: null
+      };
+
+      // 遍历检查项目
+      if (response.data?.examWithOrderItems) {
+        for (const item of response.data.examWithOrderItems) {
+          if (item.exam?.name === '身高体重血压腰围臀围' && item.exam.results) {
+            this.logger.log(`找到身高体重血压数据`);
+            
+            // 获取检查时间
+            physicalData.exam_date = item.exam.executeDateTime ? 
+              this.convertToBeijingTime(item.exam.executeDateTime) :
+              this.convertToBeijingTime(new Date().toISOString());
+
+            this.logger.log(`检查时间: ${physicalData.exam_date}`);
+
+            // 遍历检查结果
+            for (const result of item.exam.results) {
+              this.logger.log(`处理检查项: ${result.itemName}, 值: ${result.textValue}`);
+              
+              switch(result.itemName) {
+                case '身高':
+                  physicalData.height = result.numberValue || parseFloat(result.textValue);
+                  break;
+                case '体重':
+                  physicalData.weight = result.numberValue || parseFloat(result.textValue);
+                  break;
+                case 'BMI':
+                  physicalData.bmi = result.numberValue || parseFloat(result.textValue);
+                  break;
+                case '腰围':
+                  physicalData.waist = result.numberValue || 
+                    (result.textValue === '正常' ? null : parseFloat(result.textValue));
+                  break;
+                case '臀围':
+                  physicalData.hip = result.numberValue || 
+                    (result.textValue === '正常' ? null : parseFloat(result.textValue));
+                  break;
+                case '收缩压':
+                  physicalData.systolic_pressure = result.numberValue || parseInt(result.textValue);
+                  break;
+                case '舒张压':
+                  physicalData.diastolic_pressure = result.numberValue || parseInt(result.textValue);
+                  break;
+              }
+            }
+          }
+        }
+      }
+
+      this.logger.log(`准备保存数据: ${JSON.stringify(physicalData, null, 2)}`);
+
+      // 获取数据库连接
+      const connection = this.customerRepository.manager.connection;
+      const queryRunner = connection.createQueryRunner();
+      await queryRunner.connect();
+
+      try {
+        // 开始事务
+        await queryRunner.startTransaction();
+
+        const sql = `INSERT INTO Physical_Exam_Record 
+          (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON DUPLICATE KEY UPDATE 
+            height = VALUES(height),
+            weight = VALUES(weight),
+            bmi = VALUES(bmi),
+            waist = VALUES(waist),
+            hip = VALUES(hip),
+            systolic_pressure = VALUES(systolic_pressure),
+            diastolic_pressure = VALUES(diastolic_pressure)`;
+
+        const params = [
+          customerId,
+          orderCode,
+          physicalData.exam_date,
+          physicalData.height,
+          physicalData.weight,
+          physicalData.bmi,
+          physicalData.waist,
+          physicalData.hip,
+          physicalData.systolic_pressure,
+          physicalData.diastolic_pressure
+        ];
+
+        this.logger.log(`执行SQL: ${sql}`);
+        this.logger.log(`SQL参数: ${JSON.stringify(params)}`);
+
+        await queryRunner.query(sql, params);
+        this.logger.log(`数据库插入成功`);
+
+        // 提交事务
+        await queryRunner.commitTransaction();
+      } catch (dbError) {
+        // 如果发生错误，回滚事务
+        await queryRunner.rollbackTransaction();
+        this.logger.error(`数据库操作失败: ${dbError.message}`);
+        this.logger.error(`SQL错误详情: ${JSON.stringify(dbError, null, 2)}`);
+        throw dbError;
+      } finally {
+        // 释放连接
+        await queryRunner.release();
+      }
+
+      this.logger.log(`==== 体检数据处理完成 ====`);
+    } catch (error) {
+      this.logger.error(`处理体检数据时出错，订单号: ${orderCode}, 错误: ${error.message}`);
+      if (error.stack) {
+        this.logger.error(`错误堆栈: ${error.stack}`);
+      }
+      throw error;
+    }
+  }
+
   async getCustomerDetail(reviewId: string): Promise<any> {
     try {
       const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
@@ -274,6 +432,9 @@ export class DataSyncService {
           }
         }
       }
+
+      // After saving order information, fetch physical exam data
+      await this.getPhysicalExamData(data.order.code, idNumber);
 
       return {
         success: true,
