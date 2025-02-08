@@ -19,8 +19,8 @@ document.addEventListener("DOMContentLoaded", () => {
   today.setDate(today.getDate() - 1);
   const yesterdayStr = today.toISOString().split("T")[0];
   
-  // 从 localStorage 恢复搜索值
-  const savedDiagnosis = localStorage.getItem('orderList_diagnosis') || "BMI";
+  // 从 localStorage 恢复搜索值，如果没有则使用默认值
+  const savedDiagnosis = localStorage.getItem('orderList_diagnosis') || "";
   const savedStartDate = localStorage.getItem('orderList_startDate') || yesterdayStr;
   const savedEndDate = localStorage.getItem('orderList_endDate') || yesterdayStr;
   const savedModule = localStorage.getItem('orderList_module') || "";
@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 重置搜索条件
   function resetSearch() {
     // 重置输入框和选择框的值
-    searchDiagnosisInput.value = "BMI";
+    searchDiagnosisInput.value = "";  // 将 BMI 改为空字符串
     searchStartDateInput.value = yesterdayStr;
     searchEndDateInput.value = yesterdayStr;
     searchModuleSelect.value = "";
@@ -234,7 +234,6 @@ document.addEventListener("DOMContentLoaded", () => {
           if (new Date(searchEndDateInput.value) < new Date(dateStr)) {
             endDatePicker.setDate(dateStr);
           }
-          fetchOrders(dateStr, searchEndDateInput.value);
         }
         saveSearchValues();
       }
@@ -246,9 +245,6 @@ document.addEventListener("DOMContentLoaded", () => {
       defaultDate: savedEndDate,
       minDate: savedStartDate,
       onChange: function(selectedDates, dateStr) {
-        if (searchStartDateInput.value) {
-          fetchOrders(searchStartDateInput.value, dateStr);
-        }
         saveSearchValues();
       }
     });
@@ -483,9 +479,28 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // 搜索功能
-  searchDiagnosisInput.addEventListener("input", () => {
-    searchAsync();
+  // 事件监听器
+  searchButton.addEventListener('click', () => {
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
+  
+  resetButton.addEventListener('click', () => {
+    resetSearch();
+    // 重置后自动触发一次搜索
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
+  
+  // 移除这些自动触发搜索的事件监听器
+  searchModuleSelect.addEventListener('change', () => {
+    saveSearchValues();
+  });
+  
+  searchDoctorSelect.addEventListener('change', () => {
+    saveSearchValues();
+  });
+  
+  // 诊断名称输入框只保存值，不触发搜索
+  searchDiagnosisInput.addEventListener('input', () => {
     saveSearchValues();
   });
 
@@ -685,24 +700,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 事件监听器
-  searchButton.addEventListener('click', () => {
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
-  });
-  
-  resetButton.addEventListener('click', resetSearch);
-  
-  // 当选择管理模块或医生时，重新获取数据
-  searchModuleSelect.addEventListener('change', () => {
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
-  });
-  
-  searchDoctorSelect.addEventListener('change', () => {
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
-  });
-  
-  searchDiagnosisInput.addEventListener('input', searchAsync);
-
-  // 初始化页面
+  // 初始化页面时执行一次搜索
   initializePageData();
 });
