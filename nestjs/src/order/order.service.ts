@@ -55,6 +55,7 @@ export class OrderService {
             orderID,
             Advice_Module_ID,
             Advice_User_ID,
+            Assign_User_ID,
             datetime,
             ROW_NUMBER() OVER (PARTITION BY orderID ORDER BY datetime DESC) as rn
           FROM Advice
@@ -62,7 +63,11 @@ export class OrderService {
             AND Advice_User_ID IS NOT NULL
         )
         SELECT DISTINCT
-          o.*,
+          o.ID,
+          o.OrderID,
+          o.UserID,
+          o.Order_Code,
+          o.Order_Time,
           c.name,
           c.phone,
           c.gender,
@@ -80,15 +85,25 @@ export class OrderService {
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         LEFT JOIN LatestAdvice la ON o.OrderID = la.orderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
-        LEFT JOIN User u1 ON la.Advice_User_ID = u1.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
         GROUP BY 
-          o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time,
-          c.name, c.phone, c.gender, c.customer_id,
-          la.Advice_Module_ID, la.Advice_User_ID,
-          am.name, u1.Name, u2.Name
+          o.ID,
+          o.OrderID,
+          o.UserID,
+          o.Order_Code,
+          o.Order_Time,
+          c.name,
+          c.phone,
+          c.gender,
+          c.customer_id,
+          la.Advice_Module_ID,
+          la.Advice_User_ID,
+          am.name,
+          u1.Name,
+          u2.Name
         ORDER BY o.Order_Time DESC
       `;
       
@@ -97,7 +112,7 @@ export class OrderService {
       console.log('Query result sample:', orders.slice(0, 2));
       return orders;
     } catch (error) {
-      this.logger.error(`Error getting orders by date range: ${error.message}`, error.stack);
+      console.error('Error in getOrdersByDate:', error);
       throw new Error('Failed to get orders by date range');
     }
   }
@@ -164,18 +179,12 @@ export class OrderService {
             r.ReviewID, la.Advice_Module_ID, am.name,
             u1.Name, u2.Name
       `;
-      
-      const orders = await this.orderRepository.query(query, [orderId, orderId]);
-      
-      return orders;
+
+      const result = await this.orderRepository.query(query, [orderId, orderId]);
+      return result;
     } catch (error) {
-      console.error('Service: Error details:', {
-        message: error.message,
-        stack: error.stack,
-        query: error.query,
-        parameters: error.parameters
-      });
-      throw new Error(`Failed to get orders: ${error.message}`);
+      console.error('Error in getOrdersByID:', error);
+      throw error;
     }
   }
 
