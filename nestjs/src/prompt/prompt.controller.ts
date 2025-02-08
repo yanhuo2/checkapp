@@ -86,8 +86,6 @@ export class PromptController {
     }
   }
 
-
-
   @Put()
   @ApiOperation({ summary: 'Update multiple prompts' })
   @ApiBody({
@@ -105,13 +103,15 @@ export class PromptController {
   @ApiResponse({ status: 200, description: 'Prompts updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async updateMany(@Body() prompts: Partial<Prompt>[]): Promise<{ success: boolean }> {
-    console.log("Prompt controller PUT")
-    console.log(prompts)
     try {
       await this.promptService.updateMany(prompts);
       return { success: true };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      console.error('Error in updateMany controller:', error);
+      throw new HttpException(
+        { success: false, message: error.message },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 

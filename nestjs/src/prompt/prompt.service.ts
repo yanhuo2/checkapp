@@ -12,19 +12,29 @@ export class PromptService {
   ) {}
 
   async create(promptDto: CreatePromptDto): Promise<Prompt> {
-    const exists = await this.promptRepository.findOne({
-      where: {
-        userId: promptDto.userId,
-        adviceModuleId: promptDto.adviceModuleId,
-        adviceTypeId: promptDto.adviceTypeId
+    try {
+      // 创建新的提示词记录
+      const newPrompt = this.promptRepository.create(promptDto);
+      return await this.promptRepository.save(newPrompt);
+    } catch (error) {
+      // 如果是唯一约束冲突，则尝试更新现有记录
+      if (error.code === 'ER_DUP_ENTRY') {
+        const existingPrompt = await this.promptRepository.findOne({
+          where: {
+            userId: promptDto.userId,
+            adviceModuleId: promptDto.adviceModuleId,
+            adviceTypeId: promptDto.adviceTypeId
+          }
+        });
+        
+        if (existingPrompt) {
+          // 更新现有记录
+          existingPrompt.prompt = promptDto.prompt;
+          return await this.promptRepository.save(existingPrompt);
+        }
       }
-    });
-
-    if (exists) {
-      throw new Error('Prompt with the same UserID, AdviceModuleID and AdviceTypeID already exists');
+      throw error;
     }
-
-    return this.promptRepository.save(promptDto);
   }
 
   async findAll(): Promise<Prompt[]> {
@@ -73,18 +83,46 @@ export class PromptService {
   }
 
   async updateMany(prompts: Partial<Prompt>[]): Promise<void> {
-    const updatePromises = prompts.map(prompt => {
-      return this.promptRepository
-        .createQueryBuilder()
-        .update(Prompt)
-        .set({
-          prompt: prompt.prompt
-        })
-        .where('ID = :id', { id: prompt.ID })
-        .execute();
-    });
+    try {
+      // 处理每个提示词
+      const promises = prompts.map(async (promptData) => {
+        // 转换ID为数字类型
+        const userId = Number(promptData.userId);
+        const adviceModuleId = Number(promptData.adviceModuleId);
+        const adviceTypeId = Number(promptData.adviceTypeId);
 
-    await Promise.all(updatePromises);
+        // 查找是否存在相同的记录
+        const existingPrompt = await this.promptRepository.findOne({
+          where: {
+            userId: userId,
+            adviceModuleId: adviceModuleId,
+            adviceTypeId: adviceTypeId
+          }
+        });
+
+        if (existingPrompt) {
+          // 如果存在，更新记录
+          return this.promptRepository.update(
+            { ID: existingPrompt.ID },
+            { prompt: promptData.prompt }
+          );
+        } else {
+          // 如果不存在，创建新记录
+          const newPrompt = this.promptRepository.create({
+            userId: userId,
+            adviceModuleId: adviceModuleId,
+            adviceTypeId: adviceTypeId,
+            prompt: promptData.prompt
+          });
+          return this.promptRepository.save(newPrompt);
+        }
+      });
+
+      await Promise.all(promises);
+    } catch (error) {
+      console.error('Error in updateMany:', error);
+      throw error;
+    }
   }
 
   async remove(id: number): Promise<void> {

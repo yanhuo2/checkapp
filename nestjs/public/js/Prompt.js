@@ -1,26 +1,35 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const positionId = $('#session-data').data('position-id');
-    const userId = $('#session-data').data('user-id');
-    console.log("Users.js: UserID: ", userId);
-    console.log("Users.js: positionId: ", positionId);
+    // 从session-data元素获取用户ID和职位ID
+    const sessionData = document.getElementById('session-data');
+    if (!sessionData) {
+        console.error('Session data element not found');
+        return;
+    }
+
+    const userId = sessionData.getAttribute('data-user-id');
+    const positionId = sessionData.getAttribute('data-position-id');
+
+    if (!userId) {
+        console.error('User ID not found in session data');
+        showMessage('用户未登录或会话已过期', 'error');
+        return;
+    }
+
+    console.log("Session data loaded - UserID:", userId, "PositionID:", positionId);
 
     const form = document.getElementById('prompt-form');
     const adviceModuleIdInput = document.getElementById('advice-module-id');
     const saveButton = document.getElementById('save-prompt');
     const promptList = document.getElementById('prompt-list');
-    var UpdatePrompt = false;
+    
     saveButton.addEventListener('click', savePrompt);
-    // 用户ID 从 EJS 模板中注入
 
-    function fetchPrompts(userId) {
-        const selectedAdviceModuleId = adviceModuleIdInput.value;
-
+    function fetchPrompts(selectedAdviceModuleId) {
         console.log("fetchPrompts - UserID:", userId);
-        console.log("fetchPrompts - Session UserID:", $('#session-data').data('user-id'));
         console.log("fetchPrompts - AdviceModuleId:", selectedAdviceModuleId);
         
-        if (!userId) {
-            console.error("Error: userId is undefined or empty");
+        if (!selectedAdviceModuleId) {
+            console.log("No advice module selected");
             return;
         }
         
@@ -32,26 +41,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 return response.json();
             })
             .then(prompts => {
-                console.log(prompts);
+                console.log("Fetched prompts:", prompts);
                 promptList.innerHTML = '';
 
                 if (prompts.length) {
-                    // console.log("Prompt Exist");
-                    UpdatePrompt = true;
                     const adviceTypeInputs = document.querySelectorAll('.advice-type-input');
                     adviceTypeInputs.forEach(input => {
                         const adviceTypeId = input.getAttribute('data-advice-type-id');
                         const matchingPrompt = prompts.find(p => p.adviceTypeId == adviceTypeId);
                         if (matchingPrompt) {
                             input.value = matchingPrompt.prompt;
-                            input.dataset.promptId = matchingPrompt.id; // 将 promptId 附加到 input 上
+                            input.dataset.promptId = matchingPrompt.ID; // 使用大写的ID
                         }
                     });
                 }
             })
-            .catch(error => console.error('Error fetching prompts:', error));
+            .catch(error => {
+                console.error('Error fetching prompts:', error);
+                showMessage('获取提示词失败', 'error');
+            });
     }
-    
+
     function fetchAdviceModules() {
         fetch('/api/advice-module')
             .then(response => response.json())
@@ -149,62 +159,67 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         const adviceModuleId = adviceModuleIdInput.value;
 
-        const adviceTypeInputs = document.querySelectorAll('.advice-type-input');
-        const payload = Array.from(adviceTypeInputs).map(input => ({
-            id: input.dataset.promptId || null, // 添加 id 字段
-            userId: userId,
-            adviceModuleId: adviceModuleId,
-            adviceTypeId: input.getAttribute('data-advice-type-id'),
-            prompt: input.value
-        }));
-
-        console.log(UpdatePrompt);
-        console.log(payload);
-
-        if (UpdatePrompt) {
-            // 发送 PUT 请求更新现有提示
-            fetch(`/api/prompts`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(response => response.json())
-            .then(data => {
-                console.log('Prompt updated successfully:', data);
-                showMessage();
-                fetchPrompts(userId); // 刷新提示列表
-            })
-            .catch(error => console.error('Error updating prompt:', error));
-        } else {
-            // 发送 POST 请求创建新提示
-            fetch(`/api/prompts`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(response => response.json())
-            .then(data => {
-                console.log('Prompt created successfully:', data);
-                fetchPrompts(userId); // 刷新提示列表
-            })
-            .catch(error => console.error('Error creating prompt:', error));
+        if (!adviceModuleId) {
+            showMessage('请选择管理模块', 'error');
+            return;
         }
+
+        const adviceTypeInputs = document.querySelectorAll('.advice-type-input');
+        const payload = Array.from(adviceTypeInputs).map(input => {
+            const promptId = input.dataset.promptId;
+            return {
+                id: promptId ? parseInt(promptId) : null,
+                userId: parseInt(userId),
+                adviceModuleId: parseInt(adviceModuleId),
+                adviceTypeId: parseInt(input.getAttribute('data-advice-type-id')),
+                prompt: input.value
+            };
+        });
+
+        console.log("Saving prompts:", payload);
+
+        fetch(`/api/prompts`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Prompts saved successfully:', data);
+            showMessage('保存成功', 'success');
+            fetchPrompts(adviceModuleId);
+        })
+        .catch(error => {
+            console.error('Error saving prompts:', error);
+            showMessage('保存失败', 'error');
+        });
     }
 
-    // Fetch advice modules and types when the page loads
+    // 初始化页面数据
     fetchAdviceModules();
     fetchAdviceTypes();
 
-    // Generate advice-type inputs when advice-module is selected
+    // 当选择管理模块时生成对应的输入框
     adviceModuleIdInput.addEventListener('change', (event) => {
-        const adviceModuleId = event.target.value;
-        if (adviceModuleId) {
-            generateAdviceTypeInputs(adviceModuleId);
-            fetchPrompts(userId);
-        } 
+        const selectedAdviceModuleId = event.target.value;
+        if (selectedAdviceModuleId) {
+            generateAdviceTypeInputs(selectedAdviceModuleId);
+            fetchPrompts(selectedAdviceModuleId);
+        }
     });
+
+    // 显示消息的辅助函数
+    function showMessage(message, type = 'success') {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `alert alert-${type} position-fixed top-0 start-50 translate-middle-x mt-3`;
+        messageDiv.style.zIndex = '1050';
+        messageDiv.textContent = message;
+        document.body.appendChild(messageDiv);
+        
+        setTimeout(() => {
+            messageDiv.remove();
+        }, 3000);
+    }
 });
