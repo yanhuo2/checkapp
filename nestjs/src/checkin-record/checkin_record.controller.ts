@@ -64,6 +64,13 @@ export class CheckinRecordController {
       // 按 Checkin_Type_ID 进行分类
       const classifiedRecords: { [key: string]: CheckinRecord[] } = {};
       records.forEach(record => {
+        // 转换为北京时间，只保留年月日
+        if (record.Completion_Time) {
+          const utcDate = new Date(record.Completion_Time);
+          const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000);
+          record.Completion_Time = beijingDate.toISOString().split('T')[0]; // 只取日期部分 YYYY-MM-DD
+        }
+
         const checkinTypeName = record.Checkin_Type_Name ? record.Checkin_Type_Name.toString() : 'Unknown';
         if (!classifiedRecords[record.Checkin_Type_Name]) {
           classifiedRecords[record.Checkin_Type_Name] = [];
