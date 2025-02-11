@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 发送 AJAX 请求
         $.ajax({
-            url: '/checkin_records',
+            url: '/api/checkin-records',
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({
