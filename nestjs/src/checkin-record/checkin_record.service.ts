@@ -49,7 +49,7 @@ export class CheckinRecordService {
       WHERE 
         cr.phone = ?
       ORDER BY
-        cr.ID DESC
+        cr.ID ASC
     `;
     
     console.log('Executing query:', query);
