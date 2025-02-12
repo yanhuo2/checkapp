@@ -27,28 +27,38 @@ export class CheckinRecordService {
   }
 
   async findByPhone(phone: string): Promise<any[]> {
+    console.log('Searching for records with phone:', phone);
+    
     const query = `
       SELECT 
-        cr.id,
+        cr.ID,
         cr.phone,
+        cr.customer_id,
         cr.Checkin_Type_ID,
         ct.Name AS Checkin_Type_Name,
         cr.Quantity,
         cr.Unit_ID,
         cu.Name AS Unit_Name,
-        cr.Completion_Time
+        DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d') as Completion_Time
       FROM 
         Checkin_Record cr
-      JOIN 
+      LEFT JOIN 
         Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-      JOIN 
+      LEFT JOIN 
         Checkin_Unit cu ON cr.Unit_ID = cu.ID
       WHERE 
         cr.phone = ?
       ORDER BY
-        cr.Completion_Time ASC
+        cr.ID DESC
     `;
-    return this.checkinRecordRepository.query(query, [phone] );
+    
+    console.log('Executing query:', query);
+    console.log('With parameters:', [phone]);
+    
+    const results = await this.checkinRecordRepository.query(query, [phone]);
+    console.log('Query results:', results);
+    
+    return results;
   }
 
   async update(id: number, checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
