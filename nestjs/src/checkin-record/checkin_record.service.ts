@@ -66,8 +66,10 @@ export class CheckinRecordService {
     return this.findOne(id);
   }
 
-  async updateQuantity(id: number, quantity: number): Promise<CheckinRecord> {
-    await this.checkinRecordRepository.update(id, { quantity });
+  async updateQuantity(id: number, quantity: number | null): Promise<CheckinRecord> {
+    await this.checkinRecordRepository.update(id, { 
+      quantity: quantity === undefined ? null : quantity
+    });
     return this.findOne(id);
   }
 
@@ -104,7 +106,7 @@ export class CheckinRecordService {
     phone: string,
     customerId: string,
     checkinTypeId: number,
-    quantity: number,
+    quantity: number | null,
     unitId: number,
     date: string
   ): Promise<number | null> {
@@ -112,7 +114,7 @@ export class CheckinRecordService {
       phone,
       customerId,
       checkinTypeId,
-      quantity,
+      quantity: quantity === undefined ? null : quantity,
       unitId,
       completionTime: new Date(date),
     });
