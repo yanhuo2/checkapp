@@ -50,17 +50,17 @@ export class OrderService {
       }
 
       const query = `
-        WITH LatestAdvice AS (
+        WITH RECURSIVE LatestAdvice AS (
           SELECT 
-            orderID,
-            Advice_Module_ID,
-            Advice_User_ID,
-            Assign_User_ID,
-            datetime,
-            ROW_NUMBER() OVER (PARTITION BY orderID ORDER BY datetime DESC) as rn
-          FROM Advice
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            a.datetime,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
+          FROM Advice a
         )
-        SELECT 
+        SELECT DISTINCT
           o.ID,
           o.OrderID,
           o.UserID,
@@ -87,7 +87,7 @@ export class OrderService {
           o.Check_Group_Name
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN LatestAdvice la ON o.OrderID = la.orderID AND la.rn = 1
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
