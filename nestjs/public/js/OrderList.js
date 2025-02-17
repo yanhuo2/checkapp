@@ -276,13 +276,28 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
+      
+      // 清空现有订单数组
+      orders = [];
+      // 获取新的订单数据
       orders = await response.json();
       console.log("Fetched Orders:", orders);
-      if (orders) {
+      
+      // 只有当获取到订单数据时才进行搜索和渲染
+      if (orders && Array.isArray(orders)) {
         searchAsync();
+      } else {
+        // 如果没有数据，清空表格并显示提示信息
+        renderOrders([]);
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error);
+      // 发生错误时清空表格并显示错误信息
+      renderOrders([]);
+      showMessage({
+        message: "获取订单数据失败，请重试",
+        type: "error"
+      });
     }
   };
 
@@ -342,11 +357,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 修改现有的 renderOrders 函数，添加状态图标
   async function renderOrders(data) {
-    console.log("Rendering Orders:", data);
+    // 确保在渲染新数据前清空表格
     orderTableBody.innerHTML = "";
+    
+    console.log("Rendering Orders:", data);
     if (!data || data.length === 0) {
         const row = document.createElement("tr");
-        row.innerHTML = '<td colspan="12" class="text-center">没有找到相关订单</td>';
+        row.innerHTML = '<td colspan="14" class="text-center">没有找到相关订单</td>';
         orderTableBody.appendChild(row);
         return;
     }
@@ -522,11 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 事件监听器
   searchButton.addEventListener('click', () => {
     saveSearchValues();
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value).then(() => {
-      if (orders) {
-        searchAsync();
-      }
-    });
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
   });
   
   resetButton.addEventListener('click', resetSearch);
