@@ -79,4 +79,30 @@ export class DietController {
       );
     }
   }
+
+  @Post('calculate-calories')
+  @ApiOperation({ summary: '计算饮食热量' })
+  @ApiResponse({ status: 200, description: '返回热量计算结果' })
+  async calculateCalories(
+    @Body('description') description: string,
+  ) {
+    try {
+      if (!description) {
+        throw new HttpException('Description is required', HttpStatus.BAD_REQUEST);
+      }
+
+      const result = await this.dietService.calculateCalories(description);
+      
+      return {
+        code: 200,
+        message: '计算成功',
+        data: result
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to calculate calories',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 } 

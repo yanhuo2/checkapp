@@ -3,17 +3,26 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between } from 'typeorm';
 import { DietRecord } from './entities/diet-record.entity';
 import { MealType } from './entities/meal-type.entity';
+import { OpenAI } from 'openai';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class DietService {
   private readonly logger = new Logger(DietService.name);
+  private openai: OpenAI;
 
   constructor(
     @InjectRepository(DietRecord)
     private readonly dietRecordRepository: Repository<DietRecord>,
     @InjectRepository(MealType)
     private readonly mealTypeRepository: Repository<MealType>,
-  ) {}
+    private readonly configService: ConfigService,
+  ) {
+    this.openai = new OpenAI({
+      apiKey: this.configService.get<string>('DASHSCOPE_API_KEY'),
+      baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    });
+  }
 
   async queryRecords(phone: string, startDate?: string, endDate?: string): Promise<DietRecord[]> {
     try {
@@ -91,6 +100,88 @@ export class DietService {
       }
     } catch (error) {
       this.logger.error(`Error initializing meal types: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async calculateCalories(description: string): Promise<{ content: string; total: number }> {
+    try {
+      const systemPrompt = this.configService.get<string>('CALORIE_PROMPT');
+      
+      const response = await this.openai.chat.completions.create({
+        model: "qwen-plus",
+        temperature: 0.1,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: description }
+        ]
+      });
+
+      let result = response.choices[0].message.content;
+      this.logger.debug('Raw AI response:', result);
+
+      // 预处理响应，处理各种可能的格式问题
+      try {
+        // 1. 清理和标准化 JSON 字符串
+        result = result.replace(/\\{3,}/g, '\\n')      // 处理多个反斜杠的情况
+                      .replace(/\\{2}(?!n)/g, '\\')    // 处理双反斜杠（不在 \n 前面）
+                      .replace(/\\\n/g, '\\n')         // 处理 \换行 的情况
+                      .replace(/[\n\r]+/g, '')         // 移除实际的换行符
+                      .replace(/\s+/g, ' ')            // 规范化空格
+                      .trim();                         // 移除首尾空格
+
+        this.logger.debug('Cleaned result:', result);
+
+        // 2. 尝试解析 JSON
+        let parsedResult;
+        try {
+          parsedResult = JSON.parse(result);
+        } catch (e) {
+          // 如果解析失败，尝试修复常见的 JSON 格式问题
+          result = result.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')  // 修复未加引号的键名
+                        .replace(/'/g, '"')                              // 替换单引号为双引号
+                        .replace(/\\/g, '\\\\')                          // 确保反斜杠被正确转义
+                        .replace(/\\\\/g, '\\')                          // 修复可能的过度转义
+                        .replace(/\\n/g, '\\\\n');                       // 确保换行符被正确转义
+          
+          this.logger.debug('Fixed result:', result);
+          parsedResult = JSON.parse(result);
+        }
+
+        // 3. 验证数据格式
+        if (!parsedResult.hasOwnProperty('content') || !parsedResult.hasOwnProperty('total')) {
+          throw new Error('AI response missing required fields (content or total)');
+        }
+
+        if (typeof parsedResult.content !== 'string') {
+          throw new Error('content field must be a string');
+        }
+
+        if (typeof parsedResult.total !== 'number') {
+          // 尝试将字符串转换为数字
+          const numericTotal = Number(parsedResult.total);
+          if (isNaN(numericTotal)) {
+            throw new Error('total field must be a number');
+          }
+          parsedResult.total = numericTotal;
+        }
+
+        // 4. 标准化 content 中的换行符
+        parsedResult.content = parsedResult.content
+          .replace(/\\+n/g, '\\n')           // 修复多个反斜杠
+          .replace(/(?<!\\)\\(?!n)/g, '')    // 移除非转义用途的单个反斜杠
+          .replace(/\n/g, '\\n')             // 替换实际换行符
+          .trim();
+
+        this.logger.debug('Final result:', parsedResult);
+        return parsedResult;
+      } catch (parseError) {
+        this.logger.error('Error parsing AI response:', parseError);
+        this.logger.error('Raw AI response:', result);
+        throw new Error(`Invalid response format from AI: ${parseError.message}`);
+      }
+    } catch (error) {
+      this.logger.error('Error calculating calories:', error);
       throw error;
     }
   }
