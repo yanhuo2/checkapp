@@ -85,6 +85,25 @@ export class DataSyncService {
       )
     );
 
+    // 添加团检订单统计日志
+    const orderTypes = {};
+    response.data?.items?.forEach(item => {
+      const orderType = item.order?.orderType || '未知';
+      orderTypes[orderType] = (orderTypes[orderType] || 0) + 1;
+    });
+    this.logger.debug('Order types distribution:', orderTypes);
+    
+    // 记录前几条团检订单的信息
+    const groupOrders = response.data?.items?.filter(item => item.order?.orderType === '团检')?.slice(0, 3);
+    if (groupOrders?.length > 0) {
+      this.logger.debug('Sample group orders:', JSON.stringify(groupOrders.map(item => ({
+        orderType: item.order?.orderType,
+        checkGroupId: item.order?.checkGroupId,
+        checkGroupName: item.order?.checkGroupName,
+        orderTime: item.order?.createDateTime
+      })), null, 2));
+    }
+
     this.logger.debug('Customer list response:', JSON.stringify(response.data, null, 2));
 
     if (!response.data?.items) {
@@ -194,7 +213,7 @@ export class DataSyncService {
         hip: null,
         systolic_pressure: null,
         diastolic_pressure: null,
-        exam_date: null
+        exam_date: this.convertToBeijingTime(new Date().toISOString()) // 设置默认值为当前时间
       };
 
       // 遍历检查项目
@@ -203,10 +222,10 @@ export class DataSyncService {
           if (item.exam?.name === '身高体重血压腰围臀围' && item.exam.results) {
             this.logger.log(`找到身高体重血压数据`);
             
-            // 获取检查时间
-            physicalData.exam_date = item.exam.executeDateTime ? 
-              this.convertToBeijingTime(item.exam.executeDateTime) :
-              this.convertToBeijingTime(new Date().toISOString());
+            // 获取检查时间，如果有则使用，否则保持默认值
+            if (item.exam.executeDateTime) {
+              physicalData.exam_date = this.convertToBeijingTime(item.exam.executeDateTime);
+            }
 
             this.logger.log(`检查时间: ${physicalData.exam_date}`);
 
@@ -326,6 +345,14 @@ export class DataSyncService {
 
       const data = response.data;
       this.logger.debug('API Response data:', JSON.stringify(data, null, 2));
+      
+      // 添加团检订单相关的日志
+      this.logger.debug('Order Type Info:', {
+        orderType: data.order?.orderType,
+        checkGroupId: data.order?.checkGroupId,
+        checkGroupName: data.order?.checkGroupName,
+        orderTime: data.order?.createDateTime
+      });
       
       if (!data.order?.customerIdentity?.idNumber) {
         this.logger.error('Customer identity data:', JSON.stringify(data.order?.customerIdentity, null, 2));
