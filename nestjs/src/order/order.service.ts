@@ -59,10 +59,8 @@ export class OrderService {
             datetime,
             ROW_NUMBER() OVER (PARTITION BY orderID ORDER BY datetime DESC) as rn
           FROM Advice
-          WHERE Advice_Module_ID IS NOT NULL 
-            AND Advice_User_ID IS NOT NULL
         )
-        SELECT DISTINCT
+        SELECT 
           o.ID,
           o.OrderID,
           o.UserID,
@@ -72,44 +70,36 @@ export class OrderService {
           c.phone,
           c.gender,
           c.customer_id,
-          GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames,
+          (
+            SELECT GROUP_CONCAT(DISTINCT s2.diagnosisName)
+            FROM Review r2
+            LEFT JOIN Review_Summary rs2 ON r2.ReviewID = rs2.ReviewID
+            LEFT JOIN Summary s2 ON rs2.SummaryID = s2.summaryID
+            WHERE r2.OrderID = o.OrderID
+          ) as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
           am.name as AdviceModuleName,
           u1.Name as managerName,
-          u2.Name as doctorName
+          u2.Name as doctorName,
+          o.Order_Type,
+          o.Check_Group_ID,
+          o.Check_Group_Name
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         LEFT JOIN LatestAdvice la ON o.OrderID = la.orderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
-        GROUP BY 
-          o.ID,
-          o.OrderID,
-          o.UserID,
-          o.Order_Code,
-          o.Order_Time,
-          c.name,
-          c.phone,
-          c.gender,
-          c.customer_id,
-          la.Advice_Module_ID,
-          la.Advice_User_ID,
-          am.name,
-          u1.Name,
-          u2.Name
         ORDER BY o.Order_Time DESC
       `;
       
       const orders = await this.orderRepository.query(query, params);
       console.log('Query params:', params);
-      console.log('Query result sample:', orders.slice(0, 2));
+      console.log('Query result count:', orders.length);
+      console.log('Sample orders:', orders.slice(0, 2));
       return orders;
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
