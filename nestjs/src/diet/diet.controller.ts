@@ -1,0 +1,82 @@
+import { Controller, Get, Post, Body, Query, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { DietService } from './diet.service';
+
+@ApiTags('diet-records')
+@Controller('api/diet-records')
+export class DietController {
+  constructor(private readonly dietService: DietService) {}
+
+  @Get('query')
+  @ApiOperation({ summary: '查询饮食记录' })
+  @ApiResponse({ status: 200, description: '返回饮食记录列表' })
+  async queryRecords(
+    @Query('phone') phone: string,
+    @Query('start_date') startDate?: string,
+    @Query('end_date') endDate?: string,
+  ) {
+    try {
+      if (!phone) {
+        throw new HttpException('Phone number is required', HttpStatus.BAD_REQUEST);
+      }
+
+      const records = await this.dietService.queryRecords(phone, startDate, endDate);
+      
+      return {
+        records: records.map(record => ({
+          id: record.id,
+          meal_type_id: record.meal_type_id,
+          meal_type_name: record.meal_type?.name,
+          description: record.description,
+          calories: record.calories,
+          record_time: record.record_time
+        }))
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to query diet records',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Post('submit')
+  @ApiOperation({ summary: '提交饮食记录' })
+  @ApiResponse({ status: 200, description: '提交成功' })
+  async submitRecord(
+    @Body() body: {
+      phone: string;
+      meal_type_id: number;
+      description: string;
+      record_time: string;
+    },
+  ) {
+    try {
+      const { phone, meal_type_id, description, record_time } = body;
+
+      if (!phone || !meal_type_id || !description || !record_time) {
+        throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
+      }
+
+      const record = await this.dietService.submitRecord(
+        phone,
+        meal_type_id,
+        description,
+        record_time,
+      );
+
+      return {
+        code: 200,
+        message: '提交成功',
+        data: {
+          record_id: record.id
+        }
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to submit diet record',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+} 
