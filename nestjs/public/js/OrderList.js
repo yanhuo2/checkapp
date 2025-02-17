@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchEndDateInput = document.getElementById("search-end-date");
   const searchModuleSelect = document.getElementById("search-module");
   const searchDoctorSelect = document.getElementById("search-doctor");
+  const searchOrderTypeSelect = document.getElementById("search-order-type");
+  const searchGroupNameInput = document.getElementById("search-group-name");
   const adviceModuleSelect = document.getElementById("advice-module-select");
   const doctorSelect = document.getElementById("doctor-select");
   const searchButton = document.getElementById("search-btn");
@@ -25,29 +27,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedEndDate = localStorage.getItem('orderList_endDate') || yesterdayStr;
   const savedModule = localStorage.getItem('orderList_module') || "";
   const savedDoctor = localStorage.getItem('orderList_doctor') || "";
+  const savedOrderType = localStorage.getItem('orderList_orderType') || "";
+  const savedGroupName = localStorage.getItem('orderList_groupName') || "";
 
   // 设置初始值
   searchDiagnosisInput.value = savedDiagnosis;
   searchStartDateInput.value = savedStartDate;
   searchEndDateInput.value = savedEndDate;
+  searchGroupNameInput.value = savedGroupName;
 
   // 重置搜索条件
   function resetSearch() {
-    // 重置输入框和选择框的值
-    searchDiagnosisInput.value = "";  // 将 BMI 改为空字符串
+    searchDiagnosisInput.value = "";
     searchStartDateInput.value = yesterdayStr;
     searchEndDateInput.value = yesterdayStr;
     searchModuleSelect.value = "";
     searchDoctorSelect.value = "";
+    searchOrderTypeSelect.value = "";
+    searchGroupNameInput.value = "";
 
-    // 清除本地存储的搜索值
     localStorage.removeItem('orderList_diagnosis');
     localStorage.removeItem('orderList_startDate');
     localStorage.removeItem('orderList_endDate');
     localStorage.removeItem('orderList_module');
     localStorage.removeItem('orderList_doctor');
+    localStorage.removeItem('orderList_orderType');
+    localStorage.removeItem('orderList_groupName');
 
-    // 重新获取数据
     fetchOrders(yesterdayStr, yesterdayStr);
   }
 
@@ -58,6 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem('orderList_endDate', searchEndDateInput.value);
     localStorage.setItem('orderList_module', searchModuleSelect.value);
     localStorage.setItem('orderList_doctor', searchDoctorSelect.value);
+    localStorage.setItem('orderList_orderType', searchOrderTypeSelect.value);
+    localStorage.setItem('orderList_groupName', searchGroupNameInput.value);
   }
 
   // 初始化管理模块选项
@@ -280,22 +288,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function searchAsync() {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
-    console.log("Search Term:", searchTerm);
+    const orderType = searchOrderTypeSelect.value;
+    const groupName = searchGroupNameInput.value.toLowerCase();
     
-    // 只根据诊断名称在前端过滤
     const filteredOrders = orders.filter(order => {
-      if (!searchTerm) {
-        return true;
-      }
+      const matchDiagnosis = !searchTerm || 
+        (order.diagnosisNames && order.diagnosisNames.toLowerCase().includes(searchTerm));
       
-      if (order.diagnosisNames) {
-        return order.diagnosisNames.toLowerCase().includes(searchTerm);
-      }
+      const matchOrderType = !orderType || 
+        order.Order_Type === orderType;
       
-      return searchTerm === '';
+      const matchGroupName = !groupName || 
+        (order.Check_Group_Name && order.Check_Group_Name.toLowerCase().includes(groupName));
+      
+      return matchDiagnosis && matchOrderType && matchGroupName;
     });
     
-    console.log('Filtered Orders:', filteredOrders);
     renderOrders(filteredOrders);
   }
 
@@ -481,30 +489,54 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // 初始化订单类型选项
+  async function initOrderTypes() {
+    try {
+      const response = await fetch("/api/orders/order-types");
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const orderTypes = await response.json();
+      
+      // 清空现有选项
+      searchOrderTypeSelect.innerHTML = '<option value="">全部订单类型</option>';
+      
+      // 添加选项
+      orderTypes.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = type;
+        searchOrderTypeSelect.appendChild(option);
+      });
+
+      // 恢复保存的选择
+      if (savedOrderType) {
+        searchOrderTypeSelect.value = savedOrderType;
+      }
+    } catch (error) {
+      console.error("Failed to fetch order types:", error);
+      showMessage('获取订单类型列表失败，请刷新页面重试');
+    }
+  }
+
   // 事件监听器
   searchButton.addEventListener('click', () => {
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
-  });
-  
-  resetButton.addEventListener('click', () => {
-    resetSearch();
-    // 重置后自动触发一次搜索
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
-  });
-  
-  // 移除这些自动触发搜索的事件监听器
-  searchModuleSelect.addEventListener('change', () => {
     saveSearchValues();
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value).then(() => {
+      if (orders) {
+        searchAsync();
+      }
+    });
   });
   
-  searchDoctorSelect.addEventListener('change', () => {
-    saveSearchValues();
-  });
+  resetButton.addEventListener('click', resetSearch);
   
-  // 诊断名称输入框只保存值，不触发搜索
-  searchDiagnosisInput.addEventListener('input', () => {
-    saveSearchValues();
-  });
+  // 修改这些事件监听器，只保存值而不触发搜索
+  searchModuleSelect.addEventListener('change', saveSearchValues);
+  searchDoctorSelect.addEventListener('change', saveSearchValues);
+  searchDiagnosisInput.addEventListener('input', saveSearchValues);
+  searchOrderTypeSelect.addEventListener('change', saveSearchValues);
+  searchGroupNameInput.addEventListener('input', saveSearchValues);
 
   // 全选复选框
   checkAllCheckbox.addEventListener("change", (event) => {
@@ -704,4 +736,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
+  initOrderTypes();
 });

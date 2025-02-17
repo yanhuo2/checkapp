@@ -195,4 +195,21 @@ export class OrderService {
     }
   }
 
+  async getOrderTypes(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT Order_Type 
+        FROM Orders 
+        WHERE Order_Type IS NOT NULL 
+        ORDER BY Order_Type
+      `;
+      
+      const result = await this.orderRepository.query(query);
+      return result.map(row => row.Order_Type);
+    } catch (error) {
+      console.error('Error getting order types:', error);
+      throw new Error(`Failed to get order types: ${error.message}`);
+    }
+  }
+
 }

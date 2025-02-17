@@ -95,6 +95,17 @@ export class OrderController {
     }
   }
 
+  @Get('order-types')
+  @ApiOperation({ summary: 'Get all distinct order types' })
+  @ApiResponse({ status: 200, description: 'Return an array of order types' })
+  async getOrderTypes(): Promise<string[]> {
+    try {
+      return this.orderService.getOrderTypes();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve an order by ID' })
   @ApiParam({ name: 'id', description: 'ID of the order to retrieve', required: true, example: 1 })
