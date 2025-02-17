@@ -368,6 +368,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     <td>${order.phone || '-'}</td>
                     <td>${order.gender || '-'}</td>
                     <td>${formattedTime}</td>
+                    <td>${order.Order_Type || ''}</td>
+                    <td>${order.Check_Group_Name || ''}</td>
                     <td>${order.diagnosisNames || '-'}</td>
                     <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
                     <td>${order.managerName || '-'}</td>

@@ -352,17 +352,23 @@ export class DataSyncService {
       // 2. 保存订单信息，使用转换后的北京时间
       const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
       await this.orderRepository.query(
-        `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time) 
-         VALUES (?, ?, ?, ?) 
+        `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name) 
+         VALUES (?, ?, ?, ?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
            UserID = VALUES(UserID),
            Order_Code = VALUES(Order_Code),
-           Order_Time = VALUES(Order_Time)`,
+           Order_Time = VALUES(Order_Time),
+           Order_Type = VALUES(Order_Type),
+           Check_Group_ID = VALUES(Check_Group_ID),
+           Check_Group_Name = VALUES(Check_Group_Name)`,
         [
           data.order.id, 
           idNumber,
           data.order.code || '', 
-          orderTime
+          orderTime,
+          data.order.orderType || null,
+          data.order.checkGroupId || null,
+          data.order.checkGroupName || null
         ]
       );
 
