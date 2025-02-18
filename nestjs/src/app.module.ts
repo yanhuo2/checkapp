@@ -38,6 +38,7 @@ import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
 import { AdviceGeneratorModule } from './advice-generator/advice-generator.module';
 import { AdviceEditLogModule } from './advice-edit-log/advice-edit-log.module';
 import { DietModule } from './diet/diet.module';
+import { BodyInfoModule } from './body-info/body-info.module';
 import { databaseConfig } from './config/database.config';
 
 @Module({
@@ -80,6 +81,7 @@ import { databaseConfig } from './config/database.config';
     AdviceGeneratorModule,
     AdviceEditLogModule,
     DietModule,
+    BodyInfoModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
