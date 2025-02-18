@@ -115,10 +115,20 @@ export class DietService {
     try {
       const systemPrompt = this.configService.get<string>('CALORIE_PROMPT');
       
+      if (!systemPrompt) {
+        this.logger.error('CALORIE_PROMPT is not configured in environment variables');
+        throw new Error('System prompt is not configured');
+      }
+
+      this.logger.debug('System prompt type:', typeof systemPrompt);
+      this.logger.debug('System prompt length:', systemPrompt.length);
+      this.logger.debug('System prompt first 100 chars:', systemPrompt.substring(0, 100));
+      
       this.logger.debug('Sending request to AI with prompt:', {
         model: "qwen-plus",
         temperature: 0.1,
-        systemPrompt: systemPrompt,
+        systemPromptType: typeof systemPrompt,
+        systemPromptLength: systemPrompt.length,
         userPrompt: description
       });
 
@@ -126,13 +136,18 @@ export class DietService {
         baseURL: this.openai.baseURL
       });
 
+      // 确保 messages 数组中的内容是字符串类型
+      const messages = [
+        { role: 'system' as const, content: String(systemPrompt) },
+        { role: 'user' as const, content: String(description) }
+      ];
+
+      this.logger.debug('Request messages:', JSON.stringify(messages, null, 2));
+
       const response = await this.openai.chat.completions.create({
         model: "qwen-plus",
         temperature: 0.1,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: description }
-        ]
+        messages: messages
       });
 
       this.logger.debug('Complete AI response:', JSON.stringify(response, null, 2));
