@@ -22,6 +22,13 @@ export class DietService {
       apiKey: this.configService.get<string>('DASHSCOPE_API_KEY'),
       baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
     });
+    // 记录 OpenAI 包的版本
+    try {
+      const packageJson = require('openai/package.json');
+      this.logger.log(`Using OpenAI package version: ${packageJson.version}`);
+    } catch (error) {
+      this.logger.warn('Unable to determine OpenAI package version');
+    }
   }
 
   async queryRecords(phone: string, startDate?: string, endDate?: string): Promise<DietRecord[]> {
@@ -108,6 +115,17 @@ export class DietService {
     try {
       const systemPrompt = this.configService.get<string>('CALORIE_PROMPT');
       
+      this.logger.debug('Sending request to AI with prompt:', {
+        model: "qwen-plus",
+        temperature: 0.1,
+        systemPrompt: systemPrompt,
+        userPrompt: description
+      });
+
+      this.logger.debug('OpenAI client configuration:', {
+        baseURL: this.openai.baseURL
+      });
+
       const response = await this.openai.chat.completions.create({
         model: "qwen-plus",
         temperature: 0.1,
@@ -117,8 +135,12 @@ export class DietService {
         ]
       });
 
+      this.logger.debug('Complete AI response:', JSON.stringify(response, null, 2));
+      this.logger.debug('Response type:', typeof response);
+      this.logger.debug('Response structure:', Object.keys(response));
+
       let result = response.choices[0].message.content;
-      this.logger.debug('Raw AI response:', result);
+      this.logger.debug('Raw AI response content:', result);
 
       // 预处理响应，处理各种可能的格式问题
       try {
@@ -173,7 +195,7 @@ export class DietService {
           .replace(/\n/g, '\\n')             // 替换实际换行符
           .trim();
 
-        this.logger.debug('Final result:', parsedResult);
+        this.logger.debug('Final parsed result:', parsedResult);
         return parsedResult;
       } catch (parseError) {
         this.logger.error('Error parsing AI response:', parseError);
