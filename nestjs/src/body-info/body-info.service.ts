@@ -22,6 +22,109 @@ export class BodyInfoService {
       .slice(0, 19);       // 只保留到秒
   }
 
+  async submitBodyInfo(data: {
+    phone: string;
+    height?: number;
+    weight?: number;
+    waist?: number;
+    hip?: number;
+    systolic_pressure?: number;
+    diastolic_pressure?: number;
+    gender?: 'M' | 'F';
+    record_time: string;
+  }) {
+    try {
+      // 1. 获取客户信息
+      const customer = await this.customerRepository.query(
+        'SELECT customer_id, gender FROM Customer WHERE phone = ?',
+        [data.phone]
+      );
+
+      if (customer.length === 0) {
+        throw new Error('Customer not found');
+      }
+
+      const customerId = customer[0].customer_id;
+      
+      // 如果提供了性别且与现有性别不同，则更新性别
+      if (data.gender && 
+          ((data.gender === 'M' && customer[0].gender !== '男') || 
+           (data.gender === 'F' && customer[0].gender !== '女'))) {
+        await this.customerRepository.query(
+          'UPDATE Customer SET gender = ? WHERE customer_id = ?',
+          [data.gender === 'M' ? '男' : '女', customerId]
+        );
+      }
+
+      // 2. 检查是否已存在相同时间的记录
+      const existingRecord = await this.customerRepository.query(
+        'SELECT ID FROM Physical_Exam_Record WHERE customer_id = ? AND exam_date = ?',
+        [customerId, data.record_time]
+      );
+
+      // 3. 计算 BMI（如果提供了身高和体重）
+      let bmi = null;
+      if (data.height && data.weight) {
+        const heightInMeters = data.height / 100; // 转换为米
+        bmi = Number((data.weight / (heightInMeters * heightInMeters)).toFixed(1));
+      }
+
+      let result;
+      if (existingRecord.length > 0) {
+        // 更新已存在的记录
+        await this.customerRepository.query(
+          `UPDATE Physical_Exam_Record 
+           SET height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+               systolic_pressure = ?, diastolic_pressure = ?, order_code = ?
+           WHERE ID = ?`,
+          [
+            data.height || null,
+            data.weight || null,
+            bmi,
+            data.waist || null,
+            data.hip || null,
+            data.systolic_pressure || null,
+            data.diastolic_pressure || null,
+            null,
+            existingRecord[0].ID
+          ]
+        );
+        result = { insertId: existingRecord[0].ID };
+      } else {
+        // 插入新记录
+        result = await this.customerRepository.query(
+          `INSERT INTO Physical_Exam_Record 
+           (customer_id, exam_date, height, weight, bmi, waist, hip, 
+            systolic_pressure, diastolic_pressure, order_code) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            customerId,
+            data.record_time,
+            data.height || null,
+            data.weight || null,
+            bmi,
+            data.waist || null,
+            data.hip || null,
+            data.systolic_pressure || null,
+            data.diastolic_pressure || null,
+            null
+          ]
+        );
+      }
+
+      return {
+        code: 200,
+        message: existingRecord.length > 0 ? '更新成功' : '提交成功',
+        data: {
+          record_id: result.insertId
+        }
+      };
+    } catch (error) {
+      this.logger.error(`Error submitting body info: ${error.message}`);
+      throw error;
+    }
+  }
+
   async getBodyInfo(phone: string) {
     try {
       // 获取基本信息和体检记录
@@ -32,6 +135,10 @@ export class BodyInfoService {
           per.height,
           per.weight,
           per.bmi,
+          per.waist,
+          per.hip,
+          per.systolic_pressure,
+          per.diastolic_pressure,
           per.exam_date as record_time
         FROM Customer c
         LEFT JOIN Physical_Exam_Record per ON c.customer_id = per.customer_id
@@ -69,6 +176,10 @@ export class BodyInfoService {
           height: record.height,
           weight: record.weight,
           bmi: record.bmi,
+          waist: record.waist,
+          hip: record.hip,
+          systolic_pressure: record.systolic_pressure,
+          diastolic_pressure: record.diastolic_pressure,
           record_time: this.formatDateTime(record.record_time)
         }));
 
