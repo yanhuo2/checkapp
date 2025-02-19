@@ -315,29 +315,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('data-table-body');
         tbody.innerHTML = '';
         
-        // 直接使用 currentSection 变量，而不是调用 getCurrentSection
-        // 更新表头
-        const tableHeaders = document.querySelector('#data-table thead tr');
-        if (currentSection === 'checkin-type') {
-            tableHeaders.innerHTML = `
-                <th scope="col">ID</th>
-                <th scope="col">名称</th>
-                <th scope="col">SVG图标</th>
-                <th scope="col">Met值</th>
-                <th scope="col">操作</th>
-            `;
-        } else {
-            tableHeaders.innerHTML = `
-                <th scope="col">ID</th>
-                <th scope="col">名称</th>
-                <th scope="col">操作</th>
-            `;
-        }
-        
         entries.forEach(entry => {
             const tr = document.createElement('tr');
             
             if (currentSection === 'checkin-type') {
+                // 处理 met 值：如果是字符串则转换为数字，如果是 null 则显示 '-'
+                const metValue = entry.met ? parseFloat(entry.met).toFixed(1) : '-';
+                
                 tr.innerHTML = `
                     <td class="text-center">${entry.ID || entry.id}</td>
                     <td>${entry.name}</td>
@@ -346,9 +330,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${entry.icon || '-'}
                         </div>
                     </td>
-                    <td class="text-center">${typeof entry.met === 'number' ? entry.met.toFixed(1) : '-'}</td>
+                    <td class="text-center">${metValue}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-primary edit-button" data-id="${entry.ID || entry.id}">
+                        <button class="btn btn-sm btn-primary edit-button me-2" data-id="${entry.ID || entry.id}">
                             <i class="fas fa-edit"></i> 编辑
                         </button>
                         <button class="btn btn-sm btn-danger delete-button" data-id="${entry.ID || entry.id}">
