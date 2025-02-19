@@ -5,25 +5,46 @@ import { CheckinUnit } from '../../checkin-unit/entities/checkin-unit.entity';
 
 @Entity('Checkin_Record')
 export class CheckinRecord {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   ID: number;
 
   @Column({ name: 'phone', length: 20 })
   phone: string;
 
-  @Column({ name: 'customer_id' })
+  @Column({ name: 'customer_id', length: 50 })
   customerId: string;
 
   @Column({ name: 'Checkin_Type_ID' })
   checkinTypeId: number;
 
-  @Column({ name: 'Quantity', type: 'decimal', precision: 10, scale: 2 })
+  @Column({ name: 'Quantity', type: 'decimal', precision: 10, scale: 2, nullable: true })
   quantity: number;
 
   @Column({ name: 'Unit_ID' })
   unitId: number;
 
-  @Column({ name: 'Completion_Time', type: 'date', default: () => 'CURRENT_DATE' })
+  @Column({ 
+    name: 'calories', 
+    type: 'decimal', 
+    precision: 10, 
+    scale: 2, 
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | null) => value ? parseFloat(value) : null
+    }
+  })
+  calories: number | null;
+
+  @Column({ 
+    name: 'Completion_Time', 
+    type: 'date', 
+    nullable: true,
+    transformer: {
+      to: (value: Date) => value,
+      from: (value: string | Date) => value ? new Date(value) : null
+    }
+  })
   completionTime: Date;
 
   @ManyToOne(() => Customer)

@@ -21,15 +21,18 @@ export class CheckinRecordController {
     @Body('checkinTypeId') checkinTypeId: number,
     @Body('quantity') quantity: number,
     @Body('unitId') unitId: number,
-    @Body('date') date: string
+    @Body('date') date: string,
+    @Body('calories') calories?: number
   ) {
+    console.log('Controller received request with calories:', calories);
     const recordId = await this.checkinRecordService.createRecord(
       phone,
       customerId,
       checkinTypeId,
       quantity,
       unitId,
-      date
+      date,
+      calories
     );
 
     return { ID: recordId, message: 'New record created' };
@@ -140,7 +143,8 @@ export class CheckinRecordController {
           checkinTypeId: 1,
           quantity: 100,
           unitId: 1,
-          completionTime: '2023-01-01'
+          completionTime: '2023-01-01',
+          calories: 300
         }
       }
     }
@@ -155,10 +159,11 @@ export class CheckinRecordController {
     unitId: string;
     date: string;
     customer_id: string;
+    calories?: number;
   }): Promise<{ ID: number; message: string }> {
     console.log('Received body:', body);
     try {
-      const { phone, checkinTypeId, quantity, unitId, date, customer_id } = body;
+      const { phone, checkinTypeId, quantity, unitId, date, customer_id, calories } = body;
 
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
@@ -182,15 +187,16 @@ export class CheckinRecordController {
         await this.checkinRecordService.updateQuantity(existingRecordId, parsedQuantity);
         return { ID: existingRecordId, message: 'Quantity updated' };
       } else {
-        const newRecord = await this.checkinRecordService.create({
+        const recordId = await this.checkinRecordService.createRecord(
           phone,
-          checkinTypeId: parsedCheckinTypeId,
-          quantity: parsedQuantity,
-          unitId: parsedUnitId,
-          completionTime: new Date(date),
-          customerId: customer_id
-        });
-        return { ID: newRecord.ID, message: 'New record created' };
+          customer_id,
+          parsedCheckinTypeId,
+          parsedQuantity,
+          parsedUnitId,
+          date,
+          calories
+        );
+        return { ID: recordId, message: 'New record created' };
       }
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

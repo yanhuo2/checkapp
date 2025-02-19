@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CheckinRecord } from './entities/checkin-record.entity';
@@ -6,6 +6,8 @@ import { User } from '../user/entities/user.entity';
 
 @Injectable()
 export class CheckinRecordService {
+  private readonly logger = new Logger(CheckinRecordService.name);
+
   constructor(
     @InjectRepository(CheckinRecord)
     private readonly checkinRecordRepository: Repository<CheckinRecord>,
@@ -108,18 +110,113 @@ export class CheckinRecordService {
     checkinTypeId: number,
     quantity: number | null,
     unitId: number,
-    date: string
+    date: string,
+    inputCalories?: number
   ): Promise<number | null> {
-    const record = this.checkinRecordRepository.create({
-      phone,
-      customerId,
-      checkinTypeId,
-      quantity: quantity === undefined ? null : quantity,
-      unitId,
-      completionTime: new Date(date),
-    });
+    try {
+      console.log('=== Start Creating Record ===');
+      console.log('Input params:', {
+        phone, customerId, checkinTypeId, quantity, unitId, date, inputCalories
+      });
 
-    const savedRecord = await this.checkinRecordRepository.save(record);
-    return savedRecord.ID;
+      // 如果提供了 calories 值，直接使用
+      let calories = inputCalories;
+
+      // 如果没有提供 calories 值，则计算
+      if (calories === undefined) {
+        // 1. 获取运动类型的 MET 值
+        const metQuery = `SELECT Met FROM Checkin_Type WHERE ID = ?`;
+        console.log('Executing MET query:', metQuery);
+        const metResult = await this.checkinRecordRepository.query(metQuery, [checkinTypeId]);
+        console.log('MET query result:', metResult);
+        const met = metResult[0]?.Met;
+        console.log('MET value:', met, 'Type:', typeof met);
+
+        // 2. 如果有 MET 值，获取用户最新的体重记录
+        if (met) {
+          const weightQuery = `
+            SELECT weight 
+            FROM Physical_Exam_Record 
+            WHERE customer_id = ?
+            ORDER BY exam_date DESC 
+            LIMIT 1
+          `;
+          console.log('Executing weight query:', weightQuery);
+          const weightResult = await this.checkinRecordRepository.query(weightQuery, [customerId]);
+          console.log('Weight query result:', weightResult);
+          const weight = weightResult[0]?.weight;
+          console.log('Weight value:', weight, 'Type:', typeof weight);
+
+          // 3. 如果有体重记录，计算卡路里消耗
+          if (weight && quantity) {
+            // 将时间从分钟转换为小时
+            const hours = quantity / 60;
+            // 简化的卡路里计算公式：MET × 体重 × 时间
+            calories = Math.round(met * weight * hours);
+            console.log('Calories calculation:', {
+              met: { value: met, type: typeof met },
+              weight: { value: weight, type: typeof weight },
+              hours: { value: hours, type: typeof hours },
+              calories: { value: calories, type: typeof calories },
+              formula: `${met} * ${weight} * ${hours} = ${calories}`
+            });
+          } else {
+            console.log('Missing data for calories calculation:', {
+              weight: { exists: !!weight, value: weight, type: typeof weight },
+              quantity: { exists: !!quantity, value: quantity, type: typeof quantity }
+            });
+          }
+        } else {
+          console.log('No MET value found for checkinTypeId:', checkinTypeId);
+        }
+      } else {
+        console.log('Using provided calories value:', calories);
+      }
+
+      // 4. 创建记录
+      const insertQuery = `
+        INSERT INTO Checkin_Record (
+          phone,
+          customer_id,
+          Checkin_Type_ID,
+          Quantity,
+          Unit_ID,
+          calories,
+          Completion_Time
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `;
+
+      const params = [
+        phone,
+        customerId,
+        checkinTypeId,
+        quantity,
+        unitId,
+        calories,
+        new Date(date)
+      ];
+
+      console.log('Executing insert query:', insertQuery);
+      console.log('Insert parameters:', params);
+      
+      const result = await this.checkinRecordRepository.query(insertQuery, params);
+      console.log('Insert result:', result);
+      console.log('=== End Creating Record ===');
+
+      // 5. 验证保存的记录
+      const verifyQuery = `SELECT * FROM Checkin_Record WHERE ID = ?`;
+      const verifyResult = await this.checkinRecordRepository.query(verifyQuery, [result.insertId]);
+      console.log('Verification query result:', verifyResult);
+
+      return result.insertId;
+    } catch (error) {
+      console.error('Error in createRecord:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        params: { phone, customerId, checkinTypeId, quantity, unitId, date, inputCalories }
+      });
+      throw error;
+    }
   }
 }
