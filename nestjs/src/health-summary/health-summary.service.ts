@@ -108,11 +108,7 @@ export class HealthSummaryService {
         ct.Icon as icon,
         cr.Quantity as duration,
         ct.Met,
-        ROUND(cr.Quantity * ct.Met * 60 * 0.0175 * 
-          (SELECT weight FROM Physical_Exam_Record 
-           WHERE customer_id = cr.customer_id 
-           ORDER BY exam_date DESC LIMIT 1)
-        ) as calories_burned,
+        cr.calories as calories_burned,
         CASE 
           WHEN cr.Quantity >= cg.Quantity THEN true 
           ELSE false 
