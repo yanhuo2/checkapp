@@ -55,6 +55,30 @@ document.addEventListener('DOMContentLoaded', () => {
     addForm.addEventListener('submit', (event) => {
         event.preventDefault(); // 阻止默认的表单提交行为
 
+        if (currentSection === 'checkin-type') {
+            const name = document.getElementById('checkin-type-name').value.trim();
+            const met = document.getElementById('met').value;
+            const icon = document.getElementById('icon').value;
+            const entryId = document.getElementById('entry-id').value;
+
+            if (!name) return alert('类型名称不能为空');
+            if (!met) return alert('Met值不能为空');
+            if (!icon) return alert('SVG图标代码不能为空');
+
+            const data = {
+                name: name,
+                met: parseFloat(met),
+                icon: icon
+            };
+
+            if (entryId) {
+                updateEntry(entryId, data);
+            } else {
+                addEntry(data);
+            }
+            return;
+        }
+
         let data = {};
 
         if (currentSection === 'advice-module-advice-type') {
@@ -83,7 +107,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const entryId = entryIdInput.value;
-
         if (entryId) {
             updateEntry(entryId, data);
         } else {
@@ -94,61 +117,136 @@ document.addEventListener('DOMContentLoaded', () => {
     // 加载指定部分的数据
     async function loadSection(section) {
         currentSection = section;
-        sectionTitle.textContent = getSectionTitle(section);
-        dataTableBody.innerHTML = '';
+        const sectionTitle = document.getElementById('department-title');
+        if (sectionTitle) {
+            sectionTitle.textContent = getSectionTitle(section);
+        }
+
+        // 清空表格内容
+        const dataTableBody = document.getElementById('data-table-body');
+        if (dataTableBody) {
+            dataTableBody.innerHTML = '';
+        }
 
         // 高亮显示当前激活的按钮
-        checkinTypeLink.classList.remove('active');
-        checkinUnitLink.classList.remove('active');
-        checkinIntervalLink.classList.remove('active');
-        groupsLink.classList.remove('active');
-        campusLink.classList.remove('active');
-        departmentLink.classList.remove('active');
-        positionLink.classList.remove('active');
-        adviceModuleLink.classList.remove('active');
-        adviceTypeLink.classList.remove('active');
-        adviceModuleAdviceTypeLink.classList.remove('active');
+        const allLinks = [
+            document.getElementById('checkin-type-link'),
+            document.getElementById('checkin-unit-link'),
+            document.getElementById('checkin-interval-link'),
+            document.getElementById('groups-link'),
+            document.getElementById('campus-link'),
+            document.getElementById('department-link'),
+            document.getElementById('position-link'),
+            document.getElementById('advice-module-link'),
+            document.getElementById('advice-type-link'),
+            document.getElementById('advice-module-advice-type-link')
+        ];
 
-        if (section === 'checkin-type') {
-            checkinTypeLink.classList.add('active');
-        } else if (section === 'checkin-unit') {
-            checkinUnitLink.classList.add('active');
-        } else if (section === 'checkin-interval') {
-            checkinIntervalLink.classList.add('active');
-        } else if (section === 'groups') {
-            groupsLink.classList.add('active');
-        } else if (section === 'campus') {
-            campusLink.classList.add('active');
-            loadGroups();
-        } else if (section === 'department') {
-            departmentLink.classList.add('active');
-            loadCampuses();
-        } else if (section === 'position') {
-            positionLink.classList.add('active');
-        } else if (section === 'advice-module') {
-            adviceModuleLink.classList.add('active');
-        } else if (section === 'advice-type') {
-            adviceTypeLink.classList.add('active');
-        } else if (section === 'advice-module-advice-type') {
-            adviceModuleAdviceTypeLink.classList.add('active');
-            // 先加载管理模块和建议类型数据，再加载关联数据
-            await Promise.all([loadAdviceModules(), loadAdviceTypes()]);
+        allLinks.forEach(link => {
+            if (link) link.classList.remove('active');
+        });
+
+        // 重置表单
+        resetForm();
+
+        // 获取表单元素
+        const normalForm = document.getElementById('normal-form');
+        const checkinTypeForm = document.getElementById('checkin-type-form');
+        
+        // 根据当前部分显示相应的表单
+        if (normalForm && checkinTypeForm) {
+            if (section === 'checkin-type') {
+                normalForm.style.display = 'none';
+                checkinTypeForm.style.display = 'block';
+                
+                // 激活打卡类型链接
+                const checkinTypeLink = document.getElementById('checkin-type-link');
+                if (checkinTypeLink) {
+                    checkinTypeLink.classList.add('active');
+                }
+            } else {
+                normalForm.style.display = 'flex';
+                checkinTypeForm.style.display = 'none';
+                
+                // 根据不同部分激活相应的链接和加载数据
+                switch(section) {
+                    case 'checkin-unit':
+                        const checkinUnitLink = document.getElementById('checkin-unit-link');
+                        if (checkinUnitLink) checkinUnitLink.classList.add('active');
+                        break;
+                    case 'checkin-interval':
+                        const checkinIntervalLink = document.getElementById('checkin-interval-link');
+                        if (checkinIntervalLink) checkinIntervalLink.classList.add('active');
+                        break;
+                    case 'groups':
+                        const groupsLink = document.getElementById('groups-link');
+                        if (groupsLink) groupsLink.classList.add('active');
+                        break;
+                    case 'campus':
+                        const campusLink = document.getElementById('campus-link');
+                        if (campusLink) {
+                            campusLink.classList.add('active');
+                            loadGroups();
+                        }
+                        break;
+                    case 'department':
+                        const departmentLink = document.getElementById('department-link');
+                        if (departmentLink) {
+                            departmentLink.classList.add('active');
+                            loadCampuses();
+                        }
+                        break;
+                    case 'position':
+                        const positionLink = document.getElementById('position-link');
+                        if (positionLink) positionLink.classList.add('active');
+                        break;
+                    case 'advice-module':
+                        const adviceModuleLink = document.getElementById('advice-module-link');
+                        if (adviceModuleLink) adviceModuleLink.classList.add('active');
+                        break;
+                    case 'advice-type':
+                        const adviceTypeLink = document.getElementById('advice-type-link');
+                        if (adviceTypeLink) adviceTypeLink.classList.add('active');
+                        break;
+                    case 'advice-module-advice-type':
+                        const adviceModuleAdviceTypeLink = document.getElementById('advice-module-advice-type-link');
+                        if (adviceModuleAdviceTypeLink) {
+                            adviceModuleAdviceTypeLink.classList.add('active');
+                            await Promise.all([loadAdviceModules(), loadAdviceTypes()]);
+                        }
+                        break;
+                }
+            }
         }
 
         // 显示或隐藏相应的下拉菜单
-        console.log(currentSection, 'currentSection');
-        groupSelectContainer.style.display = currentSection === 'campus' ? 'block' : 'none';
-        campusSelectContainer.style.display = currentSection === 'department' ? 'block' : 'none';
-        adviceModuleSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
-        adviceTypeSelectContainer.style.display = currentSection === 'advice-module-advice-type' ? 'block' : 'none';
+        const containers = {
+            'group-select-container': document.getElementById('group-select-container'),
+            'campus-select-container': document.getElementById('campus-select-container'),
+            'advice-module-select-container': document.getElementById('advice-module-select-container'),
+            'advice-type-select-container': document.getElementById('advice-type-select-container')
+        };
 
-        // 隐藏不需要的输入字段
-        if (currentSection === 'advice-module-advice-type') {
-            document.querySelector('label[for="name"]').style.display = 'none';
-            document.querySelector('input[name="name"]').style.display = 'none';
-        } else {
-            document.querySelector('label[for="name"]').style.display = 'block';
-            document.querySelector('input[name="name"]').style.display = 'block';
+        Object.entries(containers).forEach(([id, container]) => {
+            if (container) {
+                container.style.display = 'none';
+            }
+        });
+
+        // 根据当前部分显示相应的下拉菜单
+        if (section === 'campus' && containers['group-select-container']) {
+            containers['group-select-container'].style.display = 'block';
+        }
+        if (section === 'department' && containers['campus-select-container']) {
+            containers['campus-select-container'].style.display = 'block';
+        }
+        if (section === 'advice-module-advice-type') {
+            if (containers['advice-module-select-container']) {
+                containers['advice-module-select-container'].style.display = 'block';
+            }
+            if (containers['advice-type-select-container']) {
+                containers['advice-type-select-container'].style.display = 'block';
+            }
         }
 
         // 加载数据
@@ -202,36 +300,37 @@ document.addEventListener('DOMContentLoaded', () => {
     // 渲染表格
     function renderTable(entries) {
         dataTableBody.innerHTML = '';
-        console.log('Rendering entries:', entries);
-
-        // 修改表头
-        const tableHeaders = document.querySelector('#data-table thead tr');
-        if (currentSection === 'advice-module-advice-type') {
-            tableHeaders.innerHTML = `
-                <th scope="col" width="100px">管理模块</th>
-                <th scope="col" width="100px">建议类型</th>
-                <th scope="col" width="100px">操作</th>
-            `;
-        } else {
-            tableHeaders.innerHTML = `
-                <th scope="col" width="100px">ID</th>
-                <th scope="col" width="100px">名称</th>
-                <th scope="col" width="100px">操作</th>
-            `;
-        }
-
+        
         entries.forEach(entry => {
-            console.log('Entry:', entry);
             const row = document.createElement('tr');
-            if (currentSection === 'advice-module-advice-type') {
+            if (currentSection === 'checkin-type') {
+                row.innerHTML = `
+                    <td class="text-center">${entry.ID}</td>
+                    <td>${entry.name}</td>
+                    <td class="text-center">
+                        <div style="width: 24px; height: 24px; margin: auto;">
+                            ${entry.icon || '-'}
+                        </div>
+                    </td>
+                    <td class="text-center">${entry.met?.toFixed(1) || '-'}</td>
+                    <td class="text-center">
+                        <button data-id="${entry.ID}" class="btn btn-sm btn-primary edit-button me-2">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button data-id="${entry.ID}" class="btn btn-sm btn-danger delete-button">
+                            <i class="fas fa-trash"></i> 删除
+                        </button>
+                    </td>
+                `;
+            } else if (currentSection === 'advice-module-advice-type') {
                 const moduleName = AdviceModulesMap[entry.adviceModuleId] || `模块 ${entry.adviceModuleId}`;
                 const typeName = AdviceTypesMap[entry.adviceTypeId] || `类型 ${entry.adviceTypeId}`;
                 row.innerHTML = `
                     <td class="px-6 py-4">${moduleName}</td>
                     <td class="px-6 py-4">${typeName}</td>
                     <td class="px-6 py-4">
-                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-color border-node edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="error-bs border-node delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="btn btn-sm btn-primary edit-button me-2">编辑</button>
+                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="btn btn-sm btn-danger delete-button">删除</button>
                     </td>
                 `;
             } else {
@@ -239,61 +338,49 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="px-6 py-4">${entry.ID}</td>
                     <td class="px-6 py-4">${entry.name}</td>
                     <td class="px-6 py-4">
-                        <button data-id="${entry.ID}" class="border-node error-bs edit-button text-blue-500 hover:text-blue-700">编辑</button>
-                        <button data-id="${entry.ID}" class="border-node error-color delete-button text-red-500 hover:text-red-700">删除</button>
+                        <button data-id="${entry.ID}" class="btn btn-sm btn-primary edit-button me-2">编辑</button>
+                        <button data-id="${entry.ID}" class="btn btn-sm btn-danger delete-button">删除</button>
                     </td>
                 `;
             }
             dataTableBody.appendChild(row);
         });
 
-        // 添加事件监听器到编辑和删除按钮
-        const editButtons = document.querySelectorAll('.edit-button');
-        const deleteButtons = document.querySelectorAll('.delete-button');
-
-        editButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                if (currentSection === 'advice-module-advice-type') {
-                    const moduleId = button.getAttribute('data-module-id');
-                    const typeId = button.getAttribute('data-type-id');
-                    fetchEntry(moduleId, typeId);
-                } else {
-                    const id = button.getAttribute('data-id');
-                    fetchEntry(id);
-                }
-            });
-        });
-
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                if (currentSection === 'advice-module-advice-type') {
-                    const moduleId = button.getAttribute('data-module-id');
-                    const typeId = button.getAttribute('data-type-id');
-                    deleteEntry(moduleId, typeId);
-                } else {
-                    const id = button.getAttribute('data-id');
-                    deleteEntry(id);
-                }
-            });
-        });
+        addTableEventListeners();
     }
 
     // 获取单个条目
     async function fetchEntry(id, typeId) {
-        if (currentSection === 'advice-module-advice-type') {
+        if (currentSection === 'checkin-type') {
+            try {
+                const response = await fetch(`/api/${currentSection}/${id}`);
+                const entry = await response.json();
+                
+                document.getElementById('checkin-type-name').value = entry.name;
+                document.getElementById('icon').value = entry.icon || '';
+                document.getElementById('met').value = entry.met || '';
+                document.getElementById('icon-preview').innerHTML = entry.icon || '';
+                document.getElementById('entry-id').value = entry.ID;
+                
+                // 显示更新和取消按钮
+                document.getElementById('add-button').classList.add('d-none');
+                document.getElementById('update-button').classList.remove('d-none');
+                document.getElementById('cancel-button').classList.remove('d-none');
+            } catch (error) {
+                console.error('Error fetching entry:', error);
+                alert('获取数据失败，请重试');
+            }
+        } else if (currentSection === 'advice-module-advice-type') {
             try {
                 const response = await fetch(`/api/${currentSection}/${id}/${typeId}`);
                 const entry = await response.json();
                 
-                // 设置选择框的值
                 adviceModuleSelect.value = entry.adviceModuleId;
                 adviceTypeSelect.value = entry.adviceTypeId;
                 
-                // 显示更新按钮，隐藏添加按钮
                 addButton.style.display = 'none';
                 updateButton.style.display = 'block';
                 
-                // 存储当前编辑的记录ID
                 entryIdInput.value = entry.adviceModuleId;
                 document.getElementById('current-type-id').value = entry.adviceTypeId;
             } catch (error) {
@@ -553,4 +640,190 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('条目 ID 或名称未正确设置');
         }
     });
+
+    // 添加事件监听器到编辑和删除按钮
+    function addTableEventListeners() {
+        const editButtons = document.querySelectorAll('.edit-button');
+        const deleteButtons = document.querySelectorAll('.delete-button');
+
+        editButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = button.getAttribute('data-module-id');
+                    const typeId = button.getAttribute('data-type-id');
+                    fetchEntry(moduleId, typeId);
+                } else {
+                    const id = button.getAttribute('data-id');
+                    fetchEntry(id);
+                }
+            });
+        });
+
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = button.getAttribute('data-module-id');
+                    const typeId = button.getAttribute('data-type-id');
+                    deleteEntry(moduleId, typeId);
+                } else {
+                    const id = button.getAttribute('data-id');
+                    deleteEntry(id);
+                }
+            });
+        });
+    }
+
+    // 重置表单
+    function resetForm() {
+        // 清空表单字段
+        document.getElementById('entry-id').value = '';
+        document.getElementById('current-type-id').value = '';
+        
+        // 获取当前部分的表单元素
+        const normalForm = document.getElementById('normal-form');
+        const checkinTypeForm = document.getElementById('checkin-type-form');
+        
+        if (currentSection === 'checkin-type') {
+            // 重置打卡类型表单
+            if (checkinTypeForm) {
+                const nameInput = document.getElementById('checkin-type-name');
+                const metInput = document.getElementById('met');
+                const iconInput = document.getElementById('icon');
+                const iconPreview = document.getElementById('icon-preview');
+                
+                if (nameInput) nameInput.value = '';
+                if (metInput) metInput.value = '';
+                if (iconInput) iconInput.value = '';
+                if (iconPreview) iconPreview.innerHTML = '';
+            }
+        } else {
+            // 重置普通表单
+            if (normalForm) {
+                const nameInput = document.getElementById('name');
+                if (nameInput) nameInput.value = '';
+                
+                // 重置特定部分的下拉菜单
+                if (currentSection === 'department') {
+                    const campusSelect = document.getElementById('campus-id');
+                    if (campusSelect) campusSelect.value = '';
+                } else if (currentSection === 'campus') {
+                    const groupSelect = document.getElementById('group-id');
+                    if (groupSelect) groupSelect.value = '';
+                } else if (currentSection === 'advice-module-advice-type') {
+                    const moduleSelect = document.getElementById('advice-module-id');
+                    const typeSelect = document.getElementById('advice-type-id');
+                    if (moduleSelect) moduleSelect.value = '';
+                    if (typeSelect) typeSelect.value = '';
+                }
+            }
+        }
+
+        // 重置按钮状态
+        const submitBtn = document.getElementById('add-button');
+        const updateBtn = document.getElementById('update-button');
+        const cancelBtn = document.getElementById('cancel-button');
+
+        if (submitBtn) submitBtn.style.display = 'inline-block';
+        if (updateBtn) updateBtn.style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'none';
+    }
+
+    // 添加取消按钮事件监听器
+    document.getElementById('cancel-button').addEventListener('click', () => {
+        resetForm();
+    });
+
+    // 添加图标预览功能
+    document.getElementById('icon').addEventListener('input', function() {
+        const previewDiv = document.getElementById('icon-preview');
+        previewDiv.innerHTML = this.value;
+    });
+
+    // 提交表单
+    async function submitForm(event) {
+        event.preventDefault();
+        
+        let formData = {};
+        let url = '';
+        
+        if (currentSection === 'checkin-type') {
+            const nameInput = document.getElementById('checkin-type-name');
+            const metInput = document.getElementById('met');
+            const iconInput = document.getElementById('icon');
+            
+            // 验证所有必填字段
+            if (!nameInput.value || !metInput.value || !iconInput.value) {
+                alert('请填写所有必填字段');
+                return;
+            }
+            
+            // 验证Met值范围
+            const metValue = parseFloat(metInput.value);
+            if (isNaN(metValue) || metValue < 0 || metValue > 20) {
+                alert('Met值必须在0-20之间');
+                return;
+            }
+            
+            formData = {
+                name: nameInput.value,
+                met: metValue,
+                icon: iconInput.value
+            };
+            url = '/api/checkin-type';
+        } else {
+            const nameInput = document.getElementById('name');
+            
+            // 验证名称字段
+            if (!nameInput.value) {
+                alert('请填写名称');
+                return;
+            }
+            
+            formData = { name: nameInput.value };
+            
+            // 根据不同部分设置不同的URL
+            switch(currentSection) {
+                case 'checkin-unit': url = '/api/checkin-unit'; break;
+                case 'checkin-interval': url = '/api/checkin-interval'; break;
+                case 'groups': url = '/api/groups'; break;
+                case 'campus': url = '/api/campus'; break;
+                case 'department': url = '/api/department'; break;
+                case 'position': url = '/api/position'; break;
+                case 'advice-module': url = '/api/advice-module'; break;
+                case 'advice-type': url = '/api/advice-type'; break;
+                case 'advice-module-advice-type': 
+                    const moduleId = document.getElementById('advice-module-select').value;
+                    const typeId = document.getElementById('advice-type-select').value;
+                    if (!moduleId || !typeId) {
+                        alert('请选择管理模块和建议类型');
+                        return;
+                    }
+                    formData = { moduleId, typeId };
+                    url = '/api/advice-module-advice-type';
+                    break;
+                default:
+                    alert('未知的部分');
+                    return;
+            }
+        }
+        
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // 重置表单并重新加载数据
+            resetForm();
+            await loadData();
+        } catch (error) {
+            console.error('Error:', error);
+            alert('提交失败，请重试');
+        }
+    }
 });

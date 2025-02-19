@@ -10,6 +10,12 @@ export class CheckinType {
   @Column({ name: 'Name', length: 100 })
   name: string;
 
+  @Column({ name: 'Icon', type: 'text', nullable: true })
+  icon: string;
+
+  @Column({ name: 'Met', type: 'decimal', precision: 4, scale: 1, nullable: true })
+  met: number;
+
   @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.checkinType)
   checkinGoals: CheckinGoal[];
 
