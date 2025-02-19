@@ -128,6 +128,26 @@ document.addEventListener('DOMContentLoaded', () => {
             dataTableBody.innerHTML = '';
         }
 
+        // 更新表格表头
+        const tableHeader = document.getElementById('table-header');
+        if (tableHeader) {
+            if (section === 'checkin-type') {
+                tableHeader.innerHTML = `
+                    <th scope="col" width="80px">ID</th>
+                    <th scope="col" width="120px">名称</th>
+                    <th scope="col" width="100px">SVG图标</th>
+                    <th scope="col" width="100px">Met值</th>
+                    <th scope="col" width="120px">操作</th>
+                `;
+            } else {
+                tableHeader.innerHTML = `
+                    <th scope="col" width="80px">ID</th>
+                    <th scope="col" width="120px">名称</th>
+                    <th scope="col" width="120px">操作</th>
+                `;
+            }
+        }
+
         // 高亮显示当前激活的按钮
         const allLinks = [
             document.getElementById('checkin-type-link'),
