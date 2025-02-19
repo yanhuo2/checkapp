@@ -236,6 +236,7 @@ export class CheckinGoalService {
           cg.comparison_operator,
           cg.is_quantity_required,
           ct.Name as Checkin_Type_Name,
+          ct.Icon as Icon,
           cu.Name as Unit_Name,
           ci.Name as Interval_Name
         FROM Checkin_Goal cg
