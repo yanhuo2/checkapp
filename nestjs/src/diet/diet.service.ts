@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between } from 'typeorm';
 import { DietRecord } from './entities/diet-record.entity';
 import { MealType } from './entities/meal-type.entity';
 import { OpenAI } from 'openai';
 import { ConfigService } from '@nestjs/config';
+import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
 
 @Injectable()
 export class DietService {
@@ -16,6 +17,8 @@ export class DietService {
     private readonly dietRecordRepository: Repository<DietRecord>,
     @InjectRepository(MealType)
     private readonly mealTypeRepository: Repository<MealType>,
+    @InjectRepository(CheckinRecord)
+    private readonly checkinRecordRepository: Repository<CheckinRecord>,
     private readonly configService: ConfigService,
   ) {
     this.openai = new OpenAI({
@@ -61,30 +64,65 @@ export class DietService {
 
   async submitRecord(
     phone: string,
-    mealTypeId: number,
+    meal_type_id: number,
     description: string,
-    recordTime: string,
-  ): Promise<DietRecord> {
+    record_time: string,
+    calories?: number,
+  ): Promise<any> {
     try {
-      // 验证餐食类型是否存在
-      const mealType = await this.mealTypeRepository.findOneBy({ id: mealTypeId });
+      // 1. 验证餐食类型是否存在
+      const mealType = await this.mealTypeRepository.findOneBy({ id: meal_type_id });
       if (!mealType) {
-        throw new Error('Invalid meal type');
+        this.logger.error(`Meal type with ID ${meal_type_id} not found`);
+        throw new HttpException('Invalid meal type', HttpStatus.BAD_REQUEST);
       }
 
-      // 创建新记录
-      const record = this.dietRecordRepository.create({
+      // 2. 验证客户是否存在
+      const customerQuery = `SELECT customer_id FROM Customer WHERE phone = ? LIMIT 1`;
+      const customerResult = await this.dietRecordRepository.query(customerQuery, [phone]);
+      if (!customerResult || customerResult.length === 0) {
+        this.logger.error(`Customer with phone ${phone} not found`);
+        throw new HttpException('Customer not found', HttpStatus.BAD_REQUEST);
+      }
+
+      // 3. 插入饮食记录
+      this.logger.debug('Inserting diet record with data:', {
         phone,
-        meal_type_id: mealTypeId,
+        meal_type_id,
         description,
-        record_time: new Date(recordTime),
+        record_time,
+        calories
       });
 
-      // 保存记录
-      return await this.dietRecordRepository.save(record);
+      const dietRecord = await this.dietRecordRepository.create({
+        phone,
+        meal_type_id,
+        description,
+        record_time: new Date(record_time),
+        calories: calories || null
+      });
+      const savedDietRecord = await this.dietRecordRepository.save(dietRecord);
+
+      return savedDietRecord;
     } catch (error) {
-      this.logger.error(`Error submitting diet record: ${error.message}`);
-      throw error;
+      this.logger.error('Error in submitRecord:', {
+        error: error.message,
+        stack: error.stack,
+        phone,
+        meal_type_id,
+        description: description.substring(0, 100), // 只记录前100个字符
+        record_time,
+        calories
+      });
+
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        `Failed to submit diet record: ${error.message}`,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 

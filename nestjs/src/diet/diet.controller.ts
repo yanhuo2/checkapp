@@ -49,10 +49,11 @@ export class DietController {
       meal_type_id: number;
       description: string;
       record_time: string;
+      calories?: number;
     },
   ) {
     try {
-      const { phone, meal_type_id, description, record_time } = body;
+      const { phone, meal_type_id, description, record_time, calories } = body;
 
       if (!phone || !meal_type_id || !description || !record_time) {
         throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
@@ -63,6 +64,7 @@ export class DietController {
         meal_type_id,
         description,
         record_time,
+        calories,
       );
 
       return {

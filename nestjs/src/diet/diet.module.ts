@@ -4,10 +4,11 @@ import { DietController } from './diet.controller';
 import { DietService } from './diet.service';
 import { DietRecord } from './entities/diet-record.entity';
 import { MealType } from './entities/meal-type.entity';
+import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([DietRecord, MealType]),
+    TypeOrmModule.forFeature([DietRecord, MealType, CheckinRecord]),
   ],
   controllers: [DietController],
   providers: [DietService],
