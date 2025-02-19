@@ -54,14 +54,12 @@ export class HealthSummaryService {
 
   private async getDietaryIntake(phone: string, date: string): Promise<number> {
     const query = `
-      SELECT SUM(cr.Quantity) as total_intake
-      FROM Checkin_Record cr
-      JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-      WHERE cr.phone = ?
-      AND DATE(cr.Completion_Time) = ?
-      AND ct.Name LIKE '%饮食%'
+      SELECT COALESCE(SUM(calories), 0) as total_intake
+      FROM Diet_Record
+      WHERE phone = ?
+      AND DATE(record_time) = ?
     `;
-    const result = await this.checkinRecordRepository.query(query, [phone, date]);
+    const result = await this.customerRepository.query(query, [phone, date]);
     return result[0]?.total_intake || 0;
   }
 
@@ -132,22 +130,33 @@ export class HealthSummaryService {
   }
 
   private async getDietaryRecords(phone: string, date: string): Promise<any[]> {
-    const query = `
-      SELECT 
-        cr.ID,
-        ct.Name as dietary_type,
-        cr.Quantity as calories,
-        dr.description as content
-      FROM Checkin_Record cr
-      JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-      LEFT JOIN Diet_Record dr ON cr.phone = dr.phone 
-        AND DATE(cr.Completion_Time) = DATE(dr.record_time)
-      WHERE cr.phone = ?
-      AND DATE(cr.Completion_Time) = ?
-      AND ct.Name LIKE '%饮食%'
-      ORDER BY cr.Completion_Time DESC
-    `;
-    return this.checkinRecordRepository.query(query, [phone, date]);
+    try {
+      const query = `
+        SELECT 
+          dr.id as ID,
+          mt.name as dietary_type,
+          mt.id as dietary_type_id,
+          dr.calories,
+          dr.description as content,
+          dr.record_time,
+          mt.icon
+        FROM Diet_Record dr
+        JOIN Meal_Type mt ON dr.meal_type_id = mt.id
+        WHERE dr.phone = ?
+        AND DATE(dr.record_time) = ?
+        ORDER BY dr.record_time DESC
+      `;
+      const records = await this.customerRepository.query(query, [phone, date]);
+      this.logger.debug(`Retrieved ${records.length} dietary records for phone ${phone} on date ${date}`);
+      return records;
+    } catch (error) {
+      this.logger.error(`Error getting dietary records: ${error.message}`, {
+        phone,
+        date,
+        error: error.stack
+      });
+      throw error;
+    }
   }
 
   private async getWeightInfo(phone: string): Promise<any> {
