@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const metValue = entry.met ? parseFloat(entry.met).toFixed(1) : '-';
                 
                 tr.innerHTML = `
-                    <td class="text-center">${entry.ID || entry.id}</td>
+                    <td class="text-center">${entry.ID}</td>
                     <td>${entry.name}</td>
                     <td class="text-center">
                         <div style="width: 24px; height: 24px; margin: auto;">
@@ -332,28 +332,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td class="text-center">${metValue}</td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-primary edit-button me-2" data-id="${entry.ID || entry.id}">
+                        <button class="btn btn-sm btn-primary edit-entry me-2" data-id="${entry.ID}">
                             <i class="fas fa-edit"></i> 编辑
                         </button>
-                        <button class="btn btn-sm btn-danger delete-button" data-id="${entry.ID || entry.id}">
+                        <button class="btn btn-sm btn-danger delete-entry" data-id="${entry.ID}">
                             <i class="fas fa-trash"></i> 删除
                         </button>
                     </td>
                 `;
-
-                // 为编辑和删除按钮添加事件监听器
-                const editBtn = tr.querySelector('.edit-button');
-                const deleteBtn = tr.querySelector('.delete-button');
-
-                editBtn.addEventListener('click', () => {
-                    const id = editBtn.getAttribute('data-id');
-                    fetchEntry(id);
-                });
-
-                deleteBtn.addEventListener('click', () => {
-                    const id = deleteBtn.getAttribute('data-id');
-                    deleteEntry(id);
-                });
             } else {
                 tr.innerHTML = `
                     <td>${entry.ID}</td>
@@ -372,7 +358,45 @@ document.addEventListener('DOMContentLoaded', () => {
             tbody.appendChild(tr);
         });
 
-        addTableEventListeners();
+        // 添加编辑按钮的事件监听器
+        document.querySelectorAll('.edit-entry').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const id = e.currentTarget.getAttribute('data-id');
+                const entry = entries.find(e => e.ID === parseInt(id));
+                
+                // 填充表单
+                document.getElementById('entry-id').value = entry.ID;
+                if (currentSection === 'checkin-type') {
+                    document.getElementById('checkin-type-name').value = entry.name;
+                    document.getElementById('icon').value = entry.icon || '';
+                    document.getElementById('met').value = entry.met || '';
+                    // 更新图标预览
+                    const iconPreview = document.getElementById('icon-preview');
+                    if (iconPreview) {
+                        iconPreview.innerHTML = entry.icon || '';
+                    }
+                    
+                    // 显示更新和取消按钮，隐藏添加按钮
+                    const addButton = document.getElementById('add-button');
+                    const updateButton = document.getElementById('update-button');
+                    const cancelButton = document.getElementById('cancel-button');
+                    
+                    if (addButton) addButton.style.display = 'none';
+                    if (updateButton) updateButton.style.display = 'inline-block';
+                    if (cancelButton) cancelButton.style.display = 'inline-block';
+                } else {
+                    document.getElementById('name').value = entry.name;
+                }
+            });
+        });
+
+        // 添加删除按钮的事件监听器
+        document.querySelectorAll('.delete-entry').forEach(button => {
+            button.addEventListener('click', async (e) => {
+                const id = e.currentTarget.getAttribute('data-id');
+                deleteEntry(id);
+            });
+        });
     }
 
     // 获取单个条目
@@ -389,9 +413,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('entry-id').value = entry.ID;
                 
                 // 显示更新和取消按钮
-                document.getElementById('add-button').classList.add('d-none');
-                document.getElementById('update-button').classList.remove('d-none');
-                document.getElementById('cancel-button').classList.remove('d-none');
+                const addButton = document.getElementById('add-button');
+                const updateButton = document.getElementById('update-button');
+                const cancelButton = document.getElementById('cancel-button');
+                
+                if (addButton) addButton.style.display = 'none';
+                if (updateButton) updateButton.style.display = 'inline-block';
+                if (cancelButton) cancelButton.style.display = 'inline-block';
             } catch (error) {
                 console.error('Error fetching entry:', error);
                 alert('获取数据失败，请重试');
@@ -656,14 +684,34 @@ document.addEventListener('DOMContentLoaded', () => {
     updateButton.addEventListener('click', (event) => {
         event.preventDefault(); // 阻止按钮的默认行为
 
-        const entryId = entryIdInput.value;
-        const name = nameInput.value;
-        const adviceTypeId = adviceTypeSelect.value;
+        if (currentSection === 'checkin-type') {
+            const entryId = document.getElementById('entry-id').value;
+            const name = document.getElementById('checkin-type-name').value.trim();
+            const met = document.getElementById('met').value;
+            const icon = document.getElementById('icon').value;
 
-        if (entryId && (name || adviceTypeId)) {
-            addForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            if (!name || !met || !icon) {
+                alert('请填写所有必填字段');
+                return;
+            }
+
+            const data = {
+                name: name,
+                met: parseFloat(met),
+                icon: icon
+            };
+
+            updateEntry(entryId, data);
         } else {
-            alert('条目 ID 或名称未正确设置');
+            const entryId = entryIdInput.value;
+            const name = nameInput.value;
+            const adviceTypeId = adviceTypeSelect?.value;
+
+            if (entryId && (name || adviceTypeId)) {
+                addForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            } else {
+                alert('条目 ID 或名称未正确设置');
+            }
         }
     });
 
@@ -721,6 +769,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (metInput) metInput.value = '';
                 if (iconInput) iconInput.value = '';
                 if (iconPreview) iconPreview.innerHTML = '';
+                
+                // 重置按钮状态
+                const addButton = document.getElementById('add-button');
+                const updateButton = document.getElementById('update-button');
+                const cancelButton = document.getElementById('cancel-button');
+                
+                if (addButton) addButton.style.display = 'inline-block';
+                if (updateButton) updateButton.style.display = 'none';
+                if (cancelButton) cancelButton.style.display = 'none';
             }
         } else {
             // 重置普通表单
@@ -741,17 +798,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (moduleSelect) moduleSelect.value = '';
                     if (typeSelect) typeSelect.value = '';
                 }
+                
+                // 重置按钮状态
+                const addButton = document.getElementById('add-button');
+                const updateButton = document.getElementById('update-button');
+                
+                if (addButton) addButton.style.display = 'inline-block';
+                if (updateButton) updateButton.style.display = 'none';
             }
         }
-
-        // 重置按钮状态
-        const submitBtn = document.getElementById('add-button');
-        const updateBtn = document.getElementById('update-button');
-        const cancelBtn = document.getElementById('cancel-button');
-
-        if (submitBtn) submitBtn.style.display = 'inline-block';
-        if (updateBtn) updateBtn.style.display = 'none';
-        if (cancelBtn) cancelBtn.style.display = 'none';
     }
 
     // 添加取消按钮事件监听器
