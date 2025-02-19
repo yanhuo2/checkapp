@@ -38,12 +38,12 @@ export class BodyInfoController {
       systolic_pressure?: number;
       diastolic_pressure?: number;
       gender?: 'M' | 'F';
-      record_time: string;
+      record_time?: string;
     }
   ) {
     try {
-      if (!body.phone || !body.record_time) {
-        throw new HttpException('Phone and record_time are required', HttpStatus.BAD_REQUEST);
+      if (!body.phone) {
+        throw new HttpException('Phone is required', HttpStatus.BAD_REQUEST);
       }
 
       return await this.bodyInfoService.submitBodyInfo(body);

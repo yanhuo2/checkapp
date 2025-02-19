@@ -31,7 +31,7 @@ export class BodyInfoService {
     systolic_pressure?: number;
     diastolic_pressure?: number;
     gender?: 'M' | 'F';
-    record_time: string;
+    record_time?: string;
   }) {
     try {
       // 1. 获取客户信息
@@ -56,10 +56,13 @@ export class BodyInfoService {
         );
       }
 
+      // 使用传入的时间或当前时间
+      const recordTime = data.record_time || this.formatDateTime(new Date());
+
       // 2. 检查是否已存在相同时间的记录
       const existingRecord = await this.customerRepository.query(
         'SELECT ID FROM Physical_Exam_Record WHERE customer_id = ? AND exam_date = ?',
-        [customerId, data.record_time]
+        [customerId, recordTime]
       );
 
       // 3. 计算 BMI（如果提供了身高和体重）
@@ -99,7 +102,7 @@ export class BodyInfoService {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             customerId,
-            data.record_time,
+            recordTime,
             data.height || null,
             data.weight || null,
             bmi,
