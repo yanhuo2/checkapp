@@ -151,8 +151,8 @@ export class CheckinRecordService {
           if (weight && quantity) {
             // 将时间从分钟转换为小时
             const hours = quantity / 60;
-            // 简化的卡路里计算公式：MET × 体重 × 时间
-            calories = Math.round(met * weight * hours);
+            // 卡路里计算公式：MET × 体重 × 时间，不再使用 Math.round
+            calories = met * weight * hours;
             console.log('Calories calculation:', {
               met: { value: met, type: typeof met },
               weight: { value: weight, type: typeof weight },

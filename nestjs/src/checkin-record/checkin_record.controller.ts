@@ -159,7 +159,7 @@ export class CheckinRecordController {
     unitId: string;
     date: string;
     customer_id: string;
-    calories?: number;
+    calories?: number | null;
   }): Promise<{ ID: number; message: string }> {
     console.log('Received body:', body);
     try {
@@ -168,6 +168,7 @@ export class CheckinRecordController {
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
       const parsedQuantity = quantity ? parseFloat(quantity) : null;
+      const parsedCalories = calories === undefined ? undefined : calories === null ? null : calories;
 
       // 检查该打卡类型是否需要数量
       const checkinGoal = await this.checkinGoalService.findByPhoneAndType(phone, parsedCheckinTypeId);
@@ -194,7 +195,7 @@ export class CheckinRecordController {
           parsedQuantity,
           parsedUnitId,
           date,
-          calories
+          parsedCalories
         );
         return { ID: recordId, message: 'New record created' };
       }
