@@ -284,10 +284,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // 获取数据
     async function fetchEntries() {
         try {
-            const response = await fetch(`/api/${currentSection}`);
+            console.log('Fetching entries for section:', currentSection);
+            // 这些页面不需要用户数据
+            const noUserDataSections = ['checkin-type', 'checkin-unit', 'checkin-interval', 'groups', 'campus', 'department', 'position', 'advice-module', 'advice-type', 'advice-module-advice-type'];
+            
+            const response = await fetch(`/api/${currentSection}`, {
+                credentials: 'include',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                const errorText = await response.text();
+                console.error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+                throw new Error(`请求失败 (${response.status}): ${errorText}`);
             }
+            
             const entries = await response.json();
             console.log('Fetched entries:', entries);
             renderTable(entries);
@@ -299,51 +312,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 渲染表格
     function renderTable(entries) {
-        dataTableBody.innerHTML = '';
+        const tbody = document.getElementById('data-table-body');
+        tbody.innerHTML = '';
         
         entries.forEach(entry => {
             const row = document.createElement('tr');
-            if (currentSection === 'checkin-type') {
-                row.innerHTML = `
-                    <td class="text-center">${entry.ID}</td>
-                    <td>${entry.name}</td>
-                    <td class="text-center">
-                        <div style="width: 24px; height: 24px; margin: auto;">
-                            ${entry.icon || '-'}
-                        </div>
-                    </td>
-                    <td class="text-center">${entry.met?.toFixed(1) || '-'}</td>
-                    <td class="text-center">
-                        <button data-id="${entry.ID}" class="btn btn-sm btn-primary edit-button me-2">
-                            <i class="fas fa-edit"></i> 编辑
-                        </button>
-                        <button data-id="${entry.ID}" class="btn btn-sm btn-danger delete-button">
-                            <i class="fas fa-trash"></i> 删除
-                        </button>
-                    </td>
-                `;
-            } else if (currentSection === 'advice-module-advice-type') {
-                const moduleName = AdviceModulesMap[entry.adviceModuleId] || `模块 ${entry.adviceModuleId}`;
-                const typeName = AdviceTypesMap[entry.adviceTypeId] || `类型 ${entry.adviceTypeId}`;
-                row.innerHTML = `
-                    <td class="px-6 py-4">${moduleName}</td>
-                    <td class="px-6 py-4">${typeName}</td>
-                    <td class="px-6 py-4">
-                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="btn btn-sm btn-primary edit-button me-2">编辑</button>
-                        <button data-module-id="${entry.adviceModuleId}" data-type-id="${entry.adviceTypeId}" class="btn btn-sm btn-danger delete-button">删除</button>
-                    </td>
-                `;
-            } else {
-                row.innerHTML = `
-                    <td class="px-6 py-4">${entry.ID}</td>
-                    <td class="px-6 py-4">${entry.name}</td>
-                    <td class="px-6 py-4">
-                        <button data-id="${entry.ID}" class="btn btn-sm btn-primary edit-button me-2">编辑</button>
-                        <button data-id="${entry.ID}" class="btn btn-sm btn-danger delete-button">删除</button>
-                    </td>
-                `;
-            }
-            dataTableBody.appendChild(row);
+            row.innerHTML = `
+                <td>${entry.ID || entry.id}</td>
+                <td>${entry.name}${currentSection === 'checkin-type' && entry.met ? 
+                    ` (MET: ${typeof entry.met === 'string' ? parseFloat(entry.met).toFixed(1) : Number(entry.met).toFixed(1)})` 
+                    : ''}</td>
+                <td>
+                    <button class="btn btn-sm btn-primary edit-button" data-id="${entry.ID || entry.id}">
+                        <i class="fas fa-edit"></i> 编辑
+                    </button>
+                    <button class="btn btn-sm btn-danger delete-button" data-id="${entry.ID || entry.id}">
+                        <i class="fas fa-trash"></i> 删除
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
         });
 
         addTableEventListeners();
