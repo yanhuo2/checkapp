@@ -223,7 +223,6 @@ export class CheckinGoalService {
 
   async findByPhone(phone: string): Promise<any[]> {
     try {
-      // 使用原生 SQL 查询来确保正确的连接关系
       const query = `
         SELECT 
           cg.ID,
@@ -237,6 +236,7 @@ export class CheckinGoalService {
           cg.is_quantity_required,
           ct.Name as Checkin_Type_Name,
           ct.Icon as Icon,
+          ct.Met as Met,
           cu.Name as Unit_Name,
           ci.Name as Interval_Name
         FROM Checkin_Goal cg

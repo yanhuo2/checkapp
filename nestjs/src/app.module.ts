@@ -40,6 +40,7 @@ import { AdviceEditLogModule } from './advice-edit-log/advice-edit-log.module';
 import { DietModule } from './diet/diet.module';
 import { BodyInfoModule } from './body-info/body-info.module';
 import { databaseConfig } from './config/database.config';
+import { HealthSummaryModule } from './health-summary/health-summary.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { databaseConfig } from './config/database.config';
     AdviceEditLogModule,
     DietModule,
     BodyInfoModule,
+    HealthSummaryModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
