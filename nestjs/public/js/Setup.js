@@ -315,23 +315,77 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('data-table-body');
         tbody.innerHTML = '';
         
-        entries.forEach(entry => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${entry.ID || entry.id}</td>
-                <td>${entry.name}${currentSection === 'checkin-type' && entry.met ? 
-                    ` (MET: ${typeof entry.met === 'string' ? parseFloat(entry.met).toFixed(1) : Number(entry.met).toFixed(1)})` 
-                    : ''}</td>
-                <td>
-                    <button class="btn btn-sm btn-primary edit-button" data-id="${entry.ID || entry.id}">
-                        <i class="fas fa-edit"></i> 编辑
-                    </button>
-                    <button class="btn btn-sm btn-danger delete-button" data-id="${entry.ID || entry.id}">
-                        <i class="fas fa-trash"></i> 删除
-                    </button>
-                </td>
+        // 直接使用 currentSection 变量，而不是调用 getCurrentSection
+        // 更新表头
+        const tableHeaders = document.querySelector('#data-table thead tr');
+        if (currentSection === 'checkin-type') {
+            tableHeaders.innerHTML = `
+                <th scope="col">ID</th>
+                <th scope="col">名称</th>
+                <th scope="col">SVG图标</th>
+                <th scope="col">Met值</th>
+                <th scope="col">操作</th>
             `;
-            tbody.appendChild(row);
+        } else {
+            tableHeaders.innerHTML = `
+                <th scope="col">ID</th>
+                <th scope="col">名称</th>
+                <th scope="col">操作</th>
+            `;
+        }
+        
+        entries.forEach(entry => {
+            const tr = document.createElement('tr');
+            
+            if (currentSection === 'checkin-type') {
+                tr.innerHTML = `
+                    <td class="text-center">${entry.ID || entry.id}</td>
+                    <td>${entry.name}</td>
+                    <td class="text-center">
+                        <div style="width: 24px; height: 24px; margin: auto;">
+                            ${entry.icon || '-'}
+                        </div>
+                    </td>
+                    <td class="text-center">${typeof entry.met === 'number' ? entry.met.toFixed(1) : '-'}</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-primary edit-button" data-id="${entry.ID || entry.id}">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-button" data-id="${entry.ID || entry.id}">
+                            <i class="fas fa-trash"></i> 删除
+                        </button>
+                    </td>
+                `;
+
+                // 为编辑和删除按钮添加事件监听器
+                const editBtn = tr.querySelector('.edit-button');
+                const deleteBtn = tr.querySelector('.delete-button');
+
+                editBtn.addEventListener('click', () => {
+                    const id = editBtn.getAttribute('data-id');
+                    fetchEntry(id);
+                });
+
+                deleteBtn.addEventListener('click', () => {
+                    const id = deleteBtn.getAttribute('data-id');
+                    deleteEntry(id);
+                });
+            } else {
+                tr.innerHTML = `
+                    <td>${entry.ID}</td>
+                    <td>${entry.name}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm edit-entry" data-id="${entry.ID}">
+                            编辑
+                        </button>
+                        <button class="btn btn-danger btn-sm delete-entry" data-id="${entry.ID}">
+                            删除
+                        </button>
+                    </td>
+                `;
+            }
+            
+            tbody.appendChild(tr);
         });
 
         addTableEventListeners();
@@ -631,8 +685,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 添加事件监听器到编辑和删除按钮
     function addTableEventListeners() {
-        const editButtons = document.querySelectorAll('.edit-button');
-        const deleteButtons = document.querySelectorAll('.delete-button');
+        const editButtons = document.querySelectorAll('.edit-entry');
+        const deleteButtons = document.querySelectorAll('.delete-entry');
 
         editButtons.forEach(button => {
             button.addEventListener('click', () => {
