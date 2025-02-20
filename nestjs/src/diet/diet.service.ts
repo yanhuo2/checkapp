@@ -260,4 +260,20 @@ export class DietService {
       throw error;
     }
   }
+
+  // 获取活跃的餐食类型列表
+  async getActiveMealTypes(): Promise<MealType[]> {
+    try {
+      return await this.mealTypeRepository.find({
+        where: { is_active: true },
+        order: { id: 'ASC' }
+      });
+    } catch (error) {
+      this.logger.error(`Error getting active meal types: ${error.message}`);
+      throw new HttpException(
+        'Failed to get meal types',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 } 

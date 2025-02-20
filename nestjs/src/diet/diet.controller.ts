@@ -107,4 +107,23 @@ export class DietController {
       );
     }
   }
+
+  @Get('meal-types')
+  @ApiOperation({ summary: '获取活跃的餐食类型列表' })
+  @ApiResponse({ status: 200, description: '返回餐食类型列表' })
+  async getMealTypes() {
+    try {
+      const mealTypes = await this.dietService.getActiveMealTypes();
+      return {
+        code: 200,
+        message: '获取成功',
+        data: mealTypes
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to get meal types',
+        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 } 
