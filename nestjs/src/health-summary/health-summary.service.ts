@@ -65,36 +65,27 @@ export class HealthSummaryService {
 
   private async getExerciseConsumption(phone: string, date: string): Promise<number> {
     const query = `
-      SELECT 
-        SUM(cr.Quantity * ct.Met * 60 * 0.0175 * 
-          (SELECT weight FROM Physical_Exam_Record 
-           WHERE customer_id = cr.customer_id 
-           ORDER BY exam_date DESC LIMIT 1)
-        ) as total_calories
+      SELECT COALESCE(SUM(calories), 0) as total_calories
       FROM Checkin_Record cr
-      JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
       WHERE cr.phone = ?
       AND DATE(cr.Completion_Time) = ?
-      AND ct.Met IS NOT NULL
     `;
     const result = await this.checkinRecordRepository.query(query, [phone, date]);
-    return Math.round(result[0]?.total_calories || 0);
+    return result[0]?.total_calories || 0;
   }
 
   private async getRemainingIntake(phone: string, date: string): Promise<number> {
     const query = `
       SELECT 
-        (SELECT SUM(cg.Quantity) 
+        (SELECT COALESCE(SUM(cg.Quantity), 0)
          FROM Checkin_Goal cg
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
          WHERE cg.phone = ? 
          AND ct.Name LIKE '%饮食%') - 
-        (SELECT COALESCE(SUM(cr.Quantity), 0)
-         FROM Checkin_Record cr
-         JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-         WHERE cr.phone = ?
-         AND DATE(cr.Completion_Time) = ?
-         AND ct.Name LIKE '%饮食%') as remaining
+        (SELECT COALESCE(SUM(calories), 0)
+         FROM Diet_Record
+         WHERE phone = ?
+         AND DATE(record_time) = ?) as remaining
     `;
     const result = await this.checkinRecordRepository.query(query, [phone, phone, date]);
     return result[0]?.remaining || 0;
