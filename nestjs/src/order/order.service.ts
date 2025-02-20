@@ -56,6 +56,7 @@ export class OrderService {
             a.Advice_Module_ID,
             a.Advice_User_ID,
             a.Assign_User_ID,
+            a.AI_Created,
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
@@ -79,6 +80,7 @@ export class OrderService {
           ) as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
+          la.AI_Created,
           am.name as AdviceModuleName,
           u1.Name as managerName,
           u2.Name as doctorName,

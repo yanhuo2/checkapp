@@ -373,8 +373,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const latestLog = await getLatestAdviceLog(order.OrderID);
         
         // 创建状态图标
-        const robotIcon = `<i class="fas fa-robot status-icon ${latestLog && latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
-        const humanIcon = `<i class="fas fa-user status-icon ${latestLog && !latestLog.Is_AI_Generated ? 'active' : 'inactive'}"></i>`;
+        const robotIcon = `<i class="fas fa-robot status-icon ${order.AI_Created === 1 ? 'active' : 'inactive'}"></i>`;
+        const humanIcon = `<i class="fas fa-user status-icon ${order.AI_Created === 0 ? 'active' : 'inactive'}"></i>`;
 
         // 格式化订单时间为年月日时分
         const orderTime = new Date(order.Order_Time);
