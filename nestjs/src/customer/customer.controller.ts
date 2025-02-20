@@ -4,11 +4,11 @@ import { CustomerService } from './customer.service';
 import { Customer } from './entities/customer.entity';
 
 @ApiTags('customer')
-@Controller('api/customer')
+@Controller()
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
 
-  @Post()
+  @Post('api/customer')
   @ApiOperation({ summary: 'Create a new customer' })
   @ApiBody({
     description: 'Customer object to create',
@@ -32,7 +32,7 @@ export class CustomerController {
     }
   }
 
-  @Get()
+  @Get('api/customer')
   @ApiOperation({ summary: 'Retrieve all customers' })
   @ApiResponse({ status: 200, description: 'Return an array of customers', type: [Customer] })
   @ApiResponse({ status: 500, description: 'Internal server error' })
@@ -44,7 +44,7 @@ export class CustomerController {
     }
   }
 
-  @Get('checkin-data')
+  @Get('api/customer/checkin-data')
   @ApiOperation({ summary: 'Retrieve checkin goal and advice ID by phone' })
   @ApiParam({ name: 'phone', description: 'Phone number of the customer', required: true, example: '1234567890' })
   @ApiResponse({ status: 200, description: 'Return checkin goal and advice ID', type: Object })
@@ -57,7 +57,7 @@ export class CustomerController {
     }
   }
   
-  @Get(':id')
+  @Get('api/customer/:id')
   @ApiOperation({ summary: 'Retrieve a customer by ID' })
   @ApiParam({ name: 'id', description: 'ID of the customer to retrieve', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Return a single customer', type: Customer })
@@ -75,7 +75,7 @@ export class CustomerController {
     }
   }
 
-  @Put(':id')
+  @Put('api/customer/:id')
   @ApiOperation({ summary: 'Update a customer by ID' })
   @ApiParam({ name: 'id', description: 'ID of the customer to update', required: true, example: 1 })
   @ApiBody({
@@ -100,7 +100,7 @@ export class CustomerController {
     }
   }
 
-  @Delete(':id')
+  @Delete('api/customer/:id')
   @ApiOperation({ summary: 'Delete a customer by ID' })
   @ApiParam({ name: 'id', description: 'ID of the customer to delete', required: true, example: 1 })
   @ApiResponse({ status: 200, description: 'Customer deleted successfully' })
@@ -113,5 +113,45 @@ export class CustomerController {
     }
   }
 
+  @Post('api/customer-auth/verify')
+  @ApiOperation({ summary: '验证客户登录状态' })
+  @ApiResponse({ status: 200, description: '验证成功' })
+  @ApiResponse({ status: 403, description: '账户未获得邀请' })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  async verifyCustomer(@Body('username') username: string) {
+    try {
+      if (!username) {
+        throw new HttpException({
+          code: 400,
+          message: '手机号不能为空',
+          data: null
+        }, HttpStatus.BAD_REQUEST);
+      }
 
+      const customer = await this.customerService.verifyCustomer(username);
+      
+      // 验证返回的客户手机号是否与输入匹配
+      if (customer.phone !== username) {
+        throw new HttpException({
+          code: 500,
+          message: '系统错误：客户信息不匹配',
+          data: null
+        }, HttpStatus.INTERNAL_SERVER_ERROR);
+      }
+
+      return {
+        code: 200,
+        message: '认证成功',
+        data: {
+          ID: customer.ID,
+          name: customer.name,
+          phone: customer.phone,
+          gender: customer.gender,
+          status: customer.status
+        }
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
 }

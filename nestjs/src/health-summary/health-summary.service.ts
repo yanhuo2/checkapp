@@ -183,12 +183,18 @@ export class HealthSummaryService {
       standardWeightRange = `${minWeight}-${maxWeight}`;
     }
 
-    // 格式化目标日期
+    // 格式化目标日期和计算剩余天数
     let formattedTargetDate = null;
+    let daysRemaining = null;
     if (targetDate) {
       try {
         const date = new Date(targetDate);
         formattedTargetDate = date.toISOString().slice(0, 10); // 格式化为 YYYY-MM-DD
+        
+        // 计算剩余天数
+        const now = new Date();
+        const timeDiff = date.getTime() - now.getTime();
+        daysRemaining = Math.ceil(timeDiff / (1000 * 3600 * 24));
       } catch (error) {
         this.logger.error(`Error formatting target date: ${error.message}`);
       }
@@ -200,7 +206,8 @@ export class HealthSummaryService {
       weight_lost: Math.max(0, initialWeight - currentWeight),
       standard_weight_range: standardWeightRange,
       target_weight: targetWeight,
-      target_date: formattedTargetDate
+      target_date: formattedTargetDate,
+      days_remaining: daysRemaining
     };
   }
 } 

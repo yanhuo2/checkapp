@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
@@ -111,6 +111,47 @@ export class CustomerService {
     } catch (err) {
       console.error('Error fetching checkin goal and advice ID:', err.message);
       throw err;
+    }
+  }
+
+  async verifyCustomer(phone: string): Promise<any> {
+    try {
+      const customer = await this.customerRepository.findOne({
+        where: { phone: phone }
+      });
+
+      if (!customer) {
+        throw new HttpException({
+          code: 404,
+          message: '用户不存在',
+          data: null
+        }, HttpStatus.NOT_FOUND);
+      }
+
+      if (customer.status === 0) {
+        throw new HttpException({
+          code: 403,
+          message: '您的账户尚未获得邀请',
+          data: {
+            ID: customer.ID,
+            name: customer.name,
+            phone: customer.phone,
+            gender: customer.gender,
+            status: customer.status
+          }
+        }, HttpStatus.FORBIDDEN);
+      }
+
+      return customer;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException({
+        code: 500,
+        message: '服务器内部错误',
+        data: null
+      }, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 }

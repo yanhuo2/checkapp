@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Advice } from './entities/advice.entity';
@@ -10,6 +10,7 @@ import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OpenAI } from 'openai';
+import { CreateAdviceDto } from './dto/create-advice.dto';
 
 interface AdviceRow {
   Advice_Type_ID: number;
@@ -37,16 +38,35 @@ export class AdviceService {
     private connection: Connection,
   ) {}
 
-  async create(advice: Partial<Advice>): Promise<Advice> {
-    if (!advice.orderId || !advice.adviceModuleId) {
-      throw new BadRequestException('OrderID and AdviceModuleID are required');
+  async create(createAdviceDto: CreateAdviceDto): Promise<Advice> {
+    try {
+      const advice = this.adviceRepository.create(createAdviceDto);
+      
+      // 获取订单对应的用户信息
+      const orderQuery = `
+        SELECT o.UserID as customer_id
+        FROM Orders o
+        WHERE o.OrderID = ?
+      `;
+      const orderResult = await this.adviceRepository.query(orderQuery, [createAdviceDto.orderId]);
+      
+      if (orderResult && orderResult.length > 0) {
+        // 更新用户状态为已邀请
+        const updateQuery = `
+          UPDATE Customer
+          SET status = 1
+          WHERE customer_id = ?
+        `;
+        await this.adviceRepository.query(updateQuery, [orderResult[0].customer_id]);
+      }
+
+      return await this.adviceRepository.save(advice);
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to create advice',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
-    const newAdvice = this.adviceRepository.create({
-      ...advice,
-      enable: false,
-      aiCreated: false
-    });
-    return this.adviceRepository.save(newAdvice);
   }
 
   findAll() {
@@ -153,7 +173,7 @@ export class AdviceService {
           FROM Orders o
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          JOIN Summary s ON rs.SummaryID = s.summaryID
           GROUP BY o.OrderID
         )
         SELECT DISTINCT

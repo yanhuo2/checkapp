@@ -21,6 +21,9 @@ export class Customer {
   @Column({ length: 10 })
   gender: string;
 
+  @Column({ type: 'int', default: 0, comment: '用户状态：0-未邀请，1-已邀请' })
+  status: number;
+
   @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.customer)
   checkinGoals: CheckinGoal[];
 
