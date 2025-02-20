@@ -57,6 +57,47 @@ export class BodyInfoController {
     }
   }
 
+  @Post('weight-target')
+  @ApiOperation({ summary: '提交目标体重信息' })
+  @ApiBody({
+    description: '目标体重数据',
+    examples: {
+      example1: {
+        value: {
+          phone: "13507930079",
+          target_weight: 65.5,
+          target_date: "2024-06-30"
+        }
+      }
+    }
+  })
+  @ApiResponse({ status: 200, description: '提交成功' })
+  async submitWeightTarget(
+    @Body() body: {
+      phone: string;
+      target_weight: number;
+      target_date: string;
+    }
+  ) {
+    try {
+      if (!body.phone || !body.target_weight || !body.target_date) {
+        throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
+      }
+
+      // 验证日期格式
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.target_date)) {
+        throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+      }
+
+      return await this.bodyInfoService.submitWeightTarget(body);
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to submit weight target',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
   @Get('query')
   @ApiOperation({ summary: '查询身体信息' })
   @ApiQuery({ name: 'phone', required: true, description: '手机号码' })

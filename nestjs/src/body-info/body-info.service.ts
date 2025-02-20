@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from '../customer/entities/customer.entity';
+import { WeightTarget } from './entities/weight-target.entity';
 
 @Injectable()
 export class BodyInfoService {
@@ -10,6 +11,8 @@ export class BodyInfoService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
+    @InjectRepository(WeightTarget)
+    private readonly weightTargetRepository: Repository<WeightTarget>,
   ) {}
 
   private formatDateTime(date: Date | string): string {
@@ -128,7 +131,59 @@ export class BodyInfoService {
     }
   }
 
-  async getBodyInfo(phone: string) {
+  async submitWeightTarget(data: {
+    phone: string;
+    target_weight: number;
+    target_date: string;
+  }): Promise<any> {
+    try {
+      // 1. 验证客户是否存在
+      const customer = await this.customerRepository.query(
+        'SELECT customer_id FROM Customer WHERE phone = ?',
+        [data.phone]
+      );
+
+      if (!customer || customer.length === 0) {
+        throw new Error('Customer not found');
+      }
+
+      const customerId = customer[0].customer_id;
+
+      // 2. 检查是否已存在目标记录
+      let existingTarget = await this.weightTargetRepository.findOne({
+        where: { phone: data.phone }
+      });
+
+      if (existingTarget) {
+        // 更新现有记录
+        await this.weightTargetRepository.update(
+          { id: existingTarget.id },
+          {
+            target_weight: data.target_weight,
+            target_date: new Date(data.target_date)
+          }
+        );
+      } else {
+        // 创建新记录
+        await this.weightTargetRepository.save({
+          phone: data.phone,
+          customer_id: customerId,
+          target_weight: data.target_weight,
+          target_date: new Date(data.target_date)
+        });
+      }
+
+      return {
+        code: 200,
+        message: existingTarget ? '目标更新成功' : '目标设置成功'
+      };
+    } catch (error) {
+      this.logger.error(`Error submitting weight target: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async getBodyInfo(phone: string): Promise<any> {
     try {
       // 获取基本信息和体检记录
       const query = `
@@ -142,9 +197,12 @@ export class BodyInfoService {
           per.hip,
           per.systolic_pressure,
           per.diastolic_pressure,
-          per.exam_date as record_time
+          per.exam_date as record_time,
+          wt.target_weight,
+          wt.target_date
         FROM Customer c
         LEFT JOIN Physical_Exam_Record per ON c.customer_id = per.customer_id
+        LEFT JOIN Weight_Target wt ON c.phone = wt.phone
         WHERE c.phone = ?
         ORDER BY per.exam_date DESC
       `;
@@ -157,6 +215,7 @@ export class BodyInfoService {
             gender: null
           },
           body_records: [],
+          weight_target: null,
           bmi_reference: {
             underweight: "< 18.5",
             normal: "18.5 - 24.9",
@@ -173,7 +232,7 @@ export class BodyInfoService {
 
       // 处理体检记录
       const body_records = results
-        .filter(record => record.id !== null) // 过滤掉没有体检记录的数据
+        .filter(record => record.id !== null)
         .map(record => ({
           id: record.id,
           height: record.height,
@@ -186,9 +245,26 @@ export class BodyInfoService {
           record_time: this.formatDateTime(record.record_time)
         }));
 
+      // 计算标准体重范围
+      let standardWeightRange = null;
+      if (results[0].height) {
+        const heightInMeters = results[0].height / 100;
+        const minWeight = +(18.5 * heightInMeters * heightInMeters).toFixed(1);
+        const maxWeight = +(24.9 * heightInMeters * heightInMeters).toFixed(1);
+        standardWeightRange = `${minWeight}-${maxWeight}`;
+      }
+
+      // 提取目标体重信息
+      const weight_target = results[0].target_weight ? {
+        target_weight: results[0].target_weight,
+        target_date: this.formatDateTime(results[0].target_date).split(' ')[0],
+        standard_weight_range: standardWeightRange
+      } : null;
+
       return {
         basic_info,
         body_records,
+        weight_target,
         bmi_reference: {
           underweight: "< 18.5",
           normal: "18.5 - 24.9",
@@ -197,7 +273,7 @@ export class BodyInfoService {
         }
       };
     } catch (error) {
-      this.logger.error(`Error getting body info for phone ${phone}:`, error);
+      this.logger.error(`Error getting body info: ${error.message}`);
       throw error;
     }
   }
