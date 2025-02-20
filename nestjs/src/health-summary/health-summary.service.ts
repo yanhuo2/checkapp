@@ -163,12 +163,16 @@ export class HealthSummaryService {
          FROM Physical_Exam_Record 
          WHERE customer_id = (SELECT customer_id FROM Customer WHERE phone = ?)
          ORDER BY exam_date DESC 
-         LIMIT 1) as height
+         LIMIT 1) as height,
+        (SELECT target_weight FROM Weight_Target WHERE phone = ?) as target_weight,
+        (SELECT target_date FROM Weight_Target WHERE phone = ?) as target_date
     `;
-    const result = await this.customerRepository.query(query, [phone, phone, phone]);
+    const result = await this.customerRepository.query(query, [phone, phone, phone, phone, phone]);
     const initialWeight = result[0]?.initial_weight || 0;
     const currentWeight = result[0]?.current_weight || 0;
     const height = result[0]?.height || 0;
+    const targetWeight = result[0]?.target_weight;
+    const targetDate = result[0]?.target_date;
 
     // 计算标准体重范围
     let standardWeightRange = null;
@@ -178,12 +182,25 @@ export class HealthSummaryService {
       const maxWeight = +(24.9 * heightInMeters * heightInMeters).toFixed(1);
       standardWeightRange = `${minWeight}-${maxWeight}`;
     }
+
+    // 格式化目标日期
+    let formattedTargetDate = null;
+    if (targetDate) {
+      try {
+        const date = new Date(targetDate);
+        formattedTargetDate = date.toISOString().slice(0, 10); // 格式化为 YYYY-MM-DD
+      } catch (error) {
+        this.logger.error(`Error formatting target date: ${error.message}`);
+      }
+    }
     
     return {
       initial_weight: initialWeight,
       current_weight: currentWeight,
       weight_lost: Math.max(0, initialWeight - currentWeight),
-      standard_weight_range: standardWeightRange
+      standard_weight_range: standardWeightRange,
+      target_weight: targetWeight,
+      target_date: formattedTargetDate
     };
   }
 } 
