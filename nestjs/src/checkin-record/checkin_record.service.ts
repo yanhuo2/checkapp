@@ -41,6 +41,7 @@ export class CheckinRecordService {
         cr.Quantity,
         cr.Unit_ID,
         cu.Name AS Unit_Name,
+        cr.calories,
         DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d') as Completion_Time
       FROM 
         Checkin_Record cr
