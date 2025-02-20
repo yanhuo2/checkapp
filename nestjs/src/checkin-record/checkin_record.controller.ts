@@ -55,10 +55,27 @@ export class CheckinRecordController {
   @ApiParam({ name: 'phone', description: 'Phone number to search for', required: true, example: '13879339363' })
   @ApiResponse({ status: 200, description: 'Return matching check-in records', type: [CheckinRecord] })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByPhone(@Param('phone') phone: string): Promise<{ [key: string]: CheckinRecord[] }> {
-    console.log("checkin_record.controller ")
+  async findByPhone(
+    @Param('phone') phone: string,
+    @Query('start_date') startDate?: string,
+    @Query('end_date') endDate?: string
+  ): Promise<{ [key: string]: CheckinRecord[] }> {
+    console.log("checkin_record.controller ", { phone, startDate, endDate });
     try {
-      const records = await this.checkinRecordService.findByPhone(phone);
+      // 验证日期格式
+      if ((startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) || 
+          (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
+        throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+      }
+
+      // 如果只提供了一个日期，则另一个也设置为相同的日期
+      if (startDate && !endDate) {
+        endDate = startDate;
+      } else if (!startDate && endDate) {
+        startDate = endDate;
+      }
+
+      const records = await this.checkinRecordService.findByPhone(phone, startDate, endDate);
       
       if (!records || records.length === 0) {
         return { '未找到记录': [{ message: `未找到手机号 ${phone} 的打卡记录` } as any] };

@@ -28,10 +28,10 @@ export class CheckinRecordService {
     return this.checkinRecordRepository.findOneBy({ ID });
   }
 
-  async findByPhone(phone: string): Promise<any[]> {
-    console.log('Searching for records with phone:', phone);
+  async findByPhone(phone: string, startDate?: string, endDate?: string): Promise<any[]> {
+    console.log('Searching for records with params:', { phone, startDate, endDate });
     
-    const query = `
+    let query = `
       SELECT 
         cr.ID,
         cr.phone,
@@ -51,14 +51,21 @@ export class CheckinRecordService {
         Checkin_Unit cu ON cr.Unit_ID = cu.ID
       WHERE 
         cr.phone = ?
-      ORDER BY
-        cr.ID ASC
     `;
+
+    const params = [phone];
+
+    if (startDate && endDate) {
+      query += ` AND DATE(cr.Completion_Time) BETWEEN ? AND ?`;
+      params.push(startDate, endDate);
+    }
+
+    query += ` ORDER BY cr.ID ASC`;
     
     console.log('Executing query:', query);
-    console.log('With parameters:', [phone]);
+    console.log('With parameters:', params);
     
-    const results = await this.checkinRecordRepository.query(query, [phone]);
+    const results = await this.checkinRecordRepository.query(query, params);
     console.log('Query results:', results);
     
     return results;
