@@ -20,10 +20,6 @@ export class CheckinRecordService {
     return this.checkinRecordRepository.save(record);
   }
 
-  async findAll(): Promise<CheckinRecord[]> {
-    return this.checkinRecordRepository.find();
-  }
-
   async findOne(ID: number): Promise<CheckinRecord> {
     return this.checkinRecordRepository.findOneBy({ ID });
   }

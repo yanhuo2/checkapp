@@ -38,44 +38,45 @@ export class CheckinRecordController {
     return { ID: recordId, message: 'New record created' };
   }
 
-  @Get()
-  @ApiOperation({ summary: 'Retrieve all check-in records' })
-  @ApiResponse({ status: 200, description: 'Return an array of check-in records', type: [CheckinRecord] })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findAll(): Promise<CheckinRecord[]> {
-    try {
-      return this.checkinRecordService.findAll();
-    } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-  }
-
-  @Get('phone/:phone')
-  @ApiOperation({ summary: 'Retrieve check-in records by phone number' })
-  @ApiParam({ name: 'phone', description: 'Phone number to search for', required: true, example: '13879339363' })
+  @Get('query')
+  @ApiOperation({ summary: 'Retrieve check-in records by phone number and date range' })
   @ApiResponse({ status: 200, description: 'Return matching check-in records', type: [CheckinRecord] })
+  @ApiResponse({ status: 400, description: 'Invalid parameters' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findByPhone(
-    @Param('phone') phone: string,
+    @Query('phone') phone: string,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string
   ): Promise<{ [key: string]: CheckinRecord[] }> {
     console.log("checkin_record.controller ", { phone, startDate, endDate });
     try {
-      // 验证日期格式
-      if ((startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) || 
-          (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
-        throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+      // 验证手机号是否提供
+      if (!phone) {
+        throw new HttpException('Phone number is required', HttpStatus.BAD_REQUEST);
       }
 
-      // 如果只提供了一个日期，则另一个也设置为相同的日期
-      if (startDate && !endDate) {
-        endDate = startDate;
-      } else if (!startDate && endDate) {
-        startDate = endDate;
+      // 只在提供了日期参数时才验证日期格式
+      if (startDate || endDate) {
+        // 验证日期格式
+        if ((startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) || 
+            (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
+          throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+        }
+
+        // 如果只提供了一个日期，则另一个也设置为相同的日期
+        if (startDate && !endDate) {
+          endDate = startDate;
+        } else if (!startDate && endDate) {
+          startDate = endDate;
+        }
       }
 
-      const records = await this.checkinRecordService.findByPhone(phone, startDate, endDate);
+      // 如果没有提供日期参数，则传递 undefined 来查询所有记录
+      const records = await this.checkinRecordService.findByPhone(
+        phone,
+        startDate || undefined,
+        endDate || undefined
+      );
       
       if (!records || records.length === 0) {
         return { '未找到记录': [{ message: `未找到手机号 ${phone} 的打卡记录` } as any] };
@@ -99,7 +100,10 @@ export class CheckinRecordController {
       });
       return classifiedRecords;
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        error.message, 
+        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 
@@ -178,7 +182,6 @@ export class CheckinRecordController {
     customer_id: string;
     calories?: number | null;
   }): Promise<{ ID: number; message: string }> {
-    console.log('Received body:', body);
     try {
       const { phone, checkinTypeId, quantity, unitId, date, customer_id, calories } = body;
 
