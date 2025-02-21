@@ -301,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  function searchAsync() {
+  async function searchAsync() {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
     const orderType = searchOrderTypeSelect.value;
     const groupName = searchGroupNameInput.value.toLowerCase();
@@ -320,25 +320,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     
     renderOrders(filteredOrders);
-  }
-
-  // 在文件开头添加新的函数
-  async function getLatestAdviceLog(orderId) {
-    try {
-        const response = await fetch(`/api/advice/latest-log/${orderId}`);
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const result = await response.json();
-        if (result.code === 200) {
-            return result.data;
-        }
-        console.error('Error response:', result);
-        return null;
-    } catch (error) {
-        console.error(`Error fetching advice log for order ${orderId}:`, error);
-        return null;
-    }
   }
 
   function updateCheckAllState() {
@@ -368,10 +349,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    // 使用 Promise.all 来并行获取所有订单的最新建议日志
-    const orderPromises = data.map(async (order, index) => {
-        const latestLog = await getLatestAdviceLog(order.OrderID);
-        
+    // 直接渲染订单数据，不再获取最新建议日志
+    data.forEach((order, index) => {
         // 创建状态图标
         const robotIcon = `<i class="fas fa-robot status-icon ${order.AI_Created === 1 ? 'active' : 'inactive'}"></i>`;
         const humanIcon = `<i class="fas fa-user status-icon ${order.AI_Created === 0 ? 'active' : 'inactive'}"></i>`;
@@ -384,38 +363,29 @@ document.addEventListener("DOMContentLoaded", () => {
                            String(orderTime.getHours()).padStart(2, '0') + ':' + 
                            String(orderTime.getMinutes()).padStart(2, '0');
 
-        return {
-            html: `
-                <tr class="table-row">
-                    <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
-                    <td>${index + 1}</td>
-                    <td>${order.name || '-'}</td>
-                    <td>${order.phone || '-'}</td>
-                    <td>${order.gender || '-'}</td>
-                    <td>${formattedTime}</td>
-                    <td>${order.Order_Type || ''}</td>
-                    <td>${order.Check_Group_Name || ''}</td>
-                    <td>${order.diagnosisNames || '-'}</td>
-                    <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
-                    <td>${order.managerName || '-'}</td>
-                    <td>${order.doctorName || '-'}</td>
-                    <td style="text-align: center">${robotIcon}${humanIcon}</td>
-                    <td>
-                        <button type="button" class="btn btn-primary btn-sm btn-edit">
-                            编辑建议
-                        </button>
-                    </td>
-                </tr>
-            `,
-            orderId: order.OrderID
-        };
-    });
+        const html = `
+            <tr class="table-row">
+                <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+                <td>${index + 1}</td>
+                <td>${order.name || '-'}</td>
+                <td>${order.phone || '-'}</td>
+                <td>${order.gender || '-'}</td>
+                <td>${formattedTime}</td>
+                <td>${order.Order_Type || ''}</td>
+                <td>${order.Check_Group_Name || ''}</td>
+                <td>${order.diagnosisNames || '-'}</td>
+                <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+                <td>${order.managerName || '-'}</td>
+                <td>${order.doctorName || '-'}</td>
+                <td style="text-align: center">${robotIcon}${humanIcon}</td>
+                <td>
+                    <button type="button" class="btn btn-primary btn-sm btn-edit">
+                        编辑建议
+                    </button>
+                </td>
+            </tr>
+        `;
 
-    // 等待所有订单处理完成
-    const ordersHtml = await Promise.all(orderPromises);
-
-    // 按原始顺序添加到表格中
-    ordersHtml.forEach(({ html, orderId }) => {
         orderTableBody.insertAdjacentHTML('beforeend', html);
         const row = orderTableBody.lastElementChild;
         
@@ -423,7 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const editBtn = row.querySelector('.btn-edit');
         editBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.location.href = `/AdviceEdit/${orderId}`;
+            window.location.href = `/AdviceEdit/${order.OrderID}`;
         });
 
         // 添加行点击事件
