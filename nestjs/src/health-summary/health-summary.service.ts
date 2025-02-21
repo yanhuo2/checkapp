@@ -247,14 +247,35 @@ export class HealthSummaryService {
           CASE 
             WHEN COUNT(DISTINCT cg.ID) = SUM(
               CASE 
-                WHEN COALESCE(
-                  (SELECT SUM(cr.Quantity)
-                   FROM Checkin_Record cr
-                   WHERE cr.phone = cg.phone 
-                   AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
-                   AND DATE(cr.Completion_Time) = d.date),
-                  0
-                ) >= cg.Quantity THEN 1
+                WHEN ct.Met IS NOT NULL AND (
+                  CASE cg.comparison_operator
+                    WHEN '=' THEN COALESCE(
+                      (SELECT SUM(cr.Quantity)
+                       FROM Checkin_Record cr
+                       WHERE cr.phone = cg.phone 
+                       AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+                       AND DATE(cr.Completion_Time) = d.date),
+                      0
+                    ) = cg.Quantity
+                    WHEN '>=' THEN COALESCE(
+                      (SELECT SUM(cr.Quantity)
+                       FROM Checkin_Record cr
+                       WHERE cr.phone = cg.phone 
+                       AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+                       AND DATE(cr.Completion_Time) = d.date),
+                      0
+                    ) >= cg.Quantity
+                    WHEN '<=' THEN COALESCE(
+                      (SELECT SUM(cr.Quantity)
+                       FROM Checkin_Record cr
+                       WHERE cr.phone = cg.phone 
+                       AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+                       AND DATE(cr.Completion_Time) = d.date),
+                      0
+                    ) <= cg.Quantity
+                    ELSE 0
+                  END
+                ) THEN 1
                 ELSE 0
               END
             ) THEN true
@@ -269,7 +290,9 @@ export class HealthSummaryService {
           ) as total_calories_burned
         FROM DateRange d
         CROSS JOIN Checkin_Goal cg
+        JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
         WHERE cg.phone = ?
+        AND ct.Met IS NOT NULL  -- 只统计运动类型的目标
         GROUP BY d.date
       )
       SELECT 
