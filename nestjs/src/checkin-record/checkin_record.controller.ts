@@ -47,7 +47,7 @@ export class CheckinRecordController {
     @Query('phone') phone: string,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string
-  ): Promise<{ [key: string]: CheckinRecord[] }> {
+  ): Promise<CheckinRecord[]> {
     console.log("checkin_record.controller ", { phone, startDate, endDate });
     try {
       // 验证手机号是否提供
@@ -79,26 +79,11 @@ export class CheckinRecordController {
       );
       
       if (!records || records.length === 0) {
-        return { '未找到记录': [{ message: `未找到手机号 ${phone} 的打卡记录` } as any] };
+        return [];
       }
 
-      // 按 Checkin_Type_ID 进行分类
-      const classifiedRecords: { [key: string]: CheckinRecord[] } = {};
-      records.forEach(record => {
-        // 转换为北京时间，只保留年月日
-        if (record.Completion_Time) {
-          const utcDate = new Date(record.Completion_Time);
-          const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000);
-          record.Completion_Time = beijingDate.toISOString().split('T')[0]; // 只取日期部分 YYYY-MM-DD
-        }
-
-        const checkinTypeName = record.Checkin_Type_Name ? record.Checkin_Type_Name.toString() : 'Unknown';
-        if (!classifiedRecords[record.Checkin_Type_Name]) {
-          classifiedRecords[record.Checkin_Type_Name] = [];
-        }
-        classifiedRecords[record.Checkin_Type_Name].push(record);
-      });
-      return classifiedRecords;
+      // 直接返回记录数组，不进行分组
+      return records;
     } catch (error) {
       throw new HttpException(
         error.message, 
