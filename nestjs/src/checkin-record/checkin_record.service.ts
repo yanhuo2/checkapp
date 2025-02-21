@@ -56,15 +56,12 @@ export class CheckinRecordService {
       params.push(startDate, endDate);
     }
 
-    query += ` ORDER BY cr.ID ASC`;
+    query += ` ORDER BY cr.Completion_Time DESC, cr.ID DESC`;
     
     console.log('Executing query:', query);
     console.log('With parameters:', params);
     
-    const results = await this.checkinRecordRepository.query(query, params);
-    console.log('Query results:', results);
-    
-    return results;
+    return await this.checkinRecordRepository.query(query, params);
   }
 
   async update(id: number, checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {

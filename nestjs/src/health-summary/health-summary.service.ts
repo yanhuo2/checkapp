@@ -99,7 +99,8 @@ export class HealthSummaryService {
         ct.Name as exercise_name,
         ct.Icon as icon,
         cg.Quantity as target_quantity,
-        cu.Name as target_unit,
+        cu.ID as target_unit_id,
+        cu.Name as target_unit_name,
         COALESCE(
           (SELECT SUM(cr.Quantity)
            FROM Checkin_Record cr
@@ -229,5 +230,56 @@ export class HealthSummaryService {
       target_date: formattedTargetDate,
       days_remaining: daysRemaining
     };
+  }
+
+  async getMonthlyStats(phone: string, month: string): Promise<any[]> {
+    const query = `
+      WITH RECURSIVE DateRange AS (
+        SELECT DATE(CONCAT(?, '-01')) as date
+        UNION ALL
+        SELECT date + INTERVAL 1 DAY
+        FROM DateRange
+        WHERE date < LAST_DAY(DATE(CONCAT(?, '-01')))
+      ),
+      DailyStats AS (
+        SELECT 
+          d.date,
+          CASE 
+            WHEN COUNT(DISTINCT cg.ID) = SUM(
+              CASE 
+                WHEN COALESCE(
+                  (SELECT SUM(cr.Quantity)
+                   FROM Checkin_Record cr
+                   WHERE cr.phone = cg.phone 
+                   AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+                   AND DATE(cr.Completion_Time) = d.date),
+                  0
+                ) >= cg.Quantity THEN 1
+                ELSE 0
+              END
+            ) THEN true
+            ELSE false
+          END as all_goals_completed,
+          COALESCE(
+            (SELECT SUM(cr.calories)
+             FROM Checkin_Record cr
+             WHERE cr.phone = ?
+             AND DATE(cr.Completion_Time) = d.date),
+            0
+          ) as total_calories_burned
+        FROM DateRange d
+        CROSS JOIN Checkin_Goal cg
+        WHERE cg.phone = ?
+        GROUP BY d.date
+      )
+      SELECT 
+        DATE_FORMAT(date, '%Y-%m-%d') as date,
+        all_goals_completed,
+        total_calories_burned
+      FROM DailyStats
+      ORDER BY date ASC
+    `;
+    
+    return this.checkinRecordRepository.query(query, [month, month, phone, phone]);
   }
 } 

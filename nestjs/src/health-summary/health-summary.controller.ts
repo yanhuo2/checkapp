@@ -34,4 +34,32 @@ export class HealthSummaryController {
       );
     }
   }
+
+  @Get('monthly')
+  @ApiOperation({ summary: '获取月度运动目标完成情况' })
+  @ApiQuery({ name: 'phone', required: true, description: '手机号码' })
+  @ApiQuery({ name: 'month', required: true, description: '月份 (YYYY-MM)' })
+  @ApiResponse({ status: 200, description: '返回月度运动目标完成情况' })
+  async getMonthlyStats(
+    @Query('phone') phone: string,
+    @Query('month') month: string,
+  ) {
+    try {
+      if (!phone || !month) {
+        throw new HttpException('Phone and month are required', HttpStatus.BAD_REQUEST);
+      }
+
+      // 验证月份格式
+      if (!/^\d{4}-\d{2}$/.test(month)) {
+        throw new HttpException('Invalid month format. Use YYYY-MM', HttpStatus.BAD_REQUEST);
+      }
+
+      return this.healthSummaryService.getMonthlyStats(phone, month);
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to get monthly stats',
+        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 } 
