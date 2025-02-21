@@ -161,4 +161,36 @@ export class OrderController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+  @Post('cancel-assignment')
+  @ApiOperation({ summary: '取消订单的管理模块和医生分配' })
+  @ApiBody({
+    description: '要取消分配的订单ID列表',
+    schema: {
+      type: 'object',
+      properties: {
+        orderIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '订单ID列表'
+        }
+      }
+    }
+  })
+  @ApiResponse({ status: 200, description: '取消分配成功' })
+  @ApiResponse({ status: 400, description: '请求参数错误' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async cancelAssignment(@Body() body: { orderIds: string[] }): Promise<void> {
+    try {
+      if (!body.orderIds || !Array.isArray(body.orderIds) || body.orderIds.length === 0) {
+        throw new HttpException('无效的订单ID列表', HttpStatus.BAD_REQUEST);
+      }
+      await this.orderService.cancelAssignment(body.orderIds);
+    } catch (error) {
+      throw new HttpException(
+        error.message || '取消分配失败',
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
 }

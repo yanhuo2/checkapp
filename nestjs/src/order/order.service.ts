@@ -214,4 +214,33 @@ export class OrderService {
     }
   }
 
+  async cancelAssignment(orderIds: string[]): Promise<void> {
+    try {
+      // 开始事务
+      await this.orderRepository.manager.transaction(async transactionalEntityManager => {
+        // 1. 删除 Advice_Edit_Log 表中的相关记录
+        const deleteLogsQuery = `
+          DELETE ael FROM Advice_Edit_Log ael
+          INNER JOIN Advice a ON ael.Advice_ID = a.ID
+          WHERE a.OrderID IN (?)
+        `;
+        
+        await transactionalEntityManager.query(deleteLogsQuery, [orderIds]);
+
+        // 2. 删除 Advice 表中的相关记录
+        const deleteAdviceQuery = `
+          DELETE FROM Advice
+          WHERE OrderID IN (?)
+        `;
+        
+        await transactionalEntityManager.query(deleteAdviceQuery, [orderIds]);
+      });
+
+      console.log(`Successfully canceled assignments for orders: ${orderIds.join(', ')}`);
+    } catch (error) {
+      console.error('Error in cancelAssignment:', error);
+      throw new Error(`Failed to cancel assignments: ${error.message}`);
+    }
+  }
+
 }

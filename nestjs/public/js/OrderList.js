@@ -13,6 +13,123 @@ document.addEventListener("DOMContentLoaded", () => {
   const resetButton = document.getElementById("reset-btn");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
+  const cancelButton = document.createElement('button');
+  cancelButton.type = 'button';
+  cancelButton.id = 'cancel-button';
+  cancelButton.className = 'btn btn-danger ms-2';
+  cancelButton.textContent = '取消分配';
+  
+  // 将取消按钮添加到提交按钮后面
+  submitButton.parentNode.insertBefore(cancelButton, submitButton.nextSibling);
+
+  // 添加确认对话框
+  const modalHtml = `
+    <div class="modal fade" id="cancelConfirmModal" tabindex="-1" aria-labelledby="cancelConfirmModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="cancelConfirmModalLabel">确认取消分配</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p>您确定要取消以下订单的管理模块和医生分配吗？</p>
+            <div id="selectedOrdersList" class="mt-3"></div>
+            <div class="alert alert-warning mt-3">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              警告：取消分配后，这些订单的建议内容将无法保留，并且用户将无法登录客户端。
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            <button type="button" class="btn btn-danger" onclick="confirmCancel()">确认取消</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 如果模态框不存在，则添加到页面
+  if (!document.getElementById('cancelConfirmModal')) {
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+  }
+
+  // 取消按钮点击事件
+  cancelButton.addEventListener('click', () => {
+    const selectedOrders = [];
+    document.querySelectorAll(".order-checkbox").forEach((checkbox) => {
+      if (checkbox.checked) {
+        const row = checkbox.closest('tr');
+        selectedOrders.push({
+          orderId: checkbox.getAttribute("rowKey"),
+          name: row.cells[2].textContent,
+          phone: row.cells[3].textContent
+        });
+      }
+    });
+
+    if (selectedOrders.length === 0) {
+      showMessage({
+        message: "请选择要取消分配的订单",
+        type: "warning"
+      });
+      return;
+    }
+
+    const ordersList = document.getElementById('selectedOrdersList');
+    ordersList.innerHTML = selectedOrders.map(order => `
+      <div class="mb-2">
+        <strong>客户姓名：</strong>${order.name}
+        <strong class="ms-3">手机号：</strong>${order.phone}
+      </div>
+    `).join('');
+
+    const modal = new bootstrap.Modal(document.getElementById('cancelConfirmModal'));
+    modal.show();
+  });
+
+  // 确认取消的处理函数
+  window.confirmCancel = async function() {
+    const selectedOrderIds = [];
+    document.querySelectorAll(".order-checkbox").forEach((checkbox) => {
+      if (checkbox.checked) {
+        selectedOrderIds.push(checkbox.getAttribute("rowKey"));
+      }
+    });
+
+    try {
+      const response = await fetch('/api/orders/cancel-assignment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          orderIds: selectedOrderIds
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('取消分配失败');
+      }
+
+      // 关闭模态框
+      const modal = bootstrap.Modal.getInstance(document.getElementById('cancelConfirmModal'));
+      modal.hide();
+
+      showMessage({
+        message: "已成功取消所选订单的分配",
+        type: "success"
+      });
+
+      // 重新加载订单列表
+      await fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    } catch (error) {
+      console.error('Error canceling assignments:', error);
+      showMessage({
+        message: `取消分配失败：${error.message}`,
+        type: "error"
+      });
+    }
+  };
 
   let orders = [];
 
@@ -652,23 +769,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 初始化页面数据
-  async function initializePageData() {
-    try {
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch()
-      ]);
-      // 使用保存的日期范围获取订单数据
-      await fetchOrders(savedStartDate, savedEndDate);
-    } catch (error) {
-      console.error('Error initializing page:', error);
-      showMessage('页面初始化失败，请刷新重试');
-    }
-  }
-
   // 返回顶部和底部按钮功能
   const scrollTopBtn = document.getElementById('scroll-top');
   const scrollBottomBtn = document.getElementById('scroll-bottom');
@@ -716,6 +816,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
+
+  // 初始化页面数据
+  async function initializePageData() {
+    try {
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch()
+      ]);
+      // 使用保存的日期范围获取订单数据
+      await fetchOrders(savedStartDate, savedEndDate);
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showMessage('页面初始化失败，请刷新重试');
+    }
+  }
 
   // 初始化页面时执行一次搜索
   initializePageData();
