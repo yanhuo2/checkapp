@@ -94,26 +94,46 @@ export class HealthSummaryService {
   private async getExerciseRecords(phone: string, date: string): Promise<any[]> {
     const query = `
       SELECT 
-        cr.ID,
+        cg.ID,
+        ct.ID as exercise_type_id,
         ct.Name as exercise_name,
         ct.Icon as icon,
-        cr.Quantity as duration,
-        ct.Met,
-        cr.calories as calories_burned,
+        cg.Quantity as target_quantity,
+        cu.Name as target_unit,
+        COALESCE(
+          (SELECT SUM(cr.Quantity)
+           FROM Checkin_Record cr
+           WHERE cr.phone = cg.phone 
+           AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+           AND DATE(cr.Completion_Time) = ?),
+          0
+        ) as daily_total_quantity,
+        COALESCE(
+          (SELECT SUM(cr.calories)
+           FROM Checkin_Record cr
+           WHERE cr.phone = cg.phone 
+           AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+           AND DATE(cr.Completion_Time) = ?),
+          0
+        ) as calories_burned,
         CASE 
-          WHEN cr.Quantity >= cg.Quantity THEN true 
+          WHEN (
+            SELECT COALESCE(SUM(cr.Quantity), 0)
+            FROM Checkin_Record cr
+            WHERE cr.phone = cg.phone 
+            AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
+            AND DATE(cr.Completion_Time) = ?
+          ) >= cg.Quantity THEN true 
           ELSE false 
         END as is_completed
-      FROM Checkin_Record cr
-      JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-      LEFT JOIN Checkin_Goal cg ON cr.Checkin_Type_ID = cg.Checkin_Type_ID 
-        AND cr.phone = cg.phone
-      WHERE cr.phone = ?
-      AND DATE(cr.Completion_Time) = ?
+      FROM Checkin_Goal cg
+      JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+      JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
+      WHERE cg.phone = ?
       AND ct.Met IS NOT NULL
-      ORDER BY cr.Completion_Time DESC
+      ORDER BY cg.ID ASC
     `;
-    return this.checkinRecordRepository.query(query, [phone, date]);
+    return this.checkinRecordRepository.query(query, [date, date, date, phone]);
   }
 
   private async getDietaryRecords(phone: string, date: string): Promise<any[]> {
