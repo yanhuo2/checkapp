@@ -129,11 +129,12 @@ export class CustomerService {
         }, HttpStatus.NOT_FOUND);
       }
 
-      // 获取身份证后6位作为密码
-      const correctPassword = customer.customerId.slice(-6);
+      // 获取身份证后6位作为密码，并转换为大写
+      const correctPassword = customer.customerId.slice(-6).toUpperCase();
+      const inputPassword = password.toUpperCase();
       
       // 验证密码
-      if (password !== correctPassword) {
+      if (inputPassword !== correctPassword) {
         throw new HttpException({
           code: 401,
           message: '密码错误',
