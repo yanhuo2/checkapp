@@ -38,7 +38,7 @@ export class CheckinRecord {
 
   @Column({ 
     name: 'Completion_Time', 
-    type: 'date', 
+    type: 'datetime', 
     nullable: true,
     transformer: {
       to: (value: Date) => value,

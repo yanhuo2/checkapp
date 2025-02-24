@@ -149,7 +149,8 @@ export class CheckinRecordController {
           checkinTypeId: 1,
           quantity: 100,
           unitId: 1,
-          completionTime: '2023-01-01',
+          date: '2023-01-01 09:00:00',
+          customer_id: '123456789',
           calories: 300
         }
       }
@@ -157,13 +158,14 @@ export class CheckinRecordController {
   })
   @ApiResponse({ status: 200, description: 'Quantity updated successfully' })
   @ApiResponse({ status: 201, description: 'New record created successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid date format' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async createOrUpdate(@Body() body: {
     phone: string;
     checkinTypeId: string;
     quantity?: string;
     unitId: string;
-    date: string;
+    date?: string;
     customer_id: string;
     calories?: number | null;
   }): Promise<{ ID: number; message: string }> {
@@ -175,17 +177,41 @@ export class CheckinRecordController {
       const parsedQuantity = quantity ? parseFloat(quantity) : null;
       const parsedCalories = calories === undefined ? undefined : calories === null ? null : calories;
 
+      // 处理日期
+      let formattedDate: string;
+      if (!date) {
+        // 使用服务器当前时间，确保包含时分秒
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        formattedDate = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+      } else {
+        // 验证日期格式必须包含时分秒
+        const dateTimeRegex = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+        if (!dateTimeRegex.test(date)) {
+          throw new HttpException(
+            'Invalid date format. Must be YYYY-MM-DD HH:mm:ss',
+            HttpStatus.BAD_REQUEST
+          );
+        }
+        formattedDate = date;
+      }
+
       // 检查该打卡类型是否需要数量
       const checkinGoal = await this.checkinGoalService.findByPhoneAndType(phone, parsedCheckinTypeId);
       if (checkinGoal && checkinGoal.isQuantityRequired && !quantity) {
-        throw new Error('该打卡类型需要填写数量');
+        throw new HttpException('该打卡类型需要填写数量', HttpStatus.BAD_REQUEST);
       }
 
       const existingRecordId = await this.checkinRecordService.findRecordByFields(
         phone,
         parsedCheckinTypeId,
         parsedUnitId,
-        date,
+        formattedDate,
         customer_id
       );
 
@@ -199,12 +225,15 @@ export class CheckinRecordController {
           parsedCheckinTypeId,
           parsedQuantity,
           parsedUnitId,
-          date,
+          formattedDate,
           parsedCalories
         );
         return { ID: recordId, message: 'New record created' };
       }
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
