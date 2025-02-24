@@ -114,10 +114,11 @@ export class CustomerService {
     }
   }
 
-  async verifyCustomer(phone: string): Promise<any> {
+  async verifyCustomer(phone: string, password: string): Promise<any> {
     try {
       const customer = await this.customerRepository.findOne({
-        where: { phone: phone }
+        where: { phone: phone },
+        select: ['ID', 'name', 'phone', 'gender', 'status', 'customerId']
       });
 
       if (!customer) {
@@ -126,6 +127,18 @@ export class CustomerService {
           message: '用户不存在',
           data: null
         }, HttpStatus.NOT_FOUND);
+      }
+
+      // 获取身份证后6位作为密码
+      const correctPassword = customer.customerId.slice(-6);
+      
+      // 验证密码
+      if (password !== correctPassword) {
+        throw new HttpException({
+          code: 401,
+          message: '密码错误',
+          data: null
+        }, HttpStatus.UNAUTHORIZED);
       }
 
       if (customer.status === 0) {
@@ -142,6 +155,8 @@ export class CustomerService {
         }, HttpStatus.FORBIDDEN);
       }
 
+      // 返回用户信息时删除敏感字段
+      delete customer.customerId;
       return customer;
     } catch (error) {
       if (error instanceof HttpException) {

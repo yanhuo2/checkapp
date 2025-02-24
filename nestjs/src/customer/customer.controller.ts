@@ -114,11 +114,15 @@ export class CustomerController {
   }
 
   @Post('api/customer-auth/verify')
-  @ApiOperation({ summary: '验证客户登录状态' })
+  @ApiOperation({ summary: '验证客户登录状态（使用手机号和身份证后6位）' })
   @ApiResponse({ status: 200, description: '验证成功' })
+  @ApiResponse({ status: 401, description: '身份证后6位不正确' })
   @ApiResponse({ status: 403, description: '账户未获得邀请' })
   @ApiResponse({ status: 404, description: '客户不存在' })
-  async verifyCustomer(@Body('username') username: string) {
+  async verifyCustomer(
+    @Body('username') username: string,
+    @Body('password') password: string
+  ) {
     try {
       if (!username) {
         throw new HttpException({
@@ -128,17 +132,16 @@ export class CustomerController {
         }, HttpStatus.BAD_REQUEST);
       }
 
-      const customer = await this.customerService.verifyCustomer(username);
-      
-      // 验证返回的客户手机号是否与输入匹配
-      if (customer.phone !== username) {
+      if (!password) {
         throw new HttpException({
-          code: 500,
-          message: '系统错误：客户信息不匹配',
+          code: 400,
+          message: '密码不能为空（请输入身份证后6位）',
           data: null
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
+        }, HttpStatus.BAD_REQUEST);
       }
 
+      const customer = await this.customerService.verifyCustomer(username, password);
+      
       return {
         code: 200,
         message: '认证成功',
