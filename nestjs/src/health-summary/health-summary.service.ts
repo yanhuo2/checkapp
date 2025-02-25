@@ -236,6 +236,7 @@ export class HealthSummaryService {
       DailyStats AS (
         SELECT 
           d.date,
+          -- 运动打卡完成情况
           CASE 
             WHEN COUNT(DISTINCT cg.ID) = SUM(
               CASE 
@@ -272,14 +273,54 @@ export class HealthSummaryService {
               END
             ) THEN true
             ELSE false
-          END as all_goals_completed,
+          END as exercise_completed,
+          
+          -- 运动消耗卡路里
           COALESCE(
             (SELECT SUM(cr.calories)
              FROM Checkin_Record cr
              WHERE cr.phone = ?
              AND DATE(cr.Completion_Time) = d.date),
             0
-          ) as total_calories_burned
+          ) as total_calories_burned,
+          
+          -- 饮食摄入目标
+          COALESCE(
+            (SELECT SUM(cg2.Quantity)
+             FROM Checkin_Goal cg2
+             JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
+             WHERE cg2.phone = ?
+             AND ct2.Name LIKE '%饮食%'),
+            0
+          ) as dietary_goal,
+          
+          -- 饮食摄入卡路里
+          COALESCE(
+            (SELECT SUM(dr.calories)
+             FROM Diet_Record dr
+             WHERE dr.phone = ?
+             AND DATE(dr.record_time) = d.date),
+            0
+          ) as total_calories_intake,
+          
+          -- 饮食打卡完成情况
+          CASE 
+            WHEN COALESCE(
+              (SELECT SUM(dr.calories)
+               FROM Diet_Record dr
+               WHERE dr.phone = ?
+               AND DATE(dr.record_time) = d.date),
+              0
+            ) <= COALESCE(
+              (SELECT SUM(cg2.Quantity)
+               FROM Checkin_Goal cg2
+               JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
+               WHERE cg2.phone = ?
+               AND ct2.Name LIKE '%饮食%'),
+              0
+            ) THEN true
+            ELSE false
+          END as diet_completed
         FROM DateRange d
         CROSS JOIN Checkin_Goal cg
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
@@ -289,12 +330,15 @@ export class HealthSummaryService {
       )
       SELECT 
         DATE_FORMAT(date, '%Y-%m-%d') as date,
-        all_goals_completed,
-        total_calories_burned
+        exercise_completed,
+        total_calories_burned,
+        dietary_goal,
+        total_calories_intake,
+        diet_completed
       FROM DailyStats
       ORDER BY date ASC
     `;
     
-    return this.checkinRecordRepository.query(query, [month, month, phone, phone]);
+    return this.checkinRecordRepository.query(query, [month, month, phone, phone, phone, phone, phone, phone]);
   }
 } 
