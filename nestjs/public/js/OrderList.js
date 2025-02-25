@@ -159,6 +159,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let savedCustomerName = '';
   let savedCustomerPhone = '';
 
+  // 添加回车键触发搜索功能
+  function handleEnterKeySearch(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchButton.click();
+    }
+  }
+
   // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = "";
@@ -890,6 +898,12 @@ document.addEventListener("DOMContentLoaded", () => {
       // 添加事件监听器
       searchCustomerNameInput.addEventListener('input', saveSearchValues);
       searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
+      
+      // 添加回车键触发搜索的事件监听器
+      searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
+      searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
+      searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
+      searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
       
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);
