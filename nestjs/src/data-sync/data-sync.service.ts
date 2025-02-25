@@ -328,7 +328,7 @@ export class DataSyncService {
     }
   }
 
-  async getCustomerDetail(reviewId: string): Promise<any> {
+  async getCustomerDetail(reviewId: string, skipCustomerProcessing: boolean = false): Promise<any> {
     try {
       const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
       const tenant = this.configService.get<string>('MEDICHECK_TENANT');
@@ -359,22 +359,41 @@ export class DataSyncService {
         throw new Error('Customer identity number is missing');
       }
 
-      // 1. 保存客户信息
+      // 1. 提取客户信息
       const idNumber = data.order.customerIdentity.idNumber;
       const customerName = data.order.customerName || 'Unknown';
       const contactPhone = data.order.contactPhone || '';
       const customerGender = data.order.customerGender || 'Unknown';
 
-      // 保存或更新客户信息
-      await this.customerRepository.query(
-        `INSERT INTO Customer (customer_id, name, phone, gender) 
-         VALUES (?, ?, ?, ?) 
-         ON DUPLICATE KEY UPDATE 
-           name = VALUES(name),
-           phone = VALUES(phone),
-           gender = VALUES(gender)`,
-        [idNumber, customerName, contactPhone, customerGender]
-      );
+      // 只有在不跳过客户处理时才处理客户数据
+      if (!skipCustomerProcessing) {
+        // 修改：先检查客户是否已存在
+        const existingCustomer = await this.customerRepository.findOne({
+          where: { customer_id: idNumber }
+        });
+
+        if (existingCustomer) {
+          // 客户已存在，更新客户信息
+          this.logger.log(`更新已存在的客户信息，身份证号: ${idNumber}`);
+          await this.customerRepository.update(
+            { customer_id: idNumber },
+            {
+              name: customerName,
+              phone: contactPhone,
+              gender: customerGender
+            }
+          );
+        } else {
+          // 客户不存在，创建新客户
+          this.logger.log(`创建新客户，身份证号: ${idNumber}`);
+          await this.customerRepository.save({
+            customer_id: idNumber,
+            name: customerName,
+            phone: contactPhone,
+            gender: customerGender
+          });
+        }
+      }
 
       // 2. 保存订单信息，使用转换后的北京时间
       const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
@@ -517,6 +536,29 @@ export class DataSyncService {
             continue;
           }
 
+          // 修改：先检查客户是否已存在
+          const existingCustomer = await this.customerRepository.findOne({
+            where: { customer_id: customer.customer_id }
+          });
+
+          if (existingCustomer) {
+            // 客户已存在，更新客户信息
+            this.logger.log(`更新已存在的客户信息，身份证号: ${customer.customer_id}`);
+            await this.customerRepository.update(
+              { customer_id: customer.customer_id },
+              {
+                name: customer.name,
+                phone: customer.phone,
+                gender: customer.gender
+              }
+            );
+          } else {
+            // 客户不存在，创建新客户
+            this.logger.log(`创建新客户，身份证号: ${customer.customer_id}`);
+            await this.customerRepository.save(customer);
+            stats.newCustomers++;
+          }
+
           // 检查订单是否已存在
           if (item.order && item.review) {
             stats.totalOrders++;
@@ -526,8 +568,9 @@ export class DataSyncService {
             });
 
             if (!existingOrder) {
+              stats.newOrders++;
               // 获取并保存体检报告详情
-              const reviewData = await this.getCustomerDetail(item.review.id);
+              const reviewData = await this.getCustomerDetail(item.review.id, true);
               if (reviewData) {
                 stats.totalReviews++;
                 stats.newReviews++;
