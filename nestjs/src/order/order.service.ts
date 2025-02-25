@@ -34,7 +34,7 @@ export class OrderService {
     await this.orderRepository.delete(id);
   }
 
-  async getOrdersByDate(startDate: string, endDate: string, moduleId?: string, doctorId?: string): Promise<Order[]> {
+  async getOrdersByDate(startDate: string, endDate: string, moduleId?: string, doctorId?: string, customerName?: string, customerPhone?: string): Promise<Order[]> {
     try {
       const params = [startDate, endDate];
       let additionalWhere = '';
@@ -47,6 +47,16 @@ export class OrderService {
       if (doctorId) {
         additionalWhere += ' AND la.Advice_User_ID = ?';
         params.push(doctorId);
+      }
+
+      if (customerName) {
+        additionalWhere += ' AND c.name LIKE ?';
+        params.push(`%${customerName}%`);
+      }
+
+      if (customerPhone) {
+        additionalWhere += ' AND c.phone LIKE ?';
+        params.push(`%${customerPhone}%`);
       }
 
       const query = `

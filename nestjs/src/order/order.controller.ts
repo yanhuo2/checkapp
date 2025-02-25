@@ -52,10 +52,12 @@ export class OrderController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('moduleId') moduleId?: string,
-    @Query('doctorId') doctorId?: string
+    @Query('doctorId') doctorId?: string,
+    @Query('customerName') customerName?: string,
+    @Query('customerPhone') customerPhone?: string
   ): Promise<Order[]> {
     try {
-      console.log('Getting orders with filters:', { startDate, endDate, moduleId, doctorId });
+      console.log('Getting orders with filters:', { startDate, endDate, moduleId, doctorId, customerName, customerPhone });
       
       // 如果未提供日期参数，使用昨天的日期
       if (!startDate || !endDate) {
@@ -66,7 +68,7 @@ export class OrderController {
         endDate = formattedDate;
       }
       
-      return this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId);
+      return this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId, customerName, customerPhone);
     } catch (error) {
       console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

@@ -153,6 +153,12 @@ document.addEventListener("DOMContentLoaded", () => {
   searchEndDateInput.value = savedEndDate;
   searchGroupNameInput.value = savedGroupName;
 
+  // 添加客户姓名和手机号搜索变量
+  let searchCustomerNameInput;
+  let searchCustomerPhoneInput;
+  let savedCustomerName = '';
+  let savedCustomerPhone = '';
+
   // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = "";
@@ -162,6 +168,8 @@ document.addEventListener("DOMContentLoaded", () => {
     searchDoctorSelect.value = "";
     searchOrderTypeSelect.value = "";
     searchGroupNameInput.value = "";
+    searchCustomerNameInput.value = '';
+    searchCustomerPhoneInput.value = '';
 
     localStorage.removeItem('orderList_diagnosis');
     localStorage.removeItem('orderList_startDate');
@@ -170,6 +178,8 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.removeItem('orderList_doctor');
     localStorage.removeItem('orderList_orderType');
     localStorage.removeItem('orderList_groupName');
+    savedCustomerName = '';
+    savedCustomerPhone = '';
 
     fetchOrders(yesterdayStr, yesterdayStr);
   }
@@ -183,6 +193,8 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem('orderList_doctor', searchDoctorSelect.value);
     localStorage.setItem('orderList_orderType', searchOrderTypeSelect.value);
     localStorage.setItem('orderList_groupName', searchGroupNameInput.value);
+    savedCustomerName = searchCustomerNameInput.value;
+    savedCustomerPhone = searchCustomerPhoneInput.value;
   }
 
   // 初始化管理模块选项
@@ -378,25 +390,36 @@ document.addEventListener("DOMContentLoaded", () => {
   // 获取特定日期范围的订单数据
   const fetchOrders = async (startDate, endDate) => {
     try {
-      const moduleFilter = searchModuleSelect.value;
-      const doctorFilter = searchDoctorSelect.value;
-      
+      const moduleId = searchModuleSelect.value;
+      const doctorId = searchDoctorSelect.value;
+      const customerName = searchCustomerNameInput.value;
+      const customerPhone = searchCustomerPhoneInput.value;
+
       let url = `/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`;
-      if (moduleFilter) {
-        url += `&moduleId=${moduleFilter}`;
+      
+      if (moduleId) {
+        url += `&moduleId=${moduleId}`;
       }
-      if (doctorFilter) {
-        url += `&doctorId=${doctorFilter}`;
+      
+      if (doctorId) {
+        url += `&doctorId=${doctorId}`;
       }
 
+      if (customerName) {
+        url += `&customerName=${encodeURIComponent(customerName)}`;
+      }
+
+      if (customerPhone) {
+        url += `&customerPhone=${encodeURIComponent(customerPhone)}`;
+      }
+      
+      console.log("Fetching orders with URL:", url);
+      
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
-      // 清空现有订单数组
-      orders = [];
-      // 获取新的订单数据
       orders = await response.json();
       console.log("Fetched Orders:", orders);
       
@@ -422,6 +445,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
     const orderType = searchOrderTypeSelect.value;
     const groupName = searchGroupNameInput.value.toLowerCase();
+    const customerName = searchCustomerNameInput.value.toLowerCase();
+    const customerPhone = searchCustomerPhoneInput.value.toLowerCase();
+    
+    console.log("Search filters:", { 
+      searchTerm, 
+      orderType, 
+      groupName, 
+      customerName, 
+      customerPhone 
+    });
+    console.log("Orders before filtering:", orders);
     
     const filteredOrders = orders.filter(order => {
       const matchDiagnosis = !searchTerm || 
@@ -433,9 +467,31 @@ document.addEventListener("DOMContentLoaded", () => {
       const matchGroupName = !groupName || 
         (order.Check_Group_Name && order.Check_Group_Name.toLowerCase().includes(groupName));
       
-      return matchDiagnosis && matchOrderType && matchGroupName;
+      // 使用 name 或 Customer_Name 字段
+      const matchCustomerName = !customerName || 
+        ((order.name && order.name.toLowerCase().includes(customerName)) || 
+         (order.Customer_Name && order.Customer_Name.toLowerCase().includes(customerName)));
+      
+      // 使用 phone 或 Customer_Phone 字段
+      const matchCustomerPhone = !customerPhone || 
+        ((order.phone && order.phone.toLowerCase().includes(customerPhone)) || 
+         (order.Customer_Phone && order.Customer_Phone.toLowerCase().includes(customerPhone)));
+      
+      console.log("Order filtering details:", {
+        orderId: order.OrderID,
+        customerName: order.Customer_Name || order.name,
+        customerPhone: order.Customer_Phone || order.phone,
+        matchDiagnosis,
+        matchOrderType,
+        matchGroupName,
+        matchCustomerName,
+        matchCustomerPhone
+      });
+      
+      return matchDiagnosis && matchOrderType && matchGroupName && matchCustomerName && matchCustomerPhone;
     });
     
+    console.log("Orders after filtering:", filteredOrders);
     renderOrders(filteredOrders);
   }
 
@@ -826,6 +882,15 @@ document.addEventListener("DOMContentLoaded", () => {
         initializeDatePicker(),
         setupDiagnosisSearch()
       ]);
+      
+      // 初始化客户姓名和手机号搜索输入框
+      searchCustomerNameInput = document.getElementById('search-customer-name');
+      searchCustomerPhoneInput = document.getElementById('search-customer-phone');
+
+      // 添加事件监听器
+      searchCustomerNameInput.addEventListener('input', saveSearchValues);
+      searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
+      
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);
     } catch (error) {
