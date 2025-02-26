@@ -99,7 +99,35 @@ export class WebController {
     @Body('AdviceTypeID') AdviceTypeID: string,
     @Body('userPrompt') userPrompt: string
   ) {
-    return this.webService.AI_query(systemPrompt, userPrompt, AdviceTypeID);
+    try {
+      if (!systemPrompt || !userPrompt || !AdviceTypeID) {
+        return {
+          error: true,
+          message: '缺少必要参数',
+          AdviceTypeID
+        };
+      }
+      
+      // 设置超时处理
+      const timeout = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('AI查询请求超时')), 150000); // 150秒超时（2分半）
+      });
+      
+      // 使用Promise.race来处理超时
+      const result = await Promise.race([
+        this.webService.AI_query(systemPrompt, userPrompt, AdviceTypeID),
+        timeout
+      ]);
+      
+      return result;
+    } catch (error) {
+      console.error('AI查询处理错误:', error.message);
+      return {
+        error: true,
+        message: `AI服务暂时不可用: ${error.message}`,
+        AdviceTypeID
+      };
+    }
   }
 
   @Get('/Record')

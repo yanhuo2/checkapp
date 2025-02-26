@@ -126,7 +126,15 @@ document.addEventListener('DOMContentLoaded', () => {
                             const userPrompt = document.querySelector('textarea[advice-userprompt-id="UserPrompt"]').value;
                             const adviceTypeId = adviceType.ID;
                             const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.ID}"]`);
-                            resultTextarea.value = `等待生成新结果。。。`;
+                            resultTextarea.value = `正在生成中，请稍候...`;
+                            
+                            // 设置超时处理
+                            const timeoutId = setTimeout(() => {
+                                loadingGif.style.display = 'none';
+                                resultTextarea.value = `请求超时，请稍后重试。`;
+                                showMessage('AI生成请求超时，请稍后重试', 'warning');
+                            }, 150000); // 150秒超时（2分半）
+                            
                             fetch('/AI_query', {
                                 method: 'POST',
                                 headers: {
@@ -138,15 +146,40 @@ document.addEventListener('DOMContentLoaded', () => {
                                     AdviceTypeID: adviceTypeId
                                 })
                             })
-                            .then(response => response.json())
+                            .then(response => {
+                                clearTimeout(timeoutId); // 清除超时计时器
+                                
+                                if (!response.ok) {
+                                    if (response.status === 504) {
+                                        throw new Error('服务器处理超时，请稍后重试');
+                                    }
+                                    return response.text().then(text => {
+                                        try {
+                                            return JSON.parse(text);
+                                        } catch (e) {
+                                            throw new Error(`服务器错误 (${response.status}): ${text.substring(0, 100)}`);
+                                        }
+                                    });
+                                }
+                                return response.json();
+                            })
                             .then(data => {
-                                const resultTextarea = document.querySelector(`textarea[advice-result-id="${adviceType.ID}"]`);
-                                resultTextarea.value = `${data.Result}`;
                                 loadingGif.style.display = 'none'; // 隐藏加载动画
+                                
+                                if (data.error) {
+                                    resultTextarea.value = `生成失败: ${data.message || '未知错误'}`;
+                                    showMessage('AI生成失败: ' + (data.message || '未知错误'), 'error');
+                                    return;
+                                }
+                                
+                                resultTextarea.value = `${data.Result}`;
                             })
                             .catch(error => {
+                                clearTimeout(timeoutId); // 确保清除超时计时器
                                 console.error('Error fetching AI query:', error);
                                 loadingGif.style.display = 'none'; // 隐藏加载动画
+                                resultTextarea.value = `生成失败: ${error.message || '网络错误，请检查网络连接'}`;
+                                showMessage('AI生成失败: ' + (error.message || '网络错误'), 'error');
                             });
                         });
                     }
