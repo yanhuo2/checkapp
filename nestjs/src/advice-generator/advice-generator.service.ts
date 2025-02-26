@@ -115,7 +115,8 @@ export class AdviceGeneratorService {
 
       const openai = new OpenAI({
         apiKey: process.env.DASHSCOPE_API_KEY,
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
       });
 
       const results = [];
@@ -327,7 +328,8 @@ export class AdviceGeneratorService {
 
           const openai = new OpenAI({
             apiKey: process.env.DASHSCOPE_API_KEY,
-            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
           });
 
           // 为每个建议生成内容
