@@ -184,6 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                     }
                 });
+                
+                // 在输入框生成后，再获取并填充提示词数据
+                fetchPrompts(adviceModuleId);
             })
             .catch(error => console.error('Error fetching advice types for module:', error));
     }
@@ -239,7 +242,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const selectedAdviceModuleId = event.target.value;
         if (selectedAdviceModuleId) {
             generateAdviceTypeInputs(selectedAdviceModuleId);
-            fetchPrompts(selectedAdviceModuleId);
         }
     });
 
