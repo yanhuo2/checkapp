@@ -364,6 +364,15 @@ export class DataSyncService {
       const customerName = data.order.customerName || 'Unknown';
       const contactPhone = data.order.contactPhone || '';
       const customerGender = data.order.customerGender || 'Unknown';
+      const customerDob = data.order.customerDob || null; // 提取客户出生日期
+      
+      this.logger.debug('提取的客户信息:', {
+        idNumber,
+        customerName,
+        contactPhone,
+        customerGender,
+        customerDob // 记录生日字段
+      });
 
       // 只有在不跳过客户处理时才处理客户数据
       if (!skipCustomerProcessing) {
@@ -380,7 +389,8 @@ export class DataSyncService {
             {
               name: customerName,
               phone: contactPhone,
-              gender: customerGender
+              gender: customerGender,
+              birthday: customerDob // 更新生日字段
             }
           );
         } else {
@@ -390,7 +400,8 @@ export class DataSyncService {
             customer_id: idNumber,
             name: customerName,
             phone: contactPhone,
-            gender: customerGender
+            gender: customerGender,
+            birthday: customerDob // 添加生日字段
           });
         }
       }
@@ -528,8 +539,17 @@ export class DataSyncService {
             customer_id: item.order?.customerIdentity?.idNumber,
             name: item.order?.customerName || 'Unknown',
             phone: item.order?.contactPhone || '',
-            gender: item.order?.customerGender || 'Unknown'
+            gender: item.order?.customerGender || 'Unknown',
+            birthday: item.order?.customerDob || null // 添加生日字段
           };
+
+          this.logger.debug('同步客户数据:', {
+            customer_id: customer.customer_id,
+            name: customer.name,
+            phone: customer.phone,
+            gender: customer.gender,
+            birthday: customer.birthday // 记录生日字段
+          });
 
           if (!customer.customer_id) {
             this.logger.warn('跳过缺少客户ID的数据:', JSON.stringify(item, null, 2));
@@ -549,7 +569,8 @@ export class DataSyncService {
               {
                 name: customer.name,
                 phone: customer.phone,
-                gender: customer.gender
+                gender: customer.gender,
+                birthday: customer.birthday // 更新生日字段
               }
             );
           } else {

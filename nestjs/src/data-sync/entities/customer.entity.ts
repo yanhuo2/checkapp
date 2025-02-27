@@ -13,4 +13,7 @@ export class CustomerEntity {
 
   @Column()
   gender: string;
+
+  @Column({ type: 'date', nullable: true })
+  birthday: Date;
 } 
