@@ -260,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .catch((error) => {
           console.error("Error fetching advice:", error);
-          alert("无法获取建议内容");
+          alert("无法获取建议内容，请先为该订单分配管理模块");
         });
     })
     .catch((error) => {
