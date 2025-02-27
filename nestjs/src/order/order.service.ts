@@ -80,6 +80,7 @@ export class OrderService {
           c.name,
           c.phone,
           c.gender,
+          c.birthday,
           c.customer_id,
           (
             SELECT GROUP_CONCAT(DISTINCT s2.diagnosisName)
@@ -159,6 +160,7 @@ export class OrderService {
             c.phone AS customer_phone,
             c.customer_id AS customer_id,
             c.gender AS customer_gender,
+            c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosisNames,
             la.Advice_Module_ID,
@@ -177,7 +179,7 @@ export class OrderService {
           WHERE o.OrderID = ?
           GROUP BY 
             o.ID, o.OrderID, o.Order_Time, o.Order_Code,
-            c.name, c.phone, c.customer_id, c.gender,
+            c.name, c.phone, c.customer_id, c.gender, c.birthday,
             r.ReviewID, la.Advice_Module_ID, am.name,
             u1.Name, u2.Name
       `;

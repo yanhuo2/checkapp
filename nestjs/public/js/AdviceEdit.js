@@ -130,8 +130,31 @@ document.addEventListener("DOMContentLoaded", () => {
       // 填充客户信息
       document.getElementById("customer-name").textContent = orderData.customer_name || "-";
       document.getElementById("customer-phone").textContent = orderData.customer_phone || "-";
-      document.getElementById("customer-age").textContent = orderData.customer_gender || "-";
+      document.getElementById("customer-gender").textContent = orderData.customer_gender || "-";
       document.getElementById("customer-id").textContent = orderData.customer_id || "-";
+      
+      // 处理生日和年龄
+      let age = "-";
+      if (orderData.customer_birthday) {
+        // 格式化生日
+        const birthDate = new Date(orderData.customer_birthday);
+        const formattedBirthday = birthDate.getFullYear() + '-' + 
+                           String(birthDate.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(birthDate.getDate()).padStart(2, '0');
+        document.getElementById("customer-birthday").textContent = formattedBirthday;
+        
+        // 计算年龄
+        const today = new Date();
+        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          calculatedAge--;
+        }
+        age = calculatedAge.toString();
+      } else {
+        document.getElementById("customer-birthday").textContent = "-";
+      }
+      document.getElementById("customer-age").textContent = age;
 
       // 格式化订单时间为北京时间
       const orderTime = new Date(orderData.Order_Time);

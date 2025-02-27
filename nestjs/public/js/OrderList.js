@@ -544,6 +544,19 @@ document.addEventListener("DOMContentLoaded", () => {
                            String(orderTime.getHours()).padStart(2, '0') + ':' + 
                            String(orderTime.getMinutes()).padStart(2, '0');
 
+        // 计算年龄
+        let age = '-';
+        if (order.birthday) {
+            const birthDate = new Date(order.birthday);
+            const today = new Date();
+            let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                calculatedAge--;
+            }
+            age = calculatedAge.toString();
+        }
+
         const html = `
             <tr class="table-row">
                 <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
@@ -551,6 +564,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${order.name || '-'}</td>
                 <td>${order.phone || '-'}</td>
                 <td>${order.gender || '-'}</td>
+                <td>${age}</td>
                 <td>${formattedTime}</td>
                 <td>${order.Order_Type || ''}</td>
                 <td>${order.Check_Group_Name || ''}</td>
