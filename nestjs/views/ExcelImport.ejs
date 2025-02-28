@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户数据导入</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .required-field {
+            color: red;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #0d6efd;
+            background-color: #f8f9fa;
+        }
+        .upload-icon {
+            font-size: 48px;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+        .preview-table {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .conflict-card {
+            margin-bottom: 15px;
+            border-left: 4px solid #dc3545;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .spinner-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <%- include('header') %>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">客户数据导入</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            通过Excel文件导入客户体检数据。请先下载模板，填写数据后上传。
+                            <span class="required-field">红色</span>标记的字段为必填项。
+                        </div>
+
+                        <!-- 步骤指示器 -->
+                        <div class="mb-4">
+                            <div class="steps d-flex flex-wrap flex-sm-nowrap justify-content-between">
+                                <div class="step active" id="step1">
+                                    <div class="step-icon"><i class="bi bi-1-circle"></i></div>
+                                    <div class="step-text">下载模板</div>
+                                </div>
+                                <div class="step" id="step2">
+                                    <div class="step-icon"><i class="bi bi-2-circle"></i></div>
+                                    <div class="step-text">上传文件</div>
+                                </div>
+                                <div class="step" id="step3">
+                                    <div class="step-icon"><i class="bi bi-3-circle"></i></div>
+                                    <div class="step-text">数据预览</div>
+                                </div>
+                                <div class="step" id="step4">
+                                    <div class="step-icon"><i class="bi bi-4-circle"></i></div>
+                                    <div class="step-text">导入完成</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 步骤1：下载模板 -->
+                        <div id="step1-content" class="step-content">
+                            <div class="text-center mb-4">
+                                <a href="/api/excel-import/template" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-download me-2"></i>下载Excel导入模板
+                                </a>
+                            </div>
+                            <div class="alert alert-warning">
+                                <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>注意事项：</h5>
+                                <ul>
+                                    <li>请勿修改模板的表头和格式</li>
+                                    <li>身份证号、姓名、电话、性别、订单号、订单时间、体检日期为必填字段</li>
+                                    <li>日期格式请使用：YYYY-MM-DD 或 YYYY-MM-DD HH:MM:SS</li>
+                                    <li>性别请填写：男/女</li>
+                                    <li>订单类型可填写：个检/团检</li>
+                                </ul>
+                            </div>
+                            <div class="text-end">
+                                <button class="btn btn-success" onclick="showStep(2)">
+                                    下一步 <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 步骤2：上传文件 -->
+                        <div id="step2-content" class="step-content d-none">
+                            <form id="uploadForm" enctype="multipart/form-data">
+                                <div class="upload-area" id="dropArea" onclick="document.getElementById('fileInput').click()">
+                                    <i class="bi bi-cloud-arrow-up upload-icon"></i>
+                                    <h5>点击或拖拽文件到此处上传</h5>
+                                    <p class="text-muted">支持 .xlsx 和 .xls 格式</p>
+                                    <input type="file" id="fileInput" name="file" accept=".xlsx,.xls" class="d-none" onchange="handleFileSelect()">
+                                </div>
+                                <div id="fileInfo" class="mt-3 d-none">
+                                    <div class="alert alert-success">
+                                        <i class="bi bi-file-earmark-excel me-2"></i>
+                                        已选择文件：<span id="fileName"></span>
+                                        <button type="button" class="btn-close float-end" onclick="clearFileSelection()"></button>
+                                    </div>
+                                </div>
+                            </form>
+                            <div class="d-flex justify-content-between mt-4">
+                                <button class="btn btn-secondary" onclick="showStep(1)">
+                                    <i class="bi bi-arrow-left"></i> 上一步
+                                </button>
+                                <button id="uploadButton" class="btn btn-success" onclick="uploadFile()" disabled>
+                                    下一步 <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 步骤3：数据预览 -->
+                        <div id="step3-content" class="step-content d-none">
+                            <ul class="nav nav-tabs" id="previewTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="preview-tab" data-bs-toggle="tab" data-bs-target="#preview" type="button" role="tab">数据预览</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="conflicts-tab" data-bs-toggle="tab" data-bs-target="#conflicts" type="button" role="tab">数据冲突 <span id="conflictBadge" class="badge bg-danger d-none">0</span></button>
+                                </li>
+                            </ul>
+                            <div class="tab-content mt-3" id="previewTabContent">
+                                <!-- 数据预览标签页 -->
+                                <div class="tab-pane fade show active" id="preview" role="tabpanel">
+                                    <div class="preview-table">
+                                        <table class="table table-striped table-bordered">
+                                            <thead id="previewTableHead"></thead>
+                                            <tbody id="previewTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                    <div class="alert alert-info mt-3">
+                                        <i class="bi bi-info-circle-fill me-2"></i>
+                                        以上显示前5条数据预览，实际将导入全部数据。
+                                    </div>
+                                </div>
+                                
+                                <!-- 数据冲突标签页 -->
+                                <div class="tab-pane fade" id="conflicts" role="tabpanel">
+                                    <div id="conflictsContainer">
+                                        <!-- 冲突数据将在这里动态生成 -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mt-4">
+                                <button class="btn btn-secondary" onclick="showStep(2)">
+                                    <i class="bi bi-arrow-left"></i> 上一步
+                                </button>
+                                <button id="importButton" class="btn btn-success" onclick="importData()">
+                                    开始导入 <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 步骤4：导入完成 -->
+                        <div id="step4-content" class="step-content d-none">
+                            <div class="text-center mb-4">
+                                <i class="bi bi-check-circle-fill text-success" style="font-size: 64px;"></i>
+                                <h4 class="mt-3">数据导入完成</h4>
+                            </div>
+                            
+                            <div class="card mb-4">
+                                <div class="card-header">导入结果统计</div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="card bg-success text-white">
+                                                <div class="card-body text-center">
+                                                    <h5>成功导入</h5>
+                                                    <h3 id="successCount">0</h3>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card bg-warning text-dark">
+                                                <div class="card-body text-center">
+                                                    <h5>已更新</h5>
+                                                    <h3 id="updatedCount">0</h3>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card bg-danger text-white">
+                                                <div class="card-body text-center">
+                                                    <h5>导入失败</h5>
+                                                    <h3 id="failedCount">0</h3>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="errorContainer" class="d-none">
+                                <div class="alert alert-danger">
+                                    <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>导入过程中出现以下错误：</h5>
+                                    <ul id="errorList"></ul>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-4">
+                                <button class="btn btn-primary" onclick="resetImport()">
+                                    <i class="bi bi-arrow-repeat me-2"></i>重新导入
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载中遮罩 -->
+    <div id="loadingOverlay" class="loading-overlay d-none">
+        <div class="spinner-container">
+            <div class="spinner-border text-primary mb-3" role="status"></div>
+            <h5 id="loadingText">正在处理，请稍候...</h5>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 全局变量
+        let parsedData = [];
+        let conflicts = [];
+        
+        // 显示指定步骤
+        function showStep(stepNumber) {
+            // 隐藏所有步骤内容
+            document.querySelectorAll('.step-content').forEach(el => {
+                el.classList.add('d-none');
+            });
+            
+            // 显示当前步骤内容
+            document.getElementById(`step${stepNumber}-content`).classList.remove('d-none');
+            
+            // 更新步骤指示器
+            document.querySelectorAll('.step').forEach((el, index) => {
+                if (index + 1 < stepNumber) {
+                    el.classList.remove('active');
+                    el.classList.add('completed');
+                } else if (index + 1 === stepNumber) {
+                    el.classList.add('active');
+                    el.classList.remove('completed');
+                } else {
+                    el.classList.remove('active', 'completed');
+                }
+            });
+        }
+        
+        // 处理文件选择
+        function handleFileSelect() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileInfo').classList.remove('d-none');
+                document.getElementById('uploadButton').disabled = false;
+            }
+        }
+        
+        // 清除文件选择
+        function clearFileSelection() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').classList.add('d-none');
+            document.getElementById('uploadButton').disabled = true;
+        }
+        
+        // 上传文件
+        function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length === 0) {
+                alert('请选择文件');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            showLoading('正在解析Excel文件...');
+            
+            fetch('/api/excel-import/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.code === 200) {
+                    parsedData = data.data.preview;
+                    
+                    // 生成预览表格
+                    generatePreviewTable(parsedData);
+                    
+                    // 显示第3步
+                    showStep(3);
+                } else {
+                    alert('文件解析失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('上传失败: ' + error.message);
+            });
+        }
+        
+        // 生成预览表格
+        function generatePreviewTable(data) {
+            if (!data || data.length === 0) {
+                return;
+            }
+            
+            const thead = document.getElementById('previewTableHead');
+            const tbody = document.getElementById('previewTableBody');
+            
+            // 清空表格
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+            
+            // 生成表头
+            const headerRow = document.createElement('tr');
+            Object.keys(data[0]).forEach(key => {
+                const th = document.createElement('th');
+                th.textContent = key;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            
+            // 生成数据行
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                Object.values(item).forEach(value => {
+                    const td = document.createElement('td');
+                    td.textContent = value || '';
+                    row.appendChild(td);
+                });
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 导入数据
+        function importData() {
+            showLoading('正在导入数据...');
+            
+            fetch('/api/excel-import/import', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ data: parsedData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.code === 200) {
+                    // 更新统计数据
+                    document.getElementById('successCount').textContent = data.data.success;
+                    document.getElementById('failedCount').textContent = data.data.failed;
+                    
+                    // 处理冲突
+                    if (data.data.conflicts && data.data.conflicts.length > 0) {
+                        conflicts = data.data.conflicts;
+                        document.getElementById('conflictBadge').textContent = conflicts.length;
+                        document.getElementById('conflictBadge').classList.remove('d-none');
+                        
+                        // 生成冲突数据卡片
+                        generateConflictCards(conflicts);
+                        
+                        // 切换到冲突标签页
+                        const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                        conflictsTab.show();
+                    } else {
+                        // 如果没有冲突，直接显示完成步骤
+                        showStep(4);
+                    }
+                    
+                    // 处理错误
+                    if (data.data.errors && data.data.errors.length > 0) {
+                        const errorList = document.getElementById('errorList');
+                        errorList.innerHTML = '';
+                        
+                        data.data.errors.forEach(error => {
+                            const li = document.createElement('li');
+                            li.textContent = error.error;
+                            errorList.appendChild(li);
+                        });
+                        
+                        document.getElementById('errorContainer').classList.remove('d-none');
+                    }
+                } else {
+                    alert('导入失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('导入失败: ' + error.message);
+            });
+        }
+        
+        // 生成冲突数据卡片
+        function generateConflictCards(conflicts) {
+            const container = document.getElementById('conflictsContainer');
+            container.innerHTML = '';
+            
+            if (conflicts.length === 0) {
+                container.innerHTML = '<div class="alert alert-success">没有数据冲突</div>';
+                return;
+            }
+            
+            const resolveAllBtn = document.createElement('button');
+            resolveAllBtn.className = 'btn btn-warning mb-3';
+            resolveAllBtn.innerHTML = '<i class="bi bi-check2-all me-2"></i>全部使用新数据';
+            resolveAllBtn.onclick = resolveAllConflicts;
+            container.appendChild(resolveAllBtn);
+            
+            conflicts.forEach((conflict, index) => {
+                const card = document.createElement('div');
+                card.className = 'card conflict-card';
+                
+                const cardHeader = document.createElement('div');
+                cardHeader.className = 'card-header';
+                cardHeader.innerHTML = `<h5>冲突 #${index + 1}: ${conflict.existing.name} (${conflict.existing.customer_id})</h5>`;
+                
+                const cardBody = document.createElement('div');
+                cardBody.className = 'card-body';
+                
+                const table = document.createElement('table');
+                table.className = 'table table-bordered';
+                
+                const thead = document.createElement('thead');
+                thead.innerHTML = `
+                    <tr>
+                        <th>字段</th>
+                        <th>现有数据</th>
+                        <th>新数据</th>
+                    </tr>
+                `;
+                
+                const tbody = document.createElement('tbody');
+                
+                // 比较字段
+                const fields = ['name', 'phone', 'gender', 'birthday'];
+                fields.forEach(field => {
+                    if (conflict.existing[field] !== conflict.new[field]) {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${getFieldDisplayName(field)}</td>
+                            <td>${formatFieldValue(field, conflict.existing[field])}</td>
+                            <td>${formatFieldValue(field, conflict.new[field])}</td>
+                        `;
+                        tbody.appendChild(row);
+                    }
+                });
+                
+                table.appendChild(thead);
+                table.appendChild(tbody);
+                cardBody.appendChild(table);
+                
+                const cardFooter = document.createElement('div');
+                cardFooter.className = 'card-footer d-flex justify-content-end';
+                
+                const updateBtn = document.createElement('button');
+                updateBtn.className = 'btn btn-primary';
+                updateBtn.textContent = '使用新数据';
+                updateBtn.onclick = () => resolveConflict(conflict);
+                
+                cardFooter.appendChild(updateBtn);
+                
+                card.appendChild(cardHeader);
+                card.appendChild(cardBody);
+                card.appendChild(cardFooter);
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // 获取字段显示名称
+        function getFieldDisplayName(field) {
+            const fieldMap = {
+                'name': '姓名',
+                'phone': '电话',
+                'gender': '性别',
+                'birthday': '出生日期'
+            };
+            return fieldMap[field] || field;
+        }
+        
+        // 格式化字段值
+        function formatFieldValue(field, value) {
+            if (field === 'birthday' && value) {
+                return new Date(value).toLocaleDateString();
+            }
+            return value || '';
+        }
+        
+        // 解决单个冲突
+        function resolveConflict(conflict) {
+            showLoading('正在更新数据...');
+            
+            fetch('/api/excel-import/resolve-conflicts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ conflicts: [conflict] })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.code === 200) {
+                    // 更新统计数据
+                    const updatedCount = parseInt(document.getElementById('updatedCount').textContent) + data.data.updated;
+                    document.getElementById('updatedCount').textContent = updatedCount;
+                    
+                    // 从冲突列表中移除已解决的冲突
+                    conflicts = conflicts.filter(c => c.existing.customer_id !== conflict.existing.customer_id);
+                    
+                    // 更新冲突标记
+                    document.getElementById('conflictBadge').textContent = conflicts.length;
+                    if (conflicts.length === 0) {
+                        document.getElementById('conflictBadge').classList.add('d-none');
+                        showStep(4);
+                    } else {
+                        // 重新生成冲突卡片
+                        generateConflictCards(conflicts);
+                    }
+                } else {
+                    alert('解决冲突失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('解决冲突失败: ' + error.message);
+            });
+        }
+        
+        // 解决所有冲突
+        function resolveAllConflicts() {
+            if (conflicts.length === 0) return;
+            
+            showLoading('正在更新所有冲突数据...');
+            
+            fetch('/api/excel-import/resolve-conflicts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ conflicts: conflicts })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.code === 200) {
+                    // 更新统计数据
+                    document.getElementById('updatedCount').textContent = data.data.updated;
+                    
+                    // 清空冲突列表
+                    conflicts = [];
+                    document.getElementById('conflictBadge').classList.add('d-none');
+                    
+                    // 显示完成步骤
+                    showStep(4);
+                } else {
+                    alert('解决冲突失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('解决冲突失败: ' + error.message);
+            });
+        }
+        
+        // 重置导入过程
+        function resetImport() {
+            // 清空数据
+            parsedData = [];
+            conflicts = [];
+            
+            // 重置表单
+            document.getElementById('uploadForm').reset();
+            document.getElementById('fileInfo').classList.add('d-none');
+            document.getElementById('uploadButton').disabled = true;
+            
+            // 重置统计
+            document.getElementById('successCount').textContent = '0';
+            document.getElementById('updatedCount').textContent = '0';
+            document.getElementById('failedCount').textContent = '0';
+            
+            // 重置错误容器
+            document.getElementById('errorContainer').classList.add('d-none');
+            document.getElementById('errorList').innerHTML = '';
+            
+            // 重置冲突标记
+            document.getElementById('conflictBadge').classList.add('d-none');
+            
+            // 返回第一步
+            showStep(1);
+        }
+        
+        // 显示加载中遮罩
+        function showLoading(text) {
+            document.getElementById('loadingText').textContent = text || '正在处理，请稍候...';
+            document.getElementById('loadingOverlay').classList.remove('d-none');
+        }
+        
+        // 隐藏加载中遮罩
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('d-none');
+        }
+        
+        // 拖放文件上传
+        function setupDragAndDrop() {
+            const dropArea = document.getElementById('dropArea');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function highlight() {
+                dropArea.classList.add('border-primary', 'bg-light');
+            }
+            
+            function unhighlight() {
+                dropArea.classList.remove('border-primary', 'bg-light');
+            }
+            
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                if (files.length > 0) {
+                    document.getElementById('fileInput').files = files;
+                    handleFileSelect();
+                }
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            setupDragAndDrop();
+        });
+    </script>
+</body>
+</html> 

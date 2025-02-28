@@ -28,6 +28,15 @@ export class WebController {
     };
   }
 
+  @Get('/ExcelImport')
+  @Render('ExcelImport')
+  excelImport(@Req() req: Request) {
+    return { 
+      title: '客户数据导入',
+      session: req.session
+    };
+  }
+
   @Get('/Users')
   @Render('Users')
   users(@Req() req: Request) {

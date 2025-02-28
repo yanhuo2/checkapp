@@ -169,12 +169,14 @@ $(document).ready(function() {
     if (positionId === 1) {
         links += '<a class="nav-link" href="/Users">编辑用户</a>';
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
+        links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
         links += '<a class="nav-link" href="/setup">系统设置</a>';
     } else if (positionId === 2) {
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
     } else if (positionId === 3) {
         links += '<a class="nav-link" href="/Users">编辑用户</a>';
         links += '<a class="nav-link" href="/OrderList">订单列表</a>';
+        links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
     }
     $('#navbar-links').html(links);
