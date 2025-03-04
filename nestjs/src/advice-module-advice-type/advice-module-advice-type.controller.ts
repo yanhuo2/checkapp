@@ -50,14 +50,41 @@ export class AdviceModuleAdviceTypeController {
   @ApiResponse({ status: 200, description: 'Return an array of advice type IDs', type: [Number] })
   @ApiResponse({ status: 404, description: 'Advice module not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-async findByAdviceModuleId(@Param('id') id: string): Promise<number[]> {
-  try {
-    const adviceModuleId = parseInt(id, 10);
-    return this.adviceModuleAdviceTypeService.findByAdviceModuleId(adviceModuleId);
-  } catch (error) {
-    throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+  async findByAdviceModuleId(@Param('id') id: string): Promise<number[]> {
+    try {
+      const adviceModuleId = parseInt(id, 10);
+      return this.adviceModuleAdviceTypeService.findByAdviceModuleId(adviceModuleId);
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
-}
+
+  @Get(':moduleId/:typeId')
+  @ApiOperation({ summary: 'Retrieve a specific advice module advice type' })
+  @ApiParam({ name: 'moduleId', description: 'ID of the advice module', required: true, example: 1 })
+  @ApiParam({ name: 'typeId', description: 'ID of the advice type', required: true, example: 1 })
+  @ApiResponse({ status: 200, description: 'Return the advice module advice type', type: AdviceModuleAdviceType })
+  @ApiResponse({ status: 404, description: 'Advice module advice type not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findOne(
+    @Param('moduleId') moduleId: string,
+    @Param('typeId') typeId: string
+  ): Promise<AdviceModuleAdviceType> {
+    try {
+      const adviceModuleId = parseInt(moduleId, 10);
+      const adviceTypeId = parseInt(typeId, 10);
+      const result = await this.adviceModuleAdviceTypeService.findOne(adviceModuleId, adviceTypeId);
+      if (!result) {
+        throw new HttpException('Advice module advice type not found', HttpStatus.NOT_FOUND);
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 
   @Put(':id')
   @ApiOperation({ summary: 'Update an advice module advice type by ID' })

@@ -139,6 +139,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     <th scope="col" width="100px">Met值</th>
                     <th scope="col" width="120px">操作</th>
                 `;
+            } else if (section === 'advice-module-advice-type') {
+                tableHeader.innerHTML = `
+                    <th scope="col" width="80px">模块ID</th>
+                    <th scope="col" width="150px">模块名称</th>
+                    <th scope="col" width="80px">类型ID</th>
+                    <th scope="col" width="150px">类型名称</th>
+                    <th scope="col" width="120px">操作</th>
+                `;
             } else {
                 tableHeader.innerHTML = `
                     <th scope="col" width="80px">ID</th>
@@ -360,6 +368,29 @@ document.addEventListener('DOMContentLoaded', () => {
                         </button>
                     </td>
                 `;
+            } else if (currentSection === 'advice-module-advice-type') {
+                // 使用映射获取模块名称和类型名称
+                const moduleName = AdviceModulesMap[entry.adviceModuleId] || '未知模块';
+                const typeName = AdviceTypesMap[entry.adviceTypeId] || '未知类型';
+                
+                tr.innerHTML = `
+                    <td>${entry.adviceModuleId}</td>
+                    <td>${moduleName}</td>
+                    <td>${entry.adviceTypeId}</td>
+                    <td>${typeName}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm edit-entry" 
+                                data-module-id="${entry.adviceModuleId}" 
+                                data-type-id="${entry.adviceTypeId}">
+                            编辑
+                        </button>
+                        <button class="btn btn-danger btn-sm delete-entry" 
+                                data-module-id="${entry.adviceModuleId}" 
+                                data-type-id="${entry.adviceTypeId}">
+                            删除
+                        </button>
+                    </td>
+                `;
             } else {
                 tr.innerHTML = `
                     <td>${entry.ID}</td>
@@ -381,31 +412,37 @@ document.addEventListener('DOMContentLoaded', () => {
         // 添加编辑按钮的事件监听器
         document.querySelectorAll('.edit-entry').forEach(button => {
             button.addEventListener('click', async (e) => {
-                const id = e.currentTarget.getAttribute('data-id');
-                const entry = entries.find(e => e.ID === parseInt(id));
-                
-                // 填充表单
-                document.getElementById('entry-id').value = entry.ID;
-                if (currentSection === 'checkin-type') {
-                    document.getElementById('checkin-type-name').value = entry.name;
-                    document.getElementById('icon').value = entry.icon || '';
-                    document.getElementById('met').value = entry.met || '';
-                    // 更新图标预览
-                    const iconPreview = document.getElementById('icon-preview');
-                    if (iconPreview) {
-                        iconPreview.innerHTML = entry.icon || '';
-                    }
-                    
-                    // 显示更新和取消按钮，隐藏添加按钮
-                    const addButton = document.getElementById('add-button');
-                    const updateButton = document.getElementById('update-button');
-                    const cancelButton = document.getElementById('cancel-button');
-                    
-                    if (addButton) addButton.style.display = 'none';
-                    if (updateButton) updateButton.style.display = 'inline-block';
-                    if (cancelButton) cancelButton.style.display = 'inline-block';
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = e.currentTarget.getAttribute('data-module-id');
+                    const typeId = e.currentTarget.getAttribute('data-type-id');
+                    fetchEntry(moduleId, typeId);
                 } else {
-                    document.getElementById('name').value = entry.name;
+                    const id = e.currentTarget.getAttribute('data-id');
+                    const entry = entries.find(e => e.ID === parseInt(id));
+                    
+                    // 填充表单
+                    document.getElementById('entry-id').value = entry.ID;
+                    if (currentSection === 'checkin-type') {
+                        document.getElementById('checkin-type-name').value = entry.name;
+                        document.getElementById('icon').value = entry.icon || '';
+                        document.getElementById('met').value = entry.met || '';
+                        // 更新图标预览
+                        const iconPreview = document.getElementById('icon-preview');
+                        if (iconPreview) {
+                            iconPreview.innerHTML = entry.icon || '';
+                        }
+                        
+                        // 显示更新和取消按钮，隐藏添加按钮
+                        const addButton = document.getElementById('add-button');
+                        const updateButton = document.getElementById('update-button');
+                        const cancelButton = document.getElementById('cancel-button');
+                        
+                        if (addButton) addButton.style.display = 'none';
+                        if (updateButton) updateButton.style.display = 'inline-block';
+                        if (cancelButton) cancelButton.style.display = 'inline-block';
+                    } else {
+                        document.getElementById('name').value = entry.name;
+                    }
                 }
             });
         });
@@ -413,8 +450,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // 添加删除按钮的事件监听器
         document.querySelectorAll('.delete-entry').forEach(button => {
             button.addEventListener('click', async (e) => {
-                const id = e.currentTarget.getAttribute('data-id');
-                deleteEntry(id);
+                if (currentSection === 'advice-module-advice-type') {
+                    const moduleId = e.currentTarget.getAttribute('data-module-id');
+                    const typeId = e.currentTarget.getAttribute('data-type-id');
+                    deleteEntry(moduleId, typeId);
+                } else {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    deleteEntry(id);
+                }
             });
         });
     }
@@ -591,7 +634,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             let url;
             if (currentSection === 'advice-module-advice-type') {
-                url = `/api/${currentSection}/${id}/${typeId}`;
+                // 确保id和typeId都是数字
+                const moduleId = parseInt(id, 10);
+                const adviceTypeId = parseInt(typeId, 10);
+                if (isNaN(moduleId) || isNaN(adviceTypeId)) {
+                    throw new Error('无效的模块ID或类型ID');
+                }
+                url = `/api/${currentSection}/${moduleId}/${adviceTypeId}`;
             } else {
                 url = `/api/${currentSection}/${id}`;
             }
@@ -609,7 +658,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('Error deleting entry:', error);
-            alert('删除失败，请检查网络连接');
+            alert('删除失败: ' + error.message);
         }
     }
 
