@@ -15,10 +15,10 @@ export class AdviceModuleAdviceTypeController {
     type: AdviceModuleAdviceType,
     examples: {
       'Example 1': {
-        value: { moduleName: '模块1', adviceTypeName: '类型1', description: '描述1' },
+        value: { adviceModuleId: 1, adviceTypeId: 1 },
       },
       'Example 2': {
-        value: { moduleName: '模块2', adviceTypeName: '类型2', description: '描述2' },
+        value: { adviceModuleId: 2, adviceTypeId: 2 },
       },
     },
   })
@@ -94,10 +94,10 @@ export class AdviceModuleAdviceTypeController {
     type: AdviceModuleAdviceType,
     examples: {
       'Example 1': {
-        value: { moduleName: '模块1', adviceTypeName: '类型1', description: '描述1' },
+        value: { adviceTypeId: 1 },
       },
       'Example 2': {
-        value: { moduleName: '模块2', adviceTypeName: '类型2', description: '描述2' },
+        value: { adviceTypeId: 2 },
       },
     },
   })

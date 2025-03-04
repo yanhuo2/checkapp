@@ -275,6 +275,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (containers['advice-type-select-container']) {
                 containers['advice-type-select-container'].style.display = 'block';
             }
+            const nameInputContainer = document.getElementById('name-input-container');
+            if (nameInputContainer) {
+                nameInputContainer.style.display = 'none';
+            }
+        } else {
+            const nameInputContainer = document.getElementById('name-input-container');
+            if (nameInputContainer) {
+                nameInputContainer.style.display = 'block';
+            }
         }
 
         // 加载数据
