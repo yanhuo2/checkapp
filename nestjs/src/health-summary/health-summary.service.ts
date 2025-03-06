@@ -161,7 +161,35 @@ export class HealthSummaryService {
               ELSE NULL END
             ),
             '[]'
-          ) as diet_records
+          ) as diet_records,
+          -- 饮食打卡完成状态
+          CASE 
+            WHEN cg.comparison_operator = '=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) = cg.Quantity
+            WHEN cg.comparison_operator = '>=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) >= cg.Quantity
+            WHEN cg.comparison_operator = '<=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) <= cg.Quantity
+            ELSE false
+          END as is_completed
         FROM Checkin_Goal cg
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
         JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
@@ -174,7 +202,7 @@ export class HealthSummaryService {
         GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
         ORDER BY cg.ID ASC
       `;
-      const goals = await this.customerRepository.query(query, [date, phone]);
+      const goals = await this.customerRepository.query(query, [date, date, date, date, phone]);
       
       // 处理diet_records字段，将JSON字符串转换为数组
       return goals.map(goal => {
