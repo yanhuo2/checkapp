@@ -13,6 +13,23 @@ export class StatisticsController {
     return {};
   }
 
+  @Get('checkin-record')
+  @Render('statistics/index')
+  async getCheckinRecordPage(
+    @Query('phone') phone?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('name') name?: string,
+  ) {
+    return {
+      phone,
+      startDate,
+      endDate,
+      name,
+      autoQuery: !!phone || (!!startDate && !!endDate)
+    };
+  }
+
   @Get('data')
   @ApiQuery({ name: 'startDate', required: true })
   @ApiQuery({ name: 'endDate', required: true })
