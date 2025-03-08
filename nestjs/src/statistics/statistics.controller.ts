@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Render, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Query, Render, HttpException, HttpStatus, Req } from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
 import { ApiTags, ApiQuery } from '@nestjs/swagger';
 
@@ -9,19 +9,23 @@ export class StatisticsController {
 
   @Get()
   @Render('statistics/index')
-  async getStatisticsPage() {
-    return {};
+  async getStatisticsPage(@Req() req) {
+    return {
+      session: req.session
+    };
   }
 
   @Get('checkin-record')
   @Render('statistics/index')
   async getCheckinRecordPage(
+    @Req() req,
     @Query('phone') phone?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('name') name?: string,
   ) {
     return {
+      session: req.session,
       phone,
       startDate,
       endDate,
