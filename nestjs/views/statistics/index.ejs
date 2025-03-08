@@ -35,30 +35,47 @@
         .table th, .table td {
             white-space: normal;
             vertical-align: middle;
-            padding: 8px;
+            padding: 12px;
+            min-width: 120px;
+        }
+        .table td {
+            max-width: 300px;
         }
         .table th {
             background-color: #f0f0f0;
         }
         .exercise-goal, .diet-goal {
-            margin-bottom: 5px;
-            padding: 3px 8px;
+            margin-bottom: 8px;
+            padding: 5px 10px;
             background-color: #f8f9fa;
             border-radius: 4px;
             font-size: 0.9em;
+            display: block;
+            border-left: 3px solid #0d6efd;
         }
         .exercise-record, .diet-record {
-            margin-bottom: 5px;
-            padding: 3px 8px;
+            margin-bottom: 10px;
+            padding: 6px 10px;
             background-color: #e9ecef;
             border-radius: 4px;
             font-size: 0.9em;
+            display: block;
+            border-left: 3px solid #198754;
         }
         .export-btn {
             margin-bottom: 15px;
         }
         .diet-record {
             white-space: pre-line;
+            line-height: 1.5;
+        }
+        .diet-record-item {
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px dashed #dee2e6;
+        }
+        .diet-record-item:last-child {
+            border-bottom: none;
         }
         .error-message {
             color: #dc3545;
@@ -386,25 +403,29 @@
                 // 运动目标
                 let exerciseGoalsHtml = '';
                 if (item.exerciseGoals && item.exerciseGoals.length > 0) {
-                    exerciseGoalsHtml = item.exerciseGoals.join('<br>');
+                    exerciseGoalsHtml = item.exerciseGoals.map(goal => `<div class="exercise-goal">${goal}</div>`).join('');
                 }
 
                 // 运动记录
                 let exerciseRecordsHtml = '';
                 if (item.exerciseRecords && item.exerciseRecords.length > 0) {
-                    exerciseRecordsHtml = item.exerciseRecords.join('<br>');
+                    exerciseRecordsHtml = item.exerciseRecords.map(record => `<div class="exercise-record">${record}</div>`).join('');
                 }
 
                 // 饮食目标
                 let dietGoalsHtml = '';
                 if (item.dietGoals && item.dietGoals.length > 0) {
-                    dietGoalsHtml = item.dietGoals.join('<br>');
+                    dietGoalsHtml = item.dietGoals.map(goal => `<div class="diet-goal">${goal}</div>`).join('');
                 }
 
                 // 饮食记录
                 let dietRecordsHtml = '';
                 if (item.dietRecordsText) {
-                    dietRecordsHtml = `<div class="diet-record">${item.dietRecordsText}</div>`;
+                    // 将换行符替换为HTML段落
+                    const formattedText = item.dietRecordsText.split('\n').map(line => 
+                        line ? `<div class="diet-record-item">${line}</div>` : ''
+                    ).join('');
+                    dietRecordsHtml = `<div class="diet-record">${formattedText}</div>`;
                 }
 
                 // 计算卡路里差值
