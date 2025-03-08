@@ -204,7 +204,7 @@ export class StatisticsService {
             minute: '2-digit'
           });
           
-          return `打卡${record.checkinType.name} ${record.quantity || 0} ${record.unit?.name || ''}，消耗 ${record.calories || 0} 千卡 ${recordTime}`;
+          return `打卡${record.checkinType.name} ${record.quantity || 0} ${record.unit?.name || ''}，消耗 ${Number(record.calories || 0).toFixed(2)} 千卡 ${recordTime}`;
         });
         
         // 格式化运动目标
@@ -256,9 +256,9 @@ export class StatisticsService {
           exerciseRecords: formattedExerciseRecords,
           dietGoals: formattedDietGoals,
           dietRecordsText: dietRecordsText.trim(),
-          totalCaloriesIn,
-          totalCaloriesOut,
-          caloriesDiff
+          totalCaloriesIn: Math.round(totalCaloriesIn),
+          totalCaloriesOut: Number(totalCaloriesOut.toFixed(2)),
+          caloriesDiff: Math.round(caloriesDiff)
         });
       }
       
