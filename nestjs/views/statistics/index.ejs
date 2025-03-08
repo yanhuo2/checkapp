@@ -178,9 +178,9 @@
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-body">
-                        <h5 class="card-title">卡路里摄入vs消耗</h5>
+                        <h5 class="card-title">饮食打卡情况</h5>
                         <div class="chart-container">
-                            <canvas id="caloriesChart"></canvas>
+                            <canvas id="dietChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -253,69 +253,30 @@
 
         // 图表实例
         let exerciseChart;
-        let caloriesChart;
+        let dietChart;
         let statsData = [];
 
         // 初始化图表
         function initCharts() {
             const exerciseCtx = document.getElementById('exerciseChart').getContext('2d');
-            const caloriesCtx = document.getElementById('caloriesChart').getContext('2d');
+            const dietCtx = document.getElementById('dietChart').getContext('2d');
 
             exerciseChart = new Chart(exerciseCtx, {
-                type: 'bar',
-                data: {
-                    labels: [],
-                    datasets: [
-                        {
-                            label: '卡路里消耗',
-                            data: [],
-                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
-                            borderColor: 'rgba(54, 162, 235, 1)',
-                            borderWidth: 1
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: {
-                                display: true,
-                                text: '卡路里'
-                            }
-                        }
-                    }
-                }
-            });
-
-            caloriesChart = new Chart(caloriesCtx, {
                 type: 'line',
                 data: {
                     labels: [],
                     datasets: [
                         {
-                            label: '卡路里摄入',
+                            label: '运动消耗卡路里',
                             data: [],
-                            borderColor: 'rgba(255, 99, 132, 1)',
-                            tension: 0.1,
-                            fill: false
-                        },
-                        {
-                            label: '卡路里消耗',
-                            data: [],
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
                             borderColor: 'rgba(54, 162, 235, 1)',
-                            tension: 0.1,
-                            fill: false
-                        },
-                        {
-                            label: '净摄入',
-                            data: [],
-                            borderColor: 'rgba(75, 192, 192, 1)',
-                            tension: 0.1,
-                            fill: false,
-                            borderDash: [5, 5]
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
                         }
                     ]
                 },
@@ -327,8 +288,66 @@
                             beginAtZero: true,
                             title: {
                                 display: true,
-                                text: '卡路里'
+                                text: '卡路里消耗 (千卡)'
                             }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '每日运动消耗卡路里统计'
+                        }
+                    }
+                }
+            });
+
+            dietChart = new Chart(dietCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '饮食摄入卡路里',
+                            data: [],
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointBackgroundColor: 'rgba(255, 99, 132, 1)',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '卡路里摄入 (千卡)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '每日饮食摄入卡路里统计'
                         }
                     }
                 }
@@ -337,20 +356,20 @@
 
         // 更新图表数据
         function updateCharts(data) {
-            const dates = data.map(item => item.date);
-            const caloriesIn = data.map(item => item.totalCaloriesIn);
-            const caloriesOut = data.map(item => item.totalCaloriesOut);
-            const caloriesNet = data.map(item => item.caloriesDiff);
+            // 反转数据以按日期升序显示
+            const reversedData = [...data].reverse();
+            
+            const dates = reversedData.map(item => item.date);
+            const caloriesIn = reversedData.map(item => item.totalCaloriesIn);
+            const caloriesOut = reversedData.map(item => item.totalCaloriesOut);
 
             exerciseChart.data.labels = dates;
             exerciseChart.data.datasets[0].data = caloriesOut;
             exerciseChart.update();
 
-            caloriesChart.data.labels = dates;
-            caloriesChart.data.datasets[0].data = caloriesIn;
-            caloriesChart.data.datasets[1].data = caloriesOut;
-            caloriesChart.data.datasets[2].data = caloriesNet;
-            caloriesChart.update();
+            dietChart.data.labels = dates;
+            dietChart.data.datasets[0].data = caloriesIn;
+            dietChart.update();
         }
 
         // 表单验证
@@ -530,6 +549,7 @@
             })
             .done(function(data) {
                 updateTable(data);
+                updateCharts(data);
             })
             .fail(function(error) {
                 console.error('Error loading data:', error);
