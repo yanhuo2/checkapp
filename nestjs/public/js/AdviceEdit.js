@@ -187,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 设置打卡记录链接
       const checkinLink = document.getElementById("checkin-link");
-      checkinLink.href = `/Checkin/${orderData.customer_phone}`;
+      checkinLink.href = `/statistics/checkin-record?phone=${orderData.customer_phone}`;
 
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
