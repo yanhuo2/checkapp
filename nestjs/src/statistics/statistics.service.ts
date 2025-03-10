@@ -15,8 +15,8 @@ export class StatisticsService {
   ) {}
 
   // 获取总参与管理数
-  async getTotalUsers(managementType?: string): Promise<number> {
-    this.logger.log(`获取总参与管理数: managementType=${managementType}`);
+  async getTotalUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
+    this.logger.log(`获取总参与管理数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
       // 1. 检查 Advice 表的具体数据
@@ -26,7 +26,8 @@ export class StatisticsService {
           OrderID,
           Enable,
           Advice_User_ID,
-          Advice_Module_ID
+          Advice_Module_ID,
+          datetime
         FROM Advice`;
       const adviceRecords = await this.dataSource.query(adviceQuery);
       this.logger.log(`Advice表记录详情: ${JSON.stringify(adviceRecords, null, 2)}`);
@@ -47,15 +48,28 @@ export class StatisticsService {
       this.logger.log(`关联检查结果: ${JSON.stringify(joinCheck, null, 2)}`);
 
       // 3. 原始查询
-      const query = `
+      let query = `
         SELECT COUNT(DISTINCT c.customer_id) as total
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
-        WHERE a.Advice_User_ID IS NOT NULL
-        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}`;
+        WHERE a.Advice_User_ID IS NOT NULL`;
       
-      const params = managementType && managementType !== 'all' ? [managementType] : [];
+      const params = [];
+      
+      if (managementType && managementType !== 'all') {
+        query += ' AND a.Advice_Module_ID = ?';
+        params.push(managementType);
+      }
+      
+      // 添加日期筛选条件
+      if (startDate && endDate) {
+        query += ' AND a.datetime BETWEEN ? AND ?';
+        params.push(startDate, endDate);
+      }
+      
+      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
+      
       const result = await this.dataSource.query(query, params);
       
       return result && result.length > 0 ? parseInt(result[0].total, 10) : 0;
@@ -69,16 +83,10 @@ export class StatisticsService {
   async getActiveUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
     this.logger.log(`获取周期内活跃人数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
-    if (!startDate || !endDate) {
-      this.logger.warn('未提供开始日期或结束日期，返回0');
-      return 0;
-    }
-
     try {
-      // 直接使用原始SQL查询，避免实体映射问题
-      // 首先获取所有用户的首次建议时间
-      let query = `
-        SELECT 
+      // 1. 获取所有有健康建议的用户
+      const userQuery = `
+        SELECT
           c.customer_id AS customer_id,
           c.phone AS phone,
           MIN(a.datetime) AS first_advice_date
@@ -86,54 +94,52 @@ export class StatisticsService {
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.Advice_User_ID IS NOT NULL
-      `;
+        GROUP BY c.customer_id, c.phone`;
       
-      const params = [];
-      
-      if (managementType && managementType !== 'all') {
-        query += ' AND a.Advice_Module_ID = ?';
-        params.push(managementType);
-      }
-      
-      query += ' GROUP BY c.customer_id, c.phone';
-      
-      this.logger.debug(`SQL查询(用户首次建议): ${query}, 参数: ${params}`);
-      
-      const users = await this.dataSource.query(query, params);
+      const users = await this.dataSource.query(userQuery);
       this.logger.log(`查询到 ${users.length} 个用户`);
       
       if (users.length === 0) {
         return 0;
       }
-
-      // 计算日期范围内的天数
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-      const rangeDays = Math.floor((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)) + 1;
-      this.logger.log(`日期范围天数: ${rangeDays}`);
-
-      // 查询每个用户在日期范围内的打卡记录
-      const activeUsers = [];
+      
+      // 2. 计算日期范围天数
+      let start, end, daysDiff;
+      
+      if (startDate && endDate) {
+        start = new Date(startDate);
+        end = new Date(endDate);
+      } else {
+        // 默认查询全部时间
+        const firstAdviceDates = users.map(user => new Date(user.first_advice_date));
+        start = new Date(Math.min(...firstAdviceDates));
+        end = new Date();
+        this.logger.log(`未提供日期范围，使用默认范围: ${start.toISOString().split('T')[0]} 至 ${end.toISOString().split('T')[0]}`);
+      }
+      
+      daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+      
+      // 3. 计算每个用户的打卡率
+      let activeUsers = 0;
+      
       for (const user of users) {
-        const userFirstAdviceDate = new Date(user.first_advice_date);
-        this.logger.debug(`用户 ${user.customer_id} 首次建议日期: ${userFirstAdviceDate}`);
-
-        // 计算用户的存活天数
+        // 计算存活天数
+        const firstAdviceDate = new Date(user.first_advice_date);
         let survivalDays;
-        if (userFirstAdviceDate < start) {
-          // 用户建档时间早于选择时间范围初始日期
-          survivalDays = rangeDays;
-        } else if (userFirstAdviceDate <= end) {
-          // 用户建档时间在选择时间范围内
-          survivalDays = Math.floor((end.getTime() - userFirstAdviceDate.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+        
+        if (firstAdviceDate < start) {
+          // 用户建立档案时间早于选择时间范围初始日期，则取选择时间范围天数
+          survivalDays = daysDiff;
         } else {
-          // 用户建档时间晚于选择时间范围
-          this.logger.debug(`用户 ${user.customer_id} 建档时间晚于选择时间范围，跳过`);
-          continue;
+          // 用户建立档案时间晚于选择时间范围初始日期，则取用户建立档案时间至选择时间结束日期的天数
+          survivalDays = Math.floor((end.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
         }
+        
+        this.logger.debug(`用户 ${user.customer_id} 首次建议日期: ${firstAdviceDate}`);
         this.logger.debug(`用户 ${user.customer_id} 存活天数: ${survivalDays}`);
-
-        // 查询用户在日期范围内的打卡天数
+        
+        // 查询用户打卡天数
         const checkinQuery = `
           SELECT COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
           FROM Checkin_Record cr
@@ -141,28 +147,27 @@ export class StatisticsService {
           AND cr.Completion_Time BETWEEN ? AND ?
         `;
         
-        const checkinParams = [user.phone, startDate, endDate];
+        const checkinParams = [user.phone, start.toISOString().split('T')[0], end.toISOString().split('T')[0]];
         this.logger.debug(`SQL查询(打卡天数): ${checkinQuery}, 参数: ${checkinParams}`);
         
         const checkinResult = await this.dataSource.query(checkinQuery, checkinParams);
         this.logger.debug(`查询结果: ${JSON.stringify(checkinResult)}`);
         
-        const checkinDays = checkinResult && checkinResult.length > 0 ? parseInt(checkinResult[0].checkin_days, 10) : 0;
+        const checkinDays = parseInt(checkinResult[0].checkin_days, 10);
         this.logger.debug(`用户 ${user.customer_id} 打卡天数: ${checkinDays}`);
-
+        
         // 计算打卡率
         const checkinRate = survivalDays > 0 ? checkinDays / survivalDays : 0;
         this.logger.debug(`用户 ${user.customer_id} 打卡率: ${checkinRate}`);
-
-        // 如果打卡率 >= 70%，则计为活跃用户
+        
+        // 打卡率 >= 70% 的用户计为活跃用户
         if (checkinRate >= 0.7) {
-          this.logger.debug(`用户 ${user.customer_id} 是活跃用户`);
-          activeUsers.push(user.customer_id);
+          activeUsers++;
         }
       }
-
-      this.logger.log(`活跃用户数: ${activeUsers.length}`);
-      return activeUsers.length;
+      
+      this.logger.log(`活跃用户数: ${activeUsers}`);
+      return activeUsers;
     } catch (error) {
       this.logger.error(`获取周期内活跃人数失败: ${error.message}`, error.stack);
       return 0;
@@ -184,25 +189,16 @@ export class StatisticsService {
       date.setDate(date.getDate() - 1);
       const previousDay = date.toISOString().split('T')[0];
       this.logger.log(`前一天日期: ${previousDay}`);
-
-      // 直接使用原始SQL查询，避免实体映射问题
-      let query = `
+      
+      // 查询前一天的打卡用户数
+      const query = `
         SELECT COUNT(DISTINCT cr.phone) as daily_active
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
-        INNER JOIN Orders o ON c.customer_id = o.UserID
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE DATE(cr.Completion_Time) = ?
-        AND a.Advice_User_ID IS NOT NULL
       `;
       
       const params = [previousDay];
-      
-      if (managementType && managementType !== 'all') {
-        query += ' AND a.Advice_Module_ID = ?';
-        params.push(managementType);
-      }
-      
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
       const result = await this.dataSource.query(query, params);
@@ -220,9 +216,15 @@ export class StatisticsService {
     this.logger.log(`获取性别分布: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
-      // 直接使用原始SQL查询，避免实体映射问题
+      // 先检查表中的性别值
+      const checkGenderValues = `SELECT DISTINCT gender FROM Customer WHERE gender IS NOT NULL`;
+      const genderValues = await this.dataSource.query(checkGenderValues);
+      this.logger.log(`Customer表中使用的性别值: ${JSON.stringify(genderValues)}`);
+      
+      // 完全使用与 getTotalUsers 相同的条件查询性别分布
       let query = `
         SELECT 
+          c.gender AS original_gender,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
@@ -242,6 +244,7 @@ export class StatisticsService {
         params.push(managementType);
       }
       
+      // 添加日期筛选条件，与 getTotalUsers 保持一致
       if (startDate && endDate) {
         query += ' AND a.datetime BETWEEN ? AND ?';
         params.push(startDate, endDate);
@@ -255,15 +258,55 @@ export class StatisticsService {
       this.logger.log(`查询结果: ${JSON.stringify(rows)}`);
       
       // 确保返回结果包含男性和女性
-      const genderMap = new Map();
+      const result = [
+        { gender: 'M', count: 0 },
+        { gender: 'F', count: 0 },
+      ];
+      
+      // 处理查询结果
       rows.forEach(row => {
-        genderMap.set(row.gender, parseInt(row.count, 10));
+        if (row.gender === 'M') {
+          result[0].count = parseInt(row.count, 10);
+        } else if (row.gender === 'F') {
+          result[1].count = parseInt(row.count, 10);
+        } else if (row.original_gender === '男') {
+          result[0].count = parseInt(row.count, 10);
+        } else if (row.original_gender === '女') {
+          result[1].count = parseInt(row.count, 10);
+        }
       });
       
-      const result = [
-        { gender: 'M', count: genderMap.get('M') || 0 },
-        { gender: 'F', count: genderMap.get('F') || 0 },
-      ];
+      // 验证总和是否与总参与管理数一致
+      const totalFromGender = result[0].count + result[1].count;
+      this.logger.log(`性别分布总和: ${totalFromGender}`);
+      
+      // 获取总参与管理数进行比较
+      const totalQuery = `
+        SELECT COUNT(DISTINCT c.customer_id) as total
+        FROM Customer c
+        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Advice a ON o.OrderID = a.OrderID
+        WHERE a.Advice_User_ID IS NOT NULL
+        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
+        ${startDate && endDate ? 'AND a.datetime BETWEEN ? AND ?' : ''}
+      `;
+      
+      const totalParams = [];
+      if (managementType && managementType !== 'all') {
+        totalParams.push(managementType);
+      }
+      if (startDate && endDate) {
+        totalParams.push(startDate, endDate);
+      }
+      
+      const totalResult = await this.dataSource.query(totalQuery, totalParams);
+      const totalUsers = totalResult && totalResult.length > 0 ? parseInt(totalResult[0].total, 10) : 0;
+      
+      this.logger.log(`总参与管理数: ${totalUsers}, 性别分布总和: ${totalFromGender}`);
+      
+      if (totalFromGender !== totalUsers) {
+        this.logger.warn(`性别分布总和(${totalFromGender})与总参与管理数(${totalUsers})不一致，可能有性别为空或其他值的用户`);
+      }
       
       this.logger.log(`处理后的结果: ${JSON.stringify(result)}`);
       return result;
@@ -277,8 +320,8 @@ export class StatisticsService {
   }
 
   // 获取总参与管理用户详情
-  async getTotalUserDetails(managementType?: string): Promise<any[]> {
-    this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
+  async getTotalUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
+    this.logger.log(`获取总参与管理用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
       // 先检查表中的性别值
@@ -287,7 +330,7 @@ export class StatisticsService {
       this.logger.log(`Customer表中使用的性别值: ${JSON.stringify(genderValues)}`);
 
       // 修改后的用户查询
-      const query = `
+      let query = `
         SELECT DISTINCT 
           c.name,
           c.phone,
@@ -300,10 +343,25 @@ export class StatisticsService {
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.Advice_User_ID IS NOT NULL
-        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
-        LIMIT 50`;
+      `;
       
-      const params = managementType && managementType !== 'all' ? [managementType] : [];
+      const params = [];
+      
+      if (managementType && managementType !== 'all') {
+        query += ' AND a.Advice_Module_ID = ?';
+        params.push(managementType);
+      }
+      
+      // 添加日期筛选条件
+      if (startDate && endDate) {
+        query += ' AND a.datetime BETWEEN ? AND ?';
+        params.push(startDate, endDate);
+      }
+      
+      query += ' LIMIT 50';
+      
+      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
+      
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个用户详情`);
       
@@ -318,56 +376,98 @@ export class StatisticsService {
   async getActiveUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
     this.logger.log(`获取活跃用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
-    if (!startDate || !endDate) {
-      this.logger.warn('未提供开始日期或结束日期，返回空数组');
-      return [];
-    }
-
     try {
-      // 尝试直接从 Customer 表获取数据
-      const simpleQuery = `
-        SELECT 
-          Name AS name,
-          Phone AS phone,
-          Gender AS gender
-        FROM Customer
-        LIMIT 10
-      `;
-      
-      const simpleUsers = await this.dataSource.query(simpleQuery);
-      this.logger.log(`从 Customer 表直接查询到 ${simpleUsers.length} 个用户`);
-      
-      // 如果能直接从 Customer 表获取数据，就返回
-      if (simpleUsers.length > 0) {
-        return simpleUsers;
-      }
-      
-      // 尝试不同的关联方式
-      let query = `
-        SELECT DISTINCT 
-          c.Name AS name,
-          c.Phone AS phone,
-          c.Gender AS gender
+      // 1. 获取所有有健康建议的用户
+      const userQuery = `
+        SELECT
+          c.customer_id AS customer_id,
+          c.phone AS phone,
+          c.name AS name,
+          c.gender AS gender,
+          MIN(a.datetime) AS first_advice_date
         FROM Customer c
-        LEFT JOIN Orders o ON c.ID = o.UserID
-        LEFT JOIN Advice a ON o.OrderID = a.OrderID
-        WHERE a.datetime BETWEEN ? AND ?
-        LIMIT 10
-      `;
+        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Advice a ON o.OrderID = a.OrderID
+        WHERE a.Advice_User_ID IS NOT NULL
+        GROUP BY c.customer_id, c.phone, c.name, c.gender`;
       
-      const params = [startDate, endDate];
+      const users = await this.dataSource.query(userQuery);
+      this.logger.log(`查询到 ${users.length} 个用户`);
       
-      if (managementType && managementType !== 'all') {
-        query += ' AND a.Advice_Module_ID = ?';
-        params.push(managementType);
+      if (users.length === 0) {
+        return [];
       }
       
-      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
+      // 2. 计算日期范围天数
+      let start, end, daysDiff;
       
-      const users = await this.dataSource.query(query, params);
-      this.logger.log(`使用 LEFT JOIN 查询到 ${users.length} 个活跃用户`);
+      if (startDate && endDate) {
+        start = new Date(startDate);
+        end = new Date(endDate);
+      } else {
+        // 默认查询全部时间
+        const firstAdviceDates = users.map(user => new Date(user.first_advice_date));
+        start = new Date(Math.min(...firstAdviceDates));
+        end = new Date();
+        this.logger.log(`未提供日期范围，使用默认范围: ${start.toISOString().split('T')[0]} 至 ${end.toISOString().split('T')[0]}`);
+      }
       
-      return users;
+      daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+      
+      // 3. 计算每个用户的打卡率，筛选活跃用户
+      const activeUsers = [];
+      
+      for (const user of users) {
+        // 计算存活天数
+        const firstAdviceDate = new Date(user.first_advice_date);
+        let survivalDays;
+        
+        if (firstAdviceDate < start) {
+          // 用户建立档案时间早于选择时间范围初始日期，则取选择时间范围天数
+          survivalDays = daysDiff;
+        } else {
+          // 用户建立档案时间晚于选择时间范围初始日期，则取用户建立档案时间至选择时间结束日期的天数
+          survivalDays = Math.floor((end.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+        }
+        
+        this.logger.debug(`用户 ${user.customer_id} 首次建议日期: ${firstAdviceDate}`);
+        this.logger.debug(`用户 ${user.customer_id} 存活天数: ${survivalDays}`);
+        
+        // 查询用户打卡天数
+        const checkinQuery = `
+          SELECT COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
+          FROM Checkin_Record cr
+          WHERE cr.phone = ?
+          AND cr.Completion_Time BETWEEN ? AND ?
+        `;
+        
+        const checkinParams = [user.phone, start.toISOString().split('T')[0], end.toISOString().split('T')[0]];
+        this.logger.debug(`SQL查询(打卡天数): ${checkinQuery}, 参数: ${checkinParams}`);
+        
+        const checkinResult = await this.dataSource.query(checkinQuery, checkinParams);
+        this.logger.debug(`查询结果: ${JSON.stringify(checkinResult)}`);
+        
+        const checkinDays = parseInt(checkinResult[0].checkin_days, 10);
+        this.logger.debug(`用户 ${user.customer_id} 打卡天数: ${checkinDays}`);
+        
+        // 计算打卡率
+        const checkinRate = survivalDays > 0 ? checkinDays / survivalDays : 0;
+        this.logger.debug(`用户 ${user.customer_id} 打卡率: ${checkinRate}`);
+        
+        // 打卡率 >= 70% 的用户计为活跃用户
+        if (checkinRate >= 0.7) {
+          activeUsers.push({
+            name: user.name,
+            phone: user.phone,
+            gender: user.gender === '男' ? 'M' : user.gender === '女' ? 'F' : user.gender,
+            checkin_rate: Math.round(checkinRate * 100) + '%'
+          });
+        }
+      }
+      
+      this.logger.log(`活跃用户详情数量: ${activeUsers.length}`);
+      return activeUsers.slice(0, 50); // 限制返回数量
     } catch (error) {
       this.logger.error(`获取活跃用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -395,42 +495,27 @@ export class StatisticsService {
       const recordCount = await this.dataSource.query(checkRecordQuery, [previousDay]);
       this.logger.log(`${previousDay} 日期的打卡记录有 ${recordCount[0].count} 条`);
 
-      // 尝试直接从 Customer 表获取数据
-      const simpleQuery = `
-        SELECT 
-          Name AS name,
-          Phone AS phone,
-          Gender AS gender
-        FROM Customer
-        LIMIT 10
-      `;
-      
-      const simpleUsers = await this.dataSource.query(simpleQuery);
-      this.logger.log(`从 Customer 表直接查询到 ${simpleUsers.length} 个用户`);
-      
-      // 如果能直接从 Customer 表获取数据，就返回
-      if (simpleUsers.length > 0) {
-        return simpleUsers;
-      }
-
-      // 尝试不同的关联方式
-      let query = `
+      // 查询前一天打卡的用户详情
+      const query = `
         SELECT DISTINCT 
-          c.Name AS name,
-          c.Phone AS phone,
-          c.Gender AS gender
+          c.name,
+          c.phone,
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender
         FROM Customer c
-        LEFT JOIN Checkin_Record cr ON c.Phone = cr.phone
+        INNER JOIN Checkin_Record cr ON c.phone = cr.phone
         WHERE DATE(cr.Completion_Time) = ?
-        LIMIT 10
+        LIMIT 50
       `;
       
       const params = [previousDay];
-      
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
       const users = await this.dataSource.query(query, params);
-      this.logger.log(`使用 LEFT JOIN 查询到 ${users.length} 个日活用户`);
+      this.logger.log(`查询到 ${users.length} 个日活用户`);
       
       return users;
     } catch (error) {
@@ -447,26 +532,37 @@ export class StatisticsService {
       // 将英文性别转换为中文
       const chineseGender = gender === 'M' ? '男' : gender === 'F' ? '女' : gender;
       
-      // 检查 Customer 表中指定性别的用户数量
-      const checkGenderQuery = `SELECT COUNT(*) as count FROM Customer WHERE gender = ?`;
-      const genderCount = await this.dataSource.query(checkGenderQuery, [chineseGender]);
-      this.logger.log(`性别为 ${chineseGender} 的用户有 ${genderCount[0].count} 条记录`);
-      
-      // 修改后的查询
+      // 使用与 getTotalUsers 相同的条件，并添加性别筛选
       const query = `
-        SELECT 
-          name,
-          phone,
+        SELECT DISTINCT
+          c.name,
+          c.phone,
           CASE 
-            WHEN gender = '男' THEN 'M'
-            WHEN gender = '女' THEN 'F'
-            ELSE gender 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
           END AS gender
-        FROM Customer
-        WHERE gender = ?
+        FROM Customer c
+        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Advice a ON o.OrderID = a.OrderID
+        WHERE a.Advice_User_ID IS NOT NULL
+        AND c.gender = ?
+        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
+        ${startDate && endDate ? 'AND a.datetime BETWEEN ? AND ?' : ''}
         LIMIT 50`;
       
       const params = [chineseGender];
+      
+      if (managementType && managementType !== 'all') {
+        params.push(managementType);
+      }
+      
+      if (startDate && endDate) {
+        params.push(startDate, endDate);
+      }
+      
+      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
+      
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个性别为 ${chineseGender} 的用户详情`);
       

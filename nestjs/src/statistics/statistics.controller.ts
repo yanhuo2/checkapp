@@ -33,7 +33,7 @@ export class StatisticsController {
     this.logger.log(`获取统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
-      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      const totalUsers = await this.statisticsService.getTotalUsers(managementType, startDate, endDate);
       this.logger.log(`总参与管理数: ${totalUsers}`);
       
       const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
@@ -79,7 +79,7 @@ export class StatisticsController {
       let users = [];
 
       if (type === 'total') {
-        users = await this.statisticsService.getTotalUserDetails(managementType);
+        users = await this.statisticsService.getTotalUserDetails(managementType, startDate, endDate);
       } else if (type === 'active') {
         users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
       } else if (type === 'daily') {
