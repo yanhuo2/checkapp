@@ -187,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 设置打卡记录链接
       const checkinLink = document.getElementById("checkin-link");
-      checkinLink.href = `/Checkin/${orderData.customer_phone}`;
+      checkinLink.href = `/statistics/checkin-record?phone=${orderData.customer_phone}`;
 
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
@@ -365,21 +365,30 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify(adviceData),
     })
         .then((response) => {
-            if (response.status === 200) {
-                showToast("提交成功");
-                setTimeout(() => {
-                    window.history.back();
-                }, 3000);
-            } else {
-                console.log("响应状态:", response.status);
+            if (!response.ok) {
+                if (response.status === 401) {
+                    // 会话已过期，不显示成功提示
+                    // 401错误会被session-check.js拦截并显示登录框
+                    throw new Error("会话已过期，请重新登录");
+                }
                 return response.json().then(data => {
                     throw new Error(data.message || "更新失败");
                 });
             }
+            return response.json();
+        })
+        .then((data) => {
+            showToast("提交成功");
+            setTimeout(() => {
+                window.history.back();
+            }, 3000);
         })
         .catch((error) => {
             console.error("Error updating advice:", error);
-            showToast(error.message || "无法更新建议内容");
+            // 只有在非401错误时才显示错误提示
+            if (!error.message.includes("会话已过期")) {
+                showToast(error.message || "无法更新建议内容");
+            }
         });
   });
 
@@ -403,26 +412,42 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          phone,
-          checkinTypeId,
-          quantity,
-          unitId,
-          intervalId,
+          customerPhone: phone,
+          checkinTypeId: parseInt(checkinTypeId),
+          quantity: parseFloat(quantity),
+          unitId: parseInt(unitId),
+          intervalId: parseInt(intervalId),
         }),
       })
         .then((response) => {
-          if (response.status === 201) {
-            showToast("打卡目标添加成功");
-            // 刷新打卡目标表格
-            fetchCheckinGoalsByPhone(phone);
-          } else {
-            console.error("Error adding checkin goal:", response.status);
-            alert("无法添加打卡目标");
+          if (!response.ok) {
+            if (response.status === 401) {
+              // 会话已过期，不显示成功提示
+              // 401错误会被session-check.js拦截并显示登录框
+              throw new Error("会话已过期，请重新登录");
+            }
+            return response.json().then(data => {
+              throw new Error(data.message || "添加打卡目标失败");
+            });
           }
+          return response.json();
+        })
+        .then((data) => {
+          showToast("添加打卡目标成功");
+          // 关闭模态框
+          const modal = bootstrap.Modal.getInstance(
+            document.getElementById("checkinGoalModal")
+          );
+          modal.hide();
+          // 刷新打卡目标列表
+          fetchCheckinGoalsByPhone(phone);
         })
         .catch((error) => {
           console.error("Error adding checkin goal:", error);
-          alert("无法添加打卡目标");
+          // 只有在非401错误时才显示错误提示
+          if (!error.message.includes("会话已过期")) {
+            showToast(error.message || "无法添加打卡目标");
+          }
         });
     });
 });

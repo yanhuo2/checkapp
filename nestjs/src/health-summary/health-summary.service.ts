@@ -32,8 +32,8 @@ export class HealthSummaryService {
       // 4. 获取运动打卡记录
       const exerciseRecords = await this.getExerciseRecords(phone, date);
       
-      // 5. 获取饮食打卡记录
-      const dietaryRecords = await this.getDietaryRecords(phone, date);
+      // 5. 获取饮食打卡目标和记录
+      const dietaryGoals = await this.getDietaryGoals(phone, date);
       
       // 6. 获取体重信息
       const weightInfo = await this.getWeightInfo(phone);
@@ -43,7 +43,7 @@ export class HealthSummaryService {
         exercise_consumption: exerciseConsumption,
         remaining_intake: remainingIntake,
         exercise_records: exerciseRecords,
-        dietary_records: dietaryRecords,
+        dietary_goals: dietaryGoals,
         weight_info: weightInfo
       };
     } catch (error) {
@@ -137,28 +137,95 @@ export class HealthSummaryService {
     return this.checkinRecordRepository.query(query, [date, date, date, phone]);
   }
 
-  private async getDietaryRecords(phone: string, date: string): Promise<any[]> {
+  private async getDietaryGoals(phone: string, date: string): Promise<any[]> {
     try {
       const query = `
         SELECT 
-          dr.id as ID,
-          mt.name as dietary_type,
-          mt.id as dietary_type_id,
-          dr.calories,
-          dr.description as content,
-          dr.record_time,
-          mt.icon
-        FROM Diet_Record dr
-        JOIN Meal_Type mt ON dr.meal_type_id = mt.id
-        WHERE dr.phone = ?
-        AND DATE(dr.record_time) = ?
-        ORDER BY dr.record_time DESC
+          cg.ID,
+          ct.Name as dietary_type,
+          ct.ID as Checkin_Type_ID,
+          cg.Quantity as target_quantity,
+          cu.Name as target_unit_name,
+          cg.comparison_operator,
+          ci.Name as interval_name,
+          ct.Icon as icon,
+          COALESCE(
+            JSON_ARRAYAGG(
+              CASE WHEN dr.id IS NOT NULL THEN
+                JSON_OBJECT(
+                  'id', dr.id,
+                  'calories', dr.calories,
+                  'description', dr.description,
+                  'record_time', DATE_FORMAT(dr.record_time, '%Y-%m-%d %H:%i:%s')
+                )
+              ELSE NULL END
+            ),
+            '[]'
+          ) as diet_records,
+          -- 饮食打卡完成状态
+          CASE 
+            WHEN cg.comparison_operator = '=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) = cg.Quantity
+            WHEN cg.comparison_operator = '>=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) >= cg.Quantity
+            WHEN cg.comparison_operator = '<=' THEN 
+              COALESCE(
+                (SELECT SUM(dr2.calories)
+                 FROM Diet_Record dr2
+                 WHERE dr2.phone = cg.phone
+                 AND DATE(dr2.record_time) = ?),
+                0
+              ) <= cg.Quantity
+            ELSE false
+          END as is_completed
+        FROM Checkin_Goal cg
+        JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+        JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
+        JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
+        LEFT JOIN Diet_Record dr ON dr.meal_type_id = ct.ID 
+          AND dr.phone = cg.phone 
+          AND DATE(dr.record_time) = ?
+        WHERE cg.phone = ?
+        AND ct.Name LIKE '%饮食%'
+        GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
+        ORDER BY cg.ID ASC
       `;
-      const records = await this.customerRepository.query(query, [phone, date]);
-      this.logger.debug(`Retrieved ${records.length} dietary records for phone ${phone} on date ${date}`);
-      return records;
+      const goals = await this.customerRepository.query(query, [date, date, date, date, phone]);
+      
+      // 处理diet_records字段，将JSON字符串转换为数组
+      return goals.map(goal => {
+        let parsedRecords = [];
+        if (goal.diet_records) {
+          try {
+            // 检查是否是[object Object]字符串
+            if (goal.diet_records === '[object Object]') {
+              parsedRecords = [];
+            } else {
+              parsedRecords = JSON.parse(goal.diet_records);
+            }
+          } catch (e) {
+            this.logger.warn(`Failed to parse diet_records for goal ${goal.ID}: ${e.message}`);
+          }
+        }
+        return {
+          ...goal,
+          diet_records: parsedRecords
+        };
+      });
     } catch (error) {
-      this.logger.error(`Error getting dietary records: ${error.message}`, {
+      this.logger.error(`Error getting dietary goals: ${error.message}`, {
         phone,
         date,
         error: error.stack
@@ -341,4 +408,4 @@ export class HealthSummaryService {
     
     return this.checkinRecordRepository.query(query, [month, month, phone, phone, phone, phone, phone, phone]);
   }
-} 
+}

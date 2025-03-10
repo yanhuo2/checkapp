@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthRepository } from './auth.repository';
 import { Auth } from './entities/auth.entity';
+import { createHash } from 'crypto';
 
 @Injectable()
 export class AuthService {
@@ -8,8 +9,15 @@ export class AuthService {
     private readonly authRepository: AuthRepository,
   ) {}
 
+  private hashPassword(password: string): string {
+    return createHash('sha256').update(password).digest('hex');
+  }
+
   async register(auth: Partial<Auth>): Promise<Auth> {
-    const newUser = this.authRepository.create(auth);
+    const newUser = this.authRepository.create({
+      ...auth,
+      Password: this.hashPassword(auth.Password || auth.password)
+    });
     return this.authRepository.save(newUser);
   }
 
@@ -22,10 +30,12 @@ export class AuthService {
 
     console.log('Login attempt:', { userName });
     
+    const hashedPassword = this.hashPassword(password);
+    
     const user = await this.authRepository.findOne({
       where: { 
         Username: userName,
-        Password: password,
+        Password: hashedPassword,
         Enable: 1
       },
     });

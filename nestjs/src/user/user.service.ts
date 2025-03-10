@@ -245,7 +245,7 @@ export class UserService {
     if (!user) {
       return;
     }
-    user.password = password;
+    user.password = this.hashPassword(password);
     await this.userRepository.save(user);
   }
 }
