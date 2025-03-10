@@ -230,17 +230,26 @@
         
         // 加载管理类型
         function loadManagementTypes() {
+            console.log('开始加载管理类型...');
             $.ajax({
                 url: '/api/advice-module',
                 method: 'GET',
                 success: function(response) {
+                    console.log('成功获取管理类型:', response);
                     const select = $('#managementType');
-                    response.forEach(function(type) {
-                        select.append(`<option value="${type.ID}">${type.Name}</option>`);
-                    });
+                    if (Array.isArray(response) && response.length > 0) {
+                        response.forEach(function(type) {
+                            select.append(`<option value="${type.ID}">${type.Name}</option>`);
+                        });
+                    } else {
+                        console.warn('获取到的管理类型为空或格式不正确');
+                    }
                 },
                 error: function(xhr, status, error) {
                     console.error('加载管理类型失败:', error);
+                    console.error('状态码:', xhr.status);
+                    console.error('响应文本:', xhr.responseText);
+                    alert('加载管理类型失败，请刷新页面重试');
                 }
             });
         }
@@ -253,11 +262,15 @@
                 endDate: $('#endDate').val()
             };
             
+            console.log('开始加载统计数据，参数:', params);
+            
             $.ajax({
                 url: '/statistics/data',
                 method: 'GET',
                 data: params,
                 success: function(response) {
+                    console.log('成功获取统计数据:', response);
+                    
                     // 更新统计数字
                     $('#totalUsers').text(response.totalUsers);
                     $('#activeUsers').text(response.activeUsers);
@@ -271,6 +284,9 @@
                 },
                 error: function(xhr, status, error) {
                     console.error('加载统计数据失败:', error);
+                    console.error('状态码:', xhr.status);
+                    console.error('响应文本:', xhr.responseText);
+                    alert('加载统计数据失败，请刷新页面重试');
                 }
             });
         }
@@ -348,16 +364,22 @@
                 endDate: $('#endDate').val()
             };
             
+            console.log(`开始加载${type}类型的用户详情，参数:`, params);
+            
             $.ajax({
                 url: '/statistics/users',
                 method: 'GET',
                 data: params,
                 success: function(response) {
+                    console.log(`成功获取${type}类型的用户详情:`, response);
                     updateUserDetailModal(response.users, type);
                     $('#userDetailModal').modal('show');
                 },
                 error: function(xhr, status, error) {
-                    console.error('加载用户详情失败:', error);
+                    console.error(`加载${type}类型的用户详情失败:`, error);
+                    console.error('状态码:', xhr.status);
+                    console.error('响应文本:', xhr.responseText);
+                    alert('加载用户详情失败，请重试');
                 }
             });
         }
@@ -372,16 +394,22 @@
                 endDate: $('#endDate').val()
             };
             
+            console.log(`开始加载性别为${gender === 'M' ? '男' : '女'}的用户详情，参数:`, params);
+            
             $.ajax({
                 url: '/statistics/users',
                 method: 'GET',
                 data: params,
                 success: function(response) {
+                    console.log(`成功获取性别为${gender === 'M' ? '男' : '女'}的用户详情:`, response);
                     updateUserDetailModal(response.users, '性别-' + (gender === 'M' ? '男' : '女'));
                     $('#userDetailModal').modal('show');
                 },
                 error: function(xhr, status, error) {
-                    console.error('加载用户详情失败:', error);
+                    console.error(`加载性别为${gender === 'M' ? '男' : '女'}的用户详情失败:`, error);
+                    console.error('状态码:', xhr.status);
+                    console.error('响应文本:', xhr.responseText);
+                    alert('加载用户详情失败，请重试');
                 }
             });
         }

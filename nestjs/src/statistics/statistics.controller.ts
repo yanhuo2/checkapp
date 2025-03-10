@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Render, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Render, Req, UseGuards, Logger } from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
@@ -6,6 +6,8 @@ import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 @ApiTags('statistics')
 @Controller('statistics')
 export class StatisticsController {
+  private readonly logger = new Logger(StatisticsController.name);
+  
   constructor(private readonly statisticsService: StatisticsService) {}
 
   // 渲染统计页面
@@ -28,17 +30,31 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    const totalUsers = await this.statisticsService.getTotalUsers(managementType);
-    const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
-    const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType, endDate);
-    const genderDistribution = await this.statisticsService.getGenderDistribution(managementType, startDate, endDate);
+    this.logger.log(`获取统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
+    try {
+      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      this.logger.log(`总参与管理数: ${totalUsers}`);
+      
+      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+      this.logger.log(`周期内活跃人数: ${activeUsers}`);
+      
+      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType, endDate);
+      this.logger.log(`日活人数: ${dailyActiveUsers}`);
+      
+      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType, startDate, endDate);
+      this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
 
-    return {
-      totalUsers,
-      activeUsers,
-      dailyActiveUsers,
-      genderDistribution,
-    };
+      return {
+        totalUsers,
+        activeUsers,
+        dailyActiveUsers,
+        genderDistribution,
+      };
+    } catch (error) {
+      this.logger.error(`获取统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   // 获取用户详情API
@@ -57,18 +73,26 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    let users = [];
+    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
+    try {
+      let users = [];
 
-    if (type === 'total') {
-      users = await this.statisticsService.getTotalUserDetails(managementType);
-    } else if (type === 'active') {
-      users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
-    } else if (type === 'daily') {
-      users = await this.statisticsService.getDailyActiveUserDetails(managementType, endDate);
-    } else if (type === 'gender') {
-      users = await this.statisticsService.getUserDetailsByGender(gender, managementType, startDate, endDate);
+      if (type === 'total') {
+        users = await this.statisticsService.getTotalUserDetails(managementType);
+      } else if (type === 'active') {
+        users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
+      } else if (type === 'daily') {
+        users = await this.statisticsService.getDailyActiveUserDetails(managementType, endDate);
+      } else if (type === 'gender') {
+        users = await this.statisticsService.getUserDetailsByGender(gender, managementType, startDate, endDate);
+      }
+      
+      this.logger.log(`获取到 ${users.length} 个用户详情`);
+      return { users };
+    } catch (error) {
+      this.logger.error(`获取用户详情失败: ${error.message}`, error.stack);
+      throw error;
     }
-
-    return { users };
   }
 } 
