@@ -55,6 +55,7 @@ async function bootstrap() {
     .addTag('prompt')
     .addTag('review')
     .addTag('review-summary')
+    .addTag('statistics')
     .addTag('summary')
     .addTag('summary-exam')
     .addTag('user')

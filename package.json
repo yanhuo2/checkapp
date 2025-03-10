@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "start:dev": "nodemon",
     "start": "node server.js",
     "test": "mocha --experimental-modules test/test_GetCheckinGoal.js",
     "dev": "nodemon server.js"

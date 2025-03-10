@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-lg">
   <div class="container-fluid">
-    <a class="navbar-brand text-dark" href="#">健康管理</a>
+    <a class="navbar-brand text-dark" href="#">健康管理123</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -15,19 +15,22 @@
 <script src="/static/js/jquery.min.js"></script>
 <script>
 $(document).ready(function() {
-    var positionId = <%= req.session.positionId %>;
-    var userId = <%= req.session.userId %>;
+    var positionId = parseInt("<%= req.session.positionId %>");
+    var userId = parseInt("<%= req.session.userId %>");
     console.log("header.ejs: UserID: ", userId);
     var links = '';
     if (positionId === 1) {
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/setup">设置</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Statistics">统计</a></li>';
     } else if (positionId === 2) {
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/Prompt">编辑提示词</a></li>';
         links += `<li class="nav-item"><a class="nav-link text-dark" href="/Users/${userId}">编辑建议</a></li>`;
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Statistics">统计</a></li>';
     } else if (positionId === 3) {
-      links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Users">编辑用户</a></li>';
         links += '<li class="nav-item"><a class="nav-link text-dark" href="/OrderList">订单列表</a></li>';
+        links += '<li class="nav-item"><a class="nav-link text-dark" href="/Statistics">统计</a></li>';
     }
     links += '<li class="nav-item"><a class="nav-link text-dark" href="#" id="logout-btn">退出</a></li>';
     $('#navbar-links').html(links);
