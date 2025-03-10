@@ -151,9 +151,7 @@
                 localStorage.removeItem('rememberMe');
             }
 
-            // 对密码进行 SHA-256 加密
-            const hashedPassword = CryptoJS.SHA256(password).toString();
-
+            // 移除前端密码哈希处理，直接发送明文密码
             fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
@@ -161,7 +159,7 @@
                 },
                 body: JSON.stringify({
                     userName: username,
-                    password: hashedPassword
+                    password: password
                 })
             })
             .then(response => response.json())
