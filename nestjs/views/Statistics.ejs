@@ -194,7 +194,8 @@
             $('#startDate, #endDate').datepicker({
                 format: 'yyyy-mm-dd',
                 language: 'zh-CN',
-                autoclose: true
+                autoclose: true,
+                todayHighlight: true
             });
             
             // 加载管理类型
@@ -206,8 +207,10 @@
             $('#startDate').datepicker('setDate', firstDay);
             $('#endDate').datepicker('setDate', today);
             
-            // 加载初始统计数据
-            loadStatistics();
+            // 延迟加载统计数据，确保管理类型已加载完成
+            setTimeout(function() {
+                loadStatistics();
+            }, 500);
             
             // 查询按钮点击事件
             $('#searchBtn').click(function() {
@@ -271,16 +274,23 @@
                 success: function(response) {
                     console.log('成功获取统计数据:', response);
                     
+                    // 确保响应数据有效
+                    if (!response) {
+                        console.error('获取到的统计数据为空');
+                        alert('获取统计数据失败，请刷新页面重试');
+                        return;
+                    }
+                    
                     // 更新统计数字
-                    $('#totalUsers').text(response.totalUsers);
-                    $('#activeUsers').text(response.activeUsers);
-                    $('#dailyActiveUsers').text(response.dailyActiveUsers);
+                    $('#totalUsers').text(response.totalUsers || 0);
+                    $('#activeUsers').text(response.activeUsers || 0);
+                    $('#dailyActiveUsers').text(response.dailyActiveUsers || 0);
                     
                     // 更新性别分布表格
-                    updateGenderTable(response.genderDistribution);
+                    updateGenderTable(response.genderDistribution || []);
                     
                     // 更新性别分布图表
-                    updateGenderChart(response.genderDistribution);
+                    updateGenderChart(response.genderDistribution || []);
                 },
                 error: function(xhr, status, error) {
                     console.error('加载统计数据失败:', error);
@@ -295,6 +305,15 @@
         function updateGenderTable(genderData) {
             const table = $('#genderTable');
             table.empty();
+            
+            // 确保 genderData 是数组且有数据
+            if (!Array.isArray(genderData) || genderData.length === 0) {
+                console.warn('性别分布数据为空或格式不正确，显示空表格');
+                genderData = [
+                    { gender: 'M', count: 0 },
+                    { gender: 'F', count: 0 }
+                ];
+            }
             
             const total = genderData.reduce((sum, item) => sum + item.count, 0);
             
@@ -325,8 +344,17 @@
             const ctx = document.getElementById('genderChart').getContext('2d');
             
             // 如果已经存在图表，先销毁
-            if (window.genderChart) {
+            if (window.genderChart && typeof window.genderChart.destroy === 'function') {
                 window.genderChart.destroy();
+            }
+            
+            // 确保 genderData 是数组且有数据
+            if (!Array.isArray(genderData) || genderData.length === 0) {
+                console.warn('性别分布数据为空或格式不正确，显示空图表');
+                genderData = [
+                    { gender: 'M', count: 0 },
+                    { gender: 'F', count: 0 }
+                ];
             }
             
             const labels = genderData.map(item => item.gender === 'M' ? '男' : '女');
@@ -416,6 +444,8 @@
         
         // 更新用户详情模态框
         function updateUserDetailModal(users, type) {
+            console.log(`更新用户详情模态框: type=${type}, users=`, users);
+            
             const table = $('#userDetailTable');
             table.empty();
             
@@ -431,6 +461,17 @@
                 title = type + '用户详情';
             }
             $('#userDetailModalLabel').text(title);
+            
+            // 检查用户数据是否有效
+            if (!Array.isArray(users) || users.length === 0) {
+                console.warn('用户数据为空或格式不正确');
+                table.append(`
+                    <tr>
+                        <td colspan="4" class="text-center">暂无数据</td>
+                    </tr>
+                `);
+                return;
+            }
             
             // 填充用户数据
             users.forEach(function(user) {

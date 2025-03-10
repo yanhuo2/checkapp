@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AdviceModule } from './entities/advice-module.entity';
@@ -6,6 +6,8 @@ import { AdviceType } from '../advice-type/entities/advice-type.entity';
 
 @Injectable()
 export class AdviceModuleService {
+  private readonly logger = new Logger(AdviceModuleService.name);
+
   constructor(
     @InjectRepository(AdviceModule)
     private readonly adviceModuleRepository: Repository<AdviceModule>,
@@ -13,8 +15,24 @@ export class AdviceModuleService {
     private readonly adviceTypeRepository: Repository<AdviceType>,
   ) {}
 
-  async findAll(): Promise<AdviceModule[]> {
-    return this.adviceModuleRepository.find({ relations: ['adviceTypes'] });
+  async findAll(): Promise<any[]> {
+    this.logger.log('开始查询所有建议模块');
+    try {
+      const modules = await this.adviceModuleRepository.find({ relations: ['adviceTypes'] });
+      this.logger.log(`查询到 ${modules.length} 个建议模块`);
+      
+      const result = modules.map(module => ({
+        ID: module.ID,
+        Name: module.name,
+        adviceTypes: module.adviceTypes
+      }));
+      
+      this.logger.debug(`返回结果: ${JSON.stringify(result)}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`查询建议模块失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async findOne(ID: number): Promise<AdviceModule> {
