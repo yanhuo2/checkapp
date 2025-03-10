@@ -97,12 +97,11 @@ async function updateUserInfo(formData) {
     const userId = currentUser.ID;
     
     const updateData = {
-      name: formData.get('name'),
-      phone: formData.get('phone')
+      name: formData.get('name')
     };
     
     const response = await fetch(`/api/users/${userId}`, {
-      method: 'PUT',
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json'
       },

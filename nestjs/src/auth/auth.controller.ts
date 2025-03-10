@@ -117,7 +117,7 @@ export class AuthController {
     }
   })
   @ApiResponse({ status: 200, description: '密码验证成功' })
-  @ApiResponse({ status: 401, description: '密码验证失败' })
+  @ApiResponse({ status: 400, description: '密码验证失败' })
   @ApiResponse({ status: 500, description: '服务器错误' })
   async validatePassword(@Body() data: { userId: number, password: string }): Promise<{ valid: boolean }> {
     try {
@@ -127,7 +127,7 @@ export class AuthController {
       const user = await this.authService.findOne(userId);
       
       if (!user) {
-        throw new UnauthorizedException('用户不存在');
+        throw new HttpException('用户不存在', HttpStatus.BAD_REQUEST);
       }
       
       // 使用登录方法验证密码
@@ -143,10 +143,10 @@ export class AuthController {
         return { valid: true };
       } catch (error) {
         console.error('Password validation failed:', error);
-        throw new UnauthorizedException('密码不正确');
+        throw new HttpException('密码不正确', HttpStatus.BAD_REQUEST);
       }
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
+      if (error instanceof HttpException) {
         throw error;
       }
       console.error('Error in validatePassword:', error);

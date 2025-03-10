@@ -310,6 +310,11 @@ function setupAjaxInterceptor() {
     const url = arguments[0];
     const options = arguments[1] || {};
     
+    // 如果是密码验证接口，不拦截401响应
+    if (url.includes('/api/auth/validate-password')) {
+      return originalFetch.apply(this, arguments);
+    }
+    
     // 如果会话已经无效，并且不是登录请求
     if (!isSessionValid && !url.includes('/api/auth/login')) {
       console.log('会话已失效，请求被挂起:', url);
@@ -329,6 +334,11 @@ function setupAjaxInterceptor() {
     
     return originalFetch.apply(this, arguments)
       .then(response => {
+        // 如果是密码验证接口，不处理401响应
+        if (url.includes('/api/auth/validate-password')) {
+          return response;
+        }
+        
         if (response.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
@@ -373,6 +383,11 @@ function setupAjaxInterceptor() {
       options = options || {};
       const requestUrl = options.url || url;
       
+      // 如果是密码验证接口，不拦截401响应
+      if (requestUrl && requestUrl.includes('/api/auth/validate-password')) {
+        return originalAjax.apply($, [url, options]);
+      }
+      
       // 如果会话已经无效，并且不是登录请求
       if (!isSessionValid && !(requestUrl && requestUrl.includes('/api/auth/login'))) {
         console.log('会话已失效，jQuery请求被挂起:', requestUrl);
@@ -398,6 +413,14 @@ function setupAjaxInterceptor() {
       const originalError = options.error;
       
       options.complete = function(jqXHR, textStatus) {
+        // 如果是密码验证接口，不处理401响应
+        if (requestUrl && requestUrl.includes('/api/auth/validate-password')) {
+          if (originalComplete) {
+            originalComplete.apply(this, arguments);
+          }
+          return;
+        }
+        
         if (jqXHR.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
@@ -429,6 +452,14 @@ function setupAjaxInterceptor() {
       
       // 替换错误回调
       options.error = function(jqXHR, textStatus, errorThrown) {
+        // 如果是密码验证接口，不处理401响应
+        if (requestUrl && requestUrl.includes('/api/auth/validate-password')) {
+          if (originalError) {
+            originalError.apply(this, arguments);
+          }
+          return;
+        }
+        
         if (jqXHR.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
