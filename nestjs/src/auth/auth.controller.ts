@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Auth } from './entities/auth.entity';
@@ -101,6 +101,56 @@ export class AuthController {
       });
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Post('validate-password')
+  @ApiOperation({ summary: '验证用户密码' })
+  @ApiBody({
+    description: '用户ID和密码',
+    schema: {
+      type: 'object',
+      properties: {
+        userId: { type: 'number', description: '用户ID' },
+        password: { type: 'string', description: '密码' }
+      }
+    }
+  })
+  @ApiResponse({ status: 200, description: '密码验证成功' })
+  @ApiResponse({ status: 401, description: '密码验证失败' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async validatePassword(@Body() data: { userId: number, password: string }): Promise<{ valid: boolean }> {
+    try {
+      const { userId, password } = data;
+      
+      // 查找用户
+      const user = await this.authService.findOne(userId);
+      
+      if (!user) {
+        throw new UnauthorizedException('用户不存在');
+      }
+      
+      // 使用登录方法验证密码
+      try {
+        // 创建一个临时的登录请求对象
+        const loginData = {
+          userName: user.Username,
+          password: password
+        };
+        
+        // 尝试登录，但不设置会话
+        const result = await this.authService.login(loginData);
+        return { valid: true };
+      } catch (error) {
+        console.error('Password validation failed:', error);
+        throw new UnauthorizedException('密码不正确');
+      }
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      console.error('Error in validatePassword:', error);
+      throw new HttpException(error.message || '服务器错误', HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 

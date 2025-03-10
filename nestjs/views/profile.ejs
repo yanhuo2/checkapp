@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人信息 - 健康管理系统</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+    <style>
+        .card {
+            border: none;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .profile-header {
+            background-color: #f8f9fa;
+            padding: 2rem;
+            border-radius: 10px 10px 0 0;
+            position: relative;
+        }
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background-color: #e9ecef;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #6c757d;
+            margin: 0 auto 1rem;
+        }
+        .profile-body {
+            padding: 2rem;
+        }
+        .form-label {
+            font-weight: 500;
+        }
+        .nav-tabs .nav-link {
+            color: #495057;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-weight: 500;
+        }
+        .nav-tabs .nav-link.active {
+            color: #007bff;
+            background-color: transparent;
+            border-bottom: 2px solid #007bff;
+        }
+        .alert-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 350px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 添加session数据容器 -->
+    <div id="session-data" 
+         data-position-id="<%= session.positionId %>"
+         data-user-id="<%= session.userId %>"
+         style="display:none">
+    </div>
+    
+    <!-- 引入公共头部文件 -->
+    <%- include('header.ejs') %>
+
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="profile-header text-center">
+                        <div class="profile-avatar">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        <h2 id="profile-name" class="mb-1">加载中...</h2>
+                        <p id="profile-position" class="text-muted mb-0">加载中...</p>
+                    </div>
+                    
+                    <ul class="nav nav-tabs" id="profileTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button" role="tab" aria-controls="info" aria-selected="true">基本信息</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="password-tab" data-bs-toggle="tab" data-bs-target="#password" type="button" role="tab" aria-controls="password" aria-selected="false">修改密码</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content profile-body" id="profileTabsContent">
+                        <!-- 基本信息表单 -->
+                        <div class="tab-pane fade show active" id="info" role="tabpanel" aria-labelledby="info-tab">
+                            <form id="profile-form">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="username" class="form-label">用户名</label>
+                                        <input type="text" class="form-control" id="username" name="username" readonly>
+                                        <small class="text-muted">用户名不可修改</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="name" class="form-label">姓名</label>
+                                        <input type="text" class="form-control" id="name" name="name" required>
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="phone" class="form-label">电话</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="group" class="form-label">所属集团</label>
+                                        <input type="text" class="form-control" id="group" name="group" readonly>
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="campus" class="form-label">所属院区</label>
+                                        <input type="text" class="form-control" id="campus" name="campus" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="department" class="form-label">所属部门</label>
+                                        <input type="text" class="form-control" id="department" name="department" readonly>
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="position" class="form-label">职务</label>
+                                        <input type="text" class="form-control" id="position" name="position" readonly>
+                                    </div>
+                                </div>
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <button type="submit" class="btn btn-primary px-4">保存修改</button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- 修改密码表单 -->
+                        <div class="tab-pane fade" id="password" role="tabpanel" aria-labelledby="password-tab">
+                            <form id="password-form">
+                                <div class="mb-3">
+                                    <label for="current-password" class="form-label">当前密码</label>
+                                    <input type="password" class="form-control" id="current-password" name="currentPassword" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="new-password" class="form-label">新密码</label>
+                                    <input type="password" class="form-control" id="new-password" name="newPassword" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="confirm-password" class="form-label">确认新密码</label>
+                                    <input type="password" class="form-control" id="confirm-password" name="confirmPassword" required>
+                                    <div id="password-feedback" class="invalid-feedback">
+                                        两次输入的密码不一致
+                                    </div>
+                                </div>
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <button type="submit" class="btn btn-primary px-4">修改密码</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div class="alert-message" id="alert-container"></div>
+
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/public/js/profile.js"></script>
+</body>
+</html> 
