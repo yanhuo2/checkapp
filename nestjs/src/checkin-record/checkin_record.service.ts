@@ -38,7 +38,7 @@ export class CheckinRecordService {
         cr.Unit_ID,
         cu.Name AS Unit_Name,
         cr.calories,
-        DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d') as Completion_Time
+        DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d %H:%i:%s') as Completion_Time
       FROM 
         Checkin_Record cr
       LEFT JOIN 
