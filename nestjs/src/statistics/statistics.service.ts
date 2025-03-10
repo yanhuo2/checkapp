@@ -15,39 +15,11 @@ export class StatisticsService {
   ) {}
 
   // 获取总参与管理数
-  async getTotalUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
-    this.logger.log(`获取总参与管理数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+  async getTotalUsers(managementType?: string): Promise<number> {
+    this.logger.log(`获取总参与管理数: managementType=${managementType}`);
     
     try {
-      // 1. 检查 Advice 表的具体数据
-      const adviceQuery = `
-        SELECT 
-          ID,
-          OrderID,
-          Enable,
-          Advice_User_ID,
-          Advice_Module_ID,
-          datetime
-        FROM Advice`;
-      const adviceRecords = await this.dataSource.query(adviceQuery);
-      this.logger.log(`Advice表记录详情: ${JSON.stringify(adviceRecords, null, 2)}`);
-
-      // 2. 检查关联是否正确
-      const joinCheckQuery = `
-        SELECT 
-          a.ID as advice_id,
-          a.OrderID as advice_order_id,
-          o.OrderID as order_order_id,
-          o.UserID as order_user_id,
-          c.customer_id as customer_id
-        FROM Advice a
-        LEFT JOIN Orders o ON a.OrderID = o.OrderID
-        LEFT JOIN Customer c ON o.UserID = c.customer_id
-        WHERE a.Advice_User_ID IS NOT NULL`;
-      const joinCheck = await this.dataSource.query(joinCheckQuery);
-      this.logger.log(`关联检查结果: ${JSON.stringify(joinCheck, null, 2)}`);
-
-      // 3. 原始查询
+      // 原始查询
       let query = `
         SELECT COUNT(DISTINCT c.customer_id) as total
         FROM Customer c
@@ -60,12 +32,6 @@ export class StatisticsService {
       if (managementType && managementType !== 'all') {
         query += ' AND a.Advice_Module_ID = ?';
         params.push(managementType);
-      }
-      
-      // 添加日期筛选条件
-      if (startDate && endDate) {
-        query += ' AND a.datetime BETWEEN ? AND ?';
-        params.push(startDate, endDate);
       }
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
@@ -212,16 +178,11 @@ export class StatisticsService {
   }
 
   // 获取性别分布
-  async getGenderDistribution(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
-    this.logger.log(`获取性别分布: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+  async getGenderDistribution(managementType?: string): Promise<any[]> {
+    this.logger.log(`获取性别分布: managementType=${managementType}`);
     
     try {
-      // 先检查表中的性别值
-      const checkGenderValues = `SELECT DISTINCT gender FROM Customer WHERE gender IS NOT NULL`;
-      const genderValues = await this.dataSource.query(checkGenderValues);
-      this.logger.log(`Customer表中使用的性别值: ${JSON.stringify(genderValues)}`);
-      
-      // 完全使用与 getTotalUsers 相同的条件查询性别分布
+      // 使用与 getTotalUsers 完全相同的条件查询性别分布
       let query = `
         SELECT 
           c.gender AS original_gender,
@@ -244,12 +205,6 @@ export class StatisticsService {
         params.push(managementType);
       }
       
-      // 添加日期筛选条件，与 getTotalUsers 保持一致
-      if (startDate && endDate) {
-        query += ' AND a.datetime BETWEEN ? AND ?';
-        params.push(startDate, endDate);
-      }
-      
       query += ' GROUP BY c.gender';
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
@@ -265,13 +220,9 @@ export class StatisticsService {
       
       // 处理查询结果
       rows.forEach(row => {
-        if (row.gender === 'M') {
+        if (row.gender === 'M' || row.original_gender === '男') {
           result[0].count = parseInt(row.count, 10);
-        } else if (row.gender === 'F') {
-          result[1].count = parseInt(row.count, 10);
-        } else if (row.original_gender === '男') {
-          result[0].count = parseInt(row.count, 10);
-        } else if (row.original_gender === '女') {
+        } else if (row.gender === 'F' || row.original_gender === '女') {
           result[1].count = parseInt(row.count, 10);
         }
       });
@@ -280,35 +231,6 @@ export class StatisticsService {
       const totalFromGender = result[0].count + result[1].count;
       this.logger.log(`性别分布总和: ${totalFromGender}`);
       
-      // 获取总参与管理数进行比较
-      const totalQuery = `
-        SELECT COUNT(DISTINCT c.customer_id) as total
-        FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
-        WHERE a.Advice_User_ID IS NOT NULL
-        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
-        ${startDate && endDate ? 'AND a.datetime BETWEEN ? AND ?' : ''}
-      `;
-      
-      const totalParams = [];
-      if (managementType && managementType !== 'all') {
-        totalParams.push(managementType);
-      }
-      if (startDate && endDate) {
-        totalParams.push(startDate, endDate);
-      }
-      
-      const totalResult = await this.dataSource.query(totalQuery, totalParams);
-      const totalUsers = totalResult && totalResult.length > 0 ? parseInt(totalResult[0].total, 10) : 0;
-      
-      this.logger.log(`总参与管理数: ${totalUsers}, 性别分布总和: ${totalFromGender}`);
-      
-      if (totalFromGender !== totalUsers) {
-        this.logger.warn(`性别分布总和(${totalFromGender})与总参与管理数(${totalUsers})不一致，可能有性别为空或其他值的用户`);
-      }
-      
-      this.logger.log(`处理后的结果: ${JSON.stringify(result)}`);
       return result;
     } catch (error) {
       this.logger.error(`获取性别分布失败: ${error.message}`, error.stack);
@@ -320,16 +242,11 @@ export class StatisticsService {
   }
 
   // 获取总参与管理用户详情
-  async getTotalUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
-    this.logger.log(`获取总参与管理用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+  async getTotalUserDetails(managementType?: string): Promise<any[]> {
+    this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
     
     try {
-      // 先检查表中的性别值
-      const checkGenderValues = `SELECT DISTINCT gender FROM Customer WHERE gender IS NOT NULL`;
-      const genderValues = await this.dataSource.query(checkGenderValues);
-      this.logger.log(`Customer表中使用的性别值: ${JSON.stringify(genderValues)}`);
-
-      // 修改后的用户查询
+      // 使用与 getTotalUsers 完全相同的条件查询用户详情
       let query = `
         SELECT DISTINCT 
           c.name,
@@ -350,12 +267,6 @@ export class StatisticsService {
       if (managementType && managementType !== 'all') {
         query += ' AND a.Advice_Module_ID = ?';
         params.push(managementType);
-      }
-      
-      // 添加日期筛选条件
-      if (startDate && endDate) {
-        query += ' AND a.datetime BETWEEN ? AND ?';
-        params.push(startDate, endDate);
       }
       
       query += ' LIMIT 50';
@@ -525,8 +436,8 @@ export class StatisticsService {
   }
 
   // 获取按性别筛选的用户详情
-  async getUserDetailsByGender(gender?: string, managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
-    this.logger.log(`获取按性别筛选的用户详情: gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+  async getUserDetailsByGender(gender?: string, managementType?: string): Promise<any[]> {
+    this.logger.log(`获取按性别筛选的用户详情: gender=${gender}, managementType=${managementType}`);
     
     try {
       // 将英文性别转换为中文
@@ -548,17 +459,12 @@ export class StatisticsService {
         WHERE a.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
-        ${startDate && endDate ? 'AND a.datetime BETWEEN ? AND ?' : ''}
         LIMIT 50`;
       
       const params = [chineseGender];
       
       if (managementType && managementType !== 'all') {
         params.push(managementType);
-      }
-      
-      if (startDate && endDate) {
-        params.push(startDate, endDate);
       }
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
