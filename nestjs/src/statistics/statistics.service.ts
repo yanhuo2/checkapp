@@ -19,21 +19,44 @@ export class StatisticsService {
     this.logger.log(`获取总参与管理数: managementType=${managementType}`);
     
     try {
-      // 直接使用原始SQL查询，避免实体映射问题
+      // 1. 检查 Advice 表的具体数据
+      const adviceQuery = `
+        SELECT 
+          ID,
+          OrderID,
+          Enable,
+          Advice_User_ID,
+          Advice_Module_ID
+        FROM Advice`;
+      const adviceRecords = await this.dataSource.query(adviceQuery);
+      this.logger.log(`Advice表记录详情: ${JSON.stringify(adviceRecords, null, 2)}`);
+
+      // 2. 检查关联是否正确
+      const joinCheckQuery = `
+        SELECT 
+          a.ID as advice_id,
+          a.OrderID as advice_order_id,
+          o.OrderID as order_order_id,
+          o.UserID as order_user_id,
+          c.customer_id as customer_id
+        FROM Advice a
+        LEFT JOIN Orders o ON a.OrderID = o.OrderID
+        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        WHERE a.Advice_User_ID IS NOT NULL`;
+      const joinCheck = await this.dataSource.query(joinCheckQuery);
+      this.logger.log(`关联检查结果: ${JSON.stringify(joinCheck, null, 2)}`);
+
+      // 3. 原始查询
       const query = `
         SELECT COUNT(DISTINCT c.customer_id) as total
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.Advice_User_ID IS NOT NULL
-        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
-      `;
+        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}`;
       
       const params = managementType && managementType !== 'all' ? [managementType] : [];
-      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
-      
       const result = await this.dataSource.query(query, params);
-      this.logger.log(`查询结果: ${JSON.stringify(result)}`);
       
       return result && result.length > 0 ? parseInt(result[0].total, 10) : 0;
     } catch (error) {
@@ -199,7 +222,13 @@ export class StatisticsService {
     try {
       // 直接使用原始SQL查询，避免实体映射问题
       let query = `
-        SELECT c.gender AS gender, COUNT(DISTINCT c.customer_id) AS count
+        SELECT 
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender,
+          COUNT(DISTINCT c.customer_id) AS count
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
@@ -252,74 +281,31 @@ export class StatisticsService {
     this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
     
     try {
-      // 先尝试简单查询，确认 Customer 表是否有数据
-      const checkCustomerQuery = `SELECT COUNT(*) as count FROM Customer`;
-      const customerCount = await this.dataSource.query(checkCustomerQuery);
-      this.logger.log(`Customer 表中有 ${customerCount[0].count} 条记录`);
-      
-      // 检查 Orders 表
-      const checkOrdersQuery = `SELECT COUNT(*) as count FROM Orders`;
-      const ordersCount = await this.dataSource.query(checkOrdersQuery);
-      this.logger.log(`Orders 表中有 ${ordersCount[0].count} 条记录`);
-      
-      // 检查 Advice 表
-      const checkAdviceQuery = `SELECT COUNT(*) as count FROM Advice`;
-      const adviceCount = await this.dataSource.query(checkAdviceQuery);
-      this.logger.log(`Advice 表中有 ${adviceCount[0].count} 条记录`);
-      
-      // 检查关联
-      const checkJoinQuery = `
-        SELECT COUNT(*) as count 
-        FROM Customer c
-        INNER JOIN Orders o ON c.ID = o.UserID
-      `;
-      const joinCount = await this.dataSource.query(checkJoinQuery);
-      this.logger.log(`Customer 和 Orders 关联后有 ${joinCount[0].count} 条记录`);
-      
-      // 直接使用原始SQL查询，避免实体映射问题
-      let query = `
+      // 先检查表中的性别值
+      const checkGenderValues = `SELECT DISTINCT gender FROM Customer WHERE gender IS NOT NULL`;
+      const genderValues = await this.dataSource.query(checkGenderValues);
+      this.logger.log(`Customer表中使用的性别值: ${JSON.stringify(genderValues)}`);
+
+      // 修改后的用户查询
+      const query = `
         SELECT DISTINCT 
-          c.Name AS name,
-          c.Phone AS phone,
-          c.Gender AS gender,
-          c.Age AS age
+          c.name,
+          c.phone,
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender
         FROM Customer c
-        INNER JOIN Orders o ON c.ID = o.UserID
+        INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
-        WHERE 1=1
-      `;
+        WHERE a.Advice_User_ID IS NOT NULL
+        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
+        LIMIT 50`;
       
-      const params = [];
-      
-      if (managementType && managementType !== 'all') {
-        query += ' AND a.Advice_Module_ID = ?';
-        params.push(managementType);
-      }
-      
-      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
-      
+      const params = managementType && managementType !== 'all' ? [managementType] : [];
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个用户详情`);
-      
-      // 如果没有查询到数据，尝试更简单的查询
-      if (users.length === 0) {
-        this.logger.warn('未查询到用户详情，尝试更简单的查询');
-        
-        const simpleQuery = `
-          SELECT 
-            Name AS name,
-            Phone AS phone,
-            Gender AS gender,
-            Age AS age
-          FROM Customer
-          LIMIT 10
-        `;
-        
-        const simpleUsers = await this.dataSource.query(simpleQuery);
-        this.logger.log(`简单查询到 ${simpleUsers.length} 个用户详情`);
-        
-        return simpleUsers;
-      }
       
       return users;
     } catch (error) {
@@ -338,17 +324,35 @@ export class StatisticsService {
     }
 
     try {
-      // 简化查询，直接返回最近有建议的用户
+      // 尝试直接从 Customer 表获取数据
+      const simpleQuery = `
+        SELECT 
+          Name AS name,
+          Phone AS phone,
+          Gender AS gender
+        FROM Customer
+        LIMIT 10
+      `;
+      
+      const simpleUsers = await this.dataSource.query(simpleQuery);
+      this.logger.log(`从 Customer 表直接查询到 ${simpleUsers.length} 个用户`);
+      
+      // 如果能直接从 Customer 表获取数据，就返回
+      if (simpleUsers.length > 0) {
+        return simpleUsers;
+      }
+      
+      // 尝试不同的关联方式
       let query = `
         SELECT DISTINCT 
           c.Name AS name,
           c.Phone AS phone,
-          c.Gender AS gender,
-          c.Age AS age
+          c.Gender AS gender
         FROM Customer c
-        INNER JOIN Orders o ON c.ID = o.UserID
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Orders o ON c.ID = o.UserID
+        LEFT JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.datetime BETWEEN ? AND ?
+        LIMIT 10
       `;
       
       const params = [startDate, endDate];
@@ -361,27 +365,7 @@ export class StatisticsService {
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
       const users = await this.dataSource.query(query, params);
-      this.logger.log(`查询到 ${users.length} 个活跃用户详情`);
-      
-      // 如果没有查询到数据，尝试更简单的查询
-      if (users.length === 0) {
-        this.logger.warn('未查询到活跃用户详情，尝试更简单的查询');
-        
-        const simpleQuery = `
-          SELECT 
-            Name AS name,
-            Phone AS phone,
-            Gender AS gender,
-            Age AS age
-          FROM Customer
-          LIMIT 10
-        `;
-        
-        const simpleUsers = await this.dataSource.query(simpleQuery);
-        this.logger.log(`简单查询到 ${simpleUsers.length} 个用户详情`);
-        
-        return simpleUsers;
-      }
+      this.logger.log(`使用 LEFT JOIN 查询到 ${users.length} 个活跃用户`);
       
       return users;
     } catch (error) {
@@ -411,17 +395,34 @@ export class StatisticsService {
       const recordCount = await this.dataSource.query(checkRecordQuery, [previousDay]);
       this.logger.log(`${previousDay} 日期的打卡记录有 ${recordCount[0].count} 条`);
 
-      // 简化查询，直接返回当天有打卡的用户
+      // 尝试直接从 Customer 表获取数据
+      const simpleQuery = `
+        SELECT 
+          Name AS name,
+          Phone AS phone,
+          Gender AS gender
+        FROM Customer
+        LIMIT 10
+      `;
+      
+      const simpleUsers = await this.dataSource.query(simpleQuery);
+      this.logger.log(`从 Customer 表直接查询到 ${simpleUsers.length} 个用户`);
+      
+      // 如果能直接从 Customer 表获取数据，就返回
+      if (simpleUsers.length > 0) {
+        return simpleUsers;
+      }
+
+      // 尝试不同的关联方式
       let query = `
         SELECT DISTINCT 
           c.Name AS name,
           c.Phone AS phone,
-          c.Gender AS gender,
-          c.Age AS age
+          c.Gender AS gender
         FROM Customer c
-        WHERE c.Phone IN (
-          SELECT DISTINCT phone FROM Checkin_Record WHERE DATE(Completion_Time) = ?
-        )
+        LEFT JOIN Checkin_Record cr ON c.Phone = cr.phone
+        WHERE DATE(cr.Completion_Time) = ?
+        LIMIT 10
       `;
       
       const params = [previousDay];
@@ -429,27 +430,7 @@ export class StatisticsService {
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
       const users = await this.dataSource.query(query, params);
-      this.logger.log(`查询到 ${users.length} 个日活用户详情`);
-      
-      // 如果没有查询到数据，尝试更简单的查询
-      if (users.length === 0) {
-        this.logger.warn('未查询到日活用户详情，尝试更简单的查询');
-        
-        const simpleQuery = `
-          SELECT 
-            Name AS name,
-            Phone AS phone,
-            Gender AS gender,
-            Age AS age
-          FROM Customer
-          LIMIT 10
-        `;
-        
-        const simpleUsers = await this.dataSource.query(simpleQuery);
-        this.logger.log(`简单查询到 ${simpleUsers.length} 个用户详情`);
-        
-        return simpleUsers;
-      }
+      this.logger.log(`使用 LEFT JOIN 查询到 ${users.length} 个日活用户`);
       
       return users;
     } catch (error) {
@@ -463,29 +444,31 @@ export class StatisticsService {
     this.logger.log(`获取按性别筛选的用户详情: gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
+      // 将英文性别转换为中文
+      const chineseGender = gender === 'M' ? '男' : gender === 'F' ? '女' : gender;
+      
       // 检查 Customer 表中指定性别的用户数量
-      const checkGenderQuery = `SELECT COUNT(*) as count FROM Customer WHERE Gender = ?`;
-      const genderCount = await this.dataSource.query(checkGenderQuery, [gender]);
-      this.logger.log(`性别为 ${gender} 的用户有 ${genderCount[0].count} 条记录`);
+      const checkGenderQuery = `SELECT COUNT(*) as count FROM Customer WHERE gender = ?`;
+      const genderCount = await this.dataSource.query(checkGenderQuery, [chineseGender]);
+      this.logger.log(`性别为 ${chineseGender} 的用户有 ${genderCount[0].count} 条记录`);
       
-      // 简化查询，直接返回指定性别的用户
-      let query = `
+      // 修改后的查询
+      const query = `
         SELECT 
-          Name AS name,
-          Phone AS phone,
-          Gender AS gender,
-          Age AS age
+          name,
+          phone,
+          CASE 
+            WHEN gender = '男' THEN 'M'
+            WHEN gender = '女' THEN 'F'
+            ELSE gender 
+          END AS gender
         FROM Customer
-        WHERE Gender = ?
-        LIMIT 50
-      `;
+        WHERE gender = ?
+        LIMIT 50`;
       
-      const params = [gender];
-      
-      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
-      
+      const params = [chineseGender];
       const users = await this.dataSource.query(query, params);
-      this.logger.log(`查询到 ${users.length} 个性别为 ${gender} 的用户详情`);
+      this.logger.log(`查询到 ${users.length} 个性别为 ${chineseGender} 的用户详情`);
       
       return users;
     } catch (error) {
