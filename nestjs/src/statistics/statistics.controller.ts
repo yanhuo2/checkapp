@@ -60,16 +60,12 @@ export class StatisticsController {
   @ApiQuery({ name: 'type', required: true })
   @ApiQuery({ name: 'gender', required: false })
   @ApiQuery({ name: 'managementType', required: false })
-  @ApiQuery({ name: 'startDate', required: false })
-  @ApiQuery({ name: 'endDate', required: false })
   async getUserDetails(
     @Query('type') type: string,
     @Query('gender') gender?: string,
     @Query('managementType') managementType?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}`);
     
     try {
       let users = [];
@@ -77,9 +73,9 @@ export class StatisticsController {
       if (type === 'total') {
         users = await this.statisticsService.getTotalUserDetails(managementType);
       } else if (type === 'active') {
-        users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
+        users = await this.statisticsService.getActiveUserDetails(managementType);
       } else if (type === 'daily') {
-        users = await this.statisticsService.getDailyActiveUserDetails(managementType, endDate);
+        users = await this.statisticsService.getDailyActiveUserDetails(managementType);
       } else if (type === 'gender') {
         users = await this.statisticsService.getUserDetailsByGender(gender, managementType);
       }
