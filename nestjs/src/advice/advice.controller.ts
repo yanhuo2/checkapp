@@ -30,6 +30,25 @@ export class AdviceController {
     }
   }
 
+  @Post('create-or-update')
+  @ApiOperation({ summary: '创建或更新建议' })
+  async createOrUpdate(@Body() createAdviceDto: CreateAdviceDto) {
+    try {
+      const advices = await this.adviceService.createOrUpdate(createAdviceDto);
+      return {
+        code: 200,
+        message: '建议创建或更新成功',
+        data: advices
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '建议创建或更新失败',
+        data: null
+      };
+    }
+  }
+
   @Get()
   @ApiOperation({ summary: 'Retrieve all advices' })
   @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })
@@ -43,12 +62,12 @@ export class AdviceController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Retrieve an advice by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single advice', type: Advice })
+  @ApiOperation({ summary: 'Get advice by ID' })
+  @ApiParam({ name: 'id', description: 'Advice ID', required: true })
+  @ApiResponse({ status: 200, description: 'Return advice details' })
   @ApiResponse({ status: 404, description: 'Advice not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<Advice> {
+  async findOne(@Param('id') id: string) {
     try {
       const advice = await this.adviceService.findOne(+id);
       if (!advice) {
@@ -56,6 +75,9 @@ export class AdviceController {
       }
       return advice;
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }

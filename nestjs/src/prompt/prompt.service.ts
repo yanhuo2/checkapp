@@ -41,7 +41,7 @@ export class PromptService {
     return this.promptRepository.find();
   }
 
-  async findOne(id: number): Promise<Prompt | null> {
+  async findOne(id: number): Promise<Prompt> {
     return this.promptRepository.findOne({ where: { ID: id } });
   }
 
@@ -60,6 +60,17 @@ export class PromptService {
       console.error('Error in findByUserAndAdviceModule service:', error);
       throw error;
     }
+  }
+
+  async findByUserModuleType(userId: number, moduleId: number, typeId: number): Promise<Prompt> {
+    return this.promptRepository.findOne({
+      where: {
+        userId: userId,
+        adviceModuleId: moduleId,
+        adviceTypeId: typeId,
+        isActive: 1
+      }
+    });
   }
 
   async update(id: number, prompt: Partial<Prompt>): Promise<Prompt> {
