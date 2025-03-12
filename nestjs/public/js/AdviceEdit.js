@@ -270,6 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 存储AI生成的建议内容
   let aiGeneratedAdvice = {};
+  let currentAdviceId = null;
 
   // 生成AI建议
   window.generateAIAdvice = async function() {
@@ -279,49 +280,251 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    // 检查是否有现有内容并提示用户
-    const hasExistingContent = Array.from(document.querySelectorAll('textarea[id^="advice-text-"]'))
-        .some(textarea => textarea.value.trim() !== '');
-
-    if (hasExistingContent) {
-        if (!confirm('当前已有建议内容，是否使用新生成的AI建议替换？')) {
-            return;
-        }
-    }
-
     try {
-        showLoading();
-        const response = await fetch(`/api/advice-generator/generate/${orderId}`, {
-            method: 'GET'
+        // 显示AI建议模态框
+        showAIAdviceModal(orderId);
+    } catch (error) {
+        console.error('Error showing AI advice modal:', error);
+        showToast(error.message || '打开AI建议模态框失败');
+    }
+  };
+
+  // 显示AI建议模态框
+  async function showAIAdviceModal(orderId) {
+    try {
+        // 获取客户信息
+        const customerInfoResponse = await fetch(`/api/advice-generator/customer-info/${orderId}`);
+        if (!customerInfoResponse.ok) {
+            throw new Error('获取客户信息失败');
+        }
+        const customerInfo = await customerInfoResponse.json();
+
+        // 获取AI模型列表
+        const aiModelsResponse = await fetch('/api/advice-generator/ai-models');
+        if (!aiModelsResponse.ok) {
+            throw new Error('获取AI模型列表失败');
+        }
+        const aiModels = await aiModelsResponse.json();
+
+        // 创建模态框HTML
+        const modalHtml = `
+        <div class="modal fade" id="ai-advice-modal" tabindex="-1" aria-labelledby="aiAdviceModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="aiAdviceModalLabel">AI建议生成</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="ai-advice-form">
+                            <div class="mb-3">
+                                <label for="customer-info" class="form-label">客户信息</label>
+                                <textarea class="form-control" id="customer-info" rows="2" disabled>${customerInfo.data.customerDescription || '无客户信息'}</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="custom-prompt" class="form-label">补充提示词</label>
+                                <textarea class="form-control" id="custom-prompt" rows="3" placeholder="请输入补充提示词，帮助AI更好地理解您的需求..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="ai-model" class="form-label">AI模型</label>
+                                <select class="form-select" id="ai-model">
+                                    ${aiModels.data.map(model => `<option value="${model.ai_tag}">${model.ai_name}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="mb-3 d-none" id="advice-preview-container">
+                                <label for="advice-preview" class="form-label">生成的建议预览</label>
+                                <textarea class="form-control" id="advice-preview" rows="8" readonly></textarea>
+                            </div>
+                        </form>
+                        <div id="ai-advice-loading" class="text-center d-none">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <div class="mt-2">AI正在生成建议内容...</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        <button type="button" class="btn btn-primary" id="generate-advice-btn">生成建议</button>
+                        <button type="button" class="btn btn-success d-none" id="use-advice-btn">保存并使用</button>
+                        <button type="button" class="btn btn-outline-primary d-none" id="regenerate-advice-btn">重新生成</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        `;
+
+        // 添加模态框到页面
+        if (document.getElementById('ai-advice-modal')) {
+            document.getElementById('ai-advice-modal').remove();
+        }
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        // 获取模态框元素
+        const modalElement = document.getElementById('ai-advice-modal');
+        const modal = new bootstrap.Modal(modalElement);
+
+        // 显示模态框
+        modal.show();
+
+        // 添加生成建议按钮点击事件
+        document.getElementById('generate-advice-btn').addEventListener('click', async function() {
+            await generateAdviceWithPrompt(orderId);
         });
+
+        // 添加使用建议按钮点击事件
+        document.getElementById('use-advice-btn').addEventListener('click', function() {
+            useGeneratedAdvice();
+            modal.hide();
+        });
+
+        // 添加重新生成按钮点击事件
+        document.getElementById('regenerate-advice-btn').addEventListener('click', async function() {
+            await generateAdviceWithPrompt(orderId);
+        });
+
+        // 模态框关闭时清理
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            // 如果没有使用生成的建议，清空当前建议ID
+            currentAdviceId = null;
+        });
+
+    } catch (error) {
+        console.error('Error showing AI advice modal:', error);
+        showToast(error.message || '打开AI建议模态框失败');
+    }
+  }
+
+  // 使用自定义提示词生成建议
+  async function generateAdviceWithPrompt(orderId) {
+    try {
+        // 获取当前选中的建议ID
+        const adviceTextareas = document.querySelectorAll('textarea[id^="advice-text-"]');
+        if (adviceTextareas.length === 0) {
+            throw new Error('未找到建议文本框');
+        }
+
+        // 默认使用第一个建议文本框
+        let adviceId = adviceTextareas[0].id.split('-').pop();
         
+        // 如果有多个建议文本框，询问用户选择哪一个
+        if (adviceTextareas.length > 1) {
+            // 获取所有建议类型
+            const adviceTypes = [];
+            adviceTextareas.forEach(textarea => {
+                const id = textarea.id.split('-').pop();
+                const label = textarea.closest('.mb-3').querySelector('label').textContent;
+                adviceTypes.push({ id, label });
+            });
+
+            // 如果只有一个建议类型，直接使用
+            if (adviceTypes.length === 1) {
+                adviceId = adviceTypes[0].id;
+            } else {
+                // 创建选择建议类型的下拉框
+                const selectHtml = `
+                <div class="mb-3">
+                    <label for="advice-type" class="form-label">选择建议类型</label>
+                    <select class="form-select" id="advice-type">
+                        ${adviceTypes.map(type => `<option value="${type.id}">${type.label}</option>`).join('')}
+                    </select>
+                </div>
+                `;
+                
+                // 添加到表单的最前面
+                const form = document.getElementById('ai-advice-form');
+                form.insertAdjacentHTML('afterbegin', selectHtml);
+                
+                // 获取选择的建议类型
+                adviceId = document.getElementById('advice-type').value;
+                
+                // 添加选择变化事件
+                document.getElementById('advice-type').addEventListener('change', function() {
+                    adviceId = this.value;
+                });
+            }
+        }
+
+        // 保存当前建议ID
+        currentAdviceId = adviceId;
+
+        // 获取表单数据
+        const customPrompt = document.getElementById('custom-prompt').value;
+        const aiModel = document.getElementById('ai-model').value;
+
+        // 显示加载状态
+        document.getElementById('ai-advice-loading').classList.remove('d-none');
+        document.getElementById('generate-advice-btn').disabled = true;
+        document.getElementById('regenerate-advice-btn').disabled = true;
+
+        // 调用API生成建议
+        const response = await fetch('/api/advice-generator/generate-with-prompt', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                orderID: orderId,
+                adviceID: adviceId,
+                customPrompt: customPrompt,
+                aiModel: aiModel
+            })
+        });
+
         if (!response.ok) {
             throw new Error('生成建议失败');
         }
 
         const result = await response.json();
-        
+
         if (result.code === 200 && result.data) {
-            // 更新建议内容并存储AI生成的内容
-            result.data.forEach(advice => {
-                const textarea = document.getElementById(`advice-text-${advice.adviceID}`);
-                if (textarea) {
-                    textarea.value = advice.adviceText;
-                    // 存储AI生成的内容
-                    aiGeneratedAdvice[advice.adviceID] = advice.adviceText;
-                }
-            });
-            showToast('AI建议生成成功');
+            // 显示生成的建议
+            document.getElementById('advice-preview-container').classList.remove('d-none');
+            document.getElementById('advice-preview').value = result.data.adviceText;
+            
+            // 存储生成的建议
+            aiGeneratedAdvice[adviceId] = result.data.adviceText;
+            
+            // 显示使用建议和重新生成按钮
+            document.getElementById('use-advice-btn').classList.remove('d-none');
+            document.getElementById('regenerate-advice-btn').classList.remove('d-none');
+            
+            // 隐藏生成建议按钮
+            document.getElementById('generate-advice-btn').classList.add('d-none');
         } else {
             throw new Error(result.message || '生成建议失败');
         }
     } catch (error) {
-        console.error('Error generating AI advice:', error);
-        showToast(error.message);
+        console.error('Error generating advice with prompt:', error);
+        showToast(error.message || '生成建议失败');
     } finally {
-        hideLoading();
+        // 隐藏加载状态
+        document.getElementById('ai-advice-loading').classList.add('d-none');
+        document.getElementById('generate-advice-btn').disabled = false;
+        document.getElementById('regenerate-advice-btn').disabled = false;
     }
-  };
+  }
+
+  // 使用生成的建议
+  function useGeneratedAdvice() {
+    try {
+        if (!currentAdviceId || !aiGeneratedAdvice[currentAdviceId]) {
+            throw new Error('未找到生成的建议');
+        }
+
+        // 更新建议文本框
+        const textarea = document.getElementById(`advice-text-${currentAdviceId}`);
+        if (textarea) {
+            textarea.value = aiGeneratedAdvice[currentAdviceId];
+            showToast('AI建议已应用');
+        } else {
+            throw new Error('未找到对应的建议文本框');
+        }
+    } catch (error) {
+        console.error('Error using generated advice:', error);
+        showToast(error.message || '应用建议失败');
+    }
+  }
 
   // 修改表单提交事件处理
   document.getElementById("edit-advice-form").addEventListener("submit", (event) => {

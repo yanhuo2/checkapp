@@ -627,6 +627,51 @@
         .history-table tr:hover {
             background-color: rgba(0, 0, 0, 0.02);
         }
+
+        .history-table .ai-badge {
+            margin-left: 0.5rem;
+        }
+        
+        /* AI建议模态框样式 */
+        #ai-advice-modal .modal-content {
+            border: none;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+        
+        #ai-advice-modal .modal-header {
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+        
+        #ai-advice-modal .modal-body {
+            padding: 1.5rem;
+        }
+        
+        #ai-advice-modal .modal-footer {
+            border-top: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+        
+        #ai-advice-modal .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        #ai-advice-modal .form-control:disabled {
+            background-color: #f8f9fa;
+            color: #6c757d;
+        }
+        
+        #ai-advice-modal #advice-preview {
+            background-color: #f8f9fa;
+            border-left: 3px solid #007bff;
+            padding-left: 1rem;
+        }
+        
+        #ai-advice-modal #ai-advice-loading {
+            padding: 2rem 0;
+        }
     </style>
 </head>
 <body>
