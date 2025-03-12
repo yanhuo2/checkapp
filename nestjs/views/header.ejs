@@ -71,7 +71,7 @@
     color: #174ea6;
   }
 
-  .navbar-nav .nav-link::after {
+  .navbar-nav .nav-link:not(.dropdown-toggle)::after {
     content: '';
     position: absolute;
     bottom: 0;
@@ -83,7 +83,7 @@
     transform: translateX(-50%);
   }
 
-  .navbar-nav .nav-link:hover::after {
+  .navbar-nav .nav-link:not(.dropdown-toggle):hover::after {
     width: calc(100% - 2rem);
   }
 
@@ -125,6 +125,116 @@
       border-left: none;
       padding-left: 0;
       margin-top: 1rem;
+    }
+  }
+
+  .nav-item.dropdown {
+    position: relative;
+  }
+
+  .nav-item.dropdown:hover .dropdown-menu {
+    display: block;
+    margin-top: 0;
+  }
+
+  .nav-item.dropdown .nav-link.dropdown-toggle {
+    padding: 0.5rem 1rem;
+    position: relative;
+  }
+
+  .nav-item.dropdown .nav-link.dropdown-toggle::after {
+    display: none;
+  }
+
+  .nav-item.dropdown .nav-link::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background-color: #1a73e8;
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+  }
+
+  .nav-item.dropdown:hover .nav-link::before {
+    width: calc(100% - 2rem);
+  }
+
+  .dropdown-menu {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid #e0e0e0;
+    padding: 0.5rem 0;
+    margin-top: 0;
+    min-width: 160px;
+  }
+
+  .dropdown-item {
+    padding: 0.5rem 1.5rem;
+    color: #1a73e8;
+    transition: all 0.2s ease;
+    position: relative;
+    text-decoration: none;
+  }
+
+  .dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #174ea6;
+  }
+
+  .dropdown-item::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background-color: #1a73e8;
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+  }
+
+  .dropdown-item:hover::after {
+    width: calc(100% - 3rem);
+  }
+
+  @media (max-width: 991.98px) {
+    .navbar-nav {
+      flex-direction: column !important;
+    }
+    
+    #navbar-links {
+      flex-direction: column;
+    }
+    
+    .user-info {
+      border-left: none;
+      padding-left: 0;
+      margin-top: 1rem;
+    }
+
+    .dropdown-menu {
+      border: none;
+      box-shadow: none;
+      padding-left: 1rem;
+      position: static !important;
+      transform: none !important;
+      float: none;
+      background: transparent;
+    }
+    
+    .dropdown-item {
+      padding: 0.5rem 1rem;
+    }
+
+    .dropdown-item::after {
+      left: 1rem;
+    }
+
+    .dropdown-item:hover::after {
+      width: calc(100% - 2rem);
     }
   }
 </style>
@@ -173,18 +283,44 @@ $(document).ready(function() {
         links += '<a class="nav-link" href="/Users">编辑用户</a>';
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
         links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
-        links += '<a class="nav-link" href="/statistics/checkin-record">统计报表</a>';
         links += '<a class="nav-link" href="/setup">系统设置</a>';
-        links += '<a class="nav-link" href="/Statistics">统计</a>';
+        links += `
+          <div class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
+              统计数据
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
+              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计</a></li>
+            </ul>
+          </div>`;
     } else if (positionId === 2) {
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
-        links += '<a class="nav-link" href="/Statistics">统计</a>';
+        links += `
+          <div class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
+              统计数据
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
+              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计</a></li>
+            </ul>
+          </div>`;
     } else if (positionId === 3) {
         links += '<a class="nav-link" href="/Users">编辑用户</a>';
         links += '<a class="nav-link" href="/OrderList">订单列表</a>';
         links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
         links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
-        links += '<a class="nav-link" href="/Statistics">统计</a>';
+        links += `
+          <div class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
+              统计数据
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
+              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计</a></li>
+            </ul>
+          </div>`;
     }
     $('#navbar-links').html(links);
 
