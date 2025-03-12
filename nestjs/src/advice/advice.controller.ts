@@ -30,6 +30,25 @@ export class AdviceController {
     }
   }
 
+  @Post('create-or-update')
+  @ApiOperation({ summary: '创建或更新建议' })
+  async createOrUpdate(@Body() createAdviceDto: CreateAdviceDto) {
+    try {
+      const advices = await this.adviceService.createOrUpdate(createAdviceDto);
+      return {
+        code: 200,
+        message: '建议创建或更新成功',
+        data: advices
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '建议创建或更新失败',
+        data: null
+      };
+    }
+  }
+
   @Get()
   @ApiOperation({ summary: 'Retrieve all advices' })
   @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })

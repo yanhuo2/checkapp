@@ -69,6 +69,33 @@ export class AdviceService {
     }
   }
 
+  async createOrUpdate(createAdviceDto: CreateAdviceDto): Promise<Advice> {
+    try {
+      // 检查是否已存在相同的建议记录
+      const existingAdvice = await this.adviceRepository.findOne({
+        where: {
+          orderId: createAdviceDto.orderId,
+          adviceModuleId: createAdviceDto.adviceModuleId,
+          adviceTypeId: createAdviceDto.adviceTypeId
+        }
+      });
+
+      if (existingAdvice) {
+        // 如果存在，则更新记录
+        Object.assign(existingAdvice, createAdviceDto);
+        return await this.adviceRepository.save(existingAdvice);
+      } else {
+        // 如果不存在，则创建新记录
+        return await this.create(createAdviceDto);
+      }
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to create or update advice',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
   findAll() {
     return this.adviceRepository.find();
   }
