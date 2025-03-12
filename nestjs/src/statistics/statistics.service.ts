@@ -351,7 +351,11 @@ export class StatisticsService {
           c.customer_id AS customer_id,
           c.name AS name,
           c.phone AS phone,
-          c.gender AS gender,
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           am.Name AS module_name,
           u1.Name AS manager_name,
@@ -365,7 +369,7 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, c.gender, age, module_name, manager_name, doctor_name`;
+        GROUP BY c.customer_id, c.name, c.phone, gender, age, module_name, manager_name, doctor_name`;
       
       const params = [];
       if (managementType && managementType !== 'all') {

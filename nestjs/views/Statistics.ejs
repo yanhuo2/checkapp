@@ -168,7 +168,6 @@
                                         <th>管理模块</th>
                                         <th>客户经理</th>
                                         <th>医生</th>
-                                        <th>状态</th>
                                     </tr>
                                 </thead>
                                 <tbody id="userDetailTable">
@@ -488,7 +487,6 @@
                         <td>${user.module_name || '-'}</td>
                         <td>${user.manager_name || '-'}</td>
                         <td>${user.doctor_name || '-'}</td>
-                        <td>${user.status === 1 ? '已邀请' : '未邀请'}</td>
                     </tr>
                 `);
             });
