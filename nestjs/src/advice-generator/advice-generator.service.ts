@@ -605,6 +605,25 @@ export class AdviceGeneratorService {
       // 如果有自定义提示词，添加到提示词中
       if (customPrompt && customPrompt.trim()) {
         fullPrompt += '\n\n补充提示：' + customPrompt.trim();
+        
+        // 保存补充提示词到数据库
+        await this.connection.query(`
+          INSERT INTO Order_Custom_Prompt (OrderID, Custom_Prompt)
+          VALUES (?, ?)
+          ON DUPLICATE KEY UPDATE Custom_Prompt = ?
+        `, [orderID, customPrompt.trim(), customPrompt.trim()]);
+      } else {
+        // 尝试从数据库获取之前保存的补充提示词
+        const savedCustomPrompt = await this.connection.query(`
+          SELECT Custom_Prompt
+          FROM Order_Custom_Prompt
+          WHERE OrderID = ?
+          LIMIT 1
+        `, [orderID]);
+        
+        if (savedCustomPrompt && savedCustomPrompt.length > 0 && savedCustomPrompt[0].Custom_Prompt) {
+          fullPrompt += '\n\n补充提示：' + savedCustomPrompt[0].Custom_Prompt;
+        }
       }
 
       // 创建OpenAI实例

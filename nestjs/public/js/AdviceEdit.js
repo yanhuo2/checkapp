@@ -320,6 +320,18 @@ document.addEventListener("DOMContentLoaded", () => {
             adviceTypes.push({ id, label });
         });
 
+        // 获取订单的补充提示词
+        let savedCustomPrompt = '';
+        try {
+            const customPromptResponse = await fetch(`/api/order-custom-prompts/${orderId}`);
+            if (customPromptResponse.ok) {
+                const customPromptData = await customPromptResponse.json();
+                savedCustomPrompt = customPromptData.customPrompt || '';
+            }
+        } catch (error) {
+            console.log('No saved custom prompt found, using empty string');
+        }
+
         // 创建模态框HTML
         const modalHtml = `
         <div class="modal fade" id="ai-advice-modal" tabindex="-1" aria-labelledby="aiAdviceModalLabel" aria-hidden="true">
@@ -337,7 +349,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             </div>
                             <div class="mb-3">
                                 <label for="custom-prompt" class="form-label" style="margin-bottom: 0.125rem;">补充提示词</label>
-                                <textarea class="form-control" id="custom-prompt" rows="3" placeholder="请输入补充提示词，帮助AI更好地理解您的需求..."></textarea>
+                                <textarea class="form-control" id="custom-prompt" rows="3" placeholder="请输入补充提示词，帮助AI更好地理解您的需求...">${savedCustomPrompt}</textarea>
                             </div>
                             <div class="mb-3">
                                 <label for="ai-model" class="form-label" style="margin-bottom: 0.125rem;">AI模型</label>
@@ -352,7 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                     ${adviceTypes.map(type => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词
+                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+客户信息+补充提示词）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
@@ -575,6 +587,28 @@ document.addEventListener("DOMContentLoaded", () => {
         const customPrompt = document.getElementById('custom-prompt').value;
         const aiModel = document.getElementById('ai-model').value;
 
+        // 保存补充提示词到数据库
+        if (customPrompt.trim()) {
+            try {
+                const savePromptResponse = await fetch(`/api/order-custom-prompts/${orderId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        customPrompt: customPrompt.trim()
+                    })
+                });
+                
+                if (!savePromptResponse.ok) {
+                    console.warn('Failed to save custom prompt, but continuing with advice generation');
+                }
+            } catch (error) {
+                console.warn('Error saving custom prompt:', error);
+                // 继续生成建议，不中断流程
+            }
+        }
+
         // 显示加载状态
         document.getElementById('ai-advice-loading').classList.remove('d-none');
         document.getElementById('generate-advice-btn').disabled = true;
@@ -682,22 +716,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("edit-advice-form").addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const adviceInputs = document.querySelectorAll('[name^="advice-text-"]');
+    // 获取所有建议文本框
+    const adviceInputs = document.querySelectorAll('[id^="advice-text-"]');
     const adviceData = [];
 
     adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
         const currentText = input.value.trim();
-        const aiGeneratedText = aiGeneratedAdvice[adviceId] || '';
-
-        // 只有当当前内容与AI生成的内容不同时，才添加到更新列表
-        if (currentText !== aiGeneratedText) {
-            adviceData.push({
-                adviceId,
-                adviceText: currentText,
-                submitUserId: userId
-            });
-        }
+        
+        // 添加所有建议内容到更新列表，不再比较是否与AI生成的内容相同
+        adviceData.push({
+            adviceId,
+            adviceText: currentText,
+            submitUserId: userId
+        });
     });
 
     // 如果没有需要更新的内容，直接返回上一页
@@ -711,6 +743,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     console.log("正在发送更新请求，OrderID:", orderId);
     console.log("更新数据:", adviceData);
+
+    // 显示加载状态
+    const submitButton = event.submitter || document.querySelector('#edit-advice-form button[type="submit"]');
+    const originalText = submitButton.innerHTML;
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 保存中...';
 
     fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
         method: "PUT",
@@ -742,8 +780,12 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Error updating advice:", error);
             // 只有在非401错误时才显示错误提示
             if (!error.message.includes("会话已过期")) {
-            showToast(error.message || "无法更新建议内容");
+                showToast(error.message || "无法更新建议内容");
             }
+            
+            // 恢复按钮状态
+            submitButton.disabled = false;
+            submitButton.innerHTML = originalText;
         });
   });
 
