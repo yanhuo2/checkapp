@@ -279,31 +279,41 @@ export class StatisticsService {
     try {
       // 使用与 getTotalUsers 完全相同的条件查询用户详情，但添加更多信息
       let query = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
         SELECT DISTINCT 
           c.name,
           c.phone,
-          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
           END AS gender,
-          NULL AS age,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           am.Name AS module_name,
-          NULL AS manager_name,
-          d.name AS doctor_name
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        LEFT JOIN User d ON a.Advice_User_ID = d.ID
-        WHERE a.Advice_User_ID IS NOT NULL
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        WHERE la.Advice_User_ID IS NOT NULL
       `;
       
       const params = [];
       
       if (managementType && managementType !== 'all') {
-        query += ' AND a.Advice_Module_ID = ?';
+        query += ' AND la.Advice_Module_ID = ?';
         params.push(managementType);
       }
       
@@ -328,24 +338,34 @@ export class StatisticsService {
     try {
       // 1. 获取所有用户，不需要医生审核的健康建议
       const userQuery = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
         SELECT
           c.customer_id AS customer_id,
           c.name AS name,
           c.phone AS phone,
           c.gender AS gender,
-          c.status AS status,
-          NULL AS age,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           am.Name AS module_name,
-          NULL AS manager_name,
-          d.name AS doctor_name,
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        LEFT JOIN User d ON a.Advice_User_ID = d.ID
-        ${managementType && managementType !== 'all' ? 'WHERE a.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, c.gender, c.status, module_name, doctor_name`;
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
+        GROUP BY c.customer_id, c.name, c.phone, c.gender, age, module_name, manager_name, doctor_name`;
       
       const params = [];
       if (managementType && managementType !== 'all') {
@@ -434,25 +454,35 @@ export class StatisticsService {
       
       // 查询前一天的打卡用户详情，不需要医生审核的健康建议
       let query = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
         SELECT DISTINCT
           c.name,
           c.phone,
-          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
           END AS gender,
-          NULL AS age,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           am.Name AS module_name,
-          NULL AS manager_name,
-          d.name AS doctor_name
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
         LEFT JOIN Orders o ON c.customer_id = o.UserID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        LEFT JOIN User d ON a.Advice_User_ID = d.ID
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         WHERE DATE(cr.Completion_Time) = ?
       `;
       
@@ -461,27 +491,37 @@ export class StatisticsService {
       // 如果指定了管理类型，需要关联到 Advice 表进行筛选
       if (managementType && managementType !== 'all') {
         query = `
+          WITH LatestAdvice AS (
+            SELECT 
+              a.OrderID,
+              a.Advice_Module_ID,
+              a.Advice_User_ID,
+              a.Assign_User_ID,
+              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+            FROM Advice a
+          )
           SELECT DISTINCT
             c.name,
             c.phone,
-            c.status,
             CASE 
               WHEN c.gender = '男' THEN 'M'
               WHEN c.gender = '女' THEN 'F'
               ELSE c.gender 
             END AS gender,
-            NULL AS age,
+            TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
             am.Name AS module_name,
-            NULL AS manager_name,
-            d.name AS doctor_name
+            u1.Name AS manager_name,
+            u2.Name AS doctor_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
           INNER JOIN Orders o ON c.customer_id = o.UserID
+          INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           INNER JOIN Advice a ON o.OrderID = a.OrderID
-          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-          LEFT JOIN User d ON a.Advice_User_ID = d.ID
+          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           WHERE DATE(cr.Completion_Time) = ?
-          AND a.Advice_Module_ID = ?
+          AND la.Advice_Module_ID = ?
         `;
         params.push(managementType);
       }
@@ -508,27 +548,37 @@ export class StatisticsService {
       
       // 使用与 getTotalUsers 相同的条件，并添加性别筛选
       const query = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
         SELECT DISTINCT
           c.name,
           c.phone,
-          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
           END AS gender,
-          NULL AS age,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           am.Name AS module_name,
-          NULL AS manager_name,
-          d.name AS doctor_name
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        LEFT JOIN User d ON a.Advice_User_ID = d.ID
-        WHERE a.Advice_User_ID IS NOT NULL
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
-        ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
+        ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
         LIMIT 50`;
       
       const params = [chineseGender];
