@@ -43,12 +43,12 @@ export class AdviceController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Retrieve an advice by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single advice', type: Advice })
+  @ApiOperation({ summary: 'Get advice by ID' })
+  @ApiParam({ name: 'id', description: 'Advice ID', required: true })
+  @ApiResponse({ status: 200, description: 'Return advice details' })
   @ApiResponse({ status: 404, description: 'Advice not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findOne(@Param('id') id: string): Promise<Advice> {
+  async findOne(@Param('id') id: string) {
     try {
       const advice = await this.adviceService.findOne(+id);
       if (!advice) {
@@ -56,6 +56,9 @@ export class AdviceController {
       }
       return advice;
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }

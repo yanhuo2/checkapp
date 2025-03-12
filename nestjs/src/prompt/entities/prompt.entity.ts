@@ -20,6 +20,9 @@ export class Prompt {
   @Column({ name: 'Prompt', type: 'text' })
   prompt: string;
 
+  @Column({ name: 'isActive', type: 'tinyint', default: 1 })
+  isActive: number;
+
   @ManyToOne(() => User)
   @JoinColumn({ name: 'UserID' })
   user: User;
