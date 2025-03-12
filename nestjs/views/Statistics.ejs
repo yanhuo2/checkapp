@@ -150,7 +150,7 @@
         
         <!-- 用户详情模态框 -->
         <div class="modal fade" id="userDetailModal" tabindex="-1" aria-labelledby="userDetailModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="userDetailModalLabel">用户详情</h5>
@@ -165,6 +165,10 @@
                                         <th>电话</th>
                                         <th>性别</th>
                                         <th>年龄</th>
+                                        <th>管理模块</th>
+                                        <th>客户经理</th>
+                                        <th>医生</th>
+                                        <th>状态</th>
                                     </tr>
                                 </thead>
                                 <tbody id="userDetailTable">
@@ -467,7 +471,7 @@
                 console.warn('用户数据为空或格式不正确');
                 table.append(`
                     <tr>
-                        <td colspan="4" class="text-center">暂无数据</td>
+                        <td colspan="8" class="text-center">暂无数据</td>
                     </tr>
                 `);
                 return;
@@ -481,9 +485,25 @@
                         <td>${user.phone || '-'}</td>
                         <td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>
                         <td>${user.age || '-'}</td>
+                        <td>${user.module_name || '-'}</td>
+                        <td>${user.manager_name || '-'}</td>
+                        <td>${user.doctor_name || '-'}</td>
+                        <td>${user.status === 1 ? '已邀请' : '未邀请'}</td>
                     </tr>
                 `);
             });
+            
+            // 如果是活跃用户，添加打卡率信息
+            if (type === 'active' && users.length > 0 && users[0].checkin_rate) {
+                // 添加打卡率信息到表格底部
+                table.append(`
+                    <tr class="table-info">
+                        <td colspan="8" class="text-center">
+                            <strong>注：</strong> 活跃用户是指打卡率 ≥ 70% 的用户
+                        </td>
+                    </tr>
+                `);
+            }
         }
     </script>
 </body>

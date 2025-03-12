@@ -277,19 +277,26 @@ export class StatisticsService {
     this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
     
     try {
-      // 使用与 getTotalUsers 完全相同的条件查询用户详情
+      // 使用与 getTotalUsers 完全相同的条件查询用户详情，但添加更多信息
       let query = `
         SELECT DISTINCT 
           c.name,
           c.phone,
+          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
-          END AS gender
+          END AS gender,
+          NULL AS age,
+          am.Name AS module_name,
+          NULL AS manager_name,
+          d.name AS doctor_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN User d ON a.Advice_User_ID = d.ID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
       
@@ -326,12 +333,19 @@ export class StatisticsService {
           c.name AS name,
           c.phone AS phone,
           c.gender AS gender,
+          c.status AS status,
+          NULL AS age,
+          am.Name AS module_name,
+          NULL AS manager_name,
+          d.name AS doctor_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN User d ON a.Advice_User_ID = d.ID
         ${managementType && managementType !== 'all' ? 'WHERE a.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, c.gender`;
+        GROUP BY c.customer_id, c.name, c.phone, c.gender, c.status, module_name, doctor_name`;
       
       const params = [];
       if (managementType && managementType !== 'all') {
@@ -423,13 +437,22 @@ export class StatisticsService {
         SELECT DISTINCT
           c.name,
           c.phone,
+          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
-          END AS gender
+          END AS gender,
+          NULL AS age,
+          am.Name AS module_name,
+          NULL AS manager_name,
+          d.name AS doctor_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
+        LEFT JOIN Orders o ON c.customer_id = o.UserID
+        LEFT JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN User d ON a.Advice_User_ID = d.ID
         WHERE DATE(cr.Completion_Time) = ?
       `;
       
@@ -441,15 +464,22 @@ export class StatisticsService {
           SELECT DISTINCT
             c.name,
             c.phone,
+            c.status,
             CASE 
               WHEN c.gender = '男' THEN 'M'
               WHEN c.gender = '女' THEN 'F'
               ELSE c.gender 
-            END AS gender
+            END AS gender,
+            NULL AS age,
+            am.Name AS module_name,
+            NULL AS manager_name,
+            d.name AS doctor_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
           INNER JOIN Orders o ON c.customer_id = o.UserID
           INNER JOIN Advice a ON o.OrderID = a.OrderID
+          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+          LEFT JOIN User d ON a.Advice_User_ID = d.ID
           WHERE DATE(cr.Completion_Time) = ?
           AND a.Advice_Module_ID = ?
         `;
@@ -481,14 +511,21 @@ export class StatisticsService {
         SELECT DISTINCT
           c.name,
           c.phone,
+          c.status,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
-          END AS gender
+          END AS gender,
+          NULL AS age,
+          am.Name AS module_name,
+          NULL AS manager_name,
+          d.name AS doctor_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN User d ON a.Advice_User_ID = d.ID
         WHERE a.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND a.Advice_Module_ID = ?' : ''}
