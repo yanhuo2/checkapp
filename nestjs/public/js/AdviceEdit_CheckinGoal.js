@@ -378,6 +378,97 @@ document.addEventListener('DOMContentLoaded', () => {
     const newAddButton = addButton.cloneNode(true);
     addButton.parentNode.replaceChild(newAddButton, addButton);
 
+    // 编辑客户信息相关代码
+    const editCustomerForm = document.getElementById('edit-customer-form');
+    
+    // 打开编辑客户信息模态框时填充数据
+    $('#editCustomerModal').on('show.bs.modal', function() {
+        // 获取客户ID（如果有的话）
+        const customerId = document.getElementById('customer-id-hidden')?.value;
+        
+        // 填充表单数据
+        document.getElementById('edit-customer-id-hidden').value = customerId;
+        document.getElementById('edit-customer-phone-input').value = document.getElementById('customer-phone').textContent.trim();
+        document.getElementById('edit-customer-idcard-input').value = document.getElementById('customer-id').textContent.trim();
+        
+        // 获取身高体重，移除单位
+        let height = document.getElementById('customer-height').textContent.trim();
+        let weight = document.getElementById('customer-weight').textContent.trim();
+        
+        // 移除单位（cm和kg）
+        height = height.replace(' cm', '');
+        weight = weight.replace(' kg', '');
+        
+        document.getElementById('edit-customer-height-input').value = height;
+        document.getElementById('edit-customer-weight-input').value = weight;
+    });
+    
+    // 提交编辑客户信息表单
+    if (editCustomerForm) {
+        editCustomerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!this.checkValidity()) {
+                e.stopPropagation();
+                this.classList.add('was-validated');
+                return;
+            }
+            
+            const formData = {
+                phone: document.getElementById('edit-customer-phone-input').value,
+                // 将 idCard 改为 customerId
+                customerId: document.getElementById('edit-customer-idcard-input').value,
+                height: parseFloat(document.getElementById('edit-customer-height-input').value),
+                weight: parseFloat(document.getElementById('edit-customer-weight-input').value)
+            };
+            
+            // 发送AJAX请求更新客户信息
+            fetch('/api/customers/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('网络响应不正常');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 更新页面上的客户信息
+                    document.getElementById('customer-phone').textContent = formData.phone;
+                    document.getElementById('customer-id').textContent = formData.customerId;
+                    document.getElementById('customer-height').textContent = formData.height + ' cm';
+                    document.getElementById('customer-weight').textContent = formData.weight + ' kg';
+                    
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editCustomerModal'));
+                    modal.hide();
+                    
+                    // 显示成功消息
+                    showMessage({
+                        message: '客户信息更新成功',
+                        type: 'success'
+                    });
+
+                    updateBirthdayAndAge(formData.customerId)
+                } else {
+                    throw new Error(data.message || '更新失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage({
+                    message: '更新失败: ' + error.message,
+                    type: 'error'
+                });
+            });
+        });
+    }
+
     // 处理编辑打卡目标表单提交事件
     newEditForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -562,3 +653,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+
+// 添加一个更新生日和年龄的函数
+function updateBirthdayAndAge(idCard) {
+
+    console.log(idCard,'idCard')
+
+  let age = "-";
+  let formattedBirthday = "-";
+  
+  if (idCard && idCard.length === 18) {
+    // 从身份证号提取生日 (第7-14位)
+    const year = idCard.substring(6, 10);
+    const month = idCard.substring(10, 12);
+    const day = idCard.substring(12, 14);
+    formattedBirthday = `${year}-${month}-${day}`;
+    
+    // 计算年龄
+    const birthDate = new Date(`${year}-${month}-${day}`);
+    const today = new Date();
+    let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      calculatedAge--;
+    }
+    age = calculatedAge.toString();
+  }
+  
+  document.getElementById("customer-birthday").textContent = formattedBirthday;
+  document.getElementById("customer-age").textContent = age;
+}
+
