@@ -203,9 +203,9 @@ export class ExcelImportService {
       });
 
       // 验证手机号格式
-      if (row.phone && !/^1[3-9]\d{9}$/.test(row.phone)) {
-        errors.push(`第${rowNum}行：手机号格式不正确`);
-      }
+if (row.phone && row.phone.toString().length !== 11) {
+  errors.push(`第${rowNum}行：手机号必须为11位数字`);
+}
 
       // 验证身份证号格式
       if (row.customer_id && !/^\d{17}[\dXx]$/.test(row.customer_id)) {
@@ -593,4 +593,4 @@ export class ExcelImportService {
     
     return result;
   }
-} 
+}
