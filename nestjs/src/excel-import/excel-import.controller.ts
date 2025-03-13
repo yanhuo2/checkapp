@@ -67,15 +67,11 @@ export class ExcelImportController {
     }
 
     try {
-      const data = await this.excelImportService.parseExcelFile(file.path);
-      return {
-        code: 200,
-        message: '成功解析Excel文件',
-        data: {
-          total: data.length,
-          preview: data.slice(0, 5) // 返回前5条数据作为预览
-        }
-      };
+      const result = await this.excelImportService.parseExcelFile(file.path);
+      
+      // 直接返回服务层的结果，不做额外处理
+      return result;
+      
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
     }

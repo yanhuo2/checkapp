@@ -116,14 +116,130 @@ export class ExcelImportService {
   }
 
   /**
+   * 验证Excel数据格式
+   * @returns {Object} 包含验证结果和错误信息
+   */
+  private validateExcelData(data: any[]): { isValid: boolean; errors: string[]; duplicateOrders: any[] } {
+    const errors: string[] = [];
+    const duplicateOrders: any[] = [];
+    const orderMap = new Map();
+
+    // 遍历每一行数据进行验证
+    data.forEach((row, index) => {
+      const rowNum = index + 2; // Excel行号从2开始（1是表头）
+
+      // 检查订单号重复
+      if (row.order_code) {
+        if (orderMap.has(row.order_code)) {
+          const existingRow = orderMap.get(row.order_code);
+          duplicateOrders.push({
+            existing: existingRow,
+            new: row,
+            type: 'duplicate_order',
+            message: `订单号 ${row.order_code} 在文件中重复`
+          });
+        } else {
+          orderMap.set(row.order_code, row);
+        }
+      }
+
+      // 验证性别
+      if (row.gender && !['男', '女'].includes(row.gender)) {
+        errors.push(`第${rowNum}行：性别必须为"男"或"女"`);
+      }
+
+      // 验证日期格式
+      const dateFields = {
+        birthday: '出生日期',
+        order_time: '订单时间',
+        exam_date: '体检日期'
+      };
+
+      Object.entries(dateFields).forEach(([field, fieldName]) => {
+        if (row[field]) {
+          const date = new Date(row[field]);
+          if (isNaN(date.getTime())) {
+            errors.push(`第${rowNum}行：${fieldName}格式不正确`);
+          }
+        }
+      });
+
+      // 验证数值字段范围
+      const numericFields = {
+        height: { name: '身高', min: 50, max: 250 },
+        weight: { name: '体重', min: 20, max: 200 },
+        waist: { name: '腰围', min: 40, max: 200 },
+        hip: { name: '臀围', min: 40, max: 200 },
+        systolic_pressure: { name: '收缩压', min: 60, max: 250 },
+        diastolic_pressure: { name: '舒张压', min: 30, max: 150 }
+      };
+
+      Object.entries(numericFields).forEach(([field, config]) => {
+        if (row[field] !== null && row[field] !== undefined && row[field] !== '') {
+          const value = parseFloat(row[field]);
+          if (isNaN(value)) {
+            errors.push(`第${rowNum}行：${config.name}必须为数字`);
+          } else if (value < config.min || value > config.max) {
+            errors.push(`第${rowNum}行：${config.name}超出合理范围(${config.min}-${config.max})`);
+          }
+        }
+      });
+
+      // 验证必填字段
+      const requiredFields = {
+        customer_id: '身份证号',
+        name: '姓名',
+        phone: '电话',
+        gender: '性别',
+        order_code: '订单号',
+        order_time: '订单时间',
+        exam_date: '体检日期'
+      };
+
+      Object.entries(requiredFields).forEach(([field, fieldName]) => {
+        if (!row[field]) {
+          errors.push(`第${rowNum}行：${fieldName}为必填项`);
+        }
+      });
+
+      // 验证手机号格式
+      if (row.phone && !/^1[3-9]\d{9}$/.test(row.phone)) {
+        errors.push(`第${rowNum}行：手机号格式不正确`);
+      }
+
+      // 验证身份证号格式
+      if (row.customer_id && !/^\d{17}[\dXx]$/.test(row.customer_id)) {
+        errors.push(`第${rowNum}行：身份证号格式不正确`);
+      }
+    });
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+      duplicateOrders
+    };
+  }
+
+  /**
    * 解析上传的Excel文件
    */
-  async parseExcelFile(filePath: string): Promise<any[]> {
+  async parseExcelFile(filePath: string): Promise<any> {
     try {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.readFile(filePath);
       
       const worksheet = workbook.getWorksheet(1);
+      if (!worksheet) {
+        this.logger.error('Excel文件中没有找到工作表');
+        return {
+          code: 400,
+          message: 'Excel文件格式错误：没有找到工作表',
+          data: {
+            validationErrors: ['Excel文件格式错误：没有找到工作表']
+          }
+        };
+      }
+
       const data = [];
       
       // 中文表头到英文字段的映射
@@ -160,6 +276,19 @@ export class ExcelImportService {
         // 使用映射转换为英文字段名，如果没有映射则保持原样
         headers[colNumber - 1] = headerMapping[headerText] || headerText;
       });
+
+      this.logger.debug('表头:', headers);
+      
+      if (headers.length === 0) {
+        this.logger.error('Excel文件中没有找到有效的表头');
+        return {
+          code: 400,
+          message: 'Excel文件格式错误：没有找到有效的表头',
+          data: {
+            validationErrors: ['Excel文件格式错误：没有找到有效的表头']
+          }
+        };
+      }
       
       // 读取数据行
       worksheet.eachRow((row, rowNumber) => {
@@ -167,19 +296,86 @@ export class ExcelImportService {
           const rowData = {};
           row.eachCell((cell, colNumber) => {
             const header = headers[colNumber - 1];
-            rowData[header] = cell.value;
+            let value = cell.value;
+            
+            // 处理日期类型
+            if (value && value.toISOString) {
+              value = value.toISOString().split('T')[0]; // 转换为 YYYY-MM-DD 格式
+            }
+            
+            rowData[header] = value;
           });
           data.push(rowData);
         }
       });
+
+      this.logger.debug('解析到的数据条数:', data.length);
       
       // 删除临时文件
       fs.unlinkSync(filePath);
+
+      if (data.length === 0) {
+        this.logger.error('Excel文件中没有找到有效的数据行');
+        return {
+          code: 400,
+          message: 'Excel文件格式错误：没有找到有效的数据',
+          data: {
+            validationErrors: ['Excel文件中没有找到有效的数据行']
+          }
+        };
+      }
+
+      // 验证数据格式
+      const validationResult = this.validateExcelData(data);
       
-      return data;
+      // 如果有重复订单号，返回到前端
+      if (validationResult.duplicateOrders.length > 0) {
+        return {
+          code: 200,
+          message: '成功解析Excel文件，但存在重复订单号',
+          data: {
+            total: data.length,
+            preview: data,
+            validationErrors: [],
+            conflicts: validationResult.duplicateOrders
+          }
+        };
+      }
+
+      // 如果有其他验证错误
+      if (!validationResult.isValid) {
+        return {
+          code: 400,
+          message: '数据格式验证失败',
+          data: {
+            validationErrors: validationResult.errors
+          }
+        };
+      }
+
+      const response = {
+        code: 200,
+        message: '成功解析Excel文件',
+        data: {
+          total: data.length,
+          preview: data,
+          validationErrors: [],
+          conflicts: []
+        }
+      };
+
+      this.logger.debug('返回的响应:', response);
+      return response;
+
     } catch (error) {
       this.logger.error('解析Excel文件失败', error);
-      throw new Error('解析Excel文件失败: ' + error.message);
+      return {
+        code: 500,
+        message: '解析Excel文件失败: ' + error.message,
+        data: {
+          validationErrors: [error.message]
+        }
+      };
     }
   }
 
@@ -207,6 +403,26 @@ export class ExcelImportService {
     existingCustomers.forEach(customer => {
       existingCustomerMap.set(customer.customer_id, customer);
     });
+
+    // 检查订单号重复
+    const orderMap = new Map();
+    data.forEach(item => {
+      if (orderMap.has(item.order_code)) {
+        result.conflicts.push({
+          existing: orderMap.get(item.order_code),
+          new: item,
+          type: 'duplicate_order',
+          message: `订单号 ${item.order_code} 在文件中重复`
+        });
+      } else {
+        orderMap.set(item.order_code, item);
+      }
+    });
+    
+    // 如果有重复订单号，直接返回
+    if (result.conflicts.length > 0) {
+      return result;
+    }
     
     // 处理每条数据
     for (const item of data) {
