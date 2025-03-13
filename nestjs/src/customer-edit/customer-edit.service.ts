@@ -14,7 +14,7 @@ export class CustomerEditService {
   ) {}
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto) {
-    const { customerId, phone, height, weight } = updateCustomerDto;
+    const { customerId, phone, height, weight, name, gender, birthday } = updateCustomerDto;
 
     try {
       // 确保至少有一个标识符来定位客户
@@ -52,6 +52,22 @@ export class CustomerEditService {
       if (phone) {
         updates.push('phone = ?');
         values.push(phone);
+      }
+
+      // 添加新字段的更新逻辑
+      if (name) {
+        updates.push('name = ?');
+        values.push(name);
+      }
+
+      if (gender) {
+        updates.push('gender = ?');
+        values.push(gender);
+      }
+
+      if (birthday) {
+        updates.push('birthday = ?');
+        values.push(birthday);
       }
 
       if (customerId && customer[0].customer_id !== customerId) {

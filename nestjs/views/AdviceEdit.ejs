@@ -911,7 +911,7 @@
     </div>
     <!-- 编辑客户信息模态框 -->
     <div class="modal fade" id="editCustomerModal" tabindex="-1" aria-labelledby="editCustomerModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="editCustomerModalLabel">
@@ -923,32 +923,68 @@
                     <form id="edit-customer-form" class="needs-validation" novalidate>
                         <input type="hidden" id="edit-customer-id-hidden" name="customerId">
                         
-                        <div class="mb-3">
-                            <label for="edit-customer-phone" class="form-label">电话</label>
-                            <input type="tel" class="form-control" id="edit-customer-phone-input" name="phone" required>
-                            <div class="invalid-feedback">请输入有效的电话号码</div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="edit-customer-idcard" class="form-label">身份证号</label>
-                            <input type="text" class="form-control" id="edit-customer-idcard-input" name="idCard" required>
-                            <div class="invalid-feedback">请输入有效的身份证号</div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-customer-height" class="form-label">身高 (cm)</label>
-                                <input type="number" class="form-control" id="edit-customer-height-input" name="height" step="0.1" min="50" max="250">
-                                <div class="invalid-feedback">请输入有效的身高 (50-250cm)</div>
+                        <div class="row g-3">
+                            <!-- 第一列 -->
+                            <div class="col-md-6">
+                                <!-- 添加名字字段 -->
+                                <div class="mb-3">
+                                    <label for="edit-customer-name-input" class="form-label">姓名</label>
+                                    <input type="text" class="form-control" id="edit-customer-name-input" name="name" required>
+                                    <div class="invalid-feedback">请输入姓名</div>
+                                </div>
+                                
+                                <!-- 添加性别字段 -->
+                                <div class="mb-3">
+                                    <label for="edit-customer-gender-input" class="form-label">性别</label>
+                                    <select class="form-select" id="edit-customer-gender-input" name="gender" required>
+                                        <option value="">请选择性别</option>
+                                        <option value="男">男</option>
+                                        <option value="女">女</option>
+                                    </select>
+                                    <div class="invalid-feedback">请选择性别</div>
+                                </div>
+                                
+                                <!-- 添加生日字段 -->
+                                <div class="mb-3">
+                                    <label for="edit-customer-birthday-input" class="form-label">生日</label>
+                                    <input type="date" class="form-control" id="edit-customer-birthday-input" name="birthday">
+                                    <div class="invalid-feedback">请选择有效的生日日期</div>
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-customer-weight" class="form-label">体重 (kg)</label>
-                                <input type="number" class="form-control" id="edit-customer-weight-input" name="weight" step="0.1" min="20" max="300">
-                                <div class="invalid-feedback">请输入有效的体重 (20-300kg)</div>
+                            
+                            <!-- 第二列 -->
+                            <div class="col-md-6">
+                                <!-- 添加电话字段 -->
+                                <div class="mb-3">
+                                    <label for="edit-customer-phone-input" class="form-label">电话</label>
+                                    <input type="tel" class="form-control" id="edit-customer-phone-input" name="phone" required>
+                                    <div class="invalid-feedback">请输入有效的电话号码</div>
+                                </div>
+                                
+                                <!-- 添加身份证号字段 -->
+                                <div class="mb-3">
+                                    <label for="edit-customer-idcard-input" class="form-label">身份证号</label>
+                                    <input type="text" class="form-control" id="edit-customer-idcard-input" name="idCard" required>
+                                    <div class="invalid-feedback">请输入有效的身份证号</div>
+                                </div>
+                                
+                                <!-- 身高和体重放在同一行 -->
+                                <div class="row">
+                                    <div class="col-6 mb-3">
+                                        <label for="edit-customer-height-input" class="form-label">身高 (cm)</label>
+                                        <input type="number" class="form-control" id="edit-customer-height-input" name="height" step="0.1" min="50" max="250">
+                                        <div class="invalid-feedback">请输入有效的身高 (50-250cm)</div>
+                                    </div>
+                                    <div class="col-6 mb-3">
+                                        <label for="edit-customer-weight-input" class="form-label">体重 (kg)</label>
+                                        <input type="number" class="form-control" id="edit-customer-weight-input" name="weight" step="0.1" min="20" max="300">
+                                        <div class="invalid-feedback">请输入有效的体重 (20-300kg)</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         
-                        <div class="modal-footer border-0 px-0 pb-0">
+                        <div class="modal-footer border-0 px-0 pb-0 mt-3">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-save me-1"></i>保存更改

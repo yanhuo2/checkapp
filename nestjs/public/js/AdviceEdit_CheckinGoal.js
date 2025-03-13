@@ -391,6 +391,39 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-customer-phone-input').value = document.getElementById('customer-phone').textContent.trim();
         document.getElementById('edit-customer-idcard-input').value = document.getElementById('customer-id').textContent.trim();
         
+        // 获取姓名、性别和生日
+        const name = document.getElementById('customer-name').textContent.trim();
+        const gender = document.getElementById('customer-gender').textContent.trim();
+        let birthday = document.getElementById('customer-birthday').textContent.trim();
+        
+        // 处理ISO格式的生日日期，考虑UTC+8时区
+        if (birthday && birthday.includes('T')) {
+            const birthdayDate = new Date(birthday);
+            // 调整为UTC+8时区
+            birthdayDate.setHours(birthdayDate.getHours() + 8);
+            // 格式化为YYYY-MM-DD
+            const year = birthdayDate.getFullYear();
+            const month = String(birthdayDate.getMonth() + 1).padStart(2, '0');
+            const day = String(birthdayDate.getDate()).padStart(2, '0');
+            birthday = `${year}-${month}-${day}`;
+        }
+        
+        // 填充姓名、性别和生日字段
+        document.getElementById('edit-customer-name-input').value = name !== '-' ? name : '';
+        
+        // 设置性别下拉框
+        const genderSelect = document.getElementById('edit-customer-gender-input');
+        if (gender === '男') {
+            genderSelect.value = '男';
+        } else if (gender === '女') {
+            genderSelect.value = '女';
+        } else {
+            genderSelect.value = '';
+        }
+        
+        // 设置生日
+        document.getElementById('edit-customer-birthday-input').value = birthday !== '-' ? birthday : '';
+        
         // 获取身高体重，移除单位
         let height = document.getElementById('customer-height').textContent.trim();
         let weight = document.getElementById('customer-weight').textContent.trim();
@@ -416,10 +449,13 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const formData = {
                 phone: document.getElementById('edit-customer-phone-input').value,
-                // 将 idCard 改为 customerId
                 customerId: document.getElementById('edit-customer-idcard-input').value,
                 height: parseFloat(document.getElementById('edit-customer-height-input').value),
-                weight: parseFloat(document.getElementById('edit-customer-weight-input').value)
+                weight: parseFloat(document.getElementById('edit-customer-weight-input').value),
+                // 添加姓名、性别和生日字段
+                name: document.getElementById('edit-customer-name-input').value,
+                gender: document.getElementById('edit-customer-gender-input').value,
+                birthday: document.getElementById('edit-customer-birthday-input').value
             };
             
             // 发送AJAX请求更新客户信息
@@ -443,6 +479,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.getElementById('customer-id').textContent = formData.customerId;
                     document.getElementById('customer-height').textContent = formData.height + ' cm';
                     document.getElementById('customer-weight').textContent = formData.weight + ' kg';
+                    // 更新姓名、性别和生日
+                    document.getElementById('customer-name').textContent = formData.name || '-';
+                    document.getElementById('customer-gender').textContent = formData.gender || '-';
+                    document.getElementById('customer-birthday').textContent = formData.birthday || '-';
+                    
+                    // 如果有生日，计算并更新年龄
+                    if (formData.birthday) {
+                        const birthDate = new Date(formData.birthday);
+                        const today = new Date();
+                        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+                        const monthDiff = today.getMonth() - birthDate.getMonth();
+                        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                            calculatedAge--;
+                        }
+                        document.getElementById('customer-age').textContent = calculatedAge.toString();
+                    } else if (formData.customerId && formData.customerId.length === 18) {
+                        // 如果没有生日但有身份证号，从身份证号更新生日和年龄
+                        updateBirthdayAndAge(formData.customerId);
+                    }
                     
                     // 关闭模态框
                     const modal = bootstrap.Modal.getInstance(document.getElementById('editCustomerModal'));
@@ -453,8 +508,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         message: '客户信息更新成功',
                         type: 'success'
                     });
-
-                    updateBirthdayAndAge(formData.customerId)
                 } else {
                     throw new Error(data.message || '更新失败');
                 }
