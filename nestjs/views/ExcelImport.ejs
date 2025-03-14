@@ -465,61 +465,6 @@
             }
         }
         
-        // 导入数据
-        function importData() {
-            // 检查是否存在冲突
-            if (conflicts && conflicts.length > 0) {
-                alert('数据存在冲突，请先处理冲突后再导入');
-                // 切换到冲突标签页
-                const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
-                conflictsTab.show();
-                return;
-            }
-            
-            showLoading('正在导入数据...');
-            
-            fetch('/api/excel-import/import', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ data: parsedData })
-            })
-            .then(response => response.json())
-            .then(data => {
-                hideLoading();
-                
-                if (data.code === 200) {
-                    // 更新统计数据
-                    document.getElementById('successCount').textContent = data.data.success;
-                    document.getElementById('failedCount').textContent = data.data.failed;
-                    
-                    // 显示完成步骤
-                    showStep(4);
-                    
-                    // 处理错误
-                    if (data.data.errors && data.data.errors.length > 0) {
-                        const errorList = document.getElementById('errorList');
-                        errorList.innerHTML = '';
-                        
-                        data.data.errors.forEach(error => {
-                            const li = document.createElement('li');
-                            li.textContent = error.error;
-                            errorList.appendChild(li);
-                        });
-                        
-                        document.getElementById('errorContainer').classList.remove('d-none');
-                    }
-                } else {
-                    alert('导入失败: ' + data.message);
-                }
-            })
-            .catch(error => {
-                hideLoading();
-                alert('导入失败: ' + error.message);
-            });
-        }
-        
         // 生成冲突数据卡片
         function generateConflictCards(conflicts) {
             const container = document.getElementById('conflictsContainer');
@@ -530,12 +475,48 @@
                 return;
             }
             
+            // 添加冲突计数和处理选项
+            const conflictHeader = document.createElement('div');
+            conflictHeader.className = 'mb-4';
+            
             // 添加冲突计数
             const conflictCount = document.createElement('div');
             conflictCount.className = 'alert alert-warning';
             conflictCount.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>发现 ${conflicts.length} 个冲突需要处理`;
-            container.appendChild(conflictCount);
+            conflictHeader.appendChild(conflictCount);
             
+            // 添加处理选项
+            const conflictOptions = document.createElement('div');
+            conflictOptions.className = 'card mb-3';
+            conflictOptions.innerHTML = `
+                <div class="card-header">
+                    <h5>请选择处理方式</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
+                        <label class="form-check-label" for="overwriteOption">
+                            <strong>覆盖原有数据</strong> - 用导入的数据替换数据库中已存在的数据
+                        </label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="radio" name="conflictOption" id="keepOption" value="keep" checked>
+                        <label class="form-check-label" for="keepOption">
+                            <strong>保留原有数据</strong> - 保留数据库中已存在的数据，仅更新客户信息
+                        </label>
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button id="resolveConflictsButton" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-2"></i>应用选择
+                        </button>
+                    </div>
+                </div>
+            `;
+            conflictHeader.appendChild(conflictOptions);
+            
+            container.appendChild(conflictHeader);
+            
+            // 添加冲突详情
             conflicts.forEach((conflict, index) => {
                 const card = document.createElement('div');
                 card.className = 'card conflict-card mb-3';
@@ -546,8 +527,10 @@
                 // 根据冲突类型显示不同的标题
                 if (conflict.type === 'duplicate_order') {
                     cardHeader.innerHTML = `<h5>订单号重复 #${index + 1}: ${conflict.message}</h5>`;
+                } else if (conflict.type === 'existing_order') {
+                    cardHeader.innerHTML = `<h5>订单已存在 #${index + 1}: ${conflict.message}</h5>`;
                 } else {
-                    cardHeader.innerHTML = `<h5>数据冲突 #${index + 1}: ${conflict.existing.name} (${conflict.existing.customer_id})</h5>`;
+                    cardHeader.innerHTML = `<h5>数据冲突 #${index + 1}: ${conflict.existing.name || conflict.existing.customer_id}</h5>`;
                 }
                 
                 const cardBody = document.createElement('div');
@@ -567,7 +550,7 @@
                 
                 const tbody = document.createElement('tbody');
                 
-                if (conflict.type === 'duplicate_order') {
+                if (conflict.type === 'duplicate_order' || conflict.type === 'existing_order') {
                     // 显示订单号重复的详细信息
                     const fields = ['order_code', 'customer_id', 'name', 'phone', 'exam_date'];
                     fields.forEach(field => {
@@ -603,6 +586,154 @@
                 card.appendChild(cardBody);
                 
                 container.appendChild(card);
+            });
+            
+            // 添加解决冲突按钮的事件监听器
+            document.getElementById('resolveConflictsButton').addEventListener('click', resolveConflicts);
+        }
+        
+        // 解决冲突
+        function resolveConflicts() {
+            const overwriteOption = document.getElementById('overwriteOption');
+            const overwriteExisting = overwriteOption.checked;
+            
+            showLoading('正在处理冲突...');
+            
+            fetch('/api/excel-import/resolve-conflicts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    conflicts: conflicts,
+                    overwriteExisting: overwriteExisting
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                console.log('冲突解决结果:', data);
+                
+                if (data.code === 200) {
+                    // 如果选择覆盖，则直接导入数据
+                    if (overwriteExisting) {
+                        // 更新统计数据
+                        document.getElementById('successCount').textContent = data.data.success;
+                        document.getElementById('failedCount').textContent = data.data.failed;
+                        
+                        // 显示完成步骤
+                        showStep(4);
+                    } else {
+                        // 如果选择保留，则显示更新结果
+                        alert(`冲突解决完成，已保留原有数据。更新了 ${data.data.updated} 条客户信息。`);
+                        
+                        // 清空冲突列表
+                        conflicts = [];
+                        
+                        // 重新导入数据
+                        importData();
+                    }
+                } else {
+                    showError(data.message || '解决冲突失败');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('解决冲突时出错:', error);
+                showError('解决冲突失败: ' + error.message);
+            });
+        }
+        
+        // 导入数据
+        function importData() {
+            // 检查是否存在冲突
+            if (conflicts && conflicts.length > 0) {
+                // 切换到冲突标签页
+                const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                conflictsTab.show();
+                return;
+            }
+            
+            showLoading('正在导入数据...');
+            
+            fetch('/api/excel-import/import', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    data: parsedData,
+                    overwriteExisting: false // 默认不覆盖
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                console.log('导入结果:', data);
+                
+                if (data.code === 200) {
+                    // 更新统计数据
+                    document.getElementById('successCount').textContent = data.data.success;
+                    document.getElementById('failedCount').textContent = data.data.failed;
+                    
+                    // 显示完成步骤
+                    showStep(4);
+                    
+                    // 处理错误
+                    if (data.data.errors && data.data.errors.length > 0) {
+                        const errorList = document.getElementById('errorList');
+                        errorList.innerHTML = '';
+                        
+                        data.data.errors.forEach(error => {
+                            const li = document.createElement('li');
+                            li.className = 'mb-2';
+                            
+                            // 显示更详细的错误信息
+                            let errorText = error.error;
+                            if (error.data) {
+                                errorText += `<br><small class="text-muted">数据: ${JSON.stringify(error.data)}</small>`;
+                            }
+                            
+                            li.innerHTML = errorText;
+                            errorList.appendChild(li);
+                        });
+                        
+                        document.getElementById('errorContainer').classList.remove('d-none');
+                    }
+                } else if (data.code === 409) {
+                    // 处理冲突
+                    conflicts = data.data.conflicts || [];
+                    
+                    // 更新冲突标记
+                    const conflictBadge = document.getElementById('conflictBadge');
+                    conflictBadge.textContent = conflicts.length;
+                    conflictBadge.classList.remove('d-none');
+                    
+                    // 生成冲突卡片
+                    generateConflictCards(conflicts);
+                    
+                    // 切换到冲突标签页
+                    const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                    conflictsTab.show();
+                } else {
+                    // 显示详细错误信息
+                    let errorMessage = data.message || '导入失败';
+                    
+                    if (data.data && data.data.errors && data.data.errors.length > 0) {
+                        errorMessage += '<ul>';
+                        data.data.errors.forEach(error => {
+                            errorMessage += `<li>${error.error || error}</li>`;
+                        });
+                        errorMessage += '</ul>';
+                    }
+                    
+                    showError(errorMessage);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('导入数据时出错:', error);
+                showError('导入失败: ' + error.message);
             });
         }
         
@@ -666,6 +797,19 @@
             document.getElementById('loadingOverlay').classList.add('d-none');
         }
         
+        // 显示错误信息
+        function showError(message) {
+            const errorContainer = document.getElementById('validationErrors');
+            const errorList = document.getElementById('errorList');
+            
+            // 支持HTML内容
+            errorList.innerHTML = `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${message}</p>`;
+            errorContainer.classList.remove('d-none');
+            
+            // 滚动到错误信息
+            errorContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+        
         // 拖放文件上传
         function setupDragAndDrop() {
             const dropArea = document.getElementById('dropArea');
@@ -712,13 +856,6 @@
         document.addEventListener('DOMContentLoaded', function() {
             setupDragAndDrop();
         });
-
-        // 显示错误提示
-        function showError(message) {
-            const errorList = document.getElementById('errorList');
-            errorList.innerHTML = `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${message}</p>`;
-            document.getElementById('validationErrors').classList.remove('d-none');
-        }
     </script>
 </body>
 </html> 
