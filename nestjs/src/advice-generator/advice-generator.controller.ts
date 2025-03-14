@@ -114,7 +114,8 @@ export class AdviceGeneratorController {
         orderID: { type: 'string', description: '订单ID' },
         adviceID: { type: 'number', description: '建议ID' },
         customPrompt: { type: 'string', description: '自定义提示词' },
-        aiModel: { type: 'string', description: 'AI模型标识' }
+        aiModel: { type: 'string', description: 'AI模型标识' },
+        customerInfo: { type: 'string', description: '客户信息' }
       },
       required: ['orderID', 'adviceID', 'aiModel']
     }
@@ -122,7 +123,7 @@ export class AdviceGeneratorController {
   @ApiResponse({ status: 200, description: 'AI建议生成成功' })
   @ApiResponse({ status: 404, description: '未找到订单或建议' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async generateWithPrompt(@Body() data: { orderID: string, adviceID: number, customPrompt?: string, aiModel: string }) {
+  async generateWithPrompt(@Body() data: { orderID: string, adviceID: number, customPrompt?: string, aiModel: string, customerInfo?: string }) {
     try {
       // 设置超时处理
       const timeout = new Promise((_, reject) => {
@@ -131,7 +132,7 @@ export class AdviceGeneratorController {
       
       // 使用Promise.race来处理超时
       const result = await Promise.race([
-        this.adviceGeneratorService.generateWithPrompt(data.orderID, data.adviceID, data.customPrompt, data.aiModel),
+        this.adviceGeneratorService.generateWithPrompt(data.orderID, data.adviceID, data.customPrompt, data.aiModel, data.customerInfo),
         timeout
       ]);
       

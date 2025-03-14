@@ -408,7 +408,7 @@ export class AdviceGeneratorService {
       const orderInfo = await this.connection.query(`
         SELECT o.OrderID, o.UserID, o.Order_Code
         FROM Orders o
-        WHERE o.ID = ?
+        WHERE o.OrderID = ?
       `, [orderID]);
 
       if (!orderInfo || orderInfo.length === 0) {
@@ -421,10 +421,11 @@ export class AdviceGeneratorService {
           c.ID as customerID,
           c.name,
           c.gender,
+          c.birthday,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age
         FROM Customer c
         JOIN Orders o ON c.customer_id = o.UserID
-        WHERE o.ID = ?
+        WHERE o.OrderID = ?
       `, [orderID]);
 
       if (!customerInfo || customerInfo.length === 0) {
@@ -443,7 +444,7 @@ export class AdviceGeneratorService {
           p.diastolic_pressure
         FROM Physical_Exam_Record p
         JOIN Orders o ON p.order_code = o.Order_Code
-        WHERE o.ID = ?
+        WHERE o.OrderID = ?
         ORDER BY p.exam_date DESC
         LIMIT 1
       `, [orderID]);
@@ -452,11 +453,33 @@ export class AdviceGeneratorService {
       let customerDescription = '';
       if (customerInfo && customerInfo.length > 0) {
         const customer = customerInfo[0];
-        customerDescription = `${customer.name}，${customer.gender === 'male' ? '男' : '女'}，${customer.age}岁`;
+        
+        // 处理姓名和性别
+        const namePart = customer.name ? customer.name : '未知姓名';
+        
+        // 修改性别判断逻辑，确保正确显示
+        let genderPart = '未知性别';
+        if (customer.gender) {
+          // 数据库中可能存储为 'male'/'female' 或 '男'/'女'，需要处理所有可能情况
+          if (customer.gender.toLowerCase() === 'male' || customer.gender === '男') {
+            genderPart = '男';
+          } else if (customer.gender.toLowerCase() === 'female' || customer.gender === '女') {
+            genderPart = '女';
+          }
+        }
+        
+        // 处理年龄
+        let agePart = '';
+        if (customer.age && customer.age !== null) {
+          agePart = `${customer.age}岁`;
+        } else {
+          agePart = '年龄未知';
+        }
+        
+        customerDescription = `${namePart}，${genderPart}，${agePart}`;
         
         if (physicalExamRecord && physicalExamRecord.length > 0) {
           const exam = physicalExamRecord[0];
-          customerDescription += '，';
           
           const details = [];
           if (exam.height) details.push(`身高${exam.height}cm`);
@@ -468,7 +491,9 @@ export class AdviceGeneratorService {
             details.push(`血压${exam.systolic_pressure}/${exam.diastolic_pressure}mmHg`);
           }
           
-          customerDescription += details.join('，');
+          if (details.length > 0) {
+            customerDescription += '，' + details.join('，');
+          }
         }
       }
 
@@ -507,7 +532,7 @@ export class AdviceGeneratorService {
   }
 
   // 使用自定义提示词生成建议
-  async generateWithPrompt(orderID: string, adviceID: number, customPrompt: string, aiModel: string): Promise<any> {
+  async generateWithPrompt(orderID: string, adviceID: number, customPrompt: string, aiModel: string, customerInfo?: string): Promise<any> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -572,33 +597,6 @@ export class AdviceGeneratorService {
         }
       }
 
-      // 获取客户信息
-      const customerInfo = await this.getCustomerInfo(orderID);
-      
-      // 获取诊断和建议信息
-      const summaryData = await this.connection.query(`
-        WITH ReviewData AS (
-          SELECT r.reviewId, r.OrderID
-          FROM Review r
-          WHERE r.OrderID = ?
-        ),
-        SummaryData AS (
-          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-          FROM ReviewData rd
-          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-          JOIN Summary s ON rs.SummaryID = s.summaryID
-        )
-        SELECT 
-          GROUP_CONCAT(diagnosisName) as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-          GROUP_CONCAT(consultAdvise) as consultAdvises
-        FROM SummaryData
-      `, [orderID]);
-
-      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
-        throw new Error('No summary data found for this order');
-      }
-
       // 构建完整提示词
       let fullPrompt = promptText;
       
@@ -634,8 +632,47 @@ export class AdviceGeneratorService {
       });
 
       // 构建用户内容
-      const userContent = `
-客户信息：${customerInfo.data.customerDescription}
+      let userContent = '';
+      
+      // 使用传入的客户信息或从数据库获取
+      if (customerInfo) {
+        userContent = `
+客户信息：${customerInfo}
+`;
+      } else {
+        // 获取客户信息
+        const customerInfoData = await this.getCustomerInfo(orderID);
+        userContent = `
+客户信息：${customerInfoData.data.customerDescription}
+`;
+      }
+
+      // 获取诊断和建议信息
+      const summaryData = await this.connection.query(`
+        WITH ReviewData AS (
+          SELECT r.reviewId, r.OrderID
+          FROM Review r
+          WHERE r.OrderID = ?
+        ),
+        SummaryData AS (
+          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
+          FROM ReviewData rd
+          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
+          JOIN Summary s ON rs.SummaryID = s.summaryID
+        )
+        SELECT 
+          GROUP_CONCAT(diagnosisName) as diagnosisNames,
+          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
+          GROUP_CONCAT(consultAdvise) as consultAdvises
+        FROM SummaryData
+      `, [orderID]);
+
+      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
+        throw new Error('No summary data found for this order');
+      }
+
+      // 添加诊断和建议信息到用户内容
+      userContent += `
 诊断结果：${summaryData[0].diagnosisNames}
 总检建议：${summaryData[0].summaryAdvises}
 就医建议：${summaryData[0].consultAdvises}
