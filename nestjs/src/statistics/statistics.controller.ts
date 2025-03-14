@@ -18,6 +18,15 @@ export class StatisticsController {
     return { session: req.session };
   }
 
+  // 渲染打卡数据统计页面
+  @Get('checkin-record')
+  @UseGuards(AuthGuard)
+  @Render('statistics/index')
+  async renderCheckinRecordPage(@Req() req) {
+    this.logger.log('Rendering checkin-record statistics page');
+    return { session: req.session };
+  }
+
   // 获取统计数据API
   @Get('data')
   @UseGuards(AuthGuard)
