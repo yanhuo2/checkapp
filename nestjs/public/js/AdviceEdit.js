@@ -140,6 +140,8 @@ document.addEventListener("DOMContentLoaded", () => {
       // 处理生日和年龄
       let age = "-";
       let formattedBirthday = "-";
+
+      const idCard = orderData?.customer_id;
       
       if (orderData.customer_birthday) {
         // 直接使用生日字段
