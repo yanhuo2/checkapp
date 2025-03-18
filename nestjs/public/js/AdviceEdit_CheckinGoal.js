@@ -395,6 +395,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const name = document.getElementById('customer-name').textContent.trim();
         const gender = document.getElementById('customer-gender').textContent.trim();
         let birthday = document.getElementById('customer-birthday').textContent.trim();
+
+        // 添加输入事件监听器，实时验证手机号和身份证
+        const phoneInput = document.getElementById('edit-customer-phone-input');
+        const idCardInput = document.getElementById('edit-customer-idcard-input');
+        
+        // 移除之前的事件监听器（如果有）
+        phoneInput.removeEventListener('input', validatePhoneInput);
+        idCardInput.removeEventListener('input', validateIdCardInput);
+        
+        // 添加新的事件监听器
+        phoneInput.addEventListener('input', validatePhoneInput);
+        idCardInput.addEventListener('input', validateIdCardInput);
         
         // 处理ISO格式的生日日期，考虑UTC+8时区
         if (birthday && birthday.includes('T')) {
@@ -442,12 +454,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (editCustomerForm) {
         editCustomerForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            
-            if (!this.checkValidity()) {
+            //                          添加手机号和身份证的验证
+            if (!this.checkValidity() || !validatePhoneAndIdCard()) {
                 e.stopPropagation();
                 this.classList.add('was-validated');
                 return;
             }
+            
             
             const formData = {
                 oldCustomeId : document.getElementById('customer-id').textContent,
@@ -715,7 +728,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 添加一个更新生日和年龄的函数
 function updateBirthdayAndAge(idCard) {
-
     console.log(idCard,'idCard')
 
   let age = "-";
@@ -741,5 +753,170 @@ function updateBirthdayAndAge(idCard) {
   
   document.getElementById("customer-birthday").textContent = formattedBirthday;
   document.getElementById("customer-age").textContent = age;
+}
+
+// 验证手机号和身份证号
+function validatePhoneAndIdCard() {
+    const phoneInput = document.getElementById('edit-customer-phone-input');
+    const idCardInput = document.getElementById('edit-customer-idcard-input');
+    
+    // 手动触发验证
+    const phoneEvent = new Event('input', { bubbles: true });
+    const idCardEvent = new Event('input', { bubbles: true });
+    
+    phoneInput.dispatchEvent(phoneEvent);
+    idCardInput.dispatchEvent(idCardEvent);
+    
+    // 检查是否有验证错误
+    return phoneInput.validity.valid && idCardInput.validity.valid;
+}
+
+// 验证身份证校验码
+function validateIdCardChecksum(idCard) {
+    if (!idCard || idCard.length !== 18) {
+        return false;
+    }
+    
+    // 身份证号码前17位权重因子
+    const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+    
+    // 校验码对应值
+    const validationCodes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+    
+    // 获取前17位
+    const idCardBase = idCard.substr(0, 17);
+    
+    // 获取校验码（转为大写）
+    const checkCode = idCard.substr(17, 1).toUpperCase();
+    
+    // 检查前17位是否都是数字
+    if (!/^\d{17}$/.test(idCardBase)) {
+        return false;
+    }
+    
+    // 根据权重因子计算总和
+    let sum = 0;
+    for (let i = 0; i < 17; i++) {
+        sum += parseInt(idCardBase.charAt(i)) * weights[i];
+    }
+    
+    // 计算校验码
+    const mod = sum % 11;
+    const expectedCode = validationCodes[mod];
+    
+    // 比较计算的校验码与输入的校验码（不区分大小写）
+    return expectedCode.toUpperCase() === checkCode.toUpperCase();
+}
+
+// 验证手机号输入
+function validatePhoneInput() {
+    const phoneInput = this;
+    const phone = phoneInput.value.trim();
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    
+    if (!phoneRegex.test(phone)) {
+        phoneInput.setCustomValidity('请输入有效的11位手机号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = phoneInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            phoneInput.parentNode.insertBefore(feedbackElement, phoneInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入有效的11位手机号码';
+        
+        // 添加无效样式
+        phoneInput.classList.add('is-invalid');
+        phoneInput.classList.remove('is-valid');
+    } else {
+        phoneInput.setCustomValidity('');
+        
+        // 添加有效样式
+        phoneInput.classList.remove('is-invalid');
+        phoneInput.classList.add('is-valid');
+        
+        // 移除错误消息
+        const feedbackElement = phoneInput.nextElementSibling;
+        if (feedbackElement && feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement.textContent = '';
+        }
+    }
+}
+
+// 验证身份证输入
+function validateIdCardInput() {
+    const idCardInput = this;
+    const idCard = idCardInput.value.trim();
+    
+    // 如果为空，不进行验证
+    if (!idCard) {
+        // 修改这里：设置自定义验证消息，而不是清空
+        idCardInput.setCustomValidity('请输入身份证号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = idCardInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入身份证号码';
+        
+        // 添加无效样式
+        idCardInput.classList.add('is-invalid');
+        idCardInput.classList.remove('is-valid');
+        return;
+    }
+    
+    // 身份证验证规则：18位，前17位为数字，最后一位可以是数字或X/x
+    const idCardRegex = /(^\d{17}(\d|X|x)$)/;
+    
+    if (!idCardRegex.test(idCard)) {
+        idCardInput.setCustomValidity('请输入有效的18位身份证号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = idCardInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入有效的18位身份证号码';
+        
+        // 添加无效样式
+        idCardInput.classList.add('is-invalid');
+        idCardInput.classList.remove('is-valid');
+    } else {
+        // 暂时注释掉校验码验证，只验证格式
+        // if (!validateIdCardChecksum(idCard)) {
+        //     idCardInput.setCustomValidity('身份证号码校验位错误');
+        //     
+        //     // 创建或获取反馈元素
+        //     let feedbackElement = idCardInput.nextElementSibling;
+        //     if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+        //         feedbackElement = document.createElement('div');
+        //         feedbackElement.className = 'invalid-feedback';
+        //         idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        //     }
+        //     feedbackElement.textContent = '身份证号码校验位错误';
+        //     
+        //     // 添加无效样式
+        //     idCardInput.classList.add('is-invalid');
+        //     idCardInput.classList.remove('is-valid');
+        // } else {
+            idCardInput.setCustomValidity('');
+            
+            // 添加有效样式
+            idCardInput.classList.remove('is-invalid');
+            idCardInput.classList.add('is-valid');
+            
+            // 移除错误消息
+            const feedbackElement = idCardInput.nextElementSibling;
+            if (feedbackElement && feedbackElement.classList.contains('invalid-feedback')) {
+                feedbackElement.textContent = '';
+            }
+        // }
+    }
 }
 
