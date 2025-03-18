@@ -85,25 +85,58 @@ export class DietService {
         throw new HttpException('Customer not found', HttpStatus.BAD_REQUEST);
       }
 
-      // 3. 插入饮食记录
-      this.logger.debug('Inserting diet record with data:', {
-        phone,
-        meal_type_id,
-        description,
-        record_time,
-        calories
-      });
+      // 3. 检查是否已存在同日期同餐食类型的记录
+      const recordDate = new Date(record_time);
+      const startOfDay = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate(), 0, 0, 0);
+      const endOfDay = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate(), 23, 59, 59);
+      
+      const existingRecord = await this.dietRecordRepository
+        .createQueryBuilder('record')
+        .where('record.phone = :phone', { phone })
+        .andWhere('record.meal_type_id = :mealTypeId', { mealTypeId: meal_type_id })
+        .andWhere('record.record_time BETWEEN :startOfDay AND :endOfDay', { 
+          startOfDay: startOfDay.toISOString(),
+          endOfDay: endOfDay.toISOString()
+        })
+        .getOne();
 
-      const dietRecord = await this.dietRecordRepository.create({
-        phone,
-        meal_type_id,
-        description,
-        record_time: new Date(record_time),
-        calories: calories || null
-      });
-      const savedDietRecord = await this.dietRecordRepository.save(dietRecord);
+      if (existingRecord) {
+        // 更新现有记录
+        this.logger.log(`Updating existing diet record (id: ${existingRecord.id}) for phone ${phone} and meal type ${meal_type_id}`);
+        
+        existingRecord.description = description;
+        existingRecord.calories = calories || existingRecord.calories;
+        existingRecord.record_time = new Date(record_time);
+        
+        const updatedRecord = await this.dietRecordRepository.save(existingRecord);
+        return {
+          ...updatedRecord,
+          isUpdated: true
+        };
+      } else {
+        // 创建新记录
+        this.logger.debug('Inserting new diet record with data:', {
+          phone,
+          meal_type_id,
+          description,
+          record_time,
+          calories
+        });
 
-      return savedDietRecord;
+        const dietRecord = await this.dietRecordRepository.create({
+          phone,
+          meal_type_id,
+          description,
+          record_time: new Date(record_time),
+          calories: calories || null
+        });
+        const savedDietRecord = await this.dietRecordRepository.save(dietRecord);
+        
+        return {
+          ...savedDietRecord,
+          isUpdated: false
+        };
+      }
     } catch (error) {
       this.logger.error('Error in submitRecord:', {
         error: error.message,
@@ -272,6 +305,28 @@ export class DietService {
       this.logger.error(`Error getting active meal types: ${error.message}`);
       throw new HttpException(
         'Failed to get meal types',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  async deleteRecord(id: number): Promise<void> {
+    try {
+      const record = await this.dietRecordRepository.findOneBy({ id });
+      
+      if (!record) {
+        throw new HttpException('Diet record not found', HttpStatus.NOT_FOUND);
+      }
+      
+      this.logger.log(`Deleting diet record with ID: ${id}`);
+      await this.dietRecordRepository.remove(record);
+    } catch (error) {
+      this.logger.error(`Error deleting diet record (id: ${id}):`, error.message);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(
+        `Failed to delete diet record: ${error.message}`,
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
