@@ -334,7 +334,7 @@ export class ExcelImportService {
       // 验证数据格式
       const validationResult = this.validateExcelData(data);
       
-      // 如果有重复订单号，返回到前端
+      // 如果有重复订单号，仍然返回成功但包含冲突信息
       if (validationResult.duplicateOrders.length > 0) {
         return {
           code: 200,
@@ -438,7 +438,16 @@ export class ExcelImportService {
       // 如果有重复订单号，直接返回
       if (result.conflicts.length > 0) {
         this.logger.warn('发现重复订单号，中止导入:', result.conflicts);
-        return result;
+        return {
+          success: 0,
+          failed: 0,
+          conflicts: result.conflicts,
+          errors: [{
+            error: '文件中存在重复订单号，请修复后重新上传'
+          }],
+          code: 400,
+          message: '文件中存在重复订单号，请修复后重新上传'
+        };
       }
       
       // 如果不覆盖已存在订单，先检查数据库中是否有重复订单号
@@ -1186,8 +1195,8 @@ export class ExcelImportService {
       
       return tableInfo;
     } catch (error) {
-      this.logger.error(`检查表 ${tableName} 结构失败:`, error);
-      throw new Error(`检查表结构失败: ${error.message}`);
+      this.logger.error(`检查表结构失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 }

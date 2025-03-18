@@ -378,12 +378,22 @@
                     if (data.data.conflicts && data.data.conflicts.length > 0) {
                         conflicts = data.data.conflicts;
                         console.log('发现冲突:', conflicts); // 添加日志
+                        
                         // 更新冲突标记
                         const conflictBadge = document.getElementById('conflictBadge');
                         conflictBadge.textContent = conflicts.length;
                         conflictBadge.classList.remove('d-none');
+                        
                         // 生成冲突卡片
                         generateConflictCards(conflicts);
+                        
+                        // 在生成预览表格后显示冲突提示
+                        setTimeout(() => {
+                            alert('检测到文件中存在重复的订单号，请查看"数据冲突"标签页');
+                            // 自动切换到冲突标签页
+                            const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                            conflictsTab.show();
+                        }, 500);
                     }
                     
                     try {
@@ -401,17 +411,53 @@
                         console.error('生成预览表格时出错:', error);
                         showError('生成预览表格时出错: ' + error.message);
                     }
-                } else {
-                    // 显示验证错误或其他错误
-                    if (data.data && data.data.validationErrors) {
+                } else if (data.code === 400) {
+                    // 显示错误信息
+                    showError(data.message || '文件验证失败');
+                    
+                    // 显示验证错误
+                    if (data.data && data.data.validationErrors && data.data.validationErrors.length > 0) {
                         const errorList = document.getElementById('errorList');
                         errorList.innerHTML = data.data.validationErrors.map(error => 
                             `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${error}</p>`
                         ).join('');
                         document.getElementById('validationErrors').classList.remove('d-none');
-                    } else {
-                        showError(data.message || '文件解析失败');
                     }
+                    
+                    // 如果有重复订单号，显示冲突信息
+                    if (data.data && data.data.conflicts && data.data.conflicts.length > 0 && data.message.includes('重复订单号')) {
+                        const errorList = document.getElementById('errorList');
+                        if (errorList.innerHTML === '') {
+                            errorList.innerHTML = `<p><strong>重复的订单号:</strong></p>`;
+                        }
+                        
+                        data.data.conflicts.forEach(conflict => {
+                            const li = document.createElement('p');
+                            li.className = 'mb-1';
+                            li.innerHTML = `<i class="bi bi-x-circle me-2"></i>${conflict.message}`;
+                            errorList.appendChild(li);
+                        });
+                        
+                        document.getElementById('validationErrors').classList.remove('d-none');
+                    }
+                } else if (data.code === 409) {
+                    // 处理冲突
+                    conflicts = data.data.conflicts || [];
+                    
+                    // 更新冲突标记
+                    const conflictBadge = document.getElementById('conflictBadge');
+                    conflictBadge.textContent = conflicts.length;
+                    conflictBadge.classList.remove('d-none');
+                    
+                    // 生成冲突卡片
+                    generateConflictCards(conflicts);
+                    
+                    // 切换到冲突标签页
+                    const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                    conflictsTab.show();
+                } else {
+                    // 显示其他错误
+                    showError(data.message || '文件解析失败');
                 }
             })
             .catch(error => {
@@ -475,6 +521,11 @@
                 return;
             }
             
+            // 检查是否有订单号重复的冲突
+            const hasDuplicateOrderConflict = conflicts.some(conflict => 
+                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+            );
+            
             // 添加冲突计数和处理选项
             const conflictHeader = document.createElement('div');
             conflictHeader.className = 'mb-4';
@@ -485,34 +536,47 @@
             conflictCount.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>发现 ${conflicts.length} 个冲突需要处理`;
             conflictHeader.appendChild(conflictCount);
             
-            // 添加处理选项
-            const conflictOptions = document.createElement('div');
-            conflictOptions.className = 'card mb-3';
-            conflictOptions.innerHTML = `
-                <div class="card-header">
-                    <h5>请选择处理方式</h5>
-                </div>
-                <div class="card-body">
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
-                        <label class="form-check-label" for="overwriteOption">
-                            <strong>覆盖原有数据</strong> - 用导入的数据替换数据库中已存在的数据
-                        </label>
+            // 针对不同类型的冲突显示不同的处理选项
+            if (hasDuplicateOrderConflict) {
+                // 对于订单号重复的冲突，提示需要修复后重新上传
+                const duplicateWarning = document.createElement('div');
+                duplicateWarning.className = 'alert alert-danger';
+                duplicateWarning.innerHTML = `
+                    <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>重要提示</h5>
+                    <p>文件中存在重复的订单号，无法继续导入。请修复后重新上传文件。</p>
+                    <p>以下是重复的订单号详情：</p>
+                `;
+                conflictHeader.appendChild(duplicateWarning);
+            } else {
+                // 对于数据库中已存在的订单冲突，显示处理选项
+                const conflictOptions = document.createElement('div');
+                conflictOptions.className = 'card mb-3';
+                conflictOptions.innerHTML = `
+                    <div class="card-header">
+                        <h5>请选择处理方式</h5>
                     </div>
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="radio" name="conflictOption" id="keepOption" value="keep" checked>
-                        <label class="form-check-label" for="keepOption">
-                            <strong>保留原有数据</strong> - 保留数据库中已存在的数据，仅更新客户信息
-                        </label>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
+                            <label class="form-check-label" for="overwriteOption">
+                                <strong>覆盖原有数据</strong> - 用导入的数据替换数据库中已存在的数据
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="conflictOption" id="keepOption" value="keep" checked>
+                            <label class="form-check-label" for="keepOption">
+                                <strong>保留原有数据</strong> - 保留数据库中已存在的数据，仅更新客户信息
+                            </label>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <button id="resolveConflictsButton" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-2"></i>应用选择
+                            </button>
+                        </div>
                     </div>
-                    <div class="d-flex justify-content-end">
-                        <button id="resolveConflictsButton" class="btn btn-primary">
-                            <i class="bi bi-check-circle me-2"></i>应用选择
-                        </button>
-                    </div>
-                </div>
-            `;
-            conflictHeader.appendChild(conflictOptions);
+                `;
+                conflictHeader.appendChild(conflictOptions);
+            }
             
             container.appendChild(conflictHeader);
             
@@ -588,8 +652,13 @@
                 container.appendChild(card);
             });
             
-            // 添加解决冲突按钮的事件监听器
-            document.getElementById('resolveConflictsButton').addEventListener('click', resolveConflicts);
+            // 只有在非重复订单号冲突的情况下，才添加解决冲突按钮的事件监听器
+            if (!hasDuplicateOrderConflict) {
+                const resolveButton = document.getElementById('resolveConflictsButton');
+                if (resolveButton) {
+                    resolveButton.addEventListener('click', resolveConflicts);
+                }
+            }
         }
         
         // 解决冲突
@@ -648,7 +717,20 @@
         function importData() {
             // 检查是否存在冲突
             if (conflicts && conflicts.length > 0) {
-                // 切换到冲突标签页
+                // 检查是否存在重复订单号的冲突
+                const hasDuplicateOrderConflict = conflicts.some(conflict => 
+                    conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+                );
+                
+                if (hasDuplicateOrderConflict) {
+                    alert('数据存在重复订单号冲突，请修复后再导入');
+                    // 切换到冲突标签页
+                    const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                    conflictsTab.show();
+                    return;
+                }
+                
+                // 如果是其他冲突(如数据库中已存在的记录)，切换到冲突标签页让用户选择如何处理
                 const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
                 conflictsTab.show();
                 return;
@@ -700,6 +782,35 @@
                         
                         document.getElementById('errorContainer').classList.remove('d-none');
                     }
+                } else if (data.code === 400) {
+                    // 显示错误信息
+                    showError(data.message || '导入失败，请检查数据');
+                    
+                    // 如果有验证错误，显示它们
+                    if (data.data && data.data.validationErrors && data.data.validationErrors.length > 0) {
+                        const errorList = document.getElementById('errorList');
+                        errorList.innerHTML = data.data.validationErrors.map(error => 
+                            `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${error}</p>`
+                        ).join('');
+                        document.getElementById('validationErrors').classList.remove('d-none');
+                    }
+                    
+                    // 如果有重复订单号，显示冲突信息
+                    if (data.data && data.data.conflicts && data.data.conflicts.length > 0 && data.message.includes('重复订单号')) {
+                        const errorList = document.getElementById('errorList');
+                        if (errorList.innerHTML === '') {
+                            errorList.innerHTML = `<p><strong>重复的订单号:</strong></p>`;
+                        }
+                        
+                        data.data.conflicts.forEach(conflict => {
+                            const li = document.createElement('p');
+                            li.className = 'mb-1';
+                            li.innerHTML = `<i class="bi bi-x-circle me-2"></i>${conflict.message}`;
+                            errorList.appendChild(li);
+                        });
+                        
+                        document.getElementById('validationErrors').classList.remove('d-none');
+                    }
                 } else if (data.code === 409) {
                     // 处理冲突
                     conflicts = data.data.conflicts || [];
@@ -716,18 +827,7 @@
                     const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
                     conflictsTab.show();
                 } else {
-                    // 显示详细错误信息
-                    let errorMessage = data.message || '导入失败';
-                    
-                    if (data.data && data.data.errors && data.data.errors.length > 0) {
-                        errorMessage += '<ul>';
-                        data.data.errors.forEach(error => {
-                            errorMessage += `<li>${error.error || error}</li>`;
-                        });
-                        errorMessage += '</ul>';
-                    }
-                    
-                    showError(errorMessage);
+                    showError(data.message || '导入失败');
                 }
             })
             .catch(error => {

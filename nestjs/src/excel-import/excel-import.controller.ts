@@ -100,6 +100,21 @@ export class ExcelImportController {
       // 如果有冲突，返回冲突信息
       if (result.conflicts && result.conflicts.length > 0) {
         this.logger.warn('导入过程中发现冲突:', result.conflicts.length);
+        
+        // 检查是否是重复订单号的冲突（文件内部）
+        const hasDuplicateOrderConflict = result.conflicts.some(
+          conflict => conflict.type === 'duplicate_order'
+        );
+        
+        if (hasDuplicateOrderConflict || (result.code && result.code === 400)) {
+          return {
+            code: 400,
+            message: '文件中存在重复订单号，请修复后重新上传',
+            data: result
+          };
+        }
+        
+        // 如果是与数据库中已有记录的冲突（非文件内部重复），返回409
         return {
           code: 409,
           message: '数据导入过程中发现冲突',
