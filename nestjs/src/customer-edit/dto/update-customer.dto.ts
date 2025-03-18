@@ -36,4 +36,14 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsString()
   birthday?: string;
+
+  @ApiProperty({ description: '修改前的手机号', required: false })
+  @IsOptional()
+  @IsString()
+  oldCustomerPhone?: string;
+
+  @ApiProperty({ description: '修改前的客户ID', required: false })
+  @IsOptional()
+  @IsString()
+  oldCustomeId?: string;
 }

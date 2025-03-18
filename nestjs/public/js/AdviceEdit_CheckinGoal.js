@@ -429,11 +429,16 @@ document.addEventListener('DOMContentLoaded', () => {
         let weight = document.getElementById('customer-weight').textContent.trim();
         
         // 移除单位（cm和kg）
-        height = height.replace(' cm', '');
-        weight = weight.replace(' kg', '');
+        height = parseFloat(height ) ? height.replace(' cm', '') : '';
+        weight = parseFloat(weight ) ? weight.replace(' kg', '') : '';
         
         document.getElementById('edit-customer-height-input').value = height;
         document.getElementById('edit-customer-weight-input').value = weight;
+
+        debugger
+
+
+
     });
     
     // 提交编辑客户信息表单
@@ -448,6 +453,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             const formData = {
+                oldCustomeId : document.getElementById('customer-id').textContent,
+                oldCustomerPhone : document.getElementById('customer-phone').textContent,
                 phone: document.getElementById('edit-customer-phone-input').value,
                 customerId: document.getElementById('edit-customer-idcard-input').value,
                 height: parseFloat(document.getElementById('edit-customer-height-input').value),
@@ -477,12 +484,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     // 更新页面上的客户信息
                     document.getElementById('customer-phone').textContent = formData.phone;
                     document.getElementById('customer-id').textContent = formData.customerId;
-                    document.getElementById('customer-height').textContent = formData.height + ' cm';
-                    document.getElementById('customer-weight').textContent = formData.weight + ' kg';
+                    document.getElementById('customer-height').textContent = parseFloat(formData.height )? formData.height + ' cm' : '-';
+                    document.getElementById('customer-weight').textContent = parseFloat(formData.weight )? formData.weight + ' kg' : '-';
                     // 更新姓名、性别和生日
                     document.getElementById('customer-name').textContent = formData.name || '-';
                     document.getElementById('customer-gender').textContent = formData.gender || '-';
                     document.getElementById('customer-birthday').textContent = formData.birthday || '-';
+
+      debugger
+
                     
                     // 如果有生日，计算并更新年龄
                     if (formData.birthday) {

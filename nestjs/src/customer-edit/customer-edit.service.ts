@@ -14,22 +14,32 @@ export class CustomerEditService {
   ) {}
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto) {
-    const { customerId, phone, height, weight, name, gender, birthday } = updateCustomerDto;
+    const {
+      customerId,
+      phone,
+      height,
+      weight,
+      name,
+      gender,
+      birthday,
+      oldCustomerPhone,
+      oldCustomeId,
+    } = updateCustomerDto;
 
     try {
       // 确保至少有一个标识符来定位客户
-      if (!customerId && !phone) {
+      if (!oldCustomeId && !oldCustomerPhone) {
         throw new Error('必须提供客户ID或手机号');
       }
 
       // 优化查询逻辑：先尝试使用客户ID查询，如果失败再尝试使用手机号
       let customer = null;
       
-      if (customerId) {
+      if (oldCustomeId) {
         // 先尝试使用客户ID查询，同时获取手机号
         customer = await this.customerRepository.query(
           `SELECT customer_id, phone FROM Customer WHERE customer_id = ?`,
-          [customerId],
+          [oldCustomeId],
         );
       }
       
@@ -37,7 +47,7 @@ export class CustomerEditService {
       if ((!customer || customer.length === 0) && phone) {
         customer = await this.customerRepository.query(
           `SELECT customer_id, phone FROM Customer WHERE phone = ?`,
-          [phone],
+          [oldCustomerPhone],
         );
       }
 
@@ -180,7 +190,6 @@ export class CustomerEditService {
       }
 
       // 如果有身高和体重，同时更新到最新的体检记录
-      if (height || weight) {
         // 获取最新的体检记录ID
         const latestRecord = await this.customerRepository.query(
           `SELECT ID FROM Physical_Exam_Record 
@@ -194,25 +203,34 @@ export class CustomerEditService {
           const physicalUpdates = [];
           const physicalValues = [];
 
-          if (height) {
+            const heightData = height ? height : 0;
             physicalUpdates.push('height = ?');
-            physicalValues.push(height);
-          }
+            physicalValues.push(heightData);
 
-          if (weight) {
+            const weightData = weight ? weight : 0;
             physicalUpdates.push('weight = ?');
-            physicalValues.push(weight);
+            physicalValues.push(weightData);
 
-            // 如果同时有身高和体重，更新BMI
-            if (height) {
-              const heightInMeters = height / 100;
+            // 只有当身高和体重都有效时才计算和更新 BMI
+            if (heightData > 0 && weightData > 0) {
+              const heightInMeters = heightData / 100;
               const bmi = Number(
-                (weight / (heightInMeters * heightInMeters)).toFixed(1),
+                (weightData / (heightInMeters * heightInMeters)).toFixed(1),
               );
+              // 确保 BMI 是有效的数字
+              if (!isNaN(bmi) && isFinite(bmi)) {
+                physicalUpdates.push('bmi = ?');
+                physicalValues.push(bmi);
+              } else {
+                // 如果 BMI 计算结果无效，设置为 null
+                physicalUpdates.push('bmi = ?');
+                physicalValues.push(null);
+              }
+            } else {
+              // 如果身高或体重无效，BMI 设置为 null
               physicalUpdates.push('bmi = ?');
-              physicalValues.push(bmi);
+              physicalValues.push(null);
             }
-          }
 
           if (physicalUpdates.length > 0) {
             // 添加更新时间字段
@@ -252,7 +270,6 @@ export class CustomerEditService {
             ],
           );
         }
-      }
 
       return { customerId: customer[0].customer_id };
     } catch (error) {

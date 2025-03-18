@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // 添加身高和体重信息
       document.getElementById("customer-height").textContent = orderData.height ? `${orderData.height} cm` : "-";
       document.getElementById("customer-weight").textContent = orderData.weight ? `${orderData.weight} kg` : "-";
-      
+
       // 处理生日和年龄
       let age = "-";
       let formattedBirthday = "-";
