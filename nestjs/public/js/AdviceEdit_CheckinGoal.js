@@ -435,9 +435,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-customer-height-input').value = height;
         document.getElementById('edit-customer-weight-input').value = weight;
 
-        debugger
-
-
 
     });
     
@@ -490,8 +487,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.getElementById('customer-name').textContent = formData.name || '-';
                     document.getElementById('customer-gender').textContent = formData.gender || '-';
                     document.getElementById('customer-birthday').textContent = formData.birthday || '-';
-
-      debugger
 
                     
                     // 如果有生日，计算并更新年龄
