@@ -1075,43 +1075,14 @@ export class ExcelImportService {
    * 更新冲突的客户数据
    */
   async updateConflictingCustomers(conflicts: any[]): Promise<any> {
+    // 保留原有数据逻辑，不执行任何实际操作
+    this.logger.debug('用户选择保留原有数据，不进行任何操作', conflicts.length);
+    
     const result = {
       updated: 0,
-      failed: 0,
+      skipped: conflicts.length,
       errors: []
     };
-    
-    for (const conflict of conflicts) {
-      try {
-        // 更新客户信息
-        const customer = await this.customerRepository.findOne({
-          where: { customer_id: conflict.new.customer_id }
-        });
-        
-        if (customer) {
-          customer.name = conflict.new.name;
-          customer.phone = conflict.new.phone;
-          customer.gender = conflict.new.gender;
-          if (conflict.new.birthday) {
-            customer.birthday = new Date(conflict.new.birthday);
-          }
-          
-          await this.customerRepository.save(customer);
-          
-          // 保存其他相关数据
-          await this.saveCustomerData(conflict.new);
-          
-          result.updated++;
-        }
-      } catch (error) {
-        this.logger.error(`更新冲突数据失败: ${error.message}`, error.stack);
-        result.errors.push({
-          conflict,
-          error: error.message
-        });
-        result.failed++;
-      }
-    }
     
     return result;
   }
