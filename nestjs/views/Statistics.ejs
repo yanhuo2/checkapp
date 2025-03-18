@@ -245,7 +245,10 @@
                     const select = $('#managementType');
                     if (Array.isArray(response) && response.length > 0) {
                         response.forEach(function(type) {
-                            select.append(`<option value="${type.ID}">${type.Name}</option>`);
+                            // 兼容处理字段名大小写问题（Name或name）
+                            const typeName = type.Name || type.name;
+                            const typeId = type.ID || type.id;
+                            select.append(`<option value="${typeId}">${typeName}</option>`);
                         });
                     } else {
                         console.warn('获取到的管理类型为空或格式不正确');
