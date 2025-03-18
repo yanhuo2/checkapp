@@ -804,7 +804,7 @@ document.addEventListener("DOMContentLoaded", () => {
             enable: 0
           };
 
-          return fetch("/api/advice", {
+          return fetch("/api/advice/create-or-update", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

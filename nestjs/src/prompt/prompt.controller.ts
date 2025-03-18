@@ -127,4 +127,39 @@ export class PromptController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+  @Get('user/:userId/module/:moduleId/type/:typeId')
+  @ApiOperation({ summary: 'Get prompt by user, module and type' })
+  @ApiParam({ name: 'userId', description: 'User ID', required: true })
+  @ApiParam({ name: 'moduleId', description: 'Advice Module ID', required: true })
+  @ApiParam({ name: 'typeId', description: 'Advice Type ID', required: true })
+  @ApiResponse({ status: 200, description: 'Return prompt' })
+  @ApiResponse({ status: 404, description: 'Prompt not found' })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async findByUserModuleType(
+    @Param('userId') userId: string,
+    @Param('moduleId') moduleId: string,
+    @Param('typeId') typeId: string
+  ) {
+    try {
+      // 先尝试获取用户特定的提示词
+      let prompt = await this.promptService.findByUserModuleType(+userId, +moduleId, +typeId);
+      
+      // 如果没有找到用户特定的提示词，尝试获取默认提示词（UserID=1）
+      if (!prompt) {
+        prompt = await this.promptService.findByUserModuleType(1, +moduleId, +typeId);
+      }
+      
+      if (!prompt) {
+        throw new HttpException('Prompt not found', HttpStatus.NOT_FOUND);
+      }
+      
+      return prompt;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 }

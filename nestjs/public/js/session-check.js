@@ -546,6 +546,8 @@ function setupUserInteractionInterceptor() {
         return;
       }
       
+      // 移除对 AI 建议模态框的特殊处理，让模态框内的元素继续触发会话检查
+      
       // 如果会话被认为是有效的，检查会话状态
       debouncedCheckSession();
     }, true); // 使用捕获阶段，确保在事件到达目标之前拦截

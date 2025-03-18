@@ -1,6 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
 import { Review } from '../../review/entities/review.entity';
+import { OrderCustomPrompt } from './order-custom-prompt.entity';
 
 @Entity('Orders')
 export class Order {
@@ -25,4 +26,7 @@ export class Order {
 
   @OneToMany(() => Review, review => review.order)
   reviews: Review[];
+
+  @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
+  customPrompts: OrderCustomPrompt[];
 }
