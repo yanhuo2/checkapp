@@ -18,21 +18,34 @@ export class StatisticsController {
     return { session: req.session };
   }
 
+  // 渲染打卡数据统计页面
+  @Get('checkin-record')
+  @UseGuards(AuthGuard)
+  @Render('statistics/index')
+  async renderCheckinRecordPage(@Req() req) {
+    this.logger.log('Rendering checkin-record statistics page');
+    return { session: req.session };
+  }
+
   // 获取统计数据API
   @Get('data')
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: '获取统计数据' })
   @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
   async getStatisticsData(
     @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取统计数据: managementType=${managementType}`);
+    this.logger.log(`获取统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
       const totalUsers = await this.statisticsService.getTotalUsers(managementType);
       this.logger.log(`总参与管理数: ${totalUsers}`);
       
-      const activeUsers = await this.statisticsService.getActiveUsers(managementType);
+      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
       this.logger.log(`周期内活跃人数: ${activeUsers}`);
       
       const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
@@ -60,12 +73,16 @@ export class StatisticsController {
   @ApiQuery({ name: 'type', required: true })
   @ApiQuery({ name: 'gender', required: false })
   @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
   async getUserDetails(
     @Query('type') type: string,
     @Query('gender') gender?: string,
     @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}`);
+    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
       let users = [];
@@ -73,7 +90,7 @@ export class StatisticsController {
       if (type === 'total') {
         users = await this.statisticsService.getTotalUserDetails(managementType);
       } else if (type === 'active') {
-        users = await this.statisticsService.getActiveUserDetails(managementType);
+        users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
       } else if (type === 'daily') {
         users = await this.statisticsService.getDailyActiveUserDetails(managementType);
       } else if (type === 'gender') {

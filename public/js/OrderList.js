@@ -22,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       orders = await response.json();
-      console.log("Fetched Orders:", orders.length); // 添加日志记录
       if (orders) {
         searchAsync();
       }
@@ -70,10 +69,8 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const doctors = await response.json();
-      // console.log("Fetched Doctors:", doctors); // 添加日志记录
-
       const doctorSelect = document.getElementById("doctor-select");
-      doctorSelect.innerHTML = '<option value="">请选择医生</option>'; // 清空容器
+      doctorSelect.innerHTML = '<option value="">请选择医生</option>';
       doctors.forEach((doctor) => {
         if (doctor.ID !== undefined && doctor.Name !== undefined) {
           const option = document.createElement("option");
@@ -81,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
           option.textContent = doctor.Name;
           doctorSelect.appendChild(option);
         } else {
-          console.error("Undefined ID or Name in Doctor:", doctor); // 添加日志记录
+          console.error("Undefined ID or Name in Doctor:", doctor);
         }
       });
     } catch (error) {
@@ -97,12 +94,8 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const adviceModules = await response.json();
-      // console.log("Fetched Advice Modules:", adviceModules); // 添加日志记录
-
-      const adviceModuleSelect = document.getElementById(
-        "advice-module-select"
-      );
-      adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>'; // 清空容器
+      const adviceModuleSelect = document.getElementById("advice-module-select");
+      adviceModuleSelect.innerHTML = '<option value="">请选择管理模块</option>';
       adviceModules.forEach((module) => {
         if (module.id !== undefined && module.name !== undefined) {
           const option = document.createElement("option");
@@ -110,7 +103,7 @@ document.addEventListener("DOMContentLoaded", () => {
           option.textContent = module.name;
           adviceModuleSelect.appendChild(option);
         } else {
-          console.error("Undefined ID or Name in Advice Module:", module); // 添加日志记录
+          console.error("Undefined ID or Name in Advice Module:", module);
         }
       });
     } catch (error) {
@@ -138,9 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
   submitButton.addEventListener("click", async () => {
     const selectedOrders = [];
     const selectedDoctorId = document.getElementById("doctor-select").value;
-    const selectedAdviceModuleId = document.getElementById(
-      "advice-module-select"
-    ).value;
+    const selectedAdviceModuleId = document.getElementById("advice-module-select").value;
 
     if (!selectedDoctorId || !selectedAdviceModuleId) {
       showMessage({
@@ -152,10 +143,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.querySelectorAll(".order-checkbox").forEach((checkbox, index) => {
       const orderId = checkbox.getAttribute("rowKey");
-
       if (checkbox.checked) {
         const orderInfo = orders.find((item) => item.OrderID === orderId);
-
         if (orderInfo) {
           selectedOrders.push(orderInfo);
         }
@@ -170,23 +159,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    console.log("Selected Orders:", selectedOrders); // 添加日志记录
-
-    selectedOrders.forEach((order) => {
-      if (!order.OrderID) {
-        console.error("Order without OrderID:", order); // 添加日志记录
-      }
-    });
-
     const advicePromises = selectedOrders.map((order) => {
       const adviceData = {
         OrderID: order.OrderID,
         Advice_Module_ID: selectedAdviceModuleId,
-        Advice_Type_ID: 1, // Placeholder, adjust as needed
+        Advice_Type_ID: 1,
         Prompt_ID: null,
-        Advice_Text: "Generated Advice", // Placeholder, adjust as needed
+        Advice_Text: "Generated Advice",
         Assign_User_ID: selectedDoctorId,
-        Advice_User_ID: selectedDoctorId, // Placeholder, adjust as needed
+        Advice_User_ID: selectedDoctorId,
       };
       return fetch("/api/advice", {
         method: "POST",
@@ -202,9 +183,6 @@ document.addEventListener("DOMContentLoaded", () => {
       showMessage({
         message: "建议已成功提交",
       });
-
-      // fetchOrders(new Date().toISOString().split('T')[0]); // Refresh orders list after submission
-      // fetchOrders("2024-12-03"); // Refresh orders list after submission
     } catch (error) {
       console.error("Failed to submit advice:", error);
       showMessage({

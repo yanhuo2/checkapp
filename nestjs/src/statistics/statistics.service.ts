@@ -46,10 +46,68 @@ export class StatisticsService {
   }
 
   // 获取周期内活跃人数
-  async getActiveUsers(managementType?: string): Promise<number> {
-    this.logger.log(`获取周期内活跃人数: managementType=${managementType}`);
+  async getActiveUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
+    this.logger.log(`获取周期内活跃人数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
+      // 设置日期范围
+      let startDateObj, endDateObj, startDateStr, endDateStr;
+      
+      // 使用传入的日期范围，如果有的话
+      if (startDate && endDate) {
+        startDateObj = new Date(startDate);
+        endDateObj = new Date(endDate);
+        // 为了确保日期范围包含完整的一天，将结束日期设置为当天的23:59:59
+        endDateObj.setHours(23, 59, 59, 999);
+        startDateStr = startDate;
+        endDateStr = endDate;
+        this.logger.log(`使用传入的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      } else {
+        // 获取当前日期作为结束日期
+        endDateObj = new Date();
+        endDateStr = endDateObj.toISOString().split('T')[0];
+        
+        // 获取一个月前的日期作为默认开始日期
+        startDateObj = new Date();
+        startDateObj.setMonth(startDateObj.getMonth() - 1);
+        startDateStr = startDateObj.toISOString().split('T')[0];
+        this.logger.log(`使用默认的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      }
+      
+      // 计算日期范围的天数差
+      const daysDiff = Math.max(1, Math.floor((endDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+
+      // 当日期范围是单天时，直接查询该日期的打卡用户
+      if (startDateStr === endDateStr) {
+        this.logger.log(`检测到单天日期范围: ${startDateStr}，采用简化的活跃人数计算逻辑`);
+        
+        // 查询指定日期的打卡用户数
+        let query = `
+          SELECT COUNT(DISTINCT cr.phone) as active_count
+          FROM Checkin_Record cr
+          INNER JOIN Customer c ON cr.phone = c.phone
+          INNER JOIN Orders o ON c.customer_id = o.UserID
+          INNER JOIN Advice a ON o.OrderID = a.OrderID
+          WHERE DATE(cr.Completion_Time) = ?
+        `;
+        
+        const params = [startDateStr];
+        
+        if (managementType && managementType !== 'all') {
+          query += ' AND a.Advice_Module_ID = ?';
+          params.push(managementType);
+        }
+        
+        this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
+        const result = await this.dataSource.query(query, params);
+        const activeUsers = result && result.length > 0 ? parseInt(result[0].active_count, 10) : 0;
+        
+        this.logger.log(`单天模式周期内活跃人数: ${activeUsers}`);
+        return activeUsers;
+      }
+      
+      // 否则，使用原有的多天周期计算逻辑
       // 1. 获取所有用户，不需要医生审核的健康建议
       const userQuery = `
         SELECT
@@ -70,18 +128,6 @@ export class StatisticsService {
       const users = await this.dataSource.query(userQuery, params);
       this.logger.log(`查询到 ${users.length} 个用户`);
       
-      // 获取当前日期作为结束日期
-      const end = new Date();
-      const endDateStr = end.toISOString().split('T')[0];
-      
-      // 获取一个月前的日期作为默认开始日期
-      const start = new Date();
-      start.setMonth(start.getMonth() - 1);
-      const startDateStr = start.toISOString().split('T')[0];
-      
-      // 计算默认日期范围的天数差
-      const daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-      
       // 2. 计算每个用户的打卡率
       let activeUsers = 0;
       
@@ -90,13 +136,16 @@ export class StatisticsService {
         const firstAdviceDate = new Date(user.first_advice_date);
         let survivalDays;
         
-        if (firstAdviceDate < start) {
+        if (firstAdviceDate < startDateObj) {
           // 如果用户首次建议时间早于开始日期，存活天数就是选择的时间范围
           survivalDays = daysDiff;
         } else {
           // 如果用户首次建议时间晚于开始日期，存活天数是从首次建议到结束日期的天数
-          survivalDays = Math.floor((end.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+          survivalDays = Math.floor((endDateObj.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
         }
+        
+        // 确保存活天数至少为1天
+        survivalDays = Math.max(1, survivalDays);
         
         // 查询用户在时间范围内的打卡天数
         const checkinQuery = `
@@ -106,7 +155,12 @@ export class StatisticsService {
           AND cr.Completion_Time BETWEEN ? AND ?
         `;
         
-        const checkinParams = [user.phone, startDateStr, endDateStr];
+        // 调整结束日期为当天23:59:59以包含整天
+        const endDateTime = new Date(endDateStr);
+        endDateTime.setHours(23, 59, 59, 999);
+        const endDateTimeStr = endDateTime.toISOString().substr(0, 19).replace('T', ' ');
+        
+        const checkinParams = [user.phone, startDateStr + ' 00:00:00', endDateTimeStr];
         const checkinResult = await this.dataSource.query(checkinQuery, checkinParams);
         const checkinDays = parseInt(checkinResult[0].checkin_days, 10);
         
@@ -272,6 +326,34 @@ export class StatisticsService {
     }
   }
 
+  // 处理团检组织信息
+  private processCheckGroupInfo(users: any[]): any[] {
+    this.logger.log(`处理团检组织信息，共 ${users.length} 条记录`);
+    
+    return users.map(user => {
+      // 处理团检组织信息为空的情况
+      if (!user.check_group_name) {
+        // 如果订单类型包含"个"字，可以判断为个检
+        if (user.order_type && user.order_type.includes('个')) {
+          user.check_group_name = '个人体检';
+        } else {
+          user.check_group_name = '未指定';
+        }
+      }
+      
+      // 处理团检组织名称太长的情况
+      if (user.check_group_name && user.check_group_name.length > 30) {
+        // 记录原始值，以便调试
+        const originalName = user.check_group_name;
+        user.check_group_name_full = originalName;
+        user.check_group_name = originalName.substring(0, 30) + '...';
+        this.logger.debug(`团检组织名称过长，已截断: ${originalName} -> ${user.check_group_name}`);
+      }
+      
+      return user;
+    });
+  }
+
   // 获取总参与管理用户详情
   async getTotalUserDetails(managementType?: string): Promise<any[]> {
     this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
@@ -297,9 +379,13 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
@@ -307,6 +393,9 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE la.Advice_User_ID IS NOT NULL
       `;
       
@@ -317,14 +406,17 @@ export class StatisticsService {
         params.push(managementType);
       }
       
-      query += ' LIMIT 50';
+      query += ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name LIMIT 50';
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取总参与管理用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -332,10 +424,131 @@ export class StatisticsService {
   }
 
   // 获取活跃用户详情
-  async getActiveUserDetails(managementType?: string): Promise<any[]> {
-    this.logger.log(`获取活跃用户详情: managementType=${managementType}`);
+  async getActiveUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
+    this.logger.log(`获取活跃用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
+      // 设置日期范围
+      let startDateObj, endDateObj, startDateStr, endDateStr;
+      
+      // 使用传入的日期范围，如果有的话
+      if (startDate && endDate) {
+        startDateObj = new Date(startDate);
+        endDateObj = new Date(endDate);
+        // 为了确保日期范围包含完整的一天，将结束日期设置为当天的23:59:59
+        endDateObj.setHours(23, 59, 59, 999);
+        startDateStr = startDate;
+        endDateStr = endDate;
+        this.logger.log(`使用传入的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      } else {
+        // 获取当前日期作为结束日期
+        endDateObj = new Date();
+        endDateStr = endDateObj.toISOString().split('T')[0];
+        
+        // 获取一个月前的日期作为默认开始日期
+        startDateObj = new Date();
+        startDateObj.setMonth(startDateObj.getMonth() - 1);
+        startDateStr = startDateObj.toISOString().split('T')[0];
+        this.logger.log(`使用默认的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      }
+      
+      // 计算日期范围的天数差
+      const daysDiff = Math.max(1, Math.floor((endDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+
+      // 当日期范围是单天时，直接查询该日期的打卡用户
+      if (startDateStr === endDateStr) {
+        this.logger.log(`检测到单天日期范围: ${startDateStr}，采用简化的活跃用户详情查询逻辑`);
+        
+        // 查询指定日期的打卡用户详情
+        let query = `
+          WITH LatestAdvice AS (
+            SELECT 
+              a.OrderID,
+              a.Advice_Module_ID,
+              a.Advice_User_ID,
+              a.Assign_User_ID,
+              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+            FROM Advice a
+          )
+          SELECT DISTINCT
+            c.name,
+            c.phone,
+            CASE 
+              WHEN c.gender = '男' THEN 'M'
+              WHEN c.gender = '女' THEN 'F'
+              ELSE c.gender 
+            END AS gender,
+            TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+            o.Order_Time AS order_time,
+            o.Order_Type AS order_type,
+            o.Check_Group_Name AS check_group_name,
+            am.Name AS module_name,
+            u1.Name AS manager_name,
+            u2.Name AS doctor_name,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
+            '100%' as checkin_rate,
+            1 as checkin_days,
+            1 as survival_days
+          FROM Checkin_Record cr
+          INNER JOIN Customer c ON cr.phone = c.phone
+          INNER JOIN Orders o ON c.customer_id = o.UserID
+          INNER JOIN Advice a ON o.OrderID = a.OrderID
+          LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE DATE(cr.Completion_Time) = ?
+        `;
+        
+        const params = [startDateStr];
+        
+        if (managementType && managementType !== 'all') {
+          query += ' AND la.Advice_Module_ID = ?';
+          params.push(managementType);
+        }
+        
+        query += ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+        
+        this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
+        const users = await this.dataSource.query(query, params);
+        this.logger.log(`单天模式查询到 ${users.length} 个活跃用户详情`);
+
+        // 处理团检组织信息
+        const processedUsers = this.processCheckGroupInfo(users);
+        
+        if (processedUsers.length > 0) {
+          this.logger.debug(`第一个用户数据示例: ${JSON.stringify(processedUsers[0])}`);
+          // 检查order_time字段是否存在
+          if (processedUsers[0].order_time) {
+            this.logger.debug(`订单时间字段存在，格式: ${processedUsers[0].order_time}`);
+          } else {
+            this.logger.warn(`订单时间字段不存在!`);
+          }
+          
+          // 检查order_type字段是否存在
+          if (processedUsers[0].order_type) {
+            this.logger.debug(`订单类型字段存在，值: ${processedUsers[0].order_type}`);
+          } else {
+            this.logger.warn(`订单类型字段不存在!`);
+          }
+          
+          // 检查check_group_name字段是否存在
+          if (processedUsers[0].check_group_name) {
+            this.logger.debug(`团检组织字段存在，值: ${processedUsers[0].check_group_name}`);
+          } else {
+            this.logger.warn(`团检组织字段不存在!`);
+          }
+        }
+        
+        this.logger.log(`活跃用户详情: ${processedUsers.length} 条记录`);
+        return processedUsers;
+      }
+      
+      // 否则，使用原有的多天周期计算逻辑
       // 1. 获取所有用户，不需要医生审核的健康建议
       const userQuery = `
         WITH LatestAdvice AS (
@@ -357,9 +570,13 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -368,8 +585,11 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, gender, age, module_name, manager_name, doctor_name`;
+        GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
       
       const params = [];
       if (managementType && managementType !== 'all') {
@@ -379,18 +599,6 @@ export class StatisticsService {
       const users = await this.dataSource.query(userQuery, params);
       this.logger.log(`查询到 ${users.length} 个用户`);
       
-      // 获取当前日期作为结束日期
-      const end = new Date();
-      const endDateStr = end.toISOString().split('T')[0];
-      
-      // 获取一个月前的日期作为默认开始日期
-      const start = new Date();
-      start.setMonth(start.getMonth() - 1);
-      const startDateStr = start.toISOString().split('T')[0];
-      
-      // 计算默认日期范围的天数差
-      const daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-      
       // 2. 计算每个用户的打卡率，筛选活跃用户
       const activeUsers = [];
       
@@ -399,13 +607,16 @@ export class StatisticsService {
         const firstAdviceDate = new Date(user.first_advice_date);
         let survivalDays;
         
-        if (firstAdviceDate < start) {
+        if (firstAdviceDate < startDateObj) {
           // 如果用户首次建议时间早于开始日期，存活天数就是选择的时间范围
           survivalDays = daysDiff;
         } else {
           // 如果用户首次建议时间晚于开始日期，存活天数是从首次建议到结束日期的天数
-          survivalDays = Math.floor((end.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+          survivalDays = Math.floor((endDateObj.getTime() - firstAdviceDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
         }
+        
+        // 确保存活天数至少为1天
+        survivalDays = Math.max(1, survivalDays);
         
         // 查询用户在时间范围内的打卡天数
         const checkinQuery = `
@@ -415,7 +626,12 @@ export class StatisticsService {
           AND cr.Completion_Time BETWEEN ? AND ?
         `;
         
-        const checkinParams = [user.phone, startDateStr, endDateStr];
+        // 调整结束日期为当天23:59:59以包含整天
+        const endDateTime = new Date(endDateStr);
+        endDateTime.setHours(23, 59, 59, 999);
+        const endDateTimeStr = endDateTime.toISOString().substr(0, 19).replace('T', ' ');
+        
+        const checkinParams = [user.phone, startDateStr + ' 00:00:00', endDateTimeStr];
         const checkinResult = await this.dataSource.query(checkinQuery, checkinParams);
         const checkinDays = parseInt(checkinResult[0].checkin_days, 10);
         
@@ -436,8 +652,36 @@ export class StatisticsService {
         }
       }
       
+      if (activeUsers.length > 0) {
+        this.logger.debug(`第一个用户数据示例: ${JSON.stringify(activeUsers[0])}`);
+        // 检查order_time字段是否存在
+        if (activeUsers[0].order_time) {
+          this.logger.debug(`订单时间字段存在，格式: ${activeUsers[0].order_time}`);
+        } else {
+          this.logger.warn(`订单时间字段不存在!`);
+        }
+        
+        // 检查order_type字段是否存在
+        if (activeUsers[0].order_type) {
+          this.logger.debug(`订单类型字段存在，值: ${activeUsers[0].order_type}`);
+        } else {
+          this.logger.warn(`订单类型字段不存在!`);
+        }
+        
+        // 检查check_group_name字段是否存在
+        if (activeUsers[0].check_group_name) {
+          this.logger.debug(`团检组织字段存在，值: ${activeUsers[0].check_group_name}`);
+        } else {
+          this.logger.warn(`团检组织字段不存在!`);
+        }
+      }
+      
       this.logger.log(`活跃用户详情: ${activeUsers.length} 条记录`);
-      return activeUsers;
+      
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(activeUsers);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取活跃用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -476,9 +720,13 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
         LEFT JOIN Orders o ON c.customer_id = o.UserID
@@ -487,7 +735,11 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE DATE(cr.Completion_Time) = ?
+        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
       
       const params = [previousDay];
@@ -513,9 +765,13 @@ export class StatisticsService {
               ELSE c.gender 
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+            o.Order_Time AS order_time,
+            o.Order_Type AS order_type,
+            o.Check_Group_Name AS check_group_name,
             am.Name AS module_name,
             u1.Name AS manager_name,
-            u2.Name AS doctor_name
+            u2.Name AS doctor_name,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
           INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -524,8 +780,12 @@ export class StatisticsService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
           AND la.Advice_Module_ID = ?
+          GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         `;
         params.push(managementType);
       }
@@ -535,7 +795,10 @@ export class StatisticsService {
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个日活用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取日活用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -570,9 +833,13 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
@@ -580,9 +847,13 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
+        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         LIMIT 50`;
       
       const params = [chineseGender];
@@ -596,7 +867,10 @@ export class StatisticsService {
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个性别为 ${chineseGender} 的用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取按性别筛选的用户详情失败: ${error.message}`, error.stack);
       return [];

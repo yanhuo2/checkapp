@@ -23,7 +23,7 @@ export class AdviceModuleService {
       
       const result = modules.map(module => ({
         ID: module.ID,
-        Name: module.name,
+        name: module.name,
         adviceTypes: module.adviceTypes
       }));
       

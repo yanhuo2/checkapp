@@ -110,9 +110,6 @@ export class OrderService {
       `;
       
       const orders = await this.orderRepository.query(query, params);
-      console.log('Query params:', params);
-      console.log('Query result count:', orders.length);
-      console.log('Sample orders:', orders.slice(0, 2));
       return orders;
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
