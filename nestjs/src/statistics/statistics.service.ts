@@ -335,7 +335,7 @@ export class StatisticsService {
       // 计算前一天的日期
       const date = new Date();
       date.setDate(date.getDate() - 1);
-      let previousDay = date.toISOString().split('T')[0];
+      const previousDay = date.toISOString().split('T')[0];
       
       this.logger.log(`获取前一天日期: ${previousDay}`);
       
@@ -355,27 +355,10 @@ export class StatisticsService {
       const dayCheckResult = await this.dataSource.query(dayCheckQuery, [previousDay]);
       this.logger.log(`${previousDay} 日期的打卡记录数: ${dayCheckResult[0].count}`);
       
-      // 如果前一天没有打卡记录，查找最近有记录的日期
+      // 如果前一天没有打卡记录，直接返回0
       if (parseInt(dayCheckResult[0].count) === 0) {
-        this.logger.warn(`${previousDay} 没有打卡记录，尝试查找最近有记录的日期`);
-        
-        const recentQuery = `
-          SELECT DATE(Completion_Time) as date, COUNT(*) as count
-          FROM Checkin_Record
-          GROUP BY DATE(Completion_Time)
-          ORDER BY date DESC
-          LIMIT 1
-        `;
-        const recentResult = await this.dataSource.query(recentQuery);
-        this.logger.log(`最近有打卡记录的日期: ${JSON.stringify(recentResult)}`);
-        
-        if (recentResult.length > 0) {
-          previousDay = recentResult[0].date;
-          this.logger.log(`改用最近有记录的日期: ${previousDay}`);
-        } else {
-          this.logger.warn(`没有找到任何有打卡记录的日期，日活人数为0`);
-          return 0;
-        }
+        this.logger.warn(`${previousDay} 没有打卡记录，日活人数为0`);
+        return 0;
       }
       
       // 查询当天的打卡用户数
