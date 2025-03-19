@@ -384,7 +384,8 @@ export class StatisticsService {
           o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
@@ -392,6 +393,9 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE la.Advice_User_ID IS NOT NULL
       `;
       
@@ -402,7 +406,7 @@ export class StatisticsService {
         params.push(managementType);
       }
       
-      query += ' LIMIT 50';
+      query += ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name LIMIT 50';
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
@@ -478,9 +482,11 @@ export class StatisticsService {
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
             o.Order_Time AS order_time,
             o.Order_Type AS order_type,
+            o.Check_Group_Name AS check_group_name,
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
             '100%' as checkin_rate,
             1 as checkin_days,
             1 as survival_days
@@ -492,6 +498,9 @@ export class StatisticsService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
         `;
         
@@ -501,6 +510,8 @@ export class StatisticsService {
           query += ' AND la.Advice_Module_ID = ?';
           params.push(managementType);
         }
+        
+        query += ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
         
         this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
         const users = await this.dataSource.query(query, params);
@@ -565,6 +576,7 @@ export class StatisticsService {
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -573,6 +585,9 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
         GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
       
@@ -706,9 +721,12 @@ export class StatisticsService {
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
         LEFT JOIN Orders o ON c.customer_id = o.UserID
@@ -717,7 +735,11 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE DATE(cr.Completion_Time) = ?
+        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
       
       const params = [previousDay];
@@ -744,9 +766,12 @@ export class StatisticsService {
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
             o.Order_Time AS order_time,
+            o.Order_Type AS order_type,
+            o.Check_Group_Name AS check_group_name,
             am.Name AS module_name,
             u1.Name AS manager_name,
-            u2.Name AS doctor_name
+            u2.Name AS doctor_name,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
           INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -755,8 +780,12 @@ export class StatisticsService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
           AND la.Advice_Module_ID = ?
+          GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         `;
         params.push(managementType);
       }
@@ -809,7 +838,8 @@ export class StatisticsService {
           o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
@@ -817,9 +847,13 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
+        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         LIMIT 50`;
       
       const params = [chineseGender];
