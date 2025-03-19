@@ -41,6 +41,26 @@
             height: 250px;
             width: 100%;
         }
+        .user-detail-table .col-check-group { 
+            width: 120px; 
+            max-width: 120px; 
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        /* 当鼠标悬停在团检组织上时显示完整内容 */
+        .user-detail-table .col-check-group:hover {
+            white-space: normal;
+            overflow: visible;
+            z-index: 1;
+        }
+        /* 团检组织单元格样式 */
+        .check-group-cell {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .check-group-cell:hover {
+            background-color: #f0f8ff;
+        }
     </style>
 </head>
 <body>
@@ -512,7 +532,7 @@
                         <td>${user.age || '-'}</td>
                         <td>${user.order_time ? new Date(user.order_time).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) : '-'}</td>
                         <td>${user.order_type || '-'}</td>
-                        <td>${user.check_group_name || '-'}</td>
+                        <td title="${user.check_group_name_full || user.check_group_name || ''}" class="check-group-cell ${user.check_group_name ? '' : 'text-muted'}">${user.check_group_name || '个检'}</td>
                         <td>${user.module_name || '-'}</td>
                         <td>${user.manager_name || '-'}</td>
                         <td>${user.doctor_name || '-'}</td>
@@ -525,7 +545,7 @@
                 // 添加打卡率信息到表格底部
                 table.append(`
                     <tr class="table-info">
-                        <td colspan="8" class="text-center">
+                        <td colspan="11" class="text-center">
                             <strong>注：</strong> 活跃用户是指打卡率 ≥ 70% 的用户
                         </td>
                     </tr>

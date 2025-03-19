@@ -326,6 +326,34 @@ export class StatisticsService {
     }
   }
 
+  // 处理团检组织信息
+  private processCheckGroupInfo(users: any[]): any[] {
+    this.logger.log(`处理团检组织信息，共 ${users.length} 条记录`);
+    
+    return users.map(user => {
+      // 处理团检组织信息为空的情况
+      if (!user.check_group_name) {
+        // 如果订单类型包含"个"字，可以判断为个检
+        if (user.order_type && user.order_type.includes('个')) {
+          user.check_group_name = '个人体检';
+        } else {
+          user.check_group_name = '未指定';
+        }
+      }
+      
+      // 处理团检组织名称太长的情况
+      if (user.check_group_name && user.check_group_name.length > 30) {
+        // 记录原始值，以便调试
+        const originalName = user.check_group_name;
+        user.check_group_name_full = originalName;
+        user.check_group_name = originalName.substring(0, 30) + '...';
+        this.logger.debug(`团检组织名称过长，已截断: ${originalName} -> ${user.check_group_name}`);
+      }
+      
+      return user;
+    });
+  }
+
   // 获取总参与管理用户详情
   async getTotalUserDetails(managementType?: string): Promise<any[]> {
     this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
@@ -353,6 +381,7 @@ export class StatisticsService {
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           o.Order_Time AS order_time,
           o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name
@@ -380,7 +409,10 @@ export class StatisticsService {
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取总参与管理用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -473,7 +505,36 @@ export class StatisticsService {
         this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
         const users = await this.dataSource.query(query, params);
         this.logger.log(`单天模式查询到 ${users.length} 个活跃用户详情`);
-        return users;
+
+        // 处理团检组织信息
+        const processedUsers = this.processCheckGroupInfo(users);
+        
+        if (processedUsers.length > 0) {
+          this.logger.debug(`第一个用户数据示例: ${JSON.stringify(processedUsers[0])}`);
+          // 检查order_time字段是否存在
+          if (processedUsers[0].order_time) {
+            this.logger.debug(`订单时间字段存在，格式: ${processedUsers[0].order_time}`);
+          } else {
+            this.logger.warn(`订单时间字段不存在!`);
+          }
+          
+          // 检查order_type字段是否存在
+          if (processedUsers[0].order_type) {
+            this.logger.debug(`订单类型字段存在，值: ${processedUsers[0].order_type}`);
+          } else {
+            this.logger.warn(`订单类型字段不存在!`);
+          }
+          
+          // 检查check_group_name字段是否存在
+          if (processedUsers[0].check_group_name) {
+            this.logger.debug(`团检组织字段存在，值: ${processedUsers[0].check_group_name}`);
+          } else {
+            this.logger.warn(`团检组织字段不存在!`);
+          }
+        }
+        
+        this.logger.log(`活跃用户详情: ${processedUsers.length} 条记录`);
+        return processedUsers;
       }
       
       // 否则，使用原有的多天周期计算逻辑
@@ -500,6 +561,7 @@ export class StatisticsService {
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           o.Order_Time AS order_time,
           o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
@@ -600,7 +662,11 @@ export class StatisticsService {
       }
       
       this.logger.log(`活跃用户详情: ${activeUsers.length} 条记录`);
-      return activeUsers;
+      
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(activeUsers);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取活跃用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -700,7 +766,10 @@ export class StatisticsService {
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个日活用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取日活用户详情失败: ${error.message}`, error.stack);
       return [];
@@ -736,6 +805,8 @@ export class StatisticsService {
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
           o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name
@@ -762,7 +833,10 @@ export class StatisticsService {
       const users = await this.dataSource.query(query, params);
       this.logger.log(`查询到 ${users.length} 个性别为 ${chineseGender} 的用户详情`);
       
-      return users;
+      // 处理团检组织信息
+      const processedUsers = this.processCheckGroupInfo(users);
+      
+      return processedUsers;
     } catch (error) {
       this.logger.error(`获取按性别筛选的用户详情失败: ${error.message}`, error.stack);
       return [];
