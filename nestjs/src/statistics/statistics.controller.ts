@@ -69,20 +69,40 @@ export class StatisticsController {
   // 获取打卡报表数据API
   @UseGuards(AuthGuard)
   @Get('data')
-  getStatisticsData(
+  @ApiOperation({ summary: '获取统计数据' })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getStatisticsData(
+    @Query('managementType') managementType?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
-    @Query('gender') gender?: string,
-    @Query('ageStart') ageStart?: number,
-    @Query('ageEnd') ageEnd?: number,
-    @Query('companyId') companyId?: string,
   ) {
-    this.logger.log(`获取统计数据，参数：startDate=${startDate}, endDate=${endDate}, gender=${gender}, ageStart=${ageStart}, ageEnd=${ageEnd}, companyId=${companyId}`);
-    return this.statisticsService.getActiveUserDetails(
-      undefined,
-      startDate,
-      endDate,
-    );
+    this.logger.log(`获取统计数据，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
+    try {
+      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      this.logger.log(`总参与管理数: ${totalUsers}`);
+      
+      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+      this.logger.log(`周期内活跃人数: ${activeUsers}`);
+      
+      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
+      this.logger.log(`日活人数: ${dailyActiveUsers}`);
+      
+      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType);
+      this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
+
+      return {
+        totalUsers,
+        activeUsers,
+        dailyActiveUsers,
+        genderDistribution,
+      };
+    } catch (error) {
+      this.logger.error(`获取统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   @UseGuards(AuthGuard)
@@ -104,6 +124,26 @@ export class StatisticsController {
       endDate,
       phone,
       name,
+    );
+  }
+
+  // 获取活跃用户详情API
+  @UseGuards(AuthGuard)
+  @Get('active-user-details')
+  @ApiOperation({ summary: '获取活跃用户详情' })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getActiveUserDetailsData(
+    @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    this.logger.log(`获取活跃用户详情，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    return this.statisticsService.getActiveUserDetails(
+      managementType,
+      startDate,
+      endDate,
     );
   }
 
