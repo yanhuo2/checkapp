@@ -293,6 +293,18 @@
                     el.classList.remove('active', 'completed');
                 }
             });
+            
+            // 当用户从数据预览步骤(3)回到上传文件步骤(2)时，清除冲突信息
+            if (stepNumber === 2 && document.getElementById('step3').classList.contains('completed')) {
+                // 清除冲突信息
+                conflicts = [];
+                document.getElementById('conflictBadge').classList.add('d-none');
+                document.getElementById('conflictBadge').textContent = '0';
+                document.getElementById('conflictsContainer').innerHTML = '';
+                
+                // 添加调试日志
+                console.log('从数据预览返回上传步骤，冲突信息已重置');
+            }
         }
         
         // 处理文件选择
@@ -311,6 +323,13 @@
             document.getElementById('fileInput').value = '';
             document.getElementById('fileInfo').classList.add('d-none');
             document.getElementById('uploadButton').disabled = true;
+            
+            // 清除验证错误信息
+            document.getElementById('validationErrors').classList.add('d-none');
+            document.getElementById('errorList').innerHTML = '';
+            
+            // 添加调试日志
+            console.log('文件选择已清除，错误信息已重置');
         }
         
         // 上传文件
@@ -326,8 +345,17 @@
             
             showLoading('正在解析Excel文件...');
             
-            // 隐藏之前的错误信息
+            // 重置之前的数据和错误信息
+            parsedData = [];
+            conflicts = [];
             document.getElementById('validationErrors').classList.add('d-none');
+            document.getElementById('errorList').innerHTML = '';
+            document.getElementById('conflictBadge').classList.add('d-none');
+            document.getElementById('conflictBadge').textContent = '0';
+            document.getElementById('conflictsContainer').innerHTML = '';
+            
+            // 添加调试日志
+            console.log('开始上传新文件，已重置之前的数据和错误信息');
             
             fetch('/api/excel-import/upload', {
                 method: 'POST',
@@ -615,65 +643,21 @@
         // 解决冲突
         function resolveConflicts() {
             const overwriteOption = document.getElementById('overwriteOption');
+            // 检查是否选择了处理选项
             const overwriteExisting = overwriteOption.checked;
             
-            // 如果选择覆盖，显示确认弹框
-            if (overwriteExisting) {
-                if (!confirm('警告：您选择了覆盖原有数据，这将完全替换数据库中已存在的数据，此操作不可撤销！确定要继续吗？')) {
-                    return; // 用户取消操作
-                }
-            }
+            console.log('用户选择的解决方案:', overwriteExisting ? '覆盖现有数据' : '保留原有数据');
             
-            showLoading('正在处理冲突...');
-            
-            // 准备要发送的冲突数据
-            fetch('/api/excel-import/resolve-conflicts', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    conflicts: conflicts,
-                    overwriteExisting: overwriteExisting
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                hideLoading();
-                console.log('冲突解决结果:', data);
-                
-                if (data.code === 200) {
-                    // 如果选择覆盖，则直接导入数据
-                    if (overwriteExisting) {
-                        // 更新统计数据
-                        document.getElementById('successCount').textContent = data.data.success;
-                        document.getElementById('failedCount').textContent = data.data.failed;
-                        
-                        // 显示完成步骤
-                        showStep(4);
-                    } else {
-                        // 如果选择保留，则显示更新结果
-                        alert(`冲突解决完成，已保留原有数据。更新了 ${data.data.updated} 条客户信息。`);
-                        
-                        // 清空冲突列表
-                        conflicts = [];
-                        
-                        // 重新导入数据
-                        importData();
-                    }
-                } else {
-                    showError(data.message || '解决冲突失败');
-                }
-            })
-            .catch(error => {
-                hideLoading();
-                console.error('解决冲突时出错:', error);
-                showError('解决冲突失败: ' + error.message);
-            });
+            // 使用新的处理冲突函数
+            handleConflictResolution(overwriteExisting);
         }
         
         // 导入数据
         function importData() {
+            // 添加调试日志
+            console.log('开始导入数据，检查冲突状态');
+            console.log('当前冲突数量:', conflicts ? conflicts.length : 0);
+            
             // 检查是否存在冲突
             if (conflicts && conflicts.length > 0) {
                 // 检查是否存在重复订单号的冲突
@@ -915,6 +899,78 @@
         document.addEventListener('DOMContentLoaded', function() {
             setupDragAndDrop();
         });
+
+        // 处理冲突解决
+        function handleConflictResolution(overwriteExisting) {
+            // 如果没有冲突数据，则不执行
+            if (!conflicts || conflicts.length === 0) {
+                console.log('没有冲突数据需要处理');
+                return;
+            }
+            
+            // 如果选择覆盖，显示确认弹框
+            if (overwriteExisting) {
+                if (!confirm('警告：您选择了覆盖原有数据，这将完全替换数据库中已存在的数据，此操作不可撤销！确定要继续吗？')) {
+                    return; // 用户取消操作
+                }
+            }
+            
+            console.log('开始处理冲突，覆盖现有数据:', overwriteExisting);
+            console.log('冲突数量:', conflicts.length);
+            
+            showLoading('正在处理数据冲突...');
+            
+            fetch('/api/excel-import/resolve-conflicts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    conflicts: conflicts,
+                    overwriteExisting: overwriteExisting
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                console.log('冲突处理结果:', data);
+                
+                if (data.code === 200) {
+                    // 清除冲突数据
+                    conflicts = [];
+                    document.getElementById('conflictBadge').classList.add('d-none');
+                    document.getElementById('conflictsContainer').innerHTML = '';
+                    
+                    // 如果选择覆盖，则直接到完成步骤
+                    if (overwriteExisting) {
+                        // 更新统计数据
+                        document.getElementById('successCount').textContent = data.data.success || 0;
+                        document.getElementById('updatedCount').textContent = data.data.updated || 0;
+                        document.getElementById('failedCount').textContent = data.data.failed || 0;
+                        
+                        // 显示完成步骤
+                        showStep(4);
+                        
+                        console.log('冲突处理完成(覆盖模式)，冲突状态已清除');
+                    } else {
+                        // 如果选择保留，则显示更新结果
+                        alert(`冲突解决完成，已保留原有数据。更新了 ${data.data.updated || 0} 条客户信息。`);
+                        
+                        // 重新导入数据
+                        importData();
+                        
+                        console.log('冲突处理完成(保留模式)，继续导入其他数据');
+                    }
+                } else {
+                    showError(data.message || '处理冲突失败');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('处理冲突时出错:', error);
+                showError('处理冲突失败: ' + error.message);
+            });
+        }
     </script>
 </body>
 </html> 
