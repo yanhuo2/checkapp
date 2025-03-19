@@ -27,18 +27,16 @@ export class OrderCustomPromptController {
   @ApiParam({ name: 'orderId', description: '订单ID' })
   @ApiResponse({ status: 200, description: '获取成功', type: OrderCustomPrompt })
   @ApiResponse({ status: 404, description: '未找到' })
-  async findOne(@Param('orderId') orderId: string): Promise<OrderCustomPrompt> {
+  async findOne(@Param('orderId') orderId: string): Promise<any> {
     try {
       const customPrompt = await this.orderCustomPromptService.findByOrderId(orderId);
       if (!customPrompt) {
-        throw new HttpException('未找到订单的补充提示词', HttpStatus.NOT_FOUND);
+        return { orderId, customPrompt: '' };
       }
       return customPrompt;
     } catch (error) {
-      if (error.status === HttpStatus.NOT_FOUND) {
-        throw error;
-      }
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      console.error(`Error fetching custom prompt for order ${orderId}:`, error);
+      return { orderId, customPrompt: '' };
     }
   }
 
