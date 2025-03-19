@@ -27,19 +27,19 @@ export class StatisticsController {
     return { session: req.session };
   }
 
-  // 获取统计数据API
-  @Get('data')
+  // 获取活跃度统计数据API
+  @Get('activity-data')
   @UseGuards(AuthGuard)
-  @ApiOperation({ summary: '获取统计数据' })
+  @ApiOperation({ summary: '获取活跃度统计数据' })
   @ApiQuery({ name: 'managementType', required: false })
   @ApiQuery({ name: 'startDate', required: false })
   @ApiQuery({ name: 'endDate', required: false })
-  async getStatisticsData(
+  async getActivityStatisticsData(
     @Query('managementType') managementType?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    this.logger.log(`获取活跃度统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
     
     try {
       const totalUsers = await this.statisticsService.getTotalUsers(managementType);
@@ -61,9 +61,50 @@ export class StatisticsController {
         genderDistribution,
       };
     } catch (error) {
-      this.logger.error(`获取统计数据失败: ${error.message}`, error.stack);
+      this.logger.error(`获取活跃度统计数据失败: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  // 获取打卡报表数据API
+  @UseGuards(AuthGuard)
+  @Get('data')
+  getStatisticsData(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('gender') gender?: string,
+    @Query('ageStart') ageStart?: number,
+    @Query('ageEnd') ageEnd?: number,
+    @Query('companyId') companyId?: string,
+  ) {
+    this.logger.log(`获取统计数据，参数：startDate=${startDate}, endDate=${endDate}, gender=${gender}, ageStart=${ageStart}, ageEnd=${ageEnd}, companyId=${companyId}`);
+    return this.statisticsService.getActiveUserDetails(
+      undefined,
+      startDate,
+      endDate,
+    );
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('checkin-report')
+  @ApiOperation({ summary: '获取用户打卡报表数据' })
+  @ApiQuery({ name: 'startDate', required: false, description: '开始日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'endDate', required: false, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'phone', required: false, description: '用户手机号' })
+  @ApiQuery({ name: 'name', required: false, description: '用户姓名' })
+  getUserCheckinReportData(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('phone') phone?: string,
+    @Query('name') name?: string,
+  ) {
+    this.logger.log(`获取用户打卡报表数据，参数：startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`);
+    return this.statisticsService.getUserCheckinReportData(
+      startDate,
+      endDate,
+      phone,
+      name,
+    );
   }
 
   // 获取用户详情API

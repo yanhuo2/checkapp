@@ -900,4 +900,283 @@ export class StatisticsService {
       return [];
     }
   }
+
+  // 获取用户打卡报表数据
+  async getUserCheckinReportData(startDate?: string, endDate?: string, phone?: string, name?: string): Promise<any[]> {
+    this.logger.log(`获取用户打卡报表数据: startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`);
+    
+    try {
+      // 如果未提供开始日期，默认使用当前月份的第一天
+      if (!startDate) {
+        const now = new Date();
+        startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      }
+      
+      // 如果未提供结束日期，默认使用当前日期
+      if (!endDate) {
+        const now = new Date();
+        endDate = now.toISOString().split('T')[0];
+      }
+      
+      // 验证日期格式
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+        throw new Error('Invalid date format. Must be YYYY-MM-DD');
+      }
+      
+      // 解析日期范围
+      const startDateObj = new Date(startDate);
+      const endDateObj = new Date(endDate);
+      endDateObj.setHours(23, 59, 59, 999); // 设置为当天结束时间
+      
+      // 计算日期范围内的天数
+      const daysDiff = Math.floor((endDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      
+      // 构建基础查询
+      let userQuery = `
+        SELECT DISTINCT
+          c.name,
+          c.phone,
+          c.customer_id,
+          c.gender
+        FROM Customer c
+        WHERE 1=1
+      `;
+      
+      const queryParams = [];
+      
+      // 根据手机号筛选
+      if (phone) {
+        userQuery += ` AND c.phone = ?`;
+        queryParams.push(phone);
+      }
+      
+      // 根据姓名筛选
+      if (name) {
+        userQuery += ` AND c.name LIKE ?`;
+        queryParams.push(`%${name}%`);
+      }
+      
+      // 获取满足条件的用户
+      const users = await this.dataSource.query(userQuery, queryParams);
+      this.logger.log(`查询到 ${users.length} 个用户`);
+      
+      if (users.length === 0) {
+        return [];
+      }
+      
+      // 生成日期范围数组
+      const dateRange = [];
+      const currentDate = new Date(startDateObj);
+      while (currentDate <= endDateObj) {
+        dateRange.push(currentDate.toISOString().split('T')[0]);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      
+      // 获取用户的打卡报表数据
+      const reportData = [];
+      
+      // 获取用户的打卡目标
+      for (const user of users) {
+        // 获取用户打卡目标
+        const goalsQuery = `
+          SELECT 
+            cg.ID,
+            cg.Checkin_Type_ID,
+            ct.Name as Checkin_Type_Name,
+            cg.Quantity,
+            cu.Name as Unit_Name,
+            cg.comparison_operator
+          FROM Checkin_Goal cg
+          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
+          WHERE cg.phone = ?
+        `;
+        
+        const goals = await this.dataSource.query(goalsQuery, [user.phone]);
+        
+        // 为日期范围内的每一天生成打卡数据
+        for (let i = 0; i < dateRange.length; i++) {
+          const date = dateRange[i];
+          const formattedDate = date.replace(/-/g, '/');
+          
+          // 获取当天打卡记录
+          const recordsQuery = `
+            SELECT 
+              cr.ID,
+              cr.Checkin_Type_ID,
+              ct.Name AS Checkin_Type_Name,
+              cr.Quantity,
+              cu.Name AS Unit_Name,
+              cr.calories,
+              DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d %H:%i') as Completion_Time
+            FROM 
+              Checkin_Record cr
+            LEFT JOIN 
+              Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+            LEFT JOIN 
+              Checkin_Unit cu ON cr.Unit_ID = cu.ID
+            WHERE 
+              cr.phone = ?
+              AND DATE(cr.Completion_Time) = ?
+            ORDER BY
+              cr.Completion_Time ASC
+          `;
+          
+          const records = await this.dataSource.query(recordsQuery, [user.phone, date]);
+          
+          // 获取饮食记录
+          const dietQuery = `
+            SELECT 
+              dr.id,
+              dr.calories,
+              dr.description,
+              dr.meal_type_id,
+              mt.name as meal_type_name,
+              DATE_FORMAT(dr.record_time, '%Y-%m-%d %H:%i') as record_time
+            FROM 
+              Diet_Record dr
+            LEFT JOIN 
+              Meal_Type mt ON dr.meal_type_id = mt.id
+            WHERE 
+              dr.phone = ?
+              AND DATE(dr.record_time) = ?
+            ORDER BY
+              dr.record_time ASC
+          `;
+          
+          const dietRecords = await this.dataSource.query(dietQuery, [user.phone, date]);
+          
+          // 获取当天饮食总摄入量
+          const totalCaloriesInQuery = `
+            SELECT COALESCE(SUM(calories), 0) as total_calories
+            FROM Diet_Record
+            WHERE phone = ? AND DATE(record_time) = ?
+          `;
+          
+          const totalCaloriesInResult = await this.dataSource.query(totalCaloriesInQuery, [user.phone, date]);
+          const totalCaloriesIn = totalCaloriesInResult[0]?.total_calories || 0;
+          
+          // 获取当天运动总消耗量
+          const totalCaloriesOutQuery = `
+            SELECT COALESCE(SUM(calories), 0) as total_calories
+            FROM Checkin_Record
+            WHERE phone = ? AND DATE(Completion_Time) = ?
+          `;
+          
+          const totalCaloriesOutResult = await this.dataSource.query(totalCaloriesOutQuery, [user.phone, date]);
+          const totalCaloriesOut = totalCaloriesOutResult[0]?.total_calories || 0;
+          
+          // 格式化运动目标
+          const exerciseGoals = goals
+            .filter(goal => goal.Checkin_Type_Name !== '饮食')
+            .map(goal => {
+              let goalText = `每天${goal.Checkin_Type_Name}`;
+              
+              switch (goal.comparison_operator) {
+                case '=':
+                  goalText += `=${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                case '>=':
+                  goalText += `>=${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                case '<=':
+                  goalText += `<=${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                default:
+                  goalText += ` ${goal.Quantity} ${goal.Unit_Name}`;
+              }
+              
+              return goalText;
+            });
+          
+          // 格式化饮食目标
+          const dietGoals = goals
+            .filter(goal => goal.Checkin_Type_Name === '饮食')
+            .map(goal => {
+              let goalText = `每日饮食摄入`;
+              
+              switch (goal.comparison_operator) {
+                case '=':
+                  goalText += `等于 ${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                case '>=':
+                  goalText += `大于等于 ${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                case '<=':
+                  goalText += `小于等于 ${goal.Quantity} ${goal.Unit_Name}`;
+                  break;
+                default:
+                  goalText += ` ${goal.Quantity} ${goal.Unit_Name}`;
+              }
+              
+              return goalText;
+            });
+          
+          // 格式化打卡记录
+          const exerciseRecords = records.map(record => {
+            const recordText = `打卡${record.Checkin_Type_Name} ${record.Quantity} ${record.Unit_Name}，消耗 ${record.calories || 0} 千卡 ${record.Completion_Time}`;
+            return recordText;
+          });
+          
+          // 格式化饮食记录
+          let dietRecordsText = '';
+          if (dietRecords.length > 0) {
+            // 按照用餐类型分组
+            const mealGroups: Record<string, any[]> = {};
+            dietRecords.forEach((record: any) => {
+              const mealType = record.meal_type_name || '其他';
+              if (!mealGroups[mealType]) {
+                mealGroups[mealType] = [];
+              }
+              mealGroups[mealType].push(record);
+            });
+            
+            // 生成饮食记录文本
+            for (const [mealType, records] of Object.entries(mealGroups)) {
+              // 获取该餐类型的总卡路里
+              let mealTypeCalories = 0;
+              records.forEach(record => {
+                mealTypeCalories += Number(record.calories || 0);
+              });
+              
+              // 添加餐类型标题和总卡路里
+              dietRecordsText += `${mealType}：根据您的饮食内容，摄入热量千卡\n`;
+              
+              // 添加每条记录
+              for (const record of records) {
+                const description = record.description || '未记录详情';
+                const calories = record.calories || 0;
+                dietRecordsText += `- ${description}：${calories} 千卡\n`;
+              }
+              
+              // 添加该餐类型总卡路里
+              dietRecordsText += `- 总热量：${mealTypeCalories} 千卡`;
+              
+              if (mealType !== Object.keys(mealGroups)[Object.keys(mealGroups).length - 1]) {
+                dietRecordsText += `\n`;
+              }
+            }
+          }
+          
+          // 添加到报表数据
+          reportData.push({
+            serialNumber: dateRange.length - i, // 序号是倒序的，最新日期序号是最大的
+            date: formattedDate,
+            exerciseGoals,
+            exerciseRecords,
+            dietGoals,
+            dietRecordsText,
+            totalCaloriesIn: Number(totalCaloriesIn),
+            totalCaloriesOut: Number(totalCaloriesOut),
+            caloriesDiff: Number(totalCaloriesIn) - Number(totalCaloriesOut)
+          });
+        }
+      }
+      
+      return reportData;
+    } catch (error) {
+      this.logger.error(`获取用户打卡报表数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
 } 
