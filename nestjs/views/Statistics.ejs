@@ -168,7 +168,6 @@
                                         <th>订单时间</th>
                                         <th>订单类型</th>
                                         <th>团检组织</th>
-                                        <th>诊断名称</th>
                                         <th>管理模块</th>
                                         <th>客户经理</th>
                                         <th>医生</th>
@@ -456,6 +455,26 @@
         function updateUserDetailModal(users, type) {
             console.log(`更新用户详情模态框: type=${type}, users=`, users);
             
+            // 调试第一个用户的订单时间字段
+            if (users && users.length > 0) {
+                console.log('第一个用户订单时间:', users[0].order_time);
+                if (users[0].order_time) {
+                    console.log('格式化后的订单时间:', new Date(users[0].order_time).toLocaleString('zh-CN'));
+                }
+                
+                // 调试订单类型字段
+                console.log('第一个用户订单类型:', users[0].order_type);
+                if (!users[0].order_type) {
+                    console.warn('订单类型字段为空或不存在!');
+                }
+                
+                // 调试团检组织字段
+                console.log('第一个用户团检组织:', users[0].check_group_name);
+                if (!users[0].check_group_name) {
+                    console.warn('团检组织字段为空或不存在!');
+                }
+            }
+            
             const table = $('#userDetailTable');
             table.empty();
             
@@ -491,6 +510,9 @@
                         <td>${user.phone || '-'}</td>
                         <td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>
                         <td>${user.age || '-'}</td>
+                        <td>${user.order_time ? new Date(user.order_time).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) : '-'}</td>
+                        <td>${user.order_type || '-'}</td>
+                        <td>${user.check_group_name || '-'}</td>
                         <td>${user.module_name || '-'}</td>
                         <td>${user.manager_name || '-'}</td>
                         <td>${user.doctor_name || '-'}</td>

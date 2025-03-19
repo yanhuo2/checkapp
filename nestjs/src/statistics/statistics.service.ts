@@ -351,6 +351,8 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name
@@ -442,6 +444,8 @@ export class StatisticsService {
               ELSE c.gender 
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+            o.Order_Time AS order_time,
+            o.Order_Type AS order_type,
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name,
@@ -494,6 +498,8 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
@@ -506,7 +512,7 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, gender, age, module_name, manager_name, doctor_name`;
+        GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
       
       const params = [];
       if (managementType && managementType !== 'all') {
@@ -569,6 +575,30 @@ export class StatisticsService {
         }
       }
       
+      if (activeUsers.length > 0) {
+        this.logger.debug(`第一个用户数据示例: ${JSON.stringify(activeUsers[0])}`);
+        // 检查order_time字段是否存在
+        if (activeUsers[0].order_time) {
+          this.logger.debug(`订单时间字段存在，格式: ${activeUsers[0].order_time}`);
+        } else {
+          this.logger.warn(`订单时间字段不存在!`);
+        }
+        
+        // 检查order_type字段是否存在
+        if (activeUsers[0].order_type) {
+          this.logger.debug(`订单类型字段存在，值: ${activeUsers[0].order_type}`);
+        } else {
+          this.logger.warn(`订单类型字段不存在!`);
+        }
+        
+        // 检查check_group_name字段是否存在
+        if (activeUsers[0].check_group_name) {
+          this.logger.debug(`团检组织字段存在，值: ${activeUsers[0].check_group_name}`);
+        } else {
+          this.logger.warn(`团检组织字段不存在!`);
+        }
+      }
+      
       this.logger.log(`活跃用户详情: ${activeUsers.length} 条记录`);
       return activeUsers;
     } catch (error) {
@@ -609,6 +639,7 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name
@@ -646,6 +677,7 @@ export class StatisticsService {
               ELSE c.gender 
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+            o.Order_Time AS order_time,
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name
@@ -703,6 +735,7 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name
