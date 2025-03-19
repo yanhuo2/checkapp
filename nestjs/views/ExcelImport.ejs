@@ -549,32 +549,48 @@
                 return;
             }
             
-            // 添加冲突解决选项
-            const optionsHtml = `
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h5 class="card-title">请选择处理方式</h5>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
-                            <label class="form-check-label" for="overwriteOption">
-                                <span class="text-danger fw-bold">覆盖原有数据</span>
-                                <br>
-                                <small class="text-danger">警告：此选项将完全替换数据库中已存在的数据，操作不可撤销！</small>
-                            </label>
-                        </div>
-                        <div class="form-check mt-2">
-                            <input class="form-check-input" type="radio" name="conflictOption" id="retainOption" value="retain" checked>
-                            <label class="form-check-label" for="retainOption">
-                                保留原有数据
-                                <br>
-                                <small class="text-muted">选择此选项将保持数据库中的原有数据不变，导入将直接成功</small>
-                            </label>
-                        </div>
-                        <button class="btn btn-primary mt-3" onclick="resolveConflicts()">确认处理</button>
+            // 判断是否有文件内部订单号重复的冲突
+            const hasDuplicateOrderConflict = conflicts.some(conflict => 
+                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+            );
+            
+            // 如果是文件内部订单号重复的冲突，只显示提示信息，不提供解决选项
+            if (hasDuplicateOrderConflict) {
+                const warningHtml = `
+                    <div class="alert alert-danger">
+                        <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>文件中存在重复的订单号</h5>
+                        <p>请修改您的Excel文件，确保订单号不重复后重新上传。在修正前，系统将拒绝导入这批数据。</p>
                     </div>
-                </div>
-            `;
-            container.innerHTML = optionsHtml;
+                `;
+                container.innerHTML = warningHtml;
+            } else {
+                // 如果是与数据库中已有记录的冲突，提供解决选项
+                const optionsHtml = `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">请选择处理方式</h5>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
+                                <label class="form-check-label" for="overwriteOption">
+                                    <span class="text-danger fw-bold">覆盖原有数据</span>
+                                    <br>
+                                    <small class="text-danger">警告：此选项将完全替换数据库中已存在的数据，操作不可撤销！</small>
+                                </label>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="radio" name="conflictOption" id="retainOption" value="retain" checked>
+                                <label class="form-check-label" for="retainOption">
+                                    保留原有数据
+                                    <br>
+                                    <small class="text-muted">选择此选项将保持数据库中的原有数据不变，导入将直接成功</small>
+                                </label>
+                            </div>
+                            <button class="btn btn-primary mt-3" onclick="resolveConflicts()">确认处理</button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML = optionsHtml;
+            }
 
             // 显示冲突详情
             const conflictsHtml = conflicts.map((conflict, index) => {
@@ -642,6 +658,16 @@
         
         // 解决冲突
         function resolveConflicts() {
+            // 先检查是否存在文件内部订单号重复冲突
+            const hasDuplicateOrderConflict = conflicts.some(conflict => 
+                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+            );
+            
+            if (hasDuplicateOrderConflict) {
+                alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
+                return;
+            }
+            
             const overwriteOption = document.getElementById('overwriteOption');
             // 检查是否选择了处理选项
             const overwriteExisting = overwriteOption.checked;
@@ -666,7 +692,7 @@
                 );
                 
                 if (hasDuplicateOrderConflict) {
-                    alert('数据存在重复订单号冲突，请修复后再导入');
+                    alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
                     // 切换到冲突标签页
                     const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
                     conflictsTab.show();
@@ -905,6 +931,16 @@
             // 如果没有冲突数据，则不执行
             if (!conflicts || conflicts.length === 0) {
                 console.log('没有冲突数据需要处理');
+                return;
+            }
+            
+            // 检查是否存在文件内部订单号重复冲突
+            const hasDuplicateOrderConflict = conflicts.some(conflict => 
+                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+            );
+            
+            if (hasDuplicateOrderConflict) {
+                alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
                 return;
             }
             
