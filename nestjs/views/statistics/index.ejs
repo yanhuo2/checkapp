@@ -329,12 +329,10 @@
 
         // 更新图表数据
         function updateCharts(data) {
-            // 反转数据以按日期升序显示
-            const reversedData = [...data].reverse();
-            
-            const dates = reversedData.map(item => item.date);
-            const caloriesIn = reversedData.map(item => item.totalCaloriesIn);
-            const caloriesOut = reversedData.map(item => item.totalCaloriesOut);
+            // 使用原始数据顺序，不再反转
+            const dates = data.map(item => item.date);
+            const caloriesIn = data.map(item => item.totalCaloriesIn);
+            const caloriesOut = data.map(item => item.totalCaloriesOut);
 
             exerciseChart.data.labels = dates;
             exerciseChart.data.datasets[0].data = caloriesOut;
@@ -524,7 +522,7 @@
             const newUrl = `${window.location.pathname}?${urlParams.toString()}`;
             window.history.pushState({ path: newUrl }, '', newUrl);
 
-            $.get('/statistics/data', {
+            $.get('/statistics/checkin-report', {
                 startDate: dates[0],
                 endDate: dates[1],
                 phone: phone,

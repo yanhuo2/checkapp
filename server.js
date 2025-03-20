@@ -28,6 +28,7 @@ import adviceRouter from './src/Router/advice_router.js';
 import adviceModuleAdviceTypeRouter from './src/Router/advice_module_advice_type_router.js'; // 引入 advice_module_advice_type_router
 import checkinGoalRouter from './src/Router/checkin_goal_router.js'; // 引入 checkin_goal_router
 import promptRouter from './src/Router/prompt_router.js'; // 引入 prompt_router
+import statisticsRouter from './src/Router/statistics_router.js'; // 引入 statistics_router
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const db = new sqlite3.Database('my_app.sqlite');
@@ -96,6 +97,7 @@ app.use('/api/campus', CampusRouter); // 使用 campus_router
 // app.use('/api/section', SectionRouter); // 使用 section_router
 app.use('/api/position', PositionRouter); // 使用 position_router
 app.use('/api/users', userRouter); // 使用 user_router
+app.use('/api/statistics', statisticsRouter); // 使用 statistics_router
 
 app.get('/setup', isAuthenticated, isAllowedToSetup, (req, res) => {
     res.render('setup', { req });
@@ -123,6 +125,11 @@ app.get('/AdviceList', isAuthenticated, (req, res) => {
 
 app.get('/AdviceEdit/:OrderID', isAuthenticated, (req, res) => {
     res.render('AdviceEdit', { OrderID: req.params.OrderID, req });
+});
+
+// 添加统计页面路由
+app.get('/Statistics', isAuthenticated, (req, res) => {
+    res.render('Statistics', { req });
 });
 
 // 保护所有路由，确保用户已登录（除了 /api 路由）

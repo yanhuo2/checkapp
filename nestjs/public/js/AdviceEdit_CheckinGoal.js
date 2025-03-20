@@ -378,6 +378,168 @@ document.addEventListener('DOMContentLoaded', () => {
     const newAddButton = addButton.cloneNode(true);
     addButton.parentNode.replaceChild(newAddButton, addButton);
 
+    // 编辑客户信息相关代码
+    const editCustomerForm = document.getElementById('edit-customer-form');
+    
+    // 打开编辑客户信息模态框时填充数据
+    $('#editCustomerModal').on('show.bs.modal', function() {
+        // 获取客户ID（如果有的话）
+        const customerId = document.getElementById('customer-id-hidden')?.value;
+        
+        // 填充表单数据
+        document.getElementById('edit-customer-id-hidden').value = customerId;
+        document.getElementById('edit-customer-phone-input').value = document.getElementById('customer-phone').textContent.trim();
+        document.getElementById('edit-customer-idcard-input').value = document.getElementById('customer-id').textContent.trim();
+        
+        // 获取姓名、性别和生日
+        const name = document.getElementById('customer-name').textContent.trim();
+        const gender = document.getElementById('customer-gender').textContent.trim();
+        let birthday = document.getElementById('customer-birthday').textContent.trim();
+
+        // 添加输入事件监听器，实时验证手机号和身份证
+        const phoneInput = document.getElementById('edit-customer-phone-input');
+        const idCardInput = document.getElementById('edit-customer-idcard-input');
+        
+        // 移除之前的事件监听器（如果有）
+        phoneInput.removeEventListener('input', validatePhoneInput);
+        idCardInput.removeEventListener('input', validateIdCardInput);
+        
+        // 添加新的事件监听器
+        phoneInput.addEventListener('input', validatePhoneInput);
+        idCardInput.addEventListener('input', validateIdCardInput);
+        
+        // 处理ISO格式的生日日期，考虑UTC+8时区
+        if (birthday && birthday.includes('T')) {
+            const birthdayDate = new Date(birthday);
+            // 调整为UTC+8时区
+            birthdayDate.setHours(birthdayDate.getHours() + 8);
+            // 格式化为YYYY-MM-DD
+            const year = birthdayDate.getFullYear();
+            const month = String(birthdayDate.getMonth() + 1).padStart(2, '0');
+            const day = String(birthdayDate.getDate()).padStart(2, '0');
+            birthday = `${year}-${month}-${day}`;
+        }
+        
+        // 填充姓名、性别和生日字段
+        document.getElementById('edit-customer-name-input').value = name !== '-' ? name : '';
+        
+        // 设置性别下拉框
+        const genderSelect = document.getElementById('edit-customer-gender-input');
+        if (gender === '男') {
+            genderSelect.value = '男';
+        } else if (gender === '女') {
+            genderSelect.value = '女';
+        } else {
+            genderSelect.value = '';
+        }
+        
+        // 设置生日
+        document.getElementById('edit-customer-birthday-input').value = birthday !== '-' ? birthday : '';
+        
+        // 获取身高体重，移除单位
+        let height = document.getElementById('customer-height').textContent.trim();
+        let weight = document.getElementById('customer-weight').textContent.trim();
+        
+        // 移除单位（cm和kg）
+        height = parseFloat(height ) ? height.replace(' cm', '') : '';
+        weight = parseFloat(weight ) ? weight.replace(' kg', '') : '';
+        
+        document.getElementById('edit-customer-height-input').value = height;
+        document.getElementById('edit-customer-weight-input').value = weight;
+
+
+    });
+    
+    // 提交编辑客户信息表单
+    if (editCustomerForm) {
+        editCustomerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            //                          添加手机号和身份证的验证
+            if (!this.checkValidity() || !validatePhoneAndIdCard()) {
+                e.stopPropagation();
+                this.classList.add('was-validated');
+                return;
+            }
+            
+            
+            const formData = {
+                oldCustomeId : document.getElementById('customer-id').textContent,
+                oldCustomerPhone : document.getElementById('customer-phone').textContent,
+                phone: document.getElementById('edit-customer-phone-input').value,
+                customerId: document.getElementById('edit-customer-idcard-input').value,
+                height: parseFloat(document.getElementById('edit-customer-height-input').value),
+                weight: parseFloat(document.getElementById('edit-customer-weight-input').value),
+                // 添加姓名、性别和生日字段
+                name: document.getElementById('edit-customer-name-input').value,
+                gender: document.getElementById('edit-customer-gender-input').value,
+                birthday: document.getElementById('edit-customer-birthday-input').value
+            };
+            
+            // 发送AJAX请求更新客户信息
+            fetch('/api/customers/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('网络响应不正常');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 更新页面上的客户信息
+                    document.getElementById('customer-phone').textContent = formData.phone;
+                    document.getElementById('customer-id').textContent = formData.customerId;
+                    document.getElementById('customer-height').textContent = parseFloat(formData.height )? formData.height + ' cm' : '-';
+                    document.getElementById('customer-weight').textContent = parseFloat(formData.weight )? formData.weight + ' kg' : '-';
+                    // 更新姓名、性别和生日
+                    document.getElementById('customer-name').textContent = formData.name || '-';
+                    document.getElementById('customer-gender').textContent = formData.gender || '-';
+                    document.getElementById('customer-birthday').textContent = formData.birthday || '-';
+
+                    
+                    // 如果有生日，计算并更新年龄
+                    if (formData.birthday) {
+                        const birthDate = new Date(formData.birthday);
+                        const today = new Date();
+                        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+                        const monthDiff = today.getMonth() - birthDate.getMonth();
+                        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                            calculatedAge--;
+                        }
+                        document.getElementById('customer-age').textContent = calculatedAge.toString();
+                    } else if (formData.customerId && formData.customerId.length === 18) {
+                        // 如果没有生日但有身份证号，从身份证号更新生日和年龄
+                        updateBirthdayAndAge(formData.customerId);
+                    }
+                    
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editCustomerModal'));
+                    modal.hide();
+                    
+                    // 显示成功消息
+                    showMessage({
+                        message: '客户信息更新成功',
+                        type: 'success'
+                    });
+                } else {
+                    throw new Error(data.message || '更新失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage({
+                    message: '更新失败: ' + error.message,
+                    type: 'error'
+                });
+            });
+        });
+    }
+
     // 处理编辑打卡目标表单提交事件
     newEditForm.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -562,3 +724,199 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+
+// 添加一个更新生日和年龄的函数
+function updateBirthdayAndAge(idCard) {
+    console.log(idCard,'idCard')
+
+  let age = "-";
+  let formattedBirthday = "-";
+  
+  if (idCard && idCard.length === 18) {
+    // 从身份证号提取生日 (第7-14位)
+    const year = idCard.substring(6, 10);
+    const month = idCard.substring(10, 12);
+    const day = idCard.substring(12, 14);
+    formattedBirthday = `${year}-${month}-${day}`;
+    
+    // 计算年龄
+    const birthDate = new Date(`${year}-${month}-${day}`);
+    const today = new Date();
+    let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      calculatedAge--;
+    }
+    age = calculatedAge.toString();
+  }
+  
+  document.getElementById("customer-birthday").textContent = formattedBirthday;
+  document.getElementById("customer-age").textContent = age;
+}
+
+// 验证手机号和身份证号
+function validatePhoneAndIdCard() {
+    const phoneInput = document.getElementById('edit-customer-phone-input');
+    const idCardInput = document.getElementById('edit-customer-idcard-input');
+    
+    // 手动触发验证
+    const phoneEvent = new Event('input', { bubbles: true });
+    const idCardEvent = new Event('input', { bubbles: true });
+    
+    phoneInput.dispatchEvent(phoneEvent);
+    idCardInput.dispatchEvent(idCardEvent);
+    
+    // 检查是否有验证错误
+    return phoneInput.validity.valid && idCardInput.validity.valid;
+}
+
+// 验证身份证校验码
+function validateIdCardChecksum(idCard) {
+    if (!idCard || idCard.length !== 18) {
+        return false;
+    }
+    
+    // 身份证号码前17位权重因子
+    const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+    
+    // 校验码对应值
+    const validationCodes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+    
+    // 获取前17位
+    const idCardBase = idCard.substr(0, 17);
+    
+    // 获取校验码（转为大写）
+    const checkCode = idCard.substr(17, 1).toUpperCase();
+    
+    // 检查前17位是否都是数字
+    if (!/^\d{17}$/.test(idCardBase)) {
+        return false;
+    }
+    
+    // 根据权重因子计算总和
+    let sum = 0;
+    for (let i = 0; i < 17; i++) {
+        sum += parseInt(idCardBase.charAt(i)) * weights[i];
+    }
+    
+    // 计算校验码
+    const mod = sum % 11;
+    const expectedCode = validationCodes[mod];
+    
+    // 比较计算的校验码与输入的校验码（不区分大小写）
+    return expectedCode.toUpperCase() === checkCode.toUpperCase();
+}
+
+// 验证手机号输入
+function validatePhoneInput() {
+    const phoneInput = this;
+    const phone = phoneInput.value.trim();
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    
+    if (!phoneRegex.test(phone)) {
+        phoneInput.setCustomValidity('请输入有效的11位手机号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = phoneInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            phoneInput.parentNode.insertBefore(feedbackElement, phoneInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入有效的11位手机号码';
+        
+        // 添加无效样式
+        phoneInput.classList.add('is-invalid');
+        phoneInput.classList.remove('is-valid');
+    } else {
+        phoneInput.setCustomValidity('');
+        
+        // 添加有效样式
+        phoneInput.classList.remove('is-invalid');
+        phoneInput.classList.add('is-valid');
+        
+        // 移除错误消息
+        const feedbackElement = phoneInput.nextElementSibling;
+        if (feedbackElement && feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement.textContent = '';
+        }
+    }
+}
+
+// 验证身份证输入
+function validateIdCardInput() {
+    const idCardInput = this;
+    const idCard = idCardInput.value.trim();
+    
+    // 如果为空，不进行验证
+    if (!idCard) {
+        // 修改这里：设置自定义验证消息，而不是清空
+        idCardInput.setCustomValidity('请输入身份证号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = idCardInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入身份证号码';
+        
+        // 添加无效样式
+        idCardInput.classList.add('is-invalid');
+        idCardInput.classList.remove('is-valid');
+        return;
+    }
+    
+    // 身份证验证规则：18位，前17位为数字，最后一位可以是数字或X/x
+    const idCardRegex = /(^\d{17}(\d|X|x)$)/;
+    
+    if (!idCardRegex.test(idCard)) {
+        idCardInput.setCustomValidity('请输入有效的18位身份证号码');
+        
+        // 创建或获取反馈元素
+        let feedbackElement = idCardInput.nextElementSibling;
+        if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+            feedbackElement = document.createElement('div');
+            feedbackElement.className = 'invalid-feedback';
+            idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        }
+        feedbackElement.textContent = '请输入有效的18位身份证号码';
+        
+        // 添加无效样式
+        idCardInput.classList.add('is-invalid');
+        idCardInput.classList.remove('is-valid');
+    } else {
+        // 暂时注释掉校验码验证，只验证格式
+        // if (!validateIdCardChecksum(idCard)) {
+        //     idCardInput.setCustomValidity('身份证号码校验位错误');
+        //     
+        //     // 创建或获取反馈元素
+        //     let feedbackElement = idCardInput.nextElementSibling;
+        //     if (!feedbackElement || !feedbackElement.classList.contains('invalid-feedback')) {
+        //         feedbackElement = document.createElement('div');
+        //         feedbackElement.className = 'invalid-feedback';
+        //         idCardInput.parentNode.insertBefore(feedbackElement, idCardInput.nextSibling);
+        //     }
+        //     feedbackElement.textContent = '身份证号码校验位错误';
+        //     
+        //     // 添加无效样式
+        //     idCardInput.classList.add('is-invalid');
+        //     idCardInput.classList.remove('is-valid');
+        // } else {
+            idCardInput.setCustomValidity('');
+            
+            // 添加有效样式
+            idCardInput.classList.remove('is-invalid');
+            idCardInput.classList.add('is-valid');
+            
+            // 移除错误消息
+            const feedbackElement = idCardInput.nextElementSibling;
+            if (feedbackElement && feedbackElement.classList.contains('invalid-feedback')) {
+                feedbackElement.textContent = '';
+            }
+        // }
+    }
+}
+

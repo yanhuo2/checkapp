@@ -1,66 +1,188 @@
-import { Controller, Get, Query, Render, HttpException, HttpStatus, Req } from '@nestjs/common';
+import { Controller, Get, Query, Render, Req, UseGuards, Logger } from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
-import { ApiTags, ApiQuery } from '@nestjs/swagger';
+import { AuthGuard } from '../auth/auth.guard';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('statistics')
 @Controller('statistics')
 export class StatisticsController {
+  private readonly logger = new Logger(StatisticsController.name);
+  
   constructor(private readonly statisticsService: StatisticsService) {}
 
+  // 渲染统计页面
   @Get()
-  @Render('statistics/index')
-  async getStatisticsPage(@Req() req) {
-    return {
-      session: req.session
-    };
+  @UseGuards(AuthGuard)
+  @Render('Statistics')
+  async renderStatisticsPage(@Req() req) {
+    return { session: req.session };
   }
 
+  // 渲染打卡数据统计页面
   @Get('checkin-record')
+  @UseGuards(AuthGuard)
   @Render('statistics/index')
-  async getCheckinRecordPage(
-    @Req() req,
-    @Query('phone') phone?: string,
+  async renderCheckinRecordPage(@Req() req) {
+    this.logger.log('Rendering checkin-record statistics page');
+    return { session: req.session };
+  }
+
+  // 获取活跃度统计数据API
+  @Get('activity-data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取活跃度统计数据' })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getActivityStatisticsData(
+    @Query('managementType') managementType?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
-    @Query('name') name?: string,
   ) {
-    return {
-      session: req.session,
-      phone,
-      startDate,
-      endDate,
-      name,
-      autoQuery: !!phone || (!!startDate && !!endDate)
-    };
+    this.logger.log(`获取活跃度统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
+    try {
+      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      this.logger.log(`总参与管理数: ${totalUsers}`);
+      
+      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+      this.logger.log(`周期内活跃人数: ${activeUsers}`);
+      
+      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
+      this.logger.log(`日活人数: ${dailyActiveUsers}`);
+      
+      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType);
+      this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
+
+      return {
+        totalUsers,
+        activeUsers,
+        dailyActiveUsers,
+        genderDistribution,
+      };
+    } catch (error) {
+      this.logger.error(`获取活跃度统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
+  // 获取打卡报表数据API
+  @UseGuards(AuthGuard)
   @Get('data')
-  @ApiQuery({ name: 'startDate', required: true })
-  @ApiQuery({ name: 'endDate', required: true })
-  @ApiQuery({ name: 'phone', required: false })
-  @ApiQuery({ name: 'name', required: false })
-  async getStatistics(
-    @Query('startDate') startDate: string,
-    @Query('endDate') endDate: string,
+  @ApiOperation({ summary: '获取统计数据' })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getStatisticsData(
+    @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    this.logger.log(`获取统计数据，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
+    try {
+      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      this.logger.log(`总参与管理数: ${totalUsers}`);
+      
+      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+      this.logger.log(`周期内活跃人数: ${activeUsers}`);
+      
+      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
+      this.logger.log(`日活人数: ${dailyActiveUsers}`);
+      
+      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType);
+      this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
+
+      return {
+        totalUsers,
+        activeUsers,
+        dailyActiveUsers,
+        genderDistribution,
+      };
+    } catch (error) {
+      this.logger.error(`获取统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('checkin-report')
+  @ApiOperation({ summary: '获取用户打卡报表数据' })
+  @ApiQuery({ name: 'startDate', required: false, description: '开始日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'endDate', required: false, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'phone', required: false, description: '用户手机号' })
+  @ApiQuery({ name: 'name', required: false, description: '用户姓名' })
+  getUserCheckinReportData(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
     @Query('phone') phone?: string,
     @Query('name') name?: string,
   ) {
+    this.logger.log(`获取用户打卡报表数据，参数：startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`);
+    return this.statisticsService.getUserCheckinReportData(
+      startDate,
+      endDate,
+      phone,
+      name,
+    );
+  }
+
+  // 获取活跃用户详情API
+  @UseGuards(AuthGuard)
+  @Get('active-user-details')
+  @ApiOperation({ summary: '获取活跃用户详情' })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getActiveUserDetailsData(
+    @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    this.logger.log(`获取活跃用户详情，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    return this.statisticsService.getActiveUserDetails(
+      managementType,
+      startDate,
+      endDate,
+    );
+  }
+
+  // 获取用户详情API
+  @Get('users')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取用户详情' })
+  @ApiQuery({ name: 'type', required: true })
+  @ApiQuery({ name: 'gender', required: false })
+  @ApiQuery({ name: 'managementType', required: false })
+  @ApiQuery({ name: 'startDate', required: false })
+  @ApiQuery({ name: 'endDate', required: false })
+  async getUserDetails(
+    @Query('type') type: string,
+    @Query('gender') gender?: string,
+    @Query('managementType') managementType?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    
     try {
-      if (!startDate || !endDate) {
-        throw new HttpException('必须提供开始日期和结束日期', HttpStatus.BAD_REQUEST);
+      let users = [];
+
+      if (type === 'total') {
+        users = await this.statisticsService.getTotalUserDetails(managementType);
+      } else if (type === 'active') {
+        users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
+      } else if (type === 'daily') {
+        users = await this.statisticsService.getDailyActiveUserDetails(managementType);
+      } else if (type === 'gender') {
+        users = await this.statisticsService.getUserDetailsByGender(gender, managementType);
       }
       
-      return await this.statisticsService.getStatistics({
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        phone,
-        name,
-      });
+      this.logger.log(`获取到 ${users.length} 个用户详情`);
+      return { users };
     } catch (error) {
-      throw new HttpException(
-        error.message || '获取统计数据失败',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
-      );
+      this.logger.error(`获取用户详情失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 } 

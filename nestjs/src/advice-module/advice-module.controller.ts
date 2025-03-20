@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Put, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AdviceModuleService } from './advice-module.service';
 import { AdviceModule } from './entities/advice-module.entity';
@@ -8,6 +8,8 @@ import { UpdateAdviceModuleDto } from './dto/update-advice-module.dto';
 @ApiTags('advice-module')
 @Controller('api/advice-module')
 export class AdviceModuleController {
+  private readonly logger = new Logger(AdviceModuleController.name);
+
   constructor(private readonly adviceModuleService: AdviceModuleService) {}
 
   @Post()
@@ -23,8 +25,16 @@ export class AdviceModuleController {
   @Get()
   @ApiOperation({ summary: '获取所有建议模块' })
   @ApiResponse({ status: 200, description: '返回所有建议模块' })
-  findAll() {
-    return this.adviceModuleService.findAll();
+  async findAll() {
+    this.logger.log('获取所有建议模块');
+    try {
+      const result = await this.adviceModuleService.findAll();
+      this.logger.log(`成功获取建议模块: ${JSON.stringify(result)}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取建议模块失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   @Get(':id')
