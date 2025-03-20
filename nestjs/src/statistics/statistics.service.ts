@@ -1421,7 +1421,7 @@ export class StatisticsService {
           
           // 添加到报表数据
           reportData.push({
-            serialNumber: dateRange.length - i, // 序号是倒序的，最新日期序号是最大的
+            serialNumber: i + 1, // 序号是正序的，最早日期序号是最小的(1)
             date: formattedDate,
             exerciseGoals: exerciseGoals.length > 0 ? exerciseGoals : ['暂无运动目标'],
             exerciseRecords: exerciseRecords.length > 0 ? exerciseRecords : ['今日无运动记录'],
