@@ -447,6 +447,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 获取特定日期范围的订单数据
   const fetchOrders = async (startDate, endDate) => {
     try {
+      window.globalLoading.show();
       const moduleId = searchModuleSelect.value;
       const doctorId = searchDoctorSelect.value;
       const customerName = searchCustomerNameInput?.value || '';
@@ -505,7 +506,9 @@ document.addEventListener("DOMContentLoaded", () => {
         renderOrders([]);
         updatePaginationInfo(0, 1, pageSize);
       }
+      window.globalLoading.hide();
     } catch (error) {
+      window.globalLoading.hide();
       console.error("Failed to fetch orders:", error);
       // 发生错误时清空表格并显示错误信息
       orders = [];
@@ -1042,4 +1045,91 @@ document.addEventListener("DOMContentLoaded", () => {
   // 初始化页面时执行一次搜索
   initializePageData();
   initOrderTypes();
+
+  // 加载订单数据
+  async function loadOrders(page = 1) {
+    try {
+      
+      const limit = parseInt(document.getElementById('page-size').value);
+      const startDate = document.getElementById('search-start-date').value;
+      const endDate = document.getElementById('search-end-date').value;
+      const moduleId = document.getElementById('search-module').value;
+      const doctorId = document.getElementById('search-doctor').value;
+      const customerName = document.getElementById('search-customer-name').value;
+      const customerPhone = document.getElementById('search-customer-phone').value;
+
+      const response = await fetch(`/api/orders/past-day?page=${page}&limit=${limit}&startDate=${startDate}&endDate=${endDate}&moduleId=${moduleId}&doctorId=${doctorId}&customerName=${customerName}&customerPhone=${customerPhone}`);
+      
+      if (!response.ok) {
+        throw new Error('加载数据失败');
+      }
+
+      const data = await response.json();
+      
+      // 更新表格数据
+      updateTable(data.data);
+      
+      // 更新分页信息
+      updatePagination(data.meta);
+      
+      // 更新缓存
+      updateCache(data);
+      
+    } catch (error) {
+      console.error('加载订单数据失败:', error);
+      showMessage('加载数据失败，请重试', 'error');
+    } finally {
+      
+    }
+  }
+
+  // 提交选中订单
+  async function submitSelectedOrders() {
+    try {
+      
+      const selectedOrders = getSelectedOrders();
+      if (selectedOrders.length === 0) {
+        showMessage('请选择要提交的订单', 'warning');
+        return;
+      }
+
+      const moduleId = document.getElementById('advice-module-select').value;
+      const doctorId = document.getElementById('doctor-select').value;
+
+      if (!moduleId || !doctorId) {
+        showMessage('请选择管理模块和医生', 'warning');
+        return;
+      }
+
+      const response = await fetch('/api/orders/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          orderIds: selectedOrders,
+          moduleId: parseInt(moduleId),
+          doctorId: parseInt(doctorId)
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('提交失败');
+      }
+
+      const result = await response.json();
+      showMessage('提交成功', 'success');
+      
+      // 清空选择
+      clearSelection();
+      
+      // 刷新数据
+      loadOrders(currentPage);
+      
+    } catch (error) {
+      console.error('提交订单失败:', error);
+      showMessage('提交失败，请重试', 'error');
+    } finally {
+    }
+  }
 });
