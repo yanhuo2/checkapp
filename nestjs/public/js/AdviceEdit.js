@@ -133,15 +133,26 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("customer-gender").textContent = orderData.customer_gender || "-";
       document.getElementById("customer-id").textContent = orderData.customer_id || "-";
       
+      // 添加身高和体重信息
+      document.getElementById("customer-height").textContent = orderData.height ? `${orderData.height} cm` : "-";
+      document.getElementById("customer-weight").textContent = orderData.weight ? `${orderData.weight} kg` : "-";
+
       // 处理生日和年龄
       let age = "-";
+      let formattedBirthday = "-";
+
+      const idCard = orderData?.customer_id;
+      
       if (orderData.customer_birthday) {
-        // 格式化生日
+        // 直接使用生日字段
         const birthDate = new Date(orderData.customer_birthday);
-        const formattedBirthday = birthDate.getFullYear() + '-' + 
+        
+        // 处理时区问题，加上8小时调整为北京时间
+        birthDate.setHours(birthDate.getHours() + 8);
+        
+        formattedBirthday = birthDate.getFullYear() + '-' + 
                            String(birthDate.getMonth() + 1).padStart(2, '0') + '-' + 
                            String(birthDate.getDate()).padStart(2, '0');
-        document.getElementById("customer-birthday").textContent = formattedBirthday;
         
         // 计算年龄
         const today = new Date();
@@ -151,9 +162,25 @@ document.addEventListener("DOMContentLoaded", () => {
           calculatedAge--;
         }
         age = calculatedAge.toString();
-      } else {
-        document.getElementById("customer-birthday").textContent = "-";
+      } else if (idCard && idCard.length === 18) {
+        // 如果没有生日字段但有身份证号，则从身份证号提取生日
+        const year = idCard.substring(6, 10);
+        const month = idCard.substring(10, 12);
+        const day = idCard.substring(12, 14);
+        formattedBirthday = `${year}-${month}-${day}`;
+        
+        // 计算年龄
+        const birthDate = new Date(`${year}-${month}-${day}`);
+        const today = new Date();
+        let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          calculatedAge--;
+        }
+        age = calculatedAge.toString();
       }
+      
+      document.getElementById("customer-birthday").textContent = formattedBirthday;
       document.getElementById("customer-age").textContent = age;
 
       // 格式化订单时间为北京时间

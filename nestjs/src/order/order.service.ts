@@ -147,6 +147,15 @@ export class OrderService {
               ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
             FROM Advice a
             WHERE a.OrderID = ?
+          ),
+          LatestPhysicalExam AS (
+            SELECT 
+              per.customer_id,
+              per.height,
+              per.weight,
+              per.bmi,
+              ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
+            FROM Physical_Exam_Record per
           )
           SELECT 
             o.ID,
@@ -163,7 +172,10 @@ export class OrderService {
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
-            u2.Name as doctorName
+            u2.Name as doctorName,
+            pe.height AS height,
+            pe.weight AS weight,
+            pe.bmi AS bmi
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
           LEFT JOIN Review r ON o.OrderID = r.OrderID
@@ -173,12 +185,13 @@ export class OrderService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
           WHERE o.OrderID = ?
           GROUP BY 
             o.ID, o.OrderID, o.Order_Time, o.Order_Code,
             c.name, c.phone, c.customer_id, c.gender, c.birthday,
             r.ReviewID, la.Advice_Module_ID, am.name,
-            u1.Name, u2.Name
+            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi
       `;
 
       const result = await this.orderRepository.query(query, [orderId, orderId]);
