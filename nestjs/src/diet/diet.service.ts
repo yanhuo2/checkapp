@@ -87,16 +87,14 @@ export class DietService {
 
       // 3. 检查是否已存在同日期同餐食类型的记录
       const recordDate = new Date(record_time);
-      const startOfDay = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate(), 0, 0, 0);
-      const endOfDay = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate(), 23, 59, 59);
       
+      // 使用SQL的DATE函数确保只比较日期部分，避免时区问题
       const existingRecord = await this.dietRecordRepository
         .createQueryBuilder('record')
         .where('record.phone = :phone', { phone })
         .andWhere('record.meal_type_id = :mealTypeId', { mealTypeId: meal_type_id })
-        .andWhere('record.record_time BETWEEN :startOfDay AND :endOfDay', { 
-          startOfDay: startOfDay.toISOString(),
-          endOfDay: endOfDay.toISOString()
+        .andWhere('DATE(record.record_time) = DATE(:recordDate)', { 
+          recordDate: recordDate.toISOString().split('T')[0]
         })
         .getOne();
 
