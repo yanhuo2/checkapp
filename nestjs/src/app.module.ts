@@ -39,6 +39,7 @@ import { AdviceGeneratorModule } from './advice-generator/advice-generator.modul
 import { AdviceEditLogModule } from './advice-edit-log/advice-edit-log.module';
 import { DietModule } from './diet/diet.module';
 import { BodyInfoModule } from './body-info/body-info.module';
+import { CustomerEditModule } from './customer-edit/customer-edit.module';
 import { databaseConfig } from './config/database.config';
 import { HealthSummaryModule } from './health-summary/health-summary.module';
 import { ExcelImportModule } from './excel-import/excel-import.module';
@@ -85,6 +86,7 @@ import { StatisticsModule } from './statistics/statistics.module';
     AdviceEditLogModule,
     DietModule,
     BodyInfoModule,
+    CustomerEditModule,
     HealthSummaryModule,
     ExcelImportModule,
     StatisticsModule,
