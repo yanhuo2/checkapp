@@ -13,6 +13,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const resetButton = document.getElementById("reset-btn");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
+  
+  // 分页相关元素
+  const pageSizeSelect = document.getElementById("page-size");
+  const firstPageBtn = document.getElementById("first-page");
+  const prevPageBtn = document.getElementById("prev-page");
+  const nextPageBtn = document.getElementById("next-page");
+  const lastPageBtn = document.getElementById("last-page");
+  const currentPageEl = document.getElementById("current-page");
+  const totalPagesEl = document.getElementById("total-pages");
+  const currentRangeEl = document.getElementById("current-range");
+  const totalCountEl = document.getElementById("total-count");
+  
+  // 分页状态变量
+  let currentPage = 1;
+  let pageSize = 10;
+  let totalPages = 1;
+  let totalCount = 0;
+
   const cancelButton = document.createElement('button');
   cancelButton.type = 'button';
   cancelButton.id = 'cancel-button';
@@ -132,6 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   let orders = [];
+  let filteredOrders = [];
 
   // 设置默认日期为昨天
   const today = new Date();
@@ -146,12 +165,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedDoctor = localStorage.getItem('orderList_doctor') || "";
   const savedOrderType = localStorage.getItem('orderList_orderType') || "";
   const savedGroupName = localStorage.getItem('orderList_groupName') || "";
+  const savedPageSize = localStorage.getItem('orderList_pageSize') || "10";
 
   // 设置初始值
   searchDiagnosisInput.value = savedDiagnosis;
   searchStartDateInput.value = savedStartDate;
   searchEndDateInput.value = savedEndDate;
   searchGroupNameInput.value = savedGroupName;
+  pageSize = parseInt(savedPageSize);
+  pageSizeSelect.value = savedPageSize;
 
   // 添加客户姓名和手机号搜索变量
   let searchCustomerNameInput;
@@ -178,6 +200,9 @@ document.addEventListener("DOMContentLoaded", () => {
     searchGroupNameInput.value = "";
     searchCustomerNameInput.value = '';
     searchCustomerPhoneInput.value = '';
+    currentPage = 1;
+    pageSize = 10;
+    pageSizeSelect.value = "10";
 
     localStorage.removeItem('orderList_diagnosis');
     localStorage.removeItem('orderList_startDate');
@@ -186,6 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.removeItem('orderList_doctor');
     localStorage.removeItem('orderList_orderType');
     localStorage.removeItem('orderList_groupName');
+    localStorage.removeItem('orderList_pageSize');
     savedCustomerName = '';
     savedCustomerPhone = '';
 
@@ -201,6 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem('orderList_doctor', searchDoctorSelect.value);
     localStorage.setItem('orderList_orderType', searchOrderTypeSelect.value);
     localStorage.setItem('orderList_groupName', searchGroupNameInput.value);
+    localStorage.setItem('orderList_pageSize', pageSize.toString());
     savedCustomerName = searchCustomerNameInput.value;
     savedCustomerPhone = searchCustomerPhoneInput.value;
   }
@@ -395,13 +422,35 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   
+  // 更新分页信息显示
+  function updatePaginationInfo(totalItems, currentPage, pageSize) {
+    totalCount = totalItems;
+    totalPages = Math.ceil(totalItems / pageSize);
+    
+    // 计算当前页显示的记录范围
+    const start = (currentPage - 1) * pageSize + 1;
+    const end = Math.min(currentPage * pageSize, totalItems);
+    
+    // 更新页面显示
+    currentPageEl.textContent = currentPage;
+    totalPagesEl.textContent = totalPages;
+    currentRangeEl.textContent = totalItems > 0 ? `${start}-${end}` : '0-0';
+    totalCountEl.textContent = totalItems;
+    
+    // 启用/禁用分页按钮
+    firstPageBtn.classList.toggle('disabled', currentPage <= 1);
+    prevPageBtn.classList.toggle('disabled', currentPage <= 1);
+    nextPageBtn.classList.toggle('disabled', currentPage >= totalPages);
+    lastPageBtn.classList.toggle('disabled', currentPage >= totalPages);
+  }
+  
   // 获取特定日期范围的订单数据
   const fetchOrders = async (startDate, endDate) => {
     try {
       const moduleId = searchModuleSelect.value;
       const doctorId = searchDoctorSelect.value;
-      const customerName = searchCustomerNameInput.value;
-      const customerPhone = searchCustomerPhoneInput.value;
+      const customerName = searchCustomerNameInput?.value || '';
+      const customerPhone = searchCustomerPhoneInput?.value || '';
 
       let url = `/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`;
       
@@ -421,6 +470,9 @@ document.addEventListener("DOMContentLoaded", () => {
         url += `&customerPhone=${encodeURIComponent(customerPhone)}`;
       }
       
+      // 添加分页参数
+      url += `&page=${currentPage}&limit=${pageSize}`;
+      
       console.log("Fetching orders with URL:", url);
       
       const response = await fetch(url);
@@ -428,20 +480,37 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       
-      orders = await response.json();
-      console.log("Fetched Orders:", orders);
+      // 服务器现在返回的是包含分页信息的对象
+      const result = await response.json();
+      console.log("Fetched Orders Result:", result);
       
-      // 只有当获取到订单数据时才进行搜索和渲染
-      if (orders && Array.isArray(orders)) {
-        searchAsync();
+      // 解构获取订单数据和分页信息
+      if (result && result.data) {
+        orders = result.data;
+        
+        // 更新分页信息
+        if (result.pagination) {
+          updatePaginationInfo(
+            result.pagination.total, 
+            result.pagination.currentPage, 
+            result.pagination.limit
+          );
+        }
+        
+        // 进行本地搜索过滤
+        await searchAsync();
       } else {
         // 如果没有数据，清空表格并显示提示信息
+        orders = [];
         renderOrders([]);
+        updatePaginationInfo(0, 1, pageSize);
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error);
       // 发生错误时清空表格并显示错误信息
+      orders = [];
       renderOrders([]);
+      updatePaginationInfo(0, 1, pageSize);
       showMessage({
         message: "获取订单数据失败，请重试",
         type: "error"
@@ -453,8 +522,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchTerm = searchDiagnosisInput.value.toLowerCase();
     const orderType = searchOrderTypeSelect.value;
     const groupName = searchGroupNameInput.value.toLowerCase();
-    const customerName = searchCustomerNameInput.value.toLowerCase();
-    const customerPhone = searchCustomerPhoneInput.value.toLowerCase();
+    const customerName = searchCustomerNameInput?.value.toLowerCase() || '';
+    const customerPhone = searchCustomerPhoneInput?.value.toLowerCase() || '';
     
     console.log("Search filters:", { 
       searchTerm, 
@@ -465,7 +534,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     console.log("Orders before filtering:", orders);
     
-    const filteredOrders = orders.filter(order => {
+    filteredOrders = orders.filter(order => {
       const matchDiagnosis = !searchTerm || 
         (order.diagnosisNames && order.diagnosisNames.toLowerCase().includes(searchTerm));
       
@@ -557,10 +626,13 @@ document.addEventListener("DOMContentLoaded", () => {
             age = calculatedAge.toString();
         }
 
+        // 计算序号，考虑分页
+        const rowNumber = (currentPage - 1) * pageSize + index + 1;
+
         const html = `
             <tr class="table-row">
                 <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
-                <td>${index + 1}</td>
+                <td>${rowNumber}</td>
                 <td>${order.name || '-'}</td>
                 <td>${order.phone || '-'}</td>
                 <td>${order.gender || '-'}</td>
@@ -614,6 +686,43 @@ document.addEventListener("DOMContentLoaded", () => {
     // 更新选中状态
     updateCheckAllState();
   }
+
+  // 分页按钮事件处理
+  firstPageBtn.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage = 1;
+      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    }
+  });
+  
+  prevPageBtn.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage--;
+      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    }
+  });
+  
+  nextPageBtn.addEventListener('click', () => {
+    if (currentPage < totalPages) {
+      currentPage++;
+      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    }
+  });
+  
+  lastPageBtn.addEventListener('click', () => {
+    if (currentPage < totalPages) {
+      currentPage = totalPages;
+      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    }
+  });
+  
+  // 每页显示数量选择器
+  pageSizeSelect.addEventListener('change', () => {
+    pageSize = parseInt(pageSizeSelect.value);
+    currentPage = 1; // 切换每页数量时，返回第一页
+    saveSearchValues();
+    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+  });
 
   // 填充医生下拉菜单
   const populateDoctors = async () => {
@@ -703,6 +812,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 事件监听器
   searchButton.addEventListener('click', () => {
+    currentPage = 1; // 搜索时重置为第一页
     saveSearchValues();
     fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
   });
@@ -850,10 +960,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // 返回顶部和底部按钮功能
   const scrollTopBtn = document.getElementById('scroll-top');
   const scrollBottomBtn = document.getElementById('scroll-bottom');
+  const tableBodyContainer = document.querySelector('.table-body-container');
 
   // 返回顶部
   scrollTopBtn.addEventListener('click', () => {
-    window.scrollTo({
+    tableBodyContainer.scrollTo({
       top: 0,
       behavior: 'smooth'
     });
@@ -861,22 +972,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 返回底部
   scrollBottomBtn.addEventListener('click', () => {
-    window.scrollTo({
-      top: document.documentElement.scrollHeight,
+    tableBodyContainer.scrollTo({
+      top: tableBodyContainer.scrollHeight,
       behavior: 'smooth'
     });
   });
 
   // 控制按钮显示/隐藏
-  window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    const pageHeight = document.documentElement.scrollHeight - window.innerHeight;
+  tableBodyContainer.addEventListener('scroll', () => {
+    const scrollTop = tableBodyContainer.scrollTop;
+    const scrollHeight = tableBodyContainer.scrollHeight;
+    const clientHeight = tableBodyContainer.clientHeight;
     
-    // 当页面滚动超过100px时显示返回顶部按钮
-    scrollTopBtn.style.display = scrollY > 100 ? 'flex' : 'none';
+    // 当表格内容区域滚动超过100px时显示返回顶部按钮
+    scrollTopBtn.style.display = scrollTop > 100 ? 'flex' : 'none';
     
     // 当距离底部超过100px时显示返回底部按钮
-    scrollBottomBtn.style.display = (pageHeight - scrollY) > 100 ? 'flex' : 'none';
+    scrollBottomBtn.style.display = (scrollHeight - scrollTop - clientHeight) > 100 ? 'flex' : 'none';
   });
 
   // 添加页面可见性变化监听
