@@ -563,6 +563,7 @@ export class StatisticsService {
           FROM Advice a
         )
         SELECT DISTINCT 
+          c.customer_id,
           c.name,
           c.phone,
           CASE 
@@ -580,25 +581,25 @@ export class StatisticsService {
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
-        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
         LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-        WHERE la.Advice_User_ID IS NOT NULL
+        WHERE a.Advice_User_ID IS NOT NULL
       `;
       
       const params = [];
       
       if (managementType && managementType !== 'all') {
-        query += ' AND la.Advice_Module_ID = ?';
+        query += ' AND a.Advice_Module_ID = ?';
         params.push(managementType);
       }
       
-      query += ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name LIMIT 50';
+      query += ' GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
       
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
       
