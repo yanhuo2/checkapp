@@ -3,10 +3,13 @@ import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/s
 import { CheckinRecordService } from './checkin_record.service';
 import { CheckinRecord } from './entities/checkin-record.entity';
 import { CheckinGoalService } from '../checkin-goal/checkin-goal.service';
+import { Logger } from '@nestjs/common';
 
 @ApiTags('checkin-record')
 @Controller('api/checkin-records')
 export class CheckinRecordController {
+  private readonly logger = new Logger(CheckinRecordController.name);
+
   constructor(
     private readonly checkinRecordService: CheckinRecordService,
     private readonly checkinGoalService: CheckinGoalService
@@ -21,10 +24,8 @@ export class CheckinRecordController {
     @Body('checkinTypeId') checkinTypeId: number,
     @Body('quantity') quantity: number,
     @Body('unitId') unitId: number,
-    @Body('date') date: string,
-    @Body('calories') calories?: number
+    @Body('date') date: string
   ) {
-    console.log('Controller received request with calories:', calories);
     const recordId = await this.checkinRecordService.createRecord(
       phone,
       customerId,
@@ -32,7 +33,7 @@ export class CheckinRecordController {
       quantity,
       unitId,
       date,
-      calories
+      undefined // 不传入calories，由服务端计算
     );
 
     return { ID: recordId, message: 'New record created' };
@@ -124,24 +125,41 @@ export class CheckinRecordController {
     }
   }
 
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete a check-in record by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in record to delete', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Check-in record deleted successfully' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async remove(@Param('id') id: string): Promise<void> {
+  @Delete('delete/:id')
+  @ApiOperation({ summary: '删除运动记录' })
+  @ApiParam({ name: 'id', description: '要删除的运动记录ID', required: true })
+  @ApiResponse({ status: 200, description: '删除成功' })
+  @ApiResponse({ status: 404, description: '记录不存在' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async deleteRecord(@Param('id') id: string): Promise<{ code: number; message: string; data: null }> {
     try {
+      // 检查记录是否存在
+      const record = await this.checkinRecordService.findOne(+id);
+      if (!record) {
+        throw new HttpException('Record not found', HttpStatus.NOT_FOUND);
+      }
+      
+      // 删除记录
       await this.checkinRecordService.remove(+id);
+      
+      return {
+        code: 200,
+        message: '删除成功',
+        data: null
+      };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      this.logger.error(`Error deleting checkin record (id: ${id}):`, error.message);
+      throw new HttpException(
+        error.message || 'Failed to delete record',
+        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
   @Post('phone')
-  @ApiOperation({ summary: 'Create or update a check-in record' })
+  @ApiOperation({ summary: '添加或更新打卡记录' })
   @ApiBody({
-    description: 'CheckinRecord data to create or update',
-    type: CheckinRecord,
+    description: '打卡记录数据',
     examples: {
       'Example 1': {
         value: {
@@ -150,32 +168,41 @@ export class CheckinRecordController {
           quantity: 100,
           unitId: 1,
           date: '2023-01-01 09:00:00',
-          customer_id: '123456789',
-          calories: 300
+          customer_id: '123456789'
+        }
+      },
+      'Example 2': {
+        value: {
+          id: 123,  // 如果提供id则更新记录
+          phone: '13879339363',
+          checkinTypeId: 1,
+          quantity: 100,
+          unitId: 1,
+          date: '2023-01-01 09:00:00',
+          customer_id: '123456789'
         }
       }
     }
   })
-  @ApiResponse({ status: 200, description: 'Quantity updated successfully' })
-  @ApiResponse({ status: 201, description: 'New record created successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid date format' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
+  @ApiResponse({ status: 200, description: '更新成功' })
+  @ApiResponse({ status: 201, description: '创建成功' })
+  @ApiResponse({ status: 400, description: '无效的日期格式' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
   async createOrUpdate(@Body() body: {
+    id?: number;
     phone: string;
     checkinTypeId: string;
     quantity?: string;
     unitId: string;
     date?: string;
     customer_id: string;
-    calories?: number | null;
   }): Promise<{ ID: number; message: string }> {
     try {
-      const { phone, checkinTypeId, quantity, unitId, date, customer_id, calories } = body;
+      const { id, phone, checkinTypeId, quantity, unitId, date, customer_id } = body;
 
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
       const parsedQuantity = quantity ? parseFloat(quantity) : null;
-      const parsedCalories = calories === undefined ? undefined : calories === null ? null : calories;
 
       // 处理日期
       let formattedDate: string;
@@ -207,29 +234,34 @@ export class CheckinRecordController {
         throw new HttpException('该打卡类型需要填写数量', HttpStatus.BAD_REQUEST);
       }
 
-      const existingRecordId = await this.checkinRecordService.findRecordByFields(
-        phone,
-        parsedCheckinTypeId,
-        parsedUnitId,
-        formattedDate,
-        customer_id
-      );
-
-      if (existingRecordId) {
-        await this.checkinRecordService.updateQuantity(existingRecordId, parsedQuantity);
-        return { ID: existingRecordId, message: 'Quantity updated' };
-      } else {
-        const recordId = await this.checkinRecordService.createRecord(
+      // 如果提供了id，则更新记录
+      if (id) {
+        const result = await this.checkinRecordService.updateRecordById(
+          id,
           phone,
           customer_id,
           parsedCheckinTypeId,
           parsedQuantity,
           parsedUnitId,
           formattedDate,
-          parsedCalories
+          undefined // 不传入calories，由服务端计算
         );
-        return { ID: recordId, message: 'New record created' };
+        return { ID: result.ID, message: '记录更新成功' };
       }
+      
+      // 不再检查相同时间、相同类型的记录，允许一天多次打卡
+      // 直接创建新记录
+      const recordId = await this.checkinRecordService.createRecord(
+        phone,
+        customer_id,
+        parsedCheckinTypeId,
+        parsedQuantity,
+        parsedUnitId,
+        formattedDate,
+        undefined // 不传入calories，由服务端计算
+      );
+      return { ID: recordId, message: '新记录创建成功' };
+      
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
