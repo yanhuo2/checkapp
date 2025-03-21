@@ -6,6 +6,7 @@
     <title>每日打卡客户统计 - 健康管理系统</title>
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
     <style>
         .chart-container {
             position: relative;
@@ -84,6 +85,23 @@
             padding: 20px;
             font-size: 1.1em;
             color: #6c757d;
+        }
+        .btn-details {
+            color: #007bff;
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .btn-details:hover {
+            color: #0056b3;
+            text-decoration: underline;
+        }
+        .btn-details i {
+            margin-right: 4px;
         }
     </style>
 </head>
@@ -169,6 +187,7 @@
                                 <th>运动打卡时间</th>
                                 <th>饮食打卡时间</th>
                                 <th>打卡类型</th>
+                                <th>操作</th>
                             </tr>
                         </thead>
                         <tbody id="checkinTableBody">
@@ -450,6 +469,11 @@
                         <td>${exerciseTimeHtml}</td>
                         <td>${dietTimeHtml}</td>
                         <td>${checkinTypes.join(' ')}</td>
+                        <td>
+                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}">
+                                <i class="fas fa-search"></i>查看详情
+                            </a>
+                        </td>
                     </tr>
                 `);
             });
@@ -460,11 +484,26 @@
                 const date = $(this).data('date');
                 const dateObj = new Date(date);
                 
-                // 构建查询参数，使用该用户当天的日期范围
-                const formattedDate = dateObj.toISOString().split('T')[0];
+                // 构建查询参数，获取当前选择的日期范围
+                const dateRange = $('#dateRange').val();
+                const [startDate, endDate] = dateRange.split(' - ');
                 
-                // 跳转到打卡详情页并自动触发查询
-                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${formattedDate}&endDate=${formattedDate}&autoQuery=true`;
+                // 跳转到打卡详情页并自动触发查询，传递日期范围
+                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+            });
+            
+            // 给查看详情按钮添加点击事件
+            $('.btn-details').on('click', function(e) {
+                e.stopPropagation(); // 阻止事件冒泡到行
+                const phone = $(this).data('phone');
+                const date = $(this).data('date');
+                
+                // 构建查询参数，获取当前选择的日期范围
+                const dateRange = $('#dateRange').val();
+                const [startDate, endDate] = dateRange.split(' - ');
+                
+                // 跳转到打卡详情页并自动触发查询，传递日期范围
+                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
             });
         }
 

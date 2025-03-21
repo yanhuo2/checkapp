@@ -707,13 +707,13 @@ document.addEventListener("DOMContentLoaded", () => {
     adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
         const currentText = input.value.trim();
-        
+
         // 添加所有建议内容到更新列表，不再比较是否与AI生成的内容相同
-        adviceData.push({
-            adviceId,
-            adviceText: currentText,
-            submitUserId: userId
-        });
+            adviceData.push({
+                adviceId,
+                adviceText: currentText,
+                submitUserId: userId
+            });
     });
 
     // 如果没有需要更新的内容，直接返回上一页
@@ -764,7 +764,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Error updating advice:", error);
             // 只有在非401错误时才显示错误提示
             if (!error.message.includes("会话已过期")) {
-                showToast(error.message || "无法更新建议内容");
+            showToast(error.message || "无法更新建议内容");
             }
             
             // 恢复按钮状态
