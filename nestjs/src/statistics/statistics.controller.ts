@@ -22,8 +22,32 @@ export class StatisticsController {
   @Get('checkin-record')
   @UseGuards(AuthGuard)
   @Render('statistics/index')
-  async renderCheckinRecordPage(@Req() req) {
-    this.logger.log('Rendering checkin-record statistics page');
+  async renderCheckinRecordPage(
+    @Req() req,
+    @Query('phone') phone?: string,
+    @Query('name') name?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('autoQuery') autoQuery?: string,
+  ) {
+    this.logger.log(`Rendering checkin-record statistics page, with params: phone=${phone}, name=${name}, startDate=${startDate}, endDate=${endDate}, autoQuery=${autoQuery}`);
+    
+    return { 
+      session: req.session,
+      phone: phone || '',
+      name: name || '',
+      startDate: startDate || '',
+      endDate: endDate || '',
+      autoQuery: autoQuery === 'true'
+    };
+  }
+
+  // 渲染每日打卡客户列表页面
+  @Get('daily-checkin')
+  @UseGuards(AuthGuard)
+  @Render('statistics/daily-checkin')
+  async renderDailyCheckinPage(@Req() req) {
+    this.logger.log('Rendering daily-checkin statistics page');
     return { session: req.session };
   }
 
@@ -124,6 +148,26 @@ export class StatisticsController {
       endDate,
       phone,
       name,
+    );
+  }
+
+  // 获取每日打卡客户列表API
+  @UseGuards(AuthGuard)
+  @Get('daily-checkin-list')
+  @ApiOperation({ summary: '获取每日打卡客户列表' })
+  @ApiQuery({ name: 'startDate', required: false, description: '开始日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'endDate', required: false, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'checkinType', required: false, description: '打卡类型：exercise(运动) 或 diet(饮食)' })
+  async getDailyCheckinList(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('checkinType') checkinType?: string,
+  ) {
+    this.logger.log(`获取每日打卡客户列表，参数：startDate=${startDate}, endDate=${endDate}, checkinType=${checkinType}`);
+    return this.statisticsService.getDailyCheckinList(
+      startDate,
+      endDate,
+      checkinType,
     );
   }
 
