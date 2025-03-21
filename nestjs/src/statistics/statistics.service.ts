@@ -1503,7 +1503,7 @@ export class StatisticsService {
         const startOfDay = `${date} 00:00:00`;
         const endOfDay = `${date} 23:59:59`;
         
-        // 构建查询
+        // 构建查询 - 查询当天的打卡统计
         let query = `
           SELECT 
             DATE(cr.Completion_Time) as checkin_date,
@@ -1521,26 +1521,72 @@ export class StatisticsService {
             END) as diet_count,
             COUNT(DISTINCT CASE 
               WHEN ct.ID = 4 THEN cr.phone 
-              END) as diet_users
+              END) as diet_users,
+            GROUP_CONCAT(DISTINCT ct.ID) as type_ids
           FROM Checkin_Record cr
           LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
           WHERE cr.Completion_Time BETWEEN ? AND ?
           GROUP BY checkin_date
         `;
         
+        this.logger.log(`执行每日统计查询: ${query}`);
+        
         const result = await this.dataSource.query(query, [startOfDay, endOfDay]);
+        this.logger.log(`查询结果: ${JSON.stringify(result)}`);
+        
+        // 查询Diet_Record表中的当天饮食记录数据
+        const dietQuery = `
+          SELECT 
+            DATE(record_time) as diet_date,
+            COUNT(*) as diet_count,
+            COUNT(DISTINCT phone) as diet_users
+          FROM Diet_Record
+          WHERE record_time BETWEEN ? AND ?
+          GROUP BY diet_date
+        `;
+        
+        this.logger.log(`执行饮食记录查询: ${dietQuery}`);
+        
+        const dietResult = await this.dataSource.query(dietQuery, [startOfDay, endOfDay]);
+        this.logger.log(`饮食记录查询结果: ${JSON.stringify(dietResult)}`);
         
         if (result && result.length > 0) {
+          // 打卡记录存在
+          this.logger.log(`当天有打卡记录，类型IDs: ${result[0].type_ids}`);
+          
+          // 合并饮食数据
+          let dietCount = parseInt(result[0].diet_count || 0, 10);
+          let dietUsers = parseInt(result[0].diet_users || 0, 10);
+          
+          // 如果Diet_Record表有当天的饮食记录，则添加到统计数据中
+          if (dietResult && dietResult.length > 0) {
+            dietCount += parseInt(dietResult[0].diet_count || 0, 10);
+            dietUsers += parseInt(dietResult[0].diet_users || 0, 10);
+            this.logger.log(`添加饮食记录: 记录数 ${dietResult[0].diet_count}, 用户数 ${dietResult[0].diet_users}`);
+          }
+          
           dailyCheckinStats.push({
             date,
-            totalUsers: parseInt(result[0].total_users || 0, 10),
+            totalUsers: parseInt(result[0].total_users || 0, 10) + (dietResult && dietResult.length > 0 ? parseInt(dietResult[0].diet_users || 0, 10) : 0),
             exerciseCount: parseInt(result[0].exercise_count || 0, 10),
             exerciseUsers: parseInt(result[0].exercise_users || 0, 10),
-            dietCount: parseInt(result[0].diet_count || 0, 10),
-            dietUsers: parseInt(result[0].diet_users || 0, 10)
+            dietCount: dietCount,
+            dietUsers: dietUsers
+          });
+        } else if (dietResult && dietResult.length > 0) {
+          // 只有饮食记录没有打卡记录
+          this.logger.log(`${date} 只有饮食记录，没有打卡记录`);
+          dailyCheckinStats.push({
+            date,
+            totalUsers: parseInt(dietResult[0].diet_users || 0, 10),
+            exerciseCount: 0,
+            exerciseUsers: 0,
+            dietCount: parseInt(dietResult[0].diet_count || 0, 10),
+            dietUsers: parseInt(dietResult[0].diet_users || 0, 10)
           });
         } else {
-          // 如果当天没有打卡记录，添加零值统计
+          // 如果当天没有打卡记录和饮食记录，添加零值统计
+          this.logger.log(`${date}没有打卡记录和饮食记录，添加零值`);
           dailyCheckinStats.push({
             date,
             totalUsers: 0,
@@ -1563,7 +1609,7 @@ export class StatisticsService {
         if (checkinType === 'exercise') {
           typeCondition = ' AND ct.ID IN (1, 2, 8, 18)'; // 走路、跑步、跳绳、快走
         } else if (checkinType === 'diet') {
-          typeCondition = ' AND ct.ID = 4'; // 饮食
+          typeCondition = ' AND (ct.ID = 4 OR cr.phone IN (SELECT DISTINCT phone FROM Diet_Record WHERE DATE(record_time) = DATE(?)))';
         }
         
         // 查询当日打卡用户
@@ -1580,7 +1626,10 @@ export class StatisticsService {
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
             MAX(cr.Completion_Time) as last_checkin_time,
             MAX(CASE WHEN ct.ID IN (1, 2, 8, 18) THEN 'true' ELSE 'false' END) as has_exercise,
-            MAX(CASE WHEN ct.ID = 4 THEN 'true' ELSE 'false' END) as has_diet
+            (CASE WHEN EXISTS (
+               SELECT 1 FROM Diet_Record dr 
+               WHERE dr.phone = c.phone AND DATE(dr.record_time) = DATE(?)
+            ) THEN 'true' ELSE MAX(CASE WHEN ct.ID = 4 THEN 'true' ELSE 'false' END) END) as has_diet
           FROM Checkin_Record cr
           LEFT JOIN Customer c ON cr.phone = c.phone
           LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
@@ -1590,7 +1639,47 @@ export class StatisticsService {
           ORDER BY last_checkin_time DESC
         `;
         
-        const users = await this.dataSource.query(userQuery, [startOfDay, endOfDay]);
+        const userParams = checkinType === 'diet' ? [date, date, startOfDay, endOfDay] : [date, startOfDay, endOfDay];
+        
+        this.logger.log(`执行用户查询: ${userQuery}`);
+        const users = await this.dataSource.query(userQuery, userParams);
+        this.logger.log(`查询到 ${users.length} 个用户`);
+        
+        // 如果是饮食类型查询，还需要添加只有饮食记录但没有打卡记录的用户
+        if (checkinType === '' || checkinType === 'diet') {
+          const dietOnlyUserQuery = `
+            SELECT 
+              c.customer_id,
+              c.name,
+              c.phone,
+              CASE 
+                WHEN c.gender = '男' THEN 'M'
+                WHEN c.gender = '女' THEN 'F'
+                ELSE c.gender 
+              END AS gender,
+              TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+              MAX(dr.record_time) as last_checkin_time,
+              'false' as has_exercise,
+              'true' as has_diet
+            FROM Diet_Record dr
+            LEFT JOIN Customer c ON dr.phone = c.phone
+            WHERE DATE(dr.record_time) = ?
+            AND dr.phone NOT IN (
+              SELECT DISTINCT cr.phone 
+              FROM Checkin_Record cr 
+              WHERE DATE(cr.Completion_Time) = ?
+            )
+            GROUP BY c.customer_id, c.name, c.phone, gender, age
+            ORDER BY last_checkin_time DESC
+          `;
+          
+          this.logger.log(`执行饮食用户查询: ${dietOnlyUserQuery}`);
+          const dietOnlyUsers = await this.dataSource.query(dietOnlyUserQuery, [date, date]);
+          this.logger.log(`查询到 ${dietOnlyUsers.length} 个只有饮食记录的用户`);
+          
+          // 将只有饮食记录的用户添加到结果中
+          users.push(...dietOnlyUsers);
+        }
         
         // 处理用户数据
         const processedUsers = users.map(user => ({
@@ -1608,6 +1697,9 @@ export class StatisticsService {
         // 将当天的用户添加到结果中
         dailyCheckinUsers.push(...processedUsers);
       }
+      
+      this.logger.log(`统计结果: ${JSON.stringify(dailyCheckinStats)}`);
+      this.logger.log(`用户列表: 共 ${dailyCheckinUsers.length} 个用户`);
       
       return {
         stats: dailyCheckinStats,
