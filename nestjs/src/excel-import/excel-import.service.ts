@@ -585,7 +585,10 @@ export class ExcelImportService {
           existingCustomer.name = data.name;
           existingCustomer.phone = data.phone;
           existingCustomer.gender = data.gender;
-          if (data.birthday) {
+          // 明确处理生日字段，允许清空
+          if (data.birthday === '' || data.birthday === null || data.birthday === undefined) {
+            existingCustomer.birthday = null;
+          } else if (data.birthday) {
             try {
               existingCustomer.birthday = new Date(data.birthday);
             } catch (error) {
@@ -683,21 +686,24 @@ export class ExcelImportService {
               savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
               
               // 更新额外的字段
-              if (data.order_type) {
+              if (data.order_type !== undefined) {
                 await transactionalEntityManager.query(`
                   UPDATE Orders 
                   SET Order_Type = ? 
                   WHERE OrderID = ?
-                `, [data.order_type, existingOrder.OrderID]);
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
               }
               
-              if (data.check_group_id || data.check_group_name) {
-                await transactionalEntityManager.query(`
-                  UPDATE Orders 
-                  SET Check_Group_ID = ?, Check_Group_Name = ? 
-                  WHERE OrderID = ?
-                `, [data.check_group_id || null, data.check_group_name || null, existingOrder.OrderID]);
-              }
+              // 允许清空团检组信息
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET Check_Group_ID = ?, Check_Group_Name = ? 
+                WHERE OrderID = ?
+              `, [
+                data.check_group_id === '' ? null : (data.check_group_id || null), 
+                data.check_group_name === '' ? null : (data.check_group_name || null), 
+                existingOrder.OrderID
+              ]);
               
               this.logger.debug('订单信息更新成功:', savedOrder);
             } catch (error) {
@@ -751,12 +757,12 @@ export class ExcelImportService {
             savedOrder = await transactionalEntityManager.save(OrderEntity, order);
             
             // 添加额外的字段
-            if (data.order_type) {
+            if (data.order_type !== undefined) {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
                 WHERE OrderID = ?
-              `, [data.order_type, order.OrderID]);
+              `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
             }
             
             if (data.check_group_id || data.check_group_name) {
@@ -808,7 +814,7 @@ export class ExcelImportService {
                   existingRecord = true;
                   this.logger.debug('体检记录已存在，更新记录:', records[0]);
                   
-                  // 更新记录
+                  // 更新记录，允许字段清空
                   await transactionalEntityManager.query(`
                     UPDATE physical_exam_record 
                     SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
@@ -816,13 +822,13 @@ export class ExcelImportService {
                     WHERE customer_id = ? AND order_code = ?
                   `, [
                     examDate,
-                    data.height || null,
-                    data.weight || null,
-                    data.bmi || null,
-                    data.waist || null,
-                    data.hip || null,
-                    data.systolic_pressure || null,
-                    data.diastolic_pressure || null,
+                    data.height === '' ? null : data.height,
+                    data.weight === '' ? null : data.weight,
+                    data.bmi === '' ? null : data.bmi,
+                    data.waist === '' ? null : data.waist,
+                    data.hip === '' ? null : data.hip,
+                    data.systolic_pressure === '' ? null : data.systolic_pressure,
+                    data.diastolic_pressure === '' ? null : data.diastolic_pressure,
                     data.customer_id.toString(),
                     data.order_code.toString()
                   ]);
@@ -846,7 +852,7 @@ export class ExcelImportService {
                     existingRecord = true;
                     this.logger.debug('体检记录已存在，更新记录:', records[0]);
                     
-                    // 更新记录
+                    // 更新记录，允许字段清空
                     await transactionalEntityManager.query(`
                       UPDATE Physical_Exam_Record 
                       SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
@@ -854,13 +860,13 @@ export class ExcelImportService {
                       WHERE customer_id = ? AND order_code = ?
                     `, [
                       examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null,
+                      data.height === '' ? null : data.height,
+                      data.weight === '' ? null : data.weight,
+                      data.bmi === '' ? null : data.bmi,
+                      data.waist === '' ? null : data.waist,
+                      data.hip === '' ? null : data.hip,
+                      data.systolic_pressure === '' ? null : data.systolic_pressure,
+                      data.diastolic_pressure === '' ? null : data.diastolic_pressure,
                       data.customer_id.toString(),
                       data.order_code.toString()
                     ]);
@@ -924,13 +930,13 @@ export class ExcelImportService {
                         data.customer_id.toString(),
                         data.order_code.toString(),
                         examDate,
-                        data.height || null,
-                        data.weight || null,
-                        data.bmi || null,
-                        data.waist || null,
-                        data.hip || null,
-                        data.systolic_pressure || null,
-                        data.diastolic_pressure || null
+                        data.height === '' ? null : data.height,
+                        data.weight === '' ? null : data.weight,
+                        data.bmi === '' ? null : data.bmi,
+                        data.waist === '' ? null : data.waist,
+                        data.hip === '' ? null : data.hip,
+                        data.systolic_pressure === '' ? null : data.systolic_pressure,
+                        data.diastolic_pressure === '' ? null : data.diastolic_pressure
                       ]);
                     } catch (error) {
                       this.logger.error('创建体检记录表失败:', error);
@@ -947,13 +953,13 @@ export class ExcelImportService {
                       data.customer_id.toString(),
                       data.order_code.toString(),
                       examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null
+                      data.height === '' ? null : data.height,
+                      data.weight === '' ? null : data.weight,
+                      data.bmi === '' ? null : data.bmi,
+                      data.waist === '' ? null : data.waist,
+                      data.hip === '' ? null : data.hip,
+                      data.systolic_pressure === '' ? null : data.systolic_pressure,
+                      data.diastolic_pressure === '' ? null : data.diastolic_pressure
                     ]);
                   }
                 }
@@ -971,8 +977,8 @@ export class ExcelImportService {
         }
         
         // 4. 如果有诊断信息，保存诊断和总结
-        if (data.diagnosis_code && data.diagnosis_name) {
-          this.logger.debug('准备保存诊断和总结信息');
+        if (data.diagnosis_code || data.diagnosis_name || data.summary_advise || data.consult_advise) {
+          this.logger.debug('准备保存诊断信息');
           try {
             // 先检查是否已存在相同的诊断
             let existingSummary;
@@ -990,9 +996,11 @@ export class ExcelImportService {
             
             if (existingSummary) {
               this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
-              // 更新诊断信息
-              existingSummary.summaryAdvise = data.summary_advise || existingSummary.summaryAdvise;
-              existingSummary.consultAdvise = data.consult_advise || existingSummary.consultAdvise;
+              // 更新诊断信息，明确处理空值
+              existingSummary.diagnosisCode = data.diagnosis_code === '' ? '' : (data.diagnosis_code || existingSummary.diagnosisCode);
+              existingSummary.diagnosisName = data.diagnosis_name === '' ? '' : (data.diagnosis_name || existingSummary.diagnosisName);
+              existingSummary.summaryAdvise = data.summary_advise === '' ? '' : (data.summary_advise || existingSummary.summaryAdvise);
+              existingSummary.consultAdvise = data.consult_advise === '' ? '' : (data.consult_advise || existingSummary.consultAdvise);
               
               savedSummary = await transactionalEntityManager.save(SummaryEntity, existingSummary);
               this.logger.debug('诊断信息更新成功:', savedSummary);
@@ -1000,8 +1008,8 @@ export class ExcelImportService {
               // 创建新诊断
               const summary = new SummaryEntity();
               summary.summaryID = uuidv4();
-              summary.diagnosisCode = data.diagnosis_code;
-              summary.diagnosisName = data.diagnosis_name;
+              summary.diagnosisCode = data.diagnosis_code || '';
+              summary.diagnosisName = data.diagnosis_name || '';
               summary.summaryAdvise = data.summary_advise || '';
               summary.consultAdvise = data.consult_advise || '';
               

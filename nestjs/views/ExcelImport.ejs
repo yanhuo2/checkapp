@@ -170,14 +170,10 @@
                                 <!-- 数据预览标签页 -->
                                 <div class="tab-pane fade show active" id="preview" role="tabpanel">
                                     <div class="preview-table">
-                                        <table class="table table-striped table-bordered">
-                                            <thead id="previewTableHead"></thead>
+                                        <table class="table table-striped table-bordered table-hover">
+                                            <thead id="previewTableHead" class="table-primary"></thead>
                                             <tbody id="previewTableBody"></tbody>
                                         </table>
-                                    </div>
-                                    <div class="alert alert-info mt-3">
-                                        <i class="bi bi-info-circle-fill me-2"></i>
-                                        以上显示前5条数据预览，实际将导入全部数据。
                                     </div>
                                 </div>
                                 
@@ -425,13 +421,12 @@
                     }
                     
                     try {
-                        // 只显示前5条数据作为预览
-                        const previewData = parsedData.slice(0, 5);
-                        console.log('预览数据(前5条):', previewData); // 添加日志
-                        console.log('第一条数据的类型:', typeof previewData[0]); // 添加日志
-                        console.log('第一条数据的内容:', previewData[0]); // 添加日志
+                        // 显示所有解析到的数据作为预览，不再限制只显示前5条
+                        console.log('预览全部数据，总条数:', parsedData.length); // 添加日志
+                        console.log('第一条数据的类型:', typeof parsedData[0]); // 添加日志
+                        console.log('第一条数据的内容:', parsedData[0]); // 添加日志
                         
-                        generatePreviewTable(previewData);
+                        generatePreviewTable(parsedData);
                         
                         // 显示第3步
                         showStep(3);
@@ -513,26 +508,95 @@
             tbody.innerHTML = '';
             
             try {
-                // 生成表头
+                // 定义要显示的字段和顺序
+                const fieldOrder = [
+                    'customer_id', 'name', 'phone', 'gender', 'birthday', 
+                    'order_code', 'order_time', 'order_type', 'check_group_id', 'check_group_name', 
+                    'exam_date', 'height', 'weight', 'bmi', 'waist', 'hip', 
+                    'systolic_pressure', 'diastolic_pressure', 
+                    'diagnosis_code', 'diagnosis_name', 'summary_advise', 'consult_advise'
+                ];
+                
+                // 中文表头映射
+                const fieldLabels = {
+                    'customer_id': '身份证号',
+                    'name': '姓名',
+                    'phone': '电话',
+                    'gender': '性别',
+                    'birthday': '出生日期',
+                    'order_code': '订单号',
+                    'order_time': '订单时间',
+                    'order_type': '订单类型',
+                    'check_group_id': '团检组ID',
+                    'check_group_name': '团检组名称',
+                    'exam_date': '体检日期',
+                    'height': '身高(cm)',
+                    'weight': '体重(kg)',
+                    'bmi': 'BMI',
+                    'waist': '腰围(cm)',
+                    'hip': '臀围(cm)',
+                    'systolic_pressure': '收缩压(mmHg)',
+                    'diastolic_pressure': '舒张压(mmHg)',
+                    'diagnosis_code': '诊断代码',
+                    'diagnosis_name': '诊断名称',
+                    'summary_advise': '总结建议',
+                    'consult_advise': '咨询建议'
+                };
+                
+                // 生成表头，使用定义好的字段顺序
                 const headerRow = document.createElement('tr');
-                Object.keys(data[0]).forEach(key => {
-                    const th = document.createElement('th');
-                    th.textContent = key;
-                    headerRow.appendChild(th);
+                fieldOrder.forEach(field => {
+                    // 检查数据中是否有此字段
+                    if (data.some(item => field in item)) {
+                        const th = document.createElement('th');
+                        th.textContent = fieldLabels[field] || field;
+                        th.classList.add('text-center', 'align-middle');
+                        // 为宽度较大的列设置最小宽度
+                        if (['summary_advise', 'consult_advise'].includes(field)) {
+                            th.style.minWidth = '200px';
+                        } else if (['diagnosis_name'].includes(field)) {
+                            th.style.minWidth = '150px';
+                        }
+                        headerRow.appendChild(th);
+                    }
                 });
                 thead.appendChild(headerRow);
                 
-                // 生成数据行
+                // 生成数据行，按照表头的字段顺序
                 data.forEach((item, index) => {
                     console.log(`处理第 ${index + 1} 行数据:`, item); // 添加日志
                     const row = document.createElement('tr');
-                    Object.values(item).forEach(value => {
-                        const td = document.createElement('td');
-                        td.textContent = value || '';
-                        row.appendChild(td);
+                    
+                    fieldOrder.forEach(field => {
+                        // 检查数据中是否有此字段
+                        if (data.some(item => field in item)) {
+                            const td = document.createElement('td');
+                            const value = item[field];
+                            td.textContent = value !== undefined && value !== null ? value : '';
+                            
+                            // 将不同类型的字段设置不同的样式
+                            if (['customer_id', 'phone', 'order_code'].includes(field)) {
+                                td.classList.add('text-monospace'); // 等宽字体
+                            } else if (['birthday', 'order_time', 'exam_date'].includes(field)) {
+                                td.classList.add('text-nowrap'); // 日期不换行
+                            } else if (['name', 'gender'].includes(field)) {
+                                td.classList.add('fw-bold'); // 姓名和性别加粗
+                            } else if (['height', 'weight', 'bmi', 'waist', 'hip', 'systolic_pressure', 'diastolic_pressure'].includes(field)) {
+                                td.classList.add('text-end'); // 数值靠右对齐
+                            }
+                            
+                            row.appendChild(td);
+                        }
                     });
                     tbody.appendChild(row);
                 });
+                
+                // 显示数据总数
+                const totalCount = document.createElement('div');
+                totalCount.classList.add('alert', 'alert-light', 'mt-3', 'text-center');
+                totalCount.innerHTML = `<i class="bi bi-info-circle me-2"></i>共 <strong>${data.length}</strong> 条数据`;
+                document.getElementById('preview').appendChild(totalCount);
+                
             } catch (error) {
                 console.error('生成表格时出错:', error);
                 showError('生成表格时出错: ' + error.message);
