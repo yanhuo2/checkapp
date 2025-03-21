@@ -85,9 +85,9 @@ export class OrderService {
           (
             SELECT GROUP_CONCAT(DISTINCT s2.diagnosisName)
             FROM Review r2
-            LEFT JOIN Review_Summary rs2 ON r2.ReviewID = rs2.ReviewID
+            LEFT JOIN Review_Summary rs2 ON r2.ID = rs2.ReviewID
             LEFT JOIN Summary s2 ON rs2.SummaryID = s2.summaryID
-            WHERE r2.OrderID = o.OrderID
+            WHERE r2.OrderID = o.ID AND s2.diagnosisName IS NOT NULL AND s2.diagnosisName != ''
           ) as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
@@ -166,8 +166,8 @@ export class OrderService {
             u2.Name as doctorName
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Review r ON o.OrderID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Review r ON o.ID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
