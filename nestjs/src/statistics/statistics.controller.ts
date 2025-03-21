@@ -2,13 +2,17 @@ import { Controller, Get, Query, Render, Req, UseGuards, Logger } from '@nestjs/
 import { StatisticsService } from './statistics.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { DataSource } from 'typeorm';
 
 @ApiTags('statistics')
 @Controller('statistics')
 export class StatisticsController {
   private readonly logger = new Logger(StatisticsController.name);
   
-  constructor(private readonly statisticsService: StatisticsService) {}
+  constructor(
+    private readonly statisticsService: StatisticsService,
+    private readonly dataSource: DataSource
+  ) {}
 
   // 渲染统计页面
   @Get()
@@ -227,6 +231,57 @@ export class StatisticsController {
     } catch (error) {
       this.logger.error(`获取用户详情失败: ${error.message}`, error.stack);
       throw error;
+    }
+  }
+
+  // 获取客户信息API
+  @Get('api/customers/info')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取客户基本信息' })
+  @ApiQuery({ name: 'phone', required: false, description: '手机号' })
+  @ApiQuery({ name: 'name', required: false, description: '姓名' })
+  async getCustomerInfo(
+    @Query('phone') phone?: string,
+    @Query('name') name?: string,
+  ) {
+    this.logger.log(`获取客户基本信息，参数：phone=${phone}, name=${name}`);
+    
+    try {
+      // 构建查询
+      let query = `
+        SELECT 
+          name,
+          phone,
+          CASE 
+            WHEN gender = '男' THEN 'M'
+            WHEN gender = '女' THEN 'F'
+            ELSE gender 
+          END AS gender,
+          TIMESTAMPDIFF(YEAR, birthday, CURDATE()) AS age
+        FROM Customer
+        WHERE 1=1
+      `;
+      
+      const params = [];
+      
+      if (phone) {
+        query += ` AND phone = ?`;
+        params.push(phone);
+      }
+      
+      if (name) {
+        query += ` AND name LIKE ?`;
+        params.push(`%${name}%`);
+      }
+      
+      query += ` LIMIT 1`;
+      
+      // 执行查询
+      const result = await this.dataSource.query(query, params);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取客户基本信息失败: ${error.message}`, error.stack);
+      return [];
     }
   }
 } 

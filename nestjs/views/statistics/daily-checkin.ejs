@@ -166,7 +166,8 @@
                                 <th>手机号</th>
                                 <th>性别</th>
                                 <th>年龄</th>
-                                <th>打卡时间</th>
+                                <th>运动打卡时间</th>
+                                <th>饮食打卡时间</th>
                                 <th>打卡类型</th>
                             </tr>
                         </thead>
@@ -408,12 +409,35 @@
                 const date = new Date(user.date);
                 const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
                 
-                // 格式化时间
-                const checkinTime = user.lastCheckinTime ? new Date(user.lastCheckinTime).toLocaleString('zh-CN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit'
-                }) : '-';
+                // 格式化运动打卡时间
+                let exerciseTimeHtml = '-';
+                if (user.exerciseTimes && user.exerciseTimes.length > 0) {
+                    const formattedTimes = user.exerciseTimes.map(time => {
+                        const timeDate = new Date(time);
+                        return timeDate.toLocaleString('zh-CN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        });
+                    });
+                    
+                    exerciseTimeHtml = formattedTimes.join('<br>');
+                }
+                
+                // 格式化饮食打卡时间
+                let dietTimeHtml = '-';
+                if (user.dietTimes && user.dietTimes.length > 0) {
+                    const formattedTimes = user.dietTimes.map(time => {
+                        const timeDate = new Date(time);
+                        return timeDate.toLocaleString('zh-CN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        });
+                    });
+                    
+                    dietTimeHtml = formattedTimes.join('<br>');
+                }
                 
                 tableBody.append(`
                     <tr class="clickable-row" data-phone="${user.phone}" data-date="${user.date}">
@@ -423,7 +447,8 @@
                         <td>${user.phone || '-'}</td>
                         <td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>
                         <td>${user.age || '-'}</td>
-                        <td>${checkinTime}</td>
+                        <td>${exerciseTimeHtml}</td>
+                        <td>${dietTimeHtml}</td>
                         <td>${checkinTypes.join(' ')}</td>
                     </tr>
                 `);

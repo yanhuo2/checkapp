@@ -1624,7 +1624,8 @@ export class StatisticsService {
               ELSE c.gender 
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-            MAX(cr.Completion_Time) as last_checkin_time,
+            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID IN (1, 2, 8, 18) THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as exercise_times,
+            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID = 4 THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as diet_times,
             MAX(CASE WHEN ct.ID IN (1, 2, 8, 18) THEN 'true' ELSE 'false' END) as has_exercise,
             (CASE WHEN EXISTS (
                SELECT 1 FROM Diet_Record dr 
@@ -1636,7 +1637,7 @@ export class StatisticsService {
           WHERE cr.Completion_Time BETWEEN ? AND ?
           ${typeCondition}
           GROUP BY c.customer_id, c.name, c.phone, gender, age
-          ORDER BY last_checkin_time DESC
+          ORDER BY c.name
         `;
         
         const userParams = checkinType === 'diet' ? [date, date, startOfDay, endOfDay] : [date, startOfDay, endOfDay];
@@ -1658,7 +1659,8 @@ export class StatisticsService {
                 ELSE c.gender 
               END AS gender,
               TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-              MAX(dr.record_time) as last_checkin_time,
+              NULL as exercise_times,
+              GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_times,
               'false' as has_exercise,
               'true' as has_diet
             FROM Diet_Record dr
@@ -1670,7 +1672,7 @@ export class StatisticsService {
               WHERE DATE(cr.Completion_Time) = ?
             )
             GROUP BY c.customer_id, c.name, c.phone, gender, age
-            ORDER BY last_checkin_time DESC
+            ORDER BY c.name
           `;
           
           this.logger.log(`执行饮食用户查询: ${dietOnlyUserQuery}`);
@@ -1690,6 +1692,8 @@ export class StatisticsService {
           gender: user.gender,
           age: user.age,
           lastCheckinTime: user.last_checkin_time,
+          exerciseTimes: user.exercise_times ? user.exercise_times.split(',') : [],
+          dietTimes: user.diet_times ? user.diet_times.split(',') : [],
           hasExercise: user.has_exercise === 'true',
           hasDiet: user.has_diet === 'true'
         }));
@@ -1698,8 +1702,23 @@ export class StatisticsService {
         dailyCheckinUsers.push(...processedUsers);
       }
       
+      // 按日期降序排序dailyCheckinUsers数组
+      dailyCheckinUsers.sort((a, b) => {
+        // 首先按日期降序排序
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      });
+      
       this.logger.log(`统计结果: ${JSON.stringify(dailyCheckinStats)}`);
       this.logger.log(`用户列表: 共 ${dailyCheckinUsers.length} 个用户`);
+      
+      // 按日期降序排序dailyCheckinStats数组
+      dailyCheckinStats.sort((a, b) => {
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      });
       
       return {
         stats: dailyCheckinStats,
