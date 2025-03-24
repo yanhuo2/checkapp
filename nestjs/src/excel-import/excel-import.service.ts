@@ -585,7 +585,10 @@ export class ExcelImportService {
           existingCustomer.name = data.name;
           existingCustomer.phone = data.phone;
           existingCustomer.gender = data.gender;
-          if (data.birthday) {
+          // 明确处理生日字段，允许清空
+          if (data.birthday === '' || data.birthday === null || data.birthday === undefined) {
+            existingCustomer.birthday = null;
+          } else if (data.birthday) {
             try {
               existingCustomer.birthday = new Date(data.birthday);
             } catch (error) {
@@ -683,21 +686,31 @@ export class ExcelImportService {
               savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
               
               // 更新额外的字段
-              if (data.order_type) {
+              if (data.order_type !== undefined) {
                 await transactionalEntityManager.query(`
                   UPDATE Orders 
                   SET Order_Type = ? 
                   WHERE OrderID = ?
-                `, [data.order_type, existingOrder.OrderID]);
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
               }
               
-              if (data.check_group_id || data.check_group_name) {
-                await transactionalEntityManager.query(`
-                  UPDATE Orders 
-                  SET Check_Group_ID = ?, Check_Group_Name = ? 
-                  WHERE OrderID = ?
-                `, [data.check_group_id || null, data.check_group_name || null, existingOrder.OrderID]);
-              }
+              // 允许清空团检组信息
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET Check_Group_ID = ?, Check_Group_Name = ? 
+                WHERE OrderID = ?
+              `, [
+                data.check_group_id === '' ? null : (data.check_group_id || null), 
+                data.check_group_name === '' ? null : (data.check_group_name || null), 
+                existingOrder.OrderID
+              ]);
+              
+              // 设置数据来源为Excel导入
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET data_source = ? 
+                WHERE OrderID = ?
+              `, ["excel导入", existingOrder.OrderID]);
               
               this.logger.debug('订单信息更新成功:', savedOrder);
             } catch (error) {
@@ -751,12 +764,12 @@ export class ExcelImportService {
             savedOrder = await transactionalEntityManager.save(OrderEntity, order);
             
             // 添加额外的字段
-            if (data.order_type) {
+            if (data.order_type !== undefined) {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
                 WHERE OrderID = ?
-              `, [data.order_type, order.OrderID]);
+              `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
             }
             
             if (data.check_group_id || data.check_group_name) {
@@ -766,6 +779,13 @@ export class ExcelImportService {
                 WHERE OrderID = ?
               `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
             }
+            
+            // 设置数据来源为Excel导入
+            await transactionalEntityManager.query(`
+              UPDATE Orders 
+              SET data_source = ? 
+              WHERE OrderID = ?
+            `, ["excel导入", order.OrderID]);
             
             this.logger.debug('订单信息保存成功:', savedOrder);
           } catch (error) {
@@ -808,7 +828,7 @@ export class ExcelImportService {
                   existingRecord = true;
                   this.logger.debug('体检记录已存在，更新记录:', records[0]);
                   
-                  // 更新记录
+                  // 更新记录，允许字段清空
                   await transactionalEntityManager.query(`
                     UPDATE physical_exam_record 
                     SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
@@ -816,13 +836,13 @@ export class ExcelImportService {
                     WHERE customer_id = ? AND order_code = ?
                   `, [
                     examDate,
-                    data.height || null,
-                    data.weight || null,
-                    data.bmi || null,
-                    data.waist || null,
-                    data.hip || null,
-                    data.systolic_pressure || null,
-                    data.diastolic_pressure || null,
+                    data.height === '' ? null : data.height,
+                    data.weight === '' ? null : data.weight,
+                    data.bmi === '' ? null : data.bmi,
+                    data.waist === '' ? null : data.waist,
+                    data.hip === '' ? null : data.hip,
+                    data.systolic_pressure === '' ? null : data.systolic_pressure,
+                    data.diastolic_pressure === '' ? null : data.diastolic_pressure,
                     data.customer_id.toString(),
                     data.order_code.toString()
                   ]);
@@ -846,7 +866,7 @@ export class ExcelImportService {
                     existingRecord = true;
                     this.logger.debug('体检记录已存在，更新记录:', records[0]);
                     
-                    // 更新记录
+                    // 更新记录，允许字段清空
                     await transactionalEntityManager.query(`
                       UPDATE Physical_Exam_Record 
                       SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
@@ -854,13 +874,13 @@ export class ExcelImportService {
                       WHERE customer_id = ? AND order_code = ?
                     `, [
                       examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null,
+                      data.height === '' ? null : data.height,
+                      data.weight === '' ? null : data.weight,
+                      data.bmi === '' ? null : data.bmi,
+                      data.waist === '' ? null : data.waist,
+                      data.hip === '' ? null : data.hip,
+                      data.systolic_pressure === '' ? null : data.systolic_pressure,
+                      data.diastolic_pressure === '' ? null : data.diastolic_pressure,
                       data.customer_id.toString(),
                       data.order_code.toString()
                     ]);
@@ -924,13 +944,13 @@ export class ExcelImportService {
                         data.customer_id.toString(),
                         data.order_code.toString(),
                         examDate,
-                        data.height || null,
-                        data.weight || null,
-                        data.bmi || null,
-                        data.waist || null,
-                        data.hip || null,
-                        data.systolic_pressure || null,
-                        data.diastolic_pressure || null
+                        data.height === '' ? null : data.height,
+                        data.weight === '' ? null : data.weight,
+                        data.bmi === '' ? null : data.bmi,
+                        data.waist === '' ? null : data.waist,
+                        data.hip === '' ? null : data.hip,
+                        data.systolic_pressure === '' ? null : data.systolic_pressure,
+                        data.diastolic_pressure === '' ? null : data.diastolic_pressure
                       ]);
                     } catch (error) {
                       this.logger.error('创建体检记录表失败:', error);
@@ -947,13 +967,13 @@ export class ExcelImportService {
                       data.customer_id.toString(),
                       data.order_code.toString(),
                       examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null
+                      data.height === '' ? null : data.height,
+                      data.weight === '' ? null : data.weight,
+                      data.bmi === '' ? null : data.bmi,
+                      data.waist === '' ? null : data.waist,
+                      data.hip === '' ? null : data.hip,
+                      data.systolic_pressure === '' ? null : data.systolic_pressure,
+                      data.diastolic_pressure === '' ? null : data.diastolic_pressure
                     ]);
                   }
                 }
@@ -970,53 +990,142 @@ export class ExcelImportService {
           }
         }
         
-        // 4. 保存诊断信息
+        // 4. 如果有诊断信息，保存诊断和总结
         if (data.diagnosis_code || data.diagnosis_name || data.summary_advise || data.consult_advise) {
           this.logger.debug('准备保存诊断信息');
           try {
-            // 创建新的Summary记录
-            const summary = new SummaryEntity();
-            summary.summaryID = uuidv4();
-            summary.diagnosisCode = data.diagnosis_code || '';
-            summary.diagnosisName = data.diagnosis_name || '';
-            summary.summaryAdvise = data.summary_advise || '';
-            summary.consultAdvise = data.consult_advise || '';
-            
+            // 先检查是否已存在相同的诊断
+            let existingSummary;
             try {
-              savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
-              this.logger.debug('诊断信息保存成功:', savedSummary);
-              
-              // 创建Review记录（如果不存在）
-              if (!savedReview) {
-                const review = new ReviewEntity();
-                review.reviewId = uuidv4();
-                review.OrderID = savedOrder.OrderID;
-                review.ReportURL = ''; // 由于是手动导入，暂时为空
-                
-                try {
-                  savedReview = await transactionalEntityManager.save(ReviewEntity, review);
-                  this.logger.debug('评审信息保存成功:', savedReview);
-                } catch (error) {
-                  this.logger.error('保存评审信息失败:', error);
-                  throw new Error(`保存评审信息失败: ${error.message}`);
-                }
+              // 尝试精确匹配诊断代码和诊断名称
+              if (data.diagnosis_code && data.diagnosis_name) {
+                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                  where: { 
+                    diagnosisCode: data.diagnosis_code,
+                    diagnosisName: data.diagnosis_name
+                  }
+                });
               }
               
-              // 创建Review_Summary关联
-              const reviewSummary = new ReviewSummaryEntity();
-              reviewSummary.ReviewID = savedReview.reviewId;
-              reviewSummary.SummaryID = savedSummary.summaryID;
+              // 如果没有找到精确匹配的记录，则尝试按照诊断名称查找
+              if (!existingSummary && data.diagnosis_name) {
+                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                  where: { 
+                    diagnosisName: data.diagnosis_name
+                  }
+                });
+              }
               
-              try {
-                await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
-                this.logger.debug('评审-诊断关联保存成功');
-              } catch (error) {
-                this.logger.error('保存评审-诊断关联失败:', error);
-                throw new Error(`保存评审-诊断关联失败: ${error.message}`);
+              // 如果没有找到匹配的记录，则尝试按照诊断代码查找
+              if (!existingSummary && data.diagnosis_code) {
+                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                  where: { 
+                    diagnosisCode: data.diagnosis_code
+                  }
+                });
               }
             } catch (error) {
-              this.logger.error('保存诊断信息失败:', error);
-              throw new Error(`保存诊断信息失败: ${error.message}`);
+              this.logger.error('查询诊断信息失败:', error);
+              // 继续执行，尝试创建新诊断
+            }
+            
+            if (existingSummary) {
+              this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
+              // 更新诊断信息，明确处理空值
+              existingSummary.diagnosisCode = data.diagnosis_code === '' ? '' : (data.diagnosis_code || existingSummary.diagnosisCode);
+              existingSummary.diagnosisName = data.diagnosis_name === '' ? '' : (data.diagnosis_name || existingSummary.diagnosisName);
+              existingSummary.summaryAdvise = data.summary_advise === '' ? '' : (data.summary_advise || existingSummary.summaryAdvise);
+              existingSummary.consultAdvise = data.consult_advise === '' ? '' : (data.consult_advise || existingSummary.consultAdvise);
+              
+              savedSummary = await transactionalEntityManager.save(SummaryEntity, existingSummary);
+              this.logger.debug('诊断信息更新成功:', savedSummary);
+            } else {
+              // 创建新诊断
+              const summary = new SummaryEntity();
+              summary.summaryID = uuidv4();
+              summary.diagnosisCode = data.diagnosis_code || '';
+              summary.diagnosisName = data.diagnosis_name || '';
+              summary.summaryAdvise = data.summary_advise || '';
+              summary.consultAdvise = data.consult_advise || '';
+              
+              savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
+              this.logger.debug('总结信息保存成功:', savedSummary);
+            }
+            
+            // 检查是否已存在评审
+            let existingReview;
+            try {
+              existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
+                where: { OrderID: savedOrder.ID }
+              });
+              
+              // 记录当前使用的OrderID值，帮助调试
+              this.logger.debug('查询评审使用的OrderID:', savedOrder.ID);
+              this.logger.debug('查询评审使用的OrderID类型:', typeof savedOrder.ID);
+            } catch (error) {
+              this.logger.error('查询评审信息失败:', error);
+              // 继续执行，尝试创建新评审
+            }
+            
+            if (existingReview) {
+              this.logger.debug('评审已存在，使用现有评审:', existingReview);
+              savedReview = existingReview;
+            } else {
+              // 创建评审
+              const review = new ReviewEntity();
+              review.reviewId = uuidv4();
+              review.OrderID = savedOrder.ID;
+              review.ReportURL = '';
+              
+              // 添加额外日志
+              this.logger.debug('创建评审使用的OrderID:', savedOrder.ID);
+              this.logger.debug('创建评审使用的OrderID类型:', typeof savedOrder.ID);
+              
+              savedReview = await transactionalEntityManager.save(ReviewEntity, review);
+              this.logger.debug('评审信息保存成功:', savedReview);
+            }
+            
+            // 如果要删除之前的诊断信息（诊断代码和诊断名称都为空），则删除关联关系
+            if ((data.diagnosis_code === '' || data.diagnosis_code === null || data.diagnosis_code === undefined) && 
+                (data.diagnosis_name === '' || data.diagnosis_name === null || data.diagnosis_name === undefined)) {
+              this.logger.debug('诊断信息为空，删除现有关联关系');
+              
+              try {
+                // 删除该评审的所有总结关联
+                await transactionalEntityManager.delete(ReviewSummaryEntity, {
+                  ReviewID: savedReview.ID
+                });
+                this.logger.debug('成功删除总结关联关系');
+              } catch (error) {
+                this.logger.error('删除总结关联关系失败:', error);
+              }
+            } else {
+              // 正常情况下创建或保持关联关系
+              // 检查是否已存在评审总结关联
+              let existingReviewSummary;
+              try {
+                existingReviewSummary = await transactionalEntityManager.findOne(ReviewSummaryEntity, {
+                  where: { 
+                    ReviewID: savedReview.ID,
+                    SummaryID: savedSummary.summaryID
+                  }
+                });
+              } catch (error) {
+                this.logger.error('查询评审总结关联失败:', error);
+                // 继续执行，尝试创建新关联
+              }
+              
+              if (!existingReviewSummary) {
+                // 创建评审总结关联
+                const reviewSummary = new ReviewSummaryEntity();
+                reviewSummary.ReviewID = savedReview.ID;
+                reviewSummary.SummaryID = savedSummary.summaryID;
+                
+                await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
+                this.logger.debug('评审总结关联保存成功');
+              } else {
+                this.logger.debug('评审总结关联已存在，跳过创建');
+              }
             }
           } catch (error) {
             this.logger.error('处理诊断信息失败:', error);

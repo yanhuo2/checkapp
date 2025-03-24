@@ -20,6 +20,9 @@ export class Order {
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
+  @Column({ name: 'data_source', default: '-' })
+  dataSource: string;
+
   @ManyToOne(() => Customer, customer => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
   customer: Customer;
