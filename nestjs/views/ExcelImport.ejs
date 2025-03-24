@@ -953,6 +953,7 @@
             
             console.log('开始处理冲突，覆盖现有数据:', overwriteExisting);
             console.log('冲突数量:', conflicts.length);
+            console.log('总数据条数:', parsedData.length);
             
             showLoading('正在处理数据冲突...');
             
@@ -963,7 +964,8 @@
                 },
                 body: JSON.stringify({
                     conflicts: conflicts,
-                    overwriteExisting: overwriteExisting
+                    overwriteExisting: overwriteExisting,
+                    allData: parsedData // 传递所有数据
                 })
             })
             .then(response => response.json())

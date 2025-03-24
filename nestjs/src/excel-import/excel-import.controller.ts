@@ -155,18 +155,28 @@ export class ExcelImportController {
   @Post('resolve-conflicts')
   @ApiOperation({ summary: '解决数据冲突' })
   @ApiResponse({ status: 200, description: '成功解决冲突' })
-  async resolveConflicts(@Body() body: { conflicts: any[], overwriteExisting: boolean }) {
+  async resolveConflicts(@Body() body: { conflicts: any[], overwriteExisting: boolean, allData?: any[] }) {
     if (!body.conflicts || !Array.isArray(body.conflicts) || body.conflicts.length === 0) {
       throw new HttpException('无效的冲突数据', HttpStatus.BAD_REQUEST);
     }
 
     try {
-      // 如果选择覆盖已存在数据，直接导入
+      // 如果选择覆盖已存在数据
       if (body.overwriteExisting) {
         this.logger.debug('用户选择覆盖已存在数据');
         
-        // 提取所有冲突的数据项
-        const dataToImport = body.conflicts.map(conflict => conflict.new);
+        // 收集所有需要导入的数据
+        let dataToImport = [];
+        
+        // 如果前端提供了所有数据，则使用所有数据
+        if (body.allData && Array.isArray(body.allData) && body.allData.length > 0) {
+          dataToImport = body.allData;
+          this.logger.debug('使用前端提供的所有数据进行导入，数据条数:', dataToImport.length);
+        } else {
+          // 如果没有提供所有数据，则仅处理冲突数据
+          dataToImport = body.conflicts.map(conflict => conflict.new);
+          this.logger.debug('仅处理冲突数据，数据条数:', dataToImport.length);
+        }
         
         // 使用覆盖模式导入数据
         const result = await this.excelImportService.importExcelData(dataToImport, true);
