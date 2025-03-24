@@ -392,7 +392,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                     ${adviceTypes.map(type => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+客户信息+补充提示词）
+                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+补充提示词+客户信息）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
@@ -526,13 +526,30 @@ document.addEventListener("DOMContentLoaded", () => {
         const adviceTypeSelect = document.getElementById('advice-type');
         const adviceId = adviceTypeSelect.value;
         const customPrompt = document.getElementById('custom-prompt').value;
-        const customerInfo = document.getElementById('customer-info').value;
+        let customerInfo = document.getElementById('customer-info').value;
         
         // 显示加载状态
         const previewBtn = document.getElementById('preview-prompt-btn');
         const originalText = previewBtn.innerHTML;
         previewBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 加载中...';
         previewBtn.disabled = true;
+        
+        // 如果客户信息为空，从API获取
+        if (!customerInfo || customerInfo.trim() === '' || customerInfo === '无客户信息') {
+            try {
+                const customerInfoResponse = await fetch(`/api/advice-generator/customer-info/${orderId}`);
+                if (customerInfoResponse.ok) {
+                    const customerInfoData = await customerInfoResponse.json();
+                    if (customerInfoData && customerInfoData.data && customerInfoData.data.customerDescription) {
+                        customerInfo = customerInfoData.data.customerDescription;
+                        // 更新文本框的值
+                        document.getElementById('customer-info').value = customerInfo;
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching customer info:', error);
+            }
+        }
         
         // 获取建议信息和提示词
         const response = await fetch(`/api/advice/${adviceId}`);
@@ -553,13 +570,14 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error('建议信息不完整');
         }
         
-        // 获取用户提示词 - 这里修改为使用当前登录用户的ID，而不是adviceUserId
+        // 获取用户提示词 - 使用当前登录用户的ID，而不是adviceUserId
         const promptResponse = await fetch(`/api/prompts/user/${currentUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`);
         if (!promptResponse.ok) {
             throw new Error('获取提示词失败');
         }
         
         const promptInfo = await promptResponse.json();
+        console.log('获取到的用户提示词:', promptInfo);
         
         // 构建完整提示词
         let fullPrompt = promptInfo.prompt;
@@ -570,7 +588,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         
         // 添加客户信息部分到预览中
-        if (customerInfo && customerInfo.trim()) {
+        if (customerInfo && customerInfo.trim() && customerInfo !== '无客户信息') {
             fullPrompt += '\n\n客户信息：' + customerInfo.trim();
         }
         
@@ -624,7 +642,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 adviceID: parseInt(adviceId),
                 customPrompt: customPrompt,
                 aiModel: aiModel,
-                customerInfo: customerInfo // 添加客户信息
+                customerInfo: customerInfo // 确保发送客户信息
             }),
         });
         
