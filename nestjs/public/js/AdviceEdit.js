@@ -543,14 +543,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const adviceInfo = await response.json();
         console.log('获取到的建议信息:', adviceInfo);
         
+        // 获取当前用户ID
+        const currentUserId = $('#session-data').data('user-id');
+        console.log('当前用户ID:', currentUserId, '建议用户ID:', adviceInfo.adviceUserId);
+        
         // 检查必要的字段是否存在
-        if (!adviceInfo.adviceUserId || !adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
+        if (!adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
             console.error('建议信息缺少必要字段:', adviceInfo);
             throw new Error('建议信息不完整');
         }
         
-        // 获取用户提示词
-        const promptResponse = await fetch(`/api/prompts/user/${adviceInfo.adviceUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`);
+        // 获取用户提示词 - 这里修改为使用当前登录用户的ID，而不是adviceUserId
+        const promptResponse = await fetch(`/api/prompts/user/${currentUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`);
         if (!promptResponse.ok) {
             throw new Error('获取提示词失败');
         }
@@ -563,6 +567,11 @@ document.addEventListener("DOMContentLoaded", () => {
         // 如果有自定义提示词，添加到提示词中
         if (customPrompt && customPrompt.trim()) {
             fullPrompt += '\n\n补充提示：' + customPrompt.trim();
+        }
+        
+        // 添加客户信息部分到预览中
+        if (customerInfo && customerInfo.trim()) {
+            fullPrompt += '\n\n客户信息：' + customerInfo.trim();
         }
         
         // 显示完整提示词
