@@ -705,6 +705,13 @@ export class ExcelImportService {
                 existingOrder.OrderID
               ]);
               
+              // 设置数据来源为Excel导入
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET data_source = ? 
+                WHERE OrderID = ?
+              `, ["excel导入", existingOrder.OrderID]);
+              
               this.logger.debug('订单信息更新成功:', savedOrder);
             } catch (error) {
               this.logger.error('更新订单信息失败:', error);
@@ -772,6 +779,13 @@ export class ExcelImportService {
                 WHERE OrderID = ?
               `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
             }
+            
+            // 设置数据来源为Excel导入
+            await transactionalEntityManager.query(`
+              UPDATE Orders 
+              SET data_source = ? 
+              WHERE OrderID = ?
+            `, ["excel导入", order.OrderID]);
             
             this.logger.debug('订单信息保存成功:', savedOrder);
           } catch (error) {

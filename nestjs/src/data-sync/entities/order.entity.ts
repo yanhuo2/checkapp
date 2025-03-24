@@ -16,4 +16,7 @@ export class OrderEntity {
 
   @Column({ type: 'date' })
   Order_Time: Date;
+
+  @Column({ name: 'data_source', default: '-' })
+  data_source: string;
 } 

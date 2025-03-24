@@ -525,7 +525,7 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("Rendering Orders:", data);
     if (!data || data.length === 0) {
         const row = document.createElement("tr");
-        row.innerHTML = '<td colspan="14" class="text-center">没有找到相关订单</td>';
+        row.innerHTML = '<td colspan="15" class="text-center">没有找到相关订单</td>';
         orderTableBody.appendChild(row);
         return;
     }
@@ -568,6 +568,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${formattedTime}</td>
                 <td>${order.Order_Type || ''}</td>
                 <td>${order.Check_Group_Name || ''}</td>
+                <td>${order.data_source || '-'}</td>
                 <td>${order.diagnosisNames || '-'}</td>
                 <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
                 <td>${order.managerName || '-'}</td>
