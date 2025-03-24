@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
 
 @Injectable()
@@ -10,6 +10,7 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
+    private readonly connection: Connection,
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -262,6 +263,16 @@ export class OrderService {
     } catch (error) {
       console.error('Error in cancelAssignment:', error);
       throw new Error(`Failed to cancel assignments: ${error.message}`);
+    }
+  }
+
+  // 执行任意SQL查询的通用方法
+  async executeQuery(query: string, params: any[] = []): Promise<any[]> {
+    try {
+      return await this.connection.query(query, params);
+    } catch (error) {
+      this.logger.error(`执行查询失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 

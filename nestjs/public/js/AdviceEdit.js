@@ -248,6 +248,57 @@ document.addEventListener("DOMContentLoaded", () => {
           `;
           adviceContainer.appendChild(headerDiv);
 
+          // 处理电子报告链接
+          const reportLinkContainer = document.getElementById('report-link-container');
+          
+          // 检查是否有电子报告链接 - 从Review数据中获取
+          const hasReport = data.length > 0 && data[0] && data[0].reportUrl;
+          if (hasReport) {
+              reportLinkContainer.innerHTML = `
+                  <div class="alert alert-info">
+                      <i class="fas fa-file-pdf"></i>
+                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                  </div>
+              `;
+          } else {
+              // 从订单信息中获取报告URL
+              fetch(`/api/orders/report/${orderId}`)
+                .then(response => response.json())
+                .then(reportData => {
+                  if (reportData && reportData.reportUrl) {
+                    reportLinkContainer.innerHTML = `
+                        <div class="alert alert-info">
+                            <i class="fas fa-file-pdf"></i>
+                            <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                        </div>
+                    `;
+                  } else {
+                    reportLinkContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span class="ms-2">暂无电子报告</span>
+                        </div>
+                    `;
+                  }
+                })
+                .catch(err => {
+                  console.error("Error fetching report URL:", err);
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-warning">
+                          <i class="fas fa-exclamation-triangle"></i>
+                          <span class="ms-2">暂无电子报告</span>
+                      </div>
+                  `;
+                });
+          }
+
+          // 检查是否有建议数据
+          if (!data || data.length === 0) {
+            // 如果没有建议数据，显示提示信息
+            adviceContainer.appendChild(createNoAdviceMessage());
+            return;
+          }
+
           // 创建建议内容区域
           data.forEach((advice) => {
             const adviceDiv = document.createElement("div");
@@ -266,34 +317,73 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
             adviceContainer.appendChild(adviceDiv);
           });
-
-          // 处理电子报告链接
+        })
+        .catch((error) => {
+          console.error("Error fetching advice:", error);
+          // 创建错误提示，更友好的UI
+          const adviceContainer = document.getElementById("advice-inputs-container");
+          
+          // 创建标题
+          const headerDiv = document.createElement("div");
+          headerDiv.className = "advice-header d-flex justify-content-between align-items-center";
+          headerDiv.innerHTML = `<h3>建议内容</h3>`;
+          adviceContainer.appendChild(headerDiv);
+          
+          // 添加提示信息
+          adviceContainer.appendChild(createNoAdviceMessage());
+          
+          // 处理电子报告链接 - 尝试从订单信息获取
           const reportLinkContainer = document.getElementById('report-link-container');
-          if (data[0] && data[0].reportUrl) {
-              reportLinkContainer.innerHTML = `
-                  <div class="alert alert-info">
-                      <i class="fas fa-file-pdf"></i>
-                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                  </div>
-              `;
-          } else {
+          fetch(`/api/orders/report/${orderId}`)
+            .then(response => response.json())
+            .then(reportData => {
+              if (reportData && reportData.reportUrl) {
+                reportLinkContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-file-pdf"></i>
+                        <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                    </div>
+                `;
+              } else {
+                reportLinkContainer.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span class="ms-2">暂无电子报告</span>
+                    </div>
+                `;
+              }
+            })
+            .catch(err => {
+              console.error("Error fetching report URL:", err);
               reportLinkContainer.innerHTML = `
                   <div class="alert alert-warning">
                       <i class="fas fa-exclamation-triangle"></i>
                       <span class="ms-2">暂无电子报告</span>
                   </div>
               `;
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching advice:", error);
-          alert("无法获取建议内容，请先为该订单分配管理模块");
+            });
         });
     })
     .catch((error) => {
       console.error("Error fetching order details:", error);
       alert("无法获取订单详情");
     });
+
+  // 创建无建议提示信息
+  function createNoAdviceMessage() {
+    const messageDiv = document.createElement("div");
+    messageDiv.className = "alert alert-warning";
+    messageDiv.innerHTML = `
+      <i class="fas fa-exclamation-triangle"></i>
+      <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+      <div class="mt-3">
+        <a href="/OrderList" class="btn btn-primary btn-sm">
+          <i class="fas fa-arrow-left me-1"></i>返回订单列表
+        </a>
+      </div>
+    `;
+    return messageDiv;
+  }
 
   // 存储AI生成的建议内容
   let aiGeneratedAdvice = {};
