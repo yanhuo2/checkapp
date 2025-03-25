@@ -707,7 +707,32 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
   });
   
-  resetButton.addEventListener('click', resetSearch);
+  resetButton.addEventListener('click', () => {
+    // 先清空所有搜索条件
+    searchDiagnosisInput.value = "";
+    searchStartDateInput.value = yesterdayStr;
+    searchEndDateInput.value = yesterdayStr;
+    searchModuleSelect.value = "";
+    searchDoctorSelect.value = "";
+    searchOrderTypeSelect.value = "";
+    searchGroupNameInput.value = "";
+    searchCustomerNameInput.value = '';
+    searchCustomerPhoneInput.value = '';
+
+    // 然后清除 localStorage
+    localStorage.removeItem('orderList_diagnosis');
+    localStorage.removeItem('orderList_startDate');
+    localStorage.removeItem('orderList_endDate');
+    localStorage.removeItem('orderList_module');
+    localStorage.removeItem('orderList_doctor');
+    localStorage.removeItem('orderList_orderType');
+    localStorage.removeItem('orderList_groupName');
+    localStorage.removeItem('orderList_customerName');
+    localStorage.removeItem('orderList_customerPhone');
+
+    // 最后获取数据
+    fetchOrders(yesterdayStr, yesterdayStr);
+  });
   
   // 修改这些事件监听器，只保存值而不触发搜索
   searchModuleSelect.addEventListener('change', saveSearchValues);
@@ -887,14 +912,41 @@ document.addEventListener("DOMContentLoaded", () => {
     scrollBottomBtn.style.display = (pageHeight - scrollY) > 100 ? 'flex' : 'none';
   });
 
-  // 添加页面可见性变化监听
+  // 修改初始化页面数据函数
+  async function initializePageData() {
+    try {
+      // 先设置所有搜索条件，防止闪烁
+      searchCustomerNameInput.value = savedCustomerName;
+      searchCustomerPhoneInput.value = savedCustomerPhone;
+      searchDiagnosisInput.value = savedDiagnosis;
+      searchStartDateInput.value = savedStartDate;
+      searchEndDateInput.value = savedEndDate;
+      searchModuleSelect.value = savedModule;
+      searchDoctorSelect.value = savedDoctor;
+      searchOrderTypeSelect.value = savedOrderType;
+      searchGroupNameInput.value = savedGroupName;
+
+      // 然后初始化其他组件
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch()
+      ]);
+      
+      // 使用保存的日期范围获取订单数据
+      await fetchOrders(savedStartDate, savedEndDate);
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showMessage('页面初始化失败，请刷新重试');
+    }
+  }
+
+  // 修改 visibilitychange 事件监听器
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // 当页面变为可见时，重新获取数据
       if (searchStartDateInput.value && searchEndDateInput.value) {
-        // 从 localStorage 恢复搜索条件
-        searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
-        searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
         fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
       } else {
         // 如果没有日期范围，使用默认的昨天日期
@@ -905,42 +957,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
-
-  // 添加页面加载完成事件监听
-  window.addEventListener('load', () => {
-    // 确保从 localStorage 恢复所有搜索条件
-    searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
-    searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
-    searchDiagnosisInput.value = localStorage.getItem('orderList_diagnosis') || '';
-    searchStartDateInput.value = localStorage.getItem('orderList_startDate') || yesterdayStr;
-    searchEndDateInput.value = localStorage.getItem('orderList_endDate') || yesterdayStr;
-    searchModuleSelect.value = localStorage.getItem('orderList_module') || '';
-    searchDoctorSelect.value = localStorage.getItem('orderList_doctor') || '';
-    searchOrderTypeSelect.value = localStorage.getItem('orderList_orderType') || '';
-    searchGroupNameInput.value = localStorage.getItem('orderList_groupName') || '';
-  });
-
-  // 修改初始化页面数据函数
-  async function initializePageData() {
-    try {
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch()
-      ]);
-      
-      // 确保从 localStorage 恢复所有搜索条件
-      searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
-      searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
-      
-      // 使用保存的日期范围获取订单数据
-      await fetchOrders(savedStartDate, savedEndDate);
-    } catch (error) {
-      console.error('Error initializing page:', error);
-      showMessage('页面初始化失败，请刷新重试');
-    }
-  }
 
   // 初始化页面时执行一次搜索
   initializePageData();
