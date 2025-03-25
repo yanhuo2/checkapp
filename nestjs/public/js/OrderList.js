@@ -915,9 +915,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // 修改初始化页面数据函数
   async function initializePageData() {
     try {
-      // 先设置所有搜索条件，防止闪烁
-      searchCustomerNameInput.value = savedCustomerName;
-      searchCustomerPhoneInput.value = savedCustomerPhone;
+      // 先初始化其他组件
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch(),
+        initOrderTypes()
+      ]);
+
+      // 在所有组件初始化完成后，再设置搜索条件
       searchDiagnosisInput.value = savedDiagnosis;
       searchStartDateInput.value = savedStartDate;
       searchEndDateInput.value = savedEndDate;
@@ -925,14 +932,8 @@ document.addEventListener("DOMContentLoaded", () => {
       searchDoctorSelect.value = savedDoctor;
       searchOrderTypeSelect.value = savedOrderType;
       searchGroupNameInput.value = savedGroupName;
-
-      // 然后初始化其他组件
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch()
-      ]);
+      searchCustomerNameInput.value = savedCustomerName;
+      searchCustomerPhoneInput.value = savedCustomerPhone;
       
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);
@@ -960,5 +961,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
-  initOrderTypes();
 });
