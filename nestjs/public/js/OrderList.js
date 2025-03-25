@@ -892,6 +892,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.visibilityState === 'visible') {
       // 当页面变为可见时，重新获取数据
       if (searchStartDateInput.value && searchEndDateInput.value) {
+        // 从 localStorage 恢复搜索条件
+        searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
+        searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
         fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
       } else {
         // 如果没有日期范围，使用默认的昨天日期
@@ -903,7 +906,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 初始化页面数据
+  // 添加页面加载完成事件监听
+  window.addEventListener('load', () => {
+    // 确保从 localStorage 恢复所有搜索条件
+    searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
+    searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
+    searchDiagnosisInput.value = localStorage.getItem('orderList_diagnosis') || '';
+    searchStartDateInput.value = localStorage.getItem('orderList_startDate') || yesterdayStr;
+    searchEndDateInput.value = localStorage.getItem('orderList_endDate') || yesterdayStr;
+    searchModuleSelect.value = localStorage.getItem('orderList_module') || '';
+    searchDoctorSelect.value = localStorage.getItem('orderList_doctor') || '';
+    searchOrderTypeSelect.value = localStorage.getItem('orderList_orderType') || '';
+    searchGroupNameInput.value = localStorage.getItem('orderList_groupName') || '';
+  });
+
+  // 修改初始化页面数据函数
   async function initializePageData() {
     try {
       await Promise.all([
@@ -912,6 +929,10 @@ document.addEventListener("DOMContentLoaded", () => {
         initializeDatePicker(),
         setupDiagnosisSearch()
       ]);
+      
+      // 确保从 localStorage 恢复所有搜索条件
+      searchCustomerNameInput.value = localStorage.getItem('orderList_customerName') || '';
+      searchCustomerPhoneInput.value = localStorage.getItem('orderList_customerPhone') || '';
       
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);
