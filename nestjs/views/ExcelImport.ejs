@@ -290,7 +290,7 @@
                 }
             });
             
-            // 当用户从数据预览步骤(3)回到上传文件步骤(2)时，清除冲突信息
+            // 当用户从数据预览步骤(3)回到上传文件步骤(2)时，清除冲突信息和预览数据
             if (stepNumber === 2 && document.getElementById('step3').classList.contains('completed')) {
                 // 清除冲突信息
                 conflicts = [];
@@ -298,8 +298,14 @@
                 document.getElementById('conflictBadge').textContent = '0';
                 document.getElementById('conflictsContainer').innerHTML = '';
                 
+                // 清除预览表格及数据总数显示
+                document.getElementById('previewTableHead').innerHTML = '';
+                document.getElementById('previewTableBody').innerHTML = '';
+                const existingTotalCountElements = document.querySelectorAll('#preview .alert.alert-light');
+                existingTotalCountElements.forEach(el => el.remove());
+                
                 // 添加调试日志
-                console.log('从数据预览返回上传步骤，冲突信息已重置');
+                console.log('从数据预览返回上传步骤，冲突信息和预览数据已重置');
             }
         }
         
@@ -349,6 +355,12 @@
             document.getElementById('conflictBadge').classList.add('d-none');
             document.getElementById('conflictBadge').textContent = '0';
             document.getElementById('conflictsContainer').innerHTML = '';
+            
+            // 清除预览表格及数据总数显示
+            document.getElementById('previewTableHead').innerHTML = '';
+            document.getElementById('previewTableBody').innerHTML = '';
+            const existingTotalCountElements = document.querySelectorAll('#preview .alert.alert-light');
+            existingTotalCountElements.forEach(el => el.remove());
             
             // 添加调试日志
             console.log('开始上传新文件，已重置之前的数据和错误信息');
@@ -506,6 +518,11 @@
             // 清空表格
             thead.innerHTML = '';
             tbody.innerHTML = '';
+            
+            // 清除之前的数据总数显示
+            const existingTotalCountElements = document.querySelectorAll('#preview .alert.alert-light');
+            existingTotalCountElements.forEach(el => el.remove());
+            console.log('清除了之前的数据总数显示:', existingTotalCountElements.length);
             
             try {
                 // 定义要显示的字段和顺序
