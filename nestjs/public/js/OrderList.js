@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchDoctorSelect = document.getElementById("search-doctor");
   const searchOrderTypeSelect = document.getElementById("search-order-type");
   const searchGroupNameInput = document.getElementById("search-group-name");
+  const searchCustomerNameInput = document.getElementById("search-customer-name");
+  const searchCustomerPhoneInput = document.getElementById("search-customer-phone");
   const adviceModuleSelect = document.getElementById("advice-module-select");
   const doctorSelect = document.getElementById("doctor-select");
   const searchButton = document.getElementById("search-btn");
@@ -146,18 +148,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedDoctor = localStorage.getItem('orderList_doctor') || "";
   const savedOrderType = localStorage.getItem('orderList_orderType') || "";
   const savedGroupName = localStorage.getItem('orderList_groupName') || "";
+  const savedCustomerName = localStorage.getItem('orderList_customerName') || "";
+  const savedCustomerPhone = localStorage.getItem('orderList_customerPhone') || "";
 
   // 设置初始值
   searchDiagnosisInput.value = savedDiagnosis;
   searchStartDateInput.value = savedStartDate;
   searchEndDateInput.value = savedEndDate;
   searchGroupNameInput.value = savedGroupName;
-
-  // 添加客户姓名和手机号搜索变量
-  let searchCustomerNameInput;
-  let searchCustomerPhoneInput;
-  let savedCustomerName = '';
-  let savedCustomerPhone = '';
+  searchCustomerNameInput.value = savedCustomerName;
+  searchCustomerPhoneInput.value = savedCustomerPhone;
 
   // 添加回车键触发搜索功能
   function handleEnterKeySearch(e) {
@@ -186,8 +186,8 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.removeItem('orderList_doctor');
     localStorage.removeItem('orderList_orderType');
     localStorage.removeItem('orderList_groupName');
-    savedCustomerName = '';
-    savedCustomerPhone = '';
+    localStorage.removeItem('orderList_customerName');
+    localStorage.removeItem('orderList_customerPhone');
 
     fetchOrders(yesterdayStr, yesterdayStr);
   }
@@ -201,8 +201,8 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem('orderList_doctor', searchDoctorSelect.value);
     localStorage.setItem('orderList_orderType', searchOrderTypeSelect.value);
     localStorage.setItem('orderList_groupName', searchGroupNameInput.value);
-    savedCustomerName = searchCustomerNameInput.value;
-    savedCustomerPhone = searchCustomerPhoneInput.value;
+    localStorage.setItem('orderList_customerName', searchCustomerNameInput.value);
+    localStorage.setItem('orderList_customerPhone', searchCustomerPhoneInput.value);
   }
 
   // 初始化管理模块选项
@@ -716,6 +716,14 @@ document.addEventListener("DOMContentLoaded", () => {
   searchDiagnosisInput.addEventListener('input', saveSearchValues);
   searchOrderTypeSelect.addEventListener('change', saveSearchValues);
   searchGroupNameInput.addEventListener('input', saveSearchValues);
+  searchCustomerNameInput.addEventListener('input', saveSearchValues);
+  searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
+  
+  // 添加回车键触发搜索的事件监听器
+  searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
+  searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
+  searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
+  searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
 
   // 全选复选框
   checkAllCheckbox.addEventListener("change", (event) => {
@@ -905,20 +913,6 @@ document.addEventListener("DOMContentLoaded", () => {
         initializeDatePicker(),
         setupDiagnosisSearch()
       ]);
-      
-      // 初始化客户姓名和手机号搜索输入框
-      searchCustomerNameInput = document.getElementById('search-customer-name');
-      searchCustomerPhoneInput = document.getElementById('search-customer-phone');
-
-      // 添加事件监听器
-      searchCustomerNameInput.addEventListener('input', saveSearchValues);
-      searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
-      
-      // 添加回车键触发搜索的事件监听器
-      searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
-      searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
-      searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
-      searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
       
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);

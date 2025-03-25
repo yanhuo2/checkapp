@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
 
 @Injectable()
@@ -10,6 +10,7 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
+    private readonly connection: Connection,
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -60,7 +61,7 @@ export class OrderService {
       }
 
       const query = `
-        WITH RECURSIVE LatestAdvice AS (
+        WITH LatestAdvice AS (
           SELECT 
             a.OrderID,
             a.Advice_Module_ID,
@@ -70,6 +71,21 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
+          WHERE a.datetime >= DATE_SUB(?, INTERVAL 1 MONTH)  -- 添加时间范围过滤
+        ),
+        DiagnosisSummary AS (
+          SELECT 
+            r.OrderID,
+            GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames
+          FROM Review r
+          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE r.OrderID IN (
+            SELECT OrderID 
+            FROM Orders 
+            WHERE Order_Time >= DATE_SUB(?, INTERVAL 1 MONTH)
+          )
+          GROUP BY r.OrderID
         )
         SELECT DISTINCT
           o.ID,
@@ -90,6 +106,7 @@ export class OrderService {
             LEFT JOIN Summary s2 ON rs2.SummaryID = s2.summaryID
             WHERE r2.OrderID = o.ID AND s2.diagnosisName IS NOT NULL AND s2.diagnosisName != ''
           ) as diagnosisNames,
+          ds.diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
           la.AI_Created,
@@ -105,10 +122,14 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN DiagnosisSummary ds ON o.OrderID = ds.OrderID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
         ORDER BY o.Order_Time DESC
       `;
+      
+      // 添加时间范围参数到params数组的开头
+      params.unshift(endDate, endDate);
       
       const orders = await this.orderRepository.query(query, params);
       return orders;
@@ -265,6 +286,16 @@ export class OrderService {
     } catch (error) {
       console.error('Error in cancelAssignment:', error);
       throw new Error(`Failed to cancel assignments: ${error.message}`);
+    }
+  }
+
+  // 执行任意SQL查询的通用方法
+  async executeQuery(query: string, params: any[] = []): Promise<any[]> {
+    try {
+      return await this.connection.query(query, params);
+    } catch (error) {
+      this.logger.error(`执行查询失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 
