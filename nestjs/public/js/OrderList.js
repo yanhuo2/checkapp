@@ -151,14 +151,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const savedCustomerName = localStorage.getItem('orderList_customerName') || "";
   const savedCustomerPhone = localStorage.getItem('orderList_customerPhone') || "";
 
-  // 设置初始值
-  searchDiagnosisInput.value = savedDiagnosis;
-  searchStartDateInput.value = savedStartDate;
-  searchEndDateInput.value = savedEndDate;
-  searchGroupNameInput.value = savedGroupName;
-  searchCustomerNameInput.value = savedCustomerName;
-  searchCustomerPhoneInput.value = savedCustomerPhone;
-
   // 添加回车键触发搜索功能
   function handleEnterKeySearch(e) {
     if (e.key === 'Enter') {
@@ -915,16 +907,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 修改初始化页面数据函数
   async function initializePageData() {
     try {
-      // 先初始化其他组件
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch(),
-        initOrderTypes()
-      ]);
-
-      // 在所有组件初始化完成后，再设置搜索条件
+      // 先设置所有搜索条件，防止闪烁
       searchDiagnosisInput.value = savedDiagnosis;
       searchStartDateInput.value = savedStartDate;
       searchEndDateInput.value = savedEndDate;
@@ -934,6 +917,15 @@ document.addEventListener("DOMContentLoaded", () => {
       searchGroupNameInput.value = savedGroupName;
       searchCustomerNameInput.value = savedCustomerName;
       searchCustomerPhoneInput.value = savedCustomerPhone;
+
+      // 然后初始化其他组件
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch(),
+        initOrderTypes()
+      ]);
       
       // 使用保存的日期范围获取订单数据
       await fetchOrders(savedStartDate, savedEndDate);
