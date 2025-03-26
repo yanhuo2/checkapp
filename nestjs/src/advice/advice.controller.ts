@@ -91,9 +91,6 @@ export class AdviceController {
   async findByOrderID(@Param('orderID') orderID: string): Promise<any[]> {
     try {
       const advices = await this.adviceService.getByOrderID(orderID);
-      if (!advices || advices.length === 0) {
-        throw new HttpException('No advices found for this order', HttpStatus.NOT_FOUND);
-      }
       return advices;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

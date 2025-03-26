@@ -216,4 +216,37 @@ export class OrderController {
       );
     }
   }
+
+  @Get('report/:id')
+  @ApiOperation({ summary: '获取订单报告URL' })
+  @ApiParam({ name: 'id', description: '订单ID', required: true })
+  @ApiResponse({ status: 200, description: '成功获取报告URL' })
+  @ApiResponse({ status: 404, description: '报告不存在' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async getReportUrl(@Param('id') id: string): Promise<any> {
+    try {
+      // 获取报告URL
+      const query = `
+        SELECT DISTINCT OrderID, ReportURL 
+        FROM Review 
+        WHERE OrderID = ?
+      `;
+      
+      const result = await this.orderService.executeQuery(query, [id]);
+      
+      const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
+      const reportUrl = result && result.length > 0 && result[0].ReportURL 
+        ? `${baseUrl}${result[0].ReportURL}` 
+        : null;
+      
+      return { 
+        reportUrl: reportUrl 
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || '获取报告URL失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 }

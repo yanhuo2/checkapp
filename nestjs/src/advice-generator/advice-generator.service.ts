@@ -109,10 +109,6 @@ export class AdviceGeneratorService {
 
       console.log('Summary data:', summaryData);
 
-      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
-        throw new Error('No summary data found for this order');
-      }
-
       const openai = new OpenAI({
         apiKey: process.env.DASHSCOPE_API_KEY,
         baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -127,9 +123,9 @@ export class AdviceGeneratorService {
           console.log('Generating advice for prompt:', prompt.AdviceID);
 
           const userContent = `
-诊断结果：${summaryData[0].diagnosisNames}
-总检建议：${summaryData[0].summaryAdvises}
-就医建议：${summaryData[0].consultAdvises}
+诊断结果：${summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames ? summaryData[0].diagnosisNames : '无诊断信息'}
+总检建议：${summaryData && summaryData.length > 0 && summaryData[0].summaryAdvises ? summaryData[0].summaryAdvises : '无总检建议'}
+就医建议：${summaryData && summaryData.length > 0 && summaryData[0].consultAdvises ? summaryData[0].consultAdvises : '无就医建议'}
 `;
 
           const response = await openai.chat.completions.create({
@@ -282,17 +278,23 @@ export class AdviceGeneratorService {
             FROM SummaryData
           `, [order.OrderID]);
 
-          if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
-            console.log(`No summary data found for order ${order.OrderID}, skipping...`);
-            failureCount++;
-            results.push({
-              orderID: order.OrderID,
-              status: 'failed',
-              error: 'No summary data found',
-              adviceCount: order.advice_count,
-              adviceIds: order.advice_ids
-            });
-            continue;
+          // 即使没有摘要数据也继续处理，不要跳过
+          let shouldProceed = true;
+          let diagnosisSummary = {
+            diagnosisNames: '无诊断信息',
+            summaryAdvises: '无总检建议',
+            consultAdvises: '无就医建议'
+          };
+          
+          // 如果有摘要数据，则使用它
+          if (summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames) {
+            diagnosisSummary = {
+              diagnosisNames: summaryData[0].diagnosisNames,
+              summaryAdvises: summaryData[0].summaryAdvises,
+              consultAdvises: summaryData[0].consultAdvises
+            };
+          } else {
+            console.log(`缺少摘要数据 for order ${order.OrderID}, 将使用默认值继续处理`);
           }
 
           // 获取每个建议的提示词
@@ -338,9 +340,9 @@ export class AdviceGeneratorService {
               console.log('Generating advice for prompt:', prompt.AdviceID);
 
               const userContent = `
-诊断结果：${summaryData[0].diagnosisNames}
-总检建议：${summaryData[0].summaryAdvises}
-就医建议：${summaryData[0].consultAdvises}
+诊断结果：${diagnosisSummary.diagnosisNames}
+总检建议：${diagnosisSummary.summaryAdvises}
+就医建议：${diagnosisSummary.consultAdvises}
 `;
 
               const response = await openai.chat.completions.create({
@@ -667,15 +669,11 @@ export class AdviceGeneratorService {
         FROM SummaryData
       `, [orderID]);
 
-      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
-        throw new Error('No summary data found for this order');
-      }
-
       // 添加诊断和建议信息到用户内容
       userContent += `
-诊断结果：${summaryData[0].diagnosisNames}
-总检建议：${summaryData[0].summaryAdvises}
-就医建议：${summaryData[0].consultAdvises}
+诊断结果：${summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames ? summaryData[0].diagnosisNames : '无诊断信息'}
+总检建议：${summaryData && summaryData.length > 0 && summaryData[0].summaryAdvises ? summaryData[0].summaryAdvises : '无总检建议'}
+就医建议：${summaryData && summaryData.length > 0 && summaryData[0].consultAdvises ? summaryData[0].consultAdvises : '无就医建议'}
 `;
 
       // 调用AI生成建议
