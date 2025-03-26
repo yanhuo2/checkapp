@@ -246,8 +246,8 @@ $(document).ready(function() {
     // 定义职位ID常量，避免使用魔法值
     const POSITION = {
       SUPER_ADMIN: 1,   // 超级管理员，拥有全部权限
-      DOCTOR: 2,        // 医生，只能访问订单管理和个人设置
-      SERVICE_MANAGER: 3 // 客服经理，可访问订单、统计、个人设置和数据导入
+      DOCTOR: 2,        // 医生，只能访问订单管理
+      SERVICE_MANAGER: 3 // 客服经理，可访问订单、统计和数据导入
     };
     
     var positionId = $('#session-data').data('position-id');
@@ -321,15 +321,7 @@ $(document).ready(function() {
       links += '<a class="nav-link" href="/Setup">管理后台</a>';
     }
     
-    // 6. 个人设置 - 所有用户都可以访问
-    links += `
-      <div class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">个人设置</a>
-        <ul class="dropdown-menu">
-          <li><a class="dropdown-item" href="/profile">基本信息</a></li>
-          <li><a class="dropdown-item" href="/Prompt">提示词设置</a></li>
-        </ul>
-      </div>`;
+    // 个人设置菜单已移除
 
     $('#navbar-links').html(links);
 

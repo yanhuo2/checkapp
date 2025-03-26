@@ -200,8 +200,8 @@
       }
 
       /* 其他列保持不换行 */
-      .table th:not(:nth-child(4)):not(:nth-child(7)):not(:nth-child(10)),
-      .table td:not(:nth-child(4)):not(:nth-child(7)):not(:nth-child(10)) {
+      .table th:last-child,
+      .table td:last-child {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -438,15 +438,15 @@
                     <thead>
                         <tr>
                             <th width="30px"><input type="checkbox" id="check-all"></th>
-                            <th width="50px">序号</th>
+                            <th width="70px">序号</th>
                             <th width="70px">姓名</th>
                             <th width="110px">电话</th>
                             <th width="40px">性别</th>
                             <th width="40px">年龄</th>
                             <th width="90px">订单时间</th>
-                            <th width="80px">订单类型</th>
+                            <th width="75px">订单类型</th>
                             <th width="90px">团检组织</th>
-                            <th width="175px">诊断名称</th>
+                            <th width="170px">诊断名称</th>
                             <th width="90px">管理模块</th>
                             <th width="70px">客户经理</th>
                             <th width="70px">医生</th>
