@@ -119,9 +119,10 @@ export class ExcelImportService {
    * 验证Excel数据格式
    * @returns {Object} 包含验证结果和错误信息
    */
-  private validateExcelData(data: any[]): { isValid: boolean; errors: string[]; duplicateOrders: any[] } {
+  private validateExcelData(data: any[]): { isValid: boolean; errors: string[]; duplicateOrders: any[]; invalidHMPrefixOrders: any[] } {
     const errors: string[] = [];
     const duplicateOrders: any[] = [];
+    const invalidHMPrefixOrders: any[] = [];
     const orderMap = new Map();
 
     // 遍历每一行数据进行验证
@@ -140,6 +141,17 @@ export class ExcelImportService {
           });
         } else {
           orderMap.set(row.order_code, row);
+        }
+
+        // 检查订单号是否以HM开头（HM前缀是系统保留的）
+        if (row.order_code.toString().startsWith('HM')) {
+          invalidHMPrefixOrders.push({
+            row: row,
+            rowNum: rowNum,
+            order_code: row.order_code,
+            message: `第${rowNum}行：订单号 ${row.order_code} 不能以"HM"开头，因为"HM"前缀是系统保留的`
+          });
+          errors.push(`第${rowNum}行：订单号不能以"HM"开头，因为"HM"前缀是系统保留的`);
         }
       }
 
@@ -213,7 +225,8 @@ export class ExcelImportService {
     return {
       isValid: errors.length === 0,
       errors,
-      duplicateOrders
+      duplicateOrders,
+      invalidHMPrefixOrders
     };
   }
 
@@ -330,6 +343,19 @@ export class ExcelImportService {
 
       // 验证数据格式
       const validationResult = this.validateExcelData(data);
+      
+      // 检查是否有以HM开头的订单号
+      if (validationResult.invalidHMPrefixOrders && validationResult.invalidHMPrefixOrders.length > 0) {
+        this.logger.warn('发现以HM开头的订单号，拒绝导入:', validationResult.invalidHMPrefixOrders);
+        return {
+          code: 400,
+          message: '数据中包含以"HM"开头的订单号，这是系统保留前缀',
+          data: {
+            validationErrors: validationResult.errors,
+            invalidHMPrefixOrders: validationResult.invalidHMPrefixOrders
+          }
+        };
+      }
       
       // 如果有重复订单号，仍然返回成功但包含冲突信息
       if (validationResult.duplicateOrders.length > 0) {
