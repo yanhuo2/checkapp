@@ -1029,6 +1029,7 @@ export class ExcelImportService {
               // 继续执行，尝试创建新诊断
             }
             
+            let savedSummary;
             if (existingSummary) {
               this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
               // 更新诊断信息，明确处理空值
@@ -1054,6 +1055,7 @@ export class ExcelImportService {
             
             // 检查是否已存在评审
             let existingReview;
+            let savedReview;
             try {
               existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
                 where: { OrderID: savedOrder.ID }
@@ -1099,85 +1101,46 @@ export class ExcelImportService {
               } catch (error) {
                 this.logger.error('删除总结关联关系失败:', error);
               }
-            } else {
-              // 正常情况下创建或保持关联关系
-              // 先删除该评审的所有现有关联，确保诊断信息被覆盖而不是拼接
+            } else if (savedSummary && savedSummary.diagnosisName) {
+              // 有诊断名称时正常情况下创建或保持关联关系
+              
+              // 先检查关联是否已存在
+              let existingAssociation;
               try {
-                // 记录详细信息用于调试
-                this.logger.debug('准备删除评审关联，ReviewID:', savedReview.ID);
-                this.logger.debug('ReviewID类型:', typeof savedReview.ID);
-                
-                // 查询关联表结构和现有关联
-                try {
-                  const reviewSummaryColumns = await transactionalEntityManager.query(`DESCRIBE Review_Summary`);
-                  this.logger.debug('Review_Summary表结构:', reviewSummaryColumns);
-                } catch (err) {
-                  this.logger.error('查询表结构失败, 但继续执行:', err.message);
-                }
-                
-                // 查找现有关联数量
-                let existingAssociations = [];
-                try {
-                  existingAssociations = await transactionalEntityManager.query(
-                    `SELECT * FROM Review_Summary WHERE ReviewID = ?`, [savedReview.ID]
-                  );
-                  this.logger.debug('现有关联数量:', existingAssociations.length);
-                } catch (err) {
-                  this.logger.error('查询现有关联失败, 但继续执行:', err.message);
-                }
-                
-                // 删除现有关联，不使用参数绑定
-                try {
-                  if (existingAssociations.length > 0) {
-                    const deleteSQL = `DELETE FROM Review_Summary WHERE ReviewID = ${Number(savedReview.ID)}`;
-                    this.logger.debug('执行删除SQL:', deleteSQL);
-                    const deleteResult = await transactionalEntityManager.query(deleteSQL);
-                    this.logger.debug('删除结果:', deleteResult);
-                  } else {
-                    this.logger.debug('没有找到现有关联，无需删除');
+                existingAssociation = await transactionalEntityManager.findOne(ReviewSummaryEntity, {
+                  where: {
+                    ReviewID: savedReview.ID,
+                    SummaryID: savedSummary.summaryID
                   }
-                } catch (err) {
-                  // 删除失败，但不影响后续创建操作
-                  this.logger.error('删除关联失败, 但继续执行:', err.message);
-                  
-                  // 尝试逐个删除
-                  try {
-                    for (const assoc of existingAssociations) {
-                      if (assoc.ID) {
-                        await transactionalEntityManager.query(
-                          `DELETE FROM Review_Summary WHERE ID = ?`, [assoc.ID]
-                        );
-                        this.logger.debug('成功删除单个关联ID:', assoc.ID);
-                      }
-                    }
-                  } catch (e) {
-                    this.logger.error('逐个删除关联也失败:', e.message);
-                    // 继续执行，不终止操作
-                  }
-                }
-                
-                // 创建新关联，使用参数绑定
+                });
+              } catch (error) {
+                this.logger.error('查询关联关系失败:', error);
+              }
+              
+              if (!existingAssociation) {
+                this.logger.debug('创建新关联, ReviewID:', savedReview.ID, 'SummaryID:', savedSummary.summaryID);
                 try {
-                  this.logger.debug('创建新关联, ReviewID:', Number(savedReview.ID), 'SummaryID:', savedSummary.summaryID);
-                  await transactionalEntityManager.query(
-                    `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
-                    [Number(savedReview.ID), savedSummary.summaryID]
-                  );
+                  const reviewSummary = new ReviewSummaryEntity();
+                  reviewSummary.ReviewID = savedReview.ID;
+                  reviewSummary.SummaryID = savedSummary.summaryID;
+                  await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
                   this.logger.debug('新关联创建成功');
                 } catch (err) {
-                  // 如果插入失败，尝试直接的SQL插入
-                  this.logger.error('插入关联失败, 尝试直接SQL:', err.message);
-                  const insertSQL = `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (${Number(savedReview.ID)}, '${savedSummary.summaryID}')`;
-                  this.logger.debug('执行插入SQL:', insertSQL);
-                  await transactionalEntityManager.query(insertSQL);
-                  this.logger.debug('使用直接SQL插入关联成功');
+                  this.logger.error('创建关联失败:', err.message);
+                  
+                  // 尝试直接SQL插入
+                  try {
+                    await transactionalEntityManager.query(
+                      `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
+                      [savedReview.ID, savedSummary.summaryID]
+                    );
+                    this.logger.debug('使用原生SQL创建关联成功');
+                  } catch (sqlError) {
+                    this.logger.error('使用原生SQL创建关联也失败:', sqlError.message);
+                  }
                 }
-              } catch (error) {
-                // 记录错误但不抛出，允许操作继续
-                this.logger.error('处理评审关联关系过程中出错:', error.message);
-                this.logger.error('错误类型:', typeof error);
-                this.logger.error('错误代码:', error.code);
-                this.logger.error('继续执行，不中断事务');
+              } else {
+                this.logger.debug('关联已存在，无需创建');
               }
             }
           } catch (error) {

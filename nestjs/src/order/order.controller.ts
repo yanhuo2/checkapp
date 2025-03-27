@@ -68,7 +68,13 @@ export class OrderController {
         endDate = formattedDate;
       }
       
-      return this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId, customerName, customerPhone);
+      const orders = await this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId, customerName, customerPhone);
+      
+      // 确保诊断名称字段非空
+      return orders.map(order => ({
+        ...order,
+        diagnosisNames: order.diagnosisNames || '-'
+      }));
     } catch (error) {
       console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -120,7 +126,12 @@ export class OrderController {
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      return orders;
+      
+      // 确保诊断名称字段始终有值
+      return orders.map(order => ({
+        ...order,
+        diagnosisNames: order.diagnosisNames || '-'
+      }));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

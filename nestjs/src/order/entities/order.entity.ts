@@ -22,6 +22,9 @@ export class Order {
 
   @Column({ name: 'data_source', default: '-' })
   dataSource: string;
+  
+  // 虚拟列，不映射到数据库字段，用于存储查询结果
+  diagnosisNames?: string;
 
   @ManyToOne(() => Customer, customer => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })

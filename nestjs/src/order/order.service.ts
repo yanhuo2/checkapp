@@ -76,15 +76,17 @@ export class OrderService {
         DiagnosisSummary AS (
           SELECT 
             r.OrderID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Review r
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           WHERE r.OrderID IN (
-            SELECT OrderID 
+            SELECT ID 
             FROM Orders 
             WHERE Order_Time >= DATE_SUB(?, INTERVAL 1 MONTH)
           )
+          AND s.diagnosisName IS NOT NULL 
+          AND s.diagnosisName != ''
           GROUP BY r.OrderID
         )
         SELECT DISTINCT
@@ -99,14 +101,7 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.customer_id,
-          (
-            SELECT GROUP_CONCAT(DISTINCT s2.diagnosisName)
-            FROM Review r2
-            LEFT JOIN Review_Summary rs2 ON r2.ID = rs2.ReviewID
-            LEFT JOIN Summary s2 ON rs2.SummaryID = s2.summaryID
-            WHERE r2.OrderID = o.ID AND s2.diagnosisName IS NOT NULL AND s2.diagnosisName != ''
-          ) as diagnosisNames,
-          ds.diagnosisNames,
+          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
           la.AI_Created,
@@ -122,7 +117,7 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN DiagnosisSummary ds ON o.OrderID = ds.OrderID
+        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
         ORDER BY o.Order_Time DESC
@@ -192,7 +187,11 @@ export class OrderService {
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosisNames,
+            CASE 
+              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') = '' 
+              THEN '-' 
+              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') 
+            END AS diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
