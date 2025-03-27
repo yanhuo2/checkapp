@@ -401,13 +401,128 @@ export class ExcelImportService {
     // 检查必填字段
     const requiredFields = ['customer_id', 'name', 'phone', 'gender'];
     
-    // 为没有订单号的数据生成流水号 "HM" + 10位随机数字
-    data.forEach(item => {
-      if (!item.order_code) {
-        item.order_code = 'HM' + Math.floor(1000000000 + Math.random() * 9000000000);
-        this.logger.debug('为数据生成流水号:', item.order_code);
+    // 为没有订单号的数据生成顺序流水号
+    try {
+      // 计算需要生成多少个新的流水号
+      const needOrderCodeCount = data.filter(item => !item.order_code).length;
+      
+      if (needOrderCodeCount > 0) {
+        this.logger.debug(`需要为 ${needOrderCodeCount} 条数据生成流水号`);
+        
+        // 查询数据库中现有的以"HM"开头的订单号
+        let maxNumber = 0;
+
+        try {
+          // 使用原生SQL查询获取最大订单号，提高查询稳定性
+          const result = await this.orderRepository.query(`
+            SELECT Order_Code 
+            FROM Orders 
+            WHERE Order_Code LIKE 'HM%' 
+            ORDER BY Order_Code DESC 
+            LIMIT 100
+          `);
+
+          // 处理查询结果
+          if (result && result.length > 0) {
+            this.logger.debug(`查询到 ${result.length} 个HM开头的订单号`);
+            
+            for (const order of result) {
+              if (order.Order_Code && order.Order_Code.startsWith('HM')) {
+                const numberPart = order.Order_Code.substring(2);
+                const number = parseInt(numberPart, 10);
+                if (!isNaN(number) && number > maxNumber) {
+                  maxNumber = number;
+                }
+              }
+            }
+          } else {
+            this.logger.debug('未查询到HM开头的订单号，从1开始生成');
+          }
+        } catch (queryError) {
+          this.logger.error('查询订单号失败，使用备选查询方法:', queryError);
+          
+          // 备选查询方法，使用TypeORM的createQueryBuilder
+          try {
+            const existingHMOrders = await this.orderRepository.createQueryBuilder('order')
+              .where('order.Order_Code LIKE :prefix', { prefix: 'HM%' })
+              .orderBy('order.Order_Code', 'DESC')
+              .limit(100)
+              .getMany();
+            
+            this.logger.debug(`备选查询到 ${existingHMOrders.length} 个HM开头的订单号`);
+            
+            if (existingHMOrders.length > 0) {
+              for (const order of existingHMOrders) {
+                if (order.Order_Code && order.Order_Code.startsWith('HM')) {
+                  const numberPart = order.Order_Code.substring(2);
+                  const number = parseInt(numberPart, 10);
+                  if (!isNaN(number) && number > maxNumber) {
+                    maxNumber = number;
+                  }
+                }
+              }
+            }
+          } catch (backupError) {
+            this.logger.error('备选查询也失败，假设最大订单号为0:', backupError);
+            // 不再使用随机数，仍然从1开始顺序生成
+          }
+        }
+        
+        this.logger.debug(`当前最大序号是: ${maxNumber}`);
+        
+        // 为每个没有订单号的数据生成新的序号
+        let currentNumber = maxNumber;
+        
+        data.forEach(item => {
+          if (!item.order_code) {
+            currentNumber++;
+            // 生成10位数字，左侧填充0
+            const numberString = currentNumber.toString().padStart(10, '0');
+            item.order_code = 'HM' + numberString;
+            this.logger.debug('为数据生成顺序流水号:', item.order_code);
+          }
+        });
       }
-    });
+    } catch (error) {
+      this.logger.error('生成顺序流水号失败，使用简单序号生成:', error);
+      
+      // 不再使用随机生成，改为简单序号(从1开始)
+      let startNumber = 1;
+      
+      try {
+        // 尝试最简单的SQL查询获取可能的最大值
+        const simpleResult = await this.orderRepository.query(`
+          SELECT MAX(Order_Code) as maxCode
+          FROM Orders 
+          WHERE Order_Code LIKE 'HM%'
+        `);
+        
+        if (simpleResult && simpleResult[0] && simpleResult[0].maxCode) {
+          const simpleMaxCode = simpleResult[0].maxCode;
+          if (simpleMaxCode.startsWith('HM')) {
+            const simpleNumberPart = simpleMaxCode.substring(2);
+            const simpleNumber = parseInt(simpleNumberPart, 10);
+            if (!isNaN(simpleNumber)) {
+              startNumber = simpleNumber + 1;
+              this.logger.debug(`最简单查询获取到起始序号: ${startNumber}`);
+            }
+          }
+        }
+      } catch (simpleError) {
+        this.logger.error('最简单查询也失败，使用默认序号1:', simpleError);
+      }
+      
+      // 使用简单序号从startNumber开始分配
+      let simpleCurrentNumber = startNumber - 1;
+      data.forEach(item => {
+        if (!item.order_code) {
+          simpleCurrentNumber++;
+          const simpleNumberString = simpleCurrentNumber.toString().padStart(10, '0');
+          item.order_code = 'HM' + simpleNumberString;
+          this.logger.debug('使用简单序号生成流水号:', item.order_code);
+        }
+      });
+    }
     
     // 获取所有身份证号，用于检查冲突
     const customerIds = data.map(item => item.customer_id);
