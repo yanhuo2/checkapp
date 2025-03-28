@@ -96,6 +96,7 @@ export class OrderService {
           o.Order_Code,
           o.Order_Time,
           o.data_source,
+          ds_table.name as data_source_name,
           c.name,
           c.phone,
           c.gender,
@@ -118,6 +119,7 @@ export class OrderService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID
+        LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
         ${additionalWhere}
         ORDER BY o.Order_Time DESC
@@ -181,6 +183,7 @@ export class OrderService {
             o.Order_Code,
             o.Order_Time,
             o.data_source,
+            ds.name as data_source_name,
             c.name AS customer_name,
             c.phone AS customer_phone,
             c.customer_id AS customer_id,
@@ -209,12 +212,13 @@ export class OrderService {
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
+          LEFT JOIN data_source ds ON o.data_source = ds.id
           WHERE o.OrderID = ?
           GROUP BY 
             o.ID, o.OrderID, o.Order_Time, o.Order_Code,
             c.name, c.phone, c.customer_id, c.gender, c.birthday,
             r.ReviewID, la.Advice_Module_ID, am.name,
-            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi
+            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi, ds.name
       `;
 
       const result = await this.orderRepository.query(query, [orderId, orderId]);

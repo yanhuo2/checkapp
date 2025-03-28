@@ -27,6 +27,9 @@ export class Order {
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
 
+  // 虚拟列，存储数据来源名称
+  data_source_name?: string;
+
   @ManyToOne(() => Customer, customer => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
   customer: Customer;

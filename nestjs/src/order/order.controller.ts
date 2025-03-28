@@ -73,7 +73,8 @@ export class OrderController {
       // 确保诊断名称字段非空
       return orders.map(order => ({
         ...order,
-        diagnosisNames: order.diagnosisNames || '-'
+        diagnosisNames: order.diagnosisNames || '-',
+        data_source_name: order.data_source_name || '-'
       }));
     } catch (error) {
       console.error('Error getting orders by date:', error);
@@ -130,7 +131,8 @@ export class OrderController {
       // 确保诊断名称字段始终有值
       return orders.map(order => ({
         ...order,
-        diagnosisNames: order.diagnosisNames || '-'
+        diagnosisNames: order.diagnosisNames || '-',
+        data_source_name: order.data_source_name || '-'
       }));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
