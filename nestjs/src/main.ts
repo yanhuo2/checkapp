@@ -35,34 +35,45 @@ async function bootstrap() {
   // Swagger配置
   const config = new DocumentBuilder()
     .setTitle('Check-In App API')
-    .setDescription('The Check-In App API description')
+    .setDescription('健康管理系统API文档')
     .setVersion('1.0')
-    .addTag('advice-module')
-    .addTag('advice-type')
-    .addTag('advice')
-    .addTag('campus')
-    .addTag('checkin-goal')
-    .addTag('checkin-interval')
-    .addTag('checkin-record')
-    .addTag('checkin-type')
-    .addTag('checkin-unit')
-    .addTag('customer')
-    .addTag('department')
-    .addTag('exam')
-    .addTag('groups')
-    .addTag('order')
-    .addTag('position')
-    .addTag('prompt')
-    .addTag('review')
-    .addTag('review-summary')
-    .addTag('statistics')
-    .addTag('summary')
-    .addTag('summary-exam')
-    .addTag('user')
+    .addBearerAuth() // 添加Bearer认证
+    .addBasicAuth() // 添加Basic认证选项
+    .addCookieAuth('connect.sid') // 添加Cookie认证，用于会话认证
+    .addSecurity('Token', { // 自定义的Token认证
+      type: 'apiKey',
+      in: 'header',
+      name: 'Authorization',
+    })
+    // 移除手动添加的标签，使用控制器上的@ApiTags进行自动扫描
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  const document = SwaggerModule.createDocument(app, config, {
+    deepScanRoutes: true, // 启用深度扫描路由
+    extraModels: [], // 如果有额外的模型需要添加到Swagger文档
+  });
+  
+  // 优化Swagger UI配置
+  SwaggerModule.setup('swagger', app, document, {
+    swaggerOptions: {
+      docExpansion: 'none', // 默认折叠所有接口
+      filter: true, // 启用过滤功能
+      showExtensions: true, // 显示扩展信息
+      showCommonExtensions: true,
+      persistAuthorization: true, // 保持授权信息
+      tagsSorter: 'alpha', // 标签按字母排序
+      operationsSorter: 'alpha', // 操作按字母排序
+    },
+    customCssUrl: '/public/swagger-custom.css', // 可以添加自定义CSS（可选）
+  });
+
+  // 添加一个重定向，保持向后兼容
+  app.use('/api-docs', (req, res) => {
+    return res.redirect(302, '/swagger');
+  });
+
+  // 添加日志记录Swagger访问情况
+  logger.log('Swagger API文档已启用：http://localhost:3000/swagger');
 
   // Session配置
   app.use(

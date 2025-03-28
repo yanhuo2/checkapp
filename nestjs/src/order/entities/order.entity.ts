@@ -2,31 +2,70 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColum
 import { Customer } from '../../customer/entities/customer.entity';
 import { Review } from '../../review/entities/review.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
+import { ApiProperty } from '@nestjs/swagger';
 
 @Entity('Orders')
 export class Order {
+  @ApiProperty({
+    description: '订单ID（数据库自增主键）',
+    example: 1,
+    readOnly: true
+  })
   @PrimaryGeneratedColumn()
   ID: number;
 
+  @ApiProperty({
+    description: '订单唯一标识',
+    example: 'ORD-12345-ABCDE',
+    required: true
+  })
   @Column({ unique: true, name: 'OrderID' })
   orderId: string;
 
+  @ApiProperty({
+    description: '用户ID',
+    example: 'USR-12345',
+    required: true
+  })
   @Column({ name: 'UserID' })
   userId: string;
 
+  @ApiProperty({
+    description: '订单编码',
+    example: 'C123456',
+    required: true
+  })
   @Column({ name: 'Order_Code' })
   orderCode: string;
 
+  @ApiProperty({
+    description: '订单时间',
+    example: '2023-01-01T08:00:00Z',
+    type: Date,
+    required: true
+  })
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
+  @ApiProperty({
+    description: '客户信息',
+    type: () => Customer
+  })
   @ManyToOne(() => Customer, customer => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
   customer: Customer;
 
+  @ApiProperty({
+    description: '评审信息列表',
+    type: [Review]
+  })
   @OneToMany(() => Review, review => review.order)
   reviews: Review[];
 
+  @ApiProperty({
+    description: '自定义提示词列表',
+    type: [OrderCustomPrompt]
+  })
   @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
   customPrompts: OrderCustomPrompt[];
 }
