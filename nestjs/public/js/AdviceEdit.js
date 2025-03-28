@@ -307,15 +307,30 @@ document.addEventListener("DOMContentLoaded", () => {
                 <label for="advice-text-${advice.id}" class="form-label">
                     <span>${advice.adviceTypeName}</span>
                 </label>
-                <textarea
-                    class="form-control"
-                    id="advice-text-${advice.id}"
-                    name="advice-text-${advice.id}"
-                    rows="4"
-                    required
-                >${advice.adviceText || ""}</textarea>
+                <div class="editor-container">
+                    <textarea
+                        class="form-control tinymce-editor"
+                        id="advice-text-${advice.id}"
+                        name="advice-text-${advice.id}"
+                        rows="10"
+                        required
+                    >${advice.adviceText || ""}</textarea>
+                </div>
             `;
             adviceContainer.appendChild(adviceDiv);
+            
+            // 初始化TinyMCE
+            tinymce.init({
+              selector: `#advice-text-${advice.id}`,
+              language: 'zh_CN',
+              height: 400,
+              plugins: 'lists link image table code help wordcount',
+              toolbar: 'undo redo | formatselect | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | table | removeformat',
+              menubar: 'file edit view insert format tools table help',
+              content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
+              placeholder: '请输入建议内容...',
+              branding: false
+            });
           });
         })
         .catch((error) => {
@@ -793,19 +808,17 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error('建议内容为空');
         }
 
-        // 更新建议文本框
-        const textarea = document.getElementById(`advice-text-${adviceId}`);
-        if (textarea) {
-            textarea.value = editedAdviceText;
+        // 更新富文本编辑器中的建议文本
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        if (editor) {
+            editor.setContent(editedAdviceText);
             
             // 更新存储的建议内容，以便后续比较是否有变化
             aiGeneratedAdvice[adviceId] = editedAdviceText;
             
-            // 不再自动关闭模态框
-            
             showToast('AI建议已应用');
         } else {
-            throw new Error('未找到对应的建议文本框');
+            throw new Error('未找到对应的富文本编辑器');
         }
     } catch (error) {
         console.error('Error using generated advice:', error);
@@ -823,14 +836,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
-        const currentText = input.value.trim();
+        // 获取wangEditor编辑器实例
+        const editorElement = document.querySelector(`#advice-text-${adviceId}`);
+        if (!editorElement) {
+            console.error(`wangEditor element not found for advice-text-${adviceId}`);
+            return;
+        }
+        
+        // 从wangEditor获取内容
+        const currentText = editorElement.innerHTML.trim();
 
-        // 添加所有建议内容到更新列表，不再比较是否与AI生成的内容相同
-            adviceData.push({
-                adviceId,
-                adviceText: currentText,
-                submitUserId: userId
-            });
+        // 添加所有建议内容到更新列表
+        adviceData.push({
+            adviceId,
+            adviceText: currentText,
+            submitUserId: userId
+        });
     });
 
     // 如果没有需要更新的内容，直接返回上一页
@@ -861,8 +882,6 @@ document.addEventListener("DOMContentLoaded", () => {
         .then((response) => {
             if (!response.ok) {
                 if (response.status === 401) {
-                    // 会话已过期，不显示成功提示
-                    // 401错误会被session-check.js拦截并显示登录框
                     throw new Error("会话已过期，请重新登录");
                 }
                 return response.json().then(data => {
@@ -879,9 +898,8 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .catch((error) => {
             console.error("Error updating advice:", error);
-            // 只有在非401错误时才显示错误提示
             if (!error.message.includes("会话已过期")) {
-            showToast(error.message || "无法更新建议内容");
+                showToast(error.message || "无法更新建议内容");
             }
             
             // 恢复按钮状态
