@@ -2,6 +2,7 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColum
 import { Customer } from '../../customer/entities/customer.entity';
 import { Review } from '../../review/entities/review.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
+import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
 @Entity('Orders')
 export class Order {
@@ -20,8 +21,8 @@ export class Order {
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
-  @Column({ name: 'data_source', default: '-' })
-  dataSource: string;
+  @Column({ name: 'data_source', type: 'int', nullable: true })
+  dataSourceId: number;
   
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
@@ -29,6 +30,10 @@ export class Order {
   @ManyToOne(() => Customer, customer => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
   customer: Customer;
+
+  @ManyToOne(() => DataSourceEntity)
+  @JoinColumn({ name: 'data_source' })
+  dataSource: DataSourceEntity;
 
   @OneToMany(() => Review, review => review.order)
   reviews: Review[];

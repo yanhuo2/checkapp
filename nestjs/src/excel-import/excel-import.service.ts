@@ -12,6 +12,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ExamEntity } from '../data-sync/entities/exam.entity';
 import { SummaryExamEntity } from '../data-sync/entities/summary-exam.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
+import { DataSourceService } from '../data-source/data-source.service';
 
 // 导入ExcelJS
 let ExcelJS;
@@ -40,6 +41,7 @@ export class ExcelImportService {
     private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+    private readonly dataSourceService: DataSourceService,
   ) {}
 
   /**
@@ -707,7 +709,13 @@ export class ExcelImportService {
   private async saveCustomerData(data: any, overwriteExisting: boolean = false): Promise<void> {
     this.logger.debug('开始保存客户数据:', data.customer_id);
     
-    // 使用事务确保数据一致性
+    // 获取Excel对应的数据源记录
+    const dataSource = await this.dataSourceService.findByTag('excel');
+    if (!dataSource) {
+      this.logger.error('找不到Excel数据源记录');
+      throw new Error('找不到Excel数据源记录');
+    }
+
     await this.customerRepository.manager.transaction(async transactionalEntityManager => {
       try {
         // 声明变量
@@ -860,12 +868,12 @@ export class ExcelImportService {
                 existingOrder.OrderID
               ]);
               
-              // 设置数据来源为Excel导入
+              // 设置数据来源为Excel导入对应的ID
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET data_source = ? 
                 WHERE OrderID = ?
-              `, ["excel导入", existingOrder.OrderID]);
+              `, [dataSource.id, existingOrder.OrderID]);
               
               this.logger.debug('订单信息更新成功:', savedOrder);
             } catch (error) {
@@ -941,12 +949,12 @@ export class ExcelImportService {
               `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
             }
             
-            // 设置数据来源为Excel导入
+            // 设置数据来源为Excel导入对应的ID
             await transactionalEntityManager.query(`
               UPDATE Orders 
               SET data_source = ? 
               WHERE OrderID = ?
-            `, ["excel导入", order.OrderID]);
+            `, [dataSource.id, order.OrderID]);
             
             this.logger.debug('订单信息保存成功:', savedOrder);
           } catch (error) {
