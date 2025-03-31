@@ -313,12 +313,10 @@ document.addEventListener("DOMContentLoaded", () => {
                         id="advice-text-${advice.id}"
                         name="advice-text-${advice.id}"
                         rows="10"
-                        required
                     >${advice.adviceText || ""}</textarea>
                 </div>
             `;
             adviceContainer.appendChild(adviceDiv);
-            
             // 初始化TinyMCE
             tinymce.init({
               selector: `#advice-text-${advice.id}`,
@@ -329,7 +327,13 @@ document.addEventListener("DOMContentLoaded", () => {
               menubar: 'file edit view insert format tools table help',
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
-              branding: false
+              branding: false,
+              setup: function(editor) {
+                // 在编辑器初始化后移除textarea的required属性
+                editor.on('init', function() {
+                  document.getElementById(`advice-text-${advice.id}`).removeAttribute('required');
+                });
+              }
             });
           });
         })
@@ -836,15 +840,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
-        // 获取wangEditor编辑器实例
-        const editorElement = document.querySelector(`#advice-text-${adviceId}`);
-        if (!editorElement) {
-            console.error(`wangEditor element not found for advice-text-${adviceId}`);
+        // 获取TinyMCE编辑器实例
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        if (!editor) {
+            console.error(`TinyMCE editor not found for advice-text-${adviceId}`);
             return;
         }
         
-        // 从wangEditor获取内容
-        const currentText = editorElement.innerHTML.trim();
+        // 使用TinyMCE的getContent()方法获取最新内容
+        const currentText = editor.getContent().trim();
+        console.log('获取到的编辑器内容:', adviceId, currentText);
 
         // 添加所有建议内容到更新列表
         adviceData.push({
@@ -854,6 +859,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    
     // 如果没有需要更新的内容，直接返回上一页
     if (adviceData.length === 0) {
         showToast("保存成功");
@@ -893,7 +899,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .then((data) => {
             showToast("提交成功");
             setTimeout(() => {
-                window.history.back();
+                // window.history.back();
             }, 3000);
         })
         .catch((error) => {
