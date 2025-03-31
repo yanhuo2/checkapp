@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Query, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, HttpException, HttpStatus, Delete, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { DietService } from './diet.service';
 
@@ -59,7 +59,7 @@ export class DietController {
         throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
       }
 
-      const record = await this.dietService.submitRecord(
+      const result = await this.dietService.submitRecord(
         phone,
         meal_type_id,
         description,
@@ -69,9 +69,10 @@ export class DietController {
 
       return {
         code: 200,
-        message: '提交成功',
+        message: result.isUpdated ? '更新成功' : '提交成功',
         data: {
-          record_id: record.id
+          record_id: result.id,
+          isUpdated: result.isUpdated
         }
       };
     } catch (error) {
@@ -122,6 +123,28 @@ export class DietController {
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to get meal types',
+        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Delete('delete/:id')
+  @ApiOperation({ summary: '删除饮食记录' })
+  @ApiResponse({ status: 200, description: '删除成功' })
+  @ApiResponse({ status: 404, description: '记录不存在' })
+  @ApiResponse({ status: 500, description: '服务器错误' })
+  async deleteRecord(@Param('id') id: string) {
+    try {
+      await this.dietService.deleteRecord(+id);
+      
+      return {
+        code: 200,
+        message: '删除成功',
+        data: null
+      };
+    } catch (error) {
+      throw new HttpException(
+        error.message || 'Failed to delete diet record',
         error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

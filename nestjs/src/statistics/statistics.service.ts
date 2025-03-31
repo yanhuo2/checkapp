@@ -1442,4 +1442,448 @@ export class StatisticsService {
       return [];
     }
   }
+
+  // 获取每日打卡客户列表
+  async getDailyCheckinList(startDate?: string, endDate?: string, checkinType?: string): Promise<any> {
+    this.logger.log(`获取每日打卡客户列表: startDate=${startDate}, endDate=${endDate}, checkinType=${checkinType}`);
+    
+    try {
+      // 如果未提供开始日期，默认使用7天前的日期
+      if (!startDate) {
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6); // 获取7天前的日期（包括今天）
+        startDate = sevenDaysAgo.toISOString().split('T')[0];
+        this.logger.log(`未提供开始日期，使用默认值: ${startDate}`);
+      }
+      
+      // 如果未提供结束日期，默认使用当前日期
+      if (!endDate) {
+        const now = new Date();
+        endDate = now.toISOString().split('T')[0];
+        this.logger.log(`未提供结束日期，使用默认值: ${endDate}`);
+      }
+      
+      // 验证日期格式
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+        this.logger.error(`日期格式无效: startDate=${startDate}, endDate=${endDate}`);
+        throw new Error('Invalid date format. Must be YYYY-MM-DD');
+      }
+      
+      // 解析日期范围
+      const startDateObj = new Date(startDate);
+      const endDateObj = new Date(endDate);
+      
+      // 验证日期范围的有效性
+      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+        this.logger.error(`日期无效: startDate=${startDate}, endDate=${endDate}`);
+        throw new Error('Invalid date values');
+      }
+      
+      // 确保开始日期不晚于结束日期
+      if (startDateObj > endDateObj) {
+        this.logger.warn(`开始日期晚于结束日期，交换日期值`);
+        const temp = startDate;
+        startDate = endDate;
+        endDate = temp;
+      }
+      
+      // 生成日期范围数组
+      const dateRange = [];
+      const currentDate = new Date(startDateObj);
+      while (currentDate <= endDateObj) {
+        dateRange.push(currentDate.toISOString().split('T')[0]);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      
+      // 获取每日打卡数统计
+      const dailyCheckinStats = [];
+      
+      // 为每一天获取打卡记录
+      for (const date of dateRange) {
+        const startOfDay = `${date} 00:00:00`;
+        const endOfDay = `${date} 23:59:59`;
+        
+        // 如果是饮食类型查询，确保正确查询Diet_Record表
+        if (checkinType === 'diet') {
+          const dietQuery = `
+            SELECT 
+              DATE(record_time) as diet_date,
+              COUNT(*) as diet_count,
+              COUNT(DISTINCT phone) as diet_users
+            FROM Diet_Record
+            WHERE record_time BETWEEN ? AND ?
+            GROUP BY diet_date
+          `;
+          
+          this.logger.log(`执行饮食记录查询: ${dietQuery}`);
+          const dietResult = await this.dataSource.query(dietQuery, [startOfDay, endOfDay]);
+          this.logger.log(`饮食记录查询结果: ${JSON.stringify(dietResult)}`);
+          
+          if (dietResult && dietResult.length > 0) {
+            dailyCheckinStats.push({
+              date,
+              totalUsers: parseInt(dietResult[0].diet_users || 0, 10),
+              exerciseCount: 0,
+              exerciseUsers: 0,
+              dietCount: parseInt(dietResult[0].diet_count || 0, 10),
+              dietUsers: parseInt(dietResult[0].diet_users || 0, 10)
+            });
+          } else {
+            // 如果当天没有饮食记录，添加零值统计
+            dailyCheckinStats.push({
+              date,
+              totalUsers: 0,
+              exerciseCount: 0,
+              exerciseUsers: 0,
+              dietCount: 0,
+              dietUsers: 0
+            });
+          }
+          continue; // 跳过后面的打卡记录查询
+        }
+        
+        // 构建查询 - 查询当天的打卡统计（非饮食类型查询）
+        let query = `
+          SELECT 
+            DATE(cr.Completion_Time) as checkin_date,
+            COUNT(DISTINCT cr.phone) as total_users,
+            SUM(CASE 
+              WHEN ct.ID IN (1, 2, 8, 18) THEN 1 
+              ELSE 0 
+            END) as exercise_count,
+            COUNT(DISTINCT CASE 
+              WHEN ct.ID IN (1, 2, 8, 18) THEN cr.phone 
+              END) as exercise_users,
+            SUM(CASE 
+              WHEN ct.ID = 4 THEN 1 
+              ELSE 0 
+            END) as diet_count,
+            COUNT(DISTINCT CASE 
+              WHEN ct.ID = 4 THEN cr.phone 
+              END) as diet_users,
+            GROUP_CONCAT(DISTINCT ct.ID) as type_ids
+          FROM Checkin_Record cr
+          LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+          WHERE cr.Completion_Time BETWEEN ? AND ?
+          GROUP BY checkin_date
+        `;
+        
+        this.logger.log(`执行每日统计查询: ${query}`);
+        
+        const result = await this.dataSource.query(query, [startOfDay, endOfDay]);
+        this.logger.log(`查询结果: ${JSON.stringify(result)}`);
+        
+        if (result && result.length > 0) {
+          // 打卡记录存在
+          this.logger.log(`当天有打卡记录，类型IDs: ${result[0].type_ids}`);
+          
+          // 合并饮食数据
+          let dietCount = parseInt(result[0].diet_count || 0, 10);
+          let dietUsers = parseInt(result[0].diet_users || 0, 10);
+          
+          // 如果Diet_Record表有当天的饮食记录，则添加到统计数据中
+          // 查询Diet_Record表中的当天饮食记录数据
+          const dietQuery = `
+            SELECT 
+              DATE(record_time) as diet_date,
+              COUNT(*) as diet_count,
+              COUNT(DISTINCT phone) as diet_users
+            FROM Diet_Record
+            WHERE record_time BETWEEN ? AND ?
+            GROUP BY diet_date
+          `;
+          
+          this.logger.log(`执行饮食记录查询: ${dietQuery}`);
+          
+          const dietResult = await this.dataSource.query(dietQuery, [startOfDay, endOfDay]);
+          this.logger.log(`饮食记录查询结果: ${JSON.stringify(dietResult)}`);
+          
+          if (dietResult && dietResult.length > 0) {
+            dietCount += parseInt(dietResult[0].diet_count || 0, 10);
+            dietUsers += parseInt(dietResult[0].diet_users || 0, 10);
+            this.logger.log(`添加饮食记录: 记录数 ${dietResult[0].diet_count}, 用户数 ${dietResult[0].diet_users}`);
+          }
+          
+          dailyCheckinStats.push({
+            date,
+            totalUsers: parseInt(result[0].total_users || 0, 10) + (dietResult && dietResult.length > 0 ? parseInt(dietResult[0].diet_users || 0, 10) : 0),
+            exerciseCount: parseInt(result[0].exercise_count || 0, 10),
+            exerciseUsers: parseInt(result[0].exercise_users || 0, 10),
+            dietCount: dietCount,
+            dietUsers: dietUsers
+          });
+        } else if (checkinType !== 'exercise') {
+          // 查询是否有饮食记录，但没有打卡记录（只对非运动类型查询执行此操作）
+          const dietQuery = `
+            SELECT 
+              DATE(record_time) as diet_date,
+              COUNT(*) as diet_count,
+              COUNT(DISTINCT phone) as diet_users
+            FROM Diet_Record
+            WHERE record_time BETWEEN ? AND ?
+            GROUP BY diet_date
+          `;
+          
+          this.logger.log(`检查是否有饮食记录: ${dietQuery}`);
+          const dietResult = await this.dataSource.query(dietQuery, [startOfDay, endOfDay]);
+          
+          if (dietResult && dietResult.length > 0) {
+            // 只有饮食记录没有打卡记录
+            this.logger.log(`${date} 只有饮食记录，没有打卡记录`);
+            dailyCheckinStats.push({
+              date,
+              totalUsers: parseInt(dietResult[0].diet_users || 0, 10),
+              exerciseCount: 0,
+              exerciseUsers: 0,
+              dietCount: parseInt(dietResult[0].diet_count || 0, 10),
+              dietUsers: parseInt(dietResult[0].diet_users || 0, 10)
+            });
+          } else {
+            // 如果当天没有打卡记录和饮食记录，添加零值统计
+            this.logger.log(`${date}没有打卡记录和饮食记录，添加零值`);
+            dailyCheckinStats.push({
+              date,
+              totalUsers: 0,
+              exerciseCount: 0,
+              exerciseUsers: 0,
+              dietCount: 0,
+              dietUsers: 0
+            });
+          }
+        } else {
+          // 如果是运动查询且没有数据，添加零值统计
+          this.logger.log(`${date}没有运动打卡记录，添加零值`);
+          dailyCheckinStats.push({
+            date,
+            totalUsers: 0,
+            exerciseCount: 0,
+            exerciseUsers: 0,
+            dietCount: 0,
+            dietUsers: 0
+          });
+        }
+      }
+      
+      // 获取每日打卡用户详情
+      const dailyCheckinUsers = [];
+      
+      for (const date of dateRange) {
+        const startOfDay = `${date} 00:00:00`;
+        const endOfDay = `${date} 23:59:59`;
+        
+        let typeCondition = '';
+        if (checkinType === 'exercise') {
+          typeCondition = ' AND ct.ID IN (1, 2, 8, 18)'; // 走路、跑步、跳绳、快走
+        } else if (checkinType === 'diet') {
+          // 对于饮食查询，应该完全使用Diet_Record表，不应依赖Checkin_Record表
+          const dietUserQuery = `
+            SELECT 
+              c.customer_id,
+              c.name,
+              c.phone,
+              CASE 
+                WHEN c.gender = '男' THEN 'M'
+                WHEN c.gender = '女' THEN 'F'
+                ELSE c.gender 
+              END AS gender,
+              TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+              NULL as exercise_times,
+              GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_times,
+              'false' as has_exercise,
+              'true' as has_diet
+            FROM Diet_Record dr
+            LEFT JOIN Customer c ON dr.phone = c.phone
+            WHERE DATE(dr.record_time) = ?
+            GROUP BY c.customer_id, c.name, c.phone, gender, age
+            ORDER BY c.name
+          `;
+          
+          this.logger.log(`执行饮食用户查询: ${dietUserQuery}`);
+          const dietUsers = await this.dataSource.query(dietUserQuery, [date]);
+          this.logger.log(`查询到 ${dietUsers.length} 个饮食用户`);
+          
+          // 处理用户数据
+          const processedUsers = dietUsers.map(user => ({
+            date,
+            customerId: user.customer_id,
+            name: user.name,
+            phone: user.phone,
+            gender: user.gender,
+            age: user.age,
+            lastCheckinTime: null,
+            exerciseTimes: [],
+            dietTimes: user.diet_times ? user.diet_times.split(',') : [],
+            hasExercise: false,
+            hasDiet: true
+          }));
+          
+          // 将饮食用户添加到结果中
+          dailyCheckinUsers.push(...processedUsers);
+          
+          // 跳过后面的Checkin_Record查询
+          continue;
+        }
+        
+        // 查询当日打卡用户
+        const userQuery = `
+          SELECT 
+            c.customer_id,
+            c.name,
+            c.phone,
+            CASE 
+              WHEN c.gender = '男' THEN 'M'
+              WHEN c.gender = '女' THEN 'F'
+              ELSE c.gender 
+            END AS gender,
+            TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID IN (1, 2, 8, 18) THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as exercise_times,
+            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID = 4 THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as diet_times,
+            MAX(CASE WHEN ct.ID IN (1, 2, 8, 18) THEN 'true' ELSE 'false' END) as has_exercise,
+            (CASE WHEN EXISTS (
+               SELECT 1 FROM Diet_Record dr 
+               WHERE dr.phone = c.phone AND DATE(dr.record_time) = DATE(?)
+            ) THEN 'true' ELSE MAX(CASE WHEN ct.ID = 4 THEN 'true' ELSE 'false' END) END) as has_diet
+          FROM Checkin_Record cr
+          LEFT JOIN Customer c ON cr.phone = c.phone
+          LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+          WHERE cr.Completion_Time BETWEEN ? AND ?
+          ${typeCondition}
+          GROUP BY c.customer_id, c.name, c.phone, gender, age
+          ORDER BY c.name
+        `;
+        
+        const userParams = checkinType === 'diet' ? [date, date, startOfDay, endOfDay] : [date, startOfDay, endOfDay];
+        
+        this.logger.log(`执行用户查询: ${userQuery}`);
+        const users = await this.dataSource.query(userQuery, userParams);
+        this.logger.log(`查询到 ${users.length} 个用户`);
+        
+        // 获取Diet_Record表的饮食记录时间
+        const dietTimesQuery = `
+          SELECT 
+            dr.phone,
+            GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_record_times
+          FROM Diet_Record dr
+          WHERE DATE(dr.record_time) = ?
+          GROUP BY dr.phone
+        `;
+        
+        this.logger.log(`执行饮食记录时间查询: ${dietTimesQuery}`);
+        const dietTimes = await this.dataSource.query(dietTimesQuery, [date]);
+        this.logger.log(`查询到 ${dietTimes.length} 条饮食记录时间`);
+        
+        // 创建一个电话号码到饮食时间的映射
+        const phoneToFoodTimes = {};
+        if (dietTimes && dietTimes.length > 0) {
+          dietTimes.forEach(item => {
+            phoneToFoodTimes[item.phone] = item.diet_record_times;
+          });
+        }
+        
+        // 如果是饮食类型查询，还需要添加只有饮食记录但没有打卡记录的用户
+        if (checkinType === '' || checkinType === 'diet') {
+          const dietOnlyUserQuery = `
+            SELECT 
+              c.customer_id,
+              c.name,
+              c.phone,
+              CASE 
+                WHEN c.gender = '男' THEN 'M'
+                WHEN c.gender = '女' THEN 'F'
+                ELSE c.gender 
+              END AS gender,
+              TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+              NULL as exercise_times,
+              GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_times,
+              'false' as has_exercise,
+              'true' as has_diet
+            FROM Diet_Record dr
+            LEFT JOIN Customer c ON dr.phone = c.phone
+            WHERE DATE(dr.record_time) = ?
+            AND dr.phone NOT IN (
+              SELECT DISTINCT cr.phone 
+              FROM Checkin_Record cr 
+              WHERE DATE(cr.Completion_Time) = ? AND (
+                cr.Checkin_Type_ID = 4 OR 
+                cr.phone IN (SELECT DISTINCT phone FROM Diet_Record WHERE DATE(record_time) = DATE(?))
+              )
+            )
+            GROUP BY c.customer_id, c.name, c.phone, gender, age
+            ORDER BY c.name
+          `;
+          
+          this.logger.log(`执行饮食用户查询: ${dietOnlyUserQuery}`);
+          const dietOnlyUsers = await this.dataSource.query(dietOnlyUserQuery, [date, date, date]);
+          this.logger.log(`查询到 ${dietOnlyUsers.length} 个只有饮食记录的用户`);
+          
+          // 将只有饮食记录的用户添加到结果中
+          users.push(...dietOnlyUsers);
+        }
+        
+        // 处理用户数据
+        const processedUsers = users.map(user => {
+          // 获取Diet_Record表中的饮食记录时间
+          const dietRecordTimes = phoneToFoodTimes[user.phone] || '';
+          
+          // 合并Checkin_Record表和Diet_Record表中的饮食时间
+          let allDietTimes = [];
+          if (user.diet_times) {
+            allDietTimes = [...user.diet_times.split(',')];
+          }
+          if (dietRecordTimes) {
+            allDietTimes = [...allDietTimes, ...dietRecordTimes.split(',')];
+          }
+          // 去重并排序
+          allDietTimes = [...new Set(allDietTimes)].sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+          
+          return {
+            date,
+            customerId: user.customer_id,
+            name: user.name,
+            phone: user.phone,
+            gender: user.gender,
+            age: user.age,
+            lastCheckinTime: user.last_checkin_time,
+            exerciseTimes: user.exercise_times ? user.exercise_times.split(',') : [],
+            dietTimes: allDietTimes,
+            hasExercise: user.has_exercise === 'true',
+            hasDiet: user.has_diet === 'true' || (dietRecordTimes && dietRecordTimes.length > 0)
+          };
+        });
+        
+        // 将当天的用户添加到结果中
+        dailyCheckinUsers.push(...processedUsers);
+      }
+      
+      // 按日期降序排序dailyCheckinUsers数组
+      dailyCheckinUsers.sort((a, b) => {
+        // 首先按日期降序排序
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      });
+      
+      this.logger.log(`统计结果: ${JSON.stringify(dailyCheckinStats)}`);
+      this.logger.log(`用户列表: 共 ${dailyCheckinUsers.length} 个用户`);
+      
+      // 按日期降序排序dailyCheckinStats数组
+      dailyCheckinStats.sort((a, b) => {
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      });
+      
+      return {
+        stats: dailyCheckinStats,
+        users: dailyCheckinUsers
+      };
+      
+    } catch (error) {
+      this.logger.error(`获取每日打卡客户列表失败: ${error.message}`, error.stack);
+      return {
+        stats: [],
+        users: []
+      };
+    }
+  }
 } 

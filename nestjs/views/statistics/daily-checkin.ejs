@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日打卡客户统计 - 健康管理系统</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .table th, .table td {
+            white-space: normal;
+            vertical-align: middle;
+            padding: 12px;
+        }
+        .table th {
+            background-color: #f0f0f0;
+        }
+        .card {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            font-weight: 500;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .date-info {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        .checkin-badge {
+            margin-right: 5px;
+        }
+        .exercise-badge {
+            background-color: #28a745;
+        }
+        .diet-badge {
+            background-color: #fd7e14;
+        }
+        .clickable-row {
+            cursor: pointer;
+        }
+        .clickable-row:hover {
+            background-color: rgba(0,0,0,.075);
+        }
+        .small-stats {
+            text-align: center;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        .small-stats h3 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        .small-stats p {
+            margin: 5px 0 0;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        .stats-total {
+            background-color: #e3f2fd;
+            border: 1px solid #90caf9;
+        }
+        .stats-exercise {
+            background-color: #e8f5e9;
+            border: 1px solid #a5d6a7;
+        }
+        .stats-diet {
+            background-color: #fff3e0;
+            border: 1px solid #ffcc80;
+        }
+        .no-data-message {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.1em;
+            color: #6c757d;
+        }
+        .btn-details {
+            color: #007bff;
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .btn-details:hover {
+            color: #0056b3;
+            text-decoration: underline;
+        }
+        .btn-details i {
+            margin-right: 4px;
+        }
+    </style>
+</head>
+<body>
+    <%- include('../header.ejs'); %>
+
+    <div class="container mt-4">
+        <h2 class="mb-4">每日打卡客户统计</h2>
+        
+        <!-- 搜索表单 -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form id="searchForm" class="row g-3">
+                    <div class="col-md-5">
+                        <label for="dateRange" class="form-label">日期范围</label>
+                        <input type="text" class="form-control" id="dateRange" name="dateRange">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="checkinType" class="form-label">打卡类型</label>
+                        <select class="form-select" id="checkinType" name="checkinType">
+                            <option value="">全部</option>
+                            <option value="exercise">运动</option>
+                            <option value="diet">饮食</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">查询</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 统计数据卡片 -->
+        <div class="row mb-4" id="statsCards" style="display: none;">
+            <div class="col-md-4">
+                <div class="small-stats stats-total">
+                    <h3 id="totalCheckinCount">0</h3>
+                    <p>总打卡人次</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="small-stats stats-exercise">
+                    <h3 id="exerciseCheckinCount">0</h3>
+                    <p>运动打卡人次</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="small-stats stats-diet">
+                    <h3 id="dietCheckinCount">0</h3>
+                    <p>饮食打卡人次</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表展示区 -->
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">每日打卡统计</h5>
+                <div class="chart-container">
+                    <canvas id="checkinChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详细数据表格 -->
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">打卡客户列表</h5>
+                <div id="noDataMessage" class="no-data-message">
+                    请选择日期范围并点击查询按钮
+                </div>
+                <div id="tableContainer" class="table-responsive" style="display: none;">
+                    <table id="checkinTable" class="table table-striped table-bordered">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>日期</th>
+                                <th>姓名</th>
+                                <th>手机号</th>
+                                <th>性别</th>
+                                <th>年龄</th>
+                                <th>运动打卡时间</th>
+                                <th>饮食打卡时间</th>
+                                <th>打卡类型</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="checkinTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // 初始化日期选择器
+        $('#dateRange').daterangepicker({
+            startDate: moment().subtract(6, 'days'),
+            endDate: moment(),
+            locale: {
+                format: 'YYYY-MM-DD',
+                applyLabel: '确定',
+                cancelLabel: '取消',
+                fromLabel: '从',
+                toLabel: '至',
+                customRangeLabel: '自定义',
+                weekLabel: 'W',
+                daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+                monthNames: ['一月', '二月', '三月', '四月', '五月', '六月',
+                    '七月', '八月', '九月', '十月', '十一月', '十二月'],
+                firstDay: 1
+            }
+        });
+
+        // 图表实例
+        let checkinChart;
+
+        // 初始化图表
+        function initChart() {
+            const ctx = document.getElementById('checkinChart').getContext('2d');
+            
+            if (checkinChart) {
+                checkinChart.destroy();
+            }
+
+            checkinChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '总打卡人数',
+                            data: [],
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: '运动打卡人数',
+                            data: [],
+                            backgroundColor: 'rgba(40, 167, 69, 0.2)',
+                            borderColor: 'rgba(40, 167, 69, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointBackgroundColor: 'rgba(40, 167, 69, 1)',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: '饮食打卡人数',
+                            data: [],
+                            backgroundColor: 'rgba(253, 126, 20, 0.2)',
+                            borderColor: 'rgba(253, 126, 20, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointBackgroundColor: 'rgba(253, 126, 20, 1)',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: '每日打卡人数统计'
+                        },
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            precision: 0,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            title: {
+                                display: true,
+                                text: '打卡人数'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 加载数据
+        function loadData() {
+            const dateRange = $('#dateRange').val();
+            const [startDate, endDate] = dateRange.split(' - ');
+            const checkinType = $('#checkinType').val();
+            
+            // 显示加载提示
+            $('#noDataMessage').text('正在加载数据...');
+            $('#noDataMessage').show();
+            $('#tableContainer').hide();
+            
+            // 获取数据
+            $.ajax({
+                url: '/statistics/daily-checkin-list',
+                type: 'GET',
+                data: {
+                    startDate,
+                    endDate,
+                    checkinType
+                },
+                success: function(response) {
+                    updateChartData(response.stats);
+                    updateTableData(response.users);
+                    updateStatsCards(response.stats);
+                    
+                    // 如果没有数据，显示提示
+                    if (response.users.length === 0) {
+                        $('#noDataMessage').text('所选日期范围内没有打卡记录');
+                        $('#noDataMessage').show();
+                        $('#tableContainer').hide();
+                    } else {
+                        $('#noDataMessage').hide();
+                        $('#tableContainer').show();
+                    }
+                    
+                    // 显示统计卡片
+                    $('#statsCards').show();
+                },
+                error: function(error) {
+                    console.error('获取数据失败:', error);
+                    $('#noDataMessage').text('获取数据失败，请稍后重试');
+                    $('#tableContainer').hide();
+                }
+            });
+        }
+        
+        // 更新统计卡片
+        function updateStatsCards(stats) {
+            let totalUsers = 0;
+            let exerciseUsers = 0;
+            let dietUsers = 0;
+            
+            stats.forEach(day => {
+                totalUsers += day.totalUsers;
+                exerciseUsers += day.exerciseUsers;
+                dietUsers += day.dietUsers;
+            });
+            
+            $('#totalCheckinCount').text(totalUsers);
+            $('#exerciseCheckinCount').text(exerciseUsers);
+            $('#dietCheckinCount').text(dietUsers);
+        }
+
+        // 更新图表数据
+        function updateChartData(stats) {
+            // 准备数据
+            const labels = stats.map(item => {
+                const date = new Date(item.date);
+                return `${date.getMonth() + 1}月${date.getDate()}日`;
+            });
+            
+            const totalUsers = stats.map(item => item.totalUsers);
+            const exerciseUsers = stats.map(item => item.exerciseUsers);
+            const dietUsers = stats.map(item => item.dietUsers);
+            
+            // 更新图表
+            checkinChart.data.labels = labels;
+            checkinChart.data.datasets[0].data = totalUsers;
+            checkinChart.data.datasets[1].data = exerciseUsers;
+            checkinChart.data.datasets[2].data = dietUsers;
+            
+            checkinChart.update();
+        }
+
+        // 更新表格数据
+        function updateTableData(users) {
+            const tableBody = $('#checkinTableBody');
+            tableBody.empty();
+            
+            if (!Array.isArray(users) || users.length === 0) {
+                return;
+            }
+            
+            // 填充用户数据
+            users.forEach(function(user, index) {
+                // 获取打卡类型标签
+                let checkinTypes = [];
+                if (user.hasExercise) {
+                    checkinTypes.push('<span class="badge checkin-badge exercise-badge">运动</span>');
+                }
+                if (user.hasDiet) {
+                    checkinTypes.push('<span class="badge checkin-badge diet-badge">饮食</span>');
+                }
+                
+                // 格式化日期
+                const date = new Date(user.date);
+                const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                
+                // 格式化运动打卡时间
+                let exerciseTimeHtml = '-';
+                if (user.exerciseTimes && user.exerciseTimes.length > 0) {
+                    const formattedTimes = user.exerciseTimes.map(time => {
+                        const timeDate = new Date(time);
+                        return timeDate.toLocaleString('zh-CN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        });
+                    });
+                    
+                    exerciseTimeHtml = formattedTimes.join('<br>');
+                }
+                
+                // 格式化饮食打卡时间
+                let dietTimeHtml = '-';
+                if (user.dietTimes && user.dietTimes.length > 0) {
+                    const formattedTimes = user.dietTimes.map(time => {
+                        const timeDate = new Date(time);
+                        return timeDate.toLocaleString('zh-CN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        });
+                    });
+                    
+                    dietTimeHtml = formattedTimes.join('<br>');
+                }
+                
+                tableBody.append(`
+                    <tr class="clickable-row" data-phone="${user.phone}" data-date="${user.date}">
+                        <td>${index + 1}</td>
+                        <td>${formattedDate}</td>
+                        <td>${user.name || '-'}</td>
+                        <td>${user.phone || '-'}</td>
+                        <td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>
+                        <td>${user.age || '-'}</td>
+                        <td>${exerciseTimeHtml}</td>
+                        <td>${dietTimeHtml}</td>
+                        <td>${checkinTypes.join(' ')}</td>
+                        <td>
+                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}">
+                                <i class="fas fa-search"></i>查看详情
+                            </a>
+                        </td>
+                    </tr>
+                `);
+            });
+            
+            // 添加点击事件，跳转到打卡详情页
+            $('.clickable-row').on('click', function() {
+                const phone = $(this).data('phone');
+                const date = $(this).data('date');
+                const dateObj = new Date(date);
+                
+                // 构建查询参数，获取当前选择的日期范围
+                const dateRange = $('#dateRange').val();
+                const [startDate, endDate] = dateRange.split(' - ');
+                
+                // 跳转到打卡详情页并自动触发查询，传递日期范围
+                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+            });
+            
+            // 给查看详情按钮添加点击事件
+            $('.btn-details').on('click', function(e) {
+                e.stopPropagation(); // 阻止事件冒泡到行
+                const phone = $(this).data('phone');
+                const date = $(this).data('date');
+                
+                // 构建查询参数，获取当前选择的日期范围
+                const dateRange = $('#dateRange').val();
+                const [startDate, endDate] = dateRange.split(' - ');
+                
+                // 跳转到打卡详情页并自动触发查询，传递日期范围
+                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+            });
+        }
+
+        // 初始化页面
+        $(document).ready(function() {
+            // 初始化图表
+            initChart();
+            
+            // 绑定表单提交事件
+            $('#searchForm').on('submit', function(e) {
+                e.preventDefault();
+                loadData();
+            });
+            
+            // 首次加载数据
+            loadData();
+        });
+    </script>
+</body>
+</html> 

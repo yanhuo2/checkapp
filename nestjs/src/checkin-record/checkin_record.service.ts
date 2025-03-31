@@ -220,4 +220,73 @@ export class CheckinRecordService {
       throw error;
     }
   }
+
+  async updateRecordById(
+    id: number,
+    phone: string,
+    customerId: string,
+    checkinTypeId: number,
+    quantity: number | null,
+    unitId: number,
+    date: string,
+    inputCalories?: number
+  ): Promise<CheckinRecord> {
+    try {
+      this.logger.log(`Updating checkin record with ID: ${id}`);
+      
+      const existingRecord = await this.findOne(id);
+      if (!existingRecord) {
+        throw new Error(`Record with ID ${id} not found`);
+      }
+      
+      // 如果提供了 calories 值，直接使用
+      let calories = inputCalories;
+
+      // 如果没有提供 calories 值，则计算
+      if (calories === undefined && quantity !== null) {
+        // 1. 获取运动类型的 MET 值
+        const metQuery = `SELECT Met FROM Checkin_Type WHERE ID = ?`;
+        const metResult = await this.checkinRecordRepository.query(metQuery, [checkinTypeId]);
+        const met = metResult[0]?.Met;
+
+        // 2. 如果有 MET 值，获取用户最新的体重记录
+        if (met) {
+          const weightQuery = `
+            SELECT weight 
+            FROM Physical_Exam_Record 
+            WHERE customer_id = ?
+            ORDER BY exam_date DESC 
+            LIMIT 1
+          `;
+          const weightResult = await this.checkinRecordRepository.query(weightQuery, [customerId]);
+          const weight = weightResult[0]?.weight;
+
+          // 3. 如果有体重记录，计算卡路里消耗
+          if (weight && quantity) {
+            // 将时间从分钟转换为小时
+            const hours = quantity / 60;
+            // 卡路里计算公式：MET × 体重 × 时间
+            calories = met * weight * hours;
+          }
+        }
+      }
+      
+      // 更新记录
+      const recordToUpdate = {
+        ID: id,
+        phone,
+        customerId,
+        checkinTypeId,
+        quantity: quantity === undefined ? existingRecord.quantity : quantity,
+        unitId,
+        calories: calories === undefined ? existingRecord.calories : calories,
+        completionTime: new Date(date)
+      };
+      
+      return await this.update(id, recordToUpdate);
+    } catch (error) {
+      this.logger.error(`Error updating record with ID ${id}:`, error);
+      throw error;
+    }
+  }
 }

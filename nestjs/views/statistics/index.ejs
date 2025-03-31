@@ -106,33 +106,60 @@
     <div class="container mt-4">
         <h2 class="mb-4">打卡统计报表</h2>
         
-        <!-- 搜索表单 -->
+        <!-- 查询表单区域 -->
         <div class="card mb-4">
             <div class="card-body">
-                <form id="searchForm" class="row g-3" novalidate>
-                    <div class="col-md-3">
-                        <label for="dateRange" class="form-label">日期范围 <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="dateRange" name="dateRange" required>
-                        <div class="error-message" id="dateRangeError">请选择日期范围</div>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="phone" class="form-label">手机号</label>
-                        <input type="text" class="form-control" id="phone" name="phone">
-                        <div class="error-message" id="phoneError">请输入有效的手机号</div>
-                    </div>
-                    <div class="col-md-3">
-                        <label for="name" class="form-label">姓名</label>
-                        <input type="text" class="form-control" id="name" name="name">
-                        <div class="error-message" id="nameError">请输入姓名</div>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">&nbsp;</label>
-                        <button type="submit" class="btn btn-primary w-100">查询</button>
-                    </div>
-                    <div class="col-12">
-                        <div class="error-message" id="formError">请至少输入手机号或姓名，并选择日期范围</div>
+                <form id="searchForm">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="dateRange">日期范围</label>
+                                <input type="text" class="form-control" id="dateRange" name="dateRange">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="phone">手机号</label>
+                                <input type="text" class="form-control" id="phone" name="phone" placeholder="输入手机号">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="name">姓名</label>
+                                <input type="text" class="form-control" id="name" name="name" placeholder="输入姓名">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <div class="d-flex">
+                                    <button type="submit" class="btn btn-primary w-100">查询</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </form>
+            </div>
+        </div>
+        
+        <!-- 客户信息卡片 -->
+        <div class="card mb-4" id="userInfoCard" style="display: none;">
+            <div class="card-body">
+                <h5 class="card-title">客户信息</h5>
+                <div class="row">
+                    <div class="col-md-3">
+                        <p><strong>姓名：</strong><span id="userName">-</span></p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>手机号：</strong><span id="userPhone">-</span></p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>性别：</strong><span id="userGender">-</span></p>
+                    </div>
+                    <div class="col-md-3">
+                        <p><strong>年龄：</strong><span id="userAge">-</span></p>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -499,44 +526,69 @@
 
         // 加载数据
         function loadData() {
-            if (!validateForm()) {
-                return;
+            var dateRange = $('#dateRange').val().split(' - ');
+            var startDate = dateRange[0];
+            var endDate = dateRange[1];
+            var phone = $('#phone').val();
+            var name = $('#name').val();
+
+            // 显示加载中消息
+            $('#noDataMessage').text('加载中...').show();
+            $('#dataContainers').hide();
+            $('#userInfoCard').hide();
+            
+            // 先获取客户信息
+            if (phone || name) {
+                $.ajax({
+                    url: '/statistics/api/customers/info',
+                    method: 'GET',
+                    data: {
+                        phone: phone,
+                        name: name
+                    },
+                    success: function(response) {
+                        if (response && response.length > 0) {
+                            var user = response[0];
+                            $('#userName').text(user.name || '-');
+                            $('#userPhone').text(user.phone || '-');
+                            $('#userGender').text(user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-');
+                            $('#userAge').text(user.age || '-');
+                            $('#userInfoCard').show();
+                        }
+                    }
+                });
             }
             
-            const dates = $('#dateRange').val().split(' - ');
-            const phone = $('#phone').val().trim();
-            const name = $('#name').val().trim();
-            
-            // 显示加载中提示
-            $('#tableContainer').hide();
-            $('#noDataMessage').text('数据加载中，请稍候...').show();
-            $('#exportBtn').prop('disabled', true);
-
-            // 更新URL，便于分享
-            const urlParams = new URLSearchParams();
-            if (phone) urlParams.append('phone', phone);
-            if (name) urlParams.append('name', name);
-            urlParams.append('startDate', dates[0]);
-            urlParams.append('endDate', dates[1]);
-            
-            const newUrl = `${window.location.pathname}?${urlParams.toString()}`;
-            window.history.pushState({ path: newUrl }, '', newUrl);
-
-            $.get('/statistics/checkin-report', {
-                startDate: dates[0],
-                endDate: dates[1],
-                phone: phone,
-                name: name
+            // 获取打卡数据
+            $.ajax({
+                url: '/statistics/checkin-report',
+                method: 'GET',
+                data: {
+                    startDate: startDate,
+                    endDate: endDate,
+                    phone: phone,
+                    name: name
+                }
             })
             .done(function(data) {
+                if (!data || data.length === 0) {
+                    $('#noDataMessage').text('没有找到相关数据').show();
+                    $('#dataContainers').hide();
+                    return;
+                }
+                
+                $('#noDataMessage').hide();
+                $('#dataContainers').show();
+                
+                // 处理数据
                 updateTable(data);
                 updateCharts(data);
             })
             .fail(function(error) {
-                console.error('Error loading data:', error);
-                $('#tableContainer').hide();
-                $('#noDataMessage').text('加载数据失败，请重试').show();
-                $('#exportBtn').prop('disabled', true);
+                console.error('获取数据失败', error);
+                $('#noDataMessage').text('获取数据失败，请稍后再试').show();
+                $('#dataContainers').hide();
+                $('#userInfoCard').hide();
             });
         }
 

@@ -30,6 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchDoctorSelect = document.getElementById("search-doctor");
   const searchOrderTypeSelect = document.getElementById("search-order-type");
   const searchGroupNameInput = document.getElementById("search-group-name");
+  const searchCustomerNameInput = document.getElementById("search-customer-name");
+  const searchCustomerPhoneInput = document.getElementById("search-customer-phone");
   const adviceModuleSelect = document.getElementById("advice-module-select");
   const doctorSelect = document.getElementById("doctor-select");
   const searchButton = document.getElementById("search-btn");
@@ -898,7 +900,32 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
   });
   
-  resetButton.addEventListener('click', resetSearch);
+  resetButton.addEventListener('click', () => {
+    // 先清空所有搜索条件
+    searchDiagnosisInput.value = "";
+    searchStartDateInput.value = yesterdayStr;
+    searchEndDateInput.value = yesterdayStr;
+    searchModuleSelect.value = "";
+    searchDoctorSelect.value = "";
+    searchOrderTypeSelect.value = "";
+    searchGroupNameInput.value = "";
+    searchCustomerNameInput.value = '';
+    searchCustomerPhoneInput.value = '';
+
+    // 然后清除 localStorage
+    localStorage.removeItem('orderList_diagnosis');
+    localStorage.removeItem('orderList_startDate');
+    localStorage.removeItem('orderList_endDate');
+    localStorage.removeItem('orderList_module');
+    localStorage.removeItem('orderList_doctor');
+    localStorage.removeItem('orderList_orderType');
+    localStorage.removeItem('orderList_groupName');
+    localStorage.removeItem('orderList_customerName');
+    localStorage.removeItem('orderList_customerPhone');
+
+    // 最后获取数据
+    fetchOrders(yesterdayStr, yesterdayStr);
+  });
   
   // 修改这些事件监听器，只保存值而不触发搜索
   searchModuleSelect.addEventListener('change', saveSearchValues);
@@ -906,6 +933,14 @@ document.addEventListener("DOMContentLoaded", () => {
   searchDiagnosisInput.addEventListener('input', saveSearchValues);
   searchOrderTypeSelect.addEventListener('change', saveSearchValues);
   searchGroupNameInput.addEventListener('input', saveSearchValues);
+  searchCustomerNameInput.addEventListener('input', saveSearchValues);
+  searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
+  
+  // 添加回车键触发搜索的事件监听器
+  searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
+  searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
+  searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
+  searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
 
   // 全选复选框
   checkAllCheckbox.addEventListener("change", (event) => {
@@ -1135,12 +1170,52 @@ document.addEventListener("DOMContentLoaded", () => {
     scrollBottomBtn.style.display = (scrollHeight - scrollTop - clientHeight) > 100 ? 'flex' : 'none';
   });
 
-  // 添加页面可见性变化监听
+  // 修改初始化页面数据函数
+  async function initializePageData() {
+    try {
+      // 先初始化其他组件
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch(),
+        initOrderTypes()
+      ]);
+
+      // 在所有组件初始化完成后，再设置搜索条件
+      searchDiagnosisInput.value = savedDiagnosis;
+      searchStartDateInput.value = savedStartDate;
+      searchEndDateInput.value = savedEndDate;
+      searchModuleSelect.value = savedModule;
+      searchDoctorSelect.value = savedDoctor;
+      searchOrderTypeSelect.value = savedOrderType;
+      searchGroupNameInput.value = savedGroupName;
+      searchCustomerNameInput.value = savedCustomerName;
+      searchCustomerPhoneInput.value = savedCustomerPhone;
+      
+      // 使用保存的日期范围获取订单数据
+      await fetchOrders(savedStartDate, savedEndDate);
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showMessage('页面初始化失败，请刷新重试');
+    }
+  }
+
+  // 修改 visibilitychange 事件监听器
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // 当页面变为可见时，重新获取数据
       if (searchStartDateInput.value && searchEndDateInput.value) {
-        fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+        // 保存当前的搜索条件
+        const currentCustomerName = searchCustomerNameInput.value;
+        const currentCustomerPhone = searchCustomerPhoneInput.value;
+        
+        // 获取数据
+        fetchOrders(searchStartDateInput.value, searchEndDateInput.value).then(() => {
+          // 恢复搜索条件
+          searchCustomerNameInput.value = currentCustomerName;
+          searchCustomerPhoneInput.value = currentCustomerPhone;
+        });
       } else {
         // 如果没有日期范围，使用默认的昨天日期
         const today = new Date();
@@ -1150,38 +1225,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
-
-  // 初始化页面数据
-  async function initializePageData() {
-    try {
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch()
-      ]);
-      
-      // 初始化客户姓名和手机号搜索输入框
-      searchCustomerNameInput = document.getElementById('search-customer-name');
-      searchCustomerPhoneInput = document.getElementById('search-customer-phone');
-
-      // 添加事件监听器
-      searchCustomerNameInput.addEventListener('input', saveSearchValues);
-      searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
-      
-      // 添加回车键触发搜索的事件监听器
-      searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
-      searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
-      searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
-      searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
-      
-      // 使用保存的日期范围获取订单数据
-      await fetchOrders(savedStartDate, savedEndDate);
-    } catch (error) {
-      console.error('Error initializing page:', error);
-      showMessage('页面初始化失败，请刷新重试');
-    }
-  }
 
   // 初始化页面时执行一次搜索
   initializePageData();

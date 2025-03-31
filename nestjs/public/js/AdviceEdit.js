@@ -248,6 +248,57 @@ document.addEventListener("DOMContentLoaded", () => {
           `;
           adviceContainer.appendChild(headerDiv);
 
+          // 处理电子报告链接
+          const reportLinkContainer = document.getElementById('report-link-container');
+          
+          // 检查是否有电子报告链接 - 从Review数据中获取
+          const hasReport = data.length > 0 && data[0] && data[0].reportUrl;
+          if (hasReport) {
+              reportLinkContainer.innerHTML = `
+                  <div class="alert alert-info">
+                      <i class="fas fa-file-pdf"></i>
+                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                  </div>
+              `;
+          } else {
+              // 从订单信息中获取报告URL
+              fetch(`/api/orders/report/${orderId}`)
+                .then(response => response.json())
+                .then(reportData => {
+                  if (reportData && reportData.reportUrl) {
+                    reportLinkContainer.innerHTML = `
+                        <div class="alert alert-info">
+                            <i class="fas fa-file-pdf"></i>
+                            <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                        </div>
+                    `;
+                  } else {
+                    reportLinkContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span class="ms-2">暂无电子报告</span>
+                        </div>
+                    `;
+                  }
+                })
+                .catch(err => {
+                  console.error("Error fetching report URL:", err);
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-warning">
+                          <i class="fas fa-exclamation-triangle"></i>
+                          <span class="ms-2">暂无电子报告</span>
+                      </div>
+                  `;
+                });
+          }
+
+          // 检查是否有建议数据
+          if (!data || data.length === 0) {
+            // 如果没有建议数据，显示提示信息
+            adviceContainer.appendChild(createNoAdviceMessage());
+            return;
+          }
+
           // 创建建议内容区域
           data.forEach((advice) => {
             const adviceDiv = document.createElement("div");
@@ -266,34 +317,73 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
             adviceContainer.appendChild(adviceDiv);
           });
-
-          // 处理电子报告链接
+        })
+        .catch((error) => {
+          console.error("Error fetching advice:", error);
+          // 创建错误提示，更友好的UI
+          const adviceContainer = document.getElementById("advice-inputs-container");
+          
+          // 创建标题
+          const headerDiv = document.createElement("div");
+          headerDiv.className = "advice-header d-flex justify-content-between align-items-center";
+          headerDiv.innerHTML = `<h3>建议内容</h3>`;
+          adviceContainer.appendChild(headerDiv);
+          
+          // 添加提示信息
+          adviceContainer.appendChild(createNoAdviceMessage());
+          
+          // 处理电子报告链接 - 尝试从订单信息获取
           const reportLinkContainer = document.getElementById('report-link-container');
-          if (data[0] && data[0].reportUrl) {
-              reportLinkContainer.innerHTML = `
-                  <div class="alert alert-info">
-                      <i class="fas fa-file-pdf"></i>
-                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                  </div>
-              `;
-          } else {
+          fetch(`/api/orders/report/${orderId}`)
+            .then(response => response.json())
+            .then(reportData => {
+              if (reportData && reportData.reportUrl) {
+                reportLinkContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-file-pdf"></i>
+                        <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                    </div>
+                `;
+              } else {
+                reportLinkContainer.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span class="ms-2">暂无电子报告</span>
+                    </div>
+                `;
+              }
+            })
+            .catch(err => {
+              console.error("Error fetching report URL:", err);
               reportLinkContainer.innerHTML = `
                   <div class="alert alert-warning">
                       <i class="fas fa-exclamation-triangle"></i>
                       <span class="ms-2">暂无电子报告</span>
                   </div>
               `;
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching advice:", error);
-          alert("无法获取建议内容，请先为该订单分配管理模块");
+            });
         });
     })
     .catch((error) => {
       console.error("Error fetching order details:", error);
       alert("无法获取订单详情");
     });
+
+  // 创建无建议提示信息
+  function createNoAdviceMessage() {
+    const messageDiv = document.createElement("div");
+    messageDiv.className = "alert alert-warning";
+    messageDiv.innerHTML = `
+      <i class="fas fa-exclamation-triangle"></i>
+      <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+      <div class="mt-3">
+        <a href="/OrderList" class="btn btn-primary btn-sm">
+          <i class="fas fa-arrow-left me-1"></i>返回订单列表
+        </a>
+      </div>
+    `;
+    return messageDiv;
+  }
 
   // 存储AI生成的建议内容
   let aiGeneratedAdvice = {};
@@ -392,7 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                     ${adviceTypes.map(type => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+客户信息+补充提示词）
+                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+补充提示词+客户信息）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
@@ -526,13 +616,30 @@ document.addEventListener("DOMContentLoaded", () => {
         const adviceTypeSelect = document.getElementById('advice-type');
         const adviceId = adviceTypeSelect.value;
         const customPrompt = document.getElementById('custom-prompt').value;
-        const customerInfo = document.getElementById('customer-info').value;
+        let customerInfo = document.getElementById('customer-info').value;
         
         // 显示加载状态
         const previewBtn = document.getElementById('preview-prompt-btn');
         const originalText = previewBtn.innerHTML;
         previewBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 加载中...';
         previewBtn.disabled = true;
+        
+        // 如果客户信息为空，从API获取
+        if (!customerInfo || customerInfo.trim() === '' || customerInfo === '无客户信息') {
+            try {
+                const customerInfoResponse = await fetch(`/api/advice-generator/customer-info/${orderId}`);
+                if (customerInfoResponse.ok) {
+                    const customerInfoData = await customerInfoResponse.json();
+                    if (customerInfoData && customerInfoData.data && customerInfoData.data.customerDescription) {
+                        customerInfo = customerInfoData.data.customerDescription;
+                        // 更新文本框的值
+                        document.getElementById('customer-info').value = customerInfo;
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching customer info:', error);
+            }
+        }
         
         // 获取建议信息和提示词
         const response = await fetch(`/api/advice/${adviceId}`);
@@ -543,19 +650,24 @@ document.addEventListener("DOMContentLoaded", () => {
         const adviceInfo = await response.json();
         console.log('获取到的建议信息:', adviceInfo);
         
+        // 获取当前用户ID
+        const currentUserId = $('#session-data').data('user-id');
+        console.log('当前用户ID:', currentUserId, '建议用户ID:', adviceInfo.adviceUserId);
+        
         // 检查必要的字段是否存在
-        if (!adviceInfo.adviceUserId || !adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
+        if (!adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
             console.error('建议信息缺少必要字段:', adviceInfo);
             throw new Error('建议信息不完整');
         }
         
-        // 获取用户提示词
-        const promptResponse = await fetch(`/api/prompts/user/${adviceInfo.adviceUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`);
+        // 获取用户提示词 - 使用当前登录用户的ID，而不是adviceUserId
+        const promptResponse = await fetch(`/api/prompts/user/${currentUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`);
         if (!promptResponse.ok) {
             throw new Error('获取提示词失败');
         }
         
         const promptInfo = await promptResponse.json();
+        console.log('获取到的用户提示词:', promptInfo);
         
         // 构建完整提示词
         let fullPrompt = promptInfo.prompt;
@@ -563,6 +675,11 @@ document.addEventListener("DOMContentLoaded", () => {
         // 如果有自定义提示词，添加到提示词中
         if (customPrompt && customPrompt.trim()) {
             fullPrompt += '\n\n补充提示：' + customPrompt.trim();
+        }
+        
+        // 添加客户信息部分到预览中
+        if (customerInfo && customerInfo.trim() && customerInfo !== '无客户信息') {
+            fullPrompt += '\n\n客户信息：' + customerInfo.trim();
         }
         
         // 显示完整提示词
@@ -615,7 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 adviceID: parseInt(adviceId),
                 customPrompt: customPrompt,
                 aiModel: aiModel,
-                customerInfo: customerInfo // 添加客户信息
+                customerInfo: customerInfo // 确保发送客户信息
             }),
         });
         
@@ -707,13 +824,13 @@ document.addEventListener("DOMContentLoaded", () => {
     adviceInputs.forEach((input) => {
         const adviceId = input.id.split("-").pop();
         const currentText = input.value.trim();
-        
+
         // 添加所有建议内容到更新列表，不再比较是否与AI生成的内容相同
-        adviceData.push({
-            adviceId,
-            adviceText: currentText,
-            submitUserId: userId
-        });
+            adviceData.push({
+                adviceId,
+                adviceText: currentText,
+                submitUserId: userId
+            });
     });
 
     // 如果没有需要更新的内容，直接返回上一页
@@ -764,7 +881,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Error updating advice:", error);
             // 只有在非401错误时才显示错误提示
             if (!error.message.includes("会话已过期")) {
-                showToast(error.message || "无法更新建议内容");
+            showToast(error.message || "无法更新建议内容");
             }
             
             // 恢复按钮状态
