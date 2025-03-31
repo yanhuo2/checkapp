@@ -534,7 +534,7 @@ export class AdviceGeneratorService {
   }
 
   // 使用自定义提示词生成建议
-  async generateWithPrompt(orderID: string, adviceID: number, customPrompt: string, aiModel: string, customerInfo?: string): Promise<any> {
+  async generateWithPrompt(orderID: string, adviceID: number, customPrompt: string, aiModel: string, customerInfo?: string, req?: any): Promise<any> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -558,8 +558,17 @@ export class AdviceGeneratorService {
         throw new Error(`Advice not found with ID: ${adviceID} for order: ${orderID}`);
       }
 
-      // 获取用户提示词
-      const userPrompt = await this.connection.query(`
+      // 获取当前登录用户ID
+      if (!req?.session?.userId) {
+        throw new Error('无法获取当前登录用户信息');
+      }
+
+      console.log('获取用户提示词 - 使用当前登录用户的ID');
+      console.log('当前登录用户ID:', req.session.userId);
+      console.log('建议模块ID:', adviceInfo[0].Advice_Module_ID);
+      console.log('建议类型ID:', adviceInfo[0].Advice_Type_ID);
+
+      const userPromptQuery = `
         SELECT p.Prompt
         FROM Prompt p
         WHERE p.UserID = ? 
@@ -567,11 +576,18 @@ export class AdviceGeneratorService {
           AND p.Advice_Type_ID = ?
           AND p.isActive = 1
         LIMIT 1
-      `, [
-        adviceInfo[0].Advice_User_ID,
+      `;
+      console.log('SQL查询:', userPromptQuery);
+      console.log('查询参数:', [req.session.userId, adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID]);
+
+      // 获取用户提示词 - 使用当前登录用户的ID
+      const userPrompt = await this.connection.query(userPromptQuery, [
+        req.session.userId,  // 使用当前登录用户的ID
         adviceInfo[0].Advice_Module_ID,
         adviceInfo[0].Advice_Type_ID
       ]);
+
+      console.log('查询结果:', userPrompt);
 
       // 如果没有找到用户提示词，使用默认提示词
       let promptText = '';
