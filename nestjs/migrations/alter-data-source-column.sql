@@ -1,6 +1,19 @@
 -- 开始事务
 START TRANSACTION;
 
+-- 检查Orders表中是否存在data_source字段，如果不存在则创建
+SET @ds_column_exists = 0;
+SELECT COUNT(*) INTO @ds_column_exists 
+FROM INFORMATION_SCHEMA.COLUMNS 
+WHERE TABLE_NAME = 'Orders' AND COLUMN_NAME = 'data_source';
+
+SET @add_column_sql = IF(@ds_column_exists = 0, 
+                      'ALTER TABLE Orders ADD COLUMN data_source INT NULL', 
+                      'SELECT "data_source column already exists"');
+PREPARE stmt FROM @add_column_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
 -- 检查并删除已存在的temp_data_source列
 SET @column_exists = 0;
 SELECT COUNT(*) INTO @column_exists 
