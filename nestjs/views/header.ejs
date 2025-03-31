@@ -273,6 +273,7 @@ $(document).ready(function() {
                 console.error('User not found:', userId);
                 $('.user-name').text('未知用户');
                 $('.user-position').text('未知职位');
+                window?.globalLoading &&  window.globalLoading.hide();
             }
         })
         .catch(error => {

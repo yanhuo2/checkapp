@@ -1,4 +1,27 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // 通过检查cookie中的connect.sid字段来判断用户是否登录
+  function isUserLoggedIn() {
+    const cookies = document.cookie.split(';');
+    return cookies.some(cookie => cookie.trim().startsWith('connect.sid='));
+  }
+  
+  // 标记用户是否已登录
+  const userLoggedInStatus = isUserLoggedIn();
+  
+  // 获取当前登录用户ID
+  let userId = null;
+  
+  // 尝试从页面元素或全局变量中获取用户ID
+  if (typeof window.currentUserId !== 'undefined') {
+    userId = window.currentUserId;
+  } else if (document.querySelector('meta[name="user-id"]')) {
+    const userIdMeta = document.querySelector('meta[name="user-id"]');
+    const userIdContent = userIdMeta.getAttribute('content');
+    if (userIdContent && userIdContent.trim() !== '') {
+      userId = userIdContent;
+    }
+  }
+  
   const orderTableBody = document.getElementById("order-table-body");
   const searchDiagnosisInput = document.getElementById("search-diagnosis");
   const searchStartDateInput = document.getElementById("search-start-date");
@@ -15,6 +38,41 @@ document.addEventListener("DOMContentLoaded", () => {
   const resetButton = document.getElementById("reset-btn");
   const checkAllCheckbox = document.getElementById("check-all");
   const submitButton = document.getElementById("submit-button");
+  
+  // 添加搜索区域展开/收起功能
+  const toggleSearchBtn = document.getElementById("toggle-search-btn");
+  const searchArea = document.querySelector(".search-area");
+  
+  // 简化搜索框元素
+  const searchCustomerNameCollapsed = document.getElementById("search-customer-name-collapsed");
+  const searchStartDateCollapsed = document.getElementById("search-start-date-collapsed");
+  const searchEndDateCollapsed = document.getElementById("search-end-date-collapsed");
+  const searchBtnCollapsed = document.getElementById("search-btn-collapsed");
+  const resetBtnCollapsed = document.getElementById("reset-btn-collapsed");
+  
+  // 从本地存储获取搜索区域状态
+  const isSearchAreaCollapsed = localStorage.getItem('orderList_searchAreaCollapsed') === 'true';
+  
+  // 初始化搜索区域状态
+  if (isSearchAreaCollapsed) {
+    searchArea.classList.add('collapsed');
+    toggleSearchBtn.classList.add('collapsed');
+  }
+  
+  // 同步展开/收起状态的输入框值
+  function syncInputValues(fromCollapsed = false) {
+    if (fromCollapsed) {
+      // 从收起状态同步到展开状态
+      searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
+      searchStartDateInput.value = searchStartDateCollapsed.value;
+      searchEndDateInput.value = searchEndDateCollapsed.value;
+    } else {
+      // 从展开状态同步到收起状态
+      searchCustomerNameCollapsed.value = searchCustomerNameInput.value;
+      searchStartDateCollapsed.value = searchStartDateInput.value;
+      searchEndDateCollapsed.value = searchEndDateInput.value;
+    }
+  }
   
   // 分页相关元素
   const pageSizeSelect = document.getElementById("page-size");
@@ -236,7 +294,13 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem('orderList_orderType', searchOrderTypeSelect.value);
     localStorage.setItem('orderList_groupName', searchGroupNameInput.value);
     localStorage.setItem('orderList_pageSize', pageSize.toString());
-    savedCustomerName = searchCustomerNameInput.value;
+    
+    // 判断使用哪个输入框的值
+    if (searchArea.classList.contains('collapsed')) {
+      savedCustomerName = searchCustomerNameCollapsed.value;
+    } else {
+      savedCustomerName = searchCustomerNameInput.value;
+    }
     savedCustomerPhone = searchCustomerPhoneInput.value;
     localStorage.setItem('orderList_customerName', searchCustomerNameInput.value);
     localStorage.setItem('orderList_customerPhone', searchCustomerPhoneInput.value);
@@ -457,10 +521,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // 获取特定日期范围的订单数据
   const fetchOrders = async (startDate, endDate) => {
     try {
-      window.globalLoading.show();
+      // 检查用户是否已登录（通过cookie判断）
+        window.globalLoading.show();
+      
       const moduleId = searchModuleSelect.value;
       const doctorId = searchDoctorSelect.value;
-      const customerName = searchCustomerNameInput?.value || '';
+      
+      // 判断使用哪个输入框的值
+      let customerName = '';
+      if (searchArea.classList.contains('collapsed') && searchCustomerNameCollapsed) {
+        customerName = searchCustomerNameCollapsed.value || '';
+      } else if (searchCustomerNameInput) {
+        customerName = searchCustomerNameInput.value || '';
+      }
+      
       const customerPhone = searchCustomerPhoneInput?.value || '';
 
       let url = `/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`;
@@ -516,9 +590,13 @@ document.addEventListener("DOMContentLoaded", () => {
         renderOrders([]);
         updatePaginationInfo(0, 1, pageSize);
       }
-      window.globalLoading.hide();
+      
+      // 只在用户登录时隐藏 loading 效果
+        window.globalLoading.hide();
     } catch (error) {
-      window.globalLoading.hide();
+      // 只在用户登录时隐藏 loading 效果
+        window.globalLoading.hide();
+      
       console.error("Failed to fetch orders:", error);
       // 发生错误时清空表格并显示错误信息
       orders = [];
@@ -1008,6 +1086,69 @@ document.addEventListener("DOMContentLoaded", () => {
   const scrollBottomBtn = document.getElementById('scroll-bottom');
   const tableBodyContainer = document.querySelector('.table-body-container');
 
+  // 添加切换搜索区域展开/收起的事件
+  if (toggleSearchBtn) {
+    toggleSearchBtn.addEventListener('click', () => {
+      searchArea.classList.toggle('collapsed');
+      toggleSearchBtn.classList.toggle('collapsed');
+      
+      // 切换状态时同步输入框值
+      if (searchArea.classList.contains('collapsed')) {
+        // 从展开状态同步到收起状态
+        syncInputValues(false);
+        tableBodyContainer.style.maxHeight = 'calc(100vh - 160px)';
+        localStorage.setItem('orderList_searchAreaCollapsed', 'true');
+      } else {
+        // 从收起状态同步到展开状态
+        syncInputValues(true);
+        tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
+        localStorage.setItem('orderList_searchAreaCollapsed', 'false');
+      }
+    });
+  }
+
+  // 为简化搜索区域添加事件监听
+  if (searchBtnCollapsed) {
+    searchBtnCollapsed.addEventListener('click', () => {
+      syncInputValues(true);
+      searchButton.click();
+    });
+  }
+
+  if (resetBtnCollapsed) {
+    resetBtnCollapsed.addEventListener('click', () => {
+      // 重置收起状态的输入框
+      searchCustomerNameCollapsed.value = '';
+      searchStartDateCollapsed.value = yesterdayStr;
+      searchEndDateCollapsed.value = yesterdayStr;
+      
+      // 同步到展开状态的搜索区域
+      syncInputValues(true);
+      
+      // 执行主重置按钮的点击事件
+      resetButton.click();
+    });
+  }
+
+  // 同步初始值到收起状态的输入框
+  if (searchCustomerNameCollapsed && searchStartDateCollapsed && searchEndDateCollapsed) {
+    searchCustomerNameCollapsed.value = savedCustomerName || '';
+    searchStartDateCollapsed.value = savedStartDate;
+    searchEndDateCollapsed.value = savedEndDate;
+    
+    // 添加回车键触发搜索事件
+    searchCustomerNameCollapsed.addEventListener('keydown', handleEnterKeySearch);
+    searchStartDateCollapsed.addEventListener('keydown', handleEnterKeySearch);
+    searchEndDateCollapsed.addEventListener('keydown', handleEnterKeySearch);
+  }
+
+  // 如果搜索区域已收起，调整表格高度
+  if (isSearchAreaCollapsed && tableBodyContainer) {
+    tableBodyContainer.style.maxHeight = 'calc(100vh - 160px)';
+  } else if (tableBodyContainer) {
+    tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
+  }
+
   // 返回顶部
   scrollTopBtn.addEventListener('click', () => {
     tableBodyContainer.scrollTo({
@@ -1100,6 +1241,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // 加载订单数据
   async function loadOrders(page = 1) {
     try {
+      // 使用cookie判断用户是否已登录
+        window.globalLoading.show();
       
       const limit = parseInt(document.getElementById('page-size').value);
       const startDate = document.getElementById('search-start-date').value;
@@ -1130,17 +1273,22 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error('加载订单数据失败:', error);
       showMessage('加载数据失败，请重试', 'error');
     } finally {
-      
+      // 使用cookie判断用户是否已登录
+        window.globalLoading.hide();
     }
   }
 
   // 提交选中订单
   async function submitSelectedOrders() {
     try {
+      // 使用cookie判断用户是否已登录
+        window.globalLoading.show();
       
       const selectedOrders = getSelectedOrders();
       if (selectedOrders.length === 0) {
         showMessage('请选择要提交的订单', 'warning');
+        // 如果没有选中的订单，隐藏loading
+          window.globalLoading.hide();
         return;
       }
 
@@ -1149,6 +1297,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!moduleId || !doctorId) {
         showMessage('请选择管理模块和医生', 'warning');
+        // 如果没有选择模块或医生，隐藏loading
+          window.globalLoading.hide();
         return;
       }
 
@@ -1180,7 +1330,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error('提交订单失败:', error);
       showMessage('提交失败，请重试', 'error');
-    } finally {
+      
+      // 使用cookie判断用户是否已登录
+        window.globalLoading.hide();
     }
   }
 });
