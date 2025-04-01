@@ -101,9 +101,18 @@ export class ExcelImportController {
       if (result.conflicts && result.conflicts.length > 0) {
         this.logger.warn('导入过程中发现冲突:', result.conflicts.length);
         
+        // 检查冲突类型
+        const conflictTypes = result.conflicts.map(conflict => conflict.type).filter(Boolean);
+        this.logger.debug('冲突类型:', conflictTypes);
+        
         // 检查是否是重复订单号的冲突（文件内部）
         const hasDuplicateOrderConflict = result.conflicts.some(
           conflict => conflict.type === 'duplicate_order'
+        );
+        
+        // 检查是否是数据库中已存在订单的冲突
+        const hasExistingOrderConflict = result.conflicts.some(
+          conflict => conflict.type === 'existing_order'
         );
         
         if (hasDuplicateOrderConflict || (result.code && result.code === 400)) {
@@ -114,12 +123,17 @@ export class ExcelImportController {
           };
         }
         
-        // 如果是与数据库中已有记录的冲突（非文件内部重复），返回409
-        return {
-          code: 409,
-          message: '数据导入过程中发现冲突',
-          data: result
-        };
+        // 只有存在订单号冲突时，才返回409状态以显示冲突解决页面
+        if (hasExistingOrderConflict) {
+          // 如果是与数据库中已有记录的冲突（非文件内部重复），返回409
+          return {
+            code: 409,
+            message: '数据导入过程中发现冲突',
+            data: result
+          };
+        }
+        
+        // 对于其他类型的冲突或未标记类型的冲突，不视为需要用户解决的冲突，继续处理
       }
       
       // 如果有错误，返回错误信息

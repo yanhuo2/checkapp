@@ -670,16 +670,18 @@ export class ExcelImportService {
               (existingCustomer.birthday && item.birthday && 
                new Date(existingCustomer.birthday).toISOString() !== new Date(item.birthday).toISOString())
             ) {
-              const conflictMsg = `客户信息冲突: ${item.customer_id}`;
-              this.logger.warn(conflictMsg, {
+              // 记录客户信息差异，但不视为冲突，会在保存时直接更新客户信息
+              const diffMsg = `客户信息不一致: ${item.customer_id}，将自动更新客户信息`;
+              this.logger.debug(diffMsg, {
                 existing: existingCustomer,
                 new: item
               });
-              result.conflicts.push({
-                existing: existingCustomer,
-                new: item
-              });
-              continue;
+              // 不再添加到冲突列表中
+              // result.conflicts.push({
+              //   existing: existingCustomer,
+              //   new: item
+              // });
+              // continue;
             }
           }
           
@@ -1148,63 +1150,17 @@ export class ExcelImportService {
         if (data.diagnosis_code || data.diagnosis_name || data.summary_advise || data.consult_advise) {
           this.logger.debug('准备保存诊断信息');
           try {
-            // 先检查是否已存在相同的诊断
-            let existingSummary;
-            try {
-              // 尝试精确匹配诊断代码和诊断名称
-              if (data.diagnosis_code && data.diagnosis_name) {
-                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
-                  where: { 
-                    diagnosisCode: data.diagnosis_code,
-                    diagnosisName: data.diagnosis_name
-                  }
-                });
-              }
-              
-              // 如果没有找到精确匹配的记录，则尝试按照诊断名称查找
-              if (!existingSummary && data.diagnosis_name) {
-                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
-                  where: { 
-                    diagnosisName: data.diagnosis_name
-                  }
-                });
-              }
-              
-              // 如果没有找到匹配的记录，则尝试按照诊断代码查找
-              if (!existingSummary && data.diagnosis_code) {
-                existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
-                  where: { 
-                    diagnosisCode: data.diagnosis_code
-                  }
-                });
-              }
-            } catch (error) {
-              this.logger.error('查询诊断信息失败:', error);
-              // 继续执行，尝试创建新诊断
-            }
+            // 检查是否有多个诊断名称（支持中文逗号和英文逗号分隔）
+            // 先用中文逗号替换英文逗号，统一处理方式
+            const normalizedDiagnosisName = data.diagnosis_name ? data.diagnosis_name.replace(/,/g, '，') : '';
+            const normalizedDiagnosisCode = data.diagnosis_code ? data.diagnosis_code.replace(/,/g, '，') : '';
+
+            const diagnosisNames = normalizedDiagnosisName ? normalizedDiagnosisName.split('，').map(name => name.trim()) : [''];
+            const diagnosisCodes = normalizedDiagnosisCode ? normalizedDiagnosisCode.split('，').map(code => code.trim()) : Array(diagnosisNames.length).fill('');
             
-            let savedSummary;
-            if (existingSummary) {
-              this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
-              // 更新诊断信息，明确处理空值
-              existingSummary.diagnosisCode = data.diagnosis_code === '' ? '' : (data.diagnosis_code || existingSummary.diagnosisCode);
-              existingSummary.diagnosisName = data.diagnosis_name === '' ? '' : (data.diagnosis_name || existingSummary.diagnosisName);
-              existingSummary.summaryAdvise = data.summary_advise === '' ? '' : (data.summary_advise || existingSummary.summaryAdvise);
-              existingSummary.consultAdvise = data.consult_advise === '' ? '' : (data.consult_advise || existingSummary.consultAdvise);
-              
-              savedSummary = await transactionalEntityManager.save(SummaryEntity, existingSummary);
-              this.logger.debug('诊断信息更新成功:', savedSummary);
-            } else {
-              // 创建新诊断
-              const summary = new SummaryEntity();
-              summary.summaryID = uuidv4();
-              summary.diagnosisCode = data.diagnosis_code || '';
-              summary.diagnosisName = data.diagnosis_name || '';
-              summary.summaryAdvise = data.summary_advise || '';
-              summary.consultAdvise = data.consult_advise || '';
-              
-              savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
-              this.logger.debug('总结信息保存成功:', savedSummary);
+            // 确保诊断代码和诊断名称数组长度一致
+            while (diagnosisCodes.length < diagnosisNames.length) {
+              diagnosisCodes.push('');
             }
             
             // 只有在有订单号且保存了订单的情况下才进行评审关联
@@ -1257,46 +1213,112 @@ export class ExcelImportService {
                 } catch (error) {
                   this.logger.error('删除总结关联关系失败:', error);
                 }
-              } else if (savedSummary && savedSummary.diagnosisName) {
-                // 有诊断名称时正常情况下创建或保持关联关系
+              } else {
+                // 有诊断名称时，为每个诊断创建单独的总结和关联
                 
-                // 先检查关联是否已存在
-                let existingAssociation;
+                // 先删除所有现有的关联，然后重新创建新的关联
                 try {
-                  existingAssociation = await transactionalEntityManager.findOne(ReviewSummaryEntity, {
-                    where: {
-                      ReviewID: savedReview.ID,
-                      SummaryID: savedSummary.summaryID
-                    }
+                  await transactionalEntityManager.delete(ReviewSummaryEntity, {
+                    ReviewID: savedReview.ID
                   });
+                  this.logger.debug('成功删除原有总结关联关系，准备创建新关联');
                 } catch (error) {
-                  this.logger.error('查询关联关系失败:', error);
+                  this.logger.error('删除原有总结关联关系失败:', error);
                 }
                 
-                if (!existingAssociation) {
-                  this.logger.debug('创建新关联, ReviewID:', savedReview.ID, 'SummaryID:', savedSummary.summaryID);
+                // 为每个诊断名称创建一个总结实体并建立关联
+                for (let i = 0; i < diagnosisNames.length; i++) {
+                  const diagnosisName = diagnosisNames[i];
+                  const diagnosisCode = diagnosisCodes[i] || '';
+                  
+                  // 跳过空的诊断名称
+                  if (!diagnosisName) continue;
+                  
+                  this.logger.debug(`处理第${i+1}个诊断: ${diagnosisName}, 代码: ${diagnosisCode}`);
+                  
+                  // 先检查是否已存在相同的诊断
+                  let existingSummary;
                   try {
-                    const reviewSummary = new ReviewSummaryEntity();
-                    reviewSummary.ReviewID = savedReview.ID;
-                    reviewSummary.SummaryID = savedSummary.summaryID;
-                    await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
-                    this.logger.debug('新关联创建成功');
-                  } catch (err) {
-                    this.logger.error('创建关联失败:', err.message);
+                    // 尝试精确匹配诊断代码和诊断名称
+                    if (diagnosisCode && diagnosisName) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisCode: diagnosisCode,
+                          diagnosisName: diagnosisName
+                        }
+                      });
+                    }
                     
-                    // 尝试直接SQL插入
+                    // 如果没有找到精确匹配的记录，则尝试按照诊断名称查找
+                    if (!existingSummary && diagnosisName) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisName: diagnosisName
+                        }
+                      });
+                    }
+                    
+                    // 如果没有找到匹配的记录，则尝试按照诊断代码查找
+                    if (!existingSummary && diagnosisCode) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisCode: diagnosisCode
+                        }
+                      });
+                    }
+                  } catch (error) {
+                    this.logger.error('查询诊断信息失败:', error);
+                    // 继续执行，尝试创建新诊断
+                  }
+                  
+                  let savedSummary;
+                  if (existingSummary) {
+                    this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
+                    // 更新诊断信息，明确处理空值
+                    existingSummary.diagnosisCode = diagnosisCode || existingSummary.diagnosisCode;
+                    existingSummary.diagnosisName = diagnosisName;
+                    existingSummary.summaryAdvise = data.summary_advise || existingSummary.summaryAdvise;
+                    existingSummary.consultAdvise = data.consult_advise || existingSummary.consultAdvise;
+                    
+                    savedSummary = await transactionalEntityManager.save(SummaryEntity, existingSummary);
+                    this.logger.debug('诊断信息更新成功:', savedSummary);
+                  } else {
+                    // 创建新诊断
+                    const summary = new SummaryEntity();
+                    summary.summaryID = uuidv4();
+                    summary.diagnosisCode = diagnosisCode || '';
+                    summary.diagnosisName = diagnosisName;
+                    summary.summaryAdvise = data.summary_advise || '';
+                    summary.consultAdvise = data.consult_advise || '';
+                    
+                    savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
+                    this.logger.debug('总结信息保存成功:', savedSummary);
+                  }
+                  
+                  // 创建关联关系
+                  if (savedSummary && savedSummary.diagnosisName) {
+                    this.logger.debug('创建新关联, ReviewID:', savedReview.ID, 'SummaryID:', savedSummary.summaryID);
                     try {
-                      await transactionalEntityManager.query(
-                        `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
-                        [savedReview.ID, savedSummary.summaryID]
-                      );
-                      this.logger.debug('使用原生SQL创建关联成功');
-                    } catch (sqlError) {
-                      this.logger.error('使用原生SQL创建关联也失败:', sqlError.message);
+                      const reviewSummary = new ReviewSummaryEntity();
+                      reviewSummary.ReviewID = savedReview.ID;
+                      reviewSummary.SummaryID = savedSummary.summaryID;
+                      await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
+                      this.logger.debug('新关联创建成功');
+                    } catch (err) {
+                      this.logger.error('创建关联失败:', err.message);
+                      
+                      // 尝试直接SQL插入
+                      try {
+                        await transactionalEntityManager.query(
+                          `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
+                          [savedReview.ID, savedSummary.summaryID]
+                        );
+                        this.logger.debug('使用原生SQL创建关联成功');
+                      } catch (sqlError) {
+                        this.logger.error('使用原生SQL创建关联也失败:', sqlError.message);
+                      }
                     }
                   }
-                } else {
-                  this.logger.debug('关联已存在，无需创建');
                 }
               }
             } else {

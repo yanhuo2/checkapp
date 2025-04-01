@@ -96,22 +96,37 @@
 
                         <!-- 步骤1：下载模板 -->
                         <div id="step1-content" class="step-content">
-                            <div class="text-center mb-4">
-                                <a href="/api/excel-import/template" class="btn btn-primary btn-lg">
-                                    <i class="bi bi-download me-2"></i>下载Excel导入模板
-                                </a>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body">
+                                            <h5 class="card-title mb-3">下载 Excel 导入模板</h5>
+                                            <p class="card-text">点击下方按钮下载标准的导入模板，按照模板格式填写您的客户数据。</p>
+                                            <button class="btn btn-primary" onclick="downloadTemplate()">
+                                                <i class="bi bi-file-earmark-excel me-2"></i>下载模板
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body">
+                                            <h5 class="card-title mb-3">填写说明</h5>
+                                            <ul class="list-group list-group-flush">
+                                                <li class="list-group-item d-flex align-items-center">
+                                                    <span class="text-danger me-2">*</span>标记的字段为必填项
+                                                </li>
+                                                <li class="list-group-item">订单号留空系统将自动生成</li>
+                                                <li class="list-group-item">订单号不能以"HM"开头（系统保留前缀）</li>
+                                                <li class="list-group-item">中文表头请勿修改，确保第一行保持不变</li>
+                                                <li class="list-group-item text-primary">多个诊断名称可用逗号分隔，支持中文逗号"，"或英文逗号","，例如：高血压,糖尿病,高脂血症</li>
+                                                <li class="list-group-item text-primary">多个诊断代码也应使用相同方式分隔，顺序需与诊断名称一致，例如：A01,A02,E78</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="alert alert-warning">
-                                <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>注意事项：</h5>
-                                <ul>
-                                    <li>请勿修改模板的表头和格式</li>
-                                    <li>身份证号、姓名、电话、性别、订单号、订单时间、体检日期为必填字段</li>
-                                    <li>日期格式请使用：YYYY-MM-DD 或 YYYY-MM-DD HH:MM:SS</li>
-                                    <li>性别请填写：男/女</li>
-                                    <li>订单类型可填写：个检/团检</li>
-                                </ul>
-                            </div>
-                            <div class="text-end">
+                            <div class="d-flex justify-content-end mt-4">
                                 <button class="btn btn-success" onclick="showStep(2)">
                                     下一步 <i class="bi bi-arrow-right"></i>
                                 </button>
@@ -630,6 +645,18 @@
                 return;
             }
             
+            // 区分订单号冲突和其他冲突
+            const orderConflicts = conflicts.filter(conflict => 
+                conflict.type === 'duplicate_order' || 
+                conflict.type === 'existing_order' || 
+                (conflict.message && (
+                    conflict.message.includes('重复') || 
+                    conflict.message.includes('订单号')
+                ))
+            );
+            
+            const otherConflicts = conflicts.filter(conflict => !orderConflicts.includes(conflict));
+            
             // 判断是否有文件内部订单号重复的冲突
             const hasDuplicateOrderConflict = conflicts.some(conflict => 
                 conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
@@ -644,8 +671,8 @@
                     </div>
                 `;
                 container.innerHTML = warningHtml;
-            } else {
-                // 如果是与数据库中已有记录的冲突，提供解决选项
+            } else if (orderConflicts.length > 0) {
+                // 如果是与数据库中已有订单记录的冲突，提供解决选项
                 const optionsHtml = `
                     <div class="card mb-3">
                         <div class="card-body">
@@ -671,9 +698,19 @@
                     </div>
                 `;
                 container.innerHTML = optionsHtml;
+            } else if (otherConflicts.length > 0) {
+                // 如果只有客户信息冲突，显示提示但不提供解决选项
+                const infoHtml = `
+                    <div class="alert alert-info">
+                        <h5><i class="bi bi-info-circle-fill me-2"></i>发现客户信息差异</h5>
+                        <p>系统检测到部分客户信息与数据库中的记录不同。导入时，系统将自动更新这些客户的信息。</p>
+                        <button class="btn btn-primary mt-2" onclick="importData()">继续导入</button>
+                    </div>
+                `;
+                container.innerHTML = infoHtml;
             }
 
-            // 显示冲突详情
+            // 显示所有冲突详情
             const conflictsHtml = conflicts.map((conflict, index) => {
                 // 确定要显示的数据对象
                 const conflictData = conflict.new || conflict;
@@ -709,11 +746,17 @@
                 }).join('');
                 
                 // 添加冲突类型和消息
-                const conflictType = conflict.type ? 
-                    `<div class="alert alert-warning mb-3">
-                        <i class="bi bi-exclamation-triangle me-2"></i>
-                        ${conflict.type === 'duplicate_order' ? '订单号重复' : '数据冲突'}
-                    </div>` : '';
+                let conflictType = '';
+                if (conflict.type) {
+                    const typeText = conflict.type === 'duplicate_order' ? '订单号重复' : 
+                                     conflict.type === 'existing_order' ? '订单号已存在' : '数据冲突';
+                    conflictType = `
+                        <div class="alert alert-warning mb-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            ${typeText}
+                        </div>
+                    `;
+                }
                 
                 const conflictMessage = conflict.message ? 
                     `<div class="alert alert-info mb-3">
@@ -722,9 +765,9 @@
                     </div>` : '';
                 
                 return `
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <h6 class="mb-0">冲突 #${index + 1}</h6>
+                    <div class="card mb-3 ${orderConflicts.includes(conflict) ? 'border-danger' : 'border-warning'}">
+                        <div class="card-header ${orderConflicts.includes(conflict) ? 'bg-danger text-white' : 'bg-warning'}">
+                            <h6 class="mb-0">冲突 #${index + 1} ${orderConflicts.includes(conflict) ? '(订单号冲突)' : '(客户信息差异)'}</h6>
                         </div>
                         <div class="card-body">
                             ${conflictType}
@@ -767,23 +810,37 @@
             
             // 检查是否存在冲突
             if (conflicts && conflicts.length > 0) {
+                // 检查是否存在订单号相关的冲突
+                const hasOrderConflicts = conflicts.some(conflict => 
+                    conflict.type === 'duplicate_order' || 
+                    conflict.type === 'existing_order' || 
+                    conflict.message?.includes('重复') ||
+                    conflict.message?.includes('订单号')
+                );
+                
                 // 检查是否存在重复订单号的冲突
                 const hasDuplicateOrderConflict = conflicts.some(conflict => 
                     conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
                 );
                 
-                if (hasDuplicateOrderConflict) {
-                    alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
-                    // 切换到冲突标签页
+                // 只处理订单号相关的冲突
+                if (hasOrderConflicts) {
+                    if (hasDuplicateOrderConflict) {
+                        alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
+                        // 切换到冲突标签页
+                        const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                        conflictsTab.show();
+                        return;
+                    }
+                    
+                    // 如果是其他订单号冲突(如数据库中已存在的记录)，切换到冲突标签页让用户选择如何处理
                     const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
                     conflictsTab.show();
                     return;
                 }
                 
-                // 如果是其他冲突(如数据库中已存在的记录)，切换到冲突标签页让用户选择如何处理
-                const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
-                conflictsTab.show();
-                return;
+                // 如果不是订单号相关的冲突，继续导入
+                console.log('存在非订单号相关的冲突，但继续导入');
             }
             
             showLoading('正在导入数据...');
@@ -1007,6 +1064,11 @@
             setupDragAndDrop();
         });
 
+        // 下载Excel模板
+        function downloadTemplate() {
+            window.location.href = '/api/excel-import/template';
+        }
+
         // 处理冲突解决
         function handleConflictResolution(overwriteExisting) {
             // 如果没有冲突数据，则不执行
@@ -1015,8 +1077,24 @@
                 return;
             }
             
+            // 只处理订单号相关的冲突
+            const orderConflicts = conflicts.filter(conflict => 
+                conflict.type === 'duplicate_order' || 
+                conflict.type === 'existing_order' || 
+                (conflict.message && (
+                    conflict.message.includes('重复') || 
+                    conflict.message.includes('订单号')
+                ))
+            );
+            
+            if (orderConflicts.length === 0) {
+                console.log('没有订单号相关的冲突需要处理');
+                importData(); // 直接继续导入
+                return;
+            }
+            
             // 检查是否存在文件内部订单号重复冲突
-            const hasDuplicateOrderConflict = conflicts.some(conflict => 
+            const hasDuplicateOrderConflict = orderConflicts.some(conflict => 
                 conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
             );
             
@@ -1033,7 +1111,7 @@
             }
             
             console.log('开始处理冲突，覆盖现有数据:', overwriteExisting);
-            console.log('冲突数量:', conflicts.length);
+            console.log('订单号冲突数量:', orderConflicts.length);
             console.log('总数据条数:', parsedData.length);
             
             showLoading('正在处理数据冲突...');
@@ -1044,7 +1122,7 @@
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    conflicts: conflicts,
+                    conflicts: orderConflicts, // 只传递订单号相关的冲突
                     overwriteExisting: overwriteExisting,
                     allData: parsedData // 传递所有数据
                 })
