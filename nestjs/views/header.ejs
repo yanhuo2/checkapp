@@ -293,6 +293,8 @@ $(document).ready(function() {
     
     // 2. 订单管理 - 所有用户都可以访问
     links += '<a class="nav-link" href="/OrderList">订单管理</a>';
+    links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
+    
     
     // 3. 工具 - 只有超级管理员和客服经理可以访问
     if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) {
