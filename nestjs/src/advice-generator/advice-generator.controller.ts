@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Body, Param, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, HttpException, HttpStatus, Logger, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { AdviceGeneratorService } from './advice-generator.service';
+import { Request } from 'express';
 
 @ApiTags('advice-generator')
 @Controller('api/advice-generator')
@@ -123,7 +124,10 @@ export class AdviceGeneratorController {
   @ApiResponse({ status: 200, description: 'AI建议生成成功' })
   @ApiResponse({ status: 404, description: '未找到订单或建议' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async generateWithPrompt(@Body() data: { orderID: string, adviceID: number, customPrompt?: string, aiModel: string, customerInfo?: string }) {
+  async generateWithPrompt(
+    @Body() data: { orderID: string, adviceID: number, customPrompt?: string, aiModel: string, customerInfo?: string },
+    @Req() req: Request
+  ) {
     try {
       // 设置超时处理
       const timeout = new Promise((_, reject) => {
@@ -132,7 +136,7 @@ export class AdviceGeneratorController {
       
       // 使用Promise.race来处理超时
       const result = await Promise.race([
-        this.adviceGeneratorService.generateWithPrompt(data.orderID, data.adviceID, data.customPrompt, data.aiModel, data.customerInfo),
+        this.adviceGeneratorService.generateWithPrompt(data.orderID, data.adviceID, data.customPrompt, data.aiModel, data.customerInfo, req),
         timeout
       ]);
       
