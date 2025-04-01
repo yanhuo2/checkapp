@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpSta
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { OrderService } from './order.service';
 import { Order } from './entities/order.entity';
+import { PaginationDto, PaginatedResponseDto } from './dto/pagination.dto';
 
 @ApiTags('order')
 @Controller('api/orders')
@@ -46,7 +47,7 @@ export class OrderController {
 
   @Get('past-day')
   @ApiOperation({ summary: 'Retrieve orders by date range' })
-  @ApiResponse({ status: 200, description: 'Return orders for the specified date range', type: [Order] })
+  @ApiResponse({ status: 200, description: 'Return orders for the specified date range', type: PaginatedResponseDto })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async getOrdersByDate(
     @Query('startDate') startDate?: string,
@@ -54,10 +55,21 @@ export class OrderController {
     @Query('moduleId') moduleId?: string,
     @Query('doctorId') doctorId?: string,
     @Query('customerName') customerName?: string,
-    @Query('customerPhone') customerPhone?: string
-  ): Promise<Order[]> {
+    @Query('customerPhone') customerPhone?: string,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 10,
+  ): Promise<PaginatedResponseDto<Order>> {
     try {
-      console.log('Getting orders with filters:', { startDate, endDate, moduleId, doctorId, customerName, customerPhone });
+      console.log('Getting orders with filters:', {
+        startDate,
+        endDate,
+        moduleId,
+        doctorId,
+        customerName,
+        customerPhone,
+        page,
+        limit,
+      });
       
       // 如果未提供日期参数，使用昨天的日期
       if (!startDate || !endDate) {
@@ -68,14 +80,16 @@ export class OrderController {
         endDate = formattedDate;
       }
       
-      const orders = await this.orderService.getOrdersByDate(startDate, endDate, moduleId, doctorId, customerName, customerPhone);
-      
-      // 确保诊断名称字段非空
-      return orders.map(order => ({
-        ...order,
-        diagnosisNames: order.diagnosisNames || '-',
-        data_source_name: order.data_source_name || '-'
-      }));
+      return this.orderService.getOrdersByDate(
+        startDate,
+        endDate,
+        moduleId,
+        doctorId,
+        customerName,
+        customerPhone,
+        page,
+        limit,
+      );
     } catch (error) {
       console.error('Error getting orders by date:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

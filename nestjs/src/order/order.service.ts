@@ -2,10 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
+import { PaginatedResponseDto } from './dto/pagination.dto';
+import { retry } from 'rxjs';
 
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
+  private cache = new Map<string, {data: any, timestamp: number}>();
+  private CACHE_TTL = 5 * 60 * 1000; // 5分钟缓存
 
   constructor(
     @InjectRepository(Order)
@@ -35,31 +39,125 @@ export class OrderService {
     await this.orderRepository.delete(id);
   }
 
-  async getOrdersByDate(startDate: string, endDate: string, moduleId?: string, doctorId?: string, customerName?: string, customerPhone?: string): Promise<Order[]> {
+  async getOrdersByDate(
+    startDate: string,
+    endDate: string,
+    moduleId?: string,
+    doctorId?: string,
+    customerName?: string,
+    customerPhone?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<PaginatedResponseDto<Order>> {
+    // 生成缓存键
+    const cacheKey = `orders_${startDate}_${endDate}_${moduleId}_${doctorId}_${customerName}_${customerPhone}_${page}_${limit}`;
+    
+    // 检查缓存
+    const cachedData = this.cache.get(cacheKey);
+    if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+      return cachedData.data;
+    }
+    
     try {
+      // 基本查询条件
+      let whereConditions = "DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)";
       const params = [startDate, endDate];
-      let additionalWhere = '';
       
       if (moduleId) {
-        additionalWhere += ' AND la.Advice_Module_ID = ?';
+        whereConditions += " AND a.Advice_Module_ID = ?";
         params.push(moduleId);
       }
       
       if (doctorId) {
-        additionalWhere += ' AND la.Advice_User_ID = ?';
+        whereConditions += " AND a.Advice_User_ID = ?";
         params.push(doctorId);
       }
 
       if (customerName) {
-        additionalWhere += ' AND c.name LIKE ?';
+        whereConditions += " AND c.name LIKE ?";
         params.push(`%${customerName}%`);
       }
 
       if (customerPhone) {
-        additionalWhere += ' AND c.phone LIKE ?';
+        whereConditions += " AND c.phone LIKE ?";
         params.push(`%${customerPhone}%`);
       }
-
+      
+      // 修改查询策略：先获取总数
+      const countQuery = `
+        SELECT COUNT(DISTINCT o.ID) as total
+        FROM Orders o
+        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN (
+          SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+          FROM Advice a1
+          WHERE a1.datetime = (
+            SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+          )
+        ) a ON o.OrderID = a.OrderID
+        WHERE ${whereConditions}
+      `;
+      
+      const [countResult] = await this.orderRepository.query(countQuery, params);
+      const total = countResult?.total || 0;
+      const totalPages = Math.ceil(total / limit);
+      
+      if (total === 0) {
+        const emptyResult = {
+          data: [],
+          pagination: {
+            total: 0,
+            totalPages: 0,
+            currentPage: page,
+            limit: Number(limit)
+          }
+        };
+        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
+        return emptyResult;
+      }
+      
+      // 分开获取ID列表
+      const idsQuery = `
+        SELECT o.ID
+        FROM Orders o
+        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN (
+          SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+          FROM Advice a1
+          WHERE a1.datetime = (
+            SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+          )
+        ) a ON o.OrderID = a.OrderID
+        WHERE ${whereConditions}
+        GROUP BY o.ID
+        ORDER BY o.Order_Time DESC
+        LIMIT ? OFFSET ?
+      `;
+      
+      const numericLimit = Number(limit);
+      const numericOffset = Number((page - 1) * limit);
+      const idsParams = [...params, numericLimit, numericOffset];
+      
+      const idsResult = await this.orderRepository.query(idsQuery, idsParams);
+      
+      if (!idsResult || idsResult.length === 0) {
+        const emptyResult = {
+          data: [],
+          pagination: {
+            total,
+            totalPages,
+            currentPage: page,
+            limit: Number(limit)
+          }
+        };
+        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
+        return emptyResult;
+      }
+      
+      // 提取ID列表
+      const ids = idsResult.map(row => row.ID).join(',');
+      
+      // 获取具体数据，整合数据来源相关字段
       const query = `
         WITH LatestAdvice AS (
           SELECT 
@@ -71,7 +169,6 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
-          WHERE a.datetime >= DATE_SUB(?, INTERVAL 1 MONTH)  -- 添加时间范围过滤
         ),
         DiagnosisSummary AS (
           SELECT 
@@ -80,16 +177,11 @@ export class OrderService {
           FROM Review r
           LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE r.OrderID IN (
-            SELECT ID 
-            FROM Orders 
-            WHERE Order_Time >= DATE_SUB(?, INTERVAL 1 MONTH)
-          )
-          AND s.diagnosisName IS NOT NULL 
+          WHERE s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
           GROUP BY r.OrderID
         )
-        SELECT DISTINCT
+        SELECT 
           o.ID,
           o.OrderID,
           o.UserID,
@@ -102,7 +194,7 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.customer_id,
-          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
+          COALESCE(GROUP_CONCAT(DISTINCT s.diagnosisName), '-') as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
           la.AI_Created,
@@ -118,21 +210,42 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
+        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
-        WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
-        ${additionalWhere}
+        WHERE o.ID IN (${ids})
+        GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, o.data_source, ds_table.name,
+                 c.name, c.phone, c.gender, c.birthday, c.customer_id,
+                 la.Advice_Module_ID, la.Advice_User_ID, la.AI_Created,
+                 am.name, u1.Name, u2.Name, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name
         ORDER BY o.Order_Time DESC
       `;
       
-      // 添加时间范围参数到params数组的开头
-      params.unshift(endDate, endDate);
+      const orders = await this.orderRepository.query(query);
       
-      const orders = await this.orderRepository.query(query, params);
-      return orders;
+      // 处理数据，确保字段非空
+      const processedOrders = orders.map(order => ({
+        ...order,
+        diagnosisNames: order.diagnosisNames || '-',
+        data_source_name: order.data_source_name || '-'
+      }));
+      
+      // 存入缓存
+      const result = {
+        data: processedOrders,
+        pagination: {
+          total,
+          totalPages,
+          currentPage: page,
+          limit: Number(limit)
+        }
+      };
+      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
+      return result;
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
-      throw new Error('Failed to get orders by date range');
+      throw new Error(`Failed to get orders by date range: ${error.message}`);
     }
   }
 

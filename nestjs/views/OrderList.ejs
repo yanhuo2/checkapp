@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="user-id" content="" id="user-id-meta">
     <title>订单列表</title>
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="/public/css/OrderList.css" rel="stylesheet">
@@ -22,6 +23,10 @@
         color: var(--text-color);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         padding-bottom: 70px;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
       }
 
       /* 导航标题样式 */
@@ -54,7 +59,8 @@
         border-radius: 8px;
         padding: 20px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        margin-bottom: 20px;
+        margin-bottom: 10px;
+        flex-shrink: 0;
       }
 
       .search-area input,
@@ -130,22 +136,76 @@
         gap: 12px;
       }
 
+      /* 内容区域布局 */
+      .content-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+
       /* 表格容器样式 */
       .table-container {
         background: white;
         border-radius: 8px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        padding: 1px;
+        padding: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        width: 100%;
       }
 
       /* 表格基础样式 */
       .table {
         margin-bottom: 0;
+        table-layout: fixed;
+        width: 100%;
+        font-size: 0.875rem; /* 减小字体大小 */
       }
 
+      /* 表格内容区域可滚动 */
+      .table-body-container {
+        overflow-y: auto;
+        overflow-x: hidden; /* 禁止横向滚动 */
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+
+      /* 使表头固定 */
+      .table-body-container thead tr th {
+        position: sticky;
+        top: 0;
+        background-color: #fff;
+        z-index: 10;
+        border-bottom: 2px solid #e0e0e0;
+      }
+
+      /* 统一表格行高度和单元格样式 */
+      .table th,
       .table td {
         vertical-align: middle;
-        padding: 12px;
+        padding: 8px 6px;
+        overflow: hidden;
+      }
+
+      /* 允许换行的列 */
+      .table th,  /* 电话列 */
+      .table td {
+        white-space: normal;
+        word-wrap: break-word;
+      }
+
+      /* 其他列保持不换行 */
+      .table th:last-child,
+      .table td:last-child {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       /* 表格行悬停和选中样式 */
@@ -200,7 +260,7 @@
         right: 0;
         background: white;
         box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-        padding: 15px 0;
+        padding: 5px 0;
         z-index: 1000;
       }
 
@@ -254,15 +314,178 @@
       .status-icon.inactive {
         color: #ccc;
       }
+
+      /* 分页组件样式 */
+      .pagination-container {
+        padding: 10px 15px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #e0e0e0;
+        border-radius: 0 0 8px 8px;
+        flex-shrink: 0;
+      }
+
+      .pagination-info {
+        color: #666;
+        font-size: 0.9rem;
+        padding: 0.375rem 0;
+      }
+
+      .pagination .page-link {
+        color: var(--primary-color);
+        border-color: #dee2e6;
+        padding: 0.375rem 0.75rem;
+        transition: all 0.2s;
+      }
+
+      .pagination .page-item.active .page-link {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+      }
+
+      .pagination .page-item:not(.active) .page-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+      }
+
+      .pagination .page-item.disabled .page-link {
+        color: #6c757d;
+        pointer-events: none;
+      }
+
+      .page-size-selector {
+        width: 110px;
+      }
+
+      .page-size-selector .form-select {
+        border-color: #dee2e6;
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      /* 收起/展开按钮样式 */
+      .toggle-search-container {
+        display: flex;
+        justify-content: center;
+        margin-top: 10px;
+      }
+
+      .toggle-search-btn {
+        width: 30px;
+        height: 20px;
+        border: none;
+        background-color: transparent;
+        color: #666;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        padding: 0;
+        position: relative;
+      }
+
+      .toggle-search-btn::after {
+        content: '';
+        position: absolute;
+        width: 40px;
+        height: 3px;
+        background-color: #e0e0e0;
+        border-radius: 3px;
+        bottom: -5px;
+      }
+
+      .toggle-search-btn:hover {
+        color: var(--primary-color);
+      }
+
+      .toggle-search-btn i {
+        transition: transform 0.3s;
+      }
+
+      .toggle-search-btn.collapsed i {
+        transform: rotate(180deg);
+      }
+
+      /* 收起状态时的搜索区域 */
+      .search-area .search-row.essential-row {
+        display: none;
+      }
+      
+      .search-area.collapsed .search-row,
+      .search-area.collapsed .button-row {
+        display: none;
+      }
+      
+      /* 收起状态时保留的元素 */
+      .search-area.collapsed .search-row.essential-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0;
+      }
+      
+      .search-area.collapsed .search-item.essential-item {
+        display: block;
+        min-width: 220px;
+      }
+      
+      .search-area.collapsed .date-range.essential-item {
+        display: flex;
+        min-width: 360px;
+      }
+      
+      .search-area.collapsed .button-row.essential-buttons {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .search-area.collapsed {
+        padding: 10px 20px;
+      }
+
+      @media (max-width: 768px) {
+        .pagination-container .d-flex {
+          flex-direction: column;
+          gap: 15px;
+          align-items: center;
+        }
+        
+        .pagination-info, .page-size-selector {
+          margin-bottom: 10px;
+        }
+      }
     </style>
   </head>
   <body class="bg-light">
     <!-- 引入公共头部文件 -->
     <%- include('header.ejs'); %>
 
-    <div class="container mx-auto mt-4">
+    <div class="container mx-auto mt-2 content-container">
         <!-- 搜索区域 -->
         <div class="search-area">
+            <!-- 收起状态下显示的简化搜索行 -->
+            <div class="search-row essential-row">
+                <div class="search-item essential-item">
+                    <input type="text" id="search-customer-name-collapsed" class="form-control" placeholder="客户姓名">
+                </div>
+                <div class="date-range essential-item">
+                    <input type="date" id="search-start-date-collapsed" class="form-control" placeholder="开始日期">
+                    <span>至</span>
+                    <input type="date" id="search-end-date-collapsed" class="form-control" placeholder="结束日期">
+                </div>
+                <div class="button-row essential-buttons">
+                    <button id="search-btn-collapsed" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                        <span>搜索</span>
+                    </button>
+                    <button id="reset-btn-collapsed" class="btn btn-outline-secondary ms-2">
+                        <i class="fas fa-undo"></i>
+                        <span>重置</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 展开状态下的完整搜索行 -->
             <div class="search-row">
                 <div class="search-item">
                     <input type="text" id="search-diagnosis" class="form-control" placeholder="诊断名称">
@@ -309,34 +532,95 @@
                     <span>重置</span>
                 </button>
             </div>
+            <!-- 添加收起/展开按钮 -->
+            <div class="toggle-search-container">
+                <button id="toggle-search-btn" class="toggle-search-btn">
+                    <i class="fas fa-chevron-up"></i>
+                </button>
+            </div>
         </div>
 
         <!-- 表格容器 -->
         <div class="table-container">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th width="40px"><input type="checkbox" id="check-all"></th>
-                        <th width="50px">序号</th>
-                        <th width="100px">姓名</th>
-                        <th width="120px">电话</th>
-                        <th width="60px">性别</th>
-                        <th width="60px">年龄</th>
-                        <th width="120px">订单时间</th>
-                        <th width="100px">订单类型</th>
-                        <th width="120px">团检组织</th>
-                        <th width="100px">数据来源</th>
-                        <th width="300px">诊断名称</th>
-                        <th width="120px">管理模块</th>
-                        <th width="100px">客户经理</th>
-                        <th width="100px">医生</th>
-                        <th width="100px">完成状态</th>
-                        <th width="100px">操作</th>
-                    </tr>
-                </thead>
-                <tbody id="order-table-body">
-                </tbody>
-            </table>
+            <!-- 表格内容可滚动 -->
+            <div class="table-body-container">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th width="30px"><input type="checkbox" id="check-all"></th>
+                            <th width="70px">序号</th>
+                            <th width="70px">姓名</th>
+                            <th width="110px">电话</th>
+                            <th width="40px">性别</th>
+                            <th width="40px">年龄</th>
+                            <th width="90px">订单时间</th>
+                            <th width="75px">订单类型</th>
+                            <th width="90px">团检组织</th>
+                            <th width="90px">数据来源</th>
+                            <th width="170px">诊断名称</th>
+                            <th width="90px">管理模块</th>
+                            <th width="70px">客户经理</th>
+                            <th width="70px">医生</th>
+                            <th width="80px">完成状态</th>
+                            <th width="80px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-table-body">
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页组件 -->
+            <div class="pagination-container mt-0 mb-0">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <!-- 分页信息 -->
+                    <div class="pagination-info">
+                        显示 <span id="current-range">0-0</span> 条，共 <span id="total-count">0</span> 条
+                    </div>
+                    
+                    <!-- 分页控件 -->
+                    <nav aria-label="订单分页导航">
+                        <ul class="pagination mb-0">
+                            <li class="page-item" id="first-page">
+                                <a class="page-link" href="javascript:void(0)" aria-label="首页">
+                                    <span aria-hidden="true">&laquo;&laquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item" id="prev-page">
+                                <a class="page-link" href="javascript:void(0)" aria-label="上一页">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item active">
+                                <span class="page-link" id="current-page">1</span>
+                            </li>
+                            <li class="page-item">
+                                <span class="page-link">共 <span id="total-pages">1</span> 页</span>
+                            </li>
+                            <li class="page-item" id="next-page">
+                                <a class="page-link" href="javascript:void(0)" aria-label="下一页">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item" id="last-page">
+                                <a class="page-link" href="javascript:void(0)" aria-label="末页">
+                                    <span aria-hidden="true">&raquo;&raquo;</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                    
+                    <!-- 每页条数选择器 -->
+                    <div class="page-size-selector">
+                        <select id="page-size" class="form-select form-select-sm">
+                            <option value="10">10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                            <option value="100">100条/页</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- 返回顶部和底部按钮 -->
@@ -372,6 +656,27 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
+    <script>
+      // 初始化收起状态的日期选择器
+      document.addEventListener("DOMContentLoaded", function() {
+        // 设置Flatpickr日期选择器的常规配置
+        const commonConfig = {
+          dateFormat: "Y-m-d",
+          locale: "zh",
+          inline: false
+        };
+        
+        // 初始化收起状态的日期选择器
+        if (document.getElementById("search-start-date-collapsed")) {
+          flatpickr("#search-start-date-collapsed", commonConfig);
+        }
+        
+        if (document.getElementById("search-end-date-collapsed")) {
+          flatpickr("#search-end-date-collapsed", commonConfig);
+        }
+      });
+    </script>
+    <script src="/public/common/loading.js"></script>
     <script src="/public/js/OrderList.js"></script>
   </body>
 </html>

@@ -703,6 +703,29 @@
             display: flex;
             gap: 0.5rem;
         }
+
+        /* 返回按钮样式 */
+        .back-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: 2px solid #1a73e8;
+            color: #1a73e8;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        
+        .back-btn:hover {
+            background-color: #1a73e8;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(26, 115, 232, 0.15);
+        }
+        
+        .back-btn i {
+            font-size: 0.9rem;
+        }
     </style>
 </head>
 <body>
@@ -724,7 +747,12 @@
             </div>
         </div>
 
-        <h1>编辑建议</h1>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="mb-0">编辑建议</h1>
+            <!-- <a href="/OrderList" class="btn btn-outline-primary back-btn">
+                <i class="fas fa-arrow-left me-2"></i>返回订单列表
+            </a> -->
+        </div>
         
         <div id="customer-info" class="info-card">
             <h2>客户信息
