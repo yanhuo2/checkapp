@@ -157,23 +157,47 @@ export class OrderService {
       // 提取ID列表
       const ids = idsResult.map(row => row.ID).join(',');
       
-      // 获取具体数据
+      // 获取具体数据，整合数据来源相关字段
       const query = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            a.AI_Created,
+            a.datetime,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
+          FROM Advice a
+        ),
+        DiagnosisSummary AS (
+          SELECT 
+            r.OrderID,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+          FROM Review r
+          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE s.diagnosisName IS NOT NULL 
+          AND s.diagnosisName != ''
+          GROUP BY r.OrderID
+        )
         SELECT 
           o.ID,
           o.OrderID,
           o.UserID,
           o.Order_Code,
           o.Order_Time,
+          o.data_source,
+          ds_table.name as data_source_name,
           c.name,
           c.phone,
           c.gender,
           c.birthday,
           c.customer_id,
-          GROUP_CONCAT(DISTINCT s.diagnosisName) as diagnosisNames,
-          a.Advice_Module_ID,
-          a.Advice_User_ID,
-          a.AI_Created,
+          COALESCE(GROUP_CONCAT(DISTINCT s.diagnosisName), '-') as diagnosisNames,
+          la.Advice_Module_ID,
+          la.Advice_User_ID,
+          la.AI_Created,
           am.name as AdviceModuleName,
           u1.Name as managerName,
           u2.Name as doctorName,
@@ -182,32 +206,34 @@ export class OrderService {
           o.Check_Group_Name
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN (
-          SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-          FROM Advice a1
-          WHERE a1.datetime = (
-            SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-          )
-        ) a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.id
-        LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+        LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
         LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
-        GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, 
+        GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, o.data_source, ds_table.name,
                  c.name, c.phone, c.gender, c.birthday, c.customer_id,
-                 a.Advice_Module_ID, a.Advice_User_ID, a.AI_Created,
+                 la.Advice_Module_ID, la.Advice_User_ID, la.AI_Created,
                  am.name, u1.Name, u2.Name, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name
         ORDER BY o.Order_Time DESC
       `;
       
       const orders = await this.orderRepository.query(query);
       
+      // 处理数据，确保字段非空
+      const processedOrders = orders.map(order => ({
+        ...order,
+        diagnosisNames: order.diagnosisNames || '-',
+        data_source_name: order.data_source_name || '-'
+      }));
+      
       // 存入缓存
       const result = {
-        data: orders,
+        data: processedOrders,
         pagination: {
           total,
           totalPages,
@@ -266,15 +292,22 @@ export class OrderService {
           SELECT 
             o.ID,
             o.OrderID,
-            o.Order_Time,
+            o.UserID,
             o.Order_Code,
+            o.Order_Time,
+            o.data_source,
+            ds.name as data_source_name,
             c.name AS customer_name,
             c.phone AS customer_phone,
             c.customer_id AS customer_id,
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosisNames,
+            CASE 
+              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') = '' 
+              THEN '-' 
+              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') 
+            END AS diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
@@ -284,20 +317,21 @@ export class OrderService {
             pe.bmi AS bmi
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Review r ON o.OrderID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
+          LEFT JOIN Review r ON o.ID = r.OrderID
+          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
+          LEFT JOIN data_source ds ON o.data_source = ds.id
           WHERE o.OrderID = ?
           GROUP BY 
             o.ID, o.OrderID, o.Order_Time, o.Order_Code,
             c.name, c.phone, c.customer_id, c.gender, c.birthday,
             r.ReviewID, la.Advice_Module_ID, am.name,
-            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi
+            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi, ds.name
       `;
 
       const result = await this.orderRepository.query(query, [orderId, orderId]);

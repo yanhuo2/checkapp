@@ -245,6 +245,14 @@ document.addEventListener("DOMContentLoaded", () => {
   searchCustomerNameInput.value = savedCustomerName;
   searchCustomerPhoneInput.value = savedCustomerPhone;
 
+  // 设置初始值
+  searchDiagnosisInput.value = savedDiagnosis;
+  searchStartDateInput.value = savedStartDate;
+  searchEndDateInput.value = savedEndDate;
+  searchGroupNameInput.value = savedGroupName;
+  searchCustomerNameInput.value = savedCustomerName;
+  searchCustomerPhoneInput.value = savedCustomerPhone;
+
   // 添加回车键触发搜索功能
   function handleEnterKeySearch(e) {
     if (e.key === 'Enter') {
@@ -685,7 +693,7 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("Rendering Orders:", data);
     if (!data || data.length === 0) {
         const row = document.createElement("tr");
-        row.innerHTML = '<td colspan="14" class="text-center">没有找到相关订单</td>';
+        row.innerHTML = '<td colspan="15" class="text-center">没有找到相关订单</td>';
         orderTableBody.appendChild(row);
         return;
     }
@@ -731,6 +739,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${formattedTime}</td>
                 <td>${order.Order_Type || ''}</td>
                 <td>${order.Check_Group_Name || ''}</td>
+                <td>${order.data_source_name || '-'}</td>
                 <td>${order.diagnosisNames || '-'}</td>
                 <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
                 <td>${order.managerName || '-'}</td>
@@ -908,32 +917,7 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
   });
   
-  resetButton.addEventListener('click', () => {
-    // 先清空所有搜索条件
-    searchDiagnosisInput.value = "";
-    searchStartDateInput.value = yesterdayStr;
-    searchEndDateInput.value = yesterdayStr;
-    searchModuleSelect.value = "";
-    searchDoctorSelect.value = "";
-    searchOrderTypeSelect.value = "";
-    searchGroupNameInput.value = "";
-    searchCustomerNameInput.value = '';
-    searchCustomerPhoneInput.value = '';
-
-    // 然后清除 localStorage
-    localStorage.removeItem('orderList_diagnosis');
-    localStorage.removeItem('orderList_startDate');
-    localStorage.removeItem('orderList_endDate');
-    localStorage.removeItem('orderList_module');
-    localStorage.removeItem('orderList_doctor');
-    localStorage.removeItem('orderList_orderType');
-    localStorage.removeItem('orderList_groupName');
-    localStorage.removeItem('orderList_customerName');
-    localStorage.removeItem('orderList_customerPhone');
-
-    // 最后获取数据
-    fetchOrders(yesterdayStr, yesterdayStr);
-  });
+  resetButton.addEventListener('click', resetSearch);
   
   // 修改这些事件监听器，只保存值而不触发搜索
   searchModuleSelect.addEventListener('change', saveSearchValues);
@@ -1178,52 +1162,12 @@ document.addEventListener("DOMContentLoaded", () => {
     scrollBottomBtn.style.display = (scrollHeight - scrollTop - clientHeight) > 100 ? 'flex' : 'none';
   });
 
-  // 修改初始化页面数据函数
-  async function initializePageData() {
-    try {
-      // 先初始化其他组件
-      await Promise.all([
-        initModuleOptions(),
-        initDoctorOptions(),
-        initializeDatePicker(),
-        setupDiagnosisSearch(),
-        initOrderTypes()
-      ]);
-
-      // 在所有组件初始化完成后，再设置搜索条件
-      searchDiagnosisInput.value = savedDiagnosis;
-      searchStartDateInput.value = savedStartDate;
-      searchEndDateInput.value = savedEndDate;
-      searchModuleSelect.value = savedModule;
-      searchDoctorSelect.value = savedDoctor;
-      searchOrderTypeSelect.value = savedOrderType;
-      searchGroupNameInput.value = savedGroupName;
-      searchCustomerNameInput.value = savedCustomerName;
-      searchCustomerPhoneInput.value = savedCustomerPhone;
-      
-      // 使用保存的日期范围获取订单数据
-      await fetchOrders(savedStartDate, savedEndDate);
-    } catch (error) {
-      console.error('Error initializing page:', error);
-      showMessage('页面初始化失败，请刷新重试');
-    }
-  }
-
-  // 修改 visibilitychange 事件监听器
+  // 添加页面可见性变化监听
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // 当页面变为可见时，重新获取数据
       if (searchStartDateInput.value && searchEndDateInput.value) {
-        // 保存当前的搜索条件
-        const currentCustomerName = searchCustomerNameInput.value;
-        const currentCustomerPhone = searchCustomerPhoneInput.value;
-        
-        // 获取数据
-        fetchOrders(searchStartDateInput.value, searchEndDateInput.value).then(() => {
-          // 恢复搜索条件
-          searchCustomerNameInput.value = currentCustomerName;
-          searchCustomerPhoneInput.value = currentCustomerPhone;
-        });
+        fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
       } else {
         // 如果没有日期范围，使用默认的昨天日期
         const today = new Date();
@@ -1234,105 +1178,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // 初始化页面数据
+  async function initializePageData() {
+    try {
+      await Promise.all([
+        initModuleOptions(),
+        initDoctorOptions(),
+        initializeDatePicker(),
+        setupDiagnosisSearch()
+      ]);
+      
+      // 使用保存的日期范围获取订单数据
+      await fetchOrders(savedStartDate, savedEndDate);
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showMessage('页面初始化失败，请刷新重试');
+    }
+  }
+
   // 初始化页面时执行一次搜索
   initializePageData();
   initOrderTypes();
-
-  // 加载订单数据
-  async function loadOrders(page = 1) {
-    try {
-      // 使用cookie判断用户是否已登录
-        window.globalLoading.show();
-      
-      const limit = parseInt(document.getElementById('page-size').value);
-      const startDate = document.getElementById('search-start-date').value;
-      const endDate = document.getElementById('search-end-date').value;
-      const moduleId = document.getElementById('search-module').value;
-      const doctorId = document.getElementById('search-doctor').value;
-      const customerName = document.getElementById('search-customer-name').value;
-      const customerPhone = document.getElementById('search-customer-phone').value;
-
-      const response = await fetch(`/api/orders/past-day?page=${page}&limit=${limit}&startDate=${startDate}&endDate=${endDate}&moduleId=${moduleId}&doctorId=${doctorId}&customerName=${customerName}&customerPhone=${customerPhone}`);
-      
-      if (!response.ok) {
-        throw new Error('加载数据失败');
-      }
-
-      const data = await response.json();
-      
-      // 更新表格数据
-      updateTable(data.data);
-      
-      // 更新分页信息
-      updatePagination(data.meta);
-      
-      // 更新缓存
-      updateCache(data);
-      
-    } catch (error) {
-      console.error('加载订单数据失败:', error);
-      showMessage('加载数据失败，请重试', 'error');
-    } finally {
-      // 使用cookie判断用户是否已登录
-        window.globalLoading.hide();
-    }
-  }
-
-  // 提交选中订单
-  async function submitSelectedOrders() {
-    try {
-      // 使用cookie判断用户是否已登录
-        window.globalLoading.show();
-      
-      const selectedOrders = getSelectedOrders();
-      if (selectedOrders.length === 0) {
-        showMessage('请选择要提交的订单', 'warning');
-        // 如果没有选中的订单，隐藏loading
-          window.globalLoading.hide();
-        return;
-      }
-
-      const moduleId = document.getElementById('advice-module-select').value;
-      const doctorId = document.getElementById('doctor-select').value;
-
-      if (!moduleId || !doctorId) {
-        showMessage('请选择管理模块和医生', 'warning');
-        // 如果没有选择模块或医生，隐藏loading
-          window.globalLoading.hide();
-        return;
-      }
-
-      const response = await fetch('/api/orders/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          orderIds: selectedOrders,
-          moduleId: parseInt(moduleId),
-          doctorId: parseInt(doctorId)
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error('提交失败');
-      }
-
-      const result = await response.json();
-      showMessage('提交成功', 'success');
-      
-      // 清空选择
-      clearSelection();
-      
-      // 刷新数据
-      loadOrders(currentPage);
-      
-    } catch (error) {
-      console.error('提交订单失败:', error);
-      showMessage('提交失败，请重试', 'error');
-      
-      // 使用cookie判断用户是否已登录
-        window.globalLoading.hide();
-    }
-  }
 });

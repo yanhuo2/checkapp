@@ -141,7 +141,13 @@ export class OrderController {
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      return orders;
+      
+      // 确保诊断名称字段始终有值
+      return orders.map(order => ({
+        ...order,
+        diagnosisNames: order.diagnosisNames || '-',
+        data_source_name: order.data_source_name || '-'
+      }));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

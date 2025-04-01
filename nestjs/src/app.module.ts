@@ -44,6 +44,7 @@ import { databaseConfig } from './config/database.config';
 import { HealthSummaryModule } from './health-summary/health-summary.module';
 import { ExcelImportModule } from './excel-import/excel-import.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { DataSourceModule } from './data-source/data-source.module';
 
 @Module({
   imports: [
@@ -90,6 +91,7 @@ import { StatisticsModule } from './statistics/statistics.module';
     HealthSummaryModule,
     ExcelImportModule,
     StatisticsModule,
+    DataSourceModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],
