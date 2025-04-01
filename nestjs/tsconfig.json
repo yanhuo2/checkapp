@@ -24,5 +24,8 @@
       "./src/auth/types"
     ]
   },
-  "include": ["src/**/*"]
+  "include": [
+    "src/**/*",
+    "public/js/**/*.js"
+  ]
 }

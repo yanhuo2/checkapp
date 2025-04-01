@@ -899,8 +899,8 @@ document.addEventListener("DOMContentLoaded", () => {
         .then((data) => {
             showToast("提交成功");
             setTimeout(() => {
-                // window.history.back();
-            }, 3000);
+                window.history.back();
+            }, 4000);
         })
         .catch((error) => {
             console.error("Error updating advice:", error);
