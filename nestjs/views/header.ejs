@@ -243,6 +243,13 @@
 <script src="/public/js/session-check.js"></script>
 <script>
 $(document).ready(function() {
+    // 定义职位ID常量，避免使用魔法值
+    const POSITION = {
+      SUPER_ADMIN: 1,   // 超级管理员，拥有全部权限
+      DOCTOR: 2,        // 医生，只能访问订单管理
+      SERVICE_MANAGER: 3 // 客服经理，可访问订单、统计和数据导入
+    };
+    
     var positionId = $('#session-data').data('position-id');
     var userId = $('#session-data').data('user-id');
     
@@ -266,6 +273,7 @@ $(document).ready(function() {
                 console.error('User not found:', userId);
                 $('.user-name').text('未知用户');
                 $('.user-position').text('未知职位');
+                window?.globalLoading &&  window.globalLoading.hide();
             }
         })
         .catch(error => {
@@ -279,53 +287,73 @@ $(document).ready(function() {
     $('.current-page').text(pageTitle);
     
     var links = '';
-    if (positionId === 1) {
-        links += '<a class="nav-link" href="/Users">编辑用户</a>';
-        links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
-        links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
-        links += '<a class="nav-link" href="/setup">系统设置</a>';
-        links += `
-          <div class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
-              统计数据
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a></li>
-              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a></li>
-              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
-            </ul>
-          </div>`;
-    } else if (positionId === 2) {
-        links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
-        links += `
-          <div class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
-              统计数据
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a></li>
-              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a></li>
-              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
-            </ul>
-          </div>`;
-    } else if (positionId === 3) {
-        links += '<a class="nav-link" href="/Users">编辑用户</a>';
-        links += '<a class="nav-link" href="/OrderList">订单列表</a>';
-        links += '<a class="nav-link" href="/ExcelImport">数据导入</a>';
-        links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
-        links += `
-          <div class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">
-              统计数据
-            </a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a></li>
-              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a></li>
-              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
-            </ul>
-          </div>`;
+    
+    // 1. 首页 - 所有用户都可以访问
+    links += '<a class="nav-link" href="/OrderList">首页</a>';
+    
+    // 2. 订单管理 - 所有用户都可以访问
+    links += '<a class="nav-link" href="/OrderList">订单管理</a>';
+    links += '<a class="nav-link" href="/Prompt">编辑提示词</a>';
+    
+    
+    // 3. 工具 - 只有超级管理员和客服经理可以访问
+    if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) {
+      links += `
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">工具</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/ExcelImport">客户数据导入</a></li>
+          </ul>
+        </div>`;
     }
+    
+    // 4. 统计数据 - 超级管理员和客服经理可以访问
+    if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) {
+      links += `
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">统计数据</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a></li>
+              <li><a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a></li>
+              <li><a class="dropdown-item" href="/Statistics">活跃度统计</a></li>
+          </ul>
+        </div>`;
+    }
+    
+    // 5. 管理后台 - 只有超级管理员可以访问
+    if (positionId === POSITION.SUPER_ADMIN) {
+      links += '<a class="nav-link" href="/Setup">管理后台</a>';
+    }
+    
+    // 个人设置菜单已移除
+
     $('#navbar-links').html(links);
+
+    // 添加点击事件处理，防止重复点击当前页面链接
+    $('.nav-link, .dropdown-item').on('click', function(e) {
+      // 获取点击链接的href属性
+      const href = $(this).attr('href');
+      
+      // 如果href是#或javascript:void(0)这类非导航链接，直接返回
+      if (href === '#' || href.startsWith('javascript:')) {
+        return;
+      }
+      
+      // 获取当前页面路径
+      const currentPath = window.location.pathname;
+      
+      // 如果链接与当前页面路径相同，阻止导航
+      if (href === currentPath) {
+        e.preventDefault();
+        console.log('已在当前页面，阻止重复导航');
+      }
+      
+      // 特殊处理：如果当前在profile页面并点击了profile带hash的链接
+      if (currentPath === '/profile' && href.startsWith('/profile#')) {
+        // 不阻止导航，因为这是在同一页面内的锚点跳转
+        return;
+      }
+    });
 
     $('#logout-btn').on('click', function(e) {
         e.preventDefault();

@@ -14,6 +14,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ExamEntity } from '../data-sync/entities/exam.entity';
 import { SummaryExamEntity } from '../data-sync/entities/summary-exam.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
+import { DataSourceModule } from '../data-source/data-source.module';
 
 // 确保上传目录存在
 const uploadDir = path.join(process.cwd(), 'uploads');
@@ -23,6 +24,7 @@ if (!fs.existsSync(uploadDir)) {
 
 @Module({
   imports: [
+    DataSourceModule,
     TypeOrmModule.forFeature([
       CustomerEntity,
       OrderEntity,
@@ -36,8 +38,9 @@ if (!fs.existsSync(uploadDir)) {
       storage: diskStorage({
         destination: uploadDir,
         filename: (req, file, cb) => {
-          const filename = `${uuidv4()}${path.extname(file.originalname)}`;
-          cb(null, filename);
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = path.extname(file.originalname);
+          cb(null, file.fieldname + '-' + uniqueSuffix + ext);
         },
       }),
       fileFilter: (req, file, cb) => {

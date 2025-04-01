@@ -12,6 +12,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ExamEntity } from '../data-sync/entities/exam.entity';
 import { SummaryExamEntity } from '../data-sync/entities/summary-exam.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
+import { DataSourceService } from '../data-source/data-source.service';
 
 // 导入ExcelJS
 let ExcelJS;
@@ -40,6 +41,7 @@ export class ExcelImportService {
     private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+    private readonly dataSourceService: DataSourceService,
   ) {}
 
   /**
@@ -56,12 +58,12 @@ export class ExcelImportService {
       { header: '电话*', key: 'phone', width: 15 },
       { header: '性别*', key: 'gender', width: 10 },
       { header: '出生日期', key: 'birthday', width: 15 },
-      { header: '订单号*', key: 'order_code', width: 20 },
-      { header: '订单时间*', key: 'order_time', width: 20 },
+      { header: '订单号', key: 'order_code', width: 20 },
+      { header: '订单时间', key: 'order_time', width: 20 },
       { header: '订单类型', key: 'order_type', width: 15 },
       { header: '团检组ID', key: 'check_group_id', width: 20 },
       { header: '团检组名称', key: 'check_group_name', width: 20 },
-      { header: '体检日期*', key: 'exam_date', width: 15 },
+      { header: '体检日期', key: 'exam_date', width: 15 },
       { header: '身高(cm)', key: 'height', width: 15 },
       { header: '体重(kg)', key: 'weight', width: 15 },
       { header: 'BMI', key: 'bmi', width: 10 },
@@ -76,7 +78,7 @@ export class ExcelImportService {
     ];
     
     // 设置必填字段为红色
-    const requiredColumns = ['A', 'B', 'C', 'D', 'F', 'G', 'K'];
+    const requiredColumns = ['A', 'B', 'C', 'D'];
     requiredColumns.forEach(col => {
       const cell = worksheet.getCell(`${col}1`);
       cell.font = { color: { argb: 'FFFF0000' } };
@@ -89,12 +91,12 @@ export class ExcelImportService {
       phone: '13800138000',
       gender: '男',
       birthday: new Date('1990-01-01'),
-      order_code: 'ORD20230101001',
-      order_time: new Date('2023-01-01T09:00:00'),
+      order_code: '',
+      order_time: '',
       order_type: '个检',
       check_group_id: '',
       check_group_name: '',
-      exam_date: new Date('2023-01-02T10:00:00'),
+      exam_date: '',
       height: 175,
       weight: 70,
       bmi: 22.9,
@@ -119,9 +121,10 @@ export class ExcelImportService {
    * 验证Excel数据格式
    * @returns {Object} 包含验证结果和错误信息
    */
-  private validateExcelData(data: any[]): { isValid: boolean; errors: string[]; duplicateOrders: any[] } {
+  private validateExcelData(data: any[]): { isValid: boolean; errors: string[]; duplicateOrders: any[]; invalidHMPrefixOrders: any[] } {
     const errors: string[] = [];
     const duplicateOrders: any[] = [];
+    const invalidHMPrefixOrders: any[] = [];
     const orderMap = new Map();
 
     // 遍历每一行数据进行验证
@@ -140,6 +143,17 @@ export class ExcelImportService {
           });
         } else {
           orderMap.set(row.order_code, row);
+        }
+
+        // 检查订单号是否以HM开头（HM前缀是系统保留的）
+        if (row.order_code.toString().startsWith('HM')) {
+          invalidHMPrefixOrders.push({
+            row: row,
+            rowNum: rowNum,
+            order_code: row.order_code,
+            message: `第${rowNum}行：订单号 ${row.order_code} 不能以"HM"开头，因为"HM"前缀是系统保留的`
+          });
+          errors.push(`第${rowNum}行：订单号不能以"HM"开头，因为"HM"前缀是系统保留的`);
         }
       }
 
@@ -190,10 +204,7 @@ export class ExcelImportService {
         customer_id: '身份证号',
         name: '姓名',
         phone: '电话',
-        gender: '性别',
-        order_code: '订单号',
-        order_time: '订单时间',
-        exam_date: '体检日期'
+        gender: '性别'
       };
 
       Object.entries(requiredFields).forEach(([field, fieldName]) => {
@@ -216,7 +227,8 @@ export class ExcelImportService {
     return {
       isValid: errors.length === 0,
       errors,
-      duplicateOrders
+      duplicateOrders,
+      invalidHMPrefixOrders
     };
   }
 
@@ -306,7 +318,13 @@ export class ExcelImportService {
             
             // 处理日期类型
             if (value && value.toISOString) {
-              value = value.toISOString().split('T')[0]; // 转换为 YYYY-MM-DD 格式
+              // 对于订单时间，保留完整的日期时间信息
+              if (header === 'order_time') {
+                value = value.toISOString(); // 保留完整的ISO格式日期时间
+              } else {
+                // 其他日期字段依然只保留日期部分
+                value = value.toISOString().split('T')[0]; // 转换为 YYYY-MM-DD 格式
+              }
             }
             
             rowData[header] = value;
@@ -333,6 +351,19 @@ export class ExcelImportService {
 
       // 验证数据格式
       const validationResult = this.validateExcelData(data);
+      
+      // 检查是否有以HM开头的订单号
+      if (validationResult.invalidHMPrefixOrders && validationResult.invalidHMPrefixOrders.length > 0) {
+        this.logger.warn('发现以HM开头的订单号，拒绝导入:', validationResult.invalidHMPrefixOrders);
+        return {
+          code: 400,
+          message: '数据中包含以"HM"开头的订单号，这是系统保留前缀',
+          data: {
+            validationErrors: validationResult.errors,
+            invalidHMPrefixOrders: validationResult.invalidHMPrefixOrders
+          }
+        };
+      }
       
       // 如果有重复订单号，仍然返回成功但包含冲突信息
       if (validationResult.duplicateOrders.length > 0) {
@@ -402,7 +433,130 @@ export class ExcelImportService {
     this.logger.debug('是否覆盖已存在订单:', overwriteExisting);
     
     // 检查必填字段
-    const requiredFields = ['customer_id', 'name', 'phone', 'gender', 'order_code', 'order_time', 'exam_date'];
+    const requiredFields = ['customer_id', 'name', 'phone', 'gender'];
+    
+    // 为没有订单号的数据生成顺序流水号
+    try {
+      // 计算需要生成多少个新的流水号
+      const needOrderCodeCount = data.filter(item => !item.order_code).length;
+      
+      if (needOrderCodeCount > 0) {
+        this.logger.debug(`需要为 ${needOrderCodeCount} 条数据生成流水号`);
+        
+        // 查询数据库中现有的以"HM"开头的订单号
+        let maxNumber = 0;
+
+        try {
+          // 使用原生SQL查询获取最大订单号，提高查询稳定性
+          const result = await this.orderRepository.query(`
+            SELECT Order_Code 
+            FROM Orders 
+            WHERE Order_Code LIKE 'HM%' 
+            ORDER BY Order_Code DESC 
+            LIMIT 100
+          `);
+
+          // 处理查询结果
+          if (result && result.length > 0) {
+            this.logger.debug(`查询到 ${result.length} 个HM开头的订单号`);
+            
+            for (const order of result) {
+              if (order.Order_Code && order.Order_Code.startsWith('HM')) {
+                const numberPart = order.Order_Code.substring(2);
+                const number = parseInt(numberPart, 10);
+                if (!isNaN(number) && number > maxNumber) {
+                  maxNumber = number;
+                }
+              }
+            }
+          } else {
+            this.logger.debug('未查询到HM开头的订单号，从1开始生成');
+          }
+        } catch (queryError) {
+          this.logger.error('查询订单号失败，使用备选查询方法:', queryError);
+          
+          // 备选查询方法，使用TypeORM的createQueryBuilder
+          try {
+            const existingHMOrders = await this.orderRepository.createQueryBuilder('order')
+              .where('order.Order_Code LIKE :prefix', { prefix: 'HM%' })
+              .orderBy('order.Order_Code', 'DESC')
+              .limit(100)
+              .getMany();
+            
+            this.logger.debug(`备选查询到 ${existingHMOrders.length} 个HM开头的订单号`);
+            
+            if (existingHMOrders.length > 0) {
+              for (const order of existingHMOrders) {
+                if (order.Order_Code && order.Order_Code.startsWith('HM')) {
+                  const numberPart = order.Order_Code.substring(2);
+                  const number = parseInt(numberPart, 10);
+                  if (!isNaN(number) && number > maxNumber) {
+                    maxNumber = number;
+                  }
+                }
+              }
+            }
+          } catch (backupError) {
+            this.logger.error('备选查询也失败，假设最大订单号为0:', backupError);
+            // 不再使用随机数，仍然从1开始顺序生成
+          }
+        }
+        
+        this.logger.debug(`当前最大序号是: ${maxNumber}`);
+        
+        // 为每个没有订单号的数据生成新的序号
+        let currentNumber = maxNumber;
+        
+        data.forEach(item => {
+          if (!item.order_code) {
+            currentNumber++;
+            // 生成10位数字，左侧填充0
+            const numberString = currentNumber.toString().padStart(10, '0');
+            item.order_code = 'HM' + numberString;
+            this.logger.debug('为数据生成顺序流水号:', item.order_code);
+          }
+        });
+      }
+    } catch (error) {
+      this.logger.error('生成顺序流水号失败，使用简单序号生成:', error);
+      
+      // 不再使用随机生成，改为简单序号(从1开始)
+      let startNumber = 1;
+      
+      try {
+        // 尝试最简单的SQL查询获取可能的最大值
+        const simpleResult = await this.orderRepository.query(`
+          SELECT MAX(Order_Code) as maxCode
+          FROM Orders 
+          WHERE Order_Code LIKE 'HM%'
+        `);
+        
+        if (simpleResult && simpleResult[0] && simpleResult[0].maxCode) {
+          const simpleMaxCode = simpleResult[0].maxCode;
+          if (simpleMaxCode.startsWith('HM')) {
+            const simpleNumberPart = simpleMaxCode.substring(2);
+            const simpleNumber = parseInt(simpleNumberPart, 10);
+            if (!isNaN(simpleNumber)) {
+              startNumber = simpleNumber + 1;
+              this.logger.debug(`最简单查询获取到起始序号: ${startNumber}`);
+            }
+          }
+        }
+      } catch (simpleError) {
+        this.logger.error('最简单查询也失败，使用默认序号1:', simpleError);
+      }
+      
+      // 使用简单序号从startNumber开始分配
+      let simpleCurrentNumber = startNumber - 1;
+      data.forEach(item => {
+        if (!item.order_code) {
+          simpleCurrentNumber++;
+          const simpleNumberString = simpleCurrentNumber.toString().padStart(10, '0');
+          item.order_code = 'HM' + simpleNumberString;
+          this.logger.debug('使用简单序号生成流水号:', item.order_code);
+        }
+      });
+    }
     
     // 获取所有身份证号，用于检查冲突
     const customerIds = data.map(item => item.customer_id);
@@ -420,7 +574,7 @@ export class ExcelImportService {
         existingCustomerMap.set(customer.customer_id, customer);
       });
     
-      // 检查订单号重复
+      // 检查订单号重复 (现在所有数据都有订单号，包括自动生成的)
       const orderMap = new Map();
       data.forEach(item => {
         if (orderMap.has(item.order_code)) {
@@ -452,7 +606,9 @@ export class ExcelImportService {
       
       // 如果不覆盖已存在订单，先检查数据库中是否有重复订单号
       if (!overwriteExisting) {
+        // 所有数据都有订单号（原始的或自动生成的）
         const orderCodes = data.map(item => item.order_code);
+        
         const existingOrders = await this.orderRepository.find({
           where: { Order_Code: In(orderCodes) }
         });
@@ -514,16 +670,18 @@ export class ExcelImportService {
               (existingCustomer.birthday && item.birthday && 
                new Date(existingCustomer.birthday).toISOString() !== new Date(item.birthday).toISOString())
             ) {
-              const conflictMsg = `客户信息冲突: ${item.customer_id}`;
-              this.logger.warn(conflictMsg, {
+              // 记录客户信息差异，但不视为冲突，会在保存时直接更新客户信息
+              const diffMsg = `客户信息不一致: ${item.customer_id}，将自动更新客户信息`;
+              this.logger.debug(diffMsg, {
                 existing: existingCustomer,
                 new: item
               });
-              result.conflicts.push({
-                existing: existingCustomer,
-                new: item
-              });
-              continue;
+              // 不再添加到冲突列表中
+              // result.conflicts.push({
+              //   existing: existingCustomer,
+              //   new: item
+              // });
+              // continue;
             }
           }
           
@@ -559,7 +717,13 @@ export class ExcelImportService {
   private async saveCustomerData(data: any, overwriteExisting: boolean = false): Promise<void> {
     this.logger.debug('开始保存客户数据:', data.customer_id);
     
-    // 使用事务确保数据一致性
+    // 获取Excel对应的数据源记录
+    const dataSource = await this.dataSourceService.findByTag('excel');
+    if (!dataSource) {
+      this.logger.error('找不到Excel数据源记录');
+      throw new Error('找不到Excel数据源记录');
+    }
+
     await this.customerRepository.manager.transaction(async transactionalEntityManager => {
       try {
         // 声明变量
@@ -585,7 +749,10 @@ export class ExcelImportService {
           existingCustomer.name = data.name;
           existingCustomer.phone = data.phone;
           existingCustomer.gender = data.gender;
-          if (data.birthday) {
+          // 明确处理生日字段，允许清空
+          if (data.birthday === '' || data.birthday === null || data.birthday === undefined) {
+            existingCustomer.birthday = null;
+          } else if (data.birthday) {
             try {
               existingCustomer.birthday = new Date(data.birthday);
             } catch (error) {
@@ -627,6 +794,7 @@ export class ExcelImportService {
         }
         
         // 2. 保存订单信息
+        // 所有数据都有订单号（自动生成或用户提供）
         this.logger.debug('准备保存订单信息');
         
         // 先检查订单是否已存在
@@ -648,56 +816,79 @@ export class ExcelImportService {
             existingOrder.UserID = data.customer_id;
             
             // 确保订单时间格式正确
-            let orderTime;
-            try {
-              if (typeof data.order_time === 'string') {
-                // 如果是字符串，尝试解析为日期
-                orderTime = new Date(data.order_time);
-                this.logger.debug('订单时间(字符串):', data.order_time);
-              } else if (data.order_time instanceof Date) {
-                // 如果已经是日期对象，直接使用
-                orderTime = data.order_time;
-                this.logger.debug('订单时间(日期对象):', data.order_time);
-              } else {
-                // 如果都不是，使用当前时间
-                orderTime = new Date();
-                this.logger.debug('订单时间(默认当前时间):', orderTime);
+            if (data.order_time) {
+              let orderTime;
+              try {
+                if (typeof data.order_time === 'string') {
+                  // 如果是字符串，尝试解析为日期
+                  orderTime = new Date(data.order_time);
+                  this.logger.debug('订单时间(字符串):', data.order_time);
+                } else if (data.order_time instanceof Date) {
+                  // 如果已经是日期对象，直接使用
+                  orderTime = data.order_time;
+                  this.logger.debug('订单时间(日期对象):', data.order_time);
+                } else {
+                  // 如果都不是，使用当前时间
+                  orderTime = new Date();
+                  this.logger.debug('订单时间(默认当前时间):', orderTime);
+                }
+                
+                // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
+                // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
+                if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
+                  // 获取当前时间
+                  const now = new Date();
+                  // 设置小时和分钟与当前时间相同
+                  orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+                  // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
+                  orderTime.setSeconds(Math.floor(Math.random() * 60));
+                  this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
+                }
+                
+                existingOrder.Order_Time = orderTime;
+                this.logger.debug('最终订单时间:', existingOrder.Order_Time);
+              } catch (error) {
+                this.logger.error('处理订单时间失败:', error);
+                throw new Error(`无效的订单时间格式: ${data.order_time}`);
               }
-              
-              // 确保时间部分也被保留
-              if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
-                // 如果时间部分是00:00:00，设置为当前时间
-                const now = new Date();
-                orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-                this.logger.debug('调整后的订单时间:', orderTime);
-              }
-              
-              existingOrder.Order_Time = orderTime;
-              this.logger.debug('最终订单时间:', existingOrder.Order_Time);
-            } catch (error) {
-              this.logger.error('处理订单时间失败:', error);
-              throw new Error(`无效的订单时间格式: ${data.order_time}`);
+            } else {
+              // 如果没有提供订单时间，使用当前时间
+              const now = new Date();
+              // 增加一个随机的秒数，确保不同记录有不同的时间
+              now.setSeconds(Math.floor(Math.random() * 60));
+              existingOrder.Order_Time = now;
+              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.Order_Time);
             }
             
             try {
               savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
               
               // 更新额外的字段
-              if (data.order_type) {
+              if (data.order_type !== undefined) {
                 await transactionalEntityManager.query(`
                   UPDATE Orders 
                   SET Order_Type = ? 
                   WHERE OrderID = ?
-                `, [data.order_type, existingOrder.OrderID]);
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
               }
               
-              if (data.check_group_id || data.check_group_name) {
-                await transactionalEntityManager.query(`
-                  UPDATE Orders 
-                  SET Check_Group_ID = ?, Check_Group_Name = ? 
-                  WHERE OrderID = ?
-                `, [data.check_group_id || null, data.check_group_name || null, existingOrder.OrderID]);
-              }
+              // 允许清空团检组信息
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET Check_Group_ID = ?, Check_Group_Name = ? 
+                WHERE OrderID = ?
+              `, [
+                data.check_group_id === '' ? null : (data.check_group_id || null), 
+                data.check_group_name === '' ? null : (data.check_group_name || null), 
+                existingOrder.OrderID
+              ]);
+              
+              // 设置数据来源为Excel导入对应的ID
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET data_source = ? 
+                WHERE OrderID = ?
+              `, [dataSource.id, existingOrder.OrderID]);
               
               this.logger.debug('订单信息更新成功:', savedOrder);
             } catch (error) {
@@ -716,47 +907,60 @@ export class ExcelImportService {
           order.Order_Code = data.order_code;
           
           // 确保订单时间格式正确
-          let orderTime;
-          try {
-            if (typeof data.order_time === 'string') {
-              // 如果是字符串，尝试解析为日期
-              orderTime = new Date(data.order_time);
-              this.logger.debug('订单时间(字符串):', data.order_time);
-            } else if (data.order_time instanceof Date) {
-              // 如果已经是日期对象，直接使用
-              orderTime = data.order_time;
-              this.logger.debug('订单时间(日期对象):', data.order_time);
-            } else {
-              // 如果都不是，使用当前时间
-              orderTime = new Date();
-              this.logger.debug('订单时间(默认当前时间):', orderTime);
+          if (data.order_time) {
+            let orderTime;
+            try {
+              if (typeof data.order_time === 'string') {
+                // 如果是字符串，尝试解析为日期
+                orderTime = new Date(data.order_time);
+                this.logger.debug('订单时间(字符串):', data.order_time);
+              } else if (data.order_time instanceof Date) {
+                // 如果已经是日期对象，直接使用
+                orderTime = data.order_time;
+                this.logger.debug('订单时间(日期对象):', data.order_time);
+              } else {
+                // 如果都不是，使用当前时间
+                orderTime = new Date();
+                this.logger.debug('订单时间(默认当前时间):', orderTime);
+              }
+              
+              // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
+              // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
+              if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
+                // 获取当前时间
+                const now = new Date();
+                // 设置小时和分钟与当前时间相同
+                orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+                // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
+                orderTime.setSeconds(Math.floor(Math.random() * 60));
+                this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
+              }
+              
+              order.Order_Time = orderTime;
+              this.logger.debug('最终订单时间:', order.Order_Time);
+            } catch (error) {
+              this.logger.error('处理订单时间失败:', error);
+              throw new Error(`无效的订单时间格式: ${data.order_time}`);
             }
-            
-            // 确保时间部分也被保留
-            if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
-              // 如果时间部分是00:00:00，设置为当前时间
-              const now = new Date();
-              orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-              this.logger.debug('调整后的订单时间:', orderTime);
-            }
-            
-            order.Order_Time = orderTime;
-            this.logger.debug('最终订单时间:', order.Order_Time);
-          } catch (error) {
-            this.logger.error('处理订单时间失败:', error);
-            throw new Error(`无效的订单时间格式: ${data.order_time}`);
+          } else {
+            // 如果没有提供订单时间，使用当前时间
+            const now = new Date();
+            // 增加一个随机的秒数，确保不同记录有不同的时间
+            now.setSeconds(Math.floor(Math.random() * 60));
+            order.Order_Time = now;
+            this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.Order_Time);
           }
           
           try {
             savedOrder = await transactionalEntityManager.save(OrderEntity, order);
             
             // 添加额外的字段
-            if (data.order_type) {
+            if (data.order_type !== undefined) {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
                 WHERE OrderID = ?
-              `, [data.order_type, order.OrderID]);
+              `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
             }
             
             if (data.check_group_id || data.check_group_name) {
@@ -767,6 +971,13 @@ export class ExcelImportService {
               `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
             }
             
+            // 设置数据来源为Excel导入对应的ID
+            await transactionalEntityManager.query(`
+              UPDATE Orders 
+              SET data_source = ? 
+              WHERE OrderID = ?
+            `, [dataSource.id, order.OrderID]);
+            
             this.logger.debug('订单信息保存成功:', savedOrder);
           } catch (error) {
             this.logger.error('保存订单信息失败:', error);
@@ -775,248 +986,343 @@ export class ExcelImportService {
         }
         
         // 3. 保存体检记录
-        if (data.height || data.weight || data.bmi || data.waist || data.hip || 
-            data.systolic_pressure || data.diastolic_pressure) {
-          this.logger.debug('准备保存体检记录');
+        if ((data.height || data.weight || data.bmi || data.waist || data.hip || 
+            data.systolic_pressure || data.diastolic_pressure)) {
+          // 将整个体检记录处理包装在try-catch中，避免影响主流程
           try {
-            let examDate;
+            this.logger.debug('准备保存体检记录');
+            let examDate = null;
+            if (data.exam_date) {
+              try {
+                examDate = new Date(data.exam_date);
+              } catch (error) {
+                this.logger.error('解析体检日期失败:', error);
+                // 不抛出错误，继续处理
+                this.logger.debug('使用NULL作为体检日期');
+              }
+            } else {
+              // 如果没有提供体检日期，先尝试保存为NULL
+              examDate = null;
+              this.logger.debug('未提供体检日期，尝试保存为NULL');
+            }
+            
+            // 首先检查表是否存在，不存在则尝试创建
             try {
-              examDate = new Date(data.exam_date);
+              const tableExists = await transactionalEntityManager.query(`
+                SELECT COUNT(*) as count FROM information_schema.tables 
+                WHERE table_schema = DATABASE() 
+                AND table_name = 'Physical_Exam_Record'
+              `);
+              
+              if (tableExists[0].count === 0) {
+                // 表不存在，尝试创建表
+                this.logger.warn('Physical_Exam_Record表不存在，尝试创建表');
+                await transactionalEntityManager.query(`
+                  CREATE TABLE Physical_Exam_Record (
+                    ID INT AUTO_INCREMENT PRIMARY KEY,
+                    customer_id VARCHAR(20) NOT NULL,
+                    order_code VARCHAR(50) NOT NULL,
+                    exam_date DATE NULL,
+                    height DECIMAL(5,2),
+                    weight DECIMAL(5,2),
+                    bmi DECIMAL(5,2),
+                    waist DECIMAL(5,2),
+                    hip DECIMAL(5,2),
+                    systolic_pressure INT,
+                    diastolic_pressure INT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    INDEX idx_customer_id (customer_id),
+                    INDEX idx_order_code (order_code)
+                  )
+                `);
+                this.logger.log('成功创建Physical_Exam_Record表');
+              }
             } catch (error) {
-              this.logger.error('解析体检日期失败:', error);
-              throw new Error(`无效的体检日期格式: ${data.exam_date}`);
+              this.logger.error('检查或创建Physical_Exam_Record表失败:', error);
+              // 继续执行，尝试正常处理，不影响事务
             }
             
             // 先检查体检记录是否已存在
             let existingRecord = false;
-            try {
-              // 尝试查询小写表名
-              const recordExists = await transactionalEntityManager.query(`
-                SELECT COUNT(*) as count FROM information_schema.tables 
-                WHERE table_schema = DATABASE() 
-                AND table_name = 'physical_exam_record'
-              `);
+            
+            // 只使用大写表名 Physical_Exam_Record
+            const recordExists = await transactionalEntityManager.query(`
+              SELECT COUNT(*) as count FROM information_schema.tables 
+              WHERE table_schema = DATABASE() 
+              AND table_name = 'Physical_Exam_Record'
+            `);
+            
+            if (recordExists[0].count > 0) {
+              // 表存在，检查记录是否存在
+              const records = await transactionalEntityManager.query(`
+                SELECT * FROM Physical_Exam_Record 
+                WHERE customer_id = ? AND order_code = ?
+              `, [data.customer_id.toString(), data.order_code.toString()]);
               
-              if (recordExists[0].count > 0) {
-                // 表存在，检查记录是否存在
-                const records = await transactionalEntityManager.query(`
-                  SELECT * FROM physical_exam_record 
-                  WHERE customer_id = ? AND order_code = ?
-                `, [data.customer_id.toString(), data.order_code.toString()]);
+              if (records && records.length > 0) {
+                existingRecord = true;
+                this.logger.debug('体检记录已存在，更新记录:', records[0]);
                 
-                if (records && records.length > 0) {
-                  existingRecord = true;
-                  this.logger.debug('体检记录已存在，更新记录:', records[0]);
+                // 如果没有体检日期且数据库需要非空值，则使用当前日期
+                if (examDate === null) {
+                  const columnInfo = await transactionalEntityManager.query(`
+                    SELECT column_name, is_nullable
+                    FROM information_schema.columns
+                    WHERE table_schema = DATABASE()
+                    AND table_name = 'Physical_Exam_Record'
+                    AND column_name = 'exam_date'
+                  `);
                   
-                  // 更新记录
-                  await transactionalEntityManager.query(`
-                    UPDATE physical_exam_record 
-                    SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
-                        systolic_pressure = ?, diastolic_pressure = ?
-                    WHERE customer_id = ? AND order_code = ?
-                  `, [
-                    examDate,
-                    data.height || null,
-                    data.weight || null,
-                    data.bmi || null,
-                    data.waist || null,
-                    data.hip || null,
-                    data.systolic_pressure || null,
-                    data.diastolic_pressure || null,
-                    data.customer_id.toString(),
-                    data.order_code.toString()
-                  ]);
-                }
-              } else {
-                // 尝试查询大写表名
-                const recordExistsUpper = await transactionalEntityManager.query(`
-                  SELECT COUNT(*) as count FROM information_schema.tables 
-                  WHERE table_schema = DATABASE() 
-                  AND table_name = 'Physical_Exam_Record'
-                `);
-                
-                if (recordExistsUpper[0].count > 0) {
-                  // 表存在，检查记录是否存在
-                  const records = await transactionalEntityManager.query(`
-                    SELECT * FROM Physical_Exam_Record 
-                    WHERE customer_id = ? AND order_code = ?
-                  `, [data.customer_id.toString(), data.order_code.toString()]);
-                  
-                  if (records && records.length > 0) {
-                    existingRecord = true;
-                    this.logger.debug('体检记录已存在，更新记录:', records[0]);
-                    
-                    // 更新记录
-                    await transactionalEntityManager.query(`
-                      UPDATE Physical_Exam_Record 
-                      SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
-                          systolic_pressure = ?, diastolic_pressure = ?
-                      WHERE customer_id = ? AND order_code = ?
-                    `, [
-                      examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null,
-                      data.customer_id.toString(),
-                      data.order_code.toString()
-                    ]);
+                  if (columnInfo && columnInfo.length > 0 && columnInfo[0].is_nullable === 'NO') {
+                    examDate = new Date();
+                    this.logger.debug('体检日期字段不允许为NULL，使用当前日期:', examDate);
                   }
                 }
+                
+                // 更新记录，允许字段清空
+                await transactionalEntityManager.query(`
+                  UPDATE Physical_Exam_Record 
+                  SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+                      systolic_pressure = ?, diastolic_pressure = ?
+                  WHERE customer_id = ? AND order_code = ?
+                `, [
+                  examDate,
+                  data.height === '' ? null : data.height,
+                  data.weight === '' ? null : data.weight,
+                  data.bmi === '' ? null : data.bmi,
+                  data.waist === '' ? null : data.waist,
+                  data.hip === '' ? null : data.hip,
+                  data.systolic_pressure === '' ? null : data.systolic_pressure,
+                  data.diastolic_pressure === '' ? null : data.diastolic_pressure,
+                  data.customer_id.toString(),
+                  data.order_code.toString()
+                ]);
               }
-            } catch (error) {
-              this.logger.error('检查体检记录是否存在失败:', error);
-              // 继续执行，尝试创建记录
             }
             
             // 如果记录不存在，创建新记录
             if (!existingRecord) {
-              // 首先检查表是否存在
-              try {
-                const tableExists = await transactionalEntityManager.query(`
-                  SELECT COUNT(*) as count FROM information_schema.tables 
-                  WHERE table_schema = DATABASE() 
-                  AND table_name = 'physical_exam_record'
+              // 检查体检日期字段是否允许为NULL
+              if (examDate === null) {
+                const columnInfo = await transactionalEntityManager.query(`
+                  SELECT column_name, is_nullable
+                  FROM information_schema.columns
+                  WHERE table_schema = DATABASE()
+                  AND table_name = 'Physical_Exam_Record'
+                  AND column_name = 'exam_date'
                 `);
                 
-                if (tableExists[0].count === 0) {
-                  // 尝试使用大写表名
-                  const tableExistsUpper = await transactionalEntityManager.query(`
-                    SELECT COUNT(*) as count FROM information_schema.tables 
-                    WHERE table_schema = DATABASE() 
-                    AND table_name = 'Physical_Exam_Record'
-                  `);
-                  
-                  if (tableExistsUpper[0].count === 0) {
-                    // 表不存在，尝试创建表
-                    this.logger.warn('体检记录表不存在，尝试创建表');
-                    try {
-                      await transactionalEntityManager.query(`
-                        CREATE TABLE Physical_Exam_Record (
-                          ID INT AUTO_INCREMENT PRIMARY KEY,
-                          customer_id VARCHAR(20) NOT NULL,
-                          order_code VARCHAR(50) NOT NULL,
-                          exam_date DATE NOT NULL,
-                          height DECIMAL(5,2),
-                          weight DECIMAL(5,2),
-                          bmi DECIMAL(5,2),
-                          waist DECIMAL(5,2),
-                          hip DECIMAL(5,2),
-                          systolic_pressure INT,
-                          diastolic_pressure INT,
-                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                          INDEX idx_customer_id (customer_id),
-                          INDEX idx_order_code (order_code)
-                        )
-                      `);
-                      this.logger.log('成功创建体检记录表');
-                      
-                      // 创建表后插入数据
-                      await transactionalEntityManager.query(`
-                        INSERT INTO Physical_Exam_Record 
-                        (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                      `, [
-                        data.customer_id.toString(),
-                        data.order_code.toString(),
-                        examDate,
-                        data.height || null,
-                        data.weight || null,
-                        data.bmi || null,
-                        data.waist || null,
-                        data.hip || null,
-                        data.systolic_pressure || null,
-                        data.diastolic_pressure || null
-                      ]);
-                    } catch (error) {
-                      this.logger.error('创建体检记录表失败:', error);
-                      throw new Error(`创建体检记录表失败: ${error.message}`);
-                    }
-                  } else {
-                    // 使用大写表名
-                    this.logger.debug('使用大写表名 Physical_Exam_Record');
-                    await transactionalEntityManager.query(`
-                      INSERT INTO Physical_Exam_Record 
-                      (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
-                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    `, [
-                      data.customer_id.toString(),
-                      data.order_code.toString(),
-                      examDate,
-                      data.height || null,
-                      data.weight || null,
-                      data.bmi || null,
-                      data.waist || null,
-                      data.hip || null,
-                      data.systolic_pressure || null,
-                      data.diastolic_pressure || null
-                    ]);
-                  }
+                if (columnInfo && columnInfo.length > 0 && columnInfo[0].is_nullable === 'NO') {
+                  examDate = new Date();
+                  this.logger.debug('体检日期字段不允许为NULL，使用当前日期:', examDate);
                 }
-              } catch (error) {
-                this.logger.error('检查体检记录表失败:', error);
-                throw new Error(`检查体检记录表失败: ${error.message}`);
               }
+              
+              // 使用大写表名插入数据
+              this.logger.debug('插入新的体检记录');
+              await transactionalEntityManager.query(`
+                INSERT INTO Physical_Exam_Record 
+                (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              `, [
+                data.customer_id.toString(),
+                data.order_code.toString(),
+                examDate,
+                data.height === '' ? null : data.height,
+                data.weight === '' ? null : data.weight,
+                data.bmi === '' ? null : data.bmi,
+                data.waist === '' ? null : data.waist,
+                data.hip === '' ? null : data.hip,
+                data.systolic_pressure === '' ? null : data.systolic_pressure,
+                data.diastolic_pressure === '' ? null : data.diastolic_pressure
+              ]);
               
               this.logger.debug('体检记录保存成功');
             }
           } catch (error) {
-            this.logger.error('保存体检记录失败:', error);
-            throw new Error(`保存体检记录失败: ${error.message}`);
+            // 记录错误但不抛出，这样不影响订单数据的保存
+            this.logger.error('保存体检记录失败，但继续执行其他操作:', error.message);
           }
         }
         
-        // 4. 保存诊断信息
+        // 4. 如果有诊断信息，保存诊断和总结
         if (data.diagnosis_code || data.diagnosis_name || data.summary_advise || data.consult_advise) {
           this.logger.debug('准备保存诊断信息');
           try {
-            // 创建新的Summary记录
-            const summary = new SummaryEntity();
-            summary.summaryID = uuidv4();
-            summary.diagnosisCode = data.diagnosis_code || '';
-            summary.diagnosisName = data.diagnosis_name || '';
-            summary.summaryAdvise = data.summary_advise || '';
-            summary.consultAdvise = data.consult_advise || '';
+            // 检查是否有多个诊断名称（支持中文逗号和英文逗号分隔）
+            // 先用中文逗号替换英文逗号，统一处理方式
+            const normalizedDiagnosisName = data.diagnosis_name ? data.diagnosis_name.replace(/,/g, '，') : '';
+            const normalizedDiagnosisCode = data.diagnosis_code ? data.diagnosis_code.replace(/,/g, '，') : '';
+
+            const diagnosisNames = normalizedDiagnosisName ? normalizedDiagnosisName.split('，').map(name => name.trim()) : [''];
+            const diagnosisCodes = normalizedDiagnosisCode ? normalizedDiagnosisCode.split('，').map(code => code.trim()) : Array(diagnosisNames.length).fill('');
             
-            try {
-              savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
-              this.logger.debug('诊断信息保存成功:', savedSummary);
+            // 确保诊断代码和诊断名称数组长度一致
+            while (diagnosisCodes.length < diagnosisNames.length) {
+              diagnosisCodes.push('');
+            }
+            
+            // 只有在有订单号且保存了订单的情况下才进行评审关联
+            if (data.order_code && savedOrder && savedOrder.ID) {
+              // 检查是否已存在评审
+              let existingReview;
+              let savedReview;
+              try {
+                existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
+                  where: { OrderID: savedOrder.ID }
+                });
+                
+                // 记录当前使用的OrderID值，帮助调试
+                this.logger.debug('查询评审使用的OrderID:', savedOrder.ID);
+                this.logger.debug('查询评审使用的OrderID类型:', typeof savedOrder.ID);
+              } catch (error) {
+                this.logger.error('查询评审信息失败:', error);
+                // 继续执行，尝试创建新评审
+              }
               
-              // 创建Review记录（如果不存在）
-              if (!savedReview) {
+              if (existingReview) {
+                this.logger.debug('评审已存在，使用现有评审:', existingReview);
+                savedReview = existingReview;
+              } else {
+                // 创建评审
                 const review = new ReviewEntity();
                 review.reviewId = uuidv4();
-                review.OrderID = savedOrder.OrderID;
-                review.ReportURL = ''; // 由于是手动导入，暂时为空
+                review.OrderID = savedOrder.ID;
+                review.ReportURL = '';
+                
+                // 添加额外日志
+                this.logger.debug('创建评审使用的OrderID:', savedOrder.ID);
+                this.logger.debug('创建评审使用的OrderID类型:', typeof savedOrder.ID);
+                
+                savedReview = await transactionalEntityManager.save(ReviewEntity, review);
+                this.logger.debug('评审信息保存成功:', savedReview);
+              }
+              
+              // 如果要删除之前的诊断信息（诊断代码和诊断名称都为空），则删除关联关系
+              if ((data.diagnosis_code === '' || data.diagnosis_code === null || data.diagnosis_code === undefined) && 
+                  (data.diagnosis_name === '' || data.diagnosis_name === null || data.diagnosis_name === undefined)) {
+                this.logger.debug('诊断信息为空，删除现有关联关系');
                 
                 try {
-                  savedReview = await transactionalEntityManager.save(ReviewEntity, review);
-                  this.logger.debug('评审信息保存成功:', savedReview);
+                  // 删除该评审的所有总结关联
+                  await transactionalEntityManager.delete(ReviewSummaryEntity, {
+                    ReviewID: savedReview.ID
+                  });
+                  this.logger.debug('成功删除总结关联关系');
                 } catch (error) {
-                  this.logger.error('保存评审信息失败:', error);
-                  throw new Error(`保存评审信息失败: ${error.message}`);
+                  this.logger.error('删除总结关联关系失败:', error);
+                }
+              } else {
+                // 有诊断名称时，为每个诊断创建单独的总结和关联
+                
+                // 先删除所有现有的关联，然后重新创建新的关联
+                try {
+                  await transactionalEntityManager.delete(ReviewSummaryEntity, {
+                    ReviewID: savedReview.ID
+                  });
+                  this.logger.debug('成功删除原有总结关联关系，准备创建新关联');
+                } catch (error) {
+                  this.logger.error('删除原有总结关联关系失败:', error);
+                }
+                
+                // 为每个诊断名称创建一个总结实体并建立关联
+                for (let i = 0; i < diagnosisNames.length; i++) {
+                  const diagnosisName = diagnosisNames[i];
+                  const diagnosisCode = diagnosisCodes[i] || '';
+                  
+                  // 跳过空的诊断名称
+                  if (!diagnosisName) continue;
+                  
+                  this.logger.debug(`处理第${i+1}个诊断: ${diagnosisName}, 代码: ${diagnosisCode}`);
+                  
+                  // 先检查是否已存在相同的诊断
+                  let existingSummary;
+                  try {
+                    // 尝试精确匹配诊断代码和诊断名称
+                    if (diagnosisCode && diagnosisName) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisCode: diagnosisCode,
+                          diagnosisName: diagnosisName
+                        }
+                      });
+                    }
+                    
+                    // 如果没有找到精确匹配的记录，则尝试按照诊断名称查找
+                    if (!existingSummary && diagnosisName) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisName: diagnosisName
+                        }
+                      });
+                    }
+                    
+                    // 如果没有找到匹配的记录，则尝试按照诊断代码查找
+                    if (!existingSummary && diagnosisCode) {
+                      existingSummary = await transactionalEntityManager.findOne(SummaryEntity, {
+                        where: { 
+                          diagnosisCode: diagnosisCode
+                        }
+                      });
+                    }
+                  } catch (error) {
+                    this.logger.error('查询诊断信息失败:', error);
+                    // 继续执行，尝试创建新诊断
+                  }
+                  
+                  let savedSummary;
+                  if (existingSummary) {
+                    this.logger.debug('诊断已存在，更新诊断信息:', existingSummary);
+                    // 更新诊断信息，明确处理空值
+                    existingSummary.diagnosisCode = diagnosisCode || existingSummary.diagnosisCode;
+                    existingSummary.diagnosisName = diagnosisName;
+                    existingSummary.summaryAdvise = data.summary_advise || existingSummary.summaryAdvise;
+                    existingSummary.consultAdvise = data.consult_advise || existingSummary.consultAdvise;
+                    
+                    savedSummary = await transactionalEntityManager.save(SummaryEntity, existingSummary);
+                    this.logger.debug('诊断信息更新成功:', savedSummary);
+                  } else {
+                    // 创建新诊断
+                    const summary = new SummaryEntity();
+                    summary.summaryID = uuidv4();
+                    summary.diagnosisCode = diagnosisCode || '';
+                    summary.diagnosisName = diagnosisName;
+                    summary.summaryAdvise = data.summary_advise || '';
+                    summary.consultAdvise = data.consult_advise || '';
+                    
+                    savedSummary = await transactionalEntityManager.save(SummaryEntity, summary);
+                    this.logger.debug('总结信息保存成功:', savedSummary);
+                  }
+                  
+                  // 创建关联关系
+                  if (savedSummary && savedSummary.diagnosisName) {
+                    this.logger.debug('创建新关联, ReviewID:', savedReview.ID, 'SummaryID:', savedSummary.summaryID);
+                    try {
+                      const reviewSummary = new ReviewSummaryEntity();
+                      reviewSummary.ReviewID = savedReview.ID;
+                      reviewSummary.SummaryID = savedSummary.summaryID;
+                      await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
+                      this.logger.debug('新关联创建成功');
+                    } catch (err) {
+                      this.logger.error('创建关联失败:', err.message);
+                      
+                      // 尝试直接SQL插入
+                      try {
+                        await transactionalEntityManager.query(
+                          `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
+                          [savedReview.ID, savedSummary.summaryID]
+                        );
+                        this.logger.debug('使用原生SQL创建关联成功');
+                      } catch (sqlError) {
+                        this.logger.error('使用原生SQL创建关联也失败:', sqlError.message);
+                      }
+                    }
+                  }
                 }
               }
-              
-              // 创建Review_Summary关联
-              const reviewSummary = new ReviewSummaryEntity();
-              reviewSummary.ReviewID = savedReview.reviewId;
-              reviewSummary.SummaryID = savedSummary.summaryID;
-              
-              try {
-                await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
-                this.logger.debug('评审-诊断关联保存成功');
-              } catch (error) {
-                this.logger.error('保存评审-诊断关联失败:', error);
-                throw new Error(`保存评审-诊断关联失败: ${error.message}`);
-              }
-            } catch (error) {
-              this.logger.error('保存诊断信息失败:', error);
-              throw new Error(`保存诊断信息失败: ${error.message}`);
+            } else {
+              this.logger.debug('没有订单信息，跳过评审关联');
             }
           } catch (error) {
             this.logger.error('处理诊断信息失败:', error);
