@@ -194,7 +194,7 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.customer_id,
-          COALESCE(GROUP_CONCAT(DISTINCT s.diagnosisName), '-') as diagnosisNames,
+          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID,
           la.AI_Created,
@@ -210,9 +210,7 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
         GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, o.data_source, ds_table.name,
@@ -304,9 +302,9 @@ export class OrderService {
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
             CASE 
-              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') = '' 
+              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') = '' 
               THEN '-' 
-              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') 
+              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
             END AS diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
