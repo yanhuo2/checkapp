@@ -15,7 +15,7 @@ export class OrderEntity {
   @Column()
   Order_Code: string;
 
-  @Column({ type: 'date' })
+  @Column({ type: 'datetime' })
   Order_Time: Date;
 
   @Column({ name: 'data_source', type: 'int', nullable: true })

@@ -37,15 +37,19 @@ UPDATE Orders SET data_source = NULL;
 -- 现在修改data_source列类型为int
 ALTER TABLE Orders MODIFY COLUMN data_source INT NULL;
 
--- 添加外键约束（如果已存在先删除）
-SET @fk_exists = 0;
-SELECT COUNT(*) INTO @fk_exists 
-FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS 
-WHERE CONSTRAINT_NAME = 'FK_Orders_data_source' AND TABLE_NAME = 'Orders';
+-- 改进的外键检查（适用于所有MySQL版本）
+SELECT EXISTS (
+  SELECT 1 FROM information_schema.table_constraints 
+  WHERE constraint_schema = DATABASE() 
+  AND constraint_name = 'FK_Orders_data_source' 
+  AND constraint_type = 'FOREIGN KEY' 
+  AND table_name = 'Orders'
+) INTO @fk_exists;
 
-SET @drop_fk_sql = IF(@fk_exists > 0, 
-                     'ALTER TABLE Orders DROP FOREIGN KEY FK_Orders_data_source', 
-                     'SELECT "Foreign key does not exist"');
+-- 仅在外键确实存在时执行删除
+SET @drop_fk_sql = IF(@fk_exists = 1, 
+                    'ALTER TABLE Orders DROP FOREIGN KEY FK_Orders_data_source', 
+                    'SELECT "外键不存在，跳过删除操作"');
 PREPARE stmt FROM @drop_fk_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;

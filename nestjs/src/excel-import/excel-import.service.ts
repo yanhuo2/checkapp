@@ -318,7 +318,13 @@ export class ExcelImportService {
             
             // 处理日期类型
             if (value && value.toISOString) {
-              value = value.toISOString().split('T')[0]; // 转换为 YYYY-MM-DD 格式
+              // 对于订单时间，保留完整的日期时间信息
+              if (header === 'order_time') {
+                value = value.toISOString(); // 保留完整的ISO格式日期时间
+              } else {
+                // 其他日期字段依然只保留日期部分
+                value = value.toISOString().split('T')[0]; // 转换为 YYYY-MM-DD 格式
+              }
             }
             
             rowData[header] = value;
@@ -825,12 +831,16 @@ export class ExcelImportService {
                   this.logger.debug('订单时间(默认当前时间):', orderTime);
                 }
                 
-                // 确保时间部分也被保留
+                // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
+                // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
                 if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
-                  // 如果时间部分是00:00:00，设置为当前时间
+                  // 获取当前时间
                   const now = new Date();
+                  // 设置小时和分钟与当前时间相同
                   orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-                  this.logger.debug('调整后的订单时间:', orderTime);
+                  // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
+                  orderTime.setSeconds(Math.floor(Math.random() * 60));
+                  this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
                 }
                 
                 existingOrder.Order_Time = orderTime;
@@ -841,8 +851,11 @@ export class ExcelImportService {
               }
             } else {
               // 如果没有提供订单时间，使用当前时间
-              existingOrder.Order_Time = new Date();
-              this.logger.debug('未提供订单时间，使用当前时间:', existingOrder.Order_Time);
+              const now = new Date();
+              // 增加一个随机的秒数，确保不同记录有不同的时间
+              now.setSeconds(Math.floor(Math.random() * 60));
+              existingOrder.Order_Time = now;
+              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.Order_Time);
             }
             
             try {
@@ -909,12 +922,16 @@ export class ExcelImportService {
                 this.logger.debug('订单时间(默认当前时间):', orderTime);
               }
               
-              // 确保时间部分也被保留
+              // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
+              // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
               if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
-                // 如果时间部分是00:00:00，设置为当前时间
+                // 获取当前时间
                 const now = new Date();
+                // 设置小时和分钟与当前时间相同
                 orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-                this.logger.debug('调整后的订单时间:', orderTime);
+                // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
+                orderTime.setSeconds(Math.floor(Math.random() * 60));
+                this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
               }
               
               order.Order_Time = orderTime;
@@ -925,8 +942,11 @@ export class ExcelImportService {
             }
           } else {
             // 如果没有提供订单时间，使用当前时间
-            order.Order_Time = new Date();
-            this.logger.debug('未提供订单时间，使用当前时间:', order.Order_Time);
+            const now = new Date();
+            // 增加一个随机的秒数，确保不同记录有不同的时间
+            now.setSeconds(Math.floor(Math.random() * 60));
+            order.Order_Time = now;
+            this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.Order_Time);
           }
           
           try {
