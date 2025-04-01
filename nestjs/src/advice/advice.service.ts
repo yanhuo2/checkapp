@@ -196,7 +196,7 @@ export class AdviceService {
         WITH DiagnosisNames AS (
           SELECT 
             o.OrderID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' | ') as diagnosisNames
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID

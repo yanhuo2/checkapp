@@ -196,7 +196,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // 填充诊断名称 - 检查多个可能的字段名
       const diagnosisNames = orderData.diagnosis_names || orderData.diagnosisNames || orderData.DiagnosisNames || orderData.diagnosis_name || '';
-      const diagnosisArray = diagnosisNames ? diagnosisNames.split('|||').map(name => name.trim()).filter(Boolean) : [];
+      
+      // 修改分隔逻辑：同时支持三竖线和逗号分隔符
+      let diagnosisArray;
+      if (diagnosisNames.includes('|||')) {
+        // 如果包含旧的三竖线分隔符，使用三竖线分割
+        diagnosisArray = diagnosisNames.split('|||').map(name => name.trim()).filter(Boolean);
+      } else {
+        // 否则使用逗号分割（支持中英文逗号）
+        diagnosisArray = diagnosisNames.split(/[,，]/).map(name => name.trim()).filter(Boolean);
+      }
       
       console.log("Diagnosis names data:", {
         original: diagnosisNames,
