@@ -9,7 +9,7 @@ import { retry } from 'rxjs';
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
   private cache = new Map<string, {data: any, timestamp: number}>();
-  private CACHE_TTL = 5 * 60 * 1000; // 5分钟缓存
+  private CACHE_TTL = 15 * 60 * 1000; // 15分钟缓存
 
   constructor(
     @InjectRepository(Order)
@@ -169,6 +169,9 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
+          WHERE a.OrderID IN (
+            SELECT OrderID FROM Orders WHERE ID IN (${ids})
+          )
         ),
         DiagnosisSummary AS (
           SELECT 
@@ -177,7 +180,10 @@ export class OrderService {
           FROM Review r
           LEFT JOIN Review_Summary rs ON (rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci)
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE s.diagnosisName IS NOT NULL 
+          WHERE r.OrderID IN (
+            SELECT OrderID FROM Orders WHERE ID IN (${ids})
+          )
+          AND s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
           GROUP BY r.OrderID
         )
@@ -194,13 +200,13 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.customer_id,
-          COALESCE(MAX(ds.diagnosisNames), '-') as diagnosisNames,
-          MAX(la.Advice_Module_ID) as Advice_Module_ID,
-          MAX(la.Advice_User_ID) as Advice_User_ID, 
-          MAX(la.AI_Created) as AI_Created,
-          MAX(am.name) as AdviceModuleName,
-          MAX(u1.Name) as managerName,
-          MAX(u2.Name) as doctorName,
+          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
+          la.Advice_Module_ID,
+          la.Advice_User_ID, 
+          la.AI_Created,
+          am.name as AdviceModuleName,
+          u1.Name as managerName,
+          u2.Name as doctorName,
           o.Order_Type,
           o.Check_Group_ID,
           o.Check_Group_Name
@@ -213,10 +219,6 @@ export class OrderService {
         LEFT JOIN DiagnosisSummary ds ON o.OrderID = ds.OrderID
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
-        GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, o.data_source, ds_table.name,
-                 c.name, c.phone, c.gender, c.birthday, c.customer_id,
-                 la.Advice_Module_ID, la.Advice_User_ID, la.AI_Created,
-                 am.name, u1.Name, u2.Name, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name
         ORDER BY o.Order_Time DESC
       `;
       
@@ -249,6 +251,15 @@ export class OrderService {
 
   async getDatesWithOrders(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'dates_with_orders';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT Order_Time 
         FROM Orders 
@@ -258,7 +269,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.Order_Time);
+      const dates = result.map(row => row.Order_Time);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: dates, timestamp: Date.now() });
+      
+      return dates;
     } catch (error) {
       console.error('Error getting dates with orders:', error);
       throw new Error(`Failed to get dates with orders: ${error.message}`);
@@ -286,6 +302,21 @@ export class OrderService {
               per.bmi,
               ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
             FROM Physical_Exam_Record per
+            WHERE per.customer_id IN (
+              SELECT UserID FROM Orders WHERE OrderID = ?
+            )
+          ),
+          DiagnosisSummary AS (
+            SELECT 
+              r.OrderID, 
+              GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+            FROM Review r
+            LEFT JOIN Review_Summary rs ON (rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci)
+            LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+            WHERE r.OrderID = ?
+            AND s.diagnosisName IS NOT NULL 
+            AND s.diagnosisName != ''
+            GROUP BY r.OrderID
           )
           SELECT 
             o.ID,
@@ -301,11 +332,7 @@ export class OrderService {
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
-            CASE 
-              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') = '' 
-              THEN '-' 
-              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
-            END AS diagnosisNames,
+            COALESCE(ds_summary.diagnosisNames, '-') as diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
@@ -316,23 +343,17 @@ export class OrderService {
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
           LEFT JOIN Review r ON o.ID = r.OrderID
-          LEFT JOIN Review_Summary rs ON (rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci)
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
           LEFT JOIN data_source ds ON o.data_source = ds.id
+          LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
           WHERE o.OrderID = ?
-          GROUP BY 
-            o.ID, o.OrderID, o.Order_Time, o.Order_Code,
-            c.name, c.phone, c.customer_id, c.gender, c.birthday,
-            r.ReviewID, la.Advice_Module_ID, am.name,
-            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi, ds.name
       `;
 
-      const result = await this.orderRepository.query(query, [orderId, orderId]);
+      const result = await this.orderRepository.query(query, [orderId, orderId, orderId, orderId]);
       return result;
     } catch (error) {
       console.error('Error in getOrdersByID:', error);
@@ -342,6 +363,15 @@ export class OrderService {
 
   async getDiagnosisNames(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'diagnosis_names';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT diagnosisName
         FROM Summary
@@ -350,7 +380,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.diagnosisName);
+      const diagnosisNames = result.map(row => row.diagnosisName);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: diagnosisNames, timestamp: Date.now() });
+      
+      return diagnosisNames;
     } catch (error) {
       console.error('Error getting diagnosis names:', error);
       throw new Error(`Failed to get diagnosis names: ${error.message}`);
@@ -359,6 +394,15 @@ export class OrderService {
 
   async getOrderTypes(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'order_types';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT Order_Type 
         FROM Orders 
@@ -367,7 +411,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.Order_Type);
+      const orderTypes = result.map(row => row.Order_Type);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: orderTypes, timestamp: Date.now() });
+      
+      return orderTypes;
     } catch (error) {
       console.error('Error getting order types:', error);
       throw new Error(`Failed to get order types: ${error.message}`);
