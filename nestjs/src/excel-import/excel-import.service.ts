@@ -1297,10 +1297,10 @@ export class ExcelImportService {
                   
                   // 创建关联关系
                   if (savedSummary && savedSummary.diagnosisName) {
-                    this.logger.debug('创建新关联, ReviewID:', savedReview.ID, 'SummaryID:', savedSummary.summaryID);
+                    this.logger.debug('创建新关联, ReviewID:', savedReview.reviewId, 'SummaryID:', savedSummary.summaryID);
                     try {
                       const reviewSummary = new ReviewSummaryEntity();
-                      reviewSummary.ReviewID = savedReview.ID;
+                      reviewSummary.ReviewID = savedReview.reviewId;
                       reviewSummary.SummaryID = savedSummary.summaryID;
                       await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
                       this.logger.debug('新关联创建成功');
@@ -1311,7 +1311,7 @@ export class ExcelImportService {
                       try {
                         await transactionalEntityManager.query(
                           `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
-                          [savedReview.ID, savedSummary.summaryID]
+                          [savedReview.reviewId, savedSummary.summaryID]
                         );
                         this.logger.debug('使用原生SQL创建关联成功');
                       } catch (sqlError) {

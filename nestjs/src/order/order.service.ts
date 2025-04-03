@@ -176,16 +176,20 @@ export class OrderService {
         DiagnosisSummary AS (
           SELECT 
             r.OrderID,
+            o.OrderID as order_orderid,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
-          FROM Review r
-          LEFT JOIN Review_Summary rs ON (rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci)
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE r.OrderID IN (
-            SELECT OrderID FROM Orders WHERE ID IN (${ids})
+          FROM Orders o
+          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+          LEFT JOIN Review_Summary rs ON (
+            rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+            OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+            OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
           )
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE o.ID IN (${ids})
           AND s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
-          GROUP BY r.OrderID
+          GROUP BY r.OrderID, o.OrderID
         )
         SELECT 
           o.ID,
@@ -216,7 +220,7 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN DiagnosisSummary ds ON o.OrderID = ds.OrderID
+        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID OR o.OrderID = ds.order_orderid
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
         ORDER BY o.Order_Time DESC
@@ -308,15 +312,21 @@ export class OrderService {
           ),
           DiagnosisSummary AS (
             SELECT 
-              r.OrderID, 
+              r.OrderID,
+              o.OrderID as order_orderid,
               GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
-            FROM Review r
-            LEFT JOIN Review_Summary rs ON (rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci)
+            FROM Orders o
+            LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+            LEFT JOIN Review_Summary rs ON (
+              rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+              OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+              OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
+            )
             LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-            WHERE r.OrderID = ?
+            WHERE o.OrderID = ?
             AND s.diagnosisName IS NOT NULL 
             AND s.diagnosisName != ''
-            GROUP BY r.OrderID
+            GROUP BY r.OrderID, o.OrderID
           )
           SELECT 
             o.ID,
@@ -342,14 +352,14 @@ export class OrderService {
             pe.bmi AS bmi
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Review r ON o.ID = r.OrderID
+          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID) 
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
           LEFT JOIN data_source ds ON o.data_source = ds.id
-          LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
+          LEFT JOIN DiagnosisSummary ds_summary ON o.ID = ds_summary.OrderID OR o.OrderID = ds_summary.order_orderid
           WHERE o.OrderID = ?
       `;
 
