@@ -3,13 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { PaginatedResponseDto } from './dto/pagination.dto';
-import { retry } from 'rxjs';
 
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
-  private cache = new Map<string, {data: any, timestamp: number}>();
-  private CACHE_TTL = 5 * 60 * 1000; // 5分钟缓存
 
   constructor(
     @InjectRepository(Order)
@@ -49,15 +46,6 @@ export class OrderService {
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
-    // 生成缓存键
-    const cacheKey = `orders_${startDate}_${endDate}_${moduleId}_${doctorId}_${customerName}_${customerPhone}_${page}_${limit}`;
-    
-    // 检查缓存
-    const cachedData = this.cache.get(cacheKey);
-    if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
-      return cachedData.data;
-    }
-    
     try {
       // 基本查询条件
       let whereConditions = "DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)";
@@ -103,7 +91,7 @@ export class OrderService {
       const totalPages = Math.ceil(total / limit);
       
       if (total === 0) {
-        const emptyResult = {
+        return {
           data: [],
           pagination: {
             total: 0,
@@ -112,8 +100,6 @@ export class OrderService {
             limit: Number(limit)
           }
         };
-        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
-        return emptyResult;
       }
       
       // 分开获取ID列表
@@ -141,7 +127,7 @@ export class OrderService {
       const idsResult = await this.orderRepository.query(idsQuery, idsParams);
       
       if (!idsResult || idsResult.length === 0) {
-        const emptyResult = {
+        return {
           data: [],
           pagination: {
             total,
@@ -150,8 +136,6 @@ export class OrderService {
             limit: Number(limit)
           }
         };
-        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
-        return emptyResult;
       }
       
       // 提取ID列表
@@ -229,8 +213,7 @@ export class OrderService {
         data_source_name: order.data_source_name || '-'
       }));
       
-      // 存入缓存
-      const result = {
+      return {
         data: processedOrders,
         pagination: {
           total,
@@ -239,8 +222,6 @@ export class OrderService {
           limit: Number(limit)
         }
       };
-      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
-      return result;
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
       throw new Error(`Failed to get orders by date range: ${error.message}`);
@@ -412,5 +393,4 @@ export class OrderService {
       throw error;
     }
   }
-
 }
