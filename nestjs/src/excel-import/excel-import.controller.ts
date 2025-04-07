@@ -110,11 +110,22 @@ export class ExcelImportController {
           conflict => conflict.type === 'duplicate_order'
         );
         
-        // 检查是否是数据库中已存在订单的冲突
+        // 检查是否是数据库中已存在订单的冲突（情况3 - 最高优先级）
         const hasExistingOrderConflict = result.conflicts.some(
           conflict => conflict.type === 'existing_order'
         );
         
+        // 检查是否是相同身份证号且有HM前缀订单的冲突（情况1 - 次优先级）
+        const hasExistingCustomerWithHMOrderConflict = result.conflicts.some(
+          conflict => conflict.type === 'existing_customer_with_hm_order'
+        );
+        
+        // 检查是否是批次内相同身份证号的冲突
+        const hasDuplicateCustomerInBatchConflict = result.conflicts.some(
+          conflict => conflict.type === 'duplicate_customer_in_batch'
+        );
+        
+        // 先处理文件内部重复订单号的情况
         if (hasDuplicateOrderConflict || (result.code && result.code === 400)) {
           return {
             code: 400,
@@ -123,45 +134,57 @@ export class ExcelImportController {
           };
         }
         
-        // 只有存在订单号冲突时，才返回409状态以显示冲突解决页面
-        if (hasExistingOrderConflict) {
-          // 如果是与数据库中已有记录的冲突（非文件内部重复），返回409
+        // 处理三种冲突情况
+        // 只要有情况3、情况1或批次内重复，都需要进入冲突解决页面
+        if (hasExistingOrderConflict || hasExistingCustomerWithHMOrderConflict || hasDuplicateCustomerInBatchConflict) {
+          // 返回409表示冲突，前端需要显示冲突解决页面
           return {
             code: 409,
             message: '数据导入过程中发现冲突',
-            data: result
+            data: {
+              ...result,
+              // 添加冲突描述，帮助前端理解冲突类型和优先级
+              conflictDescriptions: {
+                existing_order: '发现数据库中已存在相同订单号的记录（订单号重复，最高优先级冲突）',
+                existing_customer_with_hm_order: '发现数据库中已存在相同身份证号且有HM开头订单号的记录（次优先级冲突）',
+                duplicate_customer_in_batch: '发现本批次数据中存在重复的身份证号'
+              },
+              conflictPriorities: {
+                // 添加冲突优先级顺序，帮助前端按重要性显示冲突
+                1: 'existing_order',           // 最高优先级：相同订单号
+                2: 'existing_customer_with_hm_order', // 次高优先级：相同身份证号且有HM订单
+                3: 'duplicate_customer_in_batch'      // 最低优先级：批次内重复身份证号
+              },
+              conflictMessages: {
+                // 前端选择覆盖现有数据时的提示信息
+                existing_order: '选择"覆盖现有数据"将更新订单和客户信息，不会创建新订单',
+                existing_customer_with_hm_order: '选择"覆盖现有数据"将更新客户信息和HM开头的订单信息',
+                duplicate_customer_in_batch: '选择"覆盖现有数据"将合并批次内相同身份证号的记录',
+                // 前端选择保留原有数据时的提示信息
+                existing_order_keep: '选择"保留原有数据"将只更新客户基本信息，不更新订单信息',
+                existing_customer_with_hm_order_keep: '选择"保留原有数据"将只更新客户基本信息，不更新订单信息',
+                duplicate_customer_in_batch_keep: '选择"保留原有数据"将只处理第一条记录，跳过其他重复记录'
+              }
+            }
           };
         }
-        
-        // 对于其他类型的冲突或未标记类型的冲突，不视为需要用户解决的冲突，继续处理
       }
       
-      // 如果有错误，返回错误信息
-      if (result.errors && result.errors.length > 0) {
-        this.logger.error('部分数据导入失败，错误数:', result.errors.length);
-        this.logger.error('错误详情:', JSON.stringify(result.errors));
-        return {
-          code: 400,
-          message: '部分数据导入失败',
-          data: result
-        };
-      }
-      
-      // 成功导入
-      this.logger.log(`数据导入成功，成功导入 ${result.success} 条记录`);
+      // 没有冲突或者用户选择覆盖已有数据
       return {
         code: 200,
-        message: `数据导入成功！成功导入 ${result.success} 条记录。请在订单列表中选择对应的日期范围查看导入的数据。`,
+        message: '数据导入成功',
         data: result
       };
+      
     } catch (error) {
-      this.logger.error('数据导入失败', error);
+      this.logger.error('数据导入失败:', error);
+      
+      // 返回适当的错误信息
       return {
         code: 500,
-        message: '数据导入失败: ' + error.message,
-        data: {
-          errors: [error.message]
-        }
+        message: `数据导入失败: ${error.message}`,
+        error: error.message
       };
     }
   }
@@ -192,6 +215,32 @@ export class ExcelImportController {
           this.logger.debug('仅处理冲突数据，数据条数:', dataToImport.length);
         }
         
+        // 标记每个要处理的冲突数据类型，以便在导入时正确处理
+        for (const item of dataToImport) {
+          // 找到对应的冲突信息
+          const conflict = body.conflicts.find(c => 
+            c.new.customer_id === item.customer_id && 
+            (
+              (c.new.order_code === item.order_code) || 
+              (!c.new.order_code && !item.order_code) ||
+              // 处理冲突类型不同但是同一条数据的情况
+              (c.new === item)
+            )
+          );
+          
+          if (conflict) {
+            // 添加冲突类型标记，帮助后续处理逻辑区分不同类型
+            item._conflict_type = conflict.type;
+            item._existing_order_code = conflict.existing?.order_code;
+            
+            this.logger.debug('标记冲突数据:', {
+              customer_id: item.customer_id,
+              conflict_type: item._conflict_type,
+              existing_order_code: item._existing_order_code
+            });
+          }
+        }
+        
         // 使用覆盖模式导入数据
         const result = await this.excelImportService.importExcelData(dataToImport, true);
         
@@ -201,8 +250,12 @@ export class ExcelImportController {
           data: result
         };
       } else {
-        // 如果选择保留原有数据，则更新客户信息但保留订单
+        // 如果选择保留原有数据，对情况1和情况3的处理不同
+        // 情况1：相同身份证号且有HM前缀订单，需要更新客户信息
+        // 情况3：存在相同订单号，直接跳过
+        
         const result = await this.excelImportService.updateConflictingCustomers(body.conflicts);
+        
         return {
           code: 200,
           message: '冲突解决完成，已保留原有数据',
