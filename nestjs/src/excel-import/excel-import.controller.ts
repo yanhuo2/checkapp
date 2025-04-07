@@ -199,6 +199,28 @@ export class ExcelImportController {
           this.logger.debug('仅处理冲突数据，数据条数:', dataToImport.length);
         }
         
+        // 标记每个要处理的冲突数据类型，以便在导入时正确处理
+        for (const item of dataToImport) {
+          // 找到对应的冲突信息
+          const conflict = body.conflicts.find(c => 
+            c.new.customer_id === item.customer_id && 
+            (c.new.order_code === item.order_code || 
+             (!c.new.order_code && !item.order_code))
+          );
+          
+          if (conflict) {
+            // 添加冲突类型标记，帮助后续处理逻辑区分不同类型
+            item._conflict_type = conflict.type;
+            item._existing_order_code = conflict.existing?.order_code;
+            
+            this.logger.debug('标记冲突数据:', {
+              customer_id: item.customer_id,
+              conflict_type: item._conflict_type,
+              existing_order_code: item._existing_order_code
+            });
+          }
+        }
+        
         // 使用覆盖模式导入数据
         const result = await this.excelImportService.importExcelData(dataToImport, true);
         

@@ -848,13 +848,16 @@ export class ExcelImportService {
                 existing: existingCustomer,
                 new: item
               });
-              // 不再添加到冲突列表中
-              // result.conflicts.push({
-              //   existing: existingCustomer,
-              //   new: item
-              // });
-              // continue;
             }
+          }
+
+          // 记录冲突处理的开始
+          if (overwriteExisting && item._conflict_type) {
+            this.logger.debug('处理覆盖模式下的冲突数据:', {
+              conflict_type: item._conflict_type,
+              existing_order_code: item._existing_order_code,
+              customer_id: item.customer_id
+            });
           }
           
           // 如果没有冲突，直接导入数据
@@ -888,6 +891,15 @@ export class ExcelImportService {
    */
   private async saveCustomerData(data: any, overwriteExisting: boolean = false): Promise<void> {
     this.logger.debug('开始保存客户数据:', data.customer_id);
+    this.logger.debug('覆盖模式:', overwriteExisting);
+    
+    // 检查是否为冲突数据，以及冲突类型
+    if (data._conflict_type) {
+      this.logger.debug('处理冲突数据:', {
+        conflict_type: data._conflict_type,
+        existing_order_code: data._existing_order_code
+      });
+    }
     
     // 获取Excel对应的数据源记录
     const dataSource = await this.dataSourceService.findByTag('excel');
@@ -966,26 +978,211 @@ export class ExcelImportService {
         }
         
         // 2. 保存订单信息
-        // 所有数据都有订单号（自动生成或用户提供）
-        this.logger.debug('准备保存订单信息');
+        // 针对不同的冲突情况做特殊处理
         
-        // 先检查订单是否已存在
-        let existingOrder;
-        try {
-          existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
-            where: { Order_Code: data.order_code }
-          });
-        } catch (error) {
-          this.logger.error('查询订单信息失败:', error);
-          throw new Error(`查询订单信息失败: ${error.message}`);
-        }
-        
-        if (existingOrder) {
-          if (overwriteExisting) {
-            this.logger.debug('订单已存在，覆盖订单信息:', existingOrder);
+        // 情况1: 如果是身份证号相同且有HM订单的冲突 
+        if (data._conflict_type === 'existing_customer_with_hm_order' && overwriteExisting && data._existing_order_code) {
+          this.logger.debug('处理情况1冲突(相同身份证号且有HM订单)的覆盖操作');
+          
+          // 找到原有的HM前缀订单
+          let existingOrder;
+          try {
+            existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
+              where: { Order_Code: data._existing_order_code }
+            });
+          } catch (error) {
+            this.logger.error('查询已有订单失败:', error);
+            throw new Error(`查询已有订单失败: ${error.message}`);
+          }
+          
+          if (existingOrder) {
+            this.logger.debug('找到已有HM订单，更新订单信息而不创建新订单:', existingOrder.Order_Code);
             
-            // 更新订单信息
-            existingOrder.UserID = data.customer_id;
+            // 更新订单信息，但保留原有的订单号
+            let orderTime;
+            try {
+              if (data.order_time) {
+                if (typeof data.order_time === 'string') {
+                  orderTime = new Date(data.order_time);
+                } else if (data.order_time instanceof Date) {
+                  orderTime = data.order_time;
+                } else {
+                  orderTime = new Date();
+                }
+                
+                // 确保时间部分不全为0
+                if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
+                  const now = new Date();
+                  orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+                  orderTime.setSeconds(Math.floor(Math.random() * 60));
+                }
+              } else {
+                const now = new Date();
+                now.setSeconds(Math.floor(Math.random() * 60));
+                orderTime = now;
+              }
+              
+              existingOrder.Order_Time = orderTime;
+              this.logger.debug('更新订单时间:', existingOrder.Order_Time);
+            } catch (error) {
+              this.logger.error('处理订单时间失败:', error);
+              throw new Error(`无效的订单时间格式: ${data.order_time}`);
+            }
+            
+            try {
+              savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
+              
+              // 更新额外字段
+              if (data.order_type !== undefined) {
+                await transactionalEntityManager.query(`
+                  UPDATE Orders 
+                  SET Order_Type = ? 
+                  WHERE OrderID = ?
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+              }
+              
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET Check_Group_ID = ?, Check_Group_Name = ? 
+                WHERE OrderID = ?
+              `, [
+                data.check_group_id === '' ? null : (data.check_group_id || null), 
+                data.check_group_name === '' ? null : (data.check_group_name || null), 
+                existingOrder.OrderID
+              ]);
+              
+              // 更新数据来源
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET data_source = ? 
+                WHERE OrderID = ?
+              `, [dataSource.id, existingOrder.OrderID]);
+              
+              this.logger.debug('订单信息更新成功，使用原有订单号:', savedOrder.Order_Code);
+            } catch (error) {
+              this.logger.error('更新订单信息失败:', error);
+              throw new Error(`更新订单信息失败: ${error.message}`);
+            }
+            
+            // 保存订单成功后，跳转到体检记录处理部分
+            // 注意：需要设置data.order_code为已有的订单号，确保后续处理正确
+            data.order_code = existingOrder.Order_Code;
+          } else {
+            this.logger.warn(`未找到声明的HM订单 ${data._existing_order_code}，将创建新订单`);
+            // 如果找不到已有订单，则按照普通逻辑处理（创建新订单）
+          }
+        } else {
+          // 正常的订单保存逻辑（非情况1冲突或未选择覆盖）
+          this.logger.debug('准备保存/更新订单信息');
+          
+          // 先检查订单是否已存在
+          let existingOrder;
+          try {
+            existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
+              where: { Order_Code: data.order_code }
+            });
+          } catch (error) {
+            this.logger.error('查询订单信息失败:', error);
+            throw new Error(`查询订单信息失败: ${error.message}`);
+          }
+          
+          if (existingOrder) {
+            if (overwriteExisting) {
+              this.logger.debug('订单已存在，覆盖订单信息:', existingOrder);
+              
+              // 更新订单信息
+              existingOrder.UserID = data.customer_id;
+              
+              // 确保订单时间格式正确
+              if (data.order_time) {
+                let orderTime;
+                try {
+                  if (typeof data.order_time === 'string') {
+                    // 如果是字符串，尝试解析为日期
+                    orderTime = new Date(data.order_time);
+                    this.logger.debug('订单时间(字符串):', data.order_time);
+                  } else if (data.order_time instanceof Date) {
+                    // 如果已经是日期对象，直接使用
+                    orderTime = data.order_time;
+                    this.logger.debug('订单时间(日期对象):', data.order_time);
+                  } else {
+                    // 如果都不是，使用当前时间
+                    orderTime = new Date();
+                    this.logger.debug('订单时间(默认当前时间):', orderTime);
+                  }
+                  
+                  // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
+                  // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
+                  if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
+                    // 获取当前时间
+                    const now = new Date();
+                    // 设置小时和分钟与当前时间相同
+                    orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+                    // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
+                    orderTime.setSeconds(Math.floor(Math.random() * 60));
+                    this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
+                  }
+                  
+                  existingOrder.Order_Time = orderTime;
+                  this.logger.debug('最终订单时间:', existingOrder.Order_Time);
+                } catch (error) {
+                  this.logger.error('处理订单时间失败:', error);
+                  throw new Error(`无效的订单时间格式: ${data.order_time}`);
+                }
+              } else {
+                // 如果没有提供订单时间，使用当前时间
+                const now = new Date();
+                // 增加一个随机的秒数，确保不同记录有不同的时间
+                now.setSeconds(Math.floor(Math.random() * 60));
+                existingOrder.Order_Time = now;
+                this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.Order_Time);
+              }
+              
+              try {
+                savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
+                
+                // 更新额外的字段
+                if (data.order_type !== undefined) {
+                  await transactionalEntityManager.query(`
+                    UPDATE Orders 
+                    SET Order_Type = ? 
+                    WHERE OrderID = ?
+                  `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+                }
+                
+                // 允许清空团检组信息
+                await transactionalEntityManager.query(`
+                  UPDATE Orders 
+                  SET Check_Group_ID = ?, Check_Group_Name = ? 
+                  WHERE OrderID = ?
+                `, [
+                  data.check_group_id === '' ? null : (data.check_group_id || null), 
+                  data.check_group_name === '' ? null : (data.check_group_name || null), 
+                  existingOrder.OrderID
+                ]);
+                
+                // 设置数据来源为Excel导入对应的ID
+                await transactionalEntityManager.query(`
+                  UPDATE Orders 
+                  SET data_source = ? 
+                  WHERE OrderID = ?
+                `, [dataSource.id, existingOrder.OrderID]);
+                
+                this.logger.debug('订单信息更新成功:', savedOrder);
+              } catch (error) {
+                this.logger.error('更新订单信息失败:', error);
+                throw new Error(`更新订单信息失败: ${error.message}`);
+              }
+            } else {
+              this.logger.warn('订单已存在，跳过订单保存:', existingOrder);
+              savedOrder = existingOrder;
+            }
+          } else {
+            // 创建新订单
+            const order = new OrderEntity();
+            order.OrderID = uuidv4();
+            order.UserID = data.customer_id;
+            order.Order_Code = data.order_code;
             
             // 确保订单时间格式正确
             if (data.order_time) {
@@ -1017,8 +1214,8 @@ export class ExcelImportService {
                   this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
                 }
                 
-                existingOrder.Order_Time = orderTime;
-                this.logger.debug('最终订单时间:', existingOrder.Order_Time);
+                order.Order_Time = orderTime;
+                this.logger.debug('最终订单时间:', order.Order_Time);
               } catch (error) {
                 this.logger.error('处理订单时间失败:', error);
                 throw new Error(`无效的订单时间格式: ${data.order_time}`);
@@ -1028,132 +1225,42 @@ export class ExcelImportService {
               const now = new Date();
               // 增加一个随机的秒数，确保不同记录有不同的时间
               now.setSeconds(Math.floor(Math.random() * 60));
-              existingOrder.Order_Time = now;
-              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.Order_Time);
+              order.Order_Time = now;
+              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.Order_Time);
             }
             
             try {
-              savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
+              savedOrder = await transactionalEntityManager.save(OrderEntity, order);
               
-              // 更新额外的字段
+              // 添加额外的字段
               if (data.order_type !== undefined) {
                 await transactionalEntityManager.query(`
                   UPDATE Orders 
                   SET Order_Type = ? 
                   WHERE OrderID = ?
-                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+                `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
               }
               
-              // 允许清空团检组信息
-              await transactionalEntityManager.query(`
-                UPDATE Orders 
-                SET Check_Group_ID = ?, Check_Group_Name = ? 
-                WHERE OrderID = ?
-              `, [
-                data.check_group_id === '' ? null : (data.check_group_id || null), 
-                data.check_group_name === '' ? null : (data.check_group_name || null), 
-                existingOrder.OrderID
-              ]);
+              if (data.check_group_id || data.check_group_name) {
+                await transactionalEntityManager.query(`
+                  UPDATE Orders 
+                  SET Check_Group_ID = ?, Check_Group_Name = ? 
+                  WHERE OrderID = ?
+                `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
+              }
               
               // 设置数据来源为Excel导入对应的ID
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET data_source = ? 
                 WHERE OrderID = ?
-              `, [dataSource.id, existingOrder.OrderID]);
+              `, [dataSource.id, order.OrderID]);
               
-              this.logger.debug('订单信息更新成功:', savedOrder);
+              this.logger.debug('订单信息保存成功:', savedOrder);
             } catch (error) {
-              this.logger.error('更新订单信息失败:', error);
-              throw new Error(`更新订单信息失败: ${error.message}`);
+              this.logger.error('保存订单信息失败:', error);
+              throw new Error(`保存订单信息失败: ${error.message}`);
             }
-          } else {
-            this.logger.warn('订单已存在，跳过订单保存:', existingOrder);
-            savedOrder = existingOrder;
-          }
-        } else {
-          // 创建新订单
-          const order = new OrderEntity();
-          order.OrderID = uuidv4();
-          order.UserID = data.customer_id;
-          order.Order_Code = data.order_code;
-          
-          // 确保订单时间格式正确
-          if (data.order_time) {
-            let orderTime;
-            try {
-              if (typeof data.order_time === 'string') {
-                // 如果是字符串，尝试解析为日期
-                orderTime = new Date(data.order_time);
-                this.logger.debug('订单时间(字符串):', data.order_time);
-              } else if (data.order_time instanceof Date) {
-                // 如果已经是日期对象，直接使用
-                orderTime = data.order_time;
-                this.logger.debug('订单时间(日期对象):', data.order_time);
-              } else {
-                // 如果都不是，使用当前时间
-                orderTime = new Date();
-                this.logger.debug('订单时间(默认当前时间):', orderTime);
-              }
-              
-              // 确保每条数据的时间部分不同，避免相同日期不同记录被当作重复
-              // 如果时间部分全是0（00:00:00），这可能是因为Excel中只有日期没有时间
-              if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
-                // 获取当前时间
-                const now = new Date();
-                // 设置小时和分钟与当前时间相同
-                orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-                // 增加一个随机的秒数（0-59），确保每条记录的时间都不同
-                orderTime.setSeconds(Math.floor(Math.random() * 60));
-                this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
-              }
-              
-              order.Order_Time = orderTime;
-              this.logger.debug('最终订单时间:', order.Order_Time);
-            } catch (error) {
-              this.logger.error('处理订单时间失败:', error);
-              throw new Error(`无效的订单时间格式: ${data.order_time}`);
-            }
-          } else {
-            // 如果没有提供订单时间，使用当前时间
-            const now = new Date();
-            // 增加一个随机的秒数，确保不同记录有不同的时间
-            now.setSeconds(Math.floor(Math.random() * 60));
-            order.Order_Time = now;
-            this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.Order_Time);
-          }
-          
-          try {
-            savedOrder = await transactionalEntityManager.save(OrderEntity, order);
-            
-            // 添加额外的字段
-            if (data.order_type !== undefined) {
-              await transactionalEntityManager.query(`
-                UPDATE Orders 
-                SET Order_Type = ? 
-                WHERE OrderID = ?
-              `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
-            }
-            
-            if (data.check_group_id || data.check_group_name) {
-              await transactionalEntityManager.query(`
-                UPDATE Orders 
-                SET Check_Group_ID = ?, Check_Group_Name = ? 
-                WHERE OrderID = ?
-              `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
-            }
-            
-            // 设置数据来源为Excel导入对应的ID
-            await transactionalEntityManager.query(`
-              UPDATE Orders 
-              SET data_source = ? 
-              WHERE OrderID = ?
-            `, [dataSource.id, order.OrderID]);
-            
-            this.logger.debug('订单信息保存成功:', savedOrder);
-          } catch (error) {
-            this.logger.error('保存订单信息失败:', error);
-            throw new Error(`保存订单信息失败: ${error.message}`);
           }
         }
         
