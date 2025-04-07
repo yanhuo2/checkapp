@@ -580,17 +580,26 @@ export class ExcelImportService {
         const processedCustomerIds = new Set();
         
         for (const item of itemsWithGeneratedOrderCodes) {
-          // 重写冲突检测逻辑，严格按照三种情况的优先级
+          // 清晰地记录开始处理哪条数据
+          this.logger.debug('检查数据是否存在冲突:', {
+            customer_id: item.customer_id,
+            order_code: item.order_code
+          });
           
           // 情况3（最高优先级）：如果库中存在与上传数据相同的订单号
           // 无论订单号是什么格式，只要重复就进入覆盖选项页面
+          let hasConflict = false; // 添加一个标记，表示该条数据是否已经被标记为冲突
           if (item.order_code) { // 只检查已填订单号的数据
             const existingOrderWithSameCode = existingOrdersByOrderCode.find(
               order => order.Order_Code === item.order_code
             );
             
             if (existingOrderWithSameCode) {
-              this.logger.debug('检测到情况3：订单号重复，添加到冲突列表', item.order_code);
+              this.logger.debug('检测到情况3（最高优先级）：订单号重复，添加到冲突列表', {
+                order_code: item.order_code,
+                existing_user_id: existingOrderWithSameCode.UserID
+              });
+              
               result.conflicts.push({
                 existing: {
                   order_code: existingOrderWithSameCode.Order_Code,
@@ -599,28 +608,31 @@ export class ExcelImportService {
                 },
                 new: item,
                 type: 'existing_order',
-                message: `订单号 ${item.order_code} 在数据库中已存在`
+                message: `订单号 ${item.order_code} 在数据库中已存在（订单号重复，高优先级冲突）`
               });
+              
+              hasConflict = true; // 标记该记录已有冲突
               continue; // 跳过此条数据的其他检查
             }
           }
           
-          // 情况1和情况2（身份证号相同的情况）
+          // 如果已经标记为冲突，跳过后续检查
+          if (hasConflict) continue;
+          
+          // 情况1（次优先级）：身份证号相同且库中订单号是HM开头
           const existingOrdersForCustomer = ordersByCustomerId.get(item.customer_id) || [];
           
           if (existingOrdersForCustomer.length > 0) {
-            // 情况1（次优先级）：身份证号相同且库中订单号是HM开头
-            const hasHMPrefixOrder = existingOrdersForCustomer.some(
-              order => order.Order_Code && order.Order_Code.startsWith('HM')
+            // 检查是否有HM开头的流水号
+            const hmOrders = existingOrdersForCustomer.filter(order => 
+              order.Order_Code && order.Order_Code.startsWith('HM')
             );
             
-            if (hasHMPrefixOrder) {
+            if (hmOrders.length > 0) {
               // 找到相同身份证号且有HM开头的流水号
-              const hmOrder = existingOrdersForCustomer.find(order => 
-                order.Order_Code && order.Order_Code.startsWith('HM')
-              );
+              const hmOrder = hmOrders[0]; // 取第一个HM前缀订单
               
-              this.logger.debug('检测到情况1：相同身份证号且订单号以HM开头，添加到冲突列表', {
+              this.logger.debug('检测到情况1（次优先级）：相同身份证号且订单号以HM开头，添加到冲突列表', {
                 customerId: item.customer_id,
                 existingOrderCode: hmOrder.Order_Code
               });
@@ -633,19 +645,24 @@ export class ExcelImportService {
                 },
                 new: item,
                 type: 'existing_customer_with_hm_order',
-                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.Order_Code}`
+                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.Order_Code}（次优先级冲突）`
               });
+              
+              hasConflict = true; // 标记该记录已有冲突
               continue; // 跳过此条数据的后续检查
             }
             
             // 情况2（最低优先级）：身份证号相同但订单号不是HM开头
             // 允许直接导入，不添加到冲突列表
-            this.logger.debug('检测到情况2：相同身份证号但订单号不以HM开头，允许直接导入', {
+            this.logger.debug('检测到情况2（最低优先级）：相同身份证号但订单号不以HM开头，允许直接导入', {
               customerId: item.customer_id,
               existingOrders: existingOrdersForCustomer.map(o => o.Order_Code)
             });
             // 无需特殊处理，程序将继续执行导入流程
           }
+          
+          // 如果已经标记为冲突，跳过后续检查
+          if (hasConflict) continue;
           
           // 批次内相同身份证号的处理
           if (processedCustomerIds.has(item.customer_id)) {
@@ -674,6 +691,8 @@ export class ExcelImportService {
               type: 'duplicate_customer_in_batch',
               message: `身份证号 ${item.customer_id} 在本批次数据中重复，只有第一条记录会被处理`
             });
+            
+            hasConflict = true; // 标记该记录已有冲突
             continue; // 跳过后续处理
           }
           
@@ -980,8 +999,103 @@ export class ExcelImportService {
         // 2. 保存订单信息
         // 针对不同的冲突情况做特殊处理
         
+        // 情况3: 如果是订单号重复的冲突
+        if (data._conflict_type === 'existing_order' && overwriteExisting && data.order_code) {
+          this.logger.debug('处理情况3冲突(订单号重复)的覆盖操作:', data.order_code);
+          
+          // 查找已有的订单
+          let existingOrder;
+          try {
+            existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
+              where: { Order_Code: data.order_code }
+            });
+          } catch (error) {
+            this.logger.error('查询已有订单失败:', error);
+            throw new Error(`查询已有订单失败: ${error.message}`);
+          }
+          
+          if (existingOrder) {
+            this.logger.debug('找到已有订单，更新订单信息:', existingOrder.Order_Code);
+            
+            // 更新订单关联的客户ID
+            existingOrder.UserID = data.customer_id;
+            
+            // 更新订单时间
+            let orderTime;
+            try {
+              if (data.order_time) {
+                if (typeof data.order_time === 'string') {
+                  orderTime = new Date(data.order_time);
+                } else if (data.order_time instanceof Date) {
+                  orderTime = data.order_time;
+                } else {
+                  orderTime = new Date();
+                }
+                
+                // 确保时间部分不全为0
+                if (orderTime.getHours() === 0 && orderTime.getMinutes() === 0 && orderTime.getSeconds() === 0) {
+                  const now = new Date();
+                  orderTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+                  orderTime.setSeconds(Math.floor(Math.random() * 60));
+                }
+              } else {
+                const now = new Date();
+                now.setSeconds(Math.floor(Math.random() * 60));
+                orderTime = now;
+              }
+              
+              existingOrder.Order_Time = orderTime;
+              this.logger.debug('更新订单时间:', existingOrder.Order_Time);
+            } catch (error) {
+              this.logger.error('处理订单时间失败:', error);
+              throw new Error(`无效的订单时间格式: ${data.order_time}`);
+            }
+            
+            try {
+              savedOrder = await transactionalEntityManager.save(OrderEntity, existingOrder);
+              
+              // 更新额外字段
+              if (data.order_type !== undefined) {
+                await transactionalEntityManager.query(`
+                  UPDATE Orders 
+                  SET Order_Type = ? 
+                  WHERE OrderID = ?
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+              }
+              
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET Check_Group_ID = ?, Check_Group_Name = ? 
+                WHERE OrderID = ?
+              `, [
+                data.check_group_id === '' ? null : (data.check_group_id || null), 
+                data.check_group_name === '' ? null : (data.check_group_name || null), 
+                existingOrder.OrderID
+              ]);
+              
+              // 更新数据来源
+              await transactionalEntityManager.query(`
+                UPDATE Orders 
+                SET data_source = ? 
+                WHERE OrderID = ?
+              `, [dataSource.id, existingOrder.OrderID]);
+              
+              this.logger.debug('订单信息更新成功:', savedOrder.Order_Code);
+            } catch (error) {
+              this.logger.error('更新订单信息失败:', error);
+              throw new Error(`更新订单信息失败: ${error.message}`);
+            }
+            
+            // 成功处理订单冲突后，不需要创建新订单
+            // 设置order_code确保后续处理正确
+            data.order_code = existingOrder.Order_Code;
+          } else {
+            // 这种情况不应该发生，因为冲突检测已经确认订单号存在
+            this.logger.warn(`未找到声明的订单 ${data.order_code}，将尝试创建新订单`);
+          }
+        } 
         // 情况1: 如果是身份证号相同且有HM订单的冲突 
-        if (data._conflict_type === 'existing_customer_with_hm_order' && overwriteExisting && data._existing_order_code) {
+        else if (data._conflict_type === 'existing_customer_with_hm_order' && overwriteExisting && data._existing_order_code) {
           this.logger.debug('处理情况1冲突(相同身份证号且有HM订单)的覆盖操作');
           
           // 找到原有的HM前缀订单
@@ -1072,7 +1186,7 @@ export class ExcelImportService {
             // 如果找不到已有订单，则按照普通逻辑处理（创建新订单）
           }
         } else {
-          // 正常的订单保存逻辑（非情况1冲突或未选择覆盖）
+          // 正常的订单保存逻辑（非冲突或未选择覆盖）
           this.logger.debug('准备保存/更新订单信息');
           
           // 先检查订单是否已存在
@@ -1628,18 +1742,42 @@ export class ExcelImportService {
       errors: []
     };
     
+    // 对冲突按照优先级排序，确保处理顺序正确
+    // 订单号重复 > 身份证号+HM前缀 > 批次内重复
+    const sortedConflicts = [...conflicts].sort((a, b) => {
+      // 订单号重复优先级最高
+      if (a.type === 'existing_order' && b.type !== 'existing_order') return -1;
+      if (a.type !== 'existing_order' && b.type === 'existing_order') return 1;
+      
+      // 身份证号+HM前缀优先级第二
+      if (a.type === 'existing_customer_with_hm_order' && b.type !== 'existing_customer_with_hm_order') return -1;
+      if (a.type !== 'existing_customer_with_hm_order' && b.type === 'existing_customer_with_hm_order') return 1;
+      
+      return 0; // 相同优先级保持原有顺序
+    });
+    
+    // 记录已处理的身份证号，避免同一客户的不同冲突被重复处理
+    const processedCustomerIds = new Set();
+    
     // 按冲突类型分类处理
-    for (const conflict of conflicts) {
+    for (const conflict of sortedConflicts) {
       try {
         this.logger.debug('处理冲突数据:', {
           type: conflict.type,
           customerId: conflict.new?.customer_id,
           orderCode: conflict.new?.order_code
         });
+        
+        // 如果已经处理过该客户的数据，则跳过（避免重复处理）
+        if (processedCustomerIds.has(conflict.new?.customer_id)) {
+          this.logger.debug('该客户已处理过其他冲突，跳过:', conflict.new?.customer_id);
+          result.skipped++;
+          continue;
+        }
 
         if (conflict.type === 'existing_order') {
           // 情况3（最高优先级）: 订单号重复
-          // 更新订单相关信息，但保留原有订单号
+          // 保留原有订单，仅更新客户基本信息（如果订单关联的是同一客户）
           const data = conflict.new;
           
           // 查找现有订单
@@ -1648,7 +1786,7 @@ export class ExcelImportService {
           });
           
           if (existingOrder) {
-            // 先更新客户信息
+            // 先检查订单关联的客户
             const existingCustomer = await this.customerRepository.findOne({
               where: { customer_id: existingOrder.UserID }
             });
@@ -1674,23 +1812,31 @@ export class ExcelImportService {
                 
                 // 保存更新后的客户信息
                 await this.customerRepository.save(existingCustomer);
-                this.logger.debug('订单号重复情况下，客户信息更新成功:', existingCustomer.customer_id);
+                this.logger.debug('情况3(订单号重复)下，客户信息更新成功:', existingCustomer.customer_id);
+                result.updated++;
               } else {
-                // 身份证号不同，这是不允许的情况
-                this.logger.warn('订单号重复，但身份证号不同，无法更新:', {
+                // 身份证号不同，这是不允许更新的情况
+                this.logger.warn('订单号重复，但身份证号不同，无法更新客户信息:', {
                   existingId: existingCustomer.customer_id,
                   newId: data.customer_id
                 });
+                result.skipped++;
               }
+            } else {
+              // 没有找到关联的客户，奇怪的情况，跳过
+              this.logger.warn('找到订单但未找到关联客户，跳过更新:', existingOrder.Order_Code);
+              result.skipped++;
             }
             
             // 不创建新订单，保留原有订单号
             this.logger.debug('保留原有订单号，跳过创建新订单:', existingOrder.Order_Code);
-            result.updated++;
           } else {
             this.logger.warn('未找到订单记录，跳过更新:', data.order_code);
             result.skipped++;
           }
+          
+          // 标记该客户已处理
+          processedCustomerIds.add(data.customer_id);
         } else if (conflict.type === 'existing_customer_with_hm_order') {
           // 情况1（次优先级）: 相同身份证号且有HM开头的订单号
           // 只更新客户基本信息，不更新订单
@@ -1720,12 +1866,15 @@ export class ExcelImportService {
             
             // 保存更新后的客户信息
             await this.customerRepository.save(existingCustomer);
-            this.logger.debug('相同身份证号且有HM订单的情况下，客户信息更新成功:', existingCustomer.customer_id);
+            this.logger.debug('情况1(相同身份证号且有HM订单)下，客户信息更新成功:', existingCustomer.customer_id);
             result.updated++;
           } else {
             this.logger.warn('未找到客户记录，跳过更新:', data.customer_id);
             result.skipped++;
           }
+          
+          // 标记该客户已处理
+          processedCustomerIds.add(data.customer_id);
         } else if (conflict.type === 'duplicate_customer_in_batch') {
           // 批次内相同身份证号重复
           // 与情况1类似，更新客户信息但不创建新订单
@@ -1761,6 +1910,9 @@ export class ExcelImportService {
             this.logger.warn('未找到客户记录，跳过批次内重复数据:', data.customer_id);
             result.skipped++;
           }
+          
+          // 标记该客户已处理
+          processedCustomerIds.add(data.customer_id);
         } else {
           // 其他类型的冲突，默认跳过
           this.logger.debug('未知冲突类型，跳过处理:', conflict.type);

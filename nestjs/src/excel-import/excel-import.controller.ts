@@ -145,9 +145,25 @@ export class ExcelImportController {
               ...result,
               // 添加冲突描述，帮助前端理解冲突类型和优先级
               conflictDescriptions: {
-                existing_order: '发现数据库中已存在相同订单号的记录（最高优先级冲突）',
+                existing_order: '发现数据库中已存在相同订单号的记录（订单号重复，最高优先级冲突）',
                 existing_customer_with_hm_order: '发现数据库中已存在相同身份证号且有HM开头订单号的记录（次优先级冲突）',
                 duplicate_customer_in_batch: '发现本批次数据中存在重复的身份证号'
+              },
+              conflictPriorities: {
+                // 添加冲突优先级顺序，帮助前端按重要性显示冲突
+                1: 'existing_order',           // 最高优先级：相同订单号
+                2: 'existing_customer_with_hm_order', // 次高优先级：相同身份证号且有HM订单
+                3: 'duplicate_customer_in_batch'      // 最低优先级：批次内重复身份证号
+              },
+              conflictMessages: {
+                // 前端选择覆盖现有数据时的提示信息
+                existing_order: '选择"覆盖现有数据"将更新订单和客户信息，不会创建新订单',
+                existing_customer_with_hm_order: '选择"覆盖现有数据"将更新客户信息和HM开头的订单信息',
+                duplicate_customer_in_batch: '选择"覆盖现有数据"将合并批次内相同身份证号的记录',
+                // 前端选择保留原有数据时的提示信息
+                existing_order_keep: '选择"保留原有数据"将只更新客户基本信息，不更新订单信息',
+                existing_customer_with_hm_order_keep: '选择"保留原有数据"将只更新客户基本信息，不更新订单信息',
+                duplicate_customer_in_batch_keep: '选择"保留原有数据"将只处理第一条记录，跳过其他重复记录'
               }
             }
           };
@@ -204,8 +220,12 @@ export class ExcelImportController {
           // 找到对应的冲突信息
           const conflict = body.conflicts.find(c => 
             c.new.customer_id === item.customer_id && 
-            (c.new.order_code === item.order_code || 
-             (!c.new.order_code && !item.order_code))
+            (
+              (c.new.order_code === item.order_code) || 
+              (!c.new.order_code && !item.order_code) ||
+              // 处理冲突类型不同但是同一条数据的情况
+              (c.new === item)
+            )
           );
           
           if (conflict) {
