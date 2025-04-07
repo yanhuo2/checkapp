@@ -229,29 +229,92 @@ export class DietService {
       // 预处理响应，处理各种可能的格式问题
       try {
         // 1. 清理和标准化 JSON 字符串
-        result = result.replace(/\\{3,}/g, '\\n')      // 处理多个反斜杠的情况
-                      .replace(/\\{2}(?!n)/g, '\\')    // 处理双反斜杠（不在 \n 前面）
-                      .replace(/\\\n/g, '\\n')         // 处理 \换行 的情况
-                      .replace(/[\n\r]+/g, '')         // 移除实际的换行符
-                      .replace(/\s+/g, ' ')            // 规范化空格
-                      .trim();                         // 移除首尾空格
+        // 先检查是否有外部包裹的反引号或其他代码块标记
+        result = result.replace(/^```json\s*|\s*```$/g, '')  // 移除可能的代码块标记
+                      .replace(/^`|`$/g, '')                 // 移除可能的单反引号
+                      .trim();                               // 移除首尾空格
+
+        // 尝试检测并提取JSON部分（如果结果中包含大段非JSON文本）
+        const jsonMatch = result.match(/(\{[\s\S]*\})/);
+        if (jsonMatch) {
+          result = jsonMatch[1];
+        }
+
+        // 处理转义反斜杠问题 - 将基础清理移到这里
+        // 观察到AI返回的结果中含有过多的转义字符，需要先清理这些字符
+        result = result.replace(/\\\\"/g, '\\"')            // 将\\\" 替换为 \"
+                      .replace(/\\\\n/g, '\\n')             // 将\\n 替换为 \n
+                      .replace(/\\\\/g, '\\')               // 将\\ 替换为 \
+                      .replace(/\\\n/g, '\\n')              // 处理 \换行 的情况
+                      .replace(/[\n\r]+/g, '')              // 移除实际的换行符
+                      .replace(/\s+/g, ' ')                 // 规范化空格
+                      .trim();                              // 移除首尾空格
 
         this.logger.debug('Cleaned result:', result);
 
         // 2. 尝试解析 JSON
         let parsedResult;
         try {
-          parsedResult = JSON.parse(result);
+          // 特殊情况处理：如果结果以{\"开头，很可能是字符串内的转义有问题
+          if (result.startsWith('{\\"')) {
+            // 尝试将整个字符串作为JavaScript字符串字面量求值
+            const resultStr = `"${result.replace(/"/g, '\\"')}"`;
+            try {
+              // 先将JavaScript转义字符串解析成标准字符串
+              const unescapedResult = eval(resultStr);
+              parsedResult = JSON.parse(unescapedResult);
+              this.logger.debug('Successfully parsed after unescape');
+            } catch (evalError) {
+              this.logger.debug('Eval unescape failed:', evalError.message);
+              // 继续尝试直接替换问题字符
+              result = result.replace(/\\"/g, '"')     // 将\" 替换为 "
+                            .replace(/^{\\/, '{')      // 修复开头处的问题
+                            .replace(/\\}$/, '}');     // 修复结尾处的问题
+              parsedResult = JSON.parse(result);
+            }
+          } else {
+            // 正常尝试解析
+            parsedResult = JSON.parse(result);
+          }
         } catch (e) {
           // 如果解析失败，尝试修复常见的 JSON 格式问题
-          result = result.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')  // 修复未加引号的键名
-                        .replace(/'/g, '"')                              // 替换单引号为双引号
-                        .replace(/\\/g, '\\\\')                          // 确保反斜杠被正确转义
-                        .replace(/\\\\/g, '\\')                          // 修复可能的过度转义
-                        .replace(/\\n/g, '\\\\n');                       // 确保换行符被正确转义
+          this.logger.debug('First JSON parse attempt failed:', e.message);
           
-          this.logger.debug('Fixed result:', result);
-          parsedResult = JSON.parse(result);
+          // 尝试更彻底地删除转义字符
+          result = result.replace(/\\/g, '');    // 直接删除所有反斜杠
+          try {
+            // 尝试修复缺失引号的情况
+            result = result.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')  // 修复未加引号的键名
+                        .replace(/'/g, '"')                              // 替换单引号为双引号
+                        .replace(/,\s*}/g, '}')                          // 移除对象末尾多余的逗号
+                        .replace(/,\s*]/g, ']');                         // 移除数组末尾多余的逗号
+            
+            this.logger.debug('Fixed result:', result);
+            parsedResult = JSON.parse(result);
+          } catch (e2) {
+            // 如果修复后仍然无法解析，尝试更激进的方法
+            this.logger.debug('Second JSON parse attempt failed:', e2.message);
+
+            // 尝试手动构造对象
+            try {
+              // 使用正则表达式提取关键信息
+              const contentMatch = result.match(/content["\s]*:[\s"]*([^"]*)/i);
+              const totalMatch = result.match(/total["\s]*:[\s"]*(\d+)/i);
+              
+              if (contentMatch && totalMatch) {
+                parsedResult = {
+                  content: contentMatch[1],
+                  total: parseInt(totalMatch[1], 10)
+                };
+                this.logger.debug('Manually constructed result:', parsedResult);
+              } else {
+                throw new Error('Could not extract content and total values');
+              }
+            } catch (e3) {
+              this.logger.error('All JSON parse attempts failed');
+              throw e3;
+            }
+          }
         }
 
         // 3. 验证数据格式
