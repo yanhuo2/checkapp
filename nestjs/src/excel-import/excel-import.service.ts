@@ -910,7 +910,6 @@ export class ExcelImportService {
    */
   private async saveCustomerData(data: any, overwriteExisting: boolean = false): Promise<void> {
     this.logger.debug('开始保存客户数据:', data.customer_id);
-    this.logger.debug('覆盖模式:', overwriteExisting);
     
     // 检查是否为冲突数据，以及冲突类型
     if (data._conflict_type) {
@@ -1722,11 +1721,123 @@ export class ExcelImportService {
             throw new Error(`处理诊断信息失败: ${error.message}`);
           }
         }
+        
+        // 如果有体检数据，保存到体检记录表
+        if (data.height || data.weight || data.bmi || data.waist || data.hip || 
+            data.systolic_pressure || data.diastolic_pressure) {
+          this.logger.debug('保存体检记录');
+          try {
+            // 处理体检日期
+            let examDate = null;
+            if (data.exam_date) {
+              try {
+                examDate = new Date(data.exam_date);
+              } catch (error) {
+                this.logger.error('解析体检日期失败:', error);
+                // 不抛出错误，继续处理
+                examDate = new Date(); // 使用当前日期作为备选
+              }
+            } else {
+              // 如果没有提供体检日期，使用当前日期
+              examDate = new Date();
+              this.logger.debug('未提供体检日期，使用当前日期');
+            }
+            
+            // 保存基于Excel提供的订单号的体检记录
+            if (data.order_code) {
+              await this.savePhysicalExamRecord(
+                transactionalEntityManager,
+                data.customer_id.toString(),
+                data.order_code.toString(),
+                examDate,
+                data
+              );
+            }
+            
+            // 查找该客户的所有HM开头订单，并为每个订单创建体检记录
+            const hmOrders = await transactionalEntityManager.query(`
+              SELECT Order_Code FROM Orders 
+              WHERE UserID = ? AND Order_Code LIKE 'HM%'
+              ORDER BY Order_Time DESC
+            `, [data.customer_id.toString()]);
+            
+            if (hmOrders && hmOrders.length > 0) {
+              for (const order of hmOrders) {
+                if (order.Order_Code !== data.order_code) {
+                  await this.savePhysicalExamRecord(
+                    transactionalEntityManager,
+                    data.customer_id.toString(),
+                    order.Order_Code,
+                    examDate,
+                    data
+                  );
+                }
+              }
+            }
+          } catch (error) {
+            // 记录错误但不抛出，这样不影响订单数据的保存
+            this.logger.error('保存体检记录失败，但继续执行其他操作:', error.message);
+          }
+        }
       } catch (error) {
-        this.logger.error('保存数据失败:', error);
-        throw error; // 抛出错误以触发事务回滚
+        this.logger.error('Error in saveCustomerData transaction:', error);
+        throw error;
       }
     });
+  }
+  
+  // 添加新的辅助方法用于保存体检记录
+  private async savePhysicalExamRecord(
+    transactionalEntityManager: any,
+    customerId: string,
+    orderCode: string,
+    examDate: Date,
+    data: any
+  ): Promise<void> {
+    // 检查记录是否已存在
+    const records = await transactionalEntityManager.query(`
+      SELECT * FROM Physical_Exam_Record 
+      WHERE customer_id = ? AND order_code = ?
+    `, [customerId, orderCode]);
+    
+    if (records && records.length > 0) {
+      // 更新已存在的记录
+      await transactionalEntityManager.query(`
+        UPDATE Physical_Exam_Record 
+        SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+            systolic_pressure = ?, diastolic_pressure = ?
+        WHERE customer_id = ? AND order_code = ?
+      `, [
+        examDate,
+        data.height === '' ? null : data.height,
+        data.weight === '' ? null : data.weight,
+        data.bmi === '' ? null : data.bmi,
+        data.waist === '' ? null : data.waist,
+        data.hip === '' ? null : data.hip,
+        data.systolic_pressure === '' ? null : data.systolic_pressure,
+        data.diastolic_pressure === '' ? null : data.diastolic_pressure,
+        customerId,
+        orderCode
+      ]);
+    } else {
+      // 插入新记录
+      await transactionalEntityManager.query(`
+        INSERT INTO Physical_Exam_Record 
+        (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [
+        customerId,
+        orderCode,
+        examDate,
+        data.height === '' ? null : data.height,
+        data.weight === '' ? null : data.weight,
+        data.bmi === '' ? null : data.bmi,
+        data.waist === '' ? null : data.waist,
+        data.hip === '' ? null : data.hip,
+        data.systolic_pressure === '' ? null : data.systolic_pressure,
+        data.diastolic_pressure === '' ? null : data.diastolic_pressure
+      ]);
+    }
   }
 
   /**
