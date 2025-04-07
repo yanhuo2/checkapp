@@ -566,8 +566,6 @@ document.addEventListener("DOMContentLoaded", () => {
       // 添加分页参数
       url += `&page=${currentPage}&limit=${pageSize}`;
       
-      console.log("Fetching orders with URL:", url);
-      
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -575,7 +573,6 @@ document.addEventListener("DOMContentLoaded", () => {
       
       // 服务器现在返回的是包含分页信息的对象
       const result = await response.json();
-      console.log("Fetched Orders Result:", result);
       
       // 解构获取订单数据和分页信息
       if (result && result.data) {
@@ -624,15 +621,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const customerName = searchCustomerNameInput?.value.toLowerCase() || '';
     const customerPhone = searchCustomerPhoneInput?.value.toLowerCase() || '';
     
-    console.log("Search filters:", { 
-      searchTerm, 
-      orderType, 
-      groupName, 
-      customerName, 
-      customerPhone 
-    });
-    console.log("Orders before filtering:", orders);
-    
     filteredOrders = orders.filter(order => {
       const matchDiagnosis = !searchTerm || 
         (order.diagnosisNames && order.diagnosisNames.toLowerCase().includes(searchTerm));
@@ -653,21 +641,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ((order.phone && order.phone.toLowerCase().includes(customerPhone)) || 
          (order.Customer_Phone && order.Customer_Phone.toLowerCase().includes(customerPhone)));
       
-      console.log("Order filtering details:", {
-        orderId: order.OrderID,
-        customerName: order.Customer_Name || order.name,
-        customerPhone: order.Customer_Phone || order.phone,
-        matchDiagnosis,
-        matchOrderType,
-        matchGroupName,
-        matchCustomerName,
-        matchCustomerPhone
-      });
-      
       return matchDiagnosis && matchOrderType && matchGroupName && matchCustomerName && matchCustomerPhone;
     });
     
-    console.log("Orders after filtering:", filteredOrders);
     renderOrders(filteredOrders);
   }
 
@@ -690,13 +666,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // 确保在渲染新数据前清空表格
     orderTableBody.innerHTML = "";
     
-    console.log("Rendering Orders:", data);
     if (!data || data.length === 0) {
         const row = document.createElement("tr");
         row.innerHTML = '<td colspan="15" class="text-center">没有找到相关订单</td>';
         orderTableBody.appendChild(row);
         return;
     }
+
+    // 优化DOM操作，使用文档片段一次性添加，减少重排
+    const fragment = document.createDocumentFragment();
 
     // 直接渲染订单数据，不再获取最新建议日志
     data.forEach((order, index) => {
@@ -728,39 +706,46 @@ document.addEventListener("DOMContentLoaded", () => {
         // 计算序号，考虑分页
         const rowNumber = (currentPage - 1) * pageSize + index + 1;
 
-        const html = `
-            <tr class="table-row">
-                <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
-                <td>${rowNumber}</td>
-                <td>${order.name || '-'}</td>
-                <td>${order.phone || '-'}</td>
-                <td>${order.gender || '-'}</td>
-                <td>${age}</td>
-                <td>${formattedTime}</td>
-                <td>${order.Order_Type || ''}</td>
-                <td>${order.Check_Group_Name || ''}</td>
-                <td>${order.data_source_name || '-'}</td>
-                <td>${order.diagnosisNames || '-'}</td>
-                <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
-                <td>${order.managerName || '-'}</td>
-                <td>${order.doctorName || '-'}</td>
-                <td style="text-align: center">${robotIcon}${humanIcon}</td>
-                <td>
-                    <button type="button" class="btn btn-primary btn-sm btn-edit">
-                        编辑建议
-                    </button>
-                </td>
-            </tr>
+        // 创建行元素
+        const row = document.createElement("tr");
+        row.className = "table-row";
+        row.innerHTML = `
+            <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+            <td>${rowNumber}</td>
+            <td>${order.name || '-'}</td>
+            <td>${order.phone || '-'}</td>
+            <td>${order.gender || '-'}</td>
+            <td>${age}</td>
+            <td>${formattedTime}</td>
+            <td>${order.Order_Type || ''}</td>
+            <td>${order.Check_Group_Name || ''}</td>
+            <td>${order.data_source_name || '-'}</td>
+            <td>${order.diagnosisNames || '-'}</td>
+            <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
+            <td>${order.managerName || '-'}</td>
+            <td>${order.doctorName || '-'}</td>
+            <td style="text-align: center">${robotIcon}${humanIcon}</td>
+            <td>
+                <button type="button" class="btn btn-primary btn-sm btn-edit">
+                    编辑建议
+                </button>
+            </td>
         `;
 
-        orderTableBody.insertAdjacentHTML('beforeend', html);
-        const row = orderTableBody.lastElementChild;
-        
+        // 添加到文档片段中
+        fragment.appendChild(row);
+    });
+
+    // 一次性添加到DOM
+    orderTableBody.appendChild(fragment);
+
+    // 为新添加的元素绑定事件
+    document.querySelectorAll('.table-row').forEach(row => {
         // 添加编辑按钮点击事件
         const editBtn = row.querySelector('.btn-edit');
         editBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.location.href = `/AdviceEdit/${order.OrderID}`;
+            window.location.href = `/AdviceEdit/${row.querySelector('.order-checkbox').getAttribute('rowKey')}`;
         });
 
         // 添加行点击事件
