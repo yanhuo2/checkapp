@@ -628,7 +628,9 @@ export class ExcelImportService {
               order.Order_Code && order.Order_Code.startsWith('HM')
             );
             
-            if (hmOrders.length > 0) {
+            // 修改判断条件：只有当上传数据没有订单号或订单号也是HM开头时，才标记为冲突
+            // 添加类型检查，确保order_code是字符串类型再调用startsWith方法
+            if (hmOrders.length > 0 && (!item.order_code || (item.order_code && typeof item.order_code === 'string' && item.order_code.startsWith('HM')))) {
               // 找到相同身份证号且有HM开头的流水号
               const hmOrder = hmOrders[0]; // 取第一个HM前缀订单
               
