@@ -259,7 +259,12 @@ export class ExcelImportController {
         return {
           code: 200,
           message: '冲突解决完成，已保留原有数据',
-          data: result
+          data: {
+            success: 0, // 保留选项下无新增数据
+            updated: result.updated || 0,
+            failed: result.errors.length || 0,
+            skipped: result.skipped || 0
+          }
         };
       }
     } catch (error) {

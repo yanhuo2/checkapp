@@ -1400,13 +1400,18 @@
                         
                         console.log('冲突处理完成(覆盖模式)，冲突状态已清除');
                     } else {
-                        // 如果选择保留，则显示更新结果
+                        // 如果选择保留，也直接显示完成步骤
                         alert(`冲突解决完成，已保留原有数据。更新了 ${data.data.updated || 0} 条客户信息。`);
                         
-                        // 重新导入数据
-                        importData();
+                        // 更新统计数据
+                        document.getElementById('successCount').textContent = data.data.success || 0;
+                        document.getElementById('updatedCount').textContent = data.data.updated || 0;
+                        document.getElementById('failedCount').textContent = data.data.failed || 0;
                         
-                        console.log('冲突处理完成(保留模式)，继续导入其他数据');
+                        // 显示完成步骤
+                        showStep(4);
+                        
+                        console.log('冲突处理完成(保留模式)，冲突状态已清除');
                     }
                 } else {
                     showError(data.message || '处理冲突失败');
