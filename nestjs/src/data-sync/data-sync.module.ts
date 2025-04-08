@@ -12,6 +12,7 @@ import { ExamEntity } from './entities/exam.entity';
 import { SummaryExamEntity } from './entities/summary-exam.entity';
 import { OrderReviewEntity } from './entities/order-review.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
+import { ReviewSummaryEntity } from './entities/review-summary.entity';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { OrderSummaryEntity } from './entities/order-summary.entity';
       SummaryExamEntity,
       OrderReviewEntity,
       OrderSummaryEntity,
+      ReviewSummaryEntity,
     ]),
   ],
   controllers: [DataSyncController],

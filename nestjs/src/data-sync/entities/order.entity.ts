@@ -21,12 +21,27 @@ export class OrderEntity {
   @Column({ type: 'datetime' })
   Order_Time: Date;
 
-  @Column({ name: 'data_source', type: 'int', nullable: true })
-  dataSourceId: number;
+  @Column({ name: 'Order_Type', nullable: true })
+  Order_Type: string;
+  
+  @Column({ name: 'Check_Group_ID', nullable: true })
+  Check_Group_ID: string;
+  
+  @Column({ name: 'Check_Group_Name', nullable: true })
+  Check_Group_Name: string;
+  
+  @Column({ name: 'api_id', type: 'int', nullable: true })
+  apiId: number;
+
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
+  hospital_id: number;
+  
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
+  system_id: number;
 
   @ManyToOne(() => DataSourceEntity)
-  @JoinColumn({ name: 'data_source' })
-  dataSource: DataSourceEntity;
+  @JoinColumn({ name: 'api_id' })
+  apiSource: DataSourceEntity;
 
   @OneToMany(() => OrderReviewEntity, orderReview => orderReview.order)
   orderReviews: OrderReviewEntity[];

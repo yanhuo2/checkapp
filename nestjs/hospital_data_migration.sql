@@ -87,6 +87,14 @@ SELECT n, CONCAT('系统', n), CONCAT('SYS', n), '体检管理系统'
 FROM numbers
 WHERE n NOT IN (SELECT ID FROM Hospital_System);
 
+-- 为每家医院添加Excel导入数据来源记录
+INSERT INTO Hospital_System_Api (hospital_id, system_id, tag, name, is_enable)
+SELECT h.ID, 1, CONCAT('EXCEL_', h.ID), CONCAT(h.name, ' Excel导入数据'), 1
+FROM Hospital h
+ON DUPLICATE KEY UPDATE 
+    name = CONCAT(h.name, ' Excel导入数据'),
+    is_enable = 1;
+
 -- 第三部分：修改现有表结构
 -- =============================================
 

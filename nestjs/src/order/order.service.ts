@@ -178,8 +178,8 @@ export class OrderService {
           o.UserID,
           o.Order_Code,
           o.Order_Time,
-          o.data_source,
-          ds_table.name as data_source_name,
+          o.api_id,
+          COALESCE(hsa.name, '-') as data_source_name,
           c.name,
           c.phone,
           c.gender,
@@ -202,7 +202,7 @@ export class OrderService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN DiagnosisSummary ds ON o.ID = ds.ID
-        LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
+        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         WHERE o.ID IN (${ids})
         ORDER BY o.Order_Time DESC
       `;
@@ -306,8 +306,8 @@ export class OrderService {
             o.UserID,
             o.Order_Code,
             o.Order_Time,
-            o.data_source,
-            ds.name as data_source_name,
+            o.api_id,
+            COALESCE(hsa.name, '-') as data_source_name,
             c.name AS customer_name,
             c.phone AS customer_phone,
             c.customer_id AS customer_id,
@@ -331,7 +331,7 @@ export class OrderService {
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
-          LEFT JOIN data_source ds ON o.data_source = ds.id
+          LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
           WHERE o.OrderID = ?
       `;

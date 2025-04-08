@@ -45,6 +45,7 @@ import { HealthSummaryModule } from './health-summary/health-summary.module';
 import { ExcelImportModule } from './excel-import/excel-import.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { DataSourceModule } from './data-source/data-source.module';
+import { HospitalModule } from './hospital/hospital.module';
 
 @Module({
   imports: [
@@ -92,6 +93,7 @@ import { DataSourceModule } from './data-source/data-source.module';
     ExcelImportModule,
     StatisticsModule,
     DataSourceModule,
+    HospitalModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],

@@ -1,0 +1,1245 @@
+-- MySQL dump 10.13  Distrib 9.2.0, for macos15.2 (arm64)
+--
+-- Host: localhost    Database: check_in_app
+-- ------------------------------------------------------
+-- Server version	8.4.4
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Table structure for table `Advice`
+--
+
+DROP TABLE IF EXISTS `Advice`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Advice` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Advice_Module_ID` int NOT NULL,
+  `Advice_Type_ID` int NOT NULL,
+  `Prompt_ID` int DEFAULT NULL,
+  `Advice_Text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Assign_User_ID` int NOT NULL,
+  `Advice_User_ID` int NOT NULL,
+  `datetime` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `Enable` tinyint DEFAULT '0',
+  `AI_Created` tinyint DEFAULT NULL,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `IDX_ADVICE_ORDER_MODULE_TYPE` (`OrderID`,`Advice_Module_ID`,`Advice_Type_ID`),
+  KEY `idx_order_datetime` (`OrderID`,`datetime`)
+) ENGINE=InnoDB AUTO_INCREMENT=145 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Advice`
+--
+
+LOCK TABLES `Advice` WRITE;
+/*!40000 ALTER TABLE `Advice` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Advice` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Advice_Edit_Log`
+--
+
+DROP TABLE IF EXISTS `Advice_Edit_Log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Advice_Edit_Log` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Advice_ID` int NOT NULL,
+  `Advice_Text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Advice_Type_ID` int NOT NULL,
+  `Submit_User_ID` int NOT NULL DEFAULT '0',
+  `Submit_Time` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `Is_AI_Generated` tinyint DEFAULT '0',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=532 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Advice_Edit_Log`
+--
+
+LOCK TABLES `Advice_Edit_Log` WRITE;
+/*!40000 ALTER TABLE `Advice_Edit_Log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Advice_Edit_Log` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Advice_Module`
+--
+
+DROP TABLE IF EXISTS `Advice_Module`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Advice_Module` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Advice_Module`
+--
+
+LOCK TABLES `Advice_Module` WRITE;
+/*!40000 ALTER TABLE `Advice_Module` DISABLE KEYS */;
+INSERT INTO `Advice_Module` VALUES (2,'BMI 管理'),(3,'血脂管理');
+/*!40000 ALTER TABLE `Advice_Module` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Advice_Module_Advice_Type`
+--
+
+DROP TABLE IF EXISTS `Advice_Module_Advice_Type`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Advice_Module_Advice_Type` (
+  `Advice_Module_ID` int NOT NULL,
+  `Advice_Type_ID` int NOT NULL,
+  PRIMARY KEY (`Advice_Module_ID`,`Advice_Type_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Advice_Module_Advice_Type`
+--
+
+LOCK TABLES `Advice_Module_Advice_Type` WRITE;
+/*!40000 ALTER TABLE `Advice_Module_Advice_Type` DISABLE KEYS */;
+INSERT INTO `Advice_Module_Advice_Type` VALUES (2,1),(2,2),(3,1),(3,2);
+/*!40000 ALTER TABLE `Advice_Module_Advice_Type` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Advice_Type`
+--
+
+DROP TABLE IF EXISTS `Advice_Type`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Advice_Type` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Advice_Type`
+--
+
+LOCK TABLES `Advice_Type` WRITE;
+/*!40000 ALTER TABLE `Advice_Type` DISABLE KEYS */;
+INSERT INTO `Advice_Type` VALUES (1,'运动建议'),(2,'饮食建议');
+/*!40000 ALTER TABLE `Advice_Type` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `AI_Model`
+--
+
+DROP TABLE IF EXISTS `AI_Model`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `AI_Model` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ai_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ai_tag` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ai_desc` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `is_enable` int DEFAULT '0',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `AI_Model`
+--
+
+LOCK TABLES `AI_Model` WRITE;
+/*!40000 ALTER TABLE `AI_Model` DISABLE KEYS */;
+INSERT INTO `AI_Model` VALUES (1,'通义千问-Plus','qwen-plus','能力均衡，推理效果、成本和速度介于通义千问-Max和通义千问-Turbo之间，适合中等复杂任务。',1),(2,'通义千问-Turbo','qwen-turbo','通义千问系列速度最快、成本极低的模型，适合简单任务。',1),(3,'DeepSeek-R1','deepseek-r1','DeepSeek-R1 在后训练阶段大规模使用了强化学习技术，在仅有极少标注数据的情况下，极大提升了模型推理能力，尤其在数学、代码、自然语言推理等任务上',1);
+/*!40000 ALTER TABLE `AI_Model` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Campus`
+--
+
+DROP TABLE IF EXISTS `Campus`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Campus` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `GroupID` int NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Campus`
+--
+
+LOCK TABLES `Campus` WRITE;
+/*!40000 ALTER TABLE `Campus` DISABLE KEYS */;
+INSERT INTO `Campus` VALUES (1,'南昌院区',1),(2,'黄冈中心医院',2),(4,'余干院区',1);
+/*!40000 ALTER TABLE `Campus` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Checkin_Goal`
+--
+
+DROP TABLE IF EXISTS `Checkin_Goal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Checkin_Goal` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Checkin_Type_ID` int NOT NULL,
+  `Quantity` decimal(10,2) NOT NULL,
+  `Unit_ID` int NOT NULL,
+  `Interval_ID` int NOT NULL,
+  `comparison_operator` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '>=',
+  `is_quantity_required` tinyint DEFAULT '1',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Checkin_Goal`
+--
+
+LOCK TABLES `Checkin_Goal` WRITE;
+/*!40000 ALTER TABLE `Checkin_Goal` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Checkin_Goal` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Checkin_Interval`
+--
+
+DROP TABLE IF EXISTS `Checkin_Interval`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Checkin_Interval` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Checkin_Interval`
+--
+
+LOCK TABLES `Checkin_Interval` WRITE;
+/*!40000 ALTER TABLE `Checkin_Interval` DISABLE KEYS */;
+INSERT INTO `Checkin_Interval` VALUES (1,'每天'),(2,'每周');
+/*!40000 ALTER TABLE `Checkin_Interval` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Checkin_Record`
+--
+
+DROP TABLE IF EXISTS `Checkin_Record`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Checkin_Record` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Checkin_Type_ID` int NOT NULL,
+  `Quantity` decimal(10,2) DEFAULT NULL,
+  `calories` decimal(10,2) DEFAULT NULL,
+  `Unit_ID` int NOT NULL,
+  `Completion_Time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=157 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Checkin_Record`
+--
+
+LOCK TABLES `Checkin_Record` WRITE;
+/*!40000 ALTER TABLE `Checkin_Record` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Checkin_Record` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Checkin_Type`
+--
+
+DROP TABLE IF EXISTS `Checkin_Type`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Checkin_Type` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Icon` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT 'icon svg图标',
+  `Met` decimal(4,1) DEFAULT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Checkin_Type`
+--
+
+LOCK TABLES `Checkin_Type` WRITE;
+/*!40000 ALTER TABLE `Checkin_Type` DISABLE KEYS */;
+INSERT INTO `Checkin_Type` VALUES (1,'走路','<svg t=\"1739954011795\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"5810\" width=\"32\" height=\"32\"><path d=\"M735.288889 538.908444a35.754667 35.754667 0 0 1-48.071111 14.279112l-56.860445-30.151112 18.460445-69.717333 72.135111 38.200889a34.702222 34.702222 0 0 1 14.336 47.388444zM598.556444 253.297778c-39.281778 0-71.168-31.232-71.168-69.745778C527.36 145.009778 559.217778 113.777778 598.556444 113.777778c39.338667 0 71.196444 31.232 71.196445 69.774222 0 38.513778-31.857778 69.745778-71.196445 69.745778z m-49.379555 32.085333a102.741333 102.741333 0 0 1 72.760889 125.866667l-5.916445 23.864889 4.892445 12.174222a34.872889 34.872889 0 0 1-19.626667 45.283555l-3.584 13.368889 0.597333 0.341334-7.054222 28.444444c6.371556 4.039111 12.088889 9.159111 15.644445 16.355556l61.980444 125.895111c2.958222 6.030222 4.152889 12.401778 4.096 18.659555 9.102222 6.428444 15.701333 16.298667 17.408 28.103111l20.394667 138.467556a42.097778 42.097778 0 0 1-36.010667 47.559111 42.496 42.496 0 0 1-48.270222-35.498667l-20.366222-138.524444a40.96 40.96 0 0 1-0.284445-6.940444 41.187556 41.187556 0 0 1-13.596444-15.160889l-30.208-61.383111-0.483556 1.991111s-132.693333-53.504-100.067555-173.084445l21.304889-88.689778-36.551112 36.124445c-0.398222 0.967111-0.312889 1.991111-0.768 2.929778l-55.381333 113.208889a35.470222 35.470222 0 0 1-47.303111 16.071111 35.015111 35.015111 0 0 1-16.583111-46.848l55.352889-113.237334c0.625778-1.308444 1.792-2.104889 2.56-3.299555 1.564444-5.546667 4.039111-10.865778 8.476444-15.217778l89.941334-88.832c11.235556-11.093333 28.017778-12.629333 41.443555-5.546667a37.831111 37.831111 0 0 1 25.201778-2.446222z m-141.738667 416.682667c-0.170667-4.750222 0.284444-9.585778 1.848889-14.392889l33.223111-102.684445a155.022222 155.022222 0 0 0 66.759111 70.030223l-18.858666 58.197333c-2.844444 8.817778-8.817778 15.416889-15.843556 20.48 0.512 8.533333-1.507556 17.322667-6.599111 25.031111l-76.686222 117.76a42.922667 42.922667 0 0 1-58.823111 12.657778 41.614222 41.614222 0 0 1-12.8-58.026667l76.686222-117.76c2.986667-4.579556 6.855111-8.277333 11.093333-11.292444z\" fill=\"#8a8a8a\" p-id=\"5811\"></path><path d=\"M735.288889 538.908444a35.754667 35.754667 0 0 1-48.071111 14.279112l-56.860445-30.151112 18.460445-69.717333 72.135111 38.200889a34.702222 34.702222 0 0 1 14.336 47.388444zM598.556444 253.297778c-39.281778 0-71.168-31.232-71.168-69.745778C527.36 145.009778 559.217778 113.777778 598.556444 113.777778c39.338667 0 71.196444 31.232 71.196445 69.774222 0 38.513778-31.857778 69.745778-71.196445 69.745778z m-49.379555 32.085333a37.831111 37.831111 0 0 0-25.201778 2.446222c-13.425778-7.111111-30.208-5.546667-41.443555 5.546667l-89.941334 88.832c-4.437333 4.352-6.912 9.671111-8.476444 15.217778-0.768 1.194667-1.934222 1.991111-2.56 3.299555l-55.352889 113.237334a35.015111 35.015111 0 0 0 16.583111 46.848c17.635556 8.504889 38.826667 1.308444 47.303111-16.071111l55.381333-113.208889c0.455111-0.938667 0.398222-1.991111 0.768-2.929778l36.551112-36.124445-21.304889 88.689778C428.856889 600.746667 561.550222 654.222222 561.550222 654.222222l0.483556-1.962666 30.208 61.383111c3.185778 6.456889 8.078222 11.235556 13.568 15.160889a40.96 40.96 0 0 0 0.312889 6.968888l20.366222 138.496c3.413333 22.954667 24.974222 38.855111 48.270222 35.498667a42.097778 42.097778 0 0 0 36.010667-47.559111l-20.394667-138.467556a41.642667 41.642667 0 0 0-17.408-28.103111c0.056889-6.257778-1.137778-12.629333-4.096-18.659555l-62.008889-125.895111c-3.527111-7.196444-9.244444-12.316444-15.644444-16.355556l7.082666-28.444444-0.597333-0.341334 3.555556-13.368889c18.033778-7.281778 26.823111-27.420444 19.626666-45.283555l-4.864-12.174222 5.916445-23.864889a102.741333 102.741333 0 0 0-72.760889-125.866667z m-141.738667 416.682667c-0.170667-4.750222 0.284444-9.585778 1.848889-14.392889l33.223111-102.684445a155.022222 155.022222 0 0 0 66.759111 70.030223l-18.858666 58.197333c-2.844444 8.817778-8.817778 15.416889-15.843556 20.48 0.512 8.533333-1.507556 17.322667-6.599111 25.031111l-76.686222 117.76a42.922667 42.922667 0 0 1-58.823111 12.657778 41.614222 41.614222 0 0 1-12.8-58.026667l76.686222-117.76c2.986667-4.579556 6.855111-8.277333 11.093333-11.292444z\" fill=\"#8a8a8a\" p-id=\"5812\"></path></svg>',2.5),(2,'跑步','<svg t=\"1739953881980\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"3259\" width=\"25\" height=\"25\"><path d=\"M908.3 473.5s-149.2 31.8-190.5 42.9c-40.9 11.1-91.6-69.3-105.2-72.2-8.7 25.2-36.8 99.2-53.6 149.4 26-0.8 160.9 40.1 165.8 63.9 5.6 24.1 68.6 285.1 68.6 285.1s26.7 56.1-49.1 76.6c-75.9 20.5-79.3-41.9-79.3-41.9S612 777.1 607.3 765c-4.4-12.1-103.2-32.4-125.8-26.3-22.8 6.2-71.6 177.1-119.8 188.7-61.9 15-243.2-95.1-243.2-95.1s-71.6-17.7-57-84.9c14.9-66.7 84.4-48.5 84.4-48.5s128.4 70.6 143.2 62.3c15-8.4 23.5-57.1 45.4-104.3 0.9-17.8 51.3-159.3 51.3-159.3s27.9-94.2 16.8-100.1c-15.3-8.1-31.3 9.2-39.7 23.6-8.4 14.3-41.7 73.2-97.4 149.9-49.5 68.3-137.8 4.9-101.1-58.9 30.5-53.1 111.7-204.9 170.1-233.5 58.8-28.8 160.2-44.8 246.5-24.6 86.7 19.8 147.5 118 164.5 131 16.6 12.5 133.4-25.3 133.4-25.3s66.5-23.1 83 37.6c16.6 61.1-53.6 76.2-53.6 76.2zM635.1 223.3c-61.2 16.6-123.5-18.9-139.9-79.5-16.3-60.3 19.4-122.7 80.6-139.3C636.9-12 699.4 23.8 715.7 84.1c16.5 60.6-19.6 122.6-80.6 139.2z\" p-id=\"3260\" fill=\"#8a8a8a\"></path></svg>',8.0),(4,'饮食',NULL,NULL),(8,'跳绳','<svg t=\"1739953922375\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"4625\" width=\"32\" height=\"32\"><path d=\"M512.27733333 280.448m-80.544 0a80.544 80.544 0 1 0 161.088 0 80.544 80.544 0 1 0-161.088 0Z\" fill=\"#8a8a8a\" p-id=\"4626\"></path><path d=\"M471.46666667 714.29333333l81.57866666 0.01066667c16.992 0 30.77333333-13.77066667 30.77333334-30.76266667l0.04266666-260.64c0-16.992-13.77066667-30.77333333-30.76266666-30.77333333l-81.57866667-0.01066667c-16.992 0-30.77333333 13.77066667-30.77333333 30.76266667l-0.04266667 260.64c-0.01066667 16.992 13.77066667 30.76266667 30.76266667 30.77333333z\" fill=\"#8a8a8a\" p-id=\"4627\"></path><path d=\"M238.08 647.34933333c-14.79466667 0-28.49066667-9.49333333-33.152-24.352-5.71733333-18.31466667 4.48-37.792 22.77333333-43.53066666 63.70133333-19.94666667 120.10666667-54.83733333 163.11466667-100.97066667 17.84533333-19.136 33.696-40.43733333 47.08266667-63.31733333 9.728-16.55466667 31.008-22.09066667 47.53066666-12.416 16.55466667 9.67466667 22.112 30.95466667 12.43733334 47.50933333-15.98933333 27.296-34.912 52.736-56.26666667 75.616-51.2 54.88-117.99466667 96.36266667-193.14133333 119.872a34.4672 34.4672 0 0 1-10.37866667 1.58933333zM789.26933333 647.34933333c-3.43466667 0-6.92266667-0.50133333-10.37866666-1.57866666-75.12533333-23.52-141.92-64.97066667-193.14133334-119.872-21.344-22.912-40.256-48.352-56.24533333-75.616-9.67466667-16.55466667-4.11733333-37.83466667 12.43733333-47.50933334 16.512-9.70666667 37.81333333-4.16 47.53066667 12.416 13.38666667 22.85866667 29.216 44.192 47.08266667 63.33866667 43.008 46.112 99.41333333 81.024 163.09333333 100.94933333 18.29333333 5.73866667 28.49066667 25.216 22.77333333 43.53066667-4.65066667 14.83733333-18.35733333 24.34133333-33.152 24.34133333z\" fill=\"#8a8a8a\" p-id=\"4628\"></path><path d=\"M797.41866667 506.42133333c-19.17866667 0-34.73066667-15.56266667-34.73066667-34.73066666V356.10666667c0-137.99466667-112.27733333-250.272-250.272-250.272S262.144 218.112 262.144 356.10666667V471.68c0 19.17866667-15.56266667 34.73066667-34.73066667 34.73066667s-34.73066667-15.56266667-34.73066666-34.73066667V356.10666667c0-176.29866667 143.44533333-319.73333333 319.73333333-319.73333334s319.73333333 143.44533333 319.73333333 319.73333334V471.68c0 19.17866667-15.56266667 34.74133333-34.73066666 34.74133333zM474.32533333 851.75466667c-19.17866667 0-34.73066667-15.56266667-34.73066666-34.73066667V674.08c0-19.17866667 15.56266667-34.73066667 34.73066666-34.73066667 19.17866667 0 34.73066667 15.56266667 34.73066667 34.73066667v142.944c0.01066667 19.168-15.552 34.73066667-34.73066667 34.73066667zM549.58933333 990.016c-19.17866667 0-34.73066667-15.56266667-34.73066666-34.73066667V673.39733333c0-19.17866667 15.56266667-34.73066667 34.73066666-34.73066666s34.73066667 15.56266667 34.73066667 34.73066666v281.87733334c0 19.17866667-15.552 34.74133333-34.73066667 34.74133333z\" fill=\"#8a8a8a\" p-id=\"4629\"></path></svg>',8.0),(18,'快走','<svg t=\"1739954011795\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"5810\" width=\"32\" height=\"32\"><path d=\"M735.288889 538.908444a35.754667 35.754667 0 0 1-48.071111 14.279112l-56.860445-30.151112 18.460445-69.717333 72.135111 38.200889a34.702222 34.702222 0 0 1 14.336 47.388444zM598.556444 253.297778c-39.281778 0-71.168-31.232-71.168-69.745778C527.36 145.009778 559.217778 113.777778 598.556444 113.777778c39.338667 0 71.196444 31.232 71.196445 69.774222 0 38.513778-31.857778 69.745778-71.196445 69.745778z m-49.379555 32.085333a102.741333 102.741333 0 0 1 72.760889 125.866667l-5.916445 23.864889 4.892445 12.174222a34.872889 34.872889 0 0 1-19.626667 45.283555l-3.584 13.368889 0.597333 0.341334-7.054222 28.444444c6.371556 4.039111 12.088889 9.159111 15.644445 16.355556l61.980444 125.895111c2.958222 6.030222 4.152889 12.401778 4.096 18.659555 9.102222 6.428444 15.701333 16.298667 17.408 28.103111l20.394667 138.467556a42.097778 42.097778 0 0 1-36.010667 47.559111 42.496 42.496 0 0 1-48.270222-35.498667l-20.366222-138.524444a40.96 40.96 0 0 1-0.284445-6.940444 41.187556 41.187556 0 0 1-13.596444-15.160889l-30.208-61.383111-0.483556 1.991111s-132.693333-53.504-100.067555-173.084445l21.304889-88.689778-36.551112 36.124445c-0.398222 0.967111-0.312889 1.991111-0.768 2.929778l-55.381333 113.208889a35.470222 35.470222 0 0 1-47.303111 16.071111 35.015111 35.015111 0 0 1-16.583111-46.848l55.352889-113.237334c0.625778-1.308444 1.792-2.104889 2.56-3.299555 1.564444-5.546667 4.039111-10.865778 8.476444-15.217778l89.941334-88.832c11.235556-11.093333 28.017778-12.629333 41.443555-5.546667a37.831111 37.831111 0 0 1 25.201778-2.446222z m-141.738667 416.682667c-0.170667-4.750222 0.284444-9.585778 1.848889-14.392889l33.223111-102.684445a155.022222 155.022222 0 0 0 66.759111 70.030223l-18.858666 58.197333c-2.844444 8.817778-8.817778 15.416889-15.843556 20.48 0.512 8.533333-1.507556 17.322667-6.599111 25.031111l-76.686222 117.76a42.922667 42.922667 0 0 1-58.823111 12.657778 41.614222 41.614222 0 0 1-12.8-58.026667l76.686222-117.76c2.986667-4.579556 6.855111-8.277333 11.093333-11.292444z\" fill=\"#8a8a8a\" p-id=\"5811\"></path><path d=\"M735.288889 538.908444a35.754667 35.754667 0 0 1-48.071111 14.279112l-56.860445-30.151112 18.460445-69.717333 72.135111 38.200889a34.702222 34.702222 0 0 1 14.336 47.388444zM598.556444 253.297778c-39.281778 0-71.168-31.232-71.168-69.745778C527.36 145.009778 559.217778 113.777778 598.556444 113.777778c39.338667 0 71.196444 31.232 71.196445 69.774222 0 38.513778-31.857778 69.745778-71.196445 69.745778z m-49.379555 32.085333a37.831111 37.831111 0 0 0-25.201778 2.446222c-13.425778-7.111111-30.208-5.546667-41.443555 5.546667l-89.941334 88.832c-4.437333 4.352-6.912 9.671111-8.476444 15.217778-0.768 1.194667-1.934222 1.991111-2.56 3.299555l-55.352889 113.237334a35.015111 35.015111 0 0 0 16.583111 46.848c17.635556 8.504889 38.826667 1.308444 47.303111-16.071111l55.381333-113.208889c0.455111-0.938667 0.398222-1.991111 0.768-2.929778l36.551112-36.124445-21.304889 88.689778C428.856889 600.746667 561.550222 654.222222 561.550222 654.222222l0.483556-1.962666 30.208 61.383111c3.185778 6.456889 8.078222 11.235556 13.568 15.160889a40.96 40.96 0 0 0 0.312889 6.968888l20.366222 138.496c3.413333 22.954667 24.974222 38.855111 48.270222 35.498667a42.097778 42.097778 0 0 0 36.010667-47.559111l-20.394667-138.467556a41.642667 41.642667 0 0 0-17.408-28.103111c0.056889-6.257778-1.137778-12.629333-4.096-18.659555l-62.008889-125.895111c-3.527111-7.196444-9.244444-12.316444-15.644444-16.355556l7.082666-28.444444-0.597333-0.341334 3.555556-13.368889c18.033778-7.281778 26.823111-27.420444 19.626666-45.283555l-4.864-12.174222 5.916445-23.864889a102.741333 102.741333 0 0 0-72.760889-125.866667z m-141.738667 416.682667c-0.170667-4.750222 0.284444-9.585778 1.848889-14.392889l33.223111-102.684445a155.022222 155.022222 0 0 0 66.759111 70.030223l-18.858666 58.197333c-2.844444 8.817778-8.817778 15.416889-15.843556 20.48 0.512 8.533333-1.507556 17.322667-6.599111 25.031111l-76.686222 117.76a42.922667 42.922667 0 0 1-58.823111 12.657778 41.614222 41.614222 0 0 1-12.8-58.026667l76.686222-117.76c2.986667-4.579556 6.855111-8.277333 11.093333-11.292444z\" fill=\"#8a8a8a\" p-id=\"5812\"></path></svg>',4.0);
+/*!40000 ALTER TABLE `Checkin_Type` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Checkin_Unit`
+--
+
+DROP TABLE IF EXISTS `Checkin_Unit`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Checkin_Unit` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Checkin_Unit`
+--
+
+LOCK TABLES `Checkin_Unit` WRITE;
+/*!40000 ALTER TABLE `Checkin_Unit` DISABLE KEYS */;
+INSERT INTO `Checkin_Unit` VALUES (2,'步数'),(3,'千卡'),(4,'公里'),(8,'分钟');
+/*!40000 ALTER TABLE `Checkin_Unit` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Customer`
+--
+
+DROP TABLE IF EXISTS `Customer`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Customer` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `customer_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `gender` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `birthday` date DEFAULT NULL,
+  `status` int DEFAULT '0',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `idx_customer_id` (`customer_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Customer`
+--
+
+LOCK TABLES `Customer` WRITE;
+/*!40000 ALTER TABLE `Customer` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Customer` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `data_source`
+--
+
+DROP TABLE IF EXISTS `data_source`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `data_source` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tag` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '来源标识',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '来源名称',
+  `api_tenant_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'API 机构 ID',
+  `api_tenant_url` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT 'API URL',
+  `api_client_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '鉴权 ID',
+  `api_client_secret` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '鉴权密钥',
+  `is_enable` int DEFAULT NULL COMMENT '是否启用',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `data_source`
+--
+
+LOCK TABLES `data_source` WRITE;
+/*!40000 ALTER TABLE `data_source` DISABLE KEYS */;
+INSERT INTO `data_source` VALUES (1,'excel','Excel 导入',NULL,NULL,NULL,NULL,0),(2,NULL,'南昌一脉综合门诊部','E3CD2992-7CA8-05B7-1488-39FF09EE2AA0\n',NULL,NULL,NULL,NULL),(3,'hgzxyy','黄冈市中心医院（体软）','3D5E0A4D-62CD-684B-352D-3A0CCB454BF3',NULL,NULL,NULL,0),(4,'hgzyyy','黄冈市中医院（体软）','0EC5303D-B5D3-1191-1D3B-3A116CBA0BF9','http://hgzyyy-public.medicheck.com.cn:13080',NULL,NULL,1),(5,NULL,'黄冈市人民医院','459CC6EF-D2D3-A9F9-57A2-3A116CBAC25C\n',NULL,NULL,NULL,NULL),(6,NULL,'分宜县人民医院','B8C5F74E-5A78-4F3C-BB8C-6E3F8D6D1A45',NULL,NULL,NULL,NULL),(7,NULL,'余干县人民医院','3A0F6E2A-BF07-45F8-F228-776103260605\n',NULL,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `data_source` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Department`
+--
+
+DROP TABLE IF EXISTS `Department`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Department` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `CampusID` int NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Department`
+--
+
+LOCK TABLES `Department` WRITE;
+/*!40000 ALTER TABLE `Department` DISABLE KEYS */;
+INSERT INTO `Department` VALUES (1,'客户运营部',1);
+/*!40000 ALTER TABLE `Department` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Diet_Record`
+--
+
+DROP TABLE IF EXISTS `Diet_Record`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Diet_Record` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `meal_type_id` int NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `calories` decimal(10,2) DEFAULT NULL,
+  `record_time` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `meal_type_id` (`meal_type_id`),
+  CONSTRAINT `diet_record_ibfk_1` FOREIGN KEY (`meal_type_id`) REFERENCES `Meal_Type` (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=130 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Diet_Record`
+--
+
+LOCK TABLES `Diet_Record` WRITE;
+/*!40000 ALTER TABLE `Diet_Record` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Diet_Record` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Exam`
+--
+
+DROP TABLE IF EXISTS `Exam`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Exam` (
+  `examId` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `examName` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`examId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Exam`
+--
+
+LOCK TABLES `Exam` WRITE;
+/*!40000 ALTER TABLE `Exam` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Exam` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Groups`
+--
+
+DROP TABLE IF EXISTS `Groups`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Groups` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Groups`
+--
+
+LOCK TABLES `Groups` WRITE;
+/*!40000 ALTER TABLE `Groups` DISABLE KEYS */;
+INSERT INTO `Groups` VALUES (1,'汉吉健康'),(2,'黄冈医疗集团');
+/*!40000 ALTER TABLE `Groups` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Hospital`
+--
+
+DROP TABLE IF EXISTS `Hospital`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Hospital` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '医院名称',
+  `code` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '医院代码',
+  `address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '医院地址',
+  `contact_person` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人',
+  `contact_phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='医院信息表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Hospital`
+--
+
+LOCK TABLES `Hospital` WRITE;
+/*!40000 ALTER TABLE `Hospital` DISABLE KEYS */;
+INSERT INTO `Hospital` VALUES (1,'余干县人民医院','HOSP1',NULL,'管理员','10000000000','2025-04-08 08:54:25','2025-04-08 09:23:51'),(2,'黄冈市中医院','HOSP2',NULL,'管理员',NULL,'2025-04-08 09:07:12','2025-04-08 09:19:01'),(3,'黄冈市中心医院','HOSP3',NULL,'管理员',NULL,'2025-04-08 09:07:12','2025-04-08 09:19:08'),(4,'黄冈市人民医院','HOSP4',NULL,'管理员',NULL,'2025-04-08 09:07:12','2025-04-08 09:19:16'),(5,'分宜县人民医院','HOSP5',NULL,'管理员',NULL,'2025-04-08 09:07:12','2025-04-08 09:19:17'),(6,'南昌一脉综合门诊部','HOSP6',NULL,'管理员',NULL,'2025-04-08 09:07:12','2025-04-08 09:19:22');
+/*!40000 ALTER TABLE `Hospital` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Hospital_System`
+--
+
+DROP TABLE IF EXISTS `Hospital_System`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Hospital_System` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '系统提供商名称',
+  `code` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '系统提供商代码',
+  `system_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '系统类型',
+  `contact_person` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人',
+  `contact_phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='医院系统提供商表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Hospital_System`
+--
+
+LOCK TABLES `Hospital_System` WRITE;
+/*!40000 ALTER TABLE `Hospital_System` DISABLE KEYS */;
+INSERT INTO `Hospital_System` VALUES (1,'默认系统提供商','DEFAULT','综合系统',NULL,NULL,'2025-04-08 08:54:25','2025-04-08 09:49:12'),(2,'体检软件提供商','PHYSICAL','体检管理系统',NULL,NULL,'2025-04-08 09:07:12','2025-04-08 09:49:12'),(3,'体软系统','TISYSTEM','体检信息系统',NULL,NULL,'2025-04-08 09:07:12','2025-04-08 09:49:12'),(4,'医疗信息系统','HIS','医院信息系统(HIS)',NULL,NULL,'2025-04-08 09:07:12','2025-04-08 09:49:12'),(5,'Excel导入系统','EXCEL','数据导入系统',NULL,NULL,'2025-04-08 09:07:12','2025-04-08 09:49:12'),(6,'API接口系统','API','数据接口系统',NULL,NULL,'2025-04-08 09:22:18','2025-04-08 09:49:12');
+/*!40000 ALTER TABLE `Hospital_System` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Hospital_System_Api`
+--
+
+DROP TABLE IF EXISTS `Hospital_System_Api`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Hospital_System_Api` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `hospital_id` int DEFAULT NULL COMMENT '关联的医院ID',
+  `system_id` int DEFAULT NULL COMMENT '关联的系统提供商ID',
+  `tag` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '标签',
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'API名称',
+  `api_tenant_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '租户ID',
+  `api_tenant_url` text COLLATE utf8mb4_unicode_ci COMMENT '租户URL',
+  `api_client_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户端ID',
+  `api_client_secret` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户端密钥',
+  `is_enable` int DEFAULT '1' COMMENT '是否启用',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`),
+  KEY `fk_hospital` (`hospital_id`),
+  KEY `fk_system` (`system_id`),
+  CONSTRAINT `fk_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='医院系统API接口表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Hospital_System_Api`
+--
+
+LOCK TABLES `Hospital_System_Api` WRITE;
+/*!40000 ALTER TABLE `Hospital_System_Api` DISABLE KEYS */;
+INSERT INTO `Hospital_System_Api` VALUES (1,1,5,'EXCEL_DEFAULT','Excel数据导入',NULL,NULL,NULL,NULL,0,'2025-04-08 08:55:43','2025-04-08 09:43:04'),(2,6,4,NULL,'南昌一脉综合门诊部','E3CD2992-7CA8-05B7-1488-39FF09EE2AA0\n',NULL,NULL,NULL,NULL,'2025-04-08 08:55:43','2025-04-08 09:43:04'),(3,3,3,'hgzxyy','黄冈市中心医院（体软）','3D5E0A4D-62CD-684B-352D-3A0CCB454BF3',NULL,NULL,NULL,0,'2025-04-08 08:55:43','2025-04-08 09:43:26'),(4,2,3,'hgzyyy','黄冈市中医院（体软）','0EC5303D-B5D3-1191-1D3B-3A116CBA0BF9','http://hgzyyy-public.medicheck.com.cn:13080',NULL,NULL,1,'2025-04-08 08:55:43','2025-04-08 09:43:26'),(5,4,4,NULL,'黄冈市人民医院','459CC6EF-D2D3-A9F9-57A2-3A116CBAC25C\n',NULL,NULL,NULL,NULL,'2025-04-08 08:55:43','2025-04-08 09:43:04'),(6,5,4,NULL,'分宜县人民医院','B8C5F74E-5A78-4F3C-BB8C-6E3F8D6D1A45',NULL,NULL,NULL,NULL,'2025-04-08 08:55:43','2025-04-08 09:43:04'),(8,2,5,'EXCEL_HOSP2','黄冈市中医院 Excel导入数据',NULL,NULL,NULL,NULL,1,'2025-04-08 09:43:04','2025-04-08 09:43:04'),(9,3,5,'EXCEL_HOSP3','黄冈市中心医院 Excel导入数据',NULL,NULL,NULL,NULL,1,'2025-04-08 09:43:04','2025-04-08 09:43:04'),(10,4,5,'EXCEL_HOSP4','黄冈市人民医院 Excel导入数据',NULL,NULL,NULL,NULL,1,'2025-04-08 09:43:04','2025-04-08 09:43:04'),(11,5,5,'EXCEL_HOSP5','分宜县人民医院 Excel导入数据',NULL,NULL,NULL,NULL,1,'2025-04-08 09:43:04','2025-04-08 09:43:04'),(12,6,5,'EXCEL_HOSP6','南昌一脉综合门诊部 Excel导入数据',NULL,NULL,NULL,NULL,1,'2025-04-08 09:43:04','2025-04-08 09:43:04'),(22,1,3,'ygxrmyy','余干县人民医院（体软）','3A0F6E2A-BF07-45F8-F228-776103260605','https://wx-agent.medicheck.com.cn/ygxrmyy',NULL,NULL,1,'2025-04-08 10:00:34','2025-04-08 10:00:34');
+/*!40000 ALTER TABLE `Hospital_System_Api` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Meal_Type`
+--
+
+DROP TABLE IF EXISTS `Meal_Type`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Meal_Type` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `icon` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `is_active` tinyint(1) DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Meal_Type`
+--
+
+LOCK TABLES `Meal_Type` WRITE;
+/*!40000 ALTER TABLE `Meal_Type` DISABLE KEYS */;
+INSERT INTO `Meal_Type` VALUES (1,'早餐','<svg t=\"1739939937136\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"7451\" width=\"200\" height=\"200\"><path d=\"M563.2 252.499782h-81.473164V130.327273h81.491782v122.172509z m304.872727 37.832145l-86.388363 86.388364-57.604655-57.586036 86.388364-86.406982 57.567418 57.604654h0.037236z m-547.188363 28.802328l-57.604655 57.586036-86.406982-86.388364 57.604655-57.604654 86.388363 86.388363z m649.588363 299.938909h-122.172509v-81.473164h122.172509v81.473164z m-773.827491 0H74.472727v-81.473164h122.172509v81.473164zM767.981382 616.708655H279.272727C279.272727 481.764073 388.673164 372.363636 523.617745 372.363636c134.9632 0 244.363636 109.400436 244.363637 244.345019z\" p-id=\"7452\" fill=\"#8a8a8a\"></path><path d=\"M74.472727 670.254545h893.672728v93.09091H74.472727v-93.09091zM223.418182 800.581818h595.781818v93.090909H223.418182v-93.090909z\" p-id=\"7453\" fill=\"#8a8a8a\"></path></svg>','今天早餐吃了一碗燕麦粥，一个水煮鸡蛋，一份全麦面包，还有一小份水果沙拉。喝的是无糖豆浆。',1,'2025-02-17 16:10:28','2025-02-24 08:48:10'),(2,'午餐','<svg t=\"1739940066183\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"9565\" width=\"200\" height=\"200\"><path d=\"M512 756.352a244.352 244.352 0 1 1 0-488.704 244.352 244.352 0 0 1 0 488.704zM471.264 64h81.472v122.176h-81.472V64z m0 773.824h81.472V960h-81.472v-122.176zM166.432 224L224 166.4l86.4 86.4-57.6 57.6L166.4 224zM713.6 771.2l57.6-57.6 86.4 86.4-57.6 57.6-86.4-86.4zM800 166.4L857.6 224l-86.4 86.4-57.6-57.6L800 166.4zM252.8 713.6l57.6 57.6L224 857.6 166.4 800l86.4-86.4zM960 471.264v81.472h-122.176v-81.472H960z m-773.824 0v81.472H64v-81.472h122.176z\" p-id=\"9566\" fill=\"#8a8a8a\"></path></svg>','今天午餐吃了一碗糙米饭，一份清蒸鱼，一份凉拌菠菜，还有一小碗紫菜蛋花汤。',1,'2025-02-17 16:10:28','2025-02-24 08:48:11'),(3,'晚餐','<svg t=\"1739940110029\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"14350\" width=\"200\" height=\"200\"><path d=\"M509.9 928.3c-217.3 0-395.4-166.7-414.2-379.1 1.2-20.4 17.8-36.9 38.6-36.9 11.9 0 22.5 5.3 29.7 13.8 0.4 0.4 0.6 0 0.6-0.8 46 48.9 111 79.5 183.5 79.5 140.4 0 254.3-113.9 254.3-254.2 0-73-31-138.2-80.3-184.3 0.1-0.2 0.6-0.2 0.4-0.4-7.7-7.2-12.6-17.4-12.6-28.8 0-21 16.6-37.8 37.2-39 212.3 18.9 378.8 197 378.8 414.2 0 229.7-186.2 416-416 416z\" fill=\"#8a8a8a\" p-id=\"14351\"></path></svg>','我的晚餐吃了一碗小米粥，一份蒸鸡胸肉，一份清炒西兰花，还有一小份番茄豆腐汤。',1,'2025-02-17 16:10:28','2025-02-24 08:48:15'),(4,'加餐','<svg t=\"1739940186140\" class=\"icon\" viewBox=\"0 0 1024 1024\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" p-id=\"21508\" width=\"200\" height=\"200\"><path d=\"M0 432.128v184.0128c0 205.824 177.664 306.3808 241.6128 326.144V1024h538.9824v-81.5104c64.3072-19.456 243.4048-120.1152 243.4048-337.5104l-1.792-172.9024H0z m427.4688-345.7024h576.1536v57.6H427.4688V86.4256z m-408.8832 0h55.7568v57.6H18.5344V86.4256z m0 115.2h55.7568v57.6512H18.5344V201.6256z m408.8832 0h576.1536v57.6512H427.4688V201.6256z m-342.6816 205.824a103.424 103.424 0 0 0 82.2784-87.1936l0.2048-216.4224c0-36.0448 38.4-46.1312 43.52-46.2336V0c-33.536 0-99.328 31.3344-99.328 103.8336v210.7904c-1.024 5.5808-7.5264 29.696-38.2976 36.5056l11.6224 56.32z m111.5136 0A103.424 103.424 0 0 0 278.528 320.256l0.2048-216.4224c0-36.0448 38.4-46.1312 43.52-46.2336V0c-33.536 0-99.328 31.3344-99.328 103.8336v210.7904c-1.024 5.5808-7.5264 29.696-38.2976 36.5056l11.6224 56.32z m111.5136 0a103.424 103.424 0 0 0 82.2784-87.1936l0.2048-216.4224c0-36.0448 38.4-46.1312 43.52-46.2336V0c-33.536 0-99.328 31.3344-99.328 103.8336v210.7904c-1.024 5.5808-7.5264 29.696-38.2976 36.5056l11.6224 56.32z\" fill=\"#8a8a8a\" p-id=\"21509\"></path></svg>','吃了一小把坚果，一个苹果，还有一杯低脂酸奶。',1,'2025-02-17 16:10:28','2025-02-24 08:48:18');
+/*!40000 ALTER TABLE `Meal_Type` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `migrations`
+--
+
+DROP TABLE IF EXISTS `migrations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `migrations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `timestamp` bigint NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `migrations`
+--
+
+LOCK TABLES `migrations` WRITE;
+/*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
+INSERT INTO `migrations` VALUES (1,1718000000000,'CreateOrderCustomPromptTable1718000000000'),(2,1718100000000,'AddUniqueIndexToAdvice1718100000000');
+/*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Order_Custom_Prompt`
+--
+
+DROP TABLE IF EXISTS `Order_Custom_Prompt`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Order_Custom_Prompt` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Custom_Prompt` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Created_At` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `Updated_At` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `IDX_ORDER_CUSTOM_PROMPT_ORDER_ID` (`OrderID`)
+) ENGINE=InnoDB AUTO_INCREMENT=43 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Order_Custom_Prompt`
+--
+
+LOCK TABLES `Order_Custom_Prompt` WRITE;
+/*!40000 ALTER TABLE `Order_Custom_Prompt` DISABLE KEYS */;
+INSERT INTO `Order_Custom_Prompt` VALUES (1,'3a18476b-ddcd-d5e3-cdee-76936874e950','吴渊，男，35岁，身高171.0cm,体重75.0kg，BMI25.6，血压120/66mmHg','2025-03-12 16:28:36','2025-03-12 16:28:36'),(3,'3a186baa-2bde-ea13-6cdb-411fdc9ae95a','李志平，男，39岁，身高167cm、体重72.4kg。BMI26','2025-03-13 09:53:48','2025-03-13 09:53:48'),(16,'3a1823de-5495-df79-ccd0-0051fcdb17d6','近一周无法高频运动','2025-03-25 20:22:38','2025-03-25 20:22:38'),(28,'eab6e8a8-6623-41cb-9808-fe667b02d971','身高176cm、体重65kg、BMI20.98','2025-03-28 10:14:42','2025-03-28 10:14:42'),(30,'eb7e2561-60b5-4c81-8839-61fa14e20a29','身高178cm、体重89kg、BMI28.09','2025-03-28 10:33:11','2025-03-28 10:33:11'),(32,'d85b481e-5ce9-4b2a-9300-bae52120a75e','服用甘氨酸，维生素 B 和复合维生素。','2025-03-28 10:42:24','2025-03-28 11:01:34'),(34,'210cd7cb-d7be-4319-9f2d-b3303381a6b8','身高173cm，体重88kg、BMI29.4','2025-03-28 10:52:40','2025-03-28 10:52:40'),(38,'800d7fe6-3a0d-4381-8c22-8139f2e02d5d','身高163cm，体重65kg，BMI24.46  血脂高','2025-04-01 16:08:33','2025-04-01 16:08:33');
+/*!40000 ALTER TABLE `Order_Custom_Prompt` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Order_Review`
+--
+
+DROP TABLE IF EXISTS `Order_Review`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Order_Review` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ReviewID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `api_id` int DEFAULT NULL,
+  `hospital_id` int NOT NULL DEFAULT '1' COMMENT '医院ID',
+  `system_id` int NOT NULL DEFAULT '1' COMMENT '系统ID',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_order_review` (`OrderID`,`ReviewID`),
+  UNIQUE KEY `uk_hospital_system_order_review` (`hospital_id`,`system_id`,`OrderID`,`ReviewID`),
+  KEY `idx_order_id` (`OrderID`),
+  KEY `idx_review_id` (`ReviewID`),
+  KEY `fk_order_review_system` (`system_id`),
+  KEY `idx_api_id` (`api_id`),
+  CONSTRAINT `fk_order_review_api` FOREIGN KEY (`api_id`) REFERENCES `Hospital_System_Api` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_order_review_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`),
+  CONSTRAINT `fk_order_review_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Order_Review`
+--
+
+LOCK TABLES `Order_Review` WRITE;
+/*!40000 ALTER TABLE `Order_Review` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Order_Review` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Order_Summary`
+--
+
+DROP TABLE IF EXISTS `Order_Summary`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Order_Summary` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `SummaryID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `api_id` int DEFAULT NULL,
+  `hospital_id` int NOT NULL DEFAULT '1' COMMENT '医院ID',
+  `system_id` int NOT NULL DEFAULT '1' COMMENT '系统ID',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_order_summary` (`OrderID`,`SummaryID`),
+  UNIQUE KEY `uk_hospital_system_order_summary` (`hospital_id`,`system_id`,`OrderID`,`SummaryID`),
+  KEY `idx_order_id` (`OrderID`),
+  KEY `idx_summary_id` (`SummaryID`),
+  KEY `fk_order_summary_system` (`system_id`),
+  KEY `idx_api_id` (`api_id`),
+  CONSTRAINT `fk_order_summary_api` FOREIGN KEY (`api_id`) REFERENCES `Hospital_System_Api` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_order_summary_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`),
+  CONSTRAINT `fk_order_summary_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Order_Summary`
+--
+
+LOCK TABLES `Order_Summary` WRITE;
+/*!40000 ALTER TABLE `Order_Summary` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Order_Summary` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Orders`
+--
+
+DROP TABLE IF EXISTS `Orders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Orders` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `UserID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Order_Code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Order_Time` datetime NOT NULL,
+  `Order_Type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '订单类型',
+  `Check_Group_ID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Check_Group_Name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '团检组织名称',
+  `api_id` int DEFAULT NULL,
+  `hospital_id` int NOT NULL DEFAULT '1' COMMENT '医院ID',
+  `system_id` int NOT NULL DEFAULT '1' COMMENT '系统ID',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uk_hospital_system_order_code` (`hospital_id`,`system_id`,`Order_Code`),
+  KEY `idx_order_time` (`Order_Time`),
+  KEY `idx_order_id` (`OrderID`),
+  KEY `idx_user_id` (`UserID`),
+  KEY `fk_orders_system` (`system_id`),
+  KEY `idx_api_id` (`api_id`),
+  CONSTRAINT `fk_orders_api` FOREIGN KEY (`api_id`) REFERENCES `Hospital_System_Api` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_orders_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`),
+  CONSTRAINT `fk_orders_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Orders`
+--
+
+LOCK TABLES `Orders` WRITE;
+/*!40000 ALTER TABLE `Orders` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Orders` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Physical_Exam_Record`
+--
+
+DROP TABLE IF EXISTS `Physical_Exam_Record`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Physical_Exam_Record` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `customer_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户ID',
+  `order_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '体检订单号',
+  `exam_date` datetime NOT NULL COMMENT '体检时间',
+  `height` decimal(5,1) DEFAULT NULL COMMENT '身高(cm)',
+  `weight` decimal(5,1) DEFAULT NULL COMMENT '体重(kg)',
+  `bmi` decimal(4,1) DEFAULT NULL COMMENT 'BMI指数',
+  `waist` decimal(5,1) DEFAULT NULL COMMENT '腰围(cm)',
+  `hip` decimal(5,1) DEFAULT NULL COMMENT '臀围(cm)',
+  `systolic_pressure` int DEFAULT NULL COMMENT '收缩压',
+  `diastolic_pressure` int DEFAULT NULL COMMENT '舒张压',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`ID`),
+  KEY `idx_customer_id` (`customer_id`),
+  KEY `idx_order_code` (`order_code`),
+  KEY `idx_exam_date` (`exam_date`)
+) ENGINE=InnoDB AUTO_INCREMENT=5855 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='体检记录表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Physical_Exam_Record`
+--
+
+LOCK TABLES `Physical_Exam_Record` WRITE;
+/*!40000 ALTER TABLE `Physical_Exam_Record` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Physical_Exam_Record` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Prompt`
+--
+
+DROP TABLE IF EXISTS `Prompt`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Prompt` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `UserID` int NOT NULL,
+  `Advice_Module_ID` int NOT NULL,
+  `Advice_Type_ID` int NOT NULL,
+  `Prompt` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `isActive` tinyint DEFAULT '1',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `unique_prompt` (`UserID`,`Advice_Module_ID`,`Advice_Type_ID`),
+  KEY `Advice_Module_ID` (`Advice_Module_ID`),
+  KEY `Advice_Type_ID` (`Advice_Type_ID`),
+  CONSTRAINT `prompt_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`),
+  CONSTRAINT `prompt_ibfk_2` FOREIGN KEY (`Advice_Module_ID`) REFERENCES `Advice_Module` (`ID`),
+  CONSTRAINT `prompt_ibfk_3` FOREIGN KEY (`Advice_Type_ID`) REFERENCES `Advice_Type` (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Prompt`
+--
+
+LOCK TABLES `Prompt` WRITE;
+/*!40000 ALTER TABLE `Prompt` DISABLE KEYS */;
+INSERT INTO `Prompt` VALUES (5,1,2,1,'根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。为用户设立以体重控制为核心的短期（1-3个月）和长期（3-12个月）健康管理目标。重点考虑用户的当前体重状况、血糖水平、血脂指标（如总胆固醇、低密度脂蛋白、高密度脂蛋白、甘油三酯），以及其他与体重相关的阳性体检指标（如血压、尿酸等）。同时，结合用户的病史、家族史和预期的健康管理时间，制定出切实可行且具有挑战性的目标。\n\n根据用户的体能水平、时间和兴趣，制定适合的运动计划。包括运动类型（如有氧运动、力量训练、柔韧性训练）、频率、强度和持续时间。确保运动计划安全可行，并有助于实现用户的健康管理目标。',1),(6,1,2,2,'根据提供的客户体检结果，提供客户的BMI管理的饮食建议',1),(7,4,2,1,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性运动打卡方案。\n成一份为期一个月的循序渐进、劳逸结合的运动打卡方案。\n方案目的：健康锻炼，合理减重\n把运动量都拆解到每一天中，运动类型需要包括走路（步数为单位）、快走（时间为单位）或者跑步（时间为单位）\n需要把每天的运动类型、要求时间、能量消耗等写清楚。\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过校验：周总消耗增幅≤10%、无禁忌运动类型',1),(8,4,2,2,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性饮食打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要考虑日常生活的便利和长久坚持性。\n需要把每天饮食类型、数量、时间、餐数等写出来，主要是要设置合理的热量区间\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过合理性校验',1),(9,2,2,1,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性运动打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要循序渐进、劳逸结合。\n需要把每天的运动类型、要求时间、能量消耗等写清楚。\n其中运动类型分为被动和主动两种：\n主动运动：步行，以步数为单位，因为这个是记录平时生活中的数据所以是最基础的运动，需要设定一个基础的运动量来要求客户达标。\n主动运动：快走和慢跑，都是以分钟为单位。\n\n\n\n其中运动数据基于这个公式：\n1.计算基础代谢率(BMR)\nBMR是静息状态下维持生命所需的卡路里，计算方法如下:\n男性:\nBMR=88.362+(13.397x体重[kg])+(4.799x身高 [cm])-(5.677x年龄 [岁])\n女性:\nBMR=447.593+(9.247x体重[kg])+(3.098x身高[cm])-(4.330x年龄[岁])\n2.计算活动消耗\n活动消耗包括运动和非运动活动(如走路、做家务等)。可以通过以下公式计算:活动消耗=METx体重[g|x时间[小时\n。MET值:不同活动的MET值不同，例如:\n。静坐:1MET\n。快走:4 MET\n跑步:7-12 MET(取决于速度)0\n3.计算总消耗\n将BMR和活动消耗相加，得到一整天消耗的卡路里:\n总消耗=BMR+活动消耗',1),(10,2,2,2,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性饮食打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要考虑日常生活的便利和长久坚持性。\n需要把每天饮食类型、数量、时间、餐数等写出来，主要是要设置合理的热量区间',1),(11,14,2,1,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性运动打卡方案。\n成一份为期一个月的循序渐进、劳逸结合的运动打卡方案。\n方案目的：健康锻炼，合理减重\n把运动量都拆解到每一天中，运动类型需要包括走路（步数为单位）、快走（时间为单位）或者跑步（时间为单位）\n需要把每天的运动类型、要求时间、能量消耗等写清楚。\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过校验：周总消耗增幅≤10%、无禁忌运动类型',1),(12,14,2,2,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性饮食打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要考虑日常生活的便利和长久坚持性。\n需要把每天饮食类型、数量、时间、餐数等写出来，主要是要设置合理的热量区间\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过合理性校验',1),(13,13,2,1,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性运动打卡方案。\n成一份为期一个月的循序渐进、劳逸结合的运动打卡方案。\n方案目的：健康锻炼，合理减重\n把运动量都拆解到每一天中，运动类型需要包括走路（步数为单位）、快走（时间为单位）或者跑步（时间为单位）\n需要把每天的运动类型、要求时间、能量消耗等写清楚。\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过校验：周总消耗增幅≤10%、无禁忌运动类型',1),(14,13,2,2,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性饮食打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要考虑日常生活的便利和长久坚持性。\n需要把每天饮食类型、数量、时间、餐数等写出来，主要是要设置合理的热量区间\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过合理性校验',1),(15,15,2,2,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性饮食打卡方案。\n这份方案的目的是健康减重，在保证效果的同时，也要考虑日常生活的便利和长久坚持性。\n需要把每天饮食类型、数量、时间、餐数等写出来，主要是要设置合理的热量区间\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过合理性校验',1),(16,15,2,1,'根据客户的体检报告中的各类阳性指标、BMI、性别、既往史、当前病史，生成一份为期一个月的综合性运动打卡方案。\n成一份为期一个月的循序渐进、劳逸结合的运动打卡方案。\n方案目的：健康锻炼，合理减重\n把运动量都拆解到每一天中，运动类型需要包括走路（步数为单位）、快走（时间为单位）或者跑步（时间为单位）\n需要把每天的运动类型、要求时间、能量消耗等写清楚。\n针对高血压/糖尿病等特殊人群，在方案末尾添加「医学监督建议」模块\n生成后需通过校验：周总消耗增幅≤10%、无禁忌运动类型',1);
+/*!40000 ALTER TABLE `Prompt` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Review`
+--
+
+DROP TABLE IF EXISTS `Review`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Review` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `OrderID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reviewId` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ReportURL` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `api_id` int DEFAULT NULL,
+  `hospital_id` int NOT NULL DEFAULT '1' COMMENT '医院ID',
+  `system_id` int NOT NULL DEFAULT '1' COMMENT '系统ID',
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uk_hospital_system_review_id` (`hospital_id`,`system_id`,`reviewId`),
+  KEY `idx_order_id` (`OrderID`),
+  KEY `fk_review_system` (`system_id`),
+  KEY `idx_api_id` (`api_id`),
+  CONSTRAINT `fk_review_api` FOREIGN KEY (`api_id`) REFERENCES `Hospital_System_Api` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_review_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`),
+  CONSTRAINT `fk_review_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Review`
+--
+
+LOCK TABLES `Review` WRITE;
+/*!40000 ALTER TABLE `Review` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Review` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Staff_Position`
+--
+
+DROP TABLE IF EXISTS `Staff_Position`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Staff_Position` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Staff_Position`
+--
+
+LOCK TABLES `Staff_Position` WRITE;
+/*!40000 ALTER TABLE `Staff_Position` DISABLE KEYS */;
+INSERT INTO `Staff_Position` VALUES (1,'系统管理员'),(2,'总检医生'),(3,'健管师'),(4,'健康管家');
+/*!40000 ALTER TABLE `Staff_Position` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Summary`
+--
+
+DROP TABLE IF EXISTS `Summary`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Summary` (
+  `summaryID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `diagnosisCode` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `diagnosisName` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `summaryAdvise` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `consultAdvise` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `api_id` int DEFAULT NULL,
+  `hospital_id` int NOT NULL DEFAULT '1' COMMENT '医院ID',
+  `system_id` int NOT NULL DEFAULT '1' COMMENT '系统ID',
+  PRIMARY KEY (`summaryID`),
+  UNIQUE KEY `uk_hospital_system_summary_id` (`hospital_id`,`system_id`,`summaryID`),
+  KEY `idx_summary_id` (`summaryID`),
+  KEY `fk_summary_system` (`system_id`),
+  KEY `idx_api_id` (`api_id`),
+  CONSTRAINT `fk_summary_api` FOREIGN KEY (`api_id`) REFERENCES `Hospital_System_Api` (`ID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_summary_hospital` FOREIGN KEY (`hospital_id`) REFERENCES `Hospital` (`ID`),
+  CONSTRAINT `fk_summary_system` FOREIGN KEY (`system_id`) REFERENCES `Hospital_System` (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Summary`
+--
+
+LOCK TABLES `Summary` WRITE;
+/*!40000 ALTER TABLE `Summary` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Summary` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `Summary_Exam`
+--
+
+DROP TABLE IF EXISTS `Summary_Exam`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Summary_Exam` (
+  `summaryID` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `examId` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`summaryID`,`examId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Summary_Exam`
+--
+
+LOCK TABLES `Summary_Exam` WRITE;
+/*!40000 ALTER TABLE `Summary_Exam` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Summary_Exam` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `survey_check_report`
+--
+
+DROP TABLE IF EXISTS `survey_check_report`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `survey_check_report` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `report_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  CONSTRAINT `survey_check_report_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `survey_users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `survey_check_report`
+--
+
+LOCK TABLES `survey_check_report` WRITE;
+/*!40000 ALTER TABLE `survey_check_report` DISABLE KEYS */;
+INSERT INTO `survey_check_report` VALUES (1,4,'https://pro-public-1300222288.cos.ap-shanghai.myqcloud.com/cloudbase/rimag_nc/20230209164712-23E42F3BC3F9AD738549DFBEAF2B55D3.pdf','2025-04-07 14:57:18'),(2,5,'https://pro-public-1300222288.cos.ap-shanghai.myqcloud.com/cloudbase/rimag_nc/20230209164712-23E42F3BC3F9AD738549DFBEAF2B55D3.pdf','2025-04-07 21:07:47');
+/*!40000 ALTER TABLE `survey_check_report` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `survey_responses`
+--
+
+DROP TABLE IF EXISTS `survey_responses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `survey_responses` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `birth_date` date DEFAULT NULL,
+  `height` decimal(5,2) DEFAULT NULL,
+  `weight` decimal(5,2) DEFAULT NULL,
+  `waist` decimal(5,2) DEFAULT NULL,
+  `is_menopause` tinyint(1) DEFAULT NULL,
+  `last_period_date` date DEFAULT NULL,
+  `cycle_disorder` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `disorder_frequency` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cycle_length` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `period_length` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `menstrual_volume` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `disease_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `disease_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hot_flash` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `diarrhea` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `insomnia` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `palpitation` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `depression` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tension` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `impulsivity` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `headache` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dizziness` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `digestive_infection` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sexual_life` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `uterus_removed` tinyint(1) DEFAULT NULL,
+  `breast_benign_lesions` tinyint(1) DEFAULT NULL,
+  `uterine_fibroids` tinyint(1) DEFAULT NULL,
+  `endometriosis` tinyint(1) DEFAULT NULL,
+  `endometrial_hyperplasia` tinyint(1) DEFAULT NULL,
+  `gallstones` tinyint(1) DEFAULT NULL,
+  `epilepsy` tinyint(1) DEFAULT NULL,
+  `migraine` tinyint(1) DEFAULT NULL,
+  `asthma` tinyint(1) DEFAULT NULL,
+  `meningioma` tinyint(1) DEFAULT NULL,
+  `lupus` tinyint(1) DEFAULT NULL,
+  `hypertension` tinyint(1) DEFAULT NULL,
+  `diabetes` tinyint(1) DEFAULT NULL,
+  `rheumatoid_arthritis` tinyint(1) DEFAULT NULL,
+  `porphyria` tinyint(1) DEFAULT NULL,
+  `otosclerosis` tinyint(1) DEFAULT NULL,
+  `unexplained_vaginal_bleeding` tinyint(1) DEFAULT NULL,
+  `breast_cancer` tinyint(1) DEFAULT NULL,
+  `ovarian_cancer` tinyint(1) DEFAULT NULL,
+  `endometrial_cancer` tinyint(1) DEFAULT NULL,
+  `other_cancer` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `thrombosis_family_history` tinyint(1) DEFAULT NULL,
+  `breast_cancer_family_history` tinyint(1) DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  CONSTRAINT `survey_responses_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `survey_users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `survey_responses`
+--
+
+LOCK TABLES `survey_responses` WRITE;
+/*!40000 ALTER TABLE `survey_responses` DISABLE KEYS */;
+INSERT INTO `survey_responses` VALUES (23,4,'2025-04-07',1.00,1.00,1.00,0,NULL,'A','A','A','A','A',NULL,NULL,'0','0','0','0','0','0','0','0','0','0','0',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'',1,1,'2025-04-07 14:57:10');
+/*!40000 ALTER TABLE `survey_responses` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `survey_users`
+--
+
+DROP TABLE IF EXISTS `survey_users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `survey_users` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `survey_users`
+--
+
+LOCK TABLES `survey_users` WRITE;
+/*!40000 ALTER TABLE `survey_users` DISABLE KEYS */;
+INSERT INTO `survey_users` VALUES (4,'123','18070154401','2025-04-07 14:56:28'),(5,'正式服务器','18070154403','2025-04-07 15:56:10'),(6,'iibrjmht','17707959867','2025-04-08 06:45:04'),(7,'uhen6h2t','15527770319','2025-04-08 08:34:51'),(8,'y53a4odb','18275259736','2025-04-08 09:56:32');
+/*!40000 ALTER TABLE `survey_users` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `survey_video`
+--
+
+DROP TABLE IF EXISTS `survey_video`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `survey_video` (
+  `feedId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `finderUserName` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`feedId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `survey_video`
+--
+
+LOCK TABLES `survey_video` WRITE;
+/*!40000 ALTER TABLE `survey_video` DISABLE KEYS */;
+INSERT INTO `survey_video` VALUES ('export/UzFfAgtgekIEAQAAAAAA4EUtTGIWZwAAAAstQy6ubaLX4KHWvLEZgBPE0IdMUXpqReGIzNPgMJoF8kCw0wiav-iUx2cvwGUW','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1744041519091-14781517.png','更年期不是“发疯期”！','2025-04-07 23:58:40'),('export/UzFfAgtgekIEAQAAAAAA4z41FiXX4AAAAAstQy6ubaLX4KHWvLEZgBPEq4A0FXQeROGIzNPgMJo-7N7JzJ5rawgjKblp_CG0','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1744041464215-72530937.png','如何平稳过渡更年期','2025-04-07 23:57:44'),('export/UzFfAgtgekIEAQAAAAAADbwavH6VXgAAAAstQy6ubaLX4KHWvLEZgBPEu5EcHkl7VpqJzNPgMJr-WbblrS56bz4gqKgtH0P8','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1743833686566-189416930.png','看不见的更年期','2025-04-05 13:42:26'),('export/UzFfAgtgekIEAQAAAAAAe4gxSm7_yAAAAAstQy6ubaLX4KHWvLEZgBPEwod0JgJ7SOWIzNPgMJqcO5LUrhT2jBTsRHGAgHQa','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1743833782783-613760604.png','围绝经期如何平稳度过','2025-04-05 13:42:54'),('export/UzFfAgtgekIEAQAAAAAAirI2IwU1UQAAAAstQy6ubaLX4KHWvLEZgBPEx4cAb3pwSOWIzNPgMJrZMH8mJf1iatBJJS-loKFi','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1743833818086-595402623.png','妈妈们正在经受的更年期','2025-04-05 13:46:18'),('export/UzFfAgtgekIEAQAAAAAAPdkhOISfBwAAAAstQy6ubaLX4KHWvLEZgBPExYdoNm5gSOWIzNPgMJriP-kJrHV8XrY8lWRdMkVV','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1743833838041-794203377.png','围绝经期有哪些症状？1分钟自测是否进入围绝经期。','2025-04-05 13:43:28'),('export/UzFfAgtgekIEAQAAAAAAqIgv31xVIAAAAAstQy6ubaLX4KHWvLEZgBPExIcsFAYSROGIzNPgMJo3_xBIaoGpKEU0c-PIM23F','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1744041490573-282228942.png','45-55女性更年期常见症状','2025-04-07 23:58:11'),('export/UzFfAgtgekIEAQAAAAAAWtsqNUubdgAAAAstQy6ubaLX4KHWvLEZgBPE3IcoZTx6feWIzNPgMJpI4IR-DmsFpy-L4lMObK0q','sphq8G985uKs1Ji','https://ai-you.medicheck.com.cn:33011/uploads/1743833852597-166532096.png','女性更年期失眠怎么办？','2025-04-05 13:43:41');
+/*!40000 ALTER TABLE `survey_video` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `User`
+--
+
+DROP TABLE IF EXISTS `User`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `User` (
+  `ID` int NOT NULL AUTO_INCREMENT,
+  `Username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Password` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `GroupID` int DEFAULT NULL,
+  `CampusID` int DEFAULT NULL,
+  `DepartmentID` int DEFAULT NULL,
+  `PositionID` int DEFAULT NULL,
+  `Enable` tinyint DEFAULT '1',
+  PRIMARY KEY (`ID`),
+  KEY `idx_user_id` (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `User`
+--
+
+LOCK TABLES `User` WRITE;
+/*!40000 ALTER TABLE `User` DISABLE KEYS */;
+INSERT INTO `User` VALUES (1,'setup','0a82ab634121ccebfabfca0b97e4952f2045dee63b9a8121d6f170829bb739fa','管理员','0000',1,1,1,1,1),(2,'yang','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','姚俊','0000',1,1,1,2,1),(3,'zhou','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','周英','0000',2,2,2,2,1),(4,'dahong','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','陈大宏','0000',2,2,2,3,1),(13,'dailin','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','戴林','15273307049',1,4,1,3,1),(14,'wubi','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','吴比','18870008131',1,4,1,3,1),(15,'shao','a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3','邵富莲','18510841078',1,4,1,2,1),(16,'zhangshuai','96cae35ce8a9b0244178bf28e4966c2ce1b8385723a96a6b838858cdd6ca0a1e','张帅','18611302740',1,4,1,3,1),(17,'demo','29624e2e4c4ccee26ed8f3e0ca1012ea57a8f2191be6149f632250f7036119cc','汉铭','17343002050',1,2,1,3,1);
+/*!40000 ALTER TABLE `User` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Temporary view structure for view `v_hospital_data_sources`
+--
+
+DROP TABLE IF EXISTS `v_hospital_data_sources`;
+/*!50001 DROP VIEW IF EXISTS `v_hospital_data_sources`*/;
+SET @saved_cs_client     = @@character_set_client;
+/*!50503 SET character_set_client = utf8mb4 */;
+/*!50001 CREATE VIEW `v_hospital_data_sources` AS SELECT 
+ 1 AS `hospital_id`,
+ 1 AS `hospital_name`,
+ 1 AS `system_id`,
+ 1 AS `system_name`,
+ 1 AS `api_id`,
+ 1 AS `api_tag`,
+ 1 AS `api_name`,
+ 1 AS `is_enable`*/;
+SET character_set_client = @saved_cs_client;
+
+--
+-- Table structure for table `Weight_Target`
+--
+
+DROP TABLE IF EXISTS `Weight_Target`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Weight_Target` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_weight` decimal(5,2) NOT NULL,
+  `target_date` date NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_phone` (`phone`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Weight_Target`
+--
+
+LOCK TABLES `Weight_Target` WRITE;
+/*!40000 ALTER TABLE `Weight_Target` DISABLE KEYS */;
+INSERT INTO `Weight_Target` VALUES (1,'13507930079','36232919650825001X',60.00,'2026-04-01','2025-02-20 07:56:08','2025-03-05 03:52:21'),(2,'19811823038','371424198709294223',52.10,'2025-07-26','2025-02-26 08:52:19','2025-02-26 08:52:19'),(3,'15805071916','362329199311084031',1.40,'2025-03-01','2025-02-28 04:05:23','2025-02-28 04:05:23'),(4,'18720359285','362329198508156110',6.40,'2031-04-07','2025-04-07 06:21:38','2025-04-07 06:21:38');
+/*!40000 ALTER TABLE `Weight_Target` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Final view structure for view `v_hospital_data_sources`
+--
+
+/*!50001 DROP VIEW IF EXISTS `v_hospital_data_sources`*/;
+/*!50001 SET @saved_cs_client          = @@character_set_client */;
+/*!50001 SET @saved_cs_results         = @@character_set_results */;
+/*!50001 SET @saved_col_connection     = @@collation_connection */;
+/*!50001 SET character_set_client      = utf8mb4 */;
+/*!50001 SET character_set_results     = utf8mb4 */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
+/*!50001 CREATE ALGORITHM=UNDEFINED */
+/*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
+/*!50001 VIEW `v_hospital_data_sources` AS select `h`.`ID` AS `hospital_id`,`h`.`name` AS `hospital_name`,`hs`.`ID` AS `system_id`,`hs`.`name` AS `system_name`,`hsa`.`ID` AS `api_id`,`hsa`.`tag` AS `api_tag`,`hsa`.`name` AS `api_name`,`hsa`.`is_enable` AS `is_enable` from ((`hospital` `h` join `hospital_system_api` `hsa` on((`h`.`ID` = `hsa`.`hospital_id`))) join `hospital_system` `hs` on((`hs`.`ID` = `hsa`.`system_id`))) where (`hsa`.`is_enable` = 1) order by `h`.`ID`,`hs`.`ID`,`hsa`.`ID` */;
+/*!50001 SET character_set_client      = @saved_cs_client */;
+/*!50001 SET character_set_results     = @saved_cs_results */;
+/*!50001 SET collation_connection      = @saved_col_connection */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-04-08 18:50:22
