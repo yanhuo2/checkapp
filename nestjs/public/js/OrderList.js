@@ -711,6 +711,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    // 优化DOM操作，使用文档片段一次性添加，减少重排
+    const fragment = document.createDocumentFragment();
+
     // 直接渲染订单数据，不再获取最新建议日志
     data.forEach((order, index) => {
       // 创建状态图标

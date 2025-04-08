@@ -578,7 +578,7 @@ export class StatisticsService {
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
@@ -679,7 +679,7 @@ export class StatisticsService {
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name,
             '100%' as checkin_rate,
             1 as checkin_days,
             1 as survival_days
@@ -769,7 +769,7 @@ export class StatisticsService {
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -919,7 +919,7 @@ export class StatisticsService {
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
         LEFT JOIN Orders o ON c.customer_id = o.UserID
@@ -964,7 +964,7 @@ export class StatisticsService {
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
           INNER JOIN Orders o ON c.customer_id = o.UserID
@@ -1032,7 +1032,7 @@ export class StatisticsService {
           am.Name AS module_name,
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') AS diagnosis_name
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
         INNER JOIN Orders o ON c.customer_id = o.UserID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
