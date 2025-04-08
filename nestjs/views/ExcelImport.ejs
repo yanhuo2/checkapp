@@ -290,6 +290,11 @@
                                                                     <th style="width: 40%">数据库中数据</th>
                                                                     <th style="width: 40%">上传数据</th>
                                                                 </tr>
+                                                                <tr>
+                                                                    <td colspan="3" class="text-center text-muted small">
+                                                                        <i>仅显示订单号、身份证号和订单时间信息</i>
+                                                                    </td>
+                                                                </tr>
                                                             </thead>
                                                             <tbody class="conflict-comparison-body">
                                                             </tbody>
@@ -886,35 +891,63 @@
                 }
                 
                 // 按照优先级排序字段
-                const priorityFields = ['order_code', 'Order_Code', 'customer_id', 'UserID', 'name', 'phone', 'gender', 'birthday', 'exam_date', 'order_time', 'Order_Time'];
-                const orderedFields = [...priorityFields.filter(f => allFields.has(f)), ...[...allFields].filter(f => !priorityFields.includes(f))];
+                const priorityFields = ['order_code', 'Order_Code', 'customer_id', 'UserID', 'order_time', 'Order_Time'];
+                // 只显示三个指定字段：订单号、身份证号和订单时间，并对字段进行分组去重
+                const fieldGroups = {
+                    '订单号': ['order_code', 'Order_Code'],
+                    '身份证号': ['customer_id', 'UserID'],
+                    '订单时间': ['order_time', 'Order_Time']
+                };
+
+                // 根据分组创建过滤后的字段列表
+                const displayFields = Object.keys(fieldGroups);
                 
                 // 生成比较行
-                orderedFields.forEach(field => {
+                displayFields.forEach(displayName => {
                     const row = document.createElement('tr');
                     
                     // 字段名
                     const fieldCell = document.createElement('td');
                     fieldCell.className = 'conflict-data-label';
-                    fieldCell.textContent = getFieldDisplayName(field);
+                    fieldCell.textContent = displayName;
                     row.appendChild(fieldCell);
+                    
+                    // 查找该分组中任一字段的值
+                    const possibleFields = fieldGroups[displayName];
                     
                     // 现有数据
                     const existingCell = document.createElement('td');
                     existingCell.className = 'conflict-existing-value';
-                    const existingValue = conflict.existing && field in conflict.existing ? formatFieldValue(field, conflict.existing[field]) : '无数据';
-                    existingCell.textContent = existingValue;
+                    let existingValue = '';
+                    
+                    // 尝试从所有可能的字段名中找到值
+                    for (const field of possibleFields) {
+                        if (conflict.existing && field in conflict.existing) {
+                            existingValue = formatFieldValue(field, conflict.existing[field]);
+                            break;
+                        }
+                    }
+                    // 如果值是"无数据"，则显示为空
+                    existingCell.textContent = existingValue === '无数据' ? '' : existingValue;
                     row.appendChild(existingCell);
                     
                     // 新数据
                     const newCell = document.createElement('td');
                     newCell.className = 'conflict-new-value';
-                    const newValue = conflict.new && field in conflict.new ? formatFieldValue(field, conflict.new[field]) : '无数据';
+                    let newValue = '';
+                    
+                    // 尝试从所有可能的字段名中找到值
+                    for (const field of possibleFields) {
+                        if (conflict.new && field in conflict.new) {
+                            newValue = formatFieldValue(field, conflict.new[field]);
+                            break;
+                        }
+                    }
                     newCell.textContent = newValue;
                     row.appendChild(newCell);
                     
                     // 高亮差异
-                    if (existingValue !== newValue) {
+                    if (existingValue !== newValue && existingValue !== '' && newValue !== '') {
                         existingCell.style.backgroundColor = '#fff8f8';
                         newCell.style.backgroundColor = '#f8fff8';
                         existingCell.style.fontWeight = 'bold';
