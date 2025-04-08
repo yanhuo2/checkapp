@@ -179,7 +179,7 @@ export class ExcelImportService {
       // 验证数值字段范围
       const numericFields = {
         height: { name: '身高', min: 50, max: 250 },
-        weight: { name: '体重', min: 20, max: 200 },
+        weight: { name: '体重', min: 0, max: 400 },
         waist: { name: '腰围', min: 40, max: 200 },
         hip: { name: '臀围', min: 40, max: 200 },
         systolic_pressure: { name: '收缩压', min: 60, max: 250 },
