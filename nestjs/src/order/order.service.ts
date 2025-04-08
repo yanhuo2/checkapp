@@ -43,6 +43,9 @@ export class OrderService {
     doctorId?: string,
     customerName?: string,
     customerPhone?: string,
+    orderType?: string,
+    groupName?: string,
+    diagnosisName?: string,
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -69,6 +72,24 @@ export class OrderService {
       if (customerPhone) {
         whereConditions += " AND c.phone LIKE ?";
         params.push(`%${customerPhone}%`);
+      }
+      
+      // 添加订单类型过滤
+      if (orderType) {
+        whereConditions += " AND o.Order_Type = ?";
+        params.push(orderType);
+      }
+      
+      // 添加团检组织名称过滤
+      if (groupName) {
+        whereConditions += " AND o.Check_Group_Name LIKE ?";
+        params.push(`%${groupName}%`);
+      }
+      
+      // 添加诊断名称过滤
+      if (diagnosisName) {
+        whereConditions += " AND EXISTS (SELECT 1 FROM Review r JOIN Review_Summary rs ON r.ID = rs.ReviewID JOIN Summary s ON rs.SummaryID = s.summaryID WHERE r.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
+        params.push(`%${diagnosisName}%`);
       }
       
       // 修改查询策略：先获取总数

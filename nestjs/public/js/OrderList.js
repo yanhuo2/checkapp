@@ -577,6 +577,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const moduleId = searchModuleSelect.value;
       const doctorId = searchDoctorSelect.value;
+      const orderType = searchOrderTypeSelect.value;
+      const groupName = searchGroupNameInput.value;
+      const diagnosisName = searchDiagnosisInput.value;
 
       // 判断使用哪个输入框的值
       let customerName = '';
@@ -609,6 +612,20 @@ document.addEventListener('DOMContentLoaded', () => {
         url += `&customerPhone=${encodeURIComponent(customerPhone)}`;
       }
 
+      // 添加订单类型和团检组织名称参数
+      if (orderType) {
+        url += `&orderType=${encodeURIComponent(orderType)}`;
+      }
+
+      if (groupName) {
+        url += `&groupName=${encodeURIComponent(groupName)}`;
+      }
+      
+      // 添加诊断名称参数
+      if (diagnosisName) {
+        url += `&diagnosisName=${encodeURIComponent(diagnosisName)}`;
+      }
+
       // 添加分页参数
       url += `&page=${currentPage}&limit=${pageSize}`;
 
@@ -636,8 +653,8 @@ document.addEventListener('DOMContentLoaded', () => {
           );
         }
 
-        // 进行本地搜索过滤
-        await searchAsync();
+        // 直接渲染订单数据，不再进行本地过滤
+        renderOrders(orders);
       } else {
         // 如果没有数据，清空表格并显示提示信息
         orders = [];
@@ -662,73 +679,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   };
-
-  async function searchAsync() {
-    const searchTerm = searchDiagnosisInput.value.toLowerCase();
-    const orderType = searchOrderTypeSelect.value;
-    const groupName = searchGroupNameInput.value.toLowerCase();
-    const customerName = searchCustomerNameInput?.value.toLowerCase() || '';
-    const customerPhone = searchCustomerPhoneInput?.value.toLowerCase() || '';
-
-    console.log('Search filters:', {
-      searchTerm,
-      orderType,
-      groupName,
-      customerName,
-      customerPhone,
-    });
-    console.log('Orders before filtering:', orders);
-
-    filteredOrders = orders.filter((order) => {
-      const matchDiagnosis =
-        !searchTerm ||
-        (order.diagnosisNames &&
-          order.diagnosisNames.toLowerCase().includes(searchTerm));
-
-      const matchOrderType = !orderType || order.Order_Type === orderType;
-
-      const matchGroupName =
-        !groupName ||
-        (order.Check_Group_Name &&
-          order.Check_Group_Name.toLowerCase().includes(groupName));
-
-      // 使用 name 或 Customer_Name 字段
-      const matchCustomerName =
-        !customerName ||
-        (order.name && order.name.toLowerCase().includes(customerName)) ||
-        (order.Customer_Name &&
-          order.Customer_Name.toLowerCase().includes(customerName));
-
-      // 使用 phone 或 Customer_Phone 字段
-      const matchCustomerPhone =
-        !customerPhone ||
-        (order.phone && order.phone.toLowerCase().includes(customerPhone)) ||
-        (order.Customer_Phone &&
-          order.Customer_Phone.toLowerCase().includes(customerPhone));
-
-      console.log('Order filtering details:', {
-        orderId: order.OrderID,
-        customerName: order.Customer_Name || order.name,
-        customerPhone: order.Customer_Phone || order.phone,
-        matchDiagnosis,
-        matchOrderType,
-        matchGroupName,
-        matchCustomerName,
-        matchCustomerPhone,
-      });
-
-      return (
-        matchDiagnosis &&
-        matchOrderType &&
-        matchGroupName &&
-        matchCustomerName &&
-        matchCustomerPhone
-      );
-    });
-
-    console.log('Orders after filtering:', filteredOrders);
-    renderOrders(filteredOrders);
-  }
 
   function updateCheckAllState() {
     const checkAllCheckbox = document.getElementById('check-all');
@@ -991,6 +941,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   resetButton.addEventListener('click', resetSearch);
 
+  // 为收起状态的搜索按钮添加事件监听
+  if (searchBtnCollapsed) {
+    searchBtnCollapsed.addEventListener('click', () => {
+      syncInputValues(true); // 从收起状态同步到展开状态
+      searchButton.click(); // 触发主搜索按钮的点击事件
+    });
+  }
+
+  // 为收起状态的重置按钮添加事件监听
+  if (resetBtnCollapsed) {
+    resetBtnCollapsed.addEventListener('click', () => {
+      // 重置收起状态的输入框
+      searchCustomerNameCollapsed.value = '';
+      searchStartDateCollapsed.value = thirtyDaysAgoStr;
+      searchEndDateCollapsed.value = todayStr;
+
+      // 同步到展开状态的搜索区域
+      syncInputValues(true);
+
+      // 执行主重置按钮的点击事件
+      resetButton.click();
+    });
+  }
+
+  // 监听搜索条件变化，客户姓名、电话、诊断名称、订单类型、团检组织名称等
   // 修改这些事件监听器，只保存值而不触发搜索
   searchModuleSelect.addEventListener('change', saveSearchValues);
   searchDoctorSelect.addEventListener('change', saveSearchValues);
@@ -1163,29 +1138,6 @@ document.addEventListener('DOMContentLoaded', () => {
         syncInputValues(true);
         tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
       }
-    });
-  }
-
-  // 为简化搜索区域添加事件监听
-  if (searchBtnCollapsed) {
-    searchBtnCollapsed.addEventListener('click', () => {
-      syncInputValues(true);
-      searchButton.click();
-    });
-  }
-
-  if (resetBtnCollapsed) {
-    resetBtnCollapsed.addEventListener('click', () => {
-      // 重置收起状态的输入框
-      searchCustomerNameCollapsed.value = '';
-      searchStartDateCollapsed.value = thirtyDaysAgoStr;
-      searchEndDateCollapsed.value = todayStr;
-
-      // 同步到展开状态的搜索区域
-      syncInputValues(true);
-
-      // 执行主重置按钮的点击事件
-      resetButton.click();
     });
   }
 
