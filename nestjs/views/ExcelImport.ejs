@@ -1244,23 +1244,86 @@
             conflicts = [];
             
             // 重置表单
-            document.getElementById('uploadForm').reset();
+            document.getElementById('fileInput').value = '';
             document.getElementById('fileInfo').classList.add('d-none');
             document.getElementById('uploadButton').disabled = true;
             
+            // 清除错误信息
+            document.getElementById('validationErrors').classList.add('d-none');
+            document.getElementById('errorList').innerHTML = '';
+            document.getElementById('errorContainer').classList.add('d-none');
+            
+            // 清除预览表格
+            document.getElementById('previewTableHead').innerHTML = '';
+            document.getElementById('previewTableBody').innerHTML = '';
+            
+            // 清除数据总数显示
+            const existingTotalCountElements = document.querySelectorAll('#preview .alert.alert-light');
+            existingTotalCountElements.forEach(el => el.remove());
+
+            // 清除冲突相关的UI
+            document.getElementById('conflictsList').innerHTML = '';
+            document.getElementById('conflictBadge').classList.add('d-none');
+            document.getElementById('conflictBadge').textContent = '0';
+
+            // 重置冲突处理选项
+            const overwriteOption = document.getElementById('overwriteOption');
+            const retainOption = document.getElementById('retainOption');
+            if (overwriteOption) {
+                overwriteOption.disabled = false;
+                overwriteOption.checked = false;
+                const label = document.querySelector('label[for="overwriteOption"]');
+                if (label) {
+                    label.classList.remove('text-muted');
+                    label.innerHTML = '覆盖现有数据';
+                }
+            }
+            if (retainOption) {
+                retainOption.disabled = false;
+                retainOption.checked = true;
+                const label = document.querySelector('label[for="retainOption"]');
+                if (label) {
+                    label.classList.remove('text-muted');
+                    label.innerHTML = '保留现有数据';
+                }
+            }
+
+            // 重置冲突处理按钮
+            const resolveBtn = document.getElementById('resolveConflictsBtn');
+            if (resolveBtn) {
+                resolveBtn.disabled = false;
+                resolveBtn.classList.remove('btn-secondary');
+                resolveBtn.classList.add('btn-primary');
+                resolveBtn.innerHTML = '确认处理';
+            }
+
+            // 移除任何可能存在的警告提示
+            const existingWarnings = document.querySelectorAll('#conflictOptions .alert');
+            existingWarnings.forEach(warning => warning.remove());
+
+            // 重置冲突选项卡样式
+            const optionsCard = document.getElementById('conflictOptions');
+            if (optionsCard) {
+                optionsCard.classList.remove('border-primary');
+                const optionsTitle = optionsCard.querySelector('.card-title');
+                if (optionsTitle) {
+                    optionsTitle.innerHTML = '如何处理冲突？';
+                }
+            }
+
+            // 重置选项卡状态
+            const previewTab = document.getElementById('preview-tab');
+            if (previewTab) {
+                new bootstrap.Tab(previewTab).show();
+            }
+
             // 重置统计
             document.getElementById('successCount').textContent = '0';
-            document.getElementById('updatedCount').textContent = '0';
             document.getElementById('failedCount').textContent = '0';
-            
-            // 重置错误容器
+            document.getElementById('updatedCount').textContent = '0';
             document.getElementById('errorContainer').classList.add('d-none');
             document.getElementById('errorList').innerHTML = '';
-            
-            // 重置冲突标记
-            document.getElementById('conflictBadge').classList.add('d-none');
-            document.getElementById('conflictsList').innerHTML = '';
-            
+
             // 返回第一步
             showStep(1);
         }
