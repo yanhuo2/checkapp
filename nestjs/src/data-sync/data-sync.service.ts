@@ -11,7 +11,8 @@ import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
 import { ExamEntity } from './entities/exam.entity';
 import { SummaryExamEntity } from './entities/summary-exam.entity';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { OrderReviewEntity } from './entities/order-review.entity';
+import { OrderSummaryEntity } from './entities/order-summary.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -37,8 +38,10 @@ export class DataSyncService {
     private readonly examRepository: Repository<ExamEntity>,
     @InjectRepository(SummaryExamEntity)
     private readonly summaryExamRepository: Repository<SummaryExamEntity>,
-    @InjectRepository(ReviewSummaryEntity)
-    private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+    @InjectRepository(OrderReviewEntity)
+    private readonly orderReviewRepository: Repository<OrderReviewEntity>,
+    @InjectRepository(OrderSummaryEntity)
+    private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
   ) {}
 
   private async retryRequest<T>(fn: () => Promise<T>, retryCount = 0): Promise<T> {
@@ -440,6 +443,13 @@ export class DataSyncService {
         [data.order.id, reviewId, reportURL]
       );
 
+      // 3.1 建立Order与Review的直接关联
+      await this.orderReviewRepository.query(
+        `INSERT IGNORE INTO Order_Review (OrderID, ReviewID)
+         VALUES (?, ?)`,
+        [data.order.id, reviewId]
+      );
+
       // 4. 处理摘要和检查项目
       let summaryCount = 0;
       let examCount = 0;
@@ -464,12 +474,12 @@ export class DataSyncService {
             ]
           );
           summaryCount++;
-
-          // 保存评审和摘要的关系
-          await this.reviewSummaryRepository.query(
-            `INSERT IGNORE INTO Review_Summary (ReviewID, SummaryID) 
+          
+          // 保存订单和摘要的直接关系 (新表)
+          await this.orderSummaryRepository.query(
+            `INSERT IGNORE INTO Order_Summary (OrderID, SummaryID)
              VALUES (?, ?)`,
-            [reviewId, summary.id]
+            [data.order.id, summary.id]
           );
 
           // 处理检查项目
@@ -642,7 +652,8 @@ export class DataSyncService {
       
       // 删除所有表的数据
       const tables = [
-        'Review_Summary',
+        'Order_Review',
+        'Order_Summary',
         'Summary_Exam',
         'Review',
         'Summary',

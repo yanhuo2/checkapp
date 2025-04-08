@@ -3,9 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Advice } from '../advice/entities/advice.entity';
 import { Review } from '../review/entities/review.entity';
-import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OpenAI } from 'openai';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 
 @Injectable()
 export class AdviceGeneratorService {
@@ -14,8 +14,6 @@ export class AdviceGeneratorService {
     private adviceRepository: Repository<Advice>,
     @InjectRepository(Review)
     private reviewRepository: Repository<Review>,
-    @InjectRepository(ReviewSummary)
-    private reviewSummaryRepository: Repository<ReviewSummary>,
     @InjectRepository(SummaryEntity)
     private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
@@ -89,22 +87,13 @@ export class AdviceGeneratorService {
 
       // Get review and summaries in a single query
       const summaryData = await this.connection.query(`
-        WITH ReviewData AS (
-          SELECT r.reviewId, r.OrderID
-          FROM Review r
-          WHERE r.OrderID = ?
-        ),
-        SummaryData AS (
-          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-          FROM ReviewData rd
-          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-          JOIN Summary s ON rs.SummaryID = s.summaryID
-        )
-        SELECT 
-          GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
-          GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
-        FROM SummaryData
+        SELECT DISTINCT 
+          GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
+          GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
+          GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
+        FROM Order_Summary os
+        JOIN Summary s ON os.SummaryID = s.summaryID
+        WHERE os.OrderID = ?
       `, [orderID]);
 
       console.log('Summary data:', summaryData);
@@ -260,22 +249,13 @@ export class AdviceGeneratorService {
 
           // 获取该订单的Review和Summary数据
           const summaryData = await this.connection.query(`
-            WITH ReviewData AS (
-              SELECT r.reviewId, r.OrderID
-              FROM Review r
-              WHERE r.OrderID = ?
-            ),
-            SummaryData AS (
-              SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-              FROM ReviewData rd
-              JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-              JOIN Summary s ON rs.SummaryID = s.summaryID
-            )
-            SELECT 
-              GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
-              GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
-              GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
-            FROM SummaryData
+            SELECT DISTINCT 
+              GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
+              GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
+              GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
+            FROM Order_Summary os
+            JOIN Summary s ON os.SummaryID = s.summaryID
+            WHERE os.OrderID = ?
           `, [order.OrderID]);
 
           // 即使没有摘要数据也继续处理，不要跳过
@@ -651,22 +631,13 @@ export class AdviceGeneratorService {
 
       // 获取诊断和建议信息
       const summaryData = await this.connection.query(`
-        WITH ReviewData AS (
-          SELECT r.reviewId, r.OrderID
-          FROM Review r
-          WHERE r.OrderID = ?
-        ),
-        SummaryData AS (
-          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-          FROM ReviewData rd
-          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-          JOIN Summary s ON rs.SummaryID = s.summaryID
-        )
-        SELECT 
-          GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
-          GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
-        FROM SummaryData
+        SELECT DISTINCT 
+          GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
+          GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
+          GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
+        FROM Order_Summary os
+        JOIN Summary s ON os.SummaryID = s.summaryID
+        WHERE os.OrderID = ?
       `, [orderID]);
 
       // 添加诊断和建议信息到用户内容

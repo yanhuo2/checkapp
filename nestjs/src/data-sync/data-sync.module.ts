@@ -10,7 +10,8 @@ import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
 import { ExamEntity } from './entities/exam.entity';
 import { SummaryExamEntity } from './entities/summary-exam.entity';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { OrderReviewEntity } from './entities/order-review.entity';
+import { OrderSummaryEntity } from './entities/order-summary.entity';
 
 @Module({
   imports: [
@@ -22,7 +23,8 @@ import { ReviewSummaryEntity } from './entities/review-summary.entity';
       SummaryEntity,
       ExamEntity,
       SummaryExamEntity,
-      ReviewSummaryEntity,
+      OrderReviewEntity,
+      OrderSummaryEntity,
     ]),
   ],
   controllers: [DataSyncController],

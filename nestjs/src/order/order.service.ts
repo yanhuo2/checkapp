@@ -161,21 +161,15 @@ export class OrderService {
         ),
         DiagnosisSummary AS (
           SELECT 
-            r.OrderID,
-            o.OrderID as order_orderid,
+            o.OrderID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
-          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-          LEFT JOIN Review_Summary rs ON (
-            rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
-            OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-            OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
-          )
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE o.ID IN (${ids})
           AND s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
-          GROUP BY r.OrderID, o.OrderID
+          GROUP BY o.OrderID
         )
         SELECT 
           o.ID,
@@ -206,7 +200,7 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID OR o.OrderID = ds.order_orderid
+        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
         ORDER BY o.Order_Time DESC
@@ -295,21 +289,15 @@ export class OrderService {
           ),
           DiagnosisSummary AS (
             SELECT 
-              r.OrderID,
-              o.OrderID as order_orderid,
+              o.OrderID,
               GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
             FROM Orders o
-            LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-            LEFT JOIN Review_Summary rs ON (
-              rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
-              OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-              OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
-            )
-            LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+            LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+            LEFT JOIN Summary s ON os.SummaryID = s.summaryID
             WHERE o.OrderID = ?
             AND s.diagnosisName IS NOT NULL 
             AND s.diagnosisName != ''
-            GROUP BY r.OrderID, o.OrderID
+            GROUP BY o.OrderID
           )
           SELECT 
             o.ID,
@@ -335,14 +323,15 @@ export class OrderService {
             pe.bmi AS bmi
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID) 
+          LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
+          LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
           LEFT JOIN data_source ds ON o.data_source = ds.id
-          LEFT JOIN DiagnosisSummary ds_summary ON o.ID = ds_summary.OrderID OR o.OrderID = ds_summary.order_orderid
+          LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
           WHERE o.OrderID = ?
       `;
 
@@ -452,6 +441,31 @@ export class OrderService {
     } catch (error) {
       this.logger.error(`执行查询失败: ${error.message}`, error.stack);
       throw error;
+    }
+  }
+
+  // 通过OrderID直接获取所有相关的诊断摘要信息
+  async getDiagnosisByOrderId(orderId: string) {
+    try {
+      // 使用新建立的Order_Summary关系表直接查询
+      const diagnosisResults = await this.connection.query(`
+        SELECT s.diagnosisCode, s.diagnosisName, s.summaryAdvise, s.consultAdvise
+        FROM Summary s
+        JOIN Order_Summary os ON s.summaryID = os.SummaryID
+        WHERE os.OrderID = ?
+        ORDER BY s.diagnosisName
+      `, [orderId]);
+
+      return {
+        success: true,
+        data: diagnosisResults
+      };
+    } catch (error) {
+      this.logger.error(`通过OrderID获取诊断摘要失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: `获取诊断摘要失败: ${error.message}`
+      };
     }
   }
 }

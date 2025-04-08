@@ -1,5 +1,8 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
+import { OrderReviewEntity } from './order-review.entity';
+import { OrderSummaryEntity } from './order-summary.entity';
+import { ReviewEntity } from './review.entity';
 
 @Entity('Orders')
 export class OrderEntity {
@@ -24,4 +27,13 @@ export class OrderEntity {
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'data_source' })
   dataSource: DataSourceEntity;
+
+  @OneToMany(() => OrderReviewEntity, orderReview => orderReview.order)
+  orderReviews: OrderReviewEntity[];
+
+  @OneToMany(() => OrderSummaryEntity, orderSummary => orderSummary.order)
+  orderSummaries: OrderSummaryEntity[];
+
+  @OneToMany(() => ReviewEntity, review => review.order)
+  reviews: ReviewEntity[];
 } 

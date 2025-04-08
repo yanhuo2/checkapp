@@ -5,6 +5,8 @@ import { Customer } from '../customer/entities/customer.entity';
 import { Order } from '../order/entities/order.entity';
 import { Advice } from '../advice/entities/advice.entity';
 import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
+import { SummaryEntity } from '../data-sync/entities/summary.entity';
 
 @Injectable()
 export class StatisticsService {
@@ -587,8 +589,8 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
       
@@ -692,8 +694,8 @@ export class StatisticsService {
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN Review r ON o.OrderID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
         `;
         
@@ -779,8 +781,8 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
         GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
       
@@ -929,8 +931,8 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE DATE(cr.Completion_Time) = ?
         GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
@@ -974,8 +976,8 @@ export class StatisticsService {
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN Review r ON o.OrderID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
           AND la.Advice_Module_ID = ?
           GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
@@ -1041,8 +1043,8 @@ export class StatisticsService {
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}

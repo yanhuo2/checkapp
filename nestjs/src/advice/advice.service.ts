@@ -7,8 +7,8 @@ import { AdviceModule } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity';
-import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { OpenAI } from 'openai';
 import { CreateAdviceDto } from './dto/create-advice.dto';
 
@@ -31,10 +31,10 @@ export class AdviceService {
     private orderRepository: Repository<Order>,
     @InjectRepository(Review)
     private reviewRepository: Repository<Review>,
-    @InjectRepository(ReviewSummary)
-    private reviewSummaryRepository: Repository<ReviewSummary>,
     @InjectRepository(SummaryEntity)
     private summaryRepository: Repository<SummaryEntity>,
+    @InjectRepository(OrderSummaryEntity)
+    private orderSummaryRepository: Repository<OrderSummaryEntity>,
     private connection: Connection,
   ) {}
 
@@ -198,9 +198,8 @@ export class AdviceService {
             o.OrderID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
-          LEFT JOIN Review r ON o.OrderID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ReviewID = rs.ReviewID
-          JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+          JOIN Summary s ON os.SummaryID = s.summaryID
           GROUP BY o.OrderID
         )
         SELECT DISTINCT
@@ -328,22 +327,13 @@ export class AdviceService {
 
       // Get review and summaries in a single query
       const summaryData = await this.connection.query(`
-        WITH ReviewData AS (
-          SELECT r.reviewId, r.OrderID
-          FROM Review r
-          WHERE r.OrderID = ?
-        ),
-        SummaryData AS (
-          SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-          FROM ReviewData rd
-          JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-          JOIN Summary s ON rs.SummaryID = s.summaryID
-        )
-        SELECT 
-          GROUP_CONCAT(diagnosisName) as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-          GROUP_CONCAT(consultAdvise) as consultAdvises
-        FROM SummaryData
+        SELECT DISTINCT 
+          GROUP_CONCAT(s.diagnosisName) as diagnosisNames,
+          GROUP_CONCAT(s.summaryAdvise) as summaryAdvises,
+          GROUP_CONCAT(s.consultAdvise) as consultAdvises
+        FROM Order_Summary os
+        JOIN Summary s ON os.SummaryID = s.summaryID
+        WHERE os.OrderID = ?
       `, [orderID]);
 
       console.log('Summary data:', summaryData);
@@ -497,22 +487,13 @@ export class AdviceService {
 
           // 获取该订单的Review和Summary数据
           const summaryData = await this.connection.query(`
-            WITH ReviewData AS (
-              SELECT r.reviewId, r.OrderID
-              FROM Review r
-              WHERE r.OrderID = ?
-            ),
-            SummaryData AS (
-              SELECT DISTINCT s.diagnosisName, s.summaryAdvise, s.consultAdvise
-              FROM ReviewData rd
-              JOIN Review_Summary rs ON rd.reviewId = rs.ReviewID
-              JOIN Summary s ON rs.SummaryID = s.summaryID
-            )
-            SELECT 
-              GROUP_CONCAT(diagnosisName) as diagnosisNames,
-              GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-              GROUP_CONCAT(consultAdvise) as consultAdvises
-            FROM SummaryData
+            SELECT DISTINCT 
+              GROUP_CONCAT(s.diagnosisName) as diagnosisNames,
+              GROUP_CONCAT(s.summaryAdvise) as summaryAdvises,
+              GROUP_CONCAT(s.consultAdvise) as consultAdvises
+            FROM Order_Summary os
+            JOIN Summary s ON os.SummaryID = s.summaryID
+            WHERE os.OrderID = ?
           `, [order.OrderID]);
 
           if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {

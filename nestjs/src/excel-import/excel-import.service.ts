@@ -12,6 +12,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ExamEntity } from '../data-sync/entities/exam.entity';
 import { SummaryExamEntity } from '../data-sync/entities/summary-exam.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceService } from '../data-source/data-source.service';
 
 // 导入ExcelJS
@@ -41,6 +42,8 @@ export class ExcelImportService {
     private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
+    @InjectRepository(OrderSummaryEntity)
+    private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
     private readonly dataSourceService: DataSourceService,
   ) {}
 
@@ -1703,8 +1706,8 @@ export class ExcelImportService {
                       // 尝试直接SQL插入
                       try {
                         await transactionalEntityManager.query(
-                          `INSERT INTO Review_Summary (ReviewID, SummaryID) VALUES (?, ?)`,
-                          [savedReview.reviewId, savedSummary.summaryID]
+                          `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
+                          [savedOrder.OrderID, savedSummary.summaryID]
                         );
                         this.logger.debug('使用原生SQL创建关联成功');
                       } catch (sqlError) {
@@ -2012,6 +2015,36 @@ export class ExcelImportService {
     } catch (error) {
       this.logger.error(`检查表结构失败: ${error.message}`, error.stack);
       throw error;
+    }
+  }
+
+  /**
+   * 创建或更新Order和Summary的关联
+   */
+  async createOrUpdateOrderSummary(orderId: string, summaryId: string): Promise<OrderSummaryEntity> {
+    try {
+      // 先查找是否已存在关联
+      let orderSummary = await this.orderSummaryRepository.findOne({
+        where: {
+          OrderID: orderId,
+          SummaryID: summaryId
+        }
+      });
+      
+      // 如果不存在，创建新关联
+      if (!orderSummary) {
+        orderSummary = this.orderSummaryRepository.create({
+          OrderID: orderId,
+          SummaryID: summaryId
+        });
+        await this.orderSummaryRepository.save(orderSummary);
+        this.logger.debug(`创建订单和小结关联: OrderID=${orderId}, SummaryID=${summaryId}`);
+      }
+      
+      return orderSummary;
+    } catch (error) {
+      this.logger.error(`创建订单和小结关联失败: ${error.message}`, error.stack);
+      throw new Error(`创建订单和小结关联失败: ${error.message}`);
     }
   }
 }

@@ -4,16 +4,16 @@ import { AdviceGeneratorService } from './advice-generator.service';
 import { AdviceGeneratorController } from './advice-generator.controller';
 import { Advice } from '../advice/entities/advice.entity';
 import { Review } from '../review/entities/review.entity';
-import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       Advice,
       Review,
-      ReviewSummary,
-      SummaryEntity
+      SummaryEntity,
+      OrderSummaryEntity
     ])
   ],
   controllers: [AdviceGeneratorController],
