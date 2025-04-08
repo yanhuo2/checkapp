@@ -485,15 +485,48 @@ export class ExcelImportService {
       // 如果不覆盖已存在订单，先检查数据库中的冲突情况
       if (!overwriteExisting) {
         // 获取所有上传数据中的订单号（不包括未填订单号的数据）
-        const orderCodes = data.filter(item => item.order_code).map(item => item.order_code);
+        const orderCodes = data.filter(item => item.order_code).map(item => String(item.order_code).trim());
         
         // 查询与订单号冲突的订单
         let existingOrdersByOrderCode = [];
         if (orderCodes.length > 0) {
-          existingOrdersByOrderCode = await this.orderRepository.find({
-            where: { Order_Code: In(orderCodes) }
-          });
-          this.logger.debug('通过订单号查询到的已存在订单数:', existingOrdersByOrderCode.length);
+          this.logger.debug('查询数据库中已存在的订单号:', orderCodes);
+          
+          // 使用 In 查询可能因为类型问题导致匹配失败，这里改用 createQueryBuilder 和 LIKE 查询
+          try {
+            existingOrdersByOrderCode = await this.orderRepository.find({
+              where: { Order_Code: In(orderCodes) }
+            });
+            
+            // 如果查询结果为空，尝试使用 createQueryBuilder 和 OR 条件进行查询
+            if (existingOrdersByOrderCode.length === 0 && orderCodes.length > 0) {
+              this.logger.debug('使用 In 查询未找到订单，尝试使用 OR 条件查询');
+              
+              const queryBuilder = this.orderRepository.createQueryBuilder('order');
+              let conditions = [];
+              
+              // 为每个订单号添加一个条件
+              orderCodes.forEach((code, index) => {
+                conditions.push(`order.Order_Code = :code${index}`);
+                queryBuilder.setParameter(`code${index}`, code);
+              });
+              
+              // 组合所有条件
+              queryBuilder.where(conditions.join(' OR '));
+              
+              existingOrdersByOrderCode = await queryBuilder.getMany();
+            }
+            
+            this.logger.debug('通过订单号查询到的已存在订单数:', existingOrdersByOrderCode.length);
+            if (existingOrdersByOrderCode.length > 0) {
+              this.logger.debug('查询到的订单示例:', {
+                Order_Code: existingOrdersByOrderCode[0].Order_Code,
+                Type: typeof existingOrdersByOrderCode[0].Order_Code
+              });
+            }
+          } catch (error) {
+            this.logger.error('查询订单号时发生错误:', error);
+          }
         }
         
         // 查询与身份证号关联的已有订单
@@ -590,8 +623,10 @@ export class ExcelImportService {
           // 无论订单号是什么格式，只要重复就进入覆盖选项页面
           let hasConflict = false; // 添加一个标记，表示该条数据是否已经被标记为冲突
           if (item.order_code) { // 只检查已填订单号的数据
+            // 确保类型一致，将两侧都转为字符串进行比较
+            const itemOrderCode = String(item.order_code).trim();
             const existingOrderWithSameCode = existingOrdersByOrderCode.find(
-              order => order.Order_Code === item.order_code
+              order => String(order.Order_Code).trim() === itemOrderCode
             );
             
             if (existingOrderWithSameCode) {
