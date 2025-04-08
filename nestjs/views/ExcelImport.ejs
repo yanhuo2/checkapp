@@ -682,7 +682,7 @@
                 const fieldOrder = [
                     'customer_id', 'name', 'phone', 'gender', 'birthday', 
                     'order_code', 'order_time', 'order_type', 'check_group_id', 'check_group_name', 
-                    'exam_date', 'height', 'weight', 'bmi', 'waist', 'hip', 
+                    'exam_date', 'height', 'weight', 'waist', 'hip', 
                     'systolic_pressure', 'diastolic_pressure', 
                     'diagnosis_code', 'diagnosis_name', 'summary_advise', 'consult_advise'
                 ];
@@ -702,7 +702,6 @@
                     'exam_date': '体检日期',
                     'height': '身高(cm)',
                     'weight': '体重(kg)',
-                    'bmi': 'BMI',
                     'waist': '腰围(cm)',
                     'hip': '臀围(cm)',
                     'systolic_pressure': '收缩压(mmHg)',
@@ -751,7 +750,7 @@
                                 td.classList.add('text-nowrap'); // 日期不换行
                             } else if (['name', 'gender'].includes(field)) {
                                 td.classList.add('fw-bold'); // 姓名和性别加粗
-                            } else if (['height', 'weight', 'bmi', 'waist', 'hip', 'systolic_pressure', 'diastolic_pressure'].includes(field)) {
+                            } else if (['height', 'weight', 'waist', 'hip', 'systolic_pressure', 'diastolic_pressure'].includes(field)) {
                                 td.classList.add('text-end'); // 数值靠右对齐
                             }
                             
@@ -1157,7 +1156,6 @@
                 'Order_Time': '订单时间',
                 'height': '身高(cm)',
                 'weight': '体重(kg)',
-                'bmi': 'BMI',
                 'waist': '腰围(cm)',
                 'hip': '臀围(cm)',
                 'systolic_pressure': '收缩压(mmHg)',

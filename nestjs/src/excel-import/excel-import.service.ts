@@ -66,7 +66,6 @@ export class ExcelImportService {
       { header: '体检日期', key: 'exam_date', width: 15 },
       { header: '身高(cm)', key: 'height', width: 15 },
       { header: '体重(kg)', key: 'weight', width: 15 },
-      { header: 'BMI', key: 'bmi', width: 10 },
       { header: '腰围(cm)', key: 'waist', width: 15 },
       { header: '臀围(cm)', key: 'hip', width: 15 },
       { header: '收缩压(mmHg)', key: 'systolic_pressure', width: 15 },
@@ -99,7 +98,6 @@ export class ExcelImportService {
       exam_date: '',
       height: 175,
       weight: 70,
-      bmi: 22.9,
       waist: 80,
       hip: 90,
       systolic_pressure: 120,
@@ -275,7 +273,6 @@ export class ExcelImportService {
         '体检日期': 'exam_date',
         '身高(cm)': 'height',
         '体重(kg)': 'weight',
-        'BMI': 'bmi',
         '腰围(cm)': 'waist',
         '臀围(cm)': 'hip',
         '收缩压(mmHg)': 'systolic_pressure',
@@ -1837,6 +1834,17 @@ export class ExcelImportService {
       WHERE customer_id = ? AND order_code = ?
     `, [customerId, orderCode]);
     
+    // 自动计算BMI
+    let bmi = null;
+    if (data.height && data.weight) {
+      const height = parseFloat(data.height);
+      const weight = parseFloat(data.weight);
+      if (height > 0 && weight > 0) {
+        const heightInMeters = height / 100; // 转换为米
+        bmi = Number((weight / (heightInMeters * heightInMeters)).toFixed(1));
+      }
+    }
+    
     if (records && records.length > 0) {
       // 更新已存在的记录
       await transactionalEntityManager.query(`
@@ -1848,7 +1856,7 @@ export class ExcelImportService {
         examDate,
         data.height === '' ? null : data.height,
         data.weight === '' ? null : data.weight,
-        data.bmi === '' ? null : data.bmi,
+        bmi, // 使用计算的BMI值
         data.waist === '' ? null : data.waist,
         data.hip === '' ? null : data.hip,
         data.systolic_pressure === '' ? null : data.systolic_pressure,
@@ -1857,10 +1865,11 @@ export class ExcelImportService {
         orderCode
       ]);
     } else {
-      // 插入新记录
+      // 创建新记录
       await transactionalEntityManager.query(`
         INSERT INTO Physical_Exam_Record 
-        (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
+        (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, 
+         systolic_pressure, diastolic_pressure)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         customerId,
@@ -1868,7 +1877,7 @@ export class ExcelImportService {
         examDate,
         data.height === '' ? null : data.height,
         data.weight === '' ? null : data.weight,
-        data.bmi === '' ? null : data.bmi,
+        bmi, // 使用计算的BMI值
         data.waist === '' ? null : data.waist,
         data.hip === '' ? null : data.hip,
         data.systolic_pressure === '' ? null : data.systolic_pressure,
