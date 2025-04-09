@@ -7,8 +7,8 @@ export class ReviewSummaryEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ type: 'integer' })
-  ReviewID: number;
+  @Column()
+  ReviewID: string;
 
   @Column()
   SummaryID: string;

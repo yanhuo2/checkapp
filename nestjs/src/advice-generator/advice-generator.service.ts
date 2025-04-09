@@ -101,9 +101,9 @@ export class AdviceGeneratorService {
           JOIN Summary s ON rs.SummaryID = s.summaryID
         )
         SELECT 
-          GROUP_CONCAT(diagnosisName) as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-          GROUP_CONCAT(consultAdvise) as consultAdvises
+          GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
+          GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
+          GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
         FROM SummaryData
       `, [orderID]);
 
@@ -272,9 +272,9 @@ export class AdviceGeneratorService {
               JOIN Summary s ON rs.SummaryID = s.summaryID
             )
             SELECT 
-              GROUP_CONCAT(diagnosisName) as diagnosisNames,
-              GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-              GROUP_CONCAT(consultAdvise) as consultAdvises
+              GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
+              GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
+              GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
             FROM SummaryData
           `, [order.OrderID]);
 
@@ -679,9 +679,9 @@ export class AdviceGeneratorService {
           JOIN Summary s ON rs.SummaryID = s.summaryID
         )
         SELECT 
-          GROUP_CONCAT(diagnosisName) as diagnosisNames,
-          GROUP_CONCAT(summaryAdvise) as summaryAdvises,
-          GROUP_CONCAT(consultAdvise) as consultAdvises
+          GROUP_CONCAT(diagnosisName SEPARATOR ', ') as diagnosisNames,
+          GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
+          GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
         FROM SummaryData
       `, [orderID]);
 

@@ -3,13 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { PaginatedResponseDto } from './dto/pagination.dto';
-import { retry } from 'rxjs';
 
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
   private cache = new Map<string, {data: any, timestamp: number}>();
-  private CACHE_TTL = 5 * 60 * 1000; // 5分钟缓存
+  private CACHE_TTL = 15 * 60 * 1000; // 15分钟缓存
 
   constructor(
     @InjectRepository(Order)
@@ -46,18 +45,12 @@ export class OrderService {
     doctorId?: string,
     customerName?: string,
     customerPhone?: string,
+    orderType?: string,
+    groupName?: string,
+    diagnosisName?: string,
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
-    // 生成缓存键
-    const cacheKey = `orders_${startDate}_${endDate}_${moduleId}_${doctorId}_${customerName}_${customerPhone}_${page}_${limit}`;
-    
-    // 检查缓存
-    const cachedData = this.cache.get(cacheKey);
-    if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
-      return cachedData.data;
-    }
-    
     try {
       // 基本查询条件
       let whereConditions = "DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)";
@@ -83,6 +76,24 @@ export class OrderService {
         params.push(`%${customerPhone}%`);
       }
       
+      // 添加订单类型过滤
+      if (orderType) {
+        whereConditions += " AND o.Order_Type = ?";
+        params.push(orderType);
+      }
+      
+      // 添加团检组织名称过滤
+      if (groupName) {
+        whereConditions += " AND o.Check_Group_Name LIKE ?";
+        params.push(`%${groupName}%`);
+      }
+      
+      // 添加诊断名称过滤
+      if (diagnosisName) {
+        whereConditions += " AND EXISTS (SELECT 1 FROM Review r JOIN Review_Summary rs ON r.ID = rs.ReviewID JOIN Summary s ON rs.SummaryID = s.summaryID WHERE r.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
+        params.push(`%${diagnosisName}%`);
+      }
+      
       // 修改查询策略：先获取总数
       const countQuery = `
         SELECT COUNT(DISTINCT o.ID) as total
@@ -103,7 +114,7 @@ export class OrderService {
       const totalPages = Math.ceil(total / limit);
       
       if (total === 0) {
-        const emptyResult = {
+        return {
           data: [],
           pagination: {
             total: 0,
@@ -112,8 +123,6 @@ export class OrderService {
             limit: Number(limit)
           }
         };
-        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
-        return emptyResult;
       }
       
       // 分开获取ID列表
@@ -141,7 +150,7 @@ export class OrderService {
       const idsResult = await this.orderRepository.query(idsQuery, idsParams);
       
       if (!idsResult || idsResult.length === 0) {
-        const emptyResult = {
+        return {
           data: [],
           pagination: {
             total,
@@ -150,8 +159,6 @@ export class OrderService {
             limit: Number(limit)
           }
         };
-        this.cache.set(cacheKey, { data: emptyResult, timestamp: Date.now() });
-        return emptyResult;
       }
       
       // 提取ID列表
@@ -169,17 +176,27 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
+          WHERE a.OrderID IN (
+            SELECT OrderID FROM Orders WHERE ID IN (${ids})
+          )
         ),
         DiagnosisSummary AS (
           SELECT 
             r.OrderID,
+            o.OrderID as order_orderid,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
-          FROM Review r
-          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
+          FROM Orders o
+          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+          LEFT JOIN Review_Summary rs ON (
+            rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+            OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+            OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
+          )
           LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE s.diagnosisName IS NOT NULL 
+          WHERE o.ID IN (${ids})
+          AND s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
-          GROUP BY r.OrderID
+          GROUP BY r.OrderID, o.OrderID
         )
         SELECT 
           o.ID,
@@ -194,9 +211,9 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.customer_id,
-          COALESCE(GROUP_CONCAT(DISTINCT s.diagnosisName), '-') as diagnosisNames,
+          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
           la.Advice_Module_ID,
-          la.Advice_User_ID,
+          la.Advice_User_ID, 
           la.AI_Created,
           am.name as AdviceModuleName,
           u1.Name as managerName,
@@ -210,15 +227,9 @@ export class OrderService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
-        LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID OR o.OrderID = ds.order_orderid
         LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
         WHERE o.ID IN (${ids})
-        GROUP BY o.ID, o.OrderID, o.UserID, o.Order_Code, o.Order_Time, o.data_source, ds_table.name,
-                 c.name, c.phone, c.gender, c.birthday, c.customer_id,
-                 la.Advice_Module_ID, la.Advice_User_ID, la.AI_Created,
-                 am.name, u1.Name, u2.Name, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name
         ORDER BY o.Order_Time DESC
       `;
       
@@ -231,8 +242,7 @@ export class OrderService {
         data_source_name: order.data_source_name || '-'
       }));
       
-      // 存入缓存
-      const result = {
+      return {
         data: processedOrders,
         pagination: {
           total,
@@ -241,8 +251,6 @@ export class OrderService {
           limit: Number(limit)
         }
       };
-      this.cache.set(cacheKey, { data: result, timestamp: Date.now() });
-      return result;
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
       throw new Error(`Failed to get orders by date range: ${error.message}`);
@@ -251,6 +259,15 @@ export class OrderService {
 
   async getDatesWithOrders(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'dates_with_orders';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT Order_Time 
         FROM Orders 
@@ -260,7 +277,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.Order_Time);
+      const dates = result.map(row => row.Order_Time);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: dates, timestamp: Date.now() });
+      
+      return dates;
     } catch (error) {
       console.error('Error getting dates with orders:', error);
       throw new Error(`Failed to get dates with orders: ${error.message}`);
@@ -286,8 +308,33 @@ export class OrderService {
               per.height,
               per.weight,
               per.bmi,
+              per.waist,
+              per.hip,
+              per.systolic_pressure,
+              per.diastolic_pressure,
               ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
             FROM Physical_Exam_Record per
+            INNER JOIN (
+              SELECT UserID FROM Orders WHERE OrderID = ?
+            ) o ON per.customer_id = o.UserID
+          ),
+          DiagnosisSummary AS (
+            SELECT 
+              r.OrderID,
+              o.OrderID as order_orderid,
+              GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+            FROM Orders o
+            LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+            LEFT JOIN Review_Summary rs ON (
+              rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+              OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+              OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
+            )
+            LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+            WHERE o.OrderID = ?
+            AND s.diagnosisName IS NOT NULL 
+            AND s.diagnosisName != ''
+            GROUP BY r.OrderID, o.OrderID
           )
           SELECT 
             o.ID,
@@ -303,38 +350,32 @@ export class OrderService {
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
-            CASE 
-              WHEN GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') IS NULL OR GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') = '' 
-              THEN '-' 
-              ELSE GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ' ||| ') 
-            END AS diagnosisNames,
+            COALESCE(ds_summary.diagnosisNames, '-') as diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
             u1.Name as managerName,
             u2.Name as doctorName,
             pe.height AS height,
             pe.weight AS weight,
-            pe.bmi AS bmi
+            pe.bmi AS bmi,
+            pe.waist AS waist,
+            pe.hip AS hip,
+            pe.systolic_pressure AS systolic_pressure,
+            pe.diastolic_pressure AS diastolic_pressure
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN Review r ON o.ID = r.OrderID
-          LEFT JOIN Review_Summary rs ON r.ID = rs.ReviewID
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID) 
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
           LEFT JOIN data_source ds ON o.data_source = ds.id
+          LEFT JOIN DiagnosisSummary ds_summary ON o.ID = ds_summary.OrderID OR o.OrderID = ds_summary.order_orderid
           WHERE o.OrderID = ?
-          GROUP BY 
-            o.ID, o.OrderID, o.Order_Time, o.Order_Code,
-            c.name, c.phone, c.customer_id, c.gender, c.birthday,
-            r.ReviewID, la.Advice_Module_ID, am.name,
-            u1.Name, u2.Name, pe.height, pe.weight, pe.bmi, ds.name
       `;
 
-      const result = await this.orderRepository.query(query, [orderId, orderId]);
+      const result = await this.orderRepository.query(query, [orderId, orderId, orderId, orderId]);
       return result;
     } catch (error) {
       console.error('Error in getOrdersByID:', error);
@@ -344,6 +385,15 @@ export class OrderService {
 
   async getDiagnosisNames(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'diagnosis_names';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT diagnosisName
         FROM Summary
@@ -352,7 +402,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.diagnosisName);
+      const diagnosisNames = result.map(row => row.diagnosisName);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: diagnosisNames, timestamp: Date.now() });
+      
+      return diagnosisNames;
     } catch (error) {
       console.error('Error getting diagnosis names:', error);
       throw new Error(`Failed to get diagnosis names: ${error.message}`);
@@ -361,6 +416,15 @@ export class OrderService {
 
   async getOrderTypes(): Promise<string[]> {
     try {
+      // 使用缓存键
+      const cacheKey = 'order_types';
+      
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+        return cachedData.data;
+      }
+      
       const query = `
         SELECT DISTINCT Order_Type 
         FROM Orders 
@@ -369,7 +433,12 @@ export class OrderService {
       `;
       
       const result = await this.orderRepository.query(query);
-      return result.map(row => row.Order_Type);
+      const orderTypes = result.map(row => row.Order_Type);
+      
+      // 存入缓存
+      this.cache.set(cacheKey, { data: orderTypes, timestamp: Date.now() });
+      
+      return orderTypes;
     } catch (error) {
       console.error('Error getting order types:', error);
       throw new Error(`Failed to get order types: ${error.message}`);
@@ -414,5 +483,4 @@ export class OrderService {
       throw error;
     }
   }
-
 }
