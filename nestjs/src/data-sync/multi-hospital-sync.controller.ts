@@ -301,4 +301,55 @@ export class MultiHospitalSyncController {
       };
     }
   }
+
+  @Post('sync-physical-exam')
+  @ApiOperation({ summary: '同步指定订单的体检数据' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        apiId: {
+          type: 'number',
+          description: '医院API配置ID',
+          example: 1
+        },
+        orderId: {
+          type: 'string',
+          description: '订单ID',
+          example: '3a18a448-fd60-032e-24bb-e890816a8405'
+        }
+      },
+      required: ['apiId', 'orderId']
+    }
+  })
+  async syncPhysicalExam(@Body() params: { apiId: number; orderId: string }) {
+    try {
+      this.logger.log(`开始同步订单 ${params.orderId} 的体检数据，医院API ID: ${params.apiId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(params.apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${params.apiId} 的医院API配置`
+        };
+      }
+      
+      // 处理订单详情
+      await this.multiHospitalSyncService.processOrderDetail(params.orderId, apiConfig);
+      
+      return {
+        success: true,
+        message: `订单 ${params.orderId} 的体检数据同步成功`
+      };
+    } catch (error) {
+      this.logger.error(`同步体检数据失败: ${error.message}`);
+      return {
+        success: false,
+        message: `同步体检数据失败: ${error.message}`
+      };
+    }
+  }
 } 
