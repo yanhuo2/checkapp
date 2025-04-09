@@ -244,15 +244,21 @@ document.addEventListener('DOMContentLoaded', () => {
         orderData.DiagnosisNames ||
         orderData.diagnosis_name ||
         '';
-      const diagnosisArray = diagnosisNames
-        ? diagnosisNames
-            .split('|||')
+      
+      // 首先将英文逗号统一转换为中文逗号
+      const normalizedDiagnosisNames = diagnosisNames.replace(/,/g, '，');
+      
+      // 然后按中文逗号分割，同时支持旧的|||分隔符
+      const diagnosisArray = normalizedDiagnosisNames
+        ? normalizedDiagnosisNames
+            .split(/，|\|\|\|/)  // 同时支持中文逗号和|||分隔符
             .map((name) => name.trim())
             .filter(Boolean)
         : [];
 
       console.log('Diagnosis names data:', {
         original: diagnosisNames,
+        normalized: normalizedDiagnosisNames,
         processed: diagnosisArray,
         orderData: orderData,
       });
