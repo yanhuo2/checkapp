@@ -53,6 +53,85 @@
             border-radius: 8px;
             text-align: center;
         }
+        /* 冲突卡片样式 */
+        .conflict-type-existing_order {
+            border-left: 5px solid #dc3545;
+        }
+        .conflict-type-existing_customer_with_hm_order {
+            border-left: 5px solid #fd7e14;
+        }
+        .conflict-type-duplicate_customer_in_batch {
+            border-left: 5px solid #ffc107;
+        }
+        .conflict-field {
+            margin-bottom: 8px;
+            padding: 4px 0;
+            border-bottom: 1px dotted #eee;
+        }
+        /* 冲突标题样式 */
+        .conflict-title {
+            font-weight: 600;
+        }
+        /* 冲突消息样式 */
+        .conflict-message {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        /* 增强冲突卡片样式 */
+        .card.conflict-card {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            transition: all 0.3s ease;
+        }
+        .card.conflict-card:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        .conflict-type-existing_order .card-header {
+            background-color: #fff8f8;
+        }
+        .conflict-data-comparison {
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            padding: 15px;
+        }
+        .conflict-data-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        .conflict-existing-value {
+            color: #dc3545;
+        }
+        .conflict-new-value {
+            color: #28a745;
+        }
+        .conflict-comparison-table {
+            width: 100%;
+        }
+        .conflict-comparison-table th {
+            text-align: center;
+            padding: 8px;
+            background-color: #f2f2f2;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .conflict-comparison-table td {
+            padding: 8px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        /* 选项卡片增强样式 */
+        #conflictOptions {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+        #conflictOptions .form-check-label {
+            cursor: pointer;
+        }
+        #conflictOptions .card-title {
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
     </style>
 </head>
 <body>
@@ -194,8 +273,66 @@
                                 
                                 <!-- 数据冲突标签页 -->
                                 <div class="tab-pane fade" id="conflicts" role="tabpanel">
-                                    <div id="conflictsContainer">
-                                        <!-- 冲突数据将在这里动态生成 -->
+                                    <div class="p-3"> <!-- 添加内边距 -->
+                                        <!-- 冲突模板 -->
+                                        <template id="conflictTemplate">
+                                            <div class="card mb-3 conflict-card">
+                                                <div class="card-header">
+                                                    <h5 class="conflict-title mb-0">数据冲突</h5>
+                                                </div>
+                                                <div class="card-body">
+                                                    <p class="conflict-message text-danger"></p>
+                                                    <div class="conflict-data-comparison">
+                                                        <table class="conflict-comparison-table">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th style="width: 20%">字段</th>
+                                                                    <th style="width: 40%">数据库中数据</th>
+                                                                    <th style="width: 40%">上传数据</th>
+                                                                </tr>
+                                                                <tr>
+                                                                    <td colspan="3" class="text-center text-muted small">
+                                                                        <i>仅显示订单号、身份证号和订单时间信息</i>
+                                                                    </td>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody class="conflict-comparison-body">
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        
+                                        <!-- 冲突列表 -->
+                                        <div id="conflictsList" class="mt-3"></div>
+                                        
+                                        <!-- 冲突解决选项 -->
+                                        <div id="conflictOptions" class="card mt-4">
+                                            <div class="card-body">
+                                                <h5 class="card-title">如何处理冲突？</h5>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
+                                                    <label class="form-check-label" for="overwriteOption">
+                                                        <span class="text-danger fw-bold">覆盖现有数据</span>
+                                                        <br>
+                                                        <small class="text-muted">新数据将替换数据库中已存在的记录，此操作不可撤销！</small>
+                                                    </label>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="radio" name="conflictOption" id="retainOption" value="retain" checked>
+                                                    <label class="form-check-label" for="retainOption">
+                                                        <span class="fw-bold">保留现有数据</span>
+                                                        <br>
+                                                        <small class="text-muted">保持数据库中的数据不变，只添加不存在的新记录</small>
+                                                    </label>
+                                                </div>
+                                                <div class="text-center">
+                                                    <button class="btn btn-primary me-2" id="resolveConflictsBtn" onclick="resolveConflicts()">确认处理</button>
+                                                    <button class="btn btn-secondary" onclick="resetImport()">取消导入</button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -281,6 +418,12 @@
         // 全局变量
         let parsedData = [];
         let conflicts = [];
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 全局变量
+        let parsedData = [];
+        let conflicts = [];
         
         // 显示指定步骤
         function showStep(stepNumber) {
@@ -311,7 +454,7 @@
                 conflicts = [];
                 document.getElementById('conflictBadge').classList.add('d-none');
                 document.getElementById('conflictBadge').textContent = '0';
-                document.getElementById('conflictsContainer').innerHTML = '';
+                document.getElementById('conflictsList').innerHTML = '';
                 
                 // 清除预览表格及数据总数显示
                 document.getElementById('previewTableHead').innerHTML = '';
@@ -369,7 +512,7 @@
             document.getElementById('errorList').innerHTML = '';
             document.getElementById('conflictBadge').classList.add('d-none');
             document.getElementById('conflictBadge').textContent = '0';
-            document.getElementById('conflictsContainer').innerHTML = '';
+            document.getElementById('conflictsList').innerHTML = '';
             
             // 清除预览表格及数据总数显示
             document.getElementById('previewTableHead').innerHTML = '';
@@ -544,7 +687,7 @@
                 const fieldOrder = [
                     'customer_id', 'name', 'phone', 'gender', 'birthday', 
                     'order_code', 'order_time', 'order_type', 'check_group_id', 'check_group_name', 
-                    'exam_date', 'height', 'weight', 'bmi', 'waist', 'hip', 
+                    'exam_date', 'height', 'weight', 'waist', 'hip', 
                     'systolic_pressure', 'diastolic_pressure', 
                     'diagnosis_code', 'diagnosis_name', 'summary_advise', 'consult_advise'
                 ];
@@ -564,7 +707,6 @@
                     'exam_date': '体检日期',
                     'height': '身高(cm)',
                     'weight': '体重(kg)',
-                    'bmi': 'BMI',
                     'waist': '腰围(cm)',
                     'hip': '臀围(cm)',
                     'systolic_pressure': '收缩压(mmHg)',
@@ -613,7 +755,7 @@
                                 td.classList.add('text-nowrap'); // 日期不换行
                             } else if (['name', 'gender'].includes(field)) {
                                 td.classList.add('fw-bold'); // 姓名和性别加粗
-                            } else if (['height', 'weight', 'bmi', 'waist', 'hip', 'systolic_pressure', 'diastolic_pressure'].includes(field)) {
+                            } else if (['height', 'weight', 'waist', 'hip', 'systolic_pressure', 'diastolic_pressure'].includes(field)) {
                                 td.classList.add('text-end'); // 数值靠右对齐
                             }
                             
@@ -637,169 +779,252 @@
         
         // 生成冲突数据卡片
         function generateConflictCards(conflicts) {
-            const container = document.getElementById('conflictsContainer');
-            container.innerHTML = '';
+            const conflictsList = document.getElementById('conflictsList');
+            const conflictTemplate = document.getElementById('conflictTemplate');
+            conflictsList.innerHTML = '';
             
-            if (conflicts.length === 0) {
-                container.innerHTML = '<div class="alert alert-success">没有发现冲突数据</div>';
-                return;
-            }
+            console.log('生成冲突卡片，冲突数:', conflicts.length, conflicts);
             
-            // 区分订单号冲突和其他冲突
-            const orderConflicts = conflicts.filter(conflict => 
-                conflict.type === 'duplicate_order' || 
-                conflict.type === 'existing_order' || 
-                (conflict.message && (
-                    conflict.message.includes('重复') || 
-                    conflict.message.includes('订单号')
-                ))
-            );
+            // 对冲突进行分组和排序，确保订单号冲突最先显示
+            const priorityOrder = {
+                'duplicate_order': 0,  // 文件内部订单号重复（最高优先级）
+                'existing_order': 1,   // 与数据库中订单号重复（次高优先级）
+                'existing_customer_with_hm_order': 2,  // 身份证重复且有HM订单
+                'duplicate_customer_in_batch': 3  // 批次内身份证重复
+            };
             
-            const otherConflicts = conflicts.filter(conflict => !orderConflicts.includes(conflict));
+            // 排序冲突数组
+            conflicts.sort((a, b) => {
+                const priorityA = priorityOrder[a.type] || 999;
+                const priorityB = priorityOrder[b.type] || 999;
+                return priorityA - priorityB;
+            });
             
-            // 判断是否有文件内部订单号重复的冲突
-            const hasDuplicateOrderConflict = conflicts.some(conflict => 
-                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
-            );
+            // 首先添加一个总结信息卡片
+            const fileInternalDuplicates = conflicts.filter(c => 
+                c.type === 'duplicate_order' || 
+                (c.message && c.message.includes('在文件中重复'))
+            ).length;
             
-            // 如果是文件内部订单号重复的冲突，只显示提示信息，不提供解决选项
-            if (hasDuplicateOrderConflict) {
-                const warningHtml = `
-                    <div class="alert alert-danger">
-                        <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>文件中存在重复的订单号</h5>
-                        <p>请修改您的Excel文件，确保订单号不重复后重新上传。在修正前，系统将拒绝导入这批数据。</p>
-                    </div>
-                `;
-                container.innerHTML = warningHtml;
-            } else if (orderConflicts.length > 0) {
-                // 如果是与数据库中已有订单记录的冲突，提供解决选项
-                const optionsHtml = `
-                    <div class="card mb-3">
-                        <div class="card-body">
-                            <h5 class="card-title">请选择处理方式</h5>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="conflictOption" id="overwriteOption" value="overwrite">
-                                <label class="form-check-label" for="overwriteOption">
-                                    <span class="text-danger fw-bold">覆盖原有数据</span>
-                                    <br>
-                                    <small class="text-danger">警告：此选项将完全替换数据库中已存在的数据，操作不可撤销！</small>
-                                </label>
-                            </div>
-                            <div class="form-check mt-2">
-                                <input class="form-check-input" type="radio" name="conflictOption" id="retainOption" value="retain" checked>
-                                <label class="form-check-label" for="retainOption">
-                                    保留原有数据
-                                    <br>
-                                    <small class="text-muted">选择此选项将保持数据库中的原有数据不变，导入将直接成功</small>
-                                </label>
-                            </div>
-                            <button class="btn btn-primary mt-3" onclick="resolveConflicts()">确认处理</button>
-                        </div>
-                    </div>
-                `;
-                container.innerHTML = optionsHtml;
-            } else if (otherConflicts.length > 0) {
-                // 如果只有客户信息冲突，显示提示但不提供解决选项
-                const infoHtml = `
-                    <div class="alert alert-info">
-                        <h5><i class="bi bi-info-circle-fill me-2"></i>发现客户信息差异</h5>
-                        <p>系统检测到部分客户信息与数据库中的记录不同。导入时，系统将自动更新这些客户的信息。</p>
-                        <button class="btn btn-primary mt-2" onclick="importData()">继续导入</button>
-                    </div>
-                `;
-                container.innerHTML = infoHtml;
-            }
-
-            // 显示所有冲突详情
-            const conflictsHtml = conflicts.map((conflict, index) => {
-                // 确定要显示的数据对象
-                const conflictData = conflict.new || conflict;
-                const existingData = conflict.existing || {};
+            const dbDuplicates = conflicts.filter(c => 
+                c.type === 'existing_order'
+            ).length;
+            
+            if (fileInternalDuplicates > 0 || dbDuplicates > 0) {
+                const summaryCard = document.createElement('div');
+                summaryCard.className = 'alert ' + (fileInternalDuplicates > 0 ? 'alert-danger' : 'alert-warning') + ' mb-3';
                 
-                // 构建显示的字段
-                const fields = [
-                    { key: 'customer_id', label: '身份证号' },
-                    { key: 'name', label: '姓名' },
-                    { key: 'phone', label: '电话' },
-                    { key: 'gender', label: '性别' },
-                    { key: 'birthday', label: '生日' },
-                    { key: 'order_code', label: '订单号' }
-                ];
+                let summaryText = '<h5><i class="bi bi-exclamation-triangle-fill me-2"></i>冲突摘要</h5><ul class="mb-0">';
                 
-                const fieldsHtml = fields.map(field => {
-                    const newValue = conflictData[field.key] || '无';
-                    const existingValue = existingData[field.key];
-                    
-                    // 如果有现有数据，显示对比
-                    if (existingValue) {
-                        return `
-                            <div class="mb-2">
-                                <strong>${field.label}：</strong>
-                                <div class="text-danger">现有数据：${existingValue}</div>
-                                <div class="text-success">新数据：${newValue}</div>
-                            </div>
-                        `;
-                    }
-                    
-                    // 否则只显示新数据
-                    return `<div class="mb-2"><strong>${field.label}：</strong>${newValue}</div>`;
-                }).join('');
-                
-                // 添加冲突类型和消息
-                let conflictType = '';
-                if (conflict.type) {
-                    const typeText = conflict.type === 'duplicate_order' ? '订单号重复' : 
-                                     conflict.type === 'existing_order' ? '订单号已存在' : '数据冲突';
-                    conflictType = `
-                        <div class="alert alert-warning mb-3">
-                            <i class="bi bi-exclamation-triangle me-2"></i>
-                            ${typeText}
-                        </div>
-                    `;
+                if (fileInternalDuplicates > 0) {
+                    summaryText += `<li>发现 <strong>${fileInternalDuplicates}</strong> 条文件内部订单号重复，<strong class="text-danger">请修改Excel文件后重新上传</strong></li>`;
                 }
                 
-                const conflictMessage = conflict.message ? 
-                    `<div class="alert alert-info mb-3">
-                        <i class="bi bi-info-circle me-2"></i>
-                        ${conflict.message}
-                    </div>` : '';
+                if (dbDuplicates > 0) {
+                    summaryText += `<li>发现 <strong>${dbDuplicates}</strong> 条与数据库中订单号重复，您可以选择<strong class="text-primary">覆盖现有数据</strong>或<strong class="text-secondary">保留原有数据</strong></li>`;
+                }
                 
-                return `
-                    <div class="card mb-3 ${orderConflicts.includes(conflict) ? 'border-danger' : 'border-warning'}">
-                        <div class="card-header ${orderConflicts.includes(conflict) ? 'bg-danger text-white' : 'bg-warning'}">
-                            <h6 class="mb-0">冲突 #${index + 1} ${orderConflicts.includes(conflict) ? '(订单号冲突)' : '(客户信息差异)'}</h6>
-                        </div>
-                        <div class="card-body">
-                            ${conflictType}
-                            ${conflictMessage}
-                            ${fieldsHtml}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            container.innerHTML += conflictsHtml;
-        }
-        
-        // 解决冲突
-        function resolveConflicts() {
-            // 先检查是否存在文件内部订单号重复冲突
-            const hasDuplicateOrderConflict = conflicts.some(conflict => 
-                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
-            );
-            
-            if (hasDuplicateOrderConflict) {
-                alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
-                return;
+                summaryText += '</ul>';
+                summaryCard.innerHTML = summaryText;
+                conflictsList.appendChild(summaryCard);
             }
             
-            const overwriteOption = document.getElementById('overwriteOption');
-            // 检查是否选择了处理选项
-            const overwriteExisting = overwriteOption.checked;
+            // 遍历冲突
+            conflicts.forEach((conflict, index) => {
+                const card = conflictTemplate.content.cloneNode(true);
+                const cardDiv = card.querySelector('.card');
+                
+                // 标记不同类型的冲突卡片
+                cardDiv.classList.add(`conflict-type-${conflict.type}`);
+                
+                // 为不同类型的冲突添加不同样式
+                if (conflict.type === 'duplicate_order' || (conflict.message && conflict.message.includes('在文件中重复'))) {
+                    cardDiv.classList.add('border-danger', 'mb-4');
+                    // 添加提示标记
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-danger ms-2';
+                    badge.textContent = '请修改Excel文件';
+                    card.querySelector('.conflict-title').appendChild(badge);
+                } else if (conflict.type === 'existing_order') {
+                    cardDiv.classList.add('border-warning', 'mb-4');
+                    // 添加提示标记
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-warning text-dark ms-2';
+                    badge.textContent = '可选择覆盖';
+                    card.querySelector('.conflict-title').appendChild(badge);
+                }
+                
+                // 冲突标题
+                const titleElement = card.querySelector('.conflict-title');
+                let titleText = '数据冲突';
+                
+                // 根据冲突类型设置标题
+                if (conflict.type === 'duplicate_order' || (conflict.message && conflict.message.includes('在文件中重复'))) {
+                    titleText = '⚠️ 文件内部订单号重复';
+                } else if (conflict.type === 'existing_order') {
+                    titleText = '与数据库订单号重复';
+                } else if (conflict.type === 'existing_customer_with_hm_order') {
+                    titleText = '身份证号冲突 - 存在HM订单';
+                } else if (conflict.type === 'duplicate_customer_in_batch') {
+                    titleText = '批次内身份证号重复';
+                }
+                
+                titleElement.textContent = titleText;
+                
+                // 显示冲突消息
+                card.querySelector('.conflict-message').textContent = conflict.message || '';
+                
+                // 使用表格展示冲突数据比较
+                const comparisonTable = card.querySelector('.conflict-comparison-body');
+                
+                // 整理所有字段（合并两边的字段）
+                const allFields = new Set();
+                
+                // 首先添加现有数据的字段
+                if (conflict.existing) {
+                    Object.keys(conflict.existing).forEach(key => allFields.add(key));
+                }
+                
+                // 然后添加新数据的字段
+                if (conflict.new) {
+                    Object.keys(conflict.new).filter(key => !key.startsWith('_')).forEach(key => allFields.add(key));
+                }
+                
+                // 按照优先级排序字段
+                const priorityFields = ['order_code', 'Order_Code', 'customer_id', 'UserID', 'order_time', 'Order_Time'];
+                // 只显示三个指定字段：订单号、身份证号和订单时间，并对字段进行分组去重
+                const fieldGroups = {
+                    '订单号': ['order_code', 'Order_Code'],
+                    '身份证号': ['customer_id', 'UserID'],
+                    '订单时间': ['order_time', 'Order_Time']
+                };
+
+                // 根据分组创建过滤后的字段列表
+                const displayFields = Object.keys(fieldGroups);
+                
+                // 生成比较行
+                displayFields.forEach(displayName => {
+                    const row = document.createElement('tr');
+                    
+                    // 字段名
+                    const fieldCell = document.createElement('td');
+                    fieldCell.className = 'conflict-data-label';
+                    fieldCell.textContent = displayName;
+                    row.appendChild(fieldCell);
+                    
+                    // 查找该分组中任一字段的值
+                    const possibleFields = fieldGroups[displayName];
+                    
+                    // 现有数据
+                    const existingCell = document.createElement('td');
+                    existingCell.className = 'conflict-existing-value';
+                    let existingValue = '';
+                    
+                    // 尝试从所有可能的字段名中找到值
+                    for (const field of possibleFields) {
+                        if (conflict.existing && field in conflict.existing) {
+                            existingValue = formatFieldValue(field, conflict.existing[field]);
+                            break;
+                        }
+                    }
+                    // 如果值是"无数据"，则显示为空
+                    existingCell.textContent = existingValue === '无数据' ? '' : existingValue;
+                    row.appendChild(existingCell);
+                    
+                    // 新数据
+                    const newCell = document.createElement('td');
+                    newCell.className = 'conflict-new-value';
+                    let newValue = '';
+                    
+                    // 尝试从所有可能的字段名中找到值
+                    for (const field of possibleFields) {
+                        if (conflict.new && field in conflict.new) {
+                            newValue = formatFieldValue(field, conflict.new[field]);
+                            break;
+                        }
+                    }
+                    newCell.textContent = newValue;
+                    row.appendChild(newCell);
+                    
+                    // 高亮差异
+                    if (existingValue !== newValue && existingValue !== '' && newValue !== '') {
+                        existingCell.style.backgroundColor = '#fff8f8';
+                        newCell.style.backgroundColor = '#f8fff8';
+                        existingCell.style.fontWeight = 'bold';
+                        newCell.style.fontWeight = 'bold';
+                    }
+                    
+                    comparisonTable.appendChild(row);
+                });
+                
+                conflictsList.appendChild(card);
+            });
             
-            console.log('用户选择的解决方案:', overwriteExisting ? '覆盖现有数据' : '保留原有数据');
-            
-            // 使用新的处理冲突函数
-            handleConflictResolution(overwriteExisting);
+            // 如果存在文件内部订单号重复，显示特殊提示并禁用"覆盖"选项
+            if (fileInternalDuplicates > 0) {
+                const overwriteOption = document.getElementById('overwriteOption');
+                if (overwriteOption) {
+                    overwriteOption.disabled = true;
+                    const label = document.querySelector('label[for="overwriteOption"]');
+                    if (label) {
+                        label.classList.add('text-muted');
+                    }
+                }
+                
+                const retainOption = document.getElementById('retainOption');
+                if (retainOption) {
+                    retainOption.disabled = true;
+                    const label = document.querySelector('label[for="retainOption"]');
+                    if (label) {
+                        label.classList.add('text-muted');
+                    }
+                }
+                
+                // 添加特殊提示
+                const warningAlert = document.createElement('div');
+                warningAlert.className = 'alert alert-danger mt-3';
+                warningAlert.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i><strong>请修改Excel文件中的重复订单号后重新上传</strong><br>系统不允许导入包含重复订单号的文件';
+                
+                const resolveBtn = document.getElementById('resolveConflictsBtn');
+                if (resolveBtn) {
+                    resolveBtn.disabled = true;
+                    resolveBtn.classList.add('btn-secondary');
+                    resolveBtn.classList.remove('btn-primary');
+                    document.getElementById('conflictOptions').appendChild(warningAlert);
+                }
+            } else if (dbDuplicates > 0) {
+                // 对于数据库订单号重复的情况，美化选项卡
+                const optionsCard = document.getElementById('conflictOptions');
+                if (optionsCard) {
+                    optionsCard.classList.add('border-primary');
+                    
+                    const optionsTitle = optionsCard.querySelector('.card-title');
+                    if (optionsTitle) {
+                        optionsTitle.innerHTML = '<i class="bi bi-question-circle me-2"></i>如何处理冲突？';
+                    }
+                    
+                    // 美化覆盖选项
+                    const overwriteLabel = document.querySelector('label[for="overwriteOption"]');
+                    if (overwriteLabel) {
+                        const newText = overwriteLabel.innerHTML.replace('覆盖现有数据', '<span class="text-danger fw-bold">覆盖现有数据</span>');
+                        overwriteLabel.innerHTML = newText;
+                    }
+                    
+                    // 美化保留选项
+                    const retainLabel = document.querySelector('label[for="retainOption"]');
+                    if (retainLabel) {
+                        const newText = retainLabel.innerHTML.replace('保留现有数据', '<span class="text-primary fw-bold">保留现有数据</span>');
+                        retainLabel.innerHTML = newText;
+                    }
+                    
+                    // 美化按钮
+                    const resolveBtn = document.getElementById('resolveConflictsBtn');
+                    if (resolveBtn) {
+                        resolveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>确认处理';
+                        resolveBtn.classList.add('px-4', 'py-2');
+                    }
+                }
+            }
         }
         
         // 导入数据
@@ -814,17 +1039,21 @@
                 const hasOrderConflicts = conflicts.some(conflict => 
                     conflict.type === 'duplicate_order' || 
                     conflict.type === 'existing_order' || 
-                    conflict.message?.includes('重复') ||
                     conflict.message?.includes('订单号')
                 );
                 
-                // 检查是否存在重复订单号的冲突
+                // 检查是否存在文件内部重复订单号的冲突
                 const hasDuplicateOrderConflict = conflicts.some(conflict => 
-                    conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+                    conflict.type === 'duplicate_order' || 
+                    (conflict.message && conflict.message.includes('在文件中重复'))
                 );
                 
-                // 只处理订单号相关的冲突
+                console.log('订单号相关冲突:', hasOrderConflicts);
+                console.log('文件内部订单号重复冲突:', hasDuplicateOrderConflict);
+                
+                // 处理订单号相关的冲突
                 if (hasOrderConflicts) {
+                    // 只有当存在文件内部重复订单号时，才要求用户修改
                     if (hasDuplicateOrderConflict) {
                         alert('请修改文件中重复的订单号，系统拒绝导入包含重复订单号的数据');
                         // 切换到冲突标签页
@@ -833,7 +1062,7 @@
                         return;
                     }
                     
-                    // 如果是其他订单号冲突(如数据库中已存在的记录)，切换到冲突标签页让用户选择如何处理
+                    // 如果是与数据库中订单号重复的冲突，切换到冲突标签页让用户选择如何处理
                     const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
                     conflictsTab.show();
                     return;
@@ -952,18 +1181,60 @@
                 'gender': '性别',
                 'birthday': '出生日期',
                 'order_code': '订单号',
+                'Order_Code': '订单号',
                 'customer_id': '身份证号',
-                'exam_date': '体检日期'
+                'UserID': '身份证号',
+                'exam_date': '体检日期',
+                'order_time': '订单时间',
+                'Order_Time': '订单时间',
+                'height': '身高(cm)',
+                'weight': '体重(kg)',
+                'waist': '腰围(cm)',
+                'hip': '臀围(cm)',
+                'systolic_pressure': '收缩压(mmHg)',
+                'diastolic_pressure': '舒张压(mmHg)',
+                'diagnosis_code': '诊断代码',
+                'diagnosis_name': '诊断名称',
+                'summary_advise': '总结建议',
+                'consult_advise': '咨询建议',
+                'order_type': '订单类型',
+                'check_group_id': '团检组ID',
+                'check_group_name': '团检组名称',
+                'ID': '记录ID',
+                'OrderID': '订单系统ID',
+                'orderId': '订单系统ID',
+                'dataSourceId': '数据来源ID',
+                'data_source': '数据来源',
+                'data_source_name': '数据来源名称',
+                'diagnosisNames': '诊断名称'
             };
             return fieldMap[field] || field;
         }
         
         // 格式化字段值
         function formatFieldValue(field, value) {
-            if (field === 'birthday' && value) {
-                return new Date(value).toLocaleDateString();
+            if (!value && value !== 0) return '无数据';
+            
+            if (['birthday', 'order_time', 'Order_Time', 'exam_date'].includes(field)) {
+                try {
+                    return new Date(value).toLocaleString('zh-CN', {
+                        year: 'numeric', 
+                        month: '2-digit', 
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).replace(/\//g, '-');
+                } catch(e) {
+                    return value;
+                }
             }
-            return value || '';
+            
+            if (['gender'].includes(field)) {
+                if (value === 'M' || value === 'm') return '男';
+                if (value === 'F' || value === 'f') return '女';
+            }
+            
+            return value;
         }
         
         // 重置导入过程
@@ -973,22 +1244,86 @@
             conflicts = [];
             
             // 重置表单
-            document.getElementById('uploadForm').reset();
+            document.getElementById('fileInput').value = '';
             document.getElementById('fileInfo').classList.add('d-none');
             document.getElementById('uploadButton').disabled = true;
             
+            // 清除错误信息
+            document.getElementById('validationErrors').classList.add('d-none');
+            document.getElementById('errorList').innerHTML = '';
+            document.getElementById('errorContainer').classList.add('d-none');
+            
+            // 清除预览表格
+            document.getElementById('previewTableHead').innerHTML = '';
+            document.getElementById('previewTableBody').innerHTML = '';
+            
+            // 清除数据总数显示
+            const existingTotalCountElements = document.querySelectorAll('#preview .alert.alert-light');
+            existingTotalCountElements.forEach(el => el.remove());
+
+            // 清除冲突相关的UI
+            document.getElementById('conflictsList').innerHTML = '';
+            document.getElementById('conflictBadge').classList.add('d-none');
+            document.getElementById('conflictBadge').textContent = '0';
+
+            // 重置冲突处理选项
+            const overwriteOption = document.getElementById('overwriteOption');
+            const retainOption = document.getElementById('retainOption');
+            if (overwriteOption) {
+                overwriteOption.disabled = false;
+                overwriteOption.checked = false;
+                const label = document.querySelector('label[for="overwriteOption"]');
+                if (label) {
+                    label.classList.remove('text-muted');
+                    label.innerHTML = '覆盖现有数据';
+                }
+            }
+            if (retainOption) {
+                retainOption.disabled = false;
+                retainOption.checked = true;
+                const label = document.querySelector('label[for="retainOption"]');
+                if (label) {
+                    label.classList.remove('text-muted');
+                    label.innerHTML = '保留现有数据';
+                }
+            }
+
+            // 重置冲突处理按钮
+            const resolveBtn = document.getElementById('resolveConflictsBtn');
+            if (resolveBtn) {
+                resolveBtn.disabled = false;
+                resolveBtn.classList.remove('btn-secondary');
+                resolveBtn.classList.add('btn-primary');
+                resolveBtn.innerHTML = '确认处理';
+            }
+
+            // 移除任何可能存在的警告提示
+            const existingWarnings = document.querySelectorAll('#conflictOptions .alert');
+            existingWarnings.forEach(warning => warning.remove());
+
+            // 重置冲突选项卡样式
+            const optionsCard = document.getElementById('conflictOptions');
+            if (optionsCard) {
+                optionsCard.classList.remove('border-primary');
+                const optionsTitle = optionsCard.querySelector('.card-title');
+                if (optionsTitle) {
+                    optionsTitle.innerHTML = '如何处理冲突？';
+                }
+            }
+
+            // 重置选项卡状态
+            const previewTab = document.getElementById('preview-tab');
+            if (previewTab) {
+                new bootstrap.Tab(previewTab).show();
+            }
+
             // 重置统计
             document.getElementById('successCount').textContent = '0';
-            document.getElementById('updatedCount').textContent = '0';
             document.getElementById('failedCount').textContent = '0';
-            
-            // 重置错误容器
+            document.getElementById('updatedCount').textContent = '0';
             document.getElementById('errorContainer').classList.add('d-none');
             document.getElementById('errorList').innerHTML = '';
-            
-            // 重置冲突标记
-            document.getElementById('conflictBadge').classList.add('d-none');
-            
+
             // 返回第一步
             showStep(1);
         }
@@ -1069,6 +1404,16 @@
             window.location.href = '/api/excel-import/template';
         }
 
+        // 处理冲突解决按钮点击
+        function resolveConflicts() {
+            // 获取用户选择的冲突处理选项
+            const overwriteOption = document.getElementById('overwriteOption');
+            const overwriteExisting = overwriteOption.checked;
+            
+            // 调用冲突处理函数
+            handleConflictResolution(overwriteExisting);
+        }
+        
         // 处理冲突解决
         function handleConflictResolution(overwriteExisting) {
             // 如果没有冲突数据，则不执行
@@ -1082,7 +1427,6 @@
                 conflict.type === 'duplicate_order' || 
                 conflict.type === 'existing_order' || 
                 (conflict.message && (
-                    conflict.message.includes('重复') || 
                     conflict.message.includes('订单号')
                 ))
             );
@@ -1093,9 +1437,10 @@
                 return;
             }
             
-            // 检查是否存在文件内部订单号重复冲突
+            // 检查是否存在文件内部订单号重复冲突（只有这种情况才需要拒绝导入）
             const hasDuplicateOrderConflict = orderConflicts.some(conflict => 
-                conflict.type === 'duplicate_order' || conflict.message?.includes('重复')
+                conflict.type === 'duplicate_order' || 
+                (conflict.message && conflict.message.includes('在文件中重复'))
             );
             
             if (hasDuplicateOrderConflict) {
@@ -1103,6 +1448,7 @@
                 return;
             }
             
+            // 与数据库中订单号重复的情况，允许用户选择覆盖
             // 如果选择覆盖，显示确认弹框
             if (overwriteExisting) {
                 if (!confirm('警告：您选择了覆盖原有数据，这将完全替换数据库中已存在的数据，此操作不可撤销！确定要继续吗？')) {
@@ -1136,7 +1482,7 @@
                     // 清除冲突数据
                     conflicts = [];
                     document.getElementById('conflictBadge').classList.add('d-none');
-                    document.getElementById('conflictsContainer').innerHTML = '';
+                    document.getElementById('conflictsList').innerHTML = '';
                     
                     // 如果选择覆盖，则直接到完成步骤
                     if (overwriteExisting) {
@@ -1150,13 +1496,18 @@
                         
                         console.log('冲突处理完成(覆盖模式)，冲突状态已清除');
                     } else {
-                        // 如果选择保留，则显示更新结果
+                        // 如果选择保留，也直接显示完成步骤
                         alert(`冲突解决完成，已保留原有数据。更新了 ${data.data.updated || 0} 条客户信息。`);
                         
-                        // 重新导入数据
-                        importData();
+                        // 更新统计数据
+                        document.getElementById('successCount').textContent = data.data.success || 0;
+                        document.getElementById('updatedCount').textContent = data.data.updated || 0;
+                        document.getElementById('failedCount').textContent = data.data.failed || 0;
                         
-                        console.log('冲突处理完成(保留模式)，继续导入其他数据');
+                        // 显示完成步骤
+                        showStep(4);
+                        
+                        console.log('冲突处理完成(保留模式)，冲突状态已清除');
                     }
                 } else {
                     showError(data.message || '处理冲突失败');

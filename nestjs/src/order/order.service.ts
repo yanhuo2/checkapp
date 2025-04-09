@@ -308,11 +308,15 @@ export class OrderService {
               per.height,
               per.weight,
               per.bmi,
+              per.waist,
+              per.hip,
+              per.systolic_pressure,
+              per.diastolic_pressure,
               ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
             FROM Physical_Exam_Record per
-            WHERE per.customer_id IN (
+            INNER JOIN (
               SELECT UserID FROM Orders WHERE OrderID = ?
-            )
+            ) o ON per.customer_id = o.UserID
           ),
           DiagnosisSummary AS (
             SELECT 
@@ -353,7 +357,11 @@ export class OrderService {
             u2.Name as doctorName,
             pe.height AS height,
             pe.weight AS weight,
-            pe.bmi AS bmi
+            pe.bmi AS bmi,
+            pe.waist AS waist,
+            pe.hip AS hip,
+            pe.systolic_pressure AS systolic_pressure,
+            pe.diastolic_pressure AS diastolic_pressure
           FROM Orders o
           JOIN Customer c ON o.UserID = c.customer_id
           LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID) 

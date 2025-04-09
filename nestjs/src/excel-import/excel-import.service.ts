@@ -66,7 +66,6 @@ export class ExcelImportService {
       { header: '体检日期', key: 'exam_date', width: 15 },
       { header: '身高(cm)', key: 'height', width: 15 },
       { header: '体重(kg)', key: 'weight', width: 15 },
-      { header: 'BMI', key: 'bmi', width: 10 },
       { header: '腰围(cm)', key: 'waist', width: 15 },
       { header: '臀围(cm)', key: 'hip', width: 15 },
       { header: '收缩压(mmHg)', key: 'systolic_pressure', width: 15 },
@@ -99,7 +98,6 @@ export class ExcelImportService {
       exam_date: '',
       height: 175,
       weight: 70,
-      bmi: 22.9,
       waist: 80,
       hip: 90,
       systolic_pressure: 120,
@@ -181,7 +179,7 @@ export class ExcelImportService {
       // 验证数值字段范围
       const numericFields = {
         height: { name: '身高', min: 50, max: 250 },
-        weight: { name: '体重', min: 20, max: 200 },
+        weight: { name: '体重', min: 0, max: 400 },
         waist: { name: '腰围', min: 40, max: 200 },
         hip: { name: '臀围', min: 40, max: 200 },
         systolic_pressure: { name: '收缩压', min: 60, max: 250 },
@@ -275,7 +273,6 @@ export class ExcelImportService {
         '体检日期': 'exam_date',
         '身高(cm)': 'height',
         '体重(kg)': 'weight',
-        'BMI': 'bmi',
         '腰围(cm)': 'waist',
         '臀围(cm)': 'hip',
         '收缩压(mmHg)': 'systolic_pressure',
@@ -485,15 +482,48 @@ export class ExcelImportService {
       // 如果不覆盖已存在订单，先检查数据库中的冲突情况
       if (!overwriteExisting) {
         // 获取所有上传数据中的订单号（不包括未填订单号的数据）
-        const orderCodes = data.filter(item => item.order_code).map(item => item.order_code);
+        const orderCodes = data.filter(item => item.order_code).map(item => String(item.order_code).trim());
         
         // 查询与订单号冲突的订单
         let existingOrdersByOrderCode = [];
         if (orderCodes.length > 0) {
-          existingOrdersByOrderCode = await this.orderRepository.find({
-            where: { Order_Code: In(orderCodes) }
-          });
-          this.logger.debug('通过订单号查询到的已存在订单数:', existingOrdersByOrderCode.length);
+          this.logger.debug('查询数据库中已存在的订单号:', orderCodes);
+          
+          // 使用 In 查询可能因为类型问题导致匹配失败，这里改用 createQueryBuilder 和 LIKE 查询
+          try {
+            existingOrdersByOrderCode = await this.orderRepository.find({
+              where: { Order_Code: In(orderCodes) }
+            });
+            
+            // 如果查询结果为空，尝试使用 createQueryBuilder 和 OR 条件进行查询
+            if (existingOrdersByOrderCode.length === 0 && orderCodes.length > 0) {
+              this.logger.debug('使用 In 查询未找到订单，尝试使用 OR 条件查询');
+              
+              const queryBuilder = this.orderRepository.createQueryBuilder('order');
+              let conditions = [];
+              
+              // 为每个订单号添加一个条件
+              orderCodes.forEach((code, index) => {
+                conditions.push(`order.Order_Code = :code${index}`);
+                queryBuilder.setParameter(`code${index}`, code);
+              });
+              
+              // 组合所有条件
+              queryBuilder.where(conditions.join(' OR '));
+              
+              existingOrdersByOrderCode = await queryBuilder.getMany();
+            }
+            
+            this.logger.debug('通过订单号查询到的已存在订单数:', existingOrdersByOrderCode.length);
+            if (existingOrdersByOrderCode.length > 0) {
+              this.logger.debug('查询到的订单示例:', {
+                Order_Code: existingOrdersByOrderCode[0].Order_Code,
+                Type: typeof existingOrdersByOrderCode[0].Order_Code
+              });
+            }
+          } catch (error) {
+            this.logger.error('查询订单号时发生错误:', error);
+          }
         }
         
         // 查询与身份证号关联的已有订单
@@ -590,8 +620,10 @@ export class ExcelImportService {
           // 无论订单号是什么格式，只要重复就进入覆盖选项页面
           let hasConflict = false; // 添加一个标记，表示该条数据是否已经被标记为冲突
           if (item.order_code) { // 只检查已填订单号的数据
+            // 确保类型一致，将两侧都转为字符串进行比较
+            const itemOrderCode = String(item.order_code).trim();
             const existingOrderWithSameCode = existingOrdersByOrderCode.find(
-              order => order.Order_Code === item.order_code
+              order => String(order.Order_Code).trim() === itemOrderCode
             );
             
             if (existingOrderWithSameCode) {
@@ -628,7 +660,9 @@ export class ExcelImportService {
               order.Order_Code && order.Order_Code.startsWith('HM')
             );
             
-            if (hmOrders.length > 0) {
+            // 修改判断条件：只有当上传数据没有订单号或订单号也是HM开头时，才标记为冲突
+            // 添加类型检查，确保order_code是字符串类型再调用startsWith方法
+            if (hmOrders.length > 0 && (!item.order_code || (item.order_code && typeof item.order_code === 'string' && item.order_code.startsWith('HM')))) {
               // 找到相同身份证号且有HM开头的流水号
               const hmOrder = hmOrders[0]; // 取第一个HM前缀订单
               
@@ -910,7 +944,6 @@ export class ExcelImportService {
    */
   private async saveCustomerData(data: any, overwriteExisting: boolean = false): Promise<void> {
     this.logger.debug('开始保存客户数据:', data.customer_id);
-    this.logger.debug('覆盖模式:', overwriteExisting);
     
     // 检查是否为冲突数据，以及冲突类型
     if (data._conflict_type) {
@@ -1722,11 +1755,135 @@ export class ExcelImportService {
             throw new Error(`处理诊断信息失败: ${error.message}`);
           }
         }
+        
+        // 如果有体检数据，保存到体检记录表
+        if (data.height || data.weight || data.bmi || data.waist || data.hip || 
+            data.systolic_pressure || data.diastolic_pressure) {
+          this.logger.debug('保存体检记录');
+          try {
+            // 处理体检日期
+            let examDate = null;
+            if (data.exam_date) {
+              try {
+                examDate = new Date(data.exam_date);
+              } catch (error) {
+                this.logger.error('解析体检日期失败:', error);
+                // 不抛出错误，继续处理
+                examDate = new Date(); // 使用当前日期作为备选
+              }
+            } else {
+              // 如果没有提供体检日期，使用当前日期
+              examDate = new Date();
+              this.logger.debug('未提供体检日期，使用当前日期');
+            }
+            
+            // 保存基于Excel提供的订单号的体检记录
+            if (data.order_code) {
+              await this.savePhysicalExamRecord(
+                transactionalEntityManager,
+                data.customer_id.toString(),
+                data.order_code.toString(),
+                examDate,
+                data
+              );
+            }
+            
+            // 查找该客户的所有HM开头订单，并为每个订单创建体检记录
+            const hmOrders = await transactionalEntityManager.query(`
+              SELECT Order_Code FROM Orders 
+              WHERE UserID = ? AND Order_Code LIKE 'HM%'
+              ORDER BY Order_Time DESC
+            `, [data.customer_id.toString()]);
+            
+            if (hmOrders && hmOrders.length > 0) {
+              for (const order of hmOrders) {
+                if (order.Order_Code !== data.order_code) {
+                  await this.savePhysicalExamRecord(
+                    transactionalEntityManager,
+                    data.customer_id.toString(),
+                    order.Order_Code,
+                    examDate,
+                    data
+                  );
+                }
+              }
+            }
+          } catch (error) {
+            // 记录错误但不抛出，这样不影响订单数据的保存
+            this.logger.error('保存体检记录失败，但继续执行其他操作:', error.message);
+          }
+        }
       } catch (error) {
-        this.logger.error('保存数据失败:', error);
-        throw error; // 抛出错误以触发事务回滚
+        this.logger.error('Error in saveCustomerData transaction:', error);
+        throw error;
       }
     });
+  }
+  
+  // 添加新的辅助方法用于保存体检记录
+  private async savePhysicalExamRecord(
+    transactionalEntityManager: any,
+    customerId: string,
+    orderCode: string,
+    examDate: Date,
+    data: any
+  ): Promise<void> {
+    // 检查记录是否已存在
+    const records = await transactionalEntityManager.query(`
+      SELECT * FROM Physical_Exam_Record 
+      WHERE customer_id = ? AND order_code = ?
+    `, [customerId, orderCode]);
+    
+    // 自动计算BMI
+    let bmi = null;
+    if (data.height && data.weight) {
+      const height = parseFloat(data.height);
+      const weight = parseFloat(data.weight);
+      if (height > 0 && weight > 0) {
+        const heightInMeters = height / 100; // 转换为米
+        bmi = Number((weight / (heightInMeters * heightInMeters)).toFixed(1));
+      }
+    }
+    
+    if (records && records.length > 0) {
+      // 更新已存在的记录
+      await transactionalEntityManager.query(`
+        UPDATE Physical_Exam_Record 
+        SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+            systolic_pressure = ?, diastolic_pressure = ?
+        WHERE customer_id = ? AND order_code = ?
+      `, [
+        examDate,
+        data.height === '' ? null : data.height,
+        data.weight === '' ? null : data.weight,
+        bmi, // 使用计算的BMI值
+        data.waist === '' ? null : data.waist,
+        data.hip === '' ? null : data.hip,
+        data.systolic_pressure === '' ? null : data.systolic_pressure,
+        data.diastolic_pressure === '' ? null : data.diastolic_pressure,
+        customerId,
+        orderCode
+      ]);
+    } else {
+      // 创建新记录
+      await transactionalEntityManager.query(`
+        INSERT INTO Physical_Exam_Record 
+        (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, 
+         systolic_pressure, diastolic_pressure)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [
+        customerId,
+        orderCode,
+        examDate,
+        data.height === '' ? null : data.height,
+        data.weight === '' ? null : data.weight,
+        bmi, // 使用计算的BMI值
+        data.waist === '' ? null : data.waist,
+        data.hip === '' ? null : data.hip,
+        data.systolic_pressure === '' ? null : data.systolic_pressure,
+        data.diastolic_pressure === '' ? null : data.diastolic_pressure
+      ]);
+    }
   }
 
   /**
