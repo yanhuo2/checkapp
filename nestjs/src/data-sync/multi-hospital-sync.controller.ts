@@ -280,14 +280,7 @@ export class MultiHospitalSyncController {
       }
       
       // 保存报告信息
-      const result = await this.multiHospitalSyncService.saveReportInfo(orderId, apiConfig);
-      
-      if (!result) {
-        return {
-          success: false,
-          message: `保存订单 ${orderId} 的报告信息失败`
-        };
-      }
+      await this.multiHospitalSyncService.saveOrderReportInfo(orderId, apiConfig);
       
       return {
         success: true,

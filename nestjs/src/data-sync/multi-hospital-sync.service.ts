@@ -474,7 +474,7 @@ export class MultiHospitalSyncService {
             // 创建新的报告记录
             const newReview = queryRunner.manager.create(ReviewEntity, {
               reviewId: examDetail.id,
-              ReportURL: `${baseUrl}/peis/core/public/openapi/exam/get?id=${examDetail.id}`,
+              ReportURL: `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=健康报告`,
               hospital_id: apiConfig.hospitalId,
               system_id: apiConfig.systemId,
               apiId: apiConfig.id
@@ -626,6 +626,9 @@ export class MultiHospitalSyncService {
       
       // 处理体检基础数据
       await this.processPhysicalExamData(orderId, orderCode, customerId, apiConfig);
+      
+      // 获取并保存报告信息
+      await this.saveOrderReportInfo(orderId, apiConfig);
       
     } catch (error) {
       this.logger.error(`处理订单详情失败: ${error.message}`);
@@ -784,6 +787,11 @@ export class MultiHospitalSyncService {
                 this.logger.debug(`订单 ${orderId} 没有身高体重血压相关检查项，可用的检查项：${order.exams.map(e => e.name).join(', ')}`);
               }
             }
+            
+            // 保存报告信息
+            this.saveOrderReportInfo(orderId, apiConfig).catch(error => {
+              this.logger.error(`保存订单 ${orderId} 的报告信息失败: ${error.message}`);
+            });
           } catch (detailError) {
             this.logger.error(`获取或保存订单 ${orderId} 详情时出错: ${detailError.message}`);
           }
@@ -965,6 +973,7 @@ export class MultiHospitalSyncService {
     const tenant = apiConfig.apiTenantId.toUpperCase(); // 确保租户ID使用大写
     const encodedName = encodeURIComponent(reportName);
     
+    // 按照指定格式构建URL
     const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
     
     this.logger.debug(`构建报告URL: ${reportUrl}`);
@@ -972,81 +981,101 @@ export class MultiHospitalSyncService {
   }
 
   /**
-   * 保存报告信息并建立订单与报告之间的关联
+   * 保存订单报告信息
    * @param orderId 订单ID
    * @param apiConfig 医院API配置
    */
-  async saveReportInfo(orderId: string, apiConfig: HospitalApiConfig): Promise<boolean> {
+  async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig): Promise<void> {
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    
     try {
+      let savedCount = 0;
+      
       // 获取报告列表
       const reportList = await this.fetchReportList(orderId, apiConfig);
       if (!reportList || !reportList.items || reportList.items.length === 0) {
         this.logger.warn(`订单 ${orderId} 没有可用的报告`);
-        return false;
-      }
-      
-      // 检查是否有已生成的报告
-      const generatedReports = reportList.items.filter(item => item.status === '已生成');
-      if (generatedReports.length === 0) {
-        this.logger.warn(`订单 ${orderId} 没有已生成的报告`);
-        return false;
-      }
-      
-      const queryRunner = this.connection.createQueryRunner();
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-      
-      try {
-        for (const report of generatedReports) {
-          // 构建报告URL
-          const reportUrl = this.buildReportUrl(orderId, report.name, apiConfig);
-          if (!reportUrl) {
-            continue;
-          }
-          
-          // 创建新的报告记录
-          const newReview = queryRunner.manager.create(ReviewEntity, {
-            reviewId: `${orderId}-${Date.now()}`, // 生成唯一的reviewId
-            ReportURL: reportUrl,
-            hospital_id: apiConfig.hospitalId,
-            system_id: apiConfig.systemId,
-            apiId: apiConfig.id
-          });
-          
-          await queryRunner.manager.save(ReviewEntity, newReview);
-          this.logger.debug(`创建新报告记录: ReportURL=${reportUrl}`);
-          
-          const reviewId = newReview.reviewId; // 使用reviewId而不是ID
-          
-          // 创建订单和报告的关联
-          const orderReview = queryRunner.manager.create(OrderReviewEntity, {
-            OrderID: orderId,
-            ReviewID: reviewId, // 使用字符串类型的reviewId
-            hospital_id: apiConfig.hospitalId,
-            system_id: apiConfig.systemId,
-            apiId: apiConfig.id
-          });
-          
-          await queryRunner.manager.save(OrderReviewEntity, orderReview);
-          this.logger.debug(`创建订单和报告关联: OrderID=${orderId}, ReviewID=${reviewId}`);
-        }
-        
-        // 提交事务
         await queryRunner.commitTransaction();
-        this.logger.log(`保存订单 ${orderId} 的报告信息完成`);
-        return true;
-      } catch (error) {
-        // 回滚事务
-        await queryRunner.rollbackTransaction();
-        this.logger.error(`保存订单 ${orderId} 的报告信息失败: ${error.message}`);
-        return false;
-      } finally {
-        // 释放连接
-        await queryRunner.release();
+        return;
       }
+      
+      // 处理每个报告
+      for (const report of reportList.items) {
+        try {
+          // 只处理状态为"已生成"的报告
+          if (report.status === '已生成') {
+            // 构建报告下载URL
+            const reportUrl = `${apiConfig.apiTenantUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=${encodeURIComponent(report.name)}`;
+            
+            if (!reportUrl) {
+              this.logger.warn(`无法为订单 ${orderId} 的报告 ${report.name} 构建下载URL`);
+              continue;
+            }
+            
+            // 创建新的Review记录
+            const newReview = queryRunner.manager.create(ReviewEntity, {
+              reviewId: this.generateShortReviewId(orderId), // 确保生成的ID不超过varchar(50)的限制
+              ReportURL: reportUrl,
+              hospital_id: apiConfig.hospitalId,
+              system_id: apiConfig.systemId,
+              apiId: apiConfig.id
+            });
+            
+            // 保存Review记录
+            await queryRunner.manager.save(ReviewEntity, newReview);
+            
+            this.logger.debug(`创建新的Review记录，ID: ${newReview.ID}, URL: ${reportUrl}`);
+            
+            // 创建Order和Review的关联关系
+            const orderReview = queryRunner.manager.create(OrderReviewEntity, {
+              OrderID: orderId,
+              ReviewID: newReview.reviewId, // 使用reviewId字段而不是ID
+              hospital_id: apiConfig.hospitalId,
+              system_id: apiConfig.systemId,
+              apiId: apiConfig.id
+            });
+            
+            // 保存关联关系
+            await queryRunner.manager.save(OrderReviewEntity, orderReview);
+            
+            this.logger.debug(`创建订单和报告关联: OrderID=${orderId}, ReviewID=${newReview.reviewId}`);
+            savedCount++;
+          } else {
+            this.logger.debug(`订单 ${orderId} 的报告 ${report.name} 状态为 ${report.status}，跳过处理`);
+          }
+        } catch (error) {
+          this.logger.error(`处理报告时出错: ${error.message}`);
+        }
+      }
+      
+      await queryRunner.commitTransaction();
+      this.logger.debug(`保存报告完成，成功保存 ${savedCount} 条报告信息`);
     } catch (error) {
-      this.logger.error(`处理订单 ${orderId} 的报告信息时出错: ${error.message}`);
-      return false;
+      await queryRunner.rollbackTransaction();
+      this.logger.error(`保存报告信息失败: ${error.message}`);
+    } finally {
+      await queryRunner.release();
     }
+  }
+
+  /**
+   * 生成短格式的reviewId，确保不超过数据库字段长度限制
+   * @param orderId 订单ID
+   * @returns 生成的reviewId，格式: xxxxxx-timestamp-random
+   */
+  private generateShortReviewId(orderId: string): string {
+    // 使用订单ID的前8个字符
+    const orderPrefix = orderId.substring(0, 8);
+    
+    // 使用当前时间戳的后8位数字
+    const timestamp = Date.now().toString().slice(-8);
+    
+    // 生成4位随机数字
+    const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+    
+    // 组合ID，总长度：8 + 1 + 8 + 1 + 4 = 22个字符
+    return `${orderPrefix}-${timestamp}-${randomNum}`;
   }
 }
