@@ -508,6 +508,12 @@ export class MultiHospitalSyncService {
             } else {
               this.logger.warn(`订单 ${orderId} 无摘要信息或获取详情失败`);
             }
+            
+            // 获取并保存报告信息
+            const reportSaved = await this.saveReportInfo(orderId, apiConfig);
+            if (reportSaved) {
+              this.logger.debug(`订单 ${orderId} 的报告信息保存成功`);
+            }
           } catch (detailError) {
             this.logger.error(`获取或保存订单 ${orderId} 详情时出错: ${detailError.message}`);
           }
@@ -607,6 +613,162 @@ export class MultiHospitalSyncService {
     } catch (error) {
       this.logger.error(`同步过程中出错: ${error.message}`);
       throw error;
+    }
+  }
+
+  /**
+   * 获取订单的报告列表
+   * @param orderId 订单ID
+   * @param apiConfig 医院API配置
+   */
+  async fetchReportList(orderId: string, apiConfig: HospitalApiConfig): Promise<any> {
+    try {
+      // 构建请求URL
+      const baseUrl = apiConfig.apiTenantUrl;
+      if (!baseUrl) {
+        this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
+        return null;
+      }
+      
+      const url = `${baseUrl}/peis/core/public/openapi/report/list?2__tenant=${apiConfig.apiTenantId}`;
+      
+      // 设置请求头
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      
+      if (apiConfig.apiTenantId) {
+        headers['Cookie'] = `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`;
+      }
+      
+      this.logger.debug(`请求报告列表，URL: ${url}, OrderID: ${orderId}`);
+      
+      // 设置请求体
+      const requestBody = {
+        orderId: orderId
+      };
+      
+      // 发送请求
+      const response = await this.retryRequest(() => 
+        firstValueFrom(
+          this.httpService.post(url, requestBody, { headers })
+        )
+      );
+      
+      // 处理响应
+      const reportList = response.data;
+      if (!reportList || !reportList.items || reportList.items.length === 0) {
+        this.logger.warn(`订单 ${orderId} 没有报告或返回无效响应`);
+        return null;
+      }
+      
+      this.logger.debug(`成功获取订单 ${orderId} 的报告列表，共 ${reportList.items.length} 个报告`);
+      return reportList;
+    } catch (error) {
+      this.logger.error(`获取订单 ${orderId} 的报告列表失败: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * 构建报告下载URL
+   * @param orderId 订单ID
+   * @param reportName 报告名称
+   * @param apiConfig 医院API配置
+   */
+  buildReportUrl(orderId: string, reportName: string, apiConfig: HospitalApiConfig): string {
+    if (!apiConfig.apiTenantUrl || !apiConfig.apiTenantId) {
+      this.logger.error(`医院API配置中缺少必要参数，无法构建报告URL`);
+      return '';
+    }
+    
+    // 构建报告URL
+    const baseUrl = apiConfig.apiTenantUrl;
+    const tenant = apiConfig.apiTenantId.toUpperCase(); // 确保租户ID使用大写
+    const encodedName = encodeURIComponent(reportName);
+    
+    const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
+    
+    this.logger.debug(`构建报告URL: ${reportUrl}`);
+    return reportUrl;
+  }
+
+  /**
+   * 保存报告信息并建立订单与报告之间的关联
+   * @param orderId 订单ID
+   * @param apiConfig 医院API配置
+   */
+  async saveReportInfo(orderId: string, apiConfig: HospitalApiConfig): Promise<boolean> {
+    try {
+      // 获取报告列表
+      const reportList = await this.fetchReportList(orderId, apiConfig);
+      if (!reportList || !reportList.items || reportList.items.length === 0) {
+        this.logger.warn(`订单 ${orderId} 没有可用的报告`);
+        return false;
+      }
+      
+      // 检查是否有已生成的报告
+      const generatedReports = reportList.items.filter(item => item.status === '已生成');
+      if (generatedReports.length === 0) {
+        this.logger.warn(`订单 ${orderId} 没有已生成的报告`);
+        return false;
+      }
+      
+      const queryRunner = this.connection.createQueryRunner();
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      
+      try {
+        for (const report of generatedReports) {
+          // 构建报告URL
+          const reportUrl = this.buildReportUrl(orderId, report.name, apiConfig);
+          if (!reportUrl) {
+            continue;
+          }
+          
+          // 创建新的报告记录
+          const newReview = queryRunner.manager.create(ReviewEntity, {
+            reviewId: `${orderId}-${Date.now()}`, // 生成唯一的reviewId
+            ReportURL: reportUrl,
+            hospital_id: apiConfig.hospitalId,
+            system_id: apiConfig.systemId,
+            apiId: apiConfig.id
+          });
+          
+          await queryRunner.manager.save(ReviewEntity, newReview);
+          this.logger.debug(`创建新报告记录: ReportURL=${reportUrl}`);
+          
+          const reviewId = newReview.reviewId; // 使用reviewId而不是ID
+          
+          // 创建订单和报告的关联
+          const orderReview = queryRunner.manager.create(OrderReviewEntity, {
+            OrderID: orderId,
+            ReviewID: reviewId, // 使用字符串类型的reviewId
+            hospital_id: apiConfig.hospitalId,
+            system_id: apiConfig.systemId,
+            apiId: apiConfig.id
+          });
+          
+          await queryRunner.manager.save(OrderReviewEntity, orderReview);
+          this.logger.debug(`创建订单和报告关联: OrderID=${orderId}, ReviewID=${reviewId}`);
+        }
+        
+        // 提交事务
+        await queryRunner.commitTransaction();
+        this.logger.log(`保存订单 ${orderId} 的报告信息完成`);
+        return true;
+      } catch (error) {
+        // 回滚事务
+        await queryRunner.rollbackTransaction();
+        this.logger.error(`保存订单 ${orderId} 的报告信息失败: ${error.message}`);
+        return false;
+      } finally {
+        // 释放连接
+        await queryRunner.release();
+      }
+    } catch (error) {
+      this.logger.error(`处理订单 ${orderId} 的报告信息时出错: ${error.message}`);
+      return false;
     }
   }
 } 

@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, BadRequestException, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Advice } from './entities/advice.entity';
@@ -18,6 +18,8 @@ interface AdviceRow {
 
 @Injectable()
 export class AdviceService {
+  private readonly logger = new Logger(AdviceService.name);
+
   constructor(
     @InjectRepository(Advice)
     private readonly adviceRepository: Repository<Advice>,
@@ -137,8 +139,14 @@ export class AdviceService {
     return result.affected > 0;
   }
 
-  async getByOrderID(orderID: string): Promise<any[]> {
-    const query = `
+  /**
+   * 根据订单ID获取所有建议
+   * @param orderId 订单ID
+   * @returns 建议列表
+   */
+  async getByOrderID(orderId: string): Promise<any[]> {
+    try {
+      const result = await this.adviceRepository.query(`
       SELECT DISTINCT
         a.ID,
         a.OrderID,
@@ -159,33 +167,44 @@ export class AdviceService {
       LEFT JOIN User au ON a.Assign_User_ID = au.ID
       LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
       LEFT JOIN (
-        SELECT DISTINCT OrderID, ReportURL 
-        FROM Review 
-        WHERE OrderID = ?
+        SELECT DISTINCT or_r.OrderID, rev.ReportURL 
+        FROM Order_Review or_r
+        JOIN Review rev ON or_r.ReviewID = rev.reviewId
+        WHERE or_r.OrderID = ?
       ) r ON a.OrderID = r.OrderID
       WHERE a.OrderID = ?
-    `;
-    
-    try {
-      const result = await this.connection.query(query, [orderID, orderID]);
+    `, [orderId, orderId]);
+
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-      return result.map(row => ({
-        id: row.ID,
-        orderID: row.OrderID,
-        adviceModuleId: row.Advice_Module_ID,
-        adviceModuleName: row.AdviceModuleName,
-        adviceTypeId: row.Advice_Type_ID,
-        adviceTypeName: row.AdviceTypeName,
-        promptId: row.Prompt_ID,
-        adviceText: row.Advice_Text,
-        assignUserId: row.Assign_User_ID,
-        assignUserName: row.AssignUserName,
-        adviceUserId: row.Advice_User_ID,
-        adviceUserName: row.AdviceUserName,
-        reportUrl: row.ReportURL ? `${baseUrl}${row.ReportURL}` : null
-      }));
+      return result.map(row => {
+        // 检查报告URL是否已经包含baseUrl或http前缀
+        let reportUrl = null;
+        if (row.ReportURL) {
+          if (row.ReportURL.startsWith('http://') || row.ReportURL.startsWith('https://')) {
+            reportUrl = row.ReportURL;
+          } else {
+            reportUrl = `${baseUrl}${row.ReportURL}`;
+          }
+        }
+        
+        return {
+          id: row.ID,
+          orderID: row.OrderID,
+          adviceModuleId: row.Advice_Module_ID,
+          adviceModuleName: row.AdviceModuleName,
+          adviceTypeId: row.Advice_Type_ID,
+          adviceTypeName: row.AdviceTypeName,
+          promptId: row.Prompt_ID,
+          adviceText: row.Advice_Text,
+          assignUserId: row.Assign_User_ID,
+          assignUserName: row.AssignUserName,
+          adviceUserId: row.Advice_User_ID,
+          adviceUserName: row.AdviceUserName,
+          reportUrl: reportUrl
+        };
+      });
     } catch (error) {
-      console.error('Error executing getByOrderID query:', error);
+      this.logger.error(`执行查询失败: ${error.message}`, error.stack);
       throw error;
     }
   }

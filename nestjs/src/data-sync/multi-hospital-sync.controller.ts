@@ -211,4 +211,94 @@ export class MultiHospitalSyncController {
       };
     }
   }
+
+  @Get('report-list')
+  @ApiOperation({ summary: '获取订单的报告列表' })
+  @ApiQuery({ name: 'apiId', description: '医院API配置ID', type: 'number', required: true })
+  @ApiQuery({ name: 'orderId', description: '订单ID', required: true })
+  async getReportList(
+    @Query('apiId') apiId: number,
+    @Query('orderId') orderId: string
+  ) {
+    try {
+      this.logger.log(`获取订单报告列表，医院API ID: ${apiId}, 订单ID: ${orderId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${apiId} 的医院API配置`
+        };
+      }
+      
+      // 获取报告列表
+      const reportList = await this.multiHospitalSyncService.fetchReportList(orderId, apiConfig);
+      
+      if (!reportList) {
+        return {
+          success: false,
+          message: `获取订单 ${orderId} 的报告列表失败`
+        };
+      }
+      
+      return {
+        success: true,
+        data: reportList
+      };
+    } catch (error) {
+      this.logger.error(`获取订单报告列表失败: ${error.message}`);
+      return {
+        success: false,
+        message: `获取订单报告列表失败: ${error.message}`
+      };
+    }
+  }
+
+  @Post('save-report')
+  @ApiOperation({ summary: '保存订单的报告信息' })
+  @ApiQuery({ name: 'apiId', description: '医院API配置ID', type: 'number', required: true })
+  @ApiQuery({ name: 'orderId', description: '订单ID', required: true })
+  async saveReportInfo(
+    @Query('apiId') apiId: number,
+    @Query('orderId') orderId: string
+  ) {
+    try {
+      this.logger.log(`保存订单报告信息，医院API ID: ${apiId}, 订单ID: ${orderId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${apiId} 的医院API配置`
+        };
+      }
+      
+      // 保存报告信息
+      const result = await this.multiHospitalSyncService.saveReportInfo(orderId, apiConfig);
+      
+      if (!result) {
+        return {
+          success: false,
+          message: `保存订单 ${orderId} 的报告信息失败`
+        };
+      }
+      
+      return {
+        success: true,
+        message: `订单 ${orderId} 的报告信息保存成功`
+      };
+    } catch (error) {
+      this.logger.error(`保存订单报告信息失败: ${error.message}`);
+      return {
+        success: false,
+        message: `保存订单报告信息失败: ${error.message}`
+      };
+    }
+  }
 } 

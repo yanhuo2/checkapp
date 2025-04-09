@@ -15,10 +15,10 @@ export class ReviewEntity {
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
   
-  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
   hospital_id: number;
   
-  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
   system_id: number;
   
   @ManyToOne(() => DataSourceEntity)

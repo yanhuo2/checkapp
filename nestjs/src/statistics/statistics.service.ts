@@ -588,7 +588,11 @@ export class StatisticsService {
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN (
+          SELECT DISTINCT or_r.OrderID, rev.ReportURL 
+          FROM Order_Review or_r
+          JOIN Review rev ON or_r.ReviewID = rev.reviewId
+        ) r ON o.OrderID = r.OrderID
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE a.Advice_User_ID IS NOT NULL
@@ -693,7 +697,11 @@ export class StatisticsService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-          LEFT JOIN Review r ON o.OrderID = r.OrderID
+          LEFT JOIN (
+            SELECT DISTINCT or_r.OrderID, rev.ReportURL 
+            FROM Order_Review or_r
+            JOIN Review rev ON or_r.ReviewID = rev.reviewId
+          ) r ON o.OrderID = r.OrderID
           LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
           LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?

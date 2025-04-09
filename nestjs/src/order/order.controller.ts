@@ -231,28 +231,32 @@ export class OrderController {
   @ApiResponse({ status: 500, description: '服务器错误' })
   async getReportUrl(@Param('id') id: string): Promise<any> {
     try {
-      // 获取报告URL
+      // 获取报告URL，通过Order_Review关联表查询
       const query = `
-        SELECT DISTINCT OrderID, ReportURL 
-        FROM Review 
-        WHERE OrderID = ?
+        SELECT DISTINCT or_r.OrderID, rev.ReportURL 
+        FROM Order_Review or_r
+        JOIN Review rev ON or_r.ReviewID = rev.reviewId
+        WHERE or_r.OrderID = ?
       `;
       
       const result = await this.orderService.executeQuery(query, [id]);
       
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-      const reportUrl = result && result.length > 0 && result[0].ReportURL 
-        ? `${baseUrl}${result[0].ReportURL}` 
-        : null;
+      
+      let reportUrl = null;
+      if (result && result.length > 0 && result[0].ReportURL) {
+        if (result[0].ReportURL.startsWith('http://') || result[0].ReportURL.startsWith('https://')) {
+          reportUrl = result[0].ReportURL;
+        } else {
+          reportUrl = `${baseUrl}${result[0].ReportURL}`;
+        }
+      }
       
       return { 
         reportUrl: reportUrl 
       };
     } catch (error) {
-      throw new HttpException(
-        error.message || '获取报告URL失败',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 }
