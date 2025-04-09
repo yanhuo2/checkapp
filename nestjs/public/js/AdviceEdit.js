@@ -1009,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         body: JSON.stringify(adviceData),
       })
-        .then((response) => {
+        .then(response => {
             if (!response.ok) {
                 if (response.status === 401) {
                     throw new Error("会话已过期，请重新登录");
@@ -1018,11 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(data.message || "更新失败");
                 });
             }
-            return response.json().then((data) => {
-              throw new Error(data.message || '更新失败');
-            });
-          }
-          return response.json();
+            return response.json();
         })
         .then((data) => {
             showToast("提交成功");
