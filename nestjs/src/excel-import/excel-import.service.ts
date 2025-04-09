@@ -1,16 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In, Like } from 'typeorm';
-import * as path from 'path';
+import { Repository, DataSource, In, Like } from 'typeorm';
+import { read as readXlsx, utils, WorkBook } from 'xlsx';
 import * as fs from 'fs';
+import * as path from 'path';
 import * as os from 'os';
 import { v4 as uuidv4 } from 'uuid';
 import { CustomerEntity } from '../data-sync/entities/customer.entity';
 import { OrderEntity } from '../data-sync/entities/order.entity';
 import { ReviewEntity } from '../data-sync/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
-import { ExamEntity } from '../data-sync/entities/exam.entity';
-import { SummaryExamEntity } from '../data-sync/entities/summary-exam.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceService } from '../data-source/data-source.service';
@@ -23,10 +22,17 @@ try {
   console.error('请安装exceljs: npm install exceljs');
 }
 
+// 定义Excel数据源接口
+interface ExcelDataSource {
+  id: number;
+  name: string;
+  hospitalId: number;
+}
+
 @Injectable()
 export class ExcelImportService {
   private readonly logger = new Logger(ExcelImportService.name);
-  private excelDataSourceMap: Map<number, number> = new Map(); // 医院ID -> 数据源ID的映射
+  private excelDataSourceMap = new Map<number, number>();
   private readonly EXCEL_SYSTEM_ID = 5; // Excel导入系统ID
   
   constructor(
@@ -38,18 +44,16 @@ export class ExcelImportService {
     private readonly reviewRepository: Repository<ReviewEntity>,
     @InjectRepository(SummaryEntity)
     private readonly summaryRepository: Repository<SummaryEntity>,
-    @InjectRepository(ExamEntity)
-    private readonly examRepository: Repository<ExamEntity>,
-    @InjectRepository(SummaryExamEntity)
-    private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
+    private readonly dataSource: DataSource,
     private readonly dataSourceService: DataSourceService,
   ) {
     // 初始化时获取Excel数据源映射
     this.initExcelDataSources();
+    this.logger.log(`Loaded ${this.excelDataSourceMap.size} excel data sources`);
   }
 
   /**
@@ -1638,17 +1642,24 @@ export class ExcelImportService {
           
           // 只有在有订单号且保存了订单的情况下才进行评审关联
           if (data.order_code && savedOrder && savedOrder.ID) {
-            // 检查是否已存在评审
+            // 检查是否已存在评审记录（通过Order_Review表关联查询）
             let existingReview;
             let savedReview;
             try {
-              existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
-                where: { OrderID: String(savedOrder.ID) }
-              });
+              // 通过Order_Review关联表查找评审记录
+              const reviewIds = await transactionalEntityManager.query(
+                `SELECT ReviewID FROM Order_Review WHERE OrderID = ?`,
+                [String(savedOrder.OrderID)]
+              );
               
-              // 记录当前使用的OrderID值，帮助调试
-              this.logger.debug('查询评审使用的OrderID:', savedOrder.ID);
-              this.logger.debug('查询评审使用的OrderID类型:', typeof savedOrder.ID);
+              if (reviewIds && reviewIds.length > 0) {
+                // 如果找到了关联记录，根据ReviewID获取评审详情
+                existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
+                  where: { reviewId: reviewIds[0].ReviewID }
+                });
+              }
+              
+              this.logger.debug('查询评审使用的OrderID:', savedOrder.OrderID);
             } catch (error) {
               this.logger.error('查询评审信息失败:', error);
               // 继续执行，尝试创建新评审
@@ -1661,15 +1672,25 @@ export class ExcelImportService {
               // 创建评审
               const review = new ReviewEntity();
               review.reviewId = uuidv4();
-              review.OrderID = String(savedOrder.ID);
               review.ReportURL = '';
               
-              // 添加额外日志
-              this.logger.debug('创建评审使用的OrderID:', savedOrder.ID);
-              this.logger.debug('创建评审使用的OrderID类型:', typeof savedOrder.ID);
-              
+              // 保存评审
               savedReview = await transactionalEntityManager.save(ReviewEntity, review);
               this.logger.debug('评审信息保存成功:', savedReview);
+              
+              // 创建订单与评审的关联
+              await transactionalEntityManager.query(
+                `INSERT INTO Order_Review (OrderID, ReviewID, hospital_id, system_id, api_id)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [
+                  String(savedOrder.OrderID), 
+                  savedReview.reviewId, 
+                  savedOrder.hospital_id || 1,
+                  savedOrder.system_id || 1,
+                  savedOrder.apiId || null
+                ]
+              );
+              this.logger.debug('订单-评审关联创建成功');
             }
             
             // 如果要删除之前的诊断信息（诊断代码和诊断名称都为空），则删除关联关系

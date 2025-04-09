@@ -6,19 +6,19 @@ export class SummaryEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'summaryID', unique: true })
+  @Column({ name: 'summaryID' })
   summaryID: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'diagnosisCode' })
   diagnosisCode: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'diagnosisName' })
   diagnosisName: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'summaryAdvise', type: 'longtext' })
   summaryAdvise: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'consultAdvise', type: 'longtext' })
   consultAdvise: string;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })

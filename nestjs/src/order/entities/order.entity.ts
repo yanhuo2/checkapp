@@ -1,6 +1,5 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
-import { Review } from '../../review/entities/review.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
@@ -37,9 +36,6 @@ export class Order {
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'api_id' })
   dataSource: DataSourceEntity;
-
-  @OneToMany(() => Review, review => review.order)
-  reviews: Review[];
 
   @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
   customPrompts: OrderCustomPrompt[];

@@ -2,7 +2,6 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColum
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 import { OrderReviewEntity } from './order-review.entity';
 import { OrderSummaryEntity } from './order-summary.entity';
-import { ReviewEntity } from './review.entity';
 
 @Entity('Orders')
 export class OrderEntity {
@@ -48,7 +47,4 @@ export class OrderEntity {
 
   @OneToMany(() => OrderSummaryEntity, orderSummary => orderSummary.order)
   orderSummaries: OrderSummaryEntity[];
-
-  @OneToMany(() => ReviewEntity, review => review.order)
-  reviews: ReviewEntity[];
 } 

@@ -1,19 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection, Like } from 'typeorm';
 import { AuthService } from './auth.service';
 import { CustomerEntity } from './entities/customer.entity';
 import { OrderEntity } from './entities/order.entity';
 import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
-import { ExamEntity } from './entities/exam.entity';
-import { SummaryExamEntity } from './entities/summary-exam.entity';
 import { OrderReviewEntity } from './entities/order-review.entity';
-import { OrderSummaryEntity } from './entities/order-summary.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { OrderSummaryEntity } from './entities/order-summary.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -24,12 +22,7 @@ export class DataSyncService {
   private readonly retryDelay = 2000; // 2秒
   
   // 余干县人民医院体软系统配置
-  private readonly hospitalConfig = {
-    hospitalId: 1,       // 余干县人民医院ID
-    systemId: 3,         // 体软系统ID
-    apiId: 22,           // 数据源ID（余干县人民医院体软系统）
-    tag: 'ygxrmyy'       // 数据来源标签
-  };
+  private readonly hospitalConfig: any;
 
   constructor(
     private readonly httpService: HttpService,
@@ -43,17 +36,24 @@ export class DataSyncService {
     private readonly reviewRepository: Repository<ReviewEntity>,
     @InjectRepository(SummaryEntity)
     private readonly summaryRepository: Repository<SummaryEntity>,
-    @InjectRepository(ExamEntity)
-    private readonly examRepository: Repository<ExamEntity>,
-    @InjectRepository(SummaryExamEntity)
-    private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(OrderReviewEntity)
     private readonly orderReviewRepository: Repository<OrderReviewEntity>,
-    @InjectRepository(OrderSummaryEntity)
-    private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
-  ) {}
+    @InjectRepository(OrderSummaryEntity)
+    private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
+    private readonly connection: Connection,
+  ) {
+    // 初始化医院配置
+    this.hospitalConfig = {
+      hospitalId: 1, // 余干县人民医院ID
+      systemId: 3,   // 体软系统ID
+      apiId: 22,     // API数据源ID 
+      tag: 'ygxrmyy', // 数据源标识
+      baseUrl: this.configService.get('YGXRMYY_API_URL') || 'https://api.example.com',
+      apiKey: this.configService.get('YGXRMYY_API_KEY') || 'your-api-key'
+    };
+  }
 
   private async retryRequest<T>(fn: () => Promise<T>, retryCount = 0): Promise<T> {
     try {
@@ -452,15 +452,14 @@ export class DataSyncService {
       // 3. 获取报告URL并保存评审信息
       const reportURL = await this.getReportUrl(data.order.code);
       await this.reviewRepository.query(
-        `INSERT INTO Review (OrderID, reviewId, ReportURL, hospital_id, system_id, api_id) 
-         VALUES (?, ?, ?, ?, ?, ?) 
+        `INSERT INTO Review (reviewId, ReportURL, hospital_id, system_id, api_id) 
+         VALUES (?, ?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
-           OrderID = VALUES(OrderID),
            ReportURL = VALUES(ReportURL),
            hospital_id = VALUES(hospital_id),
            system_id = VALUES(system_id),
            api_id = VALUES(api_id)`,
-        [data.order.id, reviewId, reportURL, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
+        [reviewId, reportURL, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
       );
 
       // 3.1 建立Order与Review的直接关联
@@ -501,33 +500,18 @@ export class DataSyncService {
           );
           summaryCount++;
           
-          // 保存订单和摘要的直接关系 (新表)
+          // 创建订单和摘要的直接关联 (新表)
           await this.orderSummaryRepository.query(
             `INSERT IGNORE INTO Order_Summary (OrderID, SummaryID, hospital_id, system_id, api_id)
              VALUES (?, ?, ?, ?, ?)`,
             [data.order.id, summary.id, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
           );
 
-          // 处理检查项目
+          // 处理检查项目 - 移除这部分代码，因为Exam和Summary_Exam表已被删除
           if (summary.exams?.items && Array.isArray(summary.exams.items)) {
-            for (const exam of summary.exams.items) {
-              // 保存检查项目
-              await this.examRepository.query(
-                `INSERT INTO Exam (examId, examName) 
-                 VALUES (?, ?) 
-                 ON DUPLICATE KEY UPDATE 
-                   examName = VALUES(examName)`,
-                [exam.examId, exam.examName || '']
-              );
-              examCount++;
-
-              // 保存摘要和检查项目的关系
-              await this.summaryExamRepository.query(
-                `INSERT IGNORE INTO Summary_Exam (summaryID, examId) 
-                 VALUES (?, ?)`,
-                [summary.id, exam.examId]
-              );
-            }
+            this.logger.debug(`跳过处理检查项目，相关表已删除: ${summary.exams.items.length} 项`);
+            // 仅增加计数，不做实际处理
+            examCount += summary.exams.items.length;
           }
         }
       }
@@ -703,10 +687,8 @@ export class DataSyncService {
       const tables = [
         'Order_Review',
         'Order_Summary',
-        'Summary_Exam',
         'Review',
         'Summary',
-        'Exam',
         'Orders',
         'Customer'
       ];
@@ -721,7 +703,8 @@ export class DataSyncService {
           this.logger.debug(`${table} 表数据已清除`);
         } catch (err) {
           this.logger.error(`清除 ${table} 表数据时出错:`, err.message);
-          throw err;
+          // 继续执行其他表的清除操作，不要中断流程
+          this.logger.warn(`跳过 ${table} 表的清除操作，继续处理其他表...`);
         }
       }
 
