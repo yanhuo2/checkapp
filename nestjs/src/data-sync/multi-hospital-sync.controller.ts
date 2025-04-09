@@ -118,4 +118,97 @@ export class MultiHospitalSyncController {
       };
     }
   }
+
+  @Get('order-detail')
+  @ApiOperation({ summary: '获取订单详情' })
+  @ApiQuery({ name: 'apiId', description: '医院API配置ID', type: 'number', required: true })
+  @ApiQuery({ name: 'orderId', description: '订单ID', required: true })
+  async getOrderDetail(
+    @Query('apiId') apiId: number,
+    @Query('orderId') orderId: string
+  ) {
+    try {
+      this.logger.log(`获取订单详情，医院API ID: ${apiId}, 订单ID: ${orderId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${apiId} 的医院API配置`
+        };
+      }
+      
+      // 获取订单详情
+      const orderDetail = await this.multiHospitalSyncService.fetchOrderDetail(orderId, apiConfig);
+      
+      if (!orderDetail) {
+        return {
+          success: false,
+          message: `获取订单 ${orderId} 详情失败`
+        };
+      }
+      
+      return {
+        success: true,
+        data: orderDetail
+      };
+    } catch (error) {
+      this.logger.error(`获取订单详情失败: ${error.message}`);
+      return {
+        success: false,
+        message: `获取订单详情失败: ${error.message}`
+      };
+    }
+  }
+
+  @Post('save-order-summaries')
+  @ApiOperation({ summary: '保存订单的摘要信息' })
+  @ApiQuery({ name: 'apiId', description: '医院API配置ID', type: 'number', required: true })
+  @ApiQuery({ name: 'orderId', description: '订单ID', required: true })
+  async saveOrderSummaries(
+    @Query('apiId') apiId: number,
+    @Query('orderId') orderId: string
+  ) {
+    try {
+      this.logger.log(`保存订单摘要信息，医院API ID: ${apiId}, 订单ID: ${orderId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${apiId} 的医院API配置`
+        };
+      }
+      
+      // 获取订单详情
+      const orderDetail = await this.multiHospitalSyncService.fetchOrderDetail(orderId, apiConfig);
+      
+      if (!orderDetail) {
+        return {
+          success: false,
+          message: `获取订单 ${orderId} 详情失败`
+        };
+      }
+      
+      // 保存摘要信息
+      await this.multiHospitalSyncService.saveOrderSummaries(orderDetail, apiConfig);
+      
+      return {
+        success: true,
+        message: `订单 ${orderId} 的摘要信息保存成功`
+      };
+    } catch (error) {
+      this.logger.error(`保存订单摘要信息失败: ${error.message}`);
+      return {
+        success: false,
+        message: `保存订单摘要信息失败: ${error.message}`
+      };
+    }
+  }
 } 

@@ -199,6 +199,181 @@ export class MultiHospitalSyncService {
   }
 
   /**
+   * 获取订单详情信息
+   * @param orderId 订单ID
+   * @param apiConfig 医院API配置
+   */
+  async fetchOrderDetail(orderId: string, apiConfig: HospitalApiConfig): Promise<any> {
+    try {
+      // 构建请求URL
+      const baseUrl = apiConfig.apiTenantUrl;
+      if (!baseUrl) {
+        this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
+        return null;
+      }
+      
+      const url = `${baseUrl}/peis/core/public/openapi/order/get?id=${orderId}`;
+      
+      // 设置请求头
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      
+      if (apiConfig.apiTenantId) {
+        headers['Cookie'] = `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`;
+      }
+      
+      this.logger.debug(`请求订单详情，URL: ${url}`);
+      
+      // 发送请求
+      const response = await this.retryRequest(() => 
+        firstValueFrom(
+          this.httpService.get(url, { headers })
+        )
+      );
+      
+      // 处理响应
+      const orderDetail = response.data;
+      if (!orderDetail) {
+        this.logger.error(`获取订单 ${orderId} 详情时返回无效响应`);
+        return null;
+      }
+      
+      this.logger.debug(`成功获取订单 ${orderId} 详情，包含 ${orderDetail.summaries?.length || 0} 个摘要和 ${orderDetail.exams?.length || 0} 个检查项目`);
+      return orderDetail;
+    } catch (error) {
+      this.logger.error(`获取订单 ${orderId} 详情失败: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * 保存摘要信息并建立订单与摘要之间的关联
+   * @param orderDetail 订单详情
+   * @param apiConfig 医院API配置
+   */
+  async saveOrderSummaries(orderDetail: any, apiConfig: HospitalApiConfig): Promise<void> {
+    if (!orderDetail || !orderDetail.id || !orderDetail.summaries || orderDetail.summaries.length === 0) {
+      this.logger.warn(`订单详情中无摘要信息，跳过保存`);
+      return;
+    }
+    
+    const orderId = orderDetail.id;
+    const summaries = orderDetail.summaries;
+    
+    this.logger.log(`开始保存订单 ${orderId} 的 ${summaries.length} 条摘要信息`);
+    
+    const queryRunner = this.connection.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    
+    try {
+      let savedCount = 0;
+      let updatedCount = 0;
+      let associationCount = 0;
+      
+      for (const summary of summaries) {
+        try {
+          // 生成唯一的摘要ID
+          const summaryId = summary.id || `${orderId}-${Buffer.from(summary.diagnosisName).toString('base64').substring(0, 20)}`;
+          
+          // 先尝试通过ID查找摘要
+          let existingSummary = await queryRunner.manager.findOne(SummaryEntity, {
+            where: { summaryID: summaryId }
+          });
+          
+          // 如果通过ID找不到，再通过诊断名称查找
+          if (!existingSummary) {
+            existingSummary = await queryRunner.manager.findOne(SummaryEntity, {
+              where: { diagnosisName: summary.diagnosisName }
+            });
+          }
+          
+          // 如果摘要不存在，创建新摘要
+          if (!existingSummary) {
+            existingSummary = queryRunner.manager.create(SummaryEntity, {
+              summaryID: summaryId,
+              diagnosisCode: summary.diagnosisName, // 使用诊断名称作为诊断代码
+              diagnosisName: summary.diagnosisName,
+              summaryAdvise: summary.summaryAdvise || '',
+              consultAdvise: summary.consultAdvise || '',
+              hospital_id: apiConfig.hospitalId,
+              system_id: apiConfig.systemId,
+              apiId: apiConfig.id
+            });
+            
+            await queryRunner.manager.save(SummaryEntity, existingSummary);
+            this.logger.debug(`创建新摘要: ${summaryId}, ${summary.diagnosisName}`);
+            savedCount++;
+          } else {
+            // 更新现有摘要 - 确保更新所有相关字段
+            existingSummary.diagnosisCode = summary.diagnosisName;
+            existingSummary.diagnosisName = summary.diagnosisName;
+            existingSummary.summaryAdvise = summary.summaryAdvise || existingSummary.summaryAdvise || '';
+            existingSummary.consultAdvise = summary.consultAdvise || existingSummary.consultAdvise || '';
+            existingSummary.hospital_id = apiConfig.hospitalId;
+            existingSummary.system_id = apiConfig.systemId;
+            existingSummary.apiId = apiConfig.id;
+            
+            await queryRunner.manager.save(SummaryEntity, existingSummary);
+            this.logger.debug(`更新现有摘要: ${existingSummary.summaryID}, ${summary.diagnosisName}`);
+            updatedCount++;
+          }
+          
+          // 建立订单和摘要之间的关联
+          const summaryIdToUse = existingSummary.summaryID;
+          
+          // 检查关联是否已存在
+          let orderSummary = await queryRunner.manager.findOne(OrderSummaryEntity, {
+            where: {
+              OrderID: orderId,
+              SummaryID: summaryIdToUse
+            }
+          });
+          
+          // 如果关联不存在，创建新关联
+          if (!orderSummary) {
+            orderSummary = queryRunner.manager.create(OrderSummaryEntity, {
+              OrderID: orderId,
+              SummaryID: summaryIdToUse,
+              hospital_id: apiConfig.hospitalId,
+              system_id: apiConfig.systemId,
+              apiId: apiConfig.id
+            });
+            
+            await queryRunner.manager.save(OrderSummaryEntity, orderSummary);
+            this.logger.debug(`创建订单和摘要关联: OrderID=${orderId}, SummaryID=${summaryIdToUse}`);
+            associationCount++;
+          } else {
+            // 更新关联记录的来源信息
+            orderSummary.hospital_id = apiConfig.hospitalId;
+            orderSummary.system_id = apiConfig.systemId;
+            orderSummary.apiId = apiConfig.id;
+            
+            await queryRunner.manager.save(OrderSummaryEntity, orderSummary);
+            this.logger.debug(`更新订单和摘要关联: OrderID=${orderId}, SummaryID=${summaryIdToUse}`);
+          }
+        } catch (error) {
+          this.logger.error(`处理摘要时出错: ${error.message}`);
+        }
+      }
+      
+      // 提交事务
+      await queryRunner.commitTransaction();
+      
+      this.logger.log(`保存摘要数据完成: 新增 ${savedCount} 条, 更新 ${updatedCount} 条, 关联 ${associationCount} 条`);
+    } catch (error) {
+      // 回滚事务
+      await queryRunner.rollbackTransaction();
+      this.logger.error(`保存摘要数据失败，事务已回滚: ${error.message}`);
+      throw error;
+    } finally {
+      // 释放连接
+      await queryRunner.release();
+    }
+  }
+
+  /**
    * 将体检订单数据保存到数据库
    * @param orders 体检订单数据
    * @param apiConfig 医院API配置
@@ -212,6 +387,7 @@ export class MultiHospitalSyncService {
       let savedCount = 0;
       let updatedCount = 0;
       let errorCount = 0;
+      let orderDetailCount = 0;
       
       this.logger.log(`开始保存${apiConfig.name}的 ${orders.length} 条体检订单数据到数据库`);
       
@@ -272,6 +448,8 @@ export class MultiHospitalSyncService {
             where: { OrderID: orderId }
           });
           
+          let isNewOrder = false;
+          
           if (!existingOrder) {
             // 创建新订单
             const newOrder = queryRunner.manager.create(OrderEntity, {
@@ -293,6 +471,7 @@ export class MultiHospitalSyncService {
             await queryRunner.manager.save(OrderEntity, newOrder);
             this.logger.debug(`创建新订单: ${orderId}, ${orderCode}, api_id=${apiConfig.id}, 团检组=${checkGroupName}`);
             savedCount++;
+            isNewOrder = true;
           } else {
             // 更新现有订单
             if (orderCode) existingOrder.Order_Code = orderCode;
@@ -312,19 +491,47 @@ export class MultiHospitalSyncService {
             this.logger.debug(`更新现有订单: ${orderId}, ${orderCode}, api_id=${apiConfig.id}`);
             updatedCount++;
           }
+          
+          // 提交当前事务，确保订单信息已保存
+          await queryRunner.commitTransaction();
+          
+          // 对所有订单（新订单和更新的订单）都获取详情和摘要
+          try {
+            // 获取订单详情
+            this.logger.debug(`开始获取订单 ${orderId} 的详情信息`);
+            const orderDetail = await this.fetchOrderDetail(orderId, apiConfig);
+            
+            if (orderDetail && orderDetail.summaries && orderDetail.summaries.length > 0) {
+              // 保存摘要信息
+              await this.saveOrderSummaries(orderDetail, apiConfig);
+              orderDetailCount++;
+            } else {
+              this.logger.warn(`订单 ${orderId} 无摘要信息或获取详情失败`);
+            }
+          } catch (detailError) {
+            this.logger.error(`获取或保存订单 ${orderId} 详情时出错: ${detailError.message}`);
+          }
+          
+          // 开始新的事务，用于处理下一个订单
+          await queryRunner.startTransaction();
+          
         } catch (err) {
           this.logger.error(`处理订单时出错: ${err.message}`);
           errorCount++;
         }
       }
       
-      // 提交事务
-      await queryRunner.commitTransaction();
+      // 如果有活动的事务，提交它
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.commitTransaction();
+      }
       
-      this.logger.log(`保存数据完成: 新增 ${savedCount} 条, 更新 ${updatedCount} 条, 错误 ${errorCount} 条`);
+      this.logger.log(`保存数据完成: 新增 ${savedCount} 条, 更新 ${updatedCount} 条, 错误 ${errorCount} 条, 获取详情 ${orderDetailCount} 条`);
     } catch (error) {
       // 回滚事务
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       this.logger.error(`保存数据失败，事务已回滚: ${error.message}`);
       throw error;
     } finally {
