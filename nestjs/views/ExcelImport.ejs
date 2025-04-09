@@ -308,7 +308,7 @@
                                         <div id="conflictsList" class="mt-3"></div>
                                         
                                         <!-- 冲突解决选项 -->
-                                        <div id="conflictOptions" class="card mt-4">
+                                        <div id="conflictOptions" class="card mt-4 d-none">
                                             <div class="card-body">
                                                 <h5 class="card-title">如何处理冲突？</h5>
                                                 <div class="form-check mb-3">
@@ -455,6 +455,7 @@
                 document.getElementById('conflictBadge').classList.add('d-none');
                 document.getElementById('conflictBadge').textContent = '0';
                 document.getElementById('conflictsList').innerHTML = '';
+                document.getElementById('conflictOptions').classList.add('d-none');
                 
                 // 清除预览表格及数据总数显示
                 document.getElementById('previewTableHead').innerHTML = '';
@@ -513,6 +514,7 @@
             document.getElementById('conflictBadge').classList.add('d-none');
             document.getElementById('conflictBadge').textContent = '0';
             document.getElementById('conflictsList').innerHTML = '';
+            document.getElementById('conflictOptions').classList.add('d-none');
             
             // 清除预览表格及数据总数显示
             document.getElementById('previewTableHead').innerHTML = '';
@@ -784,6 +786,15 @@
             conflictsList.innerHTML = '';
             
             console.log('生成冲突卡片，冲突数:', conflicts.length, conflicts);
+            
+            // 检查是否有冲突，如果没有则隐藏冲突选项UI
+            const conflictOptionsUI = document.getElementById('conflictOptions');
+            if (!conflicts || conflicts.length === 0) {
+                conflictOptionsUI.classList.add('d-none');
+                return;
+            } else {
+                conflictOptionsUI.classList.remove('d-none');
+            }
             
             // 对冲突进行分组和排序，确保订单号冲突最先显示
             const priorityOrder = {
@@ -1265,6 +1276,7 @@
             document.getElementById('conflictsList').innerHTML = '';
             document.getElementById('conflictBadge').classList.add('d-none');
             document.getElementById('conflictBadge').textContent = '0';
+            document.getElementById('conflictOptions').classList.add('d-none');
 
             // 重置冲突处理选项
             const overwriteOption = document.getElementById('overwriteOption');
@@ -1397,6 +1409,10 @@
         // 页面加载完成后初始化
         document.addEventListener('DOMContentLoaded', function() {
             setupDragAndDrop();
+            
+            // 确保冲突UI初始状态为隐藏
+            const conflictOptionsUI = document.getElementById('conflictOptions');
+            conflictOptionsUI.classList.add('d-none');
         });
 
         // 下载Excel模板
@@ -1483,6 +1499,7 @@
                     conflicts = [];
                     document.getElementById('conflictBadge').classList.add('d-none');
                     document.getElementById('conflictsList').innerHTML = '';
+                    document.getElementById('conflictOptions').classList.add('d-none');
                     
                     // 如果选择覆盖，则直接到完成步骤
                     if (overwriteExisting) {
