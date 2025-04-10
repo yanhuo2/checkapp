@@ -1,16 +1,27 @@
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
 @Entity('Review')
 export class ReviewEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ type: 'integer' })
-  OrderID: number;
-
-  @Column({ unique: true })
+  @Column({ name: 'reviewId', unique: true })
   reviewId: string;
 
-  @Column()
+  @Column({ nullable: true })
   ReportURL: string;
+  
+  @Column({ name: 'api_id', type: 'int', nullable: true })
+  apiId: number;
+  
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
+  hospital_id: number;
+  
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
+  system_id: number;
+  
+  @ManyToOne(() => DataSourceEntity)
+  @JoinColumn({ name: 'api_id' })
+  apiSource: DataSourceEntity;
 } 

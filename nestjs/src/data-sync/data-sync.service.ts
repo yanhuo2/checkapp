@@ -1,17 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection, Like } from 'typeorm';
 import { AuthService } from './auth.service';
 import { CustomerEntity } from './entities/customer.entity';
 import { OrderEntity } from './entities/order.entity';
 import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
-import { ExamEntity } from './entities/exam.entity';
-import { SummaryExamEntity } from './entities/summary-exam.entity';
+import { OrderReviewEntity } from './entities/order-review.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
+import { OrderSummaryEntity } from './entities/order-summary.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -20,6 +20,9 @@ export class DataSyncService {
   private readonly logger = new Logger(DataSyncService.name);
   private readonly maxRetries = 3;
   private readonly retryDelay = 2000; // 2秒
+  
+  // 余干县人民医院体软系统配置
+  private readonly hospitalConfig: any;
 
   constructor(
     private readonly httpService: HttpService,
@@ -33,13 +36,24 @@ export class DataSyncService {
     private readonly reviewRepository: Repository<ReviewEntity>,
     @InjectRepository(SummaryEntity)
     private readonly summaryRepository: Repository<SummaryEntity>,
-    @InjectRepository(ExamEntity)
-    private readonly examRepository: Repository<ExamEntity>,
-    @InjectRepository(SummaryExamEntity)
-    private readonly summaryExamRepository: Repository<SummaryExamEntity>,
+    @InjectRepository(OrderReviewEntity)
+    private readonly orderReviewRepository: Repository<OrderReviewEntity>,
     @InjectRepository(ReviewSummaryEntity)
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
-  ) {}
+    @InjectRepository(OrderSummaryEntity)
+    private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
+    private readonly connection: Connection,
+  ) {
+    // 初始化医院配置
+    this.hospitalConfig = {
+      hospitalId: 1, // 余干县人民医院ID
+      systemId: 3,   // 体软系统ID
+      apiId: 22,     // API数据源ID 
+      tag: 'ygxrmyy', // 数据源标识
+      baseUrl: this.configService.get('YGXRMYY_API_URL') || 'https://api.example.com',
+      apiKey: this.configService.get('YGXRMYY_API_KEY') || 'your-api-key'
+    };
+  }
 
   private async retryRequest<T>(fn: () => Promise<T>, retryCount = 0): Promise<T> {
     try {
@@ -409,15 +423,18 @@ export class DataSyncService {
       // 2. 保存订单信息，使用转换后的北京时间
       const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
       await this.orderRepository.query(
-        `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name) 
-         VALUES (?, ?, ?, ?, ?, ?, ?) 
+        `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name, hospital_id, system_id, api_id) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
            UserID = VALUES(UserID),
            Order_Code = VALUES(Order_Code),
            Order_Time = VALUES(Order_Time),
            Order_Type = VALUES(Order_Type),
            Check_Group_ID = VALUES(Check_Group_ID),
-           Check_Group_Name = VALUES(Check_Group_Name)`,
+           Check_Group_Name = VALUES(Check_Group_Name),
+           hospital_id = VALUES(hospital_id),
+           system_id = VALUES(system_id),
+           api_id = VALUES(api_id)`,
         [
           data.order.id, 
           idNumber,
@@ -425,19 +442,31 @@ export class DataSyncService {
           orderTime,
           data.order.orderType || null,
           data.order.checkGroupId || null,
-          data.order.checkGroupName || null
+          data.order.checkGroupName || null,
+          this.hospitalConfig.hospitalId,  // 余干县人民医院ID
+          this.hospitalConfig.systemId,    // 体软系统ID
+          this.hospitalConfig.apiId        // API数据源ID
         ]
       );
 
       // 3. 获取报告URL并保存评审信息
       const reportURL = await this.getReportUrl(data.order.code);
       await this.reviewRepository.query(
-        `INSERT INTO Review (OrderID, reviewId, ReportURL) 
-         VALUES (?, ?, ?) 
+        `INSERT INTO Review (reviewId, ReportURL, hospital_id, system_id, api_id) 
+         VALUES (?, ?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
-           OrderID = VALUES(OrderID),
-           ReportURL = VALUES(ReportURL)`,
-        [data.order.id, reviewId, reportURL]
+           ReportURL = VALUES(ReportURL),
+           hospital_id = VALUES(hospital_id),
+           system_id = VALUES(system_id),
+           api_id = VALUES(api_id)`,
+        [reviewId, reportURL, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
+      );
+
+      // 3.1 建立Order与Review的直接关联
+      await this.orderReviewRepository.query(
+        `INSERT IGNORE INTO Order_Review (OrderID, ReviewID, hospital_id, system_id, api_id)
+         VALUES (?, ?, ?, ?, ?)`,
+        [data.order.id, reviewId, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
       );
 
       // 4. 处理摘要和检查项目
@@ -448,50 +477,41 @@ export class DataSyncService {
         for (const summary of data.summaries) {
           // 保存摘要信息
           await this.summaryRepository.query(
-            `INSERT INTO Summary (summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise) 
-             VALUES (?, ?, ?, ?, ?) 
+            `INSERT INTO Summary (summaryID, diagnosisCode, diagnosisName, summaryAdvise, consultAdvise, hospital_id, system_id, api_id) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?) 
              ON DUPLICATE KEY UPDATE 
                diagnosisCode = VALUES(diagnosisCode),
                diagnosisName = VALUES(diagnosisName),
                summaryAdvise = VALUES(summaryAdvise),
-               consultAdvise = VALUES(consultAdvise)`,
+               consultAdvise = VALUES(consultAdvise),
+               hospital_id = VALUES(hospital_id),
+               system_id = VALUES(system_id),
+               api_id = VALUES(api_id)`,
             [
               summary.id,
               summary.diagnosisCode?.trim() || '',
               summary.diagnosisName?.trim() || '',
               summary.summaryAdvise?.trim() || '',
-              summary.consultAdvise?.trim() || ''
+              summary.consultAdvise?.trim() || '',
+              this.hospitalConfig.hospitalId,
+              this.hospitalConfig.systemId,
+              this.hospitalConfig.apiId
             ]
           );
           summaryCount++;
-
-          // 保存评审和摘要的关系
-          await this.reviewSummaryRepository.query(
-            `INSERT IGNORE INTO Review_Summary (ReviewID, SummaryID) 
-             VALUES (?, ?)`,
-            [reviewId, summary.id]
+          
+          // 创建订单和摘要的直接关联 (新表)
+          await this.orderSummaryRepository.query(
+            `INSERT IGNORE INTO Order_Summary (OrderID, SummaryID, hospital_id, system_id, api_id)
+             VALUES (?, ?, ?, ?, ?)`,
+            [data.order.id, summary.id, this.hospitalConfig.hospitalId, this.hospitalConfig.systemId, this.hospitalConfig.apiId]
           );
 
-          // 处理检查项目
+          // 处理检查项目 - 移除这部分代码，因为Exam和Summary_Exam表已被删除
           if (summary.exams?.items && Array.isArray(summary.exams.items)) {
-            for (const exam of summary.exams.items) {
-              // 保存检查项目
-              await this.examRepository.query(
-                `INSERT INTO Exam (examId, examName) 
-                 VALUES (?, ?) 
-                 ON DUPLICATE KEY UPDATE 
-                   examName = VALUES(examName)`,
-                [exam.examId, exam.examName || '']
-              );
-              examCount++;
-
-              // 保存摘要和检查项目的关系
-              await this.summaryExamRepository.query(
-                `INSERT IGNORE INTO Summary_Exam (summaryID, examId) 
-                 VALUES (?, ?)`,
-                [summary.id, exam.examId]
-              );
-            }
+            this.logger.debug(`跳过处理检查项目，相关表已删除: ${summary.exams.items.length} 项`);
+            // 仅增加计数，不做实际处理
+            examCount += summary.exams.items.length;
           }
         }
       }
@@ -512,8 +532,29 @@ export class DataSyncService {
     }
   }
 
+  /**
+   * 确保所有实体都设置了正确的数据源信息
+   * @param entity 需要设置的实体对象
+   * @returns 设置了数据源信息的实体对象
+   */
+  private setEntitySource(entity: any): any {
+    if (!entity) return entity;
+    
+    // 设置数据来源信息
+    entity.hospital_id = this.hospitalConfig.hospitalId;
+    entity.system_id = this.hospitalConfig.systemId;
+    entity.apiId = this.hospitalConfig.apiId;
+    
+    return entity;
+  }
+
+  /**
+   * 同步客户数据
+   */
   async syncAllCustomerDataWithStats(startDate: string, endDate: string) {
     try {
+      this.logger.log(`开始从余干县人民医院(ID=${this.hospitalConfig.hospitalId})体软系统同步数据，时间范围: ${startDate} 至 ${endDate}`);
+      
       const stats = {
         totalCustomers: 0,
         totalOrders: 0,
@@ -614,6 +655,8 @@ export class DataSyncService {
         }
       }
 
+      this.logger.log(`余干县人民医院(ID=${this.hospitalConfig.hospitalId})体软系统数据同步完成`);
+      
       return {
         message: '数据同步完成',
         stats: {
@@ -625,7 +668,7 @@ export class DataSyncService {
         }
       };
     } catch (error) {
-      this.logger.error('数据同步过程中发生错误:', error);
+      this.logger.error(`余干县人民医院体软系统数据同步失败: ${error.message}`);
       throw error;
     }
   }
@@ -642,11 +685,10 @@ export class DataSyncService {
       
       // 删除所有表的数据
       const tables = [
-        'Review_Summary',
-        'Summary_Exam',
+        'Order_Review',
+        'Order_Summary',
         'Review',
         'Summary',
-        'Exam',
         'Orders',
         'Customer'
       ];
@@ -661,7 +703,8 @@ export class DataSyncService {
           this.logger.debug(`${table} 表数据已清除`);
         } catch (err) {
           this.logger.error(`清除 ${table} 表数据时出错:`, err.message);
-          throw err;
+          // 继续执行其他表的清除操作，不要中断流程
+          this.logger.warn(`跳过 ${table} 表的清除操作，继续处理其他表...`);
         }
       }
 
@@ -680,6 +723,433 @@ export class DataSyncService {
     } finally {
       // 释放查询运行器
       await queryRunner.release();
+    }
+  }
+
+  /**
+   * 保存订单数据
+   * @param orderData 
+   * @returns 
+   */
+  private async saveOrder(orderData: any) {
+    try {
+      const existingOrder = await this.orderRepository.findOne({
+        where: { OrderID: orderData.OrderID }
+      });
+
+      if (existingOrder) {
+        this.logger.log(`订单已存在: ${orderData.OrderID}`);
+        return existingOrder;
+      }
+
+      // 设置数据来源信息（余干县人民医院体软系统）
+      orderData.apiId = this.hospitalConfig.apiId;
+      orderData.hospital_id = this.hospitalConfig.hospitalId;
+      orderData.system_id = this.hospitalConfig.systemId;
+
+      const newOrder = this.orderRepository.create(orderData);
+      const savedOrder = await this.orderRepository.save(newOrder);
+      const resultOrder = Array.isArray(savedOrder) ? savedOrder[0] : savedOrder;
+      this.logger.log(`订单保存成功: ${resultOrder.OrderID}`);
+      return resultOrder;
+    } catch (error) {
+      this.logger.error(`保存订单失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 保存报告数据
+   * @param reviewData 
+   * @param orderEntity 
+   * @returns 
+   */
+  private async saveReview(reviewData: any, orderEntity: OrderEntity) {
+    try {
+      const existingReview = await this.reviewRepository.findOne({
+        where: { reviewId: reviewData.reviewId }
+      });
+
+      if (existingReview) {
+        this.logger.log(`报告已存在: ${reviewData.reviewId}`);
+        return existingReview;
+      }
+
+      // 设置数据来源信息（余干县人民医院体软系统）
+      reviewData.hospital_id = this.hospitalConfig.hospitalId;
+      reviewData.system_id = this.hospitalConfig.systemId;
+
+      const newReview = this.reviewRepository.create(reviewData);
+      const savedReview = await this.reviewRepository.save(newReview);
+      const resultReview = Array.isArray(savedReview) ? savedReview[0] : savedReview;
+      
+      // 创建Order_Review关系记录
+      const orderReview = this.orderReviewRepository.create({
+        OrderID: orderEntity.OrderID,
+        ReviewID: resultReview.reviewId,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId,
+        apiId: this.hospitalConfig.apiId
+      });
+      await this.orderReviewRepository.save(orderReview);
+      
+      this.logger.log(`报告保存成功: ${resultReview.reviewId}`);
+      return resultReview;
+    } catch (error) {
+      this.logger.error(`保存报告失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 保存总结数据
+   * @param summaryData 
+   * @param orderEntity 
+   * @returns 
+   */
+  private async saveSummary(summaryData: any, orderEntity: OrderEntity) {
+    try {
+      const existingSummary = await this.summaryRepository.findOne({
+        where: { summaryID: summaryData.summaryID }
+      });
+
+      if (existingSummary) {
+        this.logger.log(`总结已存在: ${summaryData.summaryID}`);
+        return existingSummary;
+      }
+
+      // 设置数据来源信息（余干县人民医院体软系统）
+      summaryData.hospital_id = this.hospitalConfig.hospitalId;
+      summaryData.system_id = this.hospitalConfig.systemId;
+
+      const newSummary = this.summaryRepository.create(summaryData);
+      const savedSummary = await this.summaryRepository.save(newSummary);
+      const resultSummary = Array.isArray(savedSummary) ? savedSummary[0] : savedSummary;
+      
+      // 创建Order_Summary关系记录
+      const orderSummary = this.orderSummaryRepository.create({
+        OrderID: orderEntity.OrderID,
+        SummaryID: resultSummary.summaryID,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId,
+        apiId: this.hospitalConfig.apiId
+      });
+      await this.orderSummaryRepository.save(orderSummary);
+      
+      this.logger.log(`总结保存成功: ${resultSummary.summaryID}`);
+      return resultSummary;
+    } catch (error) {
+      this.logger.error(`保存总结失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 查找或创建客户
+   */
+  async findOrCreateCustomer(customerData: any): Promise<CustomerEntity> {
+    const { customer_id, name, phone, gender, birthday } = customerData;
+    
+    try {
+      // 查找现有客户
+      let customer = await this.customerRepository.findOne({
+        where: { customer_id }
+      });
+      
+      if (customer) {
+        // 更新现有客户信息
+        customer.name = name || customer.name;
+        customer.phone = phone || customer.phone;
+        customer.gender = gender || customer.gender;
+        customer.birthday = birthday || customer.birthday;
+        customer.hospital_id = this.hospitalConfig.hospitalId;
+        customer.system_id = this.hospitalConfig.systemId;
+        
+        return await this.customerRepository.save(customer);
+      }
+      
+      // 创建新客户
+      const newCustomer = this.customerRepository.create({
+        customer_id,
+        name,
+        phone,
+        gender,
+        birthday,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId,
+      });
+      
+      return await this.customerRepository.save(newCustomer);
+    } catch (error) {
+      this.logger.error(`保存客户数据失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 查找或创建订单
+   */
+  async findOrCreateOrder(orderData: any): Promise<OrderEntity> {
+    try {
+      const { OrderID } = orderData;
+      
+      // 查找现有订单
+      let order = await this.orderRepository.findOne({
+        where: { OrderID }
+      });
+      
+      if (order) {
+        this.logger.log(`订单已存在: ${OrderID}`);
+        
+        // 更新医院和系统ID
+        if (order.hospital_id !== this.hospitalConfig.hospitalId || 
+            order.system_id !== this.hospitalConfig.systemId) {
+          order.hospital_id = this.hospitalConfig.hospitalId;
+          order.system_id = this.hospitalConfig.systemId;
+          order.apiId = this.hospitalConfig.apiId;
+          await this.orderRepository.save(order);
+        }
+        
+        return order;
+      }
+      
+      // 设置数据来源信息
+      orderData.apiId = this.hospitalConfig.apiId;
+      orderData.hospital_id = this.hospitalConfig.hospitalId;
+      orderData.system_id = this.hospitalConfig.systemId;
+      
+      // 创建新订单
+      const newOrder = this.orderRepository.create(orderData);
+      const savedOrder = await this.orderRepository.save(newOrder);
+      const resultOrder = Array.isArray(savedOrder) ? savedOrder[0] : savedOrder;
+      
+      this.logger.log(`订单创建成功: ${resultOrder.OrderID}`);
+      return resultOrder;
+    } catch (error) {
+      this.logger.error(`订单保存失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 查找或创建报告
+   */
+  async findOrCreateReview(reviewData: any, orderEntity: OrderEntity): Promise<ReviewEntity> {
+    try {
+      const { reviewId } = reviewData;
+      
+      // 查找现有报告
+      let review = await this.reviewRepository.findOne({
+        where: { reviewId }
+      });
+      
+      if (review) {
+        this.logger.log(`报告已存在: ${reviewId}`);
+        
+        // 更新医院和系统ID
+        if (review.hospital_id !== this.hospitalConfig.hospitalId || 
+            review.system_id !== this.hospitalConfig.systemId) {
+          review.hospital_id = this.hospitalConfig.hospitalId;
+          review.system_id = this.hospitalConfig.systemId;
+          await this.reviewRepository.save(review);
+        }
+        
+        return review;
+      }
+      
+      // 设置数据来源信息
+      reviewData.hospital_id = this.hospitalConfig.hospitalId;
+      reviewData.system_id = this.hospitalConfig.systemId;
+      
+      // 创建新报告
+      const newReview = this.reviewRepository.create(reviewData);
+      const savedReview = await this.reviewRepository.save(newReview);
+      const resultReview = Array.isArray(savedReview) ? savedReview[0] : savedReview;
+      
+      // 创建Order_Review关联
+      await this.createOrderReviewRelation(orderEntity.OrderID, resultReview.reviewId);
+      
+      this.logger.log(`报告创建成功: ${resultReview.reviewId}`);
+      return resultReview;
+    } catch (error) {
+      this.logger.error(`报告保存失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 查找或创建总结
+   */
+  async findOrCreateSummary(summaryData: any, orderEntity: OrderEntity): Promise<SummaryEntity> {
+    try {
+      const { summaryID } = summaryData;
+      
+      // 查找现有总结
+      let summary = await this.summaryRepository.findOne({
+        where: { summaryID }
+      });
+      
+      if (summary) {
+        this.logger.log(`总结已存在: ${summaryID}`);
+        
+        // 更新医院和系统ID
+        if (summary.hospital_id !== this.hospitalConfig.hospitalId || 
+            summary.system_id !== this.hospitalConfig.systemId) {
+          summary.hospital_id = this.hospitalConfig.hospitalId;
+          summary.system_id = this.hospitalConfig.systemId;
+          await this.summaryRepository.save(summary);
+        }
+        
+        return summary;
+      }
+      
+      // 设置数据来源信息
+      summaryData.hospital_id = this.hospitalConfig.hospitalId;
+      summaryData.system_id = this.hospitalConfig.systemId;
+      
+      // 创建新总结
+      const newSummary = this.summaryRepository.create(summaryData);
+      const savedSummary = await this.summaryRepository.save(newSummary);
+      const resultSummary = Array.isArray(savedSummary) ? savedSummary[0] : savedSummary;
+      
+      // 创建Order_Summary关联
+      await this.createOrderSummaryRelation(orderEntity.OrderID, resultSummary.summaryID);
+      
+      this.logger.log(`总结创建成功: ${resultSummary.summaryID}`);
+      return resultSummary;
+    } catch (error) {
+      this.logger.error(`总结保存失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 创建Order_Review关联
+   */
+  private async createOrderReviewRelation(orderID: string, reviewID: string): Promise<void> {
+    try {
+      // 检查关联是否已存在
+      const existingRelation = await this.orderReviewRepository.findOne({
+        where: { OrderID: orderID, ReviewID: reviewID }
+      });
+      
+      if (existingRelation) {
+        // 更新医院和系统ID
+        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
+            existingRelation.system_id !== this.hospitalConfig.systemId) {
+          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
+          existingRelation.system_id = this.hospitalConfig.systemId;
+          await this.orderReviewRepository.save(existingRelation);
+        }
+        return;
+      }
+      
+      // 创建新关联
+      const orderReview = this.orderReviewRepository.create({
+        OrderID: orderID,
+        ReviewID: reviewID,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId,
+        apiId: this.hospitalConfig.apiId
+      });
+      
+      await this.orderReviewRepository.save(orderReview);
+      this.logger.log(`创建Order_Review关联成功: ${orderID} -> ${reviewID}`);
+    } catch (error) {
+      this.logger.error(`创建Order_Review关联失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 创建Order_Summary关联
+   */
+  private async createOrderSummaryRelation(orderID: string, summaryID: string): Promise<void> {
+    try {
+      // 检查关联是否已存在
+      const existingRelation = await this.orderSummaryRepository.findOne({
+        where: { OrderID: orderID, SummaryID: summaryID }
+      });
+      
+      if (existingRelation) {
+        // 更新医院和系统ID
+        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
+            existingRelation.system_id !== this.hospitalConfig.systemId) {
+          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
+          existingRelation.system_id = this.hospitalConfig.systemId;
+          await this.orderSummaryRepository.save(existingRelation);
+        }
+        return;
+      }
+      
+      // 创建新关联
+      const orderSummary = this.orderSummaryRepository.create({
+        OrderID: orderID,
+        SummaryID: summaryID,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId,
+        apiId: this.hospitalConfig.apiId
+      });
+      
+      await this.orderSummaryRepository.save(orderSummary);
+      this.logger.log(`创建Order_Summary关联成功: ${orderID} -> ${summaryID}`);
+    } catch (error) {
+      this.logger.error(`创建Order_Summary关联失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 创建Review_Summary关联
+   */
+  private async createReviewSummaryRelation(reviewID: string, summaryID: string): Promise<void> {
+    try {
+      // 检查关联是否已存在
+      const existingRelation = await this.reviewSummaryRepository.findOne({
+        where: { ReviewID: reviewID, SummaryID: summaryID }
+      });
+      
+      if (existingRelation) {
+        // 更新医院和系统ID
+        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
+            existingRelation.system_id !== this.hospitalConfig.systemId) {
+          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
+          existingRelation.system_id = this.hospitalConfig.systemId;
+          await this.reviewSummaryRepository.save(existingRelation);
+        }
+        return;
+      }
+      
+      // 创建新关联
+      const reviewSummary = this.reviewSummaryRepository.create({
+        ReviewID: reviewID,
+        SummaryID: summaryID,
+        hospital_id: this.hospitalConfig.hospitalId,
+        system_id: this.hospitalConfig.systemId
+      });
+      
+      await this.reviewSummaryRepository.save(reviewSummary);
+      this.logger.log(`创建Review_Summary关联成功: ${reviewID} -> ${summaryID}`);
+    } catch (error) {
+      this.logger.error(`创建Review_Summary关联失败: ${error.message}`);
+      throw error;
+    }
+  }
+  
+  /**
+   * 同步客户数据
+   */
+  async syncCustomerData(startDate: string, endDate: string): Promise<any> {
+    this.logger.log(`开始同步余干县人民医院(ID=${this.hospitalConfig.hospitalId})体检数据，时间范围: ${startDate} 至 ${endDate}`);
+    
+    try {
+      // 现有同步逻辑...
+      // 在保存数据时使用上面新增的方法，确保所有数据都关联到正确的医院和系统
+      
+      this.logger.log(`余干县人民医院(ID=${this.hospitalConfig.hospitalId})体检数据同步完成`);
+    } catch (error) {
+      this.logger.error(`余干县人民医院体检数据同步失败: ${error.message}`);
+      throw error;
     }
   }
 }

@@ -1,6 +1,5 @@
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
-import { Review } from '../../review/entities/review.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
@@ -21,8 +20,8 @@ export class Order {
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
-  @Column({ name: 'data_source', type: 'int', nullable: true })
-  dataSourceId: number;
+  @Column({ name: 'api_id', type: 'int', nullable: true })
+  apiId: number;
   
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
@@ -35,11 +34,8 @@ export class Order {
   customer: Customer;
 
   @ManyToOne(() => DataSourceEntity)
-  @JoinColumn({ name: 'data_source' })
+  @JoinColumn({ name: 'api_id' })
   dataSource: DataSourceEntity;
-
-  @OneToMany(() => Review, review => review.order)
-  reviews: Review[];
 
   @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
   customPrompts: OrderCustomPrompt[];

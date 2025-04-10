@@ -2,7 +2,7 @@ import { Module, MiddlewareConsumer } from '@nestjs/common';
 import session from 'express-session';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { WebController } from './web/web.controller';
@@ -22,7 +22,6 @@ import { CustomerModule } from './customer/customer.module';
 import { CheckinTypeModule } from './checkin-type/checkin-type.module';
 import { AdviceTypeModule } from './advice-type/advice-type.module';
 import { ReviewSummaryModule } from './review-summary/review-summary.module';
-import { SummaryExamModule } from './summary-exam/summary-exam.module';
 import { CheckinGoalModule } from './checkin-goal/checkin-goal.module';
 import { CheckinRecordModule } from './checkin-record/checkin_record.module';
 import { AdviceModuleModule } from './advice-module/advice-module.module';
@@ -45,13 +44,32 @@ import { HealthSummaryModule } from './health-summary/health-summary.module';
 import { ExcelImportModule } from './excel-import/excel-import.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { DataSourceModule } from './data-source/data-source.module';
+import { HospitalModule } from './hospital/hospital.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env', '.env.local'],
     }),
-    TypeOrmModule.forRoot(databaseConfig),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        type: 'mysql',
+        host: configService.get('DB_HOST', 'localhost'),
+        port: +configService.get('DB_PORT', 3306),
+        username: configService.get('DB_USERNAME', 'root'),
+        password: configService.get('DB_PASSWORD', 'G3nt00567@'),
+        database: configService.get('DB_DATABASE', 'check_in_app'),
+        entities: [join(__dirname, '**', '*.entity{.ts,.js}')],
+        synchronize: configService.get<boolean>('DB_SYNC', false),
+        logging: configService.get<boolean>('DB_LOGGING', false),
+        extra: {
+          charset: 'utf8mb4_unicode_ci',
+        },
+      }),
+    }),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
       serveRoot: '/static/',
@@ -71,7 +89,6 @@ import { DataSourceModule } from './data-source/data-source.module';
     ReviewModule,
     ReviewSummaryModule,
     SummaryModule,
-    SummaryExamModule,
     UserModule,
     AuthModule,
     CheckinGoalModule,
@@ -92,6 +109,7 @@ import { DataSourceModule } from './data-source/data-source.module';
     ExcelImportModule,
     StatisticsModule,
     DataSourceModule,
+    HospitalModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService],

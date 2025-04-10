@@ -13,6 +13,12 @@ export class ReviewSummaryEntity {
   @Column()
   SummaryID: string;
 
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
+  hospital_id: number;
+  
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
+  system_id: number;
+
   @ManyToOne(() => ReviewEntity)
   @JoinColumn({ name: 'ReviewID' })
   review: ReviewEntity;

@@ -8,8 +8,8 @@ import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/ad
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 import { Order } from '../order/entities/order.entity';
 import { Review } from '../review/entities/review.entity';
-import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 
 @Module({
   imports: [
@@ -20,8 +20,8 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
       AdviceType,
       Order,
       Review,
-      ReviewSummary,
-      SummaryEntity
+      SummaryEntity,
+      OrderSummaryEntity
     ]),
   ],
   controllers: [AdviceController],

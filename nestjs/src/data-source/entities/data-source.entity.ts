@@ -25,4 +25,7 @@ export class DataSourceEntity {
 
   @Column({ nullable: true })
   is_enable: number;
+
+  @Column({ name: 'system_id', type: 'int', nullable: true, select: false })
+  system_id: number;
 } 
