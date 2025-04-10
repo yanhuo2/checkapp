@@ -933,6 +933,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 更新富文本编辑器中的建议文本
         const editor = tinymce.get(`advice-text-${adviceId}`);
+        const editedAdviceText = document.getElementById(`advice-preview-${adviceId}`).value;
         if (editor) {
             editor.setContent(editedAdviceText);
             
