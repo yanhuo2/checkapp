@@ -90,7 +90,7 @@ export class OrderService {
       
       // 添加诊断名称过滤
       if (diagnosisName) {
-        whereConditions += " AND EXISTS (SELECT 1 FROM Review r JOIN Review_Summary rs ON r.ID = rs.ReviewID JOIN Summary s ON rs.SummaryID = s.summaryID WHERE r.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
+        whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.summaryID WHERE os.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
         params.push(`%${diagnosisName}%`);
       }
       
