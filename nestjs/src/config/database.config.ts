@@ -16,4 +16,4 @@ export const databaseConfig: TypeOrmModuleOptions = {
   charset: 'utf8mb4',
   timezone: '+08:00',
   autoLoadEntities: true,
-}; 
+};

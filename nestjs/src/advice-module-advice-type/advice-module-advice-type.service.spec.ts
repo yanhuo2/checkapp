@@ -26,7 +26,9 @@ describe('AdviceModuleAdviceTypeService', () => {
       ],
     }).compile();
 
-    service = module.get<AdviceModuleAdviceTypeService>(AdviceModuleAdviceTypeService);
+    service = module.get<AdviceModuleAdviceTypeService>(
+      AdviceModuleAdviceTypeService,
+    );
     repository = module.get<Repository<AdviceModuleAdviceType>>(
       getRepositoryToken(AdviceModuleAdviceType),
     );
@@ -47,7 +49,9 @@ describe('AdviceModuleAdviceTypeService', () => {
     it('should call repository.find with correct params', async () => {
       const adviceModuleId = 1;
       await service.findByAdviceModuleId(adviceModuleId);
-      expect(repository.find).toHaveBeenCalledWith({ where: { adviceModuleId } });
+      expect(repository.find).toHaveBeenCalledWith({
+        where: { adviceModuleId },
+      });
     });
   });
 
@@ -56,7 +60,10 @@ describe('AdviceModuleAdviceTypeService', () => {
       const adviceModuleId = 1;
       const adviceTypeId = 2;
       await service.create(adviceModuleId, adviceTypeId);
-      expect(repository.create).toHaveBeenCalledWith({ adviceModuleId, adviceTypeId });
+      expect(repository.create).toHaveBeenCalledWith({
+        adviceModuleId,
+        adviceTypeId,
+      });
       expect(repository.save).toHaveBeenCalled();
     });
   });
@@ -93,7 +100,10 @@ describe('AdviceModuleAdviceTypeService', () => {
       const adviceModuleId = 1;
       const adviceTypeId = 2;
       await service.remove(adviceModuleId, adviceTypeId);
-      expect(repository.delete).toHaveBeenCalledWith({ adviceModuleId, adviceTypeId });
+      expect(repository.delete).toHaveBeenCalledWith({
+        adviceModuleId,
+        adviceTypeId,
+      });
     });
   });
 });

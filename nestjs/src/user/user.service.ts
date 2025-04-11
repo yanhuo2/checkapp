@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository, InjectEntityManager } from '@nestjs/typeorm';
-import { Repository, FindOptionsWhere, FindOneOptions, FindOptionsRelations, FindOptionsSelect, EntityManager } from 'typeorm';
+import {
+  Repository,
+  FindOptionsWhere,
+  FindOneOptions,
+  FindOptionsRelations,
+  FindOptionsSelect,
+  EntityManager,
+} from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -58,7 +65,7 @@ export class UserService {
     const user = this.userRepository.create({
       ...createUserDto,
       password: this.hashPassword(createUserDto.password),
-      enable: true
+      enable: true,
     });
     return this.userRepository.save(user);
   }
@@ -69,7 +76,7 @@ export class UserService {
         group: true,
         campus: true,
         department: true,
-        position: true
+        position: true,
       },
       select: {
         ID: true,
@@ -79,21 +86,21 @@ export class UserService {
         enable: true,
         group: {
           ID: true,
-          name: true
+          name: true,
         },
         campus: {
           ID: true,
-          name: true
+          name: true,
         },
         department: {
           ID: true,
-          name: true
+          name: true,
         },
         position: {
           ID: true,
-          name: true
-        }
-      }
+          name: true,
+        },
+      },
     });
   }
 
@@ -104,7 +111,7 @@ export class UserService {
         group: true,
         campus: true,
         department: true,
-        position: true
+        position: true,
       },
       select: {
         ID: true,
@@ -114,28 +121,28 @@ export class UserService {
         enable: true,
         group: {
           ID: true,
-          name: true
+          name: true,
         },
         campus: {
           ID: true,
-          name: true
+          name: true,
         },
         department: {
           ID: true,
-          name: true
+          name: true,
         },
         position: {
           ID: true,
-          name: true
-        }
-      }
+          name: true,
+        },
+      },
     });
   }
 
   async findByUsername(username: string): Promise<User> {
     return this.userRepository.findOne({
       where: { username },
-      relations: ['position']
+      relations: ['position'],
     });
   }
 
@@ -148,7 +155,9 @@ export class UserService {
     Object.assign(user, {
       ...updateUserDto,
       // 如果提供了密码，则更新密码
-      ...(updateUserDto.password && { password: this.hashPassword(updateUserDto.password) })
+      ...(updateUserDto.password && {
+        password: this.hashPassword(updateUserDto.password),
+      }),
     });
 
     return this.userRepository.save(user);
@@ -182,13 +191,13 @@ export class UserService {
     return this.userRepository.find({
       where: {
         position: { ID: 2 },
-        enable: true
+        enable: true,
       },
       relations: {
         group: true,
         campus: true,
         department: true,
-        position: true
+        position: true,
       },
       select: {
         ID: true,
@@ -198,21 +207,21 @@ export class UserService {
         enable: true,
         group: {
           ID: true,
-          name: true
+          name: true,
         },
         campus: {
           ID: true,
-          name: true
+          name: true,
         },
         department: {
           ID: true,
-          name: true
+          name: true,
         },
         position: {
           ID: true,
-          name: true
-        }
-      }
+          name: true,
+        },
+      },
     });
   }
 

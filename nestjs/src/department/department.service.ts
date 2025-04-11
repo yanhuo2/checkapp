@@ -15,9 +15,13 @@ export class DepartmentService {
   ) {}
 
   async create(createDepartmentDto: CreateDepartmentDto) {
-    const campus = await this.campusService.findOne(createDepartmentDto.campusId);
+    const campus = await this.campusService.findOne(
+      createDepartmentDto.campusId,
+    );
     if (!campus) {
-      throw new NotFoundException(`Campus with ID ${createDepartmentDto.campusId} not found`);
+      throw new NotFoundException(
+        `Campus with ID ${createDepartmentDto.campusId} not found`,
+      );
     }
 
     const department = this.departmentRepository.create(createDepartmentDto);
@@ -30,8 +34,8 @@ export class DepartmentService {
       select: {
         ID: true,
         name: true,
-        campusId: true
-      }
+        campusId: true,
+      },
     });
   }
 
@@ -42,21 +46,27 @@ export class DepartmentService {
       select: {
         ID: true,
         name: true,
-        campusId: true
-      }
+        campusId: true,
+      },
     });
   }
 
   async update(id: number, updateDepartmentDto: UpdateDepartmentDto) {
-    const department = await this.departmentRepository.findOne({ where: { ID: id } });
+    const department = await this.departmentRepository.findOne({
+      where: { ID: id },
+    });
     if (!department) {
       return null;
     }
 
     if (updateDepartmentDto.campusId) {
-      const campus = await this.campusService.findOne(updateDepartmentDto.campusId);
+      const campus = await this.campusService.findOne(
+        updateDepartmentDto.campusId,
+      );
       if (!campus) {
-        throw new NotFoundException(`Campus with ID ${updateDepartmentDto.campusId} not found`);
+        throw new NotFoundException(
+          `Campus with ID ${updateDepartmentDto.campusId} not found`,
+        );
       }
     }
 
@@ -65,7 +75,9 @@ export class DepartmentService {
   }
 
   async remove(id: number) {
-    const department = await this.departmentRepository.findOne({ where: { ID: id } });
+    const department = await this.departmentRepository.findOne({
+      where: { ID: id },
+    });
     if (!department) {
       return null;
     }

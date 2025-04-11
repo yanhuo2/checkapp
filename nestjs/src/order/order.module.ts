@@ -11,6 +11,6 @@ import { OrderCustomPromptController } from './order-custom-prompt.controller';
   imports: [TypeOrmModule.forFeature([Order, OrderCustomPrompt])],
   controllers: [OrderController, OrderCustomPromptController],
   providers: [OrderService, OrderCustomPromptService],
-  exports: [TypeOrmModule]
+  exports: [TypeOrmModule],
 })
 export class OrderModule {}

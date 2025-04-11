@@ -10,8 +10,11 @@ export class CheckinIntervalService {
     private readonly checkinIntervalRepository: Repository<CheckinInterval>,
   ) {}
 
-  async create(checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {
-    const newCheckinInterval = this.checkinIntervalRepository.create(checkinInterval);
+  async create(
+    checkinInterval: Partial<CheckinInterval>,
+  ): Promise<CheckinInterval> {
+    const newCheckinInterval =
+      this.checkinIntervalRepository.create(checkinInterval);
     return this.checkinIntervalRepository.save(newCheckinInterval);
   }
 
@@ -19,8 +22,8 @@ export class CheckinIntervalService {
     return this.checkinIntervalRepository.find({
       select: {
         ID: true,
-        name: true
-      }
+        name: true,
+      },
     });
   }
 
@@ -29,12 +32,15 @@ export class CheckinIntervalService {
       where: { ID: id },
       select: {
         ID: true,
-        name: true
-      }
+        name: true,
+      },
     });
   }
 
-  async update(id: number, checkinInterval: Partial<CheckinInterval>): Promise<CheckinInterval> {
+  async update(
+    id: number,
+    checkinInterval: Partial<CheckinInterval>,
+  ): Promise<CheckinInterval> {
     await this.checkinIntervalRepository.update(id, checkinInterval);
     return this.findOne(id);
   }

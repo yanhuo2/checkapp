@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CreateCampusDto {
   @ApiProperty({
     description: 'The name of the campus',
-    example: '南昌院区'
+    example: '南昌院区',
   })
   @IsString()
   @IsNotEmpty()
@@ -13,9 +13,9 @@ export class CreateCampusDto {
 
   @ApiProperty({
     description: 'The ID of the group this campus belongs to',
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsNotEmpty()
   groupId: number;
-} 
+}

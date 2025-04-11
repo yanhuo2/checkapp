@@ -15,25 +15,25 @@ describe('PromptService', () => {
 
   const mockGroup: Group = {
     id: 1,
-    name: '汉吉健康'
+    name: '汉吉健康',
   };
 
   const mockCampus: Campus = {
     id: 1,
     name: '南昌院区',
     group: mockGroup,
-    departments: []
+    departments: [],
   };
 
   const mockDepartment: Department = {
     id: 1,
     name: '客户运营部',
-    campusId: 1
+    campusId: 1,
   };
 
   const mockPosition: Position = {
     id: 1,
-    name: '系统管理员'
+    name: '系统管理员',
   };
 
   const mockPrompt: Prompt = {
@@ -50,23 +50,23 @@ describe('PromptService', () => {
       position: mockPosition,
       enable: true,
       prompts: [],
-      reviews: []
+      reviews: [],
     },
     adviceModule: {
       id: 1,
       name: 'BMI 管理',
       advices: [],
       adviceTypes: [],
-      prompts: []
+      prompts: [],
     },
     adviceType: {
       id: 1,
       name: '运动建议',
       advices: [],
       adviceModules: [],
-      prompts: []
+      prompts: [],
     },
-    prompt: '测试提示内容'
+    prompt: '测试提示内容',
   };
 
   beforeEach(async () => {
@@ -81,7 +81,7 @@ describe('PromptService', () => {
             find: jest.fn().mockResolvedValue([mockPrompt]),
             findOne: jest.fn().mockResolvedValue(mockPrompt),
             update: jest.fn().mockResolvedValue({ affected: 1 }),
-            delete: jest.fn().mockResolvedValue({ affected: 1 })
+            delete: jest.fn().mockResolvedValue({ affected: 1 }),
           },
         },
       ],
@@ -101,7 +101,7 @@ describe('PromptService', () => {
         userId: 1,
         adviceModuleId: 1,
         adviceTypeId: 1,
-        prompt: '测试提示内容'
+        prompt: '测试提示内容',
       };
 
       const result = await service.create(createPromptDto);
@@ -125,7 +125,7 @@ describe('PromptService', () => {
       expect(result).toEqual(mockPrompt);
       expect(repository.findOne).toHaveBeenCalledWith({
         where: { id: 1 },
-        relations: ['user', 'adviceModule', 'adviceType']
+        relations: ['user', 'adviceModule', 'adviceType'],
       });
     });
   });

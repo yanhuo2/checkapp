@@ -20,6 +20,8 @@ export class ExamService {
   }
 
   async findOne(examId: number): Promise<Exam> {
-    return this.examsRepository.findOne({ where: { examId: examId.toString() } });
+    return this.examsRepository.findOne({
+      where: { examId: examId.toString() },
+    });
   }
 }

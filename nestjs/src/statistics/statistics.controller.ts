@@ -1,4 +1,12 @@
-import { Controller, Get, Query, Render, Req, UseGuards, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Render,
+  Req,
+  UseGuards,
+  Logger,
+} from '@nestjs/common';
 import { StatisticsService } from './statistics.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
@@ -8,10 +16,10 @@ import { DataSource } from 'typeorm';
 @Controller('statistics')
 export class StatisticsController {
   private readonly logger = new Logger(StatisticsController.name);
-  
+
   constructor(
     private readonly statisticsService: StatisticsService,
-    private readonly dataSource: DataSource
+    private readonly dataSource: DataSource,
   ) {}
 
   // 渲染统计页面
@@ -34,15 +42,17 @@ export class StatisticsController {
     @Query('endDate') endDate?: string,
     @Query('autoQuery') autoQuery?: string,
   ) {
-    this.logger.log(`Rendering checkin-record statistics page, with params: phone=${phone}, name=${name}, startDate=${startDate}, endDate=${endDate}, autoQuery=${autoQuery}`);
-    
-    return { 
+    this.logger.log(
+      `Rendering checkin-record statistics page, with params: phone=${phone}, name=${name}, startDate=${startDate}, endDate=${endDate}, autoQuery=${autoQuery}`,
+    );
+
+    return {
       session: req.session,
       phone: phone || '',
       name: name || '',
       startDate: startDate || '',
       endDate: endDate || '',
-      autoQuery: autoQuery === 'true'
+      autoQuery: autoQuery === 'true',
     };
   }
 
@@ -67,19 +77,28 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取活跃度统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
-    
+    this.logger.log(
+      `获取活跃度统计数据: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`,
+    );
+
     try {
-      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      const totalUsers =
+        await this.statisticsService.getTotalUsers(managementType);
       this.logger.log(`总参与管理数: ${totalUsers}`);
-      
-      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+
+      const activeUsers = await this.statisticsService.getActiveUsers(
+        managementType,
+        startDate,
+        endDate,
+      );
       this.logger.log(`周期内活跃人数: ${activeUsers}`);
-      
-      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
+
+      const dailyActiveUsers =
+        await this.statisticsService.getDailyActiveUsers(managementType);
       this.logger.log(`日活人数: ${dailyActiveUsers}`);
-      
-      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType);
+
+      const genderDistribution =
+        await this.statisticsService.getGenderDistribution(managementType);
       this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
 
       return {
@@ -89,7 +108,10 @@ export class StatisticsController {
         genderDistribution,
       };
     } catch (error) {
-      this.logger.error(`获取活跃度统计数据失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `获取活跃度统计数据失败: ${error.message}`,
+        error.stack,
+      );
       throw error;
     }
   }
@@ -106,19 +128,28 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取统计数据，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
-    
+    this.logger.log(
+      `获取统计数据，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`,
+    );
+
     try {
-      const totalUsers = await this.statisticsService.getTotalUsers(managementType);
+      const totalUsers =
+        await this.statisticsService.getTotalUsers(managementType);
       this.logger.log(`总参与管理数: ${totalUsers}`);
-      
-      const activeUsers = await this.statisticsService.getActiveUsers(managementType, startDate, endDate);
+
+      const activeUsers = await this.statisticsService.getActiveUsers(
+        managementType,
+        startDate,
+        endDate,
+      );
       this.logger.log(`周期内活跃人数: ${activeUsers}`);
-      
-      const dailyActiveUsers = await this.statisticsService.getDailyActiveUsers(managementType);
+
+      const dailyActiveUsers =
+        await this.statisticsService.getDailyActiveUsers(managementType);
       this.logger.log(`日活人数: ${dailyActiveUsers}`);
-      
-      const genderDistribution = await this.statisticsService.getGenderDistribution(managementType);
+
+      const genderDistribution =
+        await this.statisticsService.getGenderDistribution(managementType);
       this.logger.log(`性别分布: ${JSON.stringify(genderDistribution)}`);
 
       return {
@@ -136,8 +167,16 @@ export class StatisticsController {
   @UseGuards(AuthGuard)
   @Get('checkin-report')
   @ApiOperation({ summary: '获取用户打卡报表数据' })
-  @ApiQuery({ name: 'startDate', required: false, description: '开始日期，格式：YYYY-MM-DD' })
-  @ApiQuery({ name: 'endDate', required: false, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({
+    name: 'startDate',
+    required: false,
+    description: '开始日期，格式：YYYY-MM-DD',
+  })
+  @ApiQuery({
+    name: 'endDate',
+    required: false,
+    description: '结束日期，格式：YYYY-MM-DD',
+  })
   @ApiQuery({ name: 'phone', required: false, description: '用户手机号' })
   @ApiQuery({ name: 'name', required: false, description: '用户姓名' })
   getUserCheckinReportData(
@@ -146,7 +185,9 @@ export class StatisticsController {
     @Query('phone') phone?: string,
     @Query('name') name?: string,
   ) {
-    this.logger.log(`获取用户打卡报表数据，参数：startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`);
+    this.logger.log(
+      `获取用户打卡报表数据，参数：startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`,
+    );
     return this.statisticsService.getUserCheckinReportData(
       startDate,
       endDate,
@@ -159,15 +200,29 @@ export class StatisticsController {
   @UseGuards(AuthGuard)
   @Get('daily-checkin-list')
   @ApiOperation({ summary: '获取每日打卡客户列表' })
-  @ApiQuery({ name: 'startDate', required: false, description: '开始日期，格式：YYYY-MM-DD' })
-  @ApiQuery({ name: 'endDate', required: false, description: '结束日期，格式：YYYY-MM-DD' })
-  @ApiQuery({ name: 'checkinType', required: false, description: '打卡类型：exercise(运动) 或 diet(饮食)' })
+  @ApiQuery({
+    name: 'startDate',
+    required: false,
+    description: '开始日期，格式：YYYY-MM-DD',
+  })
+  @ApiQuery({
+    name: 'endDate',
+    required: false,
+    description: '结束日期，格式：YYYY-MM-DD',
+  })
+  @ApiQuery({
+    name: 'checkinType',
+    required: false,
+    description: '打卡类型：exercise(运动) 或 diet(饮食)',
+  })
   async getDailyCheckinList(
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('checkinType') checkinType?: string,
   ) {
-    this.logger.log(`获取每日打卡客户列表，参数：startDate=${startDate}, endDate=${endDate}, checkinType=${checkinType}`);
+    this.logger.log(
+      `获取每日打卡客户列表，参数：startDate=${startDate}, endDate=${endDate}, checkinType=${checkinType}`,
+    );
     return this.statisticsService.getDailyCheckinList(
       startDate,
       endDate,
@@ -187,7 +242,9 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取活跃用户详情，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
+    this.logger.log(
+      `获取活跃用户详情，参数：managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`,
+    );
     return this.statisticsService.getActiveUserDetails(
       managementType,
       startDate,
@@ -211,21 +268,34 @@ export class StatisticsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    this.logger.log(`获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
-    
+    this.logger.log(
+      `获取用户详情: type=${type}, gender=${gender}, managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`,
+    );
+
     try {
       let users = [];
 
       if (type === 'total') {
-        users = await this.statisticsService.getTotalUserDetails(managementType);
+        users =
+          await this.statisticsService.getTotalUserDetails(managementType);
       } else if (type === 'active') {
-        users = await this.statisticsService.getActiveUserDetails(managementType, startDate, endDate);
+        users = await this.statisticsService.getActiveUserDetails(
+          managementType,
+          startDate,
+          endDate,
+        );
       } else if (type === 'daily') {
-        users = await this.statisticsService.getDailyActiveUserDetails(managementType);
+        users =
+          await this.statisticsService.getDailyActiveUserDetails(
+            managementType,
+          );
       } else if (type === 'gender') {
-        users = await this.statisticsService.getUserDetailsByGender(gender, managementType);
+        users = await this.statisticsService.getUserDetailsByGender(
+          gender,
+          managementType,
+        );
       }
-      
+
       this.logger.log(`获取到 ${users.length} 个用户详情`);
       return { users };
     } catch (error) {
@@ -245,7 +315,7 @@ export class StatisticsController {
     @Query('name') name?: string,
   ) {
     this.logger.log(`获取客户基本信息，参数：phone=${phone}, name=${name}`);
-    
+
     try {
       // 构建查询
       let query = `
@@ -261,21 +331,21 @@ export class StatisticsController {
         FROM Customer
         WHERE 1=1
       `;
-      
+
       const params = [];
-      
+
       if (phone) {
         query += ` AND phone = ?`;
         params.push(phone);
       }
-      
+
       if (name) {
         query += ` AND name LIKE ?`;
         params.push(`%${name}%`);
       }
-      
+
       query += ` LIMIT 1`;
-      
+
       // 执行查询
       const result = await this.dataSource.query(query, params);
       return result;
@@ -284,4 +354,4 @@ export class StatisticsController {
       return [];
     }
   }
-} 
+}

@@ -26,7 +26,9 @@ describe('CheckinTypeService', () => {
     }).compile();
 
     service = module.get<CheckinTypeService>(CheckinTypeService);
-    repository = module.get<Repository<CheckinType>>(getRepositoryToken(CheckinType));
+    repository = module.get<Repository<CheckinType>>(
+      getRepositoryToken(CheckinType),
+    );
   });
 
   it('should be defined', () => {
@@ -36,7 +38,12 @@ describe('CheckinTypeService', () => {
   describe('create', () => {
     it('should create a new checkin type', async () => {
       const createCheckinTypeDto: Partial<CheckinType> = { name: 'Walking' };
-      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
+      const mockCheckinType: CheckinType = {
+        id: 1,
+        name: 'Walking',
+        checkinGoals: [],
+        checkinRecords: [],
+      };
 
       jest.spyOn(repository, 'create').mockReturnValue(mockCheckinType);
       jest.spyOn(repository, 'save').mockResolvedValue(mockCheckinType);
@@ -63,7 +70,12 @@ describe('CheckinTypeService', () => {
 
   describe('findOne', () => {
     it('should return a single checkin type', async () => {
-      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
+      const mockCheckinType: CheckinType = {
+        id: 1,
+        name: 'Walking',
+        checkinGoals: [],
+        checkinRecords: [],
+      };
 
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockCheckinType);
 
@@ -74,7 +86,9 @@ describe('CheckinTypeService', () => {
 
   describe('remove', () => {
     it('should remove a checkin type', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 1, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 1, raw: [] });
 
       expect(await service.remove(1)).toBeUndefined();
       expect(repository.delete).toHaveBeenCalledWith(1);

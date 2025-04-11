@@ -1,5 +1,24 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req, Res, UnauthorizedException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Auth } from './entities/auth.entity';
 
@@ -15,14 +34,28 @@ export class AuthController {
     type: Auth,
     examples: {
       'Example 1': {
-        value: { userName: 'user1', password: 'password1', tenantId: 'tenant1', scope: 'scope1' },
+        value: {
+          userName: 'user1',
+          password: 'password1',
+          tenantId: 'tenant1',
+          scope: 'scope1',
+        },
       },
       'Example 2': {
-        value: { userName: 'user2', password: 'password2', tenantId: 'tenant2', scope: 'scope2' },
+        value: {
+          userName: 'user2',
+          password: 'password2',
+          tenantId: 'tenant2',
+          scope: 'scope2',
+        },
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'User registered successfully', type: Auth })
+  @ApiResponse({
+    status: 201,
+    description: 'User registered successfully',
+    type: Auth,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async register(@Body() auth: Partial<Auth>): Promise<Auth> {
     try {
@@ -46,17 +79,21 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'User logged in successfully', type: Auth })
+  @ApiResponse({
+    status: 200,
+    description: 'User logged in successfully',
+    type: Auth,
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async login(@Body() auth: Partial<Auth>, @Req() req): Promise<Auth> {
     try {
       const loggedInUser = await this.authService.login(auth);
-      
+
       // Set user info in session
       req.session.userId = loggedInUser.ID;
       req.session.positionId = loggedInUser.PositionID;
-      
+
       let redirectUrl;
       switch (loggedInUser.PositionID) {
         case 1:
@@ -71,18 +108,21 @@ export class AuthController {
         default:
           redirectUrl = '/';
       }
-      
-      return { 
+
+      return {
         ...loggedInUser,
         userName: loggedInUser.Username,
         password: loggedInUser.Password,
-        redirect: redirectUrl 
+        redirect: redirectUrl,
       };
     } catch (error) {
       if (error.status === 401) {
-        throw error;  // 直接抛出 UnauthorizedException
+        throw error; // 直接抛出 UnauthorizedException
       }
-      throw new HttpException(error.message || '登录失败', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        error.message || '登录失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
@@ -94,7 +134,10 @@ export class AuthController {
     try {
       req.session.destroy((err) => {
         if (err) {
-          throw new HttpException(err.message, HttpStatus.INTERNAL_SERVER_ERROR);
+          throw new HttpException(
+            err.message,
+            HttpStatus.INTERNAL_SERVER_ERROR,
+          );
         }
         res.clearCookie('connect.sid');
         res.status(HttpStatus.OK).send();
@@ -112,32 +155,34 @@ export class AuthController {
       type: 'object',
       properties: {
         userId: { type: 'number', description: '用户ID' },
-        password: { type: 'string', description: '密码' }
-      }
-    }
+        password: { type: 'string', description: '密码' },
+      },
+    },
   })
   @ApiResponse({ status: 200, description: '密码验证成功' })
   @ApiResponse({ status: 400, description: '密码验证失败' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async validatePassword(@Body() data: { userId: number, password: string }): Promise<{ valid: boolean }> {
+  async validatePassword(
+    @Body() data: { userId: number; password: string },
+  ): Promise<{ valid: boolean }> {
     try {
       const { userId, password } = data;
-      
+
       // 查找用户
       const user = await this.authService.findOne(userId);
-      
+
       if (!user) {
         throw new HttpException('用户不存在', HttpStatus.BAD_REQUEST);
       }
-      
+
       // 使用登录方法验证密码
       try {
         // 创建一个临时的登录请求对象
         const loginData = {
           userName: user.Username,
-          password: password
+          password: password,
         };
-        
+
         // 尝试登录，但不设置会话
         const result = await this.authService.login(loginData);
         return { valid: true };
@@ -150,13 +195,20 @@ export class AuthController {
         throw error;
       }
       console.error('Error in validatePassword:', error);
-      throw new HttpException(error.message || '服务器错误', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        error.message || '服务器错误',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all users' })
-  @ApiResponse({ status: 200, description: 'Return an array of users', type: [Auth] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of users',
+    type: [Auth],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<Auth[]> {
     try {
@@ -168,7 +220,12 @@ export class AuthController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a user by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the user to retrieve', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the user to retrieve',
+    required: true,
+    example: 1,
+  })
   @ApiResponse({ status: 200, description: 'Return a single user', type: Auth })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
@@ -186,22 +243,40 @@ export class AuthController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a user by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the user to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the user to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'User object to update',
     type: Auth,
     examples: {
       'Example 1': {
-        value: { userName: 'user1', password: 'newpassword1', tenantId: 'tenant1', scope: 'scope1' },
+        value: {
+          userName: 'user1',
+          password: 'newpassword1',
+          tenantId: 'tenant1',
+          scope: 'scope1',
+        },
       },
       'Example 2': {
-        value: { userName: 'user2', password: 'newpassword2', tenantId: 'tenant2', scope: 'scope2' },
+        value: {
+          userName: 'user2',
+          password: 'newpassword2',
+          tenantId: 'tenant2',
+          scope: 'scope2',
+        },
       },
     },
   })
   @ApiResponse({ status: 200, description: 'User updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() auth: Partial<Auth>): Promise<Auth> {
+  async update(
+    @Param('id') id: string,
+    @Body() auth: Partial<Auth>,
+  ): Promise<Auth> {
     try {
       return this.authService.update(+id, auth);
     } catch (error) {
@@ -211,7 +286,12 @@ export class AuthController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a user by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the user to delete', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the user to delete',
+    required: true,
+    example: 1,
+  })
   @ApiResponse({ status: 200, description: 'User deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {

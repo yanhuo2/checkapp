@@ -1,5 +1,22 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { CheckinRecordService } from './checkin_record.service';
 import { CheckinRecord } from './entities/checkin-record.entity';
 import { CheckinGoalService } from '../checkin-goal/checkin-goal.service';
@@ -12,7 +29,7 @@ export class CheckinRecordController {
 
   constructor(
     private readonly checkinRecordService: CheckinRecordService,
-    private readonly checkinGoalService: CheckinGoalService
+    private readonly checkinGoalService: CheckinGoalService,
   ) {}
 
   @Post()
@@ -24,7 +41,7 @@ export class CheckinRecordController {
     @Body('checkinTypeId') checkinTypeId: number,
     @Body('quantity') quantity: number,
     @Body('unitId') unitId: number,
-    @Body('date') date: string
+    @Body('date') date: string,
   ) {
     const recordId = await this.checkinRecordService.createRecord(
       phone,
@@ -33,35 +50,49 @@ export class CheckinRecordController {
       quantity,
       unitId,
       date,
-      undefined // 不传入calories，由服务端计算
+      undefined, // 不传入calories，由服务端计算
     );
 
     return { ID: recordId, message: 'New record created' };
   }
 
   @Get('query')
-  @ApiOperation({ summary: 'Retrieve check-in records by phone number and date range' })
-  @ApiResponse({ status: 200, description: 'Return matching check-in records', type: [CheckinRecord] })
+  @ApiOperation({
+    summary: 'Retrieve check-in records by phone number and date range',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return matching check-in records',
+    type: [CheckinRecord],
+  })
   @ApiResponse({ status: 400, description: 'Invalid parameters' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findByPhone(
     @Query('phone') phone: string,
     @Query('start_date') startDate?: string,
-    @Query('end_date') endDate?: string
+    @Query('end_date') endDate?: string,
   ): Promise<CheckinRecord[]> {
-    console.log("checkin_record.controller ", { phone, startDate, endDate });
+    console.log('checkin_record.controller ', { phone, startDate, endDate });
     try {
       // 验证手机号是否提供
       if (!phone) {
-        throw new HttpException('Phone number is required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Phone number is required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // 只在提供了日期参数时才验证日期格式
       if (startDate || endDate) {
         // 验证日期格式
-        if ((startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) || 
-            (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
-          throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+        if (
+          (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) ||
+          (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate))
+        ) {
+          throw new HttpException(
+            'Invalid date format. Use YYYY-MM-DD',
+            HttpStatus.BAD_REQUEST,
+          );
         }
 
         // 如果只提供了一个日期，则另一个也设置为相同的日期
@@ -76,9 +107,9 @@ export class CheckinRecordController {
       const records = await this.checkinRecordService.findByPhone(
         phone,
         startDate || undefined,
-        endDate || undefined
+        endDate || undefined,
       );
-      
+
       if (!records || records.length === 0) {
         return [];
       }
@@ -87,8 +118,10 @@ export class CheckinRecordController {
       return records;
     } catch (error) {
       throw new HttpException(
-        error.message, 
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR
+        error.message,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -102,7 +135,12 @@ export class CheckinRecordController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a check-in record by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in record to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the check-in record to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'CheckinRecord object to update',
     type: CheckinRecord,
@@ -115,9 +153,15 @@ export class CheckinRecordController {
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Check-in record updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Check-in record updated successfully',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
+  async update(
+    @Param('id') id: string,
+    @Body() checkinRecord: Partial<CheckinRecord>,
+  ): Promise<CheckinRecord> {
     try {
       return this.checkinRecordService.update(+id, checkinRecord);
     } catch (error) {
@@ -131,27 +175,34 @@ export class CheckinRecordController {
   @ApiResponse({ status: 200, description: '删除成功' })
   @ApiResponse({ status: 404, description: '记录不存在' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async deleteRecord(@Param('id') id: string): Promise<{ code: number; message: string; data: null }> {
+  async deleteRecord(
+    @Param('id') id: string,
+  ): Promise<{ code: number; message: string; data: null }> {
     try {
       // 检查记录是否存在
       const record = await this.checkinRecordService.findOne(+id);
       if (!record) {
         throw new HttpException('Record not found', HttpStatus.NOT_FOUND);
       }
-      
+
       // 删除记录
       await this.checkinRecordService.remove(+id);
-      
+
       return {
         code: 200,
         message: '删除成功',
-        data: null
+        data: null,
       };
     } catch (error) {
-      this.logger.error(`Error deleting checkin record (id: ${id}):`, error.message);
+      this.logger.error(
+        `Error deleting checkin record (id: ${id}):`,
+        error.message,
+      );
       throw new HttpException(
         error.message || 'Failed to delete record',
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -168,37 +219,41 @@ export class CheckinRecordController {
           quantity: 100,
           unitId: 1,
           date: '2023-01-01 09:00:00',
-          customer_id: '123456789'
-        }
+          customer_id: '123456789',
+        },
       },
       'Example 2': {
         value: {
-          id: 123,  // 如果提供id则更新记录
+          id: 123, // 如果提供id则更新记录
           phone: '13879339363',
           checkinTypeId: 1,
           quantity: 100,
           unitId: 1,
           date: '2023-01-01 09:00:00',
-          customer_id: '123456789'
-        }
-      }
-    }
+          customer_id: '123456789',
+        },
+      },
+    },
   })
   @ApiResponse({ status: 200, description: '更新成功' })
   @ApiResponse({ status: 201, description: '创建成功' })
   @ApiResponse({ status: 400, description: '无效的日期格式' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async createOrUpdate(@Body() body: {
-    id?: number;
-    phone: string;
-    checkinTypeId: string;
-    quantity?: string;
-    unitId: string;
-    date?: string;
-    customer_id: string;
-  }): Promise<{ ID: number; message: string }> {
+  async createOrUpdate(
+    @Body()
+    body: {
+      id?: number;
+      phone: string;
+      checkinTypeId: string;
+      quantity?: string;
+      unitId: string;
+      date?: string;
+      customer_id: string;
+    },
+  ): Promise<{ ID: number; message: string }> {
     try {
-      const { id, phone, checkinTypeId, quantity, unitId, date, customer_id } = body;
+      const { id, phone, checkinTypeId, quantity, unitId, date, customer_id } =
+        body;
 
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
@@ -222,16 +277,22 @@ export class CheckinRecordController {
         if (!dateTimeRegex.test(date)) {
           throw new HttpException(
             'Invalid date format. Must be YYYY-MM-DD HH:mm:ss',
-            HttpStatus.BAD_REQUEST
+            HttpStatus.BAD_REQUEST,
           );
         }
         formattedDate = date;
       }
 
       // 检查该打卡类型是否需要数量
-      const checkinGoal = await this.checkinGoalService.findByPhoneAndType(phone, parsedCheckinTypeId);
+      const checkinGoal = await this.checkinGoalService.findByPhoneAndType(
+        phone,
+        parsedCheckinTypeId,
+      );
       if (checkinGoal && checkinGoal.isQuantityRequired && !quantity) {
-        throw new HttpException('该打卡类型需要填写数量', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          '该打卡类型需要填写数量',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // 如果提供了id，则更新记录
@@ -244,11 +305,11 @@ export class CheckinRecordController {
           parsedQuantity,
           parsedUnitId,
           formattedDate,
-          undefined // 不传入calories，由服务端计算
+          undefined, // 不传入calories，由服务端计算
         );
         return { ID: result.ID, message: '记录更新成功' };
       }
-      
+
       // 不再检查相同时间、相同类型的记录，允许一天多次打卡
       // 直接创建新记录
       const recordId = await this.checkinRecordService.createRecord(
@@ -258,10 +319,9 @@ export class CheckinRecordController {
         parsedQuantity,
         parsedUnitId,
         formattedDate,
-        undefined // 不传入calories，由服务端计算
+        undefined, // 不传入calories，由服务端计算
       );
       return { ID: recordId, message: '新记录创建成功' };
-      
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;

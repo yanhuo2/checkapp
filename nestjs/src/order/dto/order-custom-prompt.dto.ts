@@ -18,4 +18,4 @@ export class UpdateOrderCustomPromptDto {
   @IsString()
   @IsNotEmpty()
   customPrompt: string;
-} 
+}

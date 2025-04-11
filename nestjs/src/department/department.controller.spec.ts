@@ -36,7 +36,11 @@ describe('DepartmentController', () => {
   describe('create', () => {
     it('should create a new department', async () => {
       const createDepartmentDto = { name: 'Test Department', campusId: 1 };
-      const mockDepartment = { id: 1, name: 'Test Department', campusId: 1 } as Department;
+      const mockDepartment = {
+        id: 1,
+        name: 'Test Department',
+        campusId: 1,
+      } as Department;
 
       jest.spyOn(service, 'create').mockResolvedValue(mockDepartment);
 
@@ -44,13 +48,19 @@ describe('DepartmentController', () => {
       expect(result).toEqual(mockDepartment);
     });
 
-it('should throw an error if service throws an error', async () => {
-  const createDepartmentDto = { name: 'Test Department', campusId: 1 };
+    it('should throw an error if service throws an error', async () => {
+      const createDepartmentDto = { name: 'Test Department', campusId: 1 };
 
-  jest.spyOn(service, 'create').mockRejectedValue(new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR));
+      jest
+        .spyOn(service, 'create')
+        .mockRejectedValue(
+          new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR),
+        );
 
-  await expect(controller.create(createDepartmentDto)).rejects.toThrow(HttpException);
-});
+      await expect(controller.create(createDepartmentDto)).rejects.toThrow(
+        HttpException,
+      );
+    });
   });
 
   describe('findAll', () => {
@@ -66,16 +76,24 @@ it('should throw an error if service throws an error', async () => {
       expect(result).toEqual(mockDepartments);
     });
 
-it('should throw an error if service throws an error', async () => {
-  jest.spyOn(service, 'findAll').mockRejectedValue(new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR));
+    it('should throw an error if service throws an error', async () => {
+      jest
+        .spyOn(service, 'findAll')
+        .mockRejectedValue(
+          new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR),
+        );
 
-  await expect(controller.findAll()).rejects.toThrow(HttpException);
-});
+      await expect(controller.findAll()).rejects.toThrow(HttpException);
+    });
   });
 
   describe('findOne', () => {
     it('should return a single department', async () => {
-      const mockDepartment = { id: 1, name: 'Test Department', campusId: 1 } as Department;
+      const mockDepartment = {
+        id: 1,
+        name: 'Test Department',
+        campusId: 1,
+      } as Department;
 
       jest.spyOn(service, 'findOne').mockResolvedValue(mockDepartment);
 
@@ -89,17 +107,25 @@ it('should throw an error if service throws an error', async () => {
       await expect(controller.findOne('999')).rejects.toThrow(HttpException);
     });
 
-it('should throw an error if service throws an error', async () => {
-  jest.spyOn(service, 'findOne').mockRejectedValue(new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR));
+    it('should throw an error if service throws an error', async () => {
+      jest
+        .spyOn(service, 'findOne')
+        .mockRejectedValue(
+          new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR),
+        );
 
-  await expect(controller.findOne('1')).rejects.toThrow(HttpException);
-});
+      await expect(controller.findOne('1')).rejects.toThrow(HttpException);
+    });
   });
 
   describe('update', () => {
     it('should update a department', async () => {
       const updateDepartmentDto = { name: 'Updated Department', campusId: 1 };
-      const mockDepartment = { id: 1, name: 'Updated Department', campusId: 1 } as Department;
+      const mockDepartment = {
+        id: 1,
+        name: 'Updated Department',
+        campusId: 1,
+      } as Department;
 
       jest.spyOn(service, 'update').mockResolvedValue(mockDepartment);
 
@@ -107,13 +133,19 @@ it('should throw an error if service throws an error', async () => {
       expect(result).toEqual(mockDepartment);
     });
 
-it('should throw an error if service throws an error', async () => {
-  const updateDepartmentDto = { name: 'Updated Department', campusId: 1 };
+    it('should throw an error if service throws an error', async () => {
+      const updateDepartmentDto = { name: 'Updated Department', campusId: 1 };
 
-  jest.spyOn(service, 'update').mockRejectedValue(new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR));
+      jest
+        .spyOn(service, 'update')
+        .mockRejectedValue(
+          new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR),
+        );
 
-  await expect(controller.update('1', updateDepartmentDto)).rejects.toThrow(HttpException);
-});
+      await expect(controller.update('1', updateDepartmentDto)).rejects.toThrow(
+        HttpException,
+      );
+    });
   });
 
   describe('remove', () => {
@@ -124,10 +156,14 @@ it('should throw an error if service throws an error', async () => {
       expect(service.remove).toHaveBeenCalledWith(1);
     });
 
-it('should throw an error if service throws an error', async () => {
-  jest.spyOn(service, 'remove').mockRejectedValue(new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR));
+    it('should throw an error if service throws an error', async () => {
+      jest
+        .spyOn(service, 'remove')
+        .mockRejectedValue(
+          new HttpException('Service error', HttpStatus.INTERNAL_SERVER_ERROR),
+        );
 
-  await expect(controller.remove('1')).rejects.toThrow(HttpException);
-});
+      await expect(controller.remove('1')).rejects.toThrow(HttpException);
+    });
   });
 });

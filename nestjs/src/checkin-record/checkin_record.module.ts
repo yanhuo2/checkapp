@@ -11,7 +11,7 @@ import { CheckinGoalModule } from '../checkin-goal/checkin-goal.module';
   imports: [
     TypeOrmModule.forFeature([CheckinRecordRepository, CheckinRecord]),
     UserModule,
-    CheckinGoalModule
+    CheckinGoalModule,
   ],
   controllers: [CheckinRecordController],
   providers: [CheckinRecordService, CheckinRecordRepository],

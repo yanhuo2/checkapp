@@ -6,11 +6,9 @@ import { Customer } from '../customer/entities/customer.entity';
 import { WeightTarget } from './entities/weight-target.entity';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Customer, WeightTarget]),
-  ],
+  imports: [TypeOrmModule.forFeature([Customer, WeightTarget])],
   controllers: [BodyInfoController],
   providers: [BodyInfoService],
   exports: [BodyInfoService],
 })
-export class BodyInfoModule {} 
+export class BodyInfoModule {}

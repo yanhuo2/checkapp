@@ -17,7 +17,9 @@ export class CampusService {
   async create(createCampusDto: CreateCampusDto) {
     const group = await this.groupsService.findOne(createCampusDto.groupId);
     if (!group) {
-      throw new NotFoundException(`Group with ID ${createCampusDto.groupId} not found`);
+      throw new NotFoundException(
+        `Group with ID ${createCampusDto.groupId} not found`,
+      );
     }
 
     const campus = this.campusRepository.create(createCampusDto);
@@ -30,8 +32,8 @@ export class CampusService {
       select: {
         ID: true,
         name: true,
-        groupId: true
-      }
+        groupId: true,
+      },
     });
   }
 
@@ -42,8 +44,8 @@ export class CampusService {
       select: {
         ID: true,
         name: true,
-        groupId: true
-      }
+        groupId: true,
+      },
     });
   }
 
@@ -56,7 +58,9 @@ export class CampusService {
     if (updateCampusDto.groupId) {
       const group = await this.groupsService.findOne(updateCampusDto.groupId);
       if (!group) {
-        throw new NotFoundException(`Group with ID ${updateCampusDto.groupId} not found`);
+        throw new NotFoundException(
+          `Group with ID ${updateCampusDto.groupId} not found`,
+        );
       }
     }
 

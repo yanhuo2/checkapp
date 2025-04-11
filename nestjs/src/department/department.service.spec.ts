@@ -27,7 +27,9 @@ describe('DepartmentService', () => {
     }).compile();
 
     service = module.get<DepartmentService>(DepartmentService);
-    repository = module.get<Repository<Department>>(getRepositoryToken(Department));
+    repository = module.get<Repository<Department>>(
+      getRepositoryToken(Department),
+    );
   });
 
   it('should be defined', () => {
@@ -87,7 +89,9 @@ describe('DepartmentService', () => {
       const departmentData = { name: 'Updated Department', campusId: 2 };
       const updatedDepartment = { id: 1, ...departmentData };
 
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
       jest.spyOn(service, 'findOne').mockResolvedValue(updatedDepartment);
 
       const result = await service.update(1, departmentData);
@@ -97,7 +101,9 @@ describe('DepartmentService', () => {
     it('should throw an error if department is not found', async () => {
       const departmentData = { name: 'Updated Department', campusId: 2 };
 
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 0, raw: [], generatedMaps: [] });
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 0, raw: [], generatedMaps: [] });
 
       try {
         await service.update(999, departmentData);
@@ -109,14 +115,18 @@ describe('DepartmentService', () => {
 
   describe('remove', () => {
     it('should remove a department', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 1, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 1, raw: [] });
 
       await service.remove(1);
       expect(repository.delete).toHaveBeenCalledWith(1);
     });
 
     it('should throw an error if department is not found', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 0, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 0, raw: [] });
 
       try {
         await service.remove(999);

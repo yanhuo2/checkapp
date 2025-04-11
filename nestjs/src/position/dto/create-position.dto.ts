@@ -5,4 +5,4 @@ export class CreatePositionDto {
   @IsNotEmpty()
   @MaxLength(100)
   name: string;
-} 
+}

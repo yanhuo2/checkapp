@@ -1,5 +1,20 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, NotFoundException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Put,
+  Param,
+  Delete,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { GroupsService } from './groups.service';
 import { Group } from './entities/group.entity';
 import { CreateGroupDto } from './dto/create-group.dto';
@@ -13,7 +28,11 @@ export class GroupsController {
   @Post()
   @ApiOperation({ summary: 'Create a new group' })
   @ApiBody({ type: CreateGroupDto })
-  @ApiResponse({ status: 201, description: 'Group created successfully', type: Group })
+  @ApiResponse({
+    status: 201,
+    description: 'Group created successfully',
+    type: Group,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   create(@Body() createGroupDto: CreateGroupDto) {
     return this.groupsService.create(createGroupDto);
@@ -21,7 +40,11 @@ export class GroupsController {
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all groups' })
-  @ApiResponse({ status: 200, description: 'Return an array of groups', type: [Group] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of groups',
+    type: [Group],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   findAll() {
     return this.groupsService.findAll();
@@ -29,8 +52,17 @@ export class GroupsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a group by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the group to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single group', type: Group })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the group to retrieve',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return a single group',
+    type: Group,
+  })
   @ApiResponse({ status: 404, description: 'Group not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string) {
@@ -43,12 +75,24 @@ export class GroupsController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a group by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the group to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the group to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({ type: UpdateGroupDto })
-  @ApiResponse({ status: 200, description: 'Group updated successfully', type: Group })
+  @ApiResponse({
+    status: 200,
+    description: 'Group updated successfully',
+    type: Group,
+  })
   @ApiResponse({ status: 404, description: 'Group not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() updateGroupDto: UpdateGroupDto) {
+  async update(
+    @Param('id') id: string,
+    @Body() updateGroupDto: UpdateGroupDto,
+  ) {
     const group = await this.groupsService.update(+id, updateGroupDto);
     if (!group) {
       throw new NotFoundException(`Group with ID ${id} not found`);
@@ -58,8 +102,17 @@ export class GroupsController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a group by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the group to delete', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Group deleted successfully', type: Group })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the group to delete',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Group deleted successfully',
+    type: Group,
+  })
   @ApiResponse({ status: 404, description: 'Group not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string) {

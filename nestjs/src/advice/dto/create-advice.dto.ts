@@ -42,4 +42,4 @@ export class CreateAdviceDto {
   @IsBoolean()
   @IsOptional()
   aiCreated?: boolean;
-} 
+}

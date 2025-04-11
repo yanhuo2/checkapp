@@ -25,7 +25,9 @@ describe('SummaryService', () => {
     }).compile();
 
     service = module.get<SummaryService>(SummaryService);
-    repository = module.get<Repository<SummaryEntity>>(getRepositoryToken(SummaryEntity));
+    repository = module.get<Repository<SummaryEntity>>(
+      getRepositoryToken(SummaryEntity),
+    );
   });
 
   it('should be defined', () => {
@@ -43,7 +45,9 @@ describe('SummaryService', () => {
         summaryExams: [],
       };
 
-      jest.spyOn(repository, 'save').mockResolvedValue(summary as SummaryEntity);
+      jest
+        .spyOn(repository, 'save')
+        .mockResolvedValue(summary as SummaryEntity);
 
       expect(await service.create(summary)).toEqual(summary);
       expect(repository.save).toHaveBeenCalledWith(summary);
@@ -69,11 +73,18 @@ describe('SummaryService', () => {
         summaryExams: [],
       };
 
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockSummary);
 
-      expect(await service.update(summaryID, updatedSummary)).toEqual(mockSummary);
-      expect(repository.update).toHaveBeenCalledWith({ summaryID }, updatedSummary);
+      expect(await service.update(summaryID, updatedSummary)).toEqual(
+        mockSummary,
+      );
+      expect(repository.update).toHaveBeenCalledWith(
+        { summaryID },
+        updatedSummary,
+      );
       expect(repository.findOne).toHaveBeenCalledWith({ where: { summaryID } });
     });
   });
@@ -92,8 +103,12 @@ describe('SummaryService', () => {
 
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockSummary);
 
-      expect(await service.findByDiagnosisCode(diagnosisCode)).toEqual(mockSummary);
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { diagnosisCode } });
+      expect(await service.findByDiagnosisCode(diagnosisCode)).toEqual(
+        mockSummary,
+      );
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { diagnosisCode },
+      });
     });
   });
 

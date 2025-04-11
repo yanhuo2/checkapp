@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Put,
+  Param,
+  Delete,
+  Logger,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AdviceModuleService } from './advice-module.service';
 import { AdviceModule } from './entities/advice-module.entity';
@@ -18,7 +27,7 @@ export class AdviceModuleController {
   async create(@Body() createAdviceModuleDto: CreateAdviceModuleDto) {
     return this.adviceModuleService.create(
       createAdviceModuleDto.name,
-      createAdviceModuleDto.adviceTypes || []
+      createAdviceModuleDto.adviceTypes || [],
     );
   }
 
@@ -47,11 +56,14 @@ export class AdviceModuleController {
   @Put(':id')
   @ApiOperation({ summary: '更新建议模块' })
   @ApiResponse({ status: 200, description: '建议模块更新成功' })
-  async update(@Param('id') id: string, @Body() updateAdviceModuleDto: UpdateAdviceModuleDto) {
+  async update(
+    @Param('id') id: string,
+    @Body() updateAdviceModuleDto: UpdateAdviceModuleDto,
+  ) {
     return this.adviceModuleService.update(
       +id,
       updateAdviceModuleDto.name,
-      updateAdviceModuleDto.adviceTypes || []
+      updateAdviceModuleDto.adviceTypes || [],
     );
   }
 

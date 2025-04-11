@@ -27,7 +27,7 @@ import { AdviceEditLog } from '../advice-edit-log/entities/advice-edit-log.entit
 
 function sanitizeData(tableName: string, data: any) {
   const sanitized = { ...data };
-  
+
   // 转换字段名称
   if (sanitized.name !== undefined) {
     sanitized.Name = sanitized.name;
@@ -72,13 +72,31 @@ async function migrate() {
     password: process.env.DB_PASSWORD || 'G3nt00567@',
     database: process.env.DB_DATABASE || 'check_in_app',
     entities: [
-      User, Customer, Order, Review, Summary, ReviewSummary,
-      Advice, AdviceModule, AdviceType, Prompt,
-      CheckinGoal, CheckinRecord, CheckinType, CheckinUnit, CheckinInterval,
-      Group, Campus, Department, StaffPosition,
-      SummaryExam, Exam, AdviceModuleAdviceType, AdviceEditLog
+      User,
+      Customer,
+      Order,
+      Review,
+      Summary,
+      ReviewSummary,
+      Advice,
+      AdviceModule,
+      AdviceType,
+      Prompt,
+      CheckinGoal,
+      CheckinRecord,
+      CheckinType,
+      CheckinUnit,
+      CheckinInterval,
+      Group,
+      Campus,
+      Department,
+      StaffPosition,
+      SummaryExam,
+      Exam,
+      AdviceModuleAdviceType,
+      AdviceEditLog,
     ],
-    synchronize: false
+    synchronize: false,
   });
 
   // 清空目标表
@@ -106,7 +124,7 @@ async function migrate() {
     'Advice_Module',
     'Advice',
     'Advice_Edit_Log',
-    'Prompt'
+    'Prompt',
   ];
 
   for (const table of tables) {
@@ -131,15 +149,17 @@ async function migrate() {
     console.log('开始迁移组织数据...');
     const groups = await all('SELECT * FROM Groups');
     console.log('从SQLite读取到的组织数据:', groups);
-    
+
     for (const group of groups) {
       try {
         const sanitizedGroup = sanitizeData('Groups', group);
         // 使用原始 SQL 插入数据
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Groups` (`ID`, `Name`) VALUES (?, ?)',
-          [sanitizedGroup.ID, sanitizedGroup.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Groups` (`ID`, `Name`) VALUES (?, ?)', [
+            sanitizedGroup.ID,
+            sanitizedGroup.Name,
+          ]);
         console.log(`成功迁移组织: ${sanitizedGroup.Name}`);
       } catch (error) {
         console.error('迁移组织数据失败:', error);
@@ -153,14 +173,16 @@ async function migrate() {
     console.log('开始迁移院区数据...');
     const campuses = await all('SELECT * FROM Campus');
     console.log('从SQLite读取到的院区数据:', campuses);
-    
+
     for (const campus of campuses) {
       try {
         const sanitizedCampus = sanitizeData('Campus', campus);
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Campus` (`ID`, `Name`, `GroupID`) VALUES (?, ?, ?)',
-          [sanitizedCampus.ID, sanitizedCampus.Name, sanitizedCampus.GroupID]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Campus` (`ID`, `Name`, `GroupID`) VALUES (?, ?, ?)',
+            [sanitizedCampus.ID, sanitizedCampus.Name, sanitizedCampus.GroupID],
+          );
         console.log(`成功迁移院区: ${sanitizedCampus.Name}`);
       } catch (error) {
         console.error('迁移院区数据失败:', error);
@@ -174,14 +196,20 @@ async function migrate() {
     console.log('开始迁移部门数据...');
     const departments = await all('SELECT * FROM Department');
     console.log('从SQLite读取到的部门数据:', departments);
-    
+
     for (const department of departments) {
       try {
         const sanitizedDepartment = sanitizeData('Department', department);
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Department` (`ID`, `Name`, `CampusID`) VALUES (?, ?, ?)',
-          [sanitizedDepartment.ID, sanitizedDepartment.Name, sanitizedDepartment.CampusID]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Department` (`ID`, `Name`, `CampusID`) VALUES (?, ?, ?)',
+            [
+              sanitizedDepartment.ID,
+              sanitizedDepartment.Name,
+              sanitizedDepartment.CampusID,
+            ],
+          );
         console.log(`成功迁移部门: ${sanitizedDepartment.Name}`);
       } catch (error) {
         console.error('迁移部门数据失败:', error);
@@ -195,14 +223,16 @@ async function migrate() {
     console.log('开始迁移职位数据...');
     const positions = await all('SELECT * FROM Position');
     console.log('从SQLite读取到的职位数据:', positions);
-    
+
     for (const position of positions) {
       try {
         const sanitizedPosition = sanitizeData('Staff_Position', position);
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Staff_Position` (`ID`, `Name`) VALUES (?, ?)',
-          [sanitizedPosition.ID, sanitizedPosition.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Staff_Position` (`ID`, `Name`) VALUES (?, ?)', [
+            sanitizedPosition.ID,
+            sanitizedPosition.Name,
+          ]);
         console.log(`成功迁移职位: ${sanitizedPosition.Name}`);
       } catch (error) {
         console.error('迁移职位数据失败:', error);
@@ -218,11 +248,11 @@ async function migrate() {
     const users = await all('SELECT * FROM User');
     console.log('从SQLite读取到的用户数据:', users);
     console.log(`共有 ${users.length} 个用户需要迁移`);
-    
+
     const queryRunner = mysqlConnection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
-    
+
     try {
       for (let i = 0; i < users.length; i++) {
         const user = users[i];
@@ -245,12 +275,23 @@ async function migrate() {
             CampusID: user.CampusID || null,
             DepartmentID: user.DepartmentID || null,
             PositionID: user.PositionID || null,
-            Enable: typeof user.Enable === 'undefined' ? 1 : user.Enable
+            Enable: typeof user.Enable === 'undefined' ? 1 : user.Enable,
           };
 
           await queryRunner.query(
             'INSERT INTO `User` (`ID`, `Username`, `Password`, `Name`, `Phone`, `GroupID`, `CampusID`, `DepartmentID`, `PositionID`, `Enable`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [userData.ID, userData.Username, userData.Password, userData.Name, userData.Phone, userData.GroupID, userData.CampusID, userData.DepartmentID, userData.PositionID, userData.Enable]
+            [
+              userData.ID,
+              userData.Username,
+              userData.Password,
+              userData.Name,
+              userData.Phone,
+              userData.GroupID,
+              userData.CampusID,
+              userData.DepartmentID,
+              userData.PositionID,
+              userData.Enable,
+            ],
           );
           console.log(`成功迁移用户: ${userData.Name} (${userData.Username})`);
         } catch (error) {
@@ -258,7 +299,7 @@ async function migrate() {
           throw error;
         }
       }
-      
+
       await queryRunner.commitTransaction();
       console.log('用户数据迁移完成');
     } catch (error) {
@@ -274,16 +315,16 @@ async function migrate() {
     console.log('开始迁移客户数据...');
     const customers = await all('SELECT * FROM Customer');
     console.log(`从SQLite读取到的客户数据: 共 ${customers.length} 条记录`);
-    
+
     const customerQueryRunner = mysqlConnection.createQueryRunner();
     await customerQueryRunner.connect();
     await customerQueryRunner.startTransaction();
-    
+
     try {
       for (let i = 0; i < customers.length; i++) {
         const customer = customers[i];
         console.log(`正在处理第 ${i + 1}/${customers.length} 个客户...`);
-        
+
         try {
           // 检查必要字段
           if (!customer.customer_id || !customer.name) {
@@ -297,17 +338,23 @@ async function migrate() {
             customer_id: customer.customer_id,
             name: customer.name,
             phone: customer.phone || '',
-            gender: customer.gender || ''
+            gender: customer.gender || '',
           };
 
           // 使用参数化查询插入数据
           await customerQueryRunner.query(
             'INSERT INTO `Customer` (`ID`, `customer_id`, `name`, `phone`, `gender`) VALUES (?, ?, ?, ?, ?)',
-            [customerData.ID, customerData.customer_id, customerData.name, customerData.phone, customerData.gender]
+            [
+              customerData.ID,
+              customerData.customer_id,
+              customerData.name,
+              customerData.phone,
+              customerData.gender,
+            ],
           );
-          
+
           console.log(`成功迁移客户: ${customerData.name}`);
-          
+
           // 每100条记录提交一次事务
           if ((i + 1) % 100 === 0) {
             await customerQueryRunner.commitTransaction();
@@ -323,7 +370,7 @@ async function migrate() {
           throw error;
         }
       }
-      
+
       await customerQueryRunner.commitTransaction();
       console.log('客户数据迁移完成');
     } catch (error) {
@@ -339,13 +386,15 @@ async function migrate() {
     console.log('开始迁移打卡类型数据...');
     const checkinTypes = await all('SELECT * FROM Checkin_Type');
     console.log('从SQLite读取到的打卡类型数据:', checkinTypes);
-    
+
     for (const checkinType of checkinTypes) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Checkin_Type` (`ID`, `Name`) VALUES (?, ?)',
-          [checkinType.ID, checkinType.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Checkin_Type` (`ID`, `Name`) VALUES (?, ?)', [
+            checkinType.ID,
+            checkinType.Name,
+          ]);
         console.log(`成功迁移打卡类型: ${checkinType.Name}`);
       } catch (error) {
         console.error('迁移打卡类型数据失败:', error);
@@ -359,13 +408,15 @@ async function migrate() {
     console.log('开始迁移打卡单位数据...');
     const checkinUnits = await all('SELECT * FROM Checkin_Unit');
     console.log('从SQLite读取到的打卡单位数据:', checkinUnits);
-    
+
     for (const checkinUnit of checkinUnits) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Checkin_Unit` (`ID`, `Name`) VALUES (?, ?)',
-          [checkinUnit.ID, checkinUnit.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Checkin_Unit` (`ID`, `Name`) VALUES (?, ?)', [
+            checkinUnit.ID,
+            checkinUnit.Name,
+          ]);
         console.log(`成功迁移打卡单位: ${checkinUnit.Name}`);
       } catch (error) {
         console.error('迁移打卡单位数据失败:', error);
@@ -379,13 +430,15 @@ async function migrate() {
     console.log('开始迁移打卡间隔数据...');
     const checkinIntervals = await all('SELECT * FROM Checkin_Interval');
     console.log('从SQLite读取到的打卡间隔数据:', checkinIntervals);
-    
+
     for (const checkinInterval of checkinIntervals) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Checkin_Interval` (`ID`, `Name`) VALUES (?, ?)',
-          [checkinInterval.ID, checkinInterval.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Checkin_Interval` (`ID`, `Name`) VALUES (?, ?)',
+            [checkinInterval.ID, checkinInterval.Name],
+          );
         console.log(`成功迁移打卡间隔: ${checkinInterval.Name}`);
       } catch (error) {
         console.error('迁移打卡间隔数据失败:', error);
@@ -399,22 +452,24 @@ async function migrate() {
     console.log('开始迁移打卡目标数据...');
     const checkinGoals = await all('SELECT * FROM Checkin_Goal');
     console.log('从SQLite读取到的打卡目标数据:', checkinGoals);
-    
+
     for (const checkinGoal of checkinGoals) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Checkin_Goal` (`ID`, `UserID`, `CheckinTypeID`, `CheckinUnitID`, `CheckinIntervalID`, `GoalValue`, `StartDate`, `EndDate`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            checkinGoal.ID,
-            checkinGoal.UserID,
-            checkinGoal.CheckinTypeID,
-            checkinGoal.CheckinUnitID,
-            checkinGoal.CheckinIntervalID,
-            checkinGoal.GoalValue,
-            checkinGoal.StartDate,
-            checkinGoal.EndDate
-          ]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Checkin_Goal` (`ID`, `UserID`, `CheckinTypeID`, `CheckinUnitID`, `CheckinIntervalID`, `GoalValue`, `StartDate`, `EndDate`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              checkinGoal.ID,
+              checkinGoal.UserID,
+              checkinGoal.CheckinTypeID,
+              checkinGoal.CheckinUnitID,
+              checkinGoal.CheckinIntervalID,
+              checkinGoal.GoalValue,
+              checkinGoal.StartDate,
+              checkinGoal.EndDate,
+            ],
+          );
         console.log(`成功迁移打卡目标: ID=${checkinGoal.ID}`);
       } catch (error) {
         console.error('迁移打卡目标数据失败:', error);
@@ -428,20 +483,22 @@ async function migrate() {
     console.log('开始迁移打卡记录数据...');
     const checkinRecords = await all('SELECT * FROM Checkin_Record');
     console.log('从SQLite读取到的打卡记录数据:', checkinRecords);
-    
+
     for (const checkinRecord of checkinRecords) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Checkin_Record` (`ID`, `UserID`, `CheckinTypeID`, `CheckinUnitID`, `Value`, `CheckinDate`) VALUES (?, ?, ?, ?, ?, ?)',
-          [
-            checkinRecord.ID,
-            checkinRecord.UserID,
-            checkinRecord.CheckinTypeID,
-            checkinRecord.CheckinUnitID,
-            checkinRecord.Value,
-            checkinRecord.CheckinDate
-          ]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Checkin_Record` (`ID`, `UserID`, `CheckinTypeID`, `CheckinUnitID`, `Value`, `CheckinDate`) VALUES (?, ?, ?, ?, ?, ?)',
+            [
+              checkinRecord.ID,
+              checkinRecord.UserID,
+              checkinRecord.CheckinTypeID,
+              checkinRecord.CheckinUnitID,
+              checkinRecord.Value,
+              checkinRecord.CheckinDate,
+            ],
+          );
         console.log(`成功迁移打卡记录: ID=${checkinRecord.ID}`);
       } catch (error) {
         console.error('迁移打卡记录数据失败:', error);
@@ -456,13 +513,15 @@ async function migrate() {
     console.log('开始迁移建议模块数据...');
     const adviceModules = await all('SELECT * FROM Advice_Module');
     console.log('从SQLite读取到的建议模块数据:', adviceModules);
-    
+
     for (const adviceModule of adviceModules) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Advice_Module` (`ID`, `Name`) VALUES (?, ?)',
-          [adviceModule.ID, adviceModule.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Advice_Module` (`ID`, `Name`) VALUES (?, ?)', [
+            adviceModule.ID,
+            adviceModule.Name,
+          ]);
         console.log(`成功迁移建议模块: ${adviceModule.Name}`);
       } catch (error) {
         console.error('迁移建议模块数据失败:', error);
@@ -476,13 +535,15 @@ async function migrate() {
     console.log('开始迁移建议类型数据...');
     const adviceTypes = await all('SELECT * FROM Advice_Type');
     console.log('从SQLite读取到的建议类型数据:', adviceTypes);
-    
+
     for (const adviceType of adviceTypes) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Advice_Type` (`ID`, `Name`) VALUES (?, ?)',
-          [adviceType.ID, adviceType.Name]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query('INSERT INTO `Advice_Type` (`ID`, `Name`) VALUES (?, ?)', [
+            adviceType.ID,
+            adviceType.Name,
+          ]);
         console.log(`成功迁移建议类型: ${adviceType.Name}`);
       } catch (error) {
         console.error('迁移建议类型数据失败:', error);
@@ -494,16 +555,25 @@ async function migrate() {
 
     // 迁移建议模块-建议类型关联数据
     console.log('开始迁移建议模块-建议类型关联数据...');
-    const adviceModuleAdviceTypes = await all('SELECT * FROM Advice_Module_Advice_Type');
-    console.log('从SQLite读取到的建议模块-建议类型关联数据:', adviceModuleAdviceTypes);
-    
+    const adviceModuleAdviceTypes = await all(
+      'SELECT * FROM Advice_Module_Advice_Type',
+    );
+    console.log(
+      '从SQLite读取到的建议模块-建议类型关联数据:',
+      adviceModuleAdviceTypes,
+    );
+
     for (const amAt of adviceModuleAdviceTypes) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Advice_Module_Advice_Type` (`Advice_Module_ID`, `Advice_Type_ID`) VALUES (?, ?)',
-          [amAt.Advice_Module_ID, amAt.Advice_Type_ID]
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Advice_Module_Advice_Type` (`Advice_Module_ID`, `Advice_Type_ID`) VALUES (?, ?)',
+            [amAt.Advice_Module_ID, amAt.Advice_Type_ID],
+          );
+        console.log(
+          `成功迁移建议模块-建议类型关联: Module=${amAt.Advice_Module_ID}, Type=${amAt.Advice_Type_ID}`,
         );
-        console.log(`成功迁移建议模块-建议类型关联: Module=${amAt.Advice_Module_ID}, Type=${amAt.Advice_Type_ID}`);
       } catch (error) {
         console.error('迁移建议模块-建议类型关联数据失败:', error);
         console.error('失败的数据:', amAt);
@@ -517,13 +587,21 @@ async function migrate() {
     console.log('开始迁移订单数据...');
     const orders = await all('SELECT * FROM Orders');
     console.log('从SQLite读取到的订单数据:', orders);
-    
+
     for (const order of orders) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Orders` (`ID`, `OrderID`, `UserID`, `Order_Code`, `Order_Time`) VALUES (?, ?, ?, ?, ?)',
-          [order.ID, order.OrderID, order.UserID, order.Order_Code, order.Order_Time]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Orders` (`ID`, `OrderID`, `UserID`, `Order_Code`, `Order_Time`) VALUES (?, ?, ?, ?, ?)',
+            [
+              order.ID,
+              order.OrderID,
+              order.UserID,
+              order.Order_Code,
+              order.Order_Time,
+            ],
+          );
         console.log(`成功迁移订单: ID=${order.ID}`);
       } catch (error) {
         console.error('迁移订单数据失败:', error);
@@ -537,13 +615,15 @@ async function migrate() {
     console.log('开始迁移评论数据...');
     const reviews = await all('SELECT * FROM Review');
     console.log('从SQLite读取到的评论数据:', reviews);
-    
+
     for (const review of reviews) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Review` (`ID`, `OrderID`, `reviewId`, `ReportURL`) VALUES (?, ?, ?, ?)',
-          [review.ID, review.OrderID, review.reviewId, review.ReportURL]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Review` (`ID`, `OrderID`, `reviewId`, `ReportURL`) VALUES (?, ?, ?, ?)',
+            [review.ID, review.OrderID, review.reviewId, review.ReportURL],
+          );
         console.log(`成功迁移评论: ID=${review.ID}`);
       } catch (error) {
         console.error('迁移评论数据失败:', error);
@@ -557,20 +637,22 @@ async function migrate() {
     console.log('开始迁移摘要数据...');
     const summaries = await all('SELECT * FROM Summary');
     console.log('从SQLite读取到的摘要数据:', summaries);
-    
+
     for (const summary of summaries) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Summary` (`ID`, `summaryID`, `diagnosisCode`, `diagnosisName`, `summaryAdvise`, `consultAdvise`) VALUES (?, ?, ?, ?, ?, ?)',
-          [
-            summary.ID,
-            summary.summaryID,
-            summary.diagnosisCode,
-            summary.diagnosisName,
-            summary.summaryAdvise,
-            summary.consultAdvise
-          ]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Summary` (`ID`, `summaryID`, `diagnosisCode`, `diagnosisName`, `summaryAdvise`, `consultAdvise`) VALUES (?, ?, ?, ?, ?, ?)',
+            [
+              summary.ID,
+              summary.summaryID,
+              summary.diagnosisCode,
+              summary.diagnosisName,
+              summary.summaryAdvise,
+              summary.consultAdvise,
+            ],
+          );
         console.log(`成功迁移摘要: ID=${summary.ID}`);
       } catch (error) {
         console.error('迁移摘要数据失败:', error);
@@ -584,13 +666,15 @@ async function migrate() {
     console.log('开始迁移检查项目数据...');
     const exams = await all('SELECT * FROM Exam');
     console.log('从SQLite读取到的检查项目数据:', exams);
-    
+
     for (const exam of exams) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Exam` (`ID`, `examId`, `examName`) VALUES (?, ?, ?)',
-          [exam.ID, exam.examId, exam.examName]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Exam` (`ID`, `examId`, `examName`) VALUES (?, ?, ?)',
+            [exam.ID, exam.examId, exam.examName],
+          );
         console.log(`成功迁移检查项目: ${exam.examName}`);
       } catch (error) {
         console.error('迁移检查项目数据失败:', error);
@@ -604,13 +688,15 @@ async function migrate() {
     console.log('开始迁移摘要-检查项目关联数据...');
     const summaryExams = await all('SELECT * FROM Summary_Exam');
     console.log('从SQLite读取到的摘要-检查项目关联数据:', summaryExams);
-    
+
     for (const summaryExam of summaryExams) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Summary_Exam` (`ID`, `SummaryID`, `ExamID`) VALUES (?, ?, ?)',
-          [summaryExam.ID, summaryExam.SummaryID, summaryExam.ExamID]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Summary_Exam` (`ID`, `SummaryID`, `ExamID`) VALUES (?, ?, ?)',
+            [summaryExam.ID, summaryExam.SummaryID, summaryExam.ExamID],
+          );
         console.log(`成功迁移摘要-检查项目关联: ID=${summaryExam.ID}`);
       } catch (error) {
         console.error('迁移摘要-检查项目关联数据失败:', error);
@@ -624,13 +710,15 @@ async function migrate() {
     console.log('开始迁移评论-摘要关联数据...');
     const reviewSummaries = await all('SELECT * FROM Review_Summary');
     console.log('从SQLite读取到的评论-摘要关联数据:', reviewSummaries);
-    
+
     for (const reviewSummary of reviewSummaries) {
       try {
-        await mysqlConnection.createQueryRunner().query(
-          'INSERT INTO `Review_Summary` (`ID`, `ReviewID`, `SummaryID`) VALUES (?, ?, ?)',
-          [reviewSummary.ID, reviewSummary.ReviewID, reviewSummary.SummaryID]
-        );
+        await mysqlConnection
+          .createQueryRunner()
+          .query(
+            'INSERT INTO `Review_Summary` (`ID`, `ReviewID`, `SummaryID`) VALUES (?, ?, ?)',
+            [reviewSummary.ID, reviewSummary.ReviewID, reviewSummary.SummaryID],
+          );
         console.log(`成功迁移评论-摘要关联: ID=${reviewSummary.ID}`);
       } catch (error) {
         console.error('迁移评论-摘要关联数据失败:', error);
@@ -641,7 +729,6 @@ async function migrate() {
     console.log('评论-摘要关联数据迁移完成');
 
     console.log('所有数据迁移完成');
-
   } catch (error) {
     console.error('迁移过程中出错:', error);
     if (error.code) {
@@ -660,8 +747,10 @@ async function migrate() {
   }
 }
 
-migrate().then(() => {
-  console.log('数据迁移完成');
-}).catch(error => {
-  console.error('迁移失败:', error);
-}); 
+migrate()
+  .then(() => {
+    console.log('数据迁移完成');
+  })
+  .catch((error) => {
+    console.error('迁移失败:', error);
+  });

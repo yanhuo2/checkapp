@@ -5,9 +5,7 @@ import { createHash } from 'crypto';
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly authRepository: AuthRepository,
-  ) {}
+  constructor(private readonly authRepository: AuthRepository) {}
 
   private hashPassword(password: string): string {
     return createHash('sha256').update(password).digest('hex');
@@ -16,27 +14,27 @@ export class AuthService {
   async register(auth: Partial<Auth>): Promise<Auth> {
     const newUser = this.authRepository.create({
       ...auth,
-      Password: this.hashPassword(auth.Password || auth.password)
+      Password: this.hashPassword(auth.Password || auth.password),
     });
     return this.authRepository.save(newUser);
   }
 
   async login(auth: Partial<Auth>): Promise<Auth> {
     const { userName, password } = auth;
-    
+
     if (!userName || !password) {
       throw new UnauthorizedException('用户名和密码不能为空');
     }
 
     console.log('Login attempt:', { userName });
-    
+
     const hashedPassword = this.hashPassword(password);
-    
+
     const user = await this.authRepository.findOne({
-      where: { 
+      where: {
         Username: userName,
         Password: hashedPassword,
-        Enable: 1
+        Enable: 1,
       },
     });
 

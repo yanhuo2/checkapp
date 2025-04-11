@@ -10,6 +10,6 @@ import { CustomerAuthService } from './customer-auth.service';
   imports: [TypeOrmModule.forFeature([Customer])],
   controllers: [CustomerController, CustomerAuthController],
   providers: [CustomerService, CustomerAuthService],
-  exports: [CustomerService, CustomerAuthService]
+  exports: [CustomerService, CustomerAuthService],
 })
 export class CustomerModule {}

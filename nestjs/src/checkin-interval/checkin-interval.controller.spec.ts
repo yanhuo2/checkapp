@@ -22,7 +22,9 @@ describe('CheckinIntervalController', () => {
       ],
     }).compile();
 
-    controller = module.get<CheckinIntervalController>(CheckinIntervalController);
+    controller = module.get<CheckinIntervalController>(
+      CheckinIntervalController,
+    );
     service = module.get<CheckinIntervalService>(CheckinIntervalService);
   });
 
@@ -46,7 +48,11 @@ describe('CheckinIntervalController', () => {
 
   describe('findOne', () => {
     it('should return a single checkin interval', async () => {
-      const mockCheckinInterval: CheckinInterval = { id: 1, name: 'Daily', checkinGoals: [] };
+      const mockCheckinInterval: CheckinInterval = {
+        id: 1,
+        name: 'Daily',
+        checkinGoals: [],
+      };
 
       jest.spyOn(service, 'findOne').mockResolvedValue(mockCheckinInterval);
 

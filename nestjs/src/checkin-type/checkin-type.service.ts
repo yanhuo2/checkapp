@@ -23,7 +23,10 @@ export class CheckinTypeService {
     return this.checkinTypeRepository.findOneBy({ ID: id });
   }
 
-  async update(id: number, checkinType: Partial<CheckinType>): Promise<CheckinType> {
+  async update(
+    id: number,
+    checkinType: Partial<CheckinType>,
+  ): Promise<CheckinType> {
     await this.checkinTypeRepository.update(id, checkinType);
     return this.findOne(id);
   }

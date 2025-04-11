@@ -1,5 +1,21 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { SummaryService } from './summary.service';
 import { Summary } from './entities/summary.entity';
 import { CreateSummaryDto } from './dto/create-summary.dto';
@@ -21,7 +37,7 @@ export class SummaryController {
           diagnosisCode: 'DX001',
           diagnosisName: '高血压',
           summaryAdvise: '建议定期监测血压，保持良好的生活习惯',
-          consultAdvise: '建议每周进行血压检查，记录数据'
+          consultAdvise: '建议每周进行血压检查，记录数据',
         },
       },
       'Example 2': {
@@ -30,7 +46,7 @@ export class SummaryController {
           diagnosisCode: 'DX002',
           diagnosisName: '糖尿病',
           summaryAdvise: '控制饮食，规律运动，定期监测血糖',
-          consultAdvise: '建议每日监测血糖，记录饮食情况'
+          consultAdvise: '建议每日监测血糖，记录饮食情况',
         },
       },
     },
@@ -59,7 +75,12 @@ export class SummaryController {
 
   @Get(':summaryId')
   @ApiOperation({ summary: '通过ID获取摘要' })
-  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
+  @ApiParam({
+    name: 'summaryId',
+    description: '摘要ID',
+    required: true,
+    example: 'SUM123456',
+  })
   @ApiResponse({ status: 200, description: '返回单个摘要', type: Summary })
   @ApiResponse({ status: 404, description: '摘要未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })
@@ -77,7 +98,12 @@ export class SummaryController {
 
   @Put(':summaryId')
   @ApiOperation({ summary: '通过ID更新摘要' })
-  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
+  @ApiParam({
+    name: 'summaryId',
+    description: '摘要ID',
+    required: true,
+    example: 'SUM123456',
+  })
   @ApiBody({
     description: '更新摘要对象',
     type: CreateSummaryDto,
@@ -87,7 +113,7 @@ export class SummaryController {
           diagnosisCode: 'DX001',
           diagnosisName: '高血压',
           summaryAdvise: '建议定期监测血压，保持良好的生活习惯',
-          consultAdvise: '建议每周进行血压检查，记录数据'
+          consultAdvise: '建议每周进行血压检查，记录数据',
         },
       },
     },
@@ -95,7 +121,10 @@ export class SummaryController {
   @ApiResponse({ status: 200, description: '摘要更新成功' })
   @ApiResponse({ status: 404, description: '摘要未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })
-  async update(@Param('summaryId') summaryId: string, @Body() summary: Partial<CreateSummaryDto>): Promise<Summary> {
+  async update(
+    @Param('summaryId') summaryId: string,
+    @Body() summary: Partial<CreateSummaryDto>,
+  ): Promise<Summary> {
     try {
       return this.summaryService.update(summaryId, summary);
     } catch (error) {
@@ -105,7 +134,12 @@ export class SummaryController {
 
   @Delete(':summaryId')
   @ApiOperation({ summary: '通过ID删除摘要' })
-  @ApiParam({ name: 'summaryId', description: '摘要ID', required: true, example: 'SUM123456' })
+  @ApiParam({
+    name: 'summaryId',
+    description: '摘要ID',
+    required: true,
+    example: 'SUM123456',
+  })
   @ApiResponse({ status: 200, description: '摘要删除成功' })
   @ApiResponse({ status: 404, description: '摘要未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })

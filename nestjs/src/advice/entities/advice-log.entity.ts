@@ -1,4 +1,10 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { Advice } from './advice.entity';
 
 @Entity('Advice_Edit_Log')
@@ -27,4 +33,4 @@ export class AdviceEditLog {
 
   @Column({ name: 'Advice_ID' })
   Advice_ID: number;
-} 
+}

@@ -60,7 +60,9 @@ describe('GroupsService', () => {
   describe('update', () => {
     it('should update a group', async () => {
       jest.spyOn(repository, 'update').mockResolvedValue(undefined);
-      expect(await service.update(1, { name: 'Updated Group' })).toBeUndefined();
+      expect(
+        await service.update(1, { name: 'Updated Group' }),
+      ).toBeUndefined();
     });
   });
 

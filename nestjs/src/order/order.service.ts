@@ -7,7 +7,7 @@ import { PaginatedResponseDto } from './dto/pagination.dto';
 @Injectable()
 export class OrderService {
   private readonly logger = new Logger(OrderService.name);
-  private cache = new Map<string, {data: any, timestamp: number}>();
+  private cache = new Map<string, { data: any; timestamp: number }>();
   private CACHE_TTL = 15 * 60 * 1000; // 15分钟缓存
 
   constructor(
@@ -52,49 +52,107 @@ export class OrderService {
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
     try {
+      const startTime = Date.now();
+      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}`);
+
       // 基本查询条件
-      let whereConditions = "DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)";
+      let whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
       const params = [startDate, endDate];
-      
+
       if (moduleId) {
-        whereConditions += " AND a.Advice_Module_ID = ?";
+        whereConditions += ' AND a.Advice_Module_ID = ?';
         params.push(moduleId);
       }
-      
+
       if (doctorId) {
-        whereConditions += " AND a.Advice_User_ID = ?";
+        whereConditions += ' AND a.Advice_User_ID = ?';
         params.push(doctorId);
       }
 
       if (customerName) {
-        whereConditions += " AND c.name LIKE ?";
+        whereConditions += ' AND c.name LIKE ?';
         params.push(`%${customerName}%`);
       }
 
       if (customerPhone) {
-        whereConditions += " AND c.phone LIKE ?";
+        whereConditions += ' AND c.phone LIKE ?';
         params.push(`%${customerPhone}%`);
       }
-      
-      // 添加订单类型过滤
+
       if (orderType) {
-        whereConditions += " AND o.Order_Type = ?";
+        whereConditions += ' AND o.Order_Type = ?';
         params.push(orderType);
       }
-      
-      // 添加团检组织名称过滤
+
       if (groupName) {
-        whereConditions += " AND o.Check_Group_Name LIKE ?";
+        whereConditions += ' AND o.Check_Group_Name LIKE ?';
         params.push(`%${groupName}%`);
       }
-      
-      // 添加诊断名称过滤
+
+      // 如果有诊断名称查询，单独做一次ID查询而不是直接JOIN
+      let filteredIds = [];
       if (diagnosisName) {
-        whereConditions += " AND EXISTS (SELECT 1 FROM Review r JOIN Review_Summary rs ON r.ID = rs.ReviewID JOIN Summary s ON rs.SummaryID = s.summaryID WHERE r.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
-        params.push(`%${diagnosisName}%`);
+        this.logger.log('使用诊断名称查询，先获取符合条件的IDs');
+        const diagnosisQuery = `
+          SELECT DISTINCT o.ID
+          FROM Orders o
+          INNER JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+          INNER JOIN Review_Summary rs ON (
+            rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+            OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+          )
+          INNER JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE s.diagnosisName LIKE ?
+        `;
+
+        const diagnosisParams = [`%${diagnosisName}%`];
+        const diagnosisResult = await this.orderRepository.query(
+          diagnosisQuery,
+          diagnosisParams,
+        );
+
+        if (!diagnosisResult || diagnosisResult.length === 0) {
+          this.logger.log('诊断名称查询无结果');
+          return {
+            data: [],
+            pagination: {
+              total: 0,
+              totalPages: 0,
+              currentPage: page,
+              limit: Number(limit),
+            },
+          };
+        }
+
+        filteredIds = diagnosisResult.map((row) => row.ID);
+        this.logger.log(`诊断名称查询找到 ${filteredIds.length} 条记录`);
+
+        // 添加ID条件到主查询
+        whereConditions += ` AND o.ID IN (${filteredIds.join(',')})`;
       }
-      
-      // 修改查询策略：先获取总数
+
+      // 执行查询计划分析，检查索引使用情况
+      if (diagnosisName) {
+        const explainQuery = `EXPLAIN 
+          SELECT o.ID FROM Orders o 
+          INNER JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+          INNER JOIN Review_Summary rs ON rs.ReviewID = r.ID
+          INNER JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE s.diagnosisName LIKE '%${diagnosisName}%' LIMIT 1
+        `;
+
+        try {
+          const explainResult = await this.orderRepository.query(explainQuery);
+          this.logger.log(
+            '诊断名称查询执行计划:',
+            JSON.stringify(explainResult),
+          );
+        } catch (err) {
+          this.logger.warn('获取执行计划失败:', err.message);
+        }
+      }
+
+      // 修改查询策略：先获取总数，使用带索引的查询
       const countQuery = `
         SELECT COUNT(DISTINCT o.ID) as total
         FROM Orders o
@@ -108,11 +166,19 @@ export class OrderService {
         ) a ON o.OrderID = a.OrderID
         WHERE ${whereConditions}
       `;
-      
-      const [countResult] = await this.orderRepository.query(countQuery, params);
+
+      const countStartTime = Date.now();
+      const [countResult] = await this.orderRepository.query(
+        countQuery,
+        params,
+      );
+      this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
+
       const total = countResult?.total || 0;
       const totalPages = Math.ceil(total / limit);
-      
+
+      this.logger.log(`查询总记录数: ${total}, 总页数: ${totalPages}`);
+
       if (total === 0) {
         return {
           data: [],
@@ -120,14 +186,14 @@ export class OrderService {
             total: 0,
             totalPages: 0,
             currentPage: page,
-            limit: Number(limit)
-          }
+            limit: Number(limit),
+          },
         };
       }
-      
-      // 分开获取ID列表
+
+      // 分页获取ID列表
       const idsQuery = `
-        SELECT o.ID
+        SELECT DISTINCT o.ID, o.Order_Time
         FROM Orders o
         LEFT JOIN Customer c ON o.UserID = c.customer_id
         LEFT JOIN (
@@ -138,17 +204,18 @@ export class OrderService {
           )
         ) a ON o.OrderID = a.OrderID
         WHERE ${whereConditions}
-        GROUP BY o.ID
         ORDER BY o.Order_Time DESC
         LIMIT ? OFFSET ?
       `;
-      
+
       const numericLimit = Number(limit);
       const numericOffset = Number((page - 1) * limit);
       const idsParams = [...params, numericLimit, numericOffset];
-      
+
+      const idsStartTime = Date.now();
       const idsResult = await this.orderRepository.query(idsQuery, idsParams);
-      
+      this.logger.log(`ID列表查询耗时: ${Date.now() - idsStartTime}ms`);
+
       if (!idsResult || idsResult.length === 0) {
         return {
           data: [],
@@ -156,14 +223,17 @@ export class OrderService {
             total,
             totalPages,
             currentPage: page,
-            limit: Number(limit)
-          }
+            limit: Number(limit),
+          },
         };
       }
-      
+
       // 提取ID列表
-      const ids = idsResult.map(row => row.ID).join(',');
-      
+      const ids = idsResult.map((row) => row.ID).join(',');
+      this.logger.log(
+        `当前页查询到 ${idsResult.length} 条记录，ID: ${ids.substring(0, 100)}${ids.length > 100 ? '...' : ''}`,
+      );
+
       // 获取具体数据，整合数据来源相关字段
       const query = `
         WITH LatestAdvice AS (
@@ -232,24 +302,30 @@ export class OrderService {
         WHERE o.ID IN (${ids})
         ORDER BY o.Order_Time DESC
       `;
-      
+
+      const detailStartTime = Date.now();
       const orders = await this.orderRepository.query(query);
-      
+      this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
+
       // 处理数据，确保字段非空
-      const processedOrders = orders.map(order => ({
+      const processedOrders = orders.map((order) => ({
         ...order,
         diagnosisNames: order.diagnosisNames || '-',
-        data_source_name: order.data_source_name || '-'
+        data_source_name: order.data_source_name || '-',
       }));
-      
+
+      this.logger.log(
+        `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`,
+      );
+
       return {
         data: processedOrders,
         pagination: {
           total,
           totalPages,
           currentPage: page,
-          limit: Number(limit)
-        }
+          limit: Number(limit),
+        },
       };
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
@@ -261,13 +337,13 @@ export class OrderService {
     try {
       // 使用缓存键
       const cacheKey = 'dates_with_orders';
-      
+
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
-      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
         return cachedData.data;
       }
-      
+
       const query = `
         SELECT DISTINCT Order_Time 
         FROM Orders 
@@ -275,13 +351,13 @@ export class OrderService {
         ORDER BY Order_Time DESC
         LIMIT 90
       `;
-      
+
       const result = await this.orderRepository.query(query);
-      const dates = result.map(row => row.Order_Time);
-      
+      const dates = result.map((row) => row.Order_Time);
+
       // 存入缓存
       this.cache.set(cacheKey, { data: dates, timestamp: Date.now() });
-      
+
       return dates;
     } catch (error) {
       console.error('Error getting dates with orders:', error);
@@ -375,7 +451,12 @@ export class OrderService {
           WHERE o.OrderID = ?
       `;
 
-      const result = await this.orderRepository.query(query, [orderId, orderId, orderId, orderId]);
+      const result = await this.orderRepository.query(query, [
+        orderId,
+        orderId,
+        orderId,
+        orderId,
+      ]);
       return result;
     } catch (error) {
       console.error('Error in getOrdersByID:', error);
@@ -387,26 +468,26 @@ export class OrderService {
     try {
       // 使用缓存键
       const cacheKey = 'diagnosis_names';
-      
+
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
-      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
         return cachedData.data;
       }
-      
+
       const query = `
         SELECT DISTINCT diagnosisName
         FROM Summary
         WHERE diagnosisName IS NOT NULL
         ORDER BY diagnosisName
       `;
-      
+
       const result = await this.orderRepository.query(query);
-      const diagnosisNames = result.map(row => row.diagnosisName);
-      
+      const diagnosisNames = result.map((row) => row.diagnosisName);
+
       // 存入缓存
       this.cache.set(cacheKey, { data: diagnosisNames, timestamp: Date.now() });
-      
+
       return diagnosisNames;
     } catch (error) {
       console.error('Error getting diagnosis names:', error);
@@ -418,26 +499,26 @@ export class OrderService {
     try {
       // 使用缓存键
       const cacheKey = 'order_types';
-      
+
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
-      if (cachedData && (Date.now() - cachedData.timestamp < this.CACHE_TTL)) {
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
         return cachedData.data;
       }
-      
+
       const query = `
         SELECT DISTINCT Order_Type 
         FROM Orders 
         WHERE Order_Type IS NOT NULL 
         ORDER BY Order_Type
       `;
-      
+
       const result = await this.orderRepository.query(query);
-      const orderTypes = result.map(row => row.Order_Type);
-      
+      const orderTypes = result.map((row) => row.Order_Type);
+
       // 存入缓存
       this.cache.set(cacheKey, { data: orderTypes, timestamp: Date.now() });
-      
+
       return orderTypes;
     } catch (error) {
       console.error('Error getting order types:', error);
@@ -448,26 +529,30 @@ export class OrderService {
   async cancelAssignment(orderIds: string[]): Promise<void> {
     try {
       // 开始事务
-      await this.orderRepository.manager.transaction(async transactionalEntityManager => {
-        // 1. 删除 Advice_Edit_Log 表中的相关记录
-        const deleteLogsQuery = `
+      await this.orderRepository.manager.transaction(
+        async (transactionalEntityManager) => {
+          // 1. 删除 Advice_Edit_Log 表中的相关记录
+          const deleteLogsQuery = `
           DELETE ael FROM Advice_Edit_Log ael
           INNER JOIN Advice a ON ael.Advice_ID = a.ID
           WHERE a.OrderID IN (?)
         `;
-        
-        await transactionalEntityManager.query(deleteLogsQuery, [orderIds]);
 
-        // 2. 删除 Advice 表中的相关记录
-        const deleteAdviceQuery = `
+          await transactionalEntityManager.query(deleteLogsQuery, [orderIds]);
+
+          // 2. 删除 Advice 表中的相关记录
+          const deleteAdviceQuery = `
           DELETE FROM Advice
           WHERE OrderID IN (?)
         `;
-        
-        await transactionalEntityManager.query(deleteAdviceQuery, [orderIds]);
-      });
 
-      console.log(`Successfully canceled assignments for orders: ${orderIds.join(', ')}`);
+          await transactionalEntityManager.query(deleteAdviceQuery, [orderIds]);
+        },
+      );
+
+      console.log(
+        `Successfully canceled assignments for orders: ${orderIds.join(', ')}`,
+      );
     } catch (error) {
       console.error('Error in cancelAssignment:', error);
       throw new Error(`Failed to cancel assignments: ${error.message}`);

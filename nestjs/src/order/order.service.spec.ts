@@ -32,8 +32,12 @@ describe('OrderService', () => {
               leftJoinAndSelect: jest.fn().mockReturnThis(),
               select: jest.fn().mockReturnThis(),
               where: jest.fn().mockReturnThis(),
-              getOne: jest.fn().mockImplementation(() => Promise.resolve(mockOrder)),
-              getMany: jest.fn().mockImplementation(() => Promise.resolve(mockOrders)),
+              getOne: jest
+                .fn()
+                .mockImplementation(() => Promise.resolve(mockOrder)),
+              getMany: jest
+                .fn()
+                .mockImplementation(() => Promise.resolve(mockOrders)),
               groupBy: jest.fn().mockReturnThis(),
               addGroupBy: jest.fn().mockReturnThis(),
             })),
@@ -57,12 +61,14 @@ describe('OrderService', () => {
         orderTime: new Date(),
         orderCode: 'TEST123',
       } as Order;
-      jest.spyOn(repository.createQueryBuilder(), 'getOne').mockResolvedValue(mockOrder);
+      jest
+        .spyOn(repository.createQueryBuilder(), 'getOne')
+        .mockResolvedValue(mockOrder);
 
       const result = await service.getOrderById('1');
       expect(result).toEqual({
         ...mockOrder,
-        orderTime: expect.any(Date)
+        orderTime: expect.any(Date),
       });
       expect(repository.createQueryBuilder).toHaveBeenCalled();
     });
@@ -76,14 +82,16 @@ describe('OrderService', () => {
           orderTime: new Date(),
         },
       ] as Order[];
-      jest.spyOn(repository.createQueryBuilder(), 'getMany').mockResolvedValue(mockOrders);
+      jest
+        .spyOn(repository.createQueryBuilder(), 'getMany')
+        .mockResolvedValue(mockOrders);
 
       const result = await service.getOrdersByDate('2024-01-01');
       expect(result).toEqual([
         {
           ...mockOrders[0],
-          orderTime: expect.any(Date)
-        }
+          orderTime: expect.any(Date),
+        },
       ]);
       expect(repository.createQueryBuilder).toHaveBeenCalled();
     });

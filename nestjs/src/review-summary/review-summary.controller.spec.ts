@@ -28,7 +28,9 @@ describe('ReviewSummaryController', () => {
 
     controller = module.get<ReviewSummaryController>(ReviewSummaryController);
     service = module.get<ReviewSummaryService>(ReviewSummaryService);
-    repository = module.get(getRepositoryToken(ReviewSummaryEntity)) as jest.Mocked<Repository<ReviewSummaryEntity>>;
+    repository = module.get(
+      getRepositoryToken(ReviewSummaryEntity),
+    ) as jest.Mocked<Repository<ReviewSummaryEntity>>;
   });
 
   it('should be defined', () => {
@@ -39,7 +41,11 @@ describe('ReviewSummaryController', () => {
     it('should create a new review summary', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
-      const mockReviewSummary = { id: 1, ReviewID: reviewId, SummaryID: summaryID };
+      const mockReviewSummary = {
+        id: 1,
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      };
 
       jest.spyOn(service, 'save').mockResolvedValue(1);
 
@@ -64,24 +70,38 @@ describe('ReviewSummaryController', () => {
     it('should return a review summary by reviewId and summaryID', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
-      const mockReviewSummary = { id: 1, ReviewID: reviewId, SummaryID: summaryID };
+      const mockReviewSummary = {
+        id: 1,
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      };
 
-      jest.spyOn(service, 'getReviewSummaryByReviewAndSummary').mockResolvedValue(mockReviewSummary);
+      jest
+        .spyOn(service, 'getReviewSummaryByReviewAndSummary')
+        .mockResolvedValue(mockReviewSummary);
 
       const result = await controller.findOne(reviewId, summaryID);
       expect(result).toEqual(mockReviewSummary);
-      expect(service.getReviewSummaryByReviewAndSummary).toHaveBeenCalledWith(reviewId, summaryID);
+      expect(service.getReviewSummaryByReviewAndSummary).toHaveBeenCalledWith(
+        reviewId,
+        summaryID,
+      );
     });
 
     it('should return null if no review summary is found', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
 
-      jest.spyOn(service, 'getReviewSummaryByReviewAndSummary').mockResolvedValue(null);
+      jest
+        .spyOn(service, 'getReviewSummaryByReviewAndSummary')
+        .mockResolvedValue(null);
 
       const result = await controller.findOne(reviewId, summaryID);
       expect(result).toBeNull();
-      expect(service.getReviewSummaryByReviewAndSummary).toHaveBeenCalledWith(reviewId, summaryID);
+      expect(service.getReviewSummaryByReviewAndSummary).toHaveBeenCalledWith(
+        reviewId,
+        summaryID,
+      );
     });
   });
 });

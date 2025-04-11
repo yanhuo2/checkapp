@@ -16,4 +16,4 @@ export class CustomerEntity {
 
   @Column({ type: 'date', nullable: true })
   birthday: Date;
-} 
+}

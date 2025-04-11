@@ -28,18 +28,22 @@ export class AuthService {
     }
 
     const url = `${baseUrl}/authserver/api/account/password-login?__tenant=${tenant}`;
-    
+
     const response = await firstValueFrom(
-      this.httpService.post(url, {
-        userName: username,
-        password: password,
-        scope: "AccountService InstitutionService offline_access"
-      }, {
-        headers: {
-          'Content-Type': 'application/json',
-          'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${tenant}`
-        }
-      })
+      this.httpService.post(
+        url,
+        {
+          userName: username,
+          password: password,
+          scope: 'AccountService InstitutionService offline_access',
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Cookie: `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${tenant}`,
+          },
+        },
+      ),
     );
 
     this.token = response.data.token.accessToken;
@@ -52,8 +56,8 @@ export class AuthService {
   getAuthHeaders(tenant: string) {
     return {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${this.token}`,
-      'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${tenant}`
+      Authorization: `Bearer ${this.token}`,
+      Cookie: `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${tenant}`,
     };
   }
-} 
+}

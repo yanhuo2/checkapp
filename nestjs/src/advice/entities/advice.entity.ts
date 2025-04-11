@@ -1,4 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
 import { Order } from '../../order/entities/order.entity';
 import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
@@ -32,7 +39,11 @@ export class Advice {
   @Column({ name: 'Advice_User_ID' })
   adviceUserId: number;
 
-  @Column({ name: 'datetime', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({
+    name: 'datetime',
+    type: 'timestamp',
+    default: () => 'CURRENT_TIMESTAMP',
+  })
   datetime: Date;
 
   @Column({ name: 'Enable', type: 'tinyint', default: 0 })
@@ -65,6 +76,6 @@ export class Advice {
   @JoinColumn({ name: 'Advice_User_ID' })
   adviceUser: User;
 
-  @OneToMany(() => AdviceEditLog, editLog => editLog.advice)
+  @OneToMany(() => AdviceEditLog, (editLog) => editLog.advice)
   editLogs: AdviceEditLog[];
 }

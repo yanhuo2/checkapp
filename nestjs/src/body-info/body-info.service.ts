@@ -19,10 +19,11 @@ export class BodyInfoService {
     const d = new Date(date);
     // 转换为北京时间（UTC+8）
     d.setHours(d.getHours() + 8);
-    
-    return d.toISOString()
-      .replace('T', ' ')    // 替换 T 为空格
-      .slice(0, 19);       // 只保留到秒
+
+    return d
+      .toISOString()
+      .replace('T', ' ') // 替换 T 为空格
+      .slice(0, 19); // 只保留到秒
   }
 
   async submitBodyInfo(data: {
@@ -40,7 +41,7 @@ export class BodyInfoService {
       // 1. 获取客户信息
       const customer = await this.customerRepository.query(
         'SELECT customer_id, gender FROM Customer WHERE phone = ?',
-        [data.phone]
+        [data.phone],
       );
 
       if (customer.length === 0) {
@@ -48,14 +49,16 @@ export class BodyInfoService {
       }
 
       const customerId = customer[0].customer_id;
-      
+
       // 如果提供了性别且与现有性别不同，则更新性别
-      if (data.gender && 
-          ((data.gender === 'M' && customer[0].gender !== '男') || 
-           (data.gender === 'F' && customer[0].gender !== '女'))) {
+      if (
+        data.gender &&
+        ((data.gender === 'M' && customer[0].gender !== '男') ||
+          (data.gender === 'F' && customer[0].gender !== '女'))
+      ) {
         await this.customerRepository.query(
           'UPDATE Customer SET gender = ? WHERE customer_id = ?',
-          [data.gender === 'M' ? '男' : '女', customerId]
+          [data.gender === 'M' ? '男' : '女', customerId],
         );
       }
 
@@ -65,14 +68,16 @@ export class BodyInfoService {
       // 2. 检查是否已存在相同时间的记录
       const existingRecord = await this.customerRepository.query(
         'SELECT ID FROM Physical_Exam_Record WHERE customer_id = ? AND exam_date = ?',
-        [customerId, recordTime]
+        [customerId, recordTime],
       );
 
       // 3. 计算 BMI（如果提供了身高和体重）
       let bmi = null;
       if (data.height && data.weight) {
         const heightInMeters = data.height / 100; // 转换为米
-        bmi = Number((data.weight / (heightInMeters * heightInMeters)).toFixed(1));
+        bmi = Number(
+          (data.weight / (heightInMeters * heightInMeters)).toFixed(1),
+        );
       }
 
       let result;
@@ -92,8 +97,8 @@ export class BodyInfoService {
             data.systolic_pressure || null,
             data.diastolic_pressure || null,
             null,
-            existingRecord[0].ID
-          ]
+            existingRecord[0].ID,
+          ],
         );
         result = { insertId: existingRecord[0].ID };
       } else {
@@ -113,8 +118,8 @@ export class BodyInfoService {
             data.hip || null,
             data.systolic_pressure || null,
             data.diastolic_pressure || null,
-            null
-          ]
+            null,
+          ],
         );
       }
 
@@ -122,8 +127,8 @@ export class BodyInfoService {
         code: 200,
         message: existingRecord.length > 0 ? '更新成功' : '提交成功',
         data: {
-          record_id: result.insertId
-        }
+          record_id: result.insertId,
+        },
       };
     } catch (error) {
       this.logger.error(`Error submitting body info: ${error.message}`);
@@ -140,7 +145,7 @@ export class BodyInfoService {
       // 1. 验证客户是否存在
       const customer = await this.customerRepository.query(
         'SELECT customer_id FROM Customer WHERE phone = ?',
-        [data.phone]
+        [data.phone],
       );
 
       if (!customer || customer.length === 0) {
@@ -150,8 +155,8 @@ export class BodyInfoService {
       const customerId = customer[0].customer_id;
 
       // 2. 检查是否已存在目标记录
-      let existingTarget = await this.weightTargetRepository.findOne({
-        where: { phone: data.phone }
+      const existingTarget = await this.weightTargetRepository.findOne({
+        where: { phone: data.phone },
       });
 
       if (existingTarget) {
@@ -160,8 +165,8 @@ export class BodyInfoService {
           { id: existingTarget.id },
           {
             target_weight: data.target_weight,
-            target_date: new Date(data.target_date)
-          }
+            target_date: new Date(data.target_date),
+          },
         );
       } else {
         // 创建新记录
@@ -169,13 +174,13 @@ export class BodyInfoService {
           phone: data.phone,
           customer_id: customerId,
           target_weight: data.target_weight,
-          target_date: new Date(data.target_date)
+          target_date: new Date(data.target_date),
         });
       }
 
       return {
         code: 200,
-        message: existingTarget ? '目标更新成功' : '目标设置成功'
+        message: existingTarget ? '目标更新成功' : '目标设置成功',
       };
     } catch (error) {
       this.logger.error(`Error submitting weight target: ${error.message}`);
@@ -208,32 +213,32 @@ export class BodyInfoService {
       `;
 
       const results = await this.customerRepository.query(query, [phone]);
-      
+
       if (!results || results.length === 0) {
         return {
           basic_info: {
-            gender: null
+            gender: null,
           },
           body_records: [],
           weight_target: null,
           bmi_reference: {
-            underweight: "< 18.5",
-            normal: "18.5 - 24.9",
-            overweight: "25.0 - 29.9",
-            obese: ">= 30.0"
-          }
+            underweight: '< 18.5',
+            normal: '18.5 - 24.9',
+            overweight: '25.0 - 29.9',
+            obese: '>= 30.0',
+          },
         };
       }
 
       // 提取基本信息
       const basic_info = {
-        gender: results[0].gender === '男' ? 'M' : 'F'
+        gender: results[0].gender === '男' ? 'M' : 'F',
       };
 
       // 处理体检记录
       const body_records = results
-        .filter(record => record.id !== null)
-        .map(record => ({
+        .filter((record) => record.id !== null)
+        .map((record) => ({
           id: record.id,
           height: record.height,
           weight: record.weight,
@@ -242,7 +247,7 @@ export class BodyInfoService {
           hip: record.hip,
           systolic_pressure: record.systolic_pressure,
           diastolic_pressure: record.diastolic_pressure,
-          record_time: this.formatDateTime(record.record_time)
+          record_time: this.formatDateTime(record.record_time),
         }));
 
       // 计算标准体重范围
@@ -255,26 +260,30 @@ export class BodyInfoService {
       }
 
       // 提取目标体重信息
-      const weight_target = results[0].target_weight ? {
-        target_weight: results[0].target_weight,
-        target_date: this.formatDateTime(results[0].target_date).split(' ')[0],
-        standard_weight_range: standardWeightRange
-      } : null;
+      const weight_target = results[0].target_weight
+        ? {
+            target_weight: results[0].target_weight,
+            target_date: this.formatDateTime(results[0].target_date).split(
+              ' ',
+            )[0],
+            standard_weight_range: standardWeightRange,
+          }
+        : null;
 
       return {
         basic_info,
         body_records,
         weight_target,
         bmi_reference: {
-          underweight: "< 18.5",
-          normal: "18.5 - 24.9",
-          overweight: "25.0 - 29.9",
-          obese: ">= 30.0"
-        }
+          underweight: '< 18.5',
+          normal: '18.5 - 24.9',
+          overweight: '25.0 - 29.9',
+          obese: '>= 30.0',
+        },
       };
     } catch (error) {
       this.logger.error(`Error getting body info: ${error.message}`);
       throw error;
     }
   }
-} 
+}

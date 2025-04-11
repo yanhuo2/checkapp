@@ -13,4 +13,4 @@ export class ReviewEntity {
 
   @Column()
   ReportURL: string;
-} 
+}
