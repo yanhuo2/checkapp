@@ -89,30 +89,182 @@ export class OrderService {
         params.push(`%${groupName}%`);
       }
 
-      // 如果有诊断名称查询，单独做一次ID查询而不是直接JOIN
-      let filteredIds = [];
+      // 如果有诊断名称查询，使用简单的方式来过滤
       if (diagnosisName) {
-        this.logger.log('使用诊断名称查询，先获取符合条件的IDs');
-        const diagnosisQuery = `
-          SELECT DISTINCT o.ID
-          FROM Orders o
-          INNER JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-          INNER JOIN Review_Summary rs ON (
-            rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
-            OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-          )
-          INNER JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE s.diagnosisName LIKE ?
+        this.logger.log('使用诊断名称查询，将使用优化查询方式');
+        
+        // 优化：直接查询包含诊断名称的订单ID，并应用分页
+        const diagnosisIdQuery = `
+          SELECT o.ID, o.Order_Time 
+          FROM Orders o 
+          JOIN Review r ON o.OrderID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
+          JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
+          WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
+          GROUP BY o.ID
+          ORDER BY o.Order_Time DESC
         `;
-
-        const diagnosisParams = [`%${diagnosisName}%`];
-        const diagnosisResult = await this.orderRepository.query(
-          diagnosisQuery,
-          diagnosisParams,
-        );
-
-        if (!diagnosisResult || diagnosisResult.length === 0) {
-          this.logger.log('诊断名称查询无结果');
+        
+        try {
+          const startDiagnosisTime = Date.now();
+          const diagnosisParams = [`%${diagnosisName}%`, startDate, endDate];
+          this.logger.log('执行优化的诊断名称查询，获取总数');
+          
+          // 先获取总记录数
+          const countQuery = `
+            SELECT COUNT(DISTINCT o.ID) as total
+            FROM Orders o 
+            JOIN Review r ON o.OrderID = r.OrderID
+            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
+            JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
+            WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
+          `;
+          
+          const [countResult] = await this.orderRepository.query(
+            countQuery,
+            diagnosisParams
+          );
+          
+          const total = countResult?.total || 0;
+          const totalPages = Math.ceil(total / limit);
+          
+          this.logger.log(`诊断名称查询总数: ${total}, 总页数: ${totalPages}`);
+          
+          if (total === 0) {
+            return {
+              data: [],
+              pagination: {
+                total: 0,
+                totalPages: 0,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+          
+          // 使用LIMIT和OFFSET来处理分页
+          const paginatedQuery = `
+            ${diagnosisIdQuery}
+            LIMIT ? OFFSET ?
+          `;
+          
+          const numericLimit = Number(limit);
+          const numericOffset = Number((page - 1) * limit);
+          const paginatedParams = [...diagnosisParams, numericLimit, numericOffset];
+          
+          // 获取当前页的ID列表
+          const idsResult = await this.orderRepository.query(
+            paginatedQuery,
+            paginatedParams
+          );
+          
+          this.logger.log(`诊断名称ID查询耗时: ${Date.now() - startDiagnosisTime}ms，找到 ${idsResult.length} 条记录`);
+          
+          if (!idsResult || idsResult.length === 0) {
+            return {
+              data: [],
+              pagination: {
+                total,
+                totalPages,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+          
+          // 提取ID列表
+          const ids = idsResult.map(row => row.ID).join(',');
+          
+          // 获取详细信息
+          const query = `
+            WITH LatestAdvice AS (
+              SELECT 
+                a.OrderID,
+                a.Advice_Module_ID,
+                a.Advice_User_ID,
+                a.Assign_User_ID,
+                a.AI_Created,
+                a.datetime,
+                ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
+              FROM Advice a
+              WHERE a.OrderID IN (
+                SELECT OrderID FROM Orders WHERE ID IN (${ids})
+              )
+            ),
+            DiagnosisSummary AS (
+              SELECT 
+                r.OrderID,
+                o.OrderID as order_orderid,
+                GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+              FROM Orders o
+              LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+              LEFT JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
+              LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+              WHERE o.ID IN (${ids})
+              AND s.diagnosisName LIKE ?
+              GROUP BY r.OrderID, o.OrderID
+            )
+            SELECT 
+              o.ID,
+              o.OrderID,
+              o.UserID,
+              o.Order_Code,
+              o.Order_Time,
+              o.data_source,
+              ds_table.name as data_source_name,
+              c.name,
+              c.phone,
+              c.gender,
+              c.birthday,
+              c.customer_id,
+              COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
+              la.Advice_Module_ID,
+              la.Advice_User_ID, 
+              la.AI_Created,
+              am.name as AdviceModuleName,
+              u1.Name as managerName,
+              u2.Name as doctorName,
+              o.Order_Type,
+              o.Check_Group_ID,
+              o.Check_Group_Name
+            FROM Orders o
+            LEFT JOIN Customer c ON o.UserID = c.customer_id
+            LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+            LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+            LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+            LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+            LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID OR o.OrderID = ds.order_orderid
+            LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
+            WHERE o.ID IN (${ids})
+            ORDER BY o.Order_Time DESC
+          `;
+          
+          const detailStartTime = Date.now();
+          const orders = await this.orderRepository.query(query, [`%${diagnosisName}%`]);
+          this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
+          
+          // 处理数据，确保字段非空
+          const processedOrders = orders.map((order) => ({
+            ...order,
+            diagnosisNames: order.diagnosisNames || '-',
+            data_source_name: order.data_source_name || '-',
+          }));
+          
+          this.logger.log(
+            `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`
+          );
+          
+          return {
+            data: processedOrders,
+            pagination: {
+              total,
+              totalPages,
+              currentPage: page,
+              limit: Number(limit),
+            },
+          };
+        } catch (error) {
+          this.logger.error(`诊断名称查询出错: ${error.message}`, error.stack);
           return {
             data: [],
             pagination: {
@@ -123,22 +275,18 @@ export class OrderService {
             },
           };
         }
-
-        filteredIds = diagnosisResult.map((row) => row.ID);
-        this.logger.log(`诊断名称查询找到 ${filteredIds.length} 条记录`);
-
-        // 添加ID条件到主查询
-        whereConditions += ` AND o.ID IN (${filteredIds.join(',')})`;
       }
 
       // 执行查询计划分析，检查索引使用情况
       if (diagnosisName) {
         const explainQuery = `EXPLAIN 
           SELECT o.ID FROM Orders o 
-          INNER JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-          INNER JOIN Review_Summary rs ON rs.ReviewID = r.ID
-          INNER JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE s.diagnosisName LIKE '%${diagnosisName}%' LIMIT 1
+          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+          LEFT JOIN Review_Summary rs ON rs.ReviewID = r.ID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          WHERE DATE(o.Order_Time) BETWEEN DATE('${startDate}') AND DATE('${endDate}')
+          AND s.diagnosisName LIKE '%${diagnosisName}%' 
+          LIMIT 10
         `;
 
         try {
@@ -304,8 +452,25 @@ export class OrderService {
       `;
 
       const detailStartTime = Date.now();
+      this.logger.log('执行详细数据查询，SQL:', query);
+      this.logger.log('查询参数:', { ids });
+      
       const orders = await this.orderRepository.query(query);
       this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
+      this.logger.log(`查询结果数量: ${orders?.length || 0}`);
+
+      if (!orders || orders.length === 0) {
+        this.logger.warn('详细数据查询未返回结果');
+        return {
+          data: [],
+          pagination: {
+            total,
+            totalPages,
+            currentPage: page,
+            limit: Number(limit),
+          },
+        };
+      }
 
       // 处理数据，确保字段非空
       const processedOrders = orders.map((order) => ({
