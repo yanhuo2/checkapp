@@ -91,23 +91,67 @@ export class OrderService {
 
       // 如果有诊断名称查询，使用简单的方式来过滤
       if (diagnosisName) {
-        this.logger.log('使用诊断名称查询，将使用优化查询方式');
+        this.logger.log('使用诊断名称查询，将使用优化查询方式，保留其他查询条件');
         
-        // 优化：直接查询包含诊断名称的订单ID，并应用分页
+        // 修改：添加所有其他查询条件
+        let diagWhereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
+        const diagParams = [startDate, endDate];
+        
+        // 添加所有其他条件
+        if (moduleId) {
+          diagWhereConditions += ' AND a.Advice_Module_ID = ?';
+          diagParams.push(moduleId);
+        }
+
+        if (doctorId) {
+          diagWhereConditions += ' AND a.Advice_User_ID = ?';
+          diagParams.push(doctorId);
+        }
+
+        if (customerName) {
+          diagWhereConditions += ' AND c.name LIKE ?';
+          diagParams.push(`%${customerName}%`);
+        }
+
+        if (customerPhone) {
+          diagWhereConditions += ' AND c.phone LIKE ?';
+          diagParams.push(`%${customerPhone}%`);
+        }
+
+        if (orderType) {
+          diagWhereConditions += ' AND o.Order_Type = ?';
+          diagParams.push(orderType);
+        }
+
+        if (groupName) {
+          diagWhereConditions += ' AND o.Check_Group_Name LIKE ?';
+          diagParams.push(`%${groupName}%`);
+        }
+        
+        // 添加诊断名称查询条件
         const diagnosisIdQuery = `
           SELECT o.ID, o.Order_Time 
           FROM Orders o 
           JOIN Review r ON o.OrderID = r.OrderID
           JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
           JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
-          WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
+          LEFT JOIN Customer c ON o.UserID = c.customer_id
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions}
           GROUP BY o.ID
           ORDER BY o.Order_Time DESC
         `;
         
         try {
           const startDiagnosisTime = Date.now();
-          const diagnosisParams = [`%${diagnosisName}%`, startDate, endDate];
+          // 添加诊断名称查询参数
+          const diagnosisParams = [`%${diagnosisName}%`, ...diagParams];
           this.logger.log('执行优化的诊断名称查询，获取总数');
           
           // 先获取总记录数
@@ -117,7 +161,15 @@ export class OrderService {
             JOIN Review r ON o.OrderID = r.OrderID
             JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
             JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
-            WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)
+            LEFT JOIN Customer c ON o.UserID = c.customer_id
+            LEFT JOIN (
+              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+              FROM Advice a1
+              WHERE a1.datetime = (
+                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+              )
+            ) a ON o.OrderID = a.OrderID
+            WHERE ${diagWhereConditions}
           `;
           
           const [countResult] = await this.orderRepository.query(
@@ -175,7 +227,7 @@ export class OrderService {
           // 提取ID列表
           const ids = idsResult.map(row => row.ID).join(',');
           
-          // 获取详细信息
+          // 获取详细信息，修改：始终获取所有诊断名称，不再根据搜索条件过滤
           const query = `
             WITH LatestAdvice AS (
               SELECT 
@@ -201,7 +253,6 @@ export class OrderService {
               LEFT JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
               LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
               WHERE o.ID IN (${ids})
-              AND s.diagnosisName LIKE ?
               GROUP BY r.OrderID, o.OrderID
             )
             SELECT 
@@ -240,20 +291,35 @@ export class OrderService {
           `;
           
           const detailStartTime = Date.now();
-          const orders = await this.orderRepository.query(query, [`%${diagnosisName}%`]);
+          // 移除诊断名称参数，不再过滤详细数据
+          const orders = await this.orderRepository.query(query);
           this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
-          
+          this.logger.log(`查询结果数量: ${orders?.length || 0}`);
+
+          if (!orders || orders.length === 0) {
+            this.logger.warn('详细数据查询未返回结果');
+            return {
+              data: [],
+              pagination: {
+                total,
+                totalPages,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+
           // 处理数据，确保字段非空
           const processedOrders = orders.map((order) => ({
             ...order,
             diagnosisNames: order.diagnosisNames || '-',
             data_source_name: order.data_source_name || '-',
           }));
-          
+
           this.logger.log(
-            `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`
+            `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`,
           );
-          
+
           return {
             data: processedOrders,
             pagination: {
