@@ -128,40 +128,16 @@ export class OrderService {
           diagParams.push(`%${groupName}%`);
         }
         
-        // 添加诊断名称查询条件
-        const diagnosisIdQuery = `
-          SELECT o.ID, o.Order_Time 
-          FROM Orders o 
-          JOIN Review r ON o.OrderID = r.OrderID
-          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
-          JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
-          LEFT JOIN Customer c ON o.UserID = c.customer_id
-          LEFT JOIN (
-            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-            FROM Advice a1
-            WHERE a1.datetime = (
-              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-            )
-          ) a ON o.OrderID = a.OrderID
-          WHERE ${diagWhereConditions}
-          GROUP BY o.ID
-          ORDER BY o.Order_Time DESC
-        `;
-        
-        try {
-          const startDiagnosisTime = Date.now();
-          // 添加诊断名称查询参数
-          const diagnosisParams = [`%${diagnosisName}%`, ...diagParams];
-          this.logger.log('执行优化的诊断名称查询，获取总数');
-          
-          // 先获取总记录数
-          const countQuery = `
-            SELECT COUNT(DISTINCT o.ID) as total
+        // 直接使用SQL查询数据库
+        const query = `
+          SELECT tmp.ID FROM (
+            -- 方式1: 标准连接方式 - Review.reviewId = Review_Summary.ReviewID
+            SELECT o.ID, o.Order_Time 
             FROM Orders o 
+            JOIN Customer c ON o.UserID = c.customer_id
             JOIN Review r ON o.OrderID = r.OrderID
-            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
-            JOIN Summary s ON rs.SummaryID = s.summaryID AND s.diagnosisName LIKE ?
-            LEFT JOIN Customer c ON o.UserID = c.customer_id
+            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
             LEFT JOIN (
               SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
               FROM Advice a1
@@ -169,20 +145,82 @@ export class OrderService {
                 SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
               )
             ) a ON o.OrderID = a.OrderID
-            WHERE ${diagWhereConditions}
-          `;
+            WHERE ${diagWhereConditions} 
+            AND s.diagnosisName LIKE ?
+            
+            UNION
+            
+            -- 方式2: Excel导入方式 - Review.ID = Review_Summary.ReviewID
+            SELECT o.ID, o.Order_Time
+            FROM Orders o 
+            JOIN Customer c ON o.UserID = c.customer_id
+            JOIN Review r ON o.OrderID = r.OrderID
+            JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+            LEFT JOIN (
+              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+              FROM Advice a1
+              WHERE a1.datetime = (
+                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+              )
+            ) a ON o.OrderID = a.OrderID
+            WHERE ${diagWhereConditions} 
+            AND s.diagnosisName LIKE ?
+            
+            UNION
+            
+            -- 方式3: 直接连接顺序不同 - order.ID = review.OrderID
+            SELECT o.ID, o.Order_Time
+            FROM Orders o 
+            JOIN Customer c ON o.UserID = c.customer_id
+            JOIN Review r ON o.ID = r.OrderID
+            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+            LEFT JOIN (
+              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+              FROM Advice a1
+              WHERE a1.datetime = (
+                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+              )
+            ) a ON o.OrderID = a.OrderID
+            WHERE ${diagWhereConditions} 
+            AND s.diagnosisName LIKE ?
+            
+            UNION
+            
+            -- 方式4: 混合模式 - order.ID = review.OrderID 且 Review.ID = Review_Summary.ReviewID
+            SELECT o.ID, o.Order_Time
+            FROM Orders o 
+            JOIN Customer c ON o.UserID = c.customer_id
+            JOIN Review r ON o.ID = r.OrderID
+            JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+            LEFT JOIN (
+              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+              FROM Advice a1
+              WHERE a1.datetime = (
+                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+              )
+            ) a ON o.OrderID = a.OrderID
+            WHERE ${diagWhereConditions} 
+            AND s.diagnosisName LIKE ?
+          ) AS tmp
+          ORDER BY tmp.Order_Time DESC
+        `;
+        
+        try {
+          // 在diagParams中添加四次诊断名称参数（对应四个UNION查询）
+          const queryParams = [
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+          ];
           
-          const [countResult] = await this.orderRepository.query(
-            countQuery,
-            diagnosisParams
-          );
+          // 直接执行查询获取ID列表
+          const idsResult = await this.orderRepository.query(query, queryParams);
           
-          const total = countResult?.total || 0;
-          const totalPages = Math.ceil(total / limit);
-          
-          this.logger.log(`诊断名称查询总数: ${total}, 总页数: ${totalPages}`);
-          
-          if (total === 0) {
+          if (!idsResult || idsResult.length === 0) {
             return {
               data: [],
               pagination: {
@@ -194,25 +232,16 @@ export class OrderService {
             };
           }
           
-          // 使用LIMIT和OFFSET来处理分页
-          const paginatedQuery = `
-            ${diagnosisIdQuery}
-            LIMIT ? OFFSET ?
-          `;
+          // 对结果进行分页
+          const total = idsResult.length;
+          const totalPages = Math.ceil(total / limit);
           
-          const numericLimit = Number(limit);
-          const numericOffset = Number((page - 1) * limit);
-          const paginatedParams = [...diagnosisParams, numericLimit, numericOffset];
+          // 取出当前页的ID
+          const start = (page - 1) * limit;
+          const end = Math.min(start + limit, total);
+          const currentPageIds = idsResult.slice(start, end);
           
-          // 获取当前页的ID列表
-          const idsResult = await this.orderRepository.query(
-            paginatedQuery,
-            paginatedParams
-          );
-          
-          this.logger.log(`诊断名称ID查询耗时: ${Date.now() - startDiagnosisTime}ms，找到 ${idsResult.length} 条记录`);
-          
-          if (!idsResult || idsResult.length === 0) {
+          if (currentPageIds.length === 0) {
             return {
               data: [],
               pagination: {
@@ -224,11 +253,11 @@ export class OrderService {
             };
           }
           
-          // 提取ID列表
-          const ids = idsResult.map(row => row.ID).join(',');
+          // 将ID数组转为逗号分隔的字符串
+          const ids = currentPageIds.map(row => row.ID).join(',');
           
-          // 获取详细信息，修改：始终获取所有诊断名称，不再根据搜索条件过滤
-          const query = `
+          // 获取详细信息
+          const detailQuery = `
             WITH LatestAdvice AS (
               SELECT 
                 a.OrderID,
@@ -247,13 +276,17 @@ export class OrderService {
               SELECT 
                 r.OrderID,
                 o.OrderID as order_orderid,
+                o.ID as order_id,
                 GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
               FROM Orders o
               LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-              LEFT JOIN Review_Summary rs ON rs.ReviewID = r.reviewId
-              LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+              LEFT JOIN Review_Summary rs ON (
+                rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+                OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+              )
+              LEFT JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
               WHERE o.ID IN (${ids})
-              GROUP BY r.OrderID, o.OrderID
+              GROUP BY r.OrderID, o.OrderID, o.ID
             )
             SELECT 
               o.ID,
@@ -284,20 +317,16 @@ export class OrderService {
             LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
             LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
             LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-            LEFT JOIN DiagnosisSummary ds ON o.ID = ds.OrderID OR o.OrderID = ds.order_orderid
+            LEFT JOIN DiagnosisSummary ds ON o.ID = ds.order_id
             LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
             WHERE o.ID IN (${ids})
             ORDER BY o.Order_Time DESC
           `;
           
-          const detailStartTime = Date.now();
-          // 移除诊断名称参数，不再过滤详细数据
-          const orders = await this.orderRepository.query(query);
-          this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
-          this.logger.log(`查询结果数量: ${orders?.length || 0}`);
-
+          // 执行详细数据查询
+          const orders = await this.orderRepository.query(detailQuery);
+          
           if (!orders || orders.length === 0) {
-            this.logger.warn('详细数据查询未返回结果');
             return {
               data: [],
               pagination: {
@@ -308,18 +337,14 @@ export class OrderService {
               },
             };
           }
-
+          
           // 处理数据，确保字段非空
           const processedOrders = orders.map((order) => ({
             ...order,
             diagnosisNames: order.diagnosisNames || '-',
             data_source_name: order.data_source_name || '-',
           }));
-
-          this.logger.log(
-            `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`,
-          );
-
+          
           return {
             data: processedOrders,
             pagination: {
@@ -474,9 +499,8 @@ export class OrderService {
           LEFT JOIN Review_Summary rs ON (
             rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
             OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-            OR rs.ReviewID = CONVERT(r.ID, CHAR(50)) COLLATE utf8mb4_general_ci
           )
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
+          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
           WHERE o.ID IN (${ids})
           AND s.diagnosisName IS NOT NULL 
           AND s.diagnosisName != ''
