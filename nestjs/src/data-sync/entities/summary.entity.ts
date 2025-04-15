@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
 @Entity('Summary')
@@ -9,16 +9,16 @@ export class SummaryEntity {
   @Column({ name: 'summaryID' })
   summaryId: string;
 
-  @Column({ name: 'diagnosisCode' })
+  @Column({ name: 'diagnosisCode', nullable: true })
   diagnosisCode: string;
 
-  @Column({ name: 'diagnosisName' })
+  @Column({ name: 'diagnosisName', nullable: true })
   diagnosisName: string;
 
-  @Column({ name: 'summaryAdvise', type: 'longtext' })
+  @Column({ name: 'summaryAdvise', type: 'longtext', nullable: true })
   summaryAdvise: string;
 
-  @Column({ name: 'consultAdvise', type: 'longtext' })
+  @Column({ name: 'consultAdvise', type: 'longtext', nullable: true })
   consultAdvise: string;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })
@@ -29,6 +29,9 @@ export class SummaryEntity {
   
   @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
   systemId: number;
+  
+  @CreateDateColumn({ name: 'create_time', type: 'datetime' })
+  createTime: Date;
   
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'api_id' })

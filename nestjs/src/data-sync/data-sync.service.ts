@@ -322,7 +322,7 @@ export class DataSyncService {
         }
 
         const sql = `INSERT INTO Physical_Exam_Record 
-          (User_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
+          (Customer_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE 
             height = VALUES(height),

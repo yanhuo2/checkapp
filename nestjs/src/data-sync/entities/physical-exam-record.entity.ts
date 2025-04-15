@@ -5,7 +5,7 @@ export class PhysicalExamRecordEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'User_ID', nullable: false })
+  @Column({ name: 'Customer_ID', nullable: false })
   userId: number;
 
   @Column({ name: 'Order_ID', type: 'int', nullable: true })
