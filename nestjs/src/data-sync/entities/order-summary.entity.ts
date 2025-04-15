@@ -8,27 +8,27 @@ export class OrderSummaryEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column()
-  OrderID: string;
+  @Column({ name: 'OrderID' })
+  orderId: string;
 
-  @Column()
-  SummaryID: string;
+  @Column({ name: 'SummaryID' })
+  summaryId: string;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
   
-  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
-  hospital_id: number;
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
+  hospitalId: number;
   
-  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
-  system_id: number;
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
+  systemId: number;
 
   @ManyToOne(() => OrderEntity)
-  @JoinColumn({ name: 'OrderID', referencedColumnName: 'OrderID' })
+  @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
   order: OrderEntity;
 
   @ManyToOne(() => SummaryEntity)
-  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryID' })
+  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryId' })
   summary: SummaryEntity;
   
   @ManyToOne(() => DataSourceEntity)

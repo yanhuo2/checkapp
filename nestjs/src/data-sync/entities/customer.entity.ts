@@ -1,49 +1,26 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
-import { Hospital } from '../../../src/hospital/entities/hospital.entity';
-import { HospitalSystem } from '../../../src/hospital/entities/hospital-system.entity';
-import { HospitalSystemApi } from '../../../src/hospital/entities/hospital-system-api.entity';
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
+import { CustomerPhoneEntity } from './customer-phone.entity';
 
 @Entity('Customer')
 export class CustomerEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'customer_id', unique: true })
-  customer_id: string;
+  @Column({ name: 'Customer_Number', unique: true })
+  customerNumber: string;
 
-  @Column()
+  @Column({ name: 'name' })
   name: string;
 
-  @Column()
-  phone: string;
-
-  @Column()
+  @Column({ name: 'gender' })
   gender: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'birthday', nullable: true })
   birthday: Date;
 
-  @Column({ nullable: true })
+  @Column({ name: 'status', nullable: true, default: 0 })
   status: number;
   
-  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
-  hospital_id: number;
-  
-  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
-  system_id: number;
-  
-  @Column({ name: 'api_id', type: 'int', nullable: true })
-  apiId: number;
-  
-  @ManyToOne(() => Hospital)
-  @JoinColumn({ name: 'hospital_id' })
-  hospital: Hospital;
-  
-  @ManyToOne(() => HospitalSystem)
-  @JoinColumn({ name: 'system_id' })
-  system: HospitalSystem;
-  
-  @ManyToOne(() => HospitalSystemApi)
-  @JoinColumn({ name: 'api_id' })
-  apiSource: HospitalSystemApi;
+  @OneToMany(() => CustomerPhoneEntity, customerPhone => customerPhone.customer)
+  phones: CustomerPhoneEntity[];
 } 

@@ -5,11 +5,11 @@ export class PhysicalExamRecordEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'customer_id', nullable: false })
-  customer_id: string;
+  @Column({ name: 'User_ID', nullable: false })
+  userId: number;
 
-  @Column({ name: 'order_code', nullable: true })
-  order_code: string;
+  @Column({ name: 'Order_ID', type: 'int', nullable: true })
+  orderId: number;
 
   @Column({ name: 'exam_date', nullable: false })
   exam_date: Date;

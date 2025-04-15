@@ -13,6 +13,10 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceService } from '../data-source/data-source.service';
+import { differenceInDays } from 'date-fns';
+import { OrderStatus } from '../data-sync/entities/order-status.enum';
+import { CustomerPhoneEntity } from '../data-sync/entities/customer-phone.entity';
+import * as Excel from 'exceljs';
 
 // 导入ExcelJS
 let ExcelJS;
@@ -48,6 +52,8 @@ export class ExcelImportService {
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
+    @InjectRepository(CustomerPhoneEntity)
+    private readonly customerPhoneRepository: Repository<CustomerPhoneEntity>,
     private readonly dataSource: DataSource,
     private readonly dataSourceService: DataSourceService,
   ) {
@@ -561,14 +567,14 @@ export class ExcelImportService {
     try {
       // 获取已存在的客户信息
       const existingCustomers = await this.customerRepository.find({
-        where: { customer_id: In(customerIds) }
+        where: { customerNumber: In(customerIds) }
       });
       
       this.logger.debug('查询到的已存在客户数:', existingCustomers.length);
       
       const existingCustomerMap = new Map();
       existingCustomers.forEach(customer => {
-        existingCustomerMap.set(customer.customer_id, customer);
+        existingCustomerMap.set(customer.customerNumber, customer);
       });
     
       // 检查订单号重复 (文件内部重复)
@@ -614,7 +620,7 @@ export class ExcelImportService {
           // 使用 In 查询可能因为类型问题导致匹配失败，这里改用 createQueryBuilder 和 LIKE 查询
           try {
             existingOrdersByOrderCode = await this.orderRepository.find({
-              where: { Order_Code: In(orderCodes) }
+              where: { orderCode: In(orderCodes) }
             });
             
             // 如果查询结果为空，尝试使用 createQueryBuilder 和 OR 条件进行查询
@@ -626,7 +632,7 @@ export class ExcelImportService {
               
               // 为每个订单号添加一个条件
               orderCodes.forEach((code, index) => {
-                conditions.push(`order.Order_Code = :code${index}`);
+                conditions.push(`order.orderCode = :code${index}`);
                 queryBuilder.setParameter(`code${index}`, code);
               });
               
@@ -639,8 +645,8 @@ export class ExcelImportService {
             this.logger.debug('通过订单号查询到的已存在订单数:', existingOrdersByOrderCode.length);
             if (existingOrdersByOrderCode.length > 0) {
               this.logger.debug('查询到的订单示例:', {
-                Order_Code: existingOrdersByOrderCode[0].Order_Code,
-                Type: typeof existingOrdersByOrderCode[0].Order_Code
+                orderCode: existingOrdersByOrderCode[0].orderCode,
+                Type: typeof existingOrdersByOrderCode[0].orderCode
               });
             }
           } catch (error) {
@@ -651,7 +657,7 @@ export class ExcelImportService {
         // 查询与身份证号关联的已有订单
         const existingOrdersByUserId = await this.orderRepository
           .createQueryBuilder('order')
-          .where('order.UserID IN (:...customerIds)', { customerIds })
+          .where('order.customerId IN (:...customerIds)', { customerIds })
           .getMany();
         
         this.logger.debug('通过身份证号查询到的已存在订单数:', existingOrdersByUserId.length);
@@ -659,10 +665,10 @@ export class ExcelImportService {
         // 整理出按身份证号分组的订单
         const ordersByCustomerId = new Map();
         existingOrdersByUserId.forEach(order => {
-          if (!ordersByCustomerId.has(order.UserID)) {
-            ordersByCustomerId.set(order.UserID, []);
+          if (!ordersByCustomerId.has(order.customerId)) {
+            ordersByCustomerId.set(order.customerId, []);
           }
-          ordersByCustomerId.get(order.UserID).push(order);
+          ordersByCustomerId.get(order.customerId).push(order);
         });
         
         // 提前生成同批数据的HM前缀订单号，以便正确检测冲突
@@ -681,10 +687,10 @@ export class ExcelImportService {
             try {
               // 使用原生SQL查询获取最大订单号
               const result = await this.orderRepository.query(`
-                SELECT Order_Code 
+                SELECT orderCode 
                 FROM Orders 
-                WHERE Order_Code LIKE 'HM%' 
-                ORDER BY Order_Code DESC 
+                WHERE orderCode LIKE 'HM%' 
+                ORDER BY orderCode DESC 
                 LIMIT 100
               `);
 
@@ -693,8 +699,8 @@ export class ExcelImportService {
                 this.logger.debug(`查询到 ${result.length} 个HM开头的订单号`);
                 
                 for (const order of result) {
-                  if (order.Order_Code && order.Order_Code.startsWith('HM')) {
-                    const numberPart = order.Order_Code.substring(2);
+                  if (order.orderCode && order.orderCode.startsWith('HM')) {
+                    const numberPart = order.orderCode.substring(2);
                     const number = parseInt(numberPart, 10);
                     if (!isNaN(number) && number > maxNumber) {
                       maxNumber = number;
@@ -745,7 +751,7 @@ export class ExcelImportService {
             // 确保类型一致，将两侧都转为字符串进行比较
             const itemOrderCode = String(item.order_code).trim();
             const existingOrderWithSameCode = existingOrdersByOrderCode.find(
-              order => String(order.Order_Code).trim() === itemOrderCode
+              order => String(order.orderCode).trim() === itemOrderCode
             );
             
             if (existingOrderWithSameCode) {
@@ -756,7 +762,7 @@ export class ExcelImportService {
               
               result.conflicts.push({
                 existing: {
-                  order_code: existingOrderWithSameCode.Order_Code,
+                  order_code: existingOrderWithSameCode.orderCode,
                   customer_id: existingOrderWithSameCode.UserID,
                   order_time: existingOrderWithSameCode.Order_Time
                 },
@@ -779,7 +785,7 @@ export class ExcelImportService {
           if (existingOrdersForCustomer.length > 0) {
             // 检查是否有HM开头的流水号
             const hmOrders = existingOrdersForCustomer.filter(order => 
-              order.Order_Code && order.Order_Code.startsWith('HM')
+              order.orderCode && order.orderCode.startsWith('HM')
             );
             
             // 修改判断条件：只有当上传数据没有订单号或订单号也是HM开头时，才标记为冲突
@@ -790,18 +796,18 @@ export class ExcelImportService {
               
               this.logger.debug('检测到情况1（次优先级）：相同身份证号且订单号以HM开头，添加到冲突列表', {
                 customerId: item.customer_id,
-                existingOrderCode: hmOrder.Order_Code
+                existingOrderCode: hmOrder.orderCode
               });
               
               result.conflicts.push({
                 existing: {
-                  order_code: hmOrder.Order_Code,
+                  order_code: hmOrder.orderCode,
                   customer_id: hmOrder.UserID,
                   order_time: hmOrder.Order_Time
                 },
                 new: item,
                 type: 'existing_customer_with_hm_order',
-                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.Order_Code}（次优先级冲突）`
+                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.orderCode}（次优先级冲突）`
               });
               
               hasConflict = true; // 标记该记录已有冲突
@@ -812,7 +818,7 @@ export class ExcelImportService {
             // 允许直接导入，不添加到冲突列表
             this.logger.debug('检测到情况2（最低优先级）：相同身份证号但订单号不以HM开头，允许直接导入', {
               customerId: item.customer_id,
-              existingOrders: existingOrdersForCustomer.map(o => o.Order_Code)
+              existingOrders: existingOrdersForCustomer.map(o => o.orderCode)
             });
             // 无需特殊处理，程序将继续执行导入流程
           }
@@ -879,10 +885,10 @@ export class ExcelImportService {
           try {
             // 使用原生SQL查询获取最大订单号，提高查询稳定性
             const result = await this.orderRepository.query(`
-              SELECT Order_Code 
+              SELECT orderCode 
               FROM Orders 
-              WHERE Order_Code LIKE 'HM%' 
-              ORDER BY Order_Code DESC 
+              WHERE orderCode LIKE 'HM%' 
+              ORDER BY orderCode DESC 
               LIMIT 100
             `);
 
@@ -891,8 +897,8 @@ export class ExcelImportService {
               this.logger.debug(`查询到 ${result.length} 个HM开头的订单号`);
               
               for (const order of result) {
-                if (order.Order_Code && order.Order_Code.startsWith('HM')) {
-                  const numberPart = order.Order_Code.substring(2);
+                if (order.orderCode && order.orderCode.startsWith('HM')) {
+                  const numberPart = order.orderCode.substring(2);
                   const number = parseInt(numberPart, 10);
                   if (!isNaN(number) && number > maxNumber) {
                     maxNumber = number;
@@ -908,8 +914,8 @@ export class ExcelImportService {
             // 备选查询方法，使用TypeORM的createQueryBuilder
             try {
               const existingHMOrders = await this.orderRepository.createQueryBuilder('order')
-                .where('order.Order_Code LIKE :prefix', { prefix: 'HM%' })
-                .orderBy('order.Order_Code', 'DESC')
+                .where('order.orderCode LIKE :prefix', { prefix: 'HM%' })
+                .orderBy('order.orderCode', 'DESC')
                 .limit(100)
                 .getMany();
               
@@ -917,8 +923,8 @@ export class ExcelImportService {
               
               if (existingHMOrders.length > 0) {
                 for (const order of existingHMOrders) {
-                  if (order.Order_Code && order.Order_Code.startsWith('HM')) {
-                    const numberPart = order.Order_Code.substring(2);
+                  if (order.orderCode && order.orderCode.startsWith('HM')) {
+                    const numberPart = order.orderCode.substring(2);
                     const number = parseInt(numberPart, 10);
                     if (!isNaN(number) && number > maxNumber) {
                       maxNumber = number;
@@ -956,9 +962,9 @@ export class ExcelImportService {
         try {
           // 尝试最简单的SQL查询获取可能的最大值
           const simpleResult = await this.orderRepository.query(`
-            SELECT MAX(Order_Code) as maxCode
+            SELECT MAX(orderCode) as maxCode
             FROM Orders 
-            WHERE Order_Code LIKE 'HM%'
+            WHERE orderCode LIKE 'HM%'
           `);
           
           if (simpleResult && simpleResult[0] && simpleResult[0].maxCode) {
@@ -1086,7 +1092,7 @@ export class ExcelImportService {
       let existingCustomer;
       try {
         existingCustomer = await transactionalEntityManager.findOne(CustomerEntity, {
-          where: { customer_id: data.customer_id }
+          where: { customerNumber: data.customer_id }
         });
       } catch (error) {
         this.logger.error('查询客户信息失败:', error);
@@ -1121,9 +1127,8 @@ export class ExcelImportService {
       } else {
         // 创建新客户
         const customer = new CustomerEntity();
-        customer.customer_id = data.customer_id;
+        customer.customerNumber = data.customer_id;
         customer.name = data.name;
-        customer.phone = data.phone;
         customer.gender = data.gender;
         if (data.birthday) {
           try {
@@ -1137,6 +1142,11 @@ export class ExcelImportService {
         try {
           savedCustomer = await transactionalEntityManager.save(CustomerEntity, customer);
           this.logger.debug('客户信息保存成功:', savedCustomer);
+          
+          // 保存手机号
+          if (data.phone && savedCustomer.ID) {
+            await this.saveCustomerPhone(savedCustomer.ID, data.phone);
+          }
         } catch (error) {
           this.logger.error('保存客户信息失败:', error);
           throw new Error(`保存客户信息失败: ${error.message}`);
@@ -1154,7 +1164,7 @@ export class ExcelImportService {
         let existingOrder;
         try {
           existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
-            where: { Order_Code: data.order_code }
+            where: { orderCode: data.order_code }
           });
         } catch (error) {
           this.logger.error('查询已有订单失败:', error);
@@ -1162,7 +1172,7 @@ export class ExcelImportService {
         }
         
         if (existingOrder) {
-          this.logger.debug('找到已有订单，更新订单信息:', existingOrder.Order_Code);
+          this.logger.debug('找到已有订单，更新订单信息:', existingOrder.orderCode);
           
           // 更新订单关联的客户ID
           existingOrder.UserID = data.customer_id;
@@ -1220,7 +1230,7 @@ export class ExcelImportService {
               existingOrder.OrderID
             ]);
             
-            this.logger.debug('订单信息更新成功:', savedOrder.Order_Code);
+            this.logger.debug('订单信息更新成功:', savedOrder.orderCode);
           } catch (error) {
             this.logger.error('更新订单信息失败:', error);
             throw new Error(`更新订单信息失败: ${error.message}`);
@@ -1228,7 +1238,7 @@ export class ExcelImportService {
           
           // 成功处理订单冲突后，不需要创建新订单
           // 设置order_code确保后续处理正确
-          data.order_code = existingOrder.Order_Code;
+          data.order_code = existingOrder.orderCode;
         } else {
           // 这种情况不应该发生，因为冲突检测已经确认订单号存在
           this.logger.warn(`未找到声明的订单 ${data.order_code}，将尝试创建新订单`);
@@ -1242,7 +1252,7 @@ export class ExcelImportService {
         let existingOrder;
         try {
           existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
-            where: { Order_Code: data._existing_order_code }
+            where: { orderCode: data._existing_order_code }
           });
         } catch (error) {
           this.logger.error('查询已有订单失败:', error);
@@ -1250,7 +1260,7 @@ export class ExcelImportService {
         }
         
         if (existingOrder) {
-          this.logger.debug('找到已有HM订单，更新订单信息而不创建新订单:', existingOrder.Order_Code);
+          this.logger.debug('找到已有HM订单，更新订单信息而不创建新订单:', existingOrder.orderCode);
           
           // 更新订单信息，但保留原有的订单号
           let orderTime;
@@ -1305,7 +1315,7 @@ export class ExcelImportService {
               existingOrder.OrderID
             ]);
             
-            this.logger.debug('订单信息更新成功，使用原有订单号:', savedOrder.Order_Code);
+            this.logger.debug('订单信息更新成功，使用原有订单号:', savedOrder.orderCode);
           } catch (error) {
             this.logger.error('更新订单信息失败:', error);
             throw new Error(`更新订单信息失败: ${error.message}`);
@@ -1313,7 +1323,7 @@ export class ExcelImportService {
           
           // 保存订单成功后，跳转到体检记录处理部分
           // 注意：需要设置data.order_code为已有的订单号，确保后续处理正确
-          data.order_code = existingOrder.Order_Code;
+          data.order_code = existingOrder.orderCode;
         } else {
           this.logger.warn(`未找到声明的HM订单 ${data._existing_order_code}，将创建新订单`);
           // 如果找不到已有订单，则按照普通逻辑处理（创建新订单）
@@ -1326,7 +1336,7 @@ export class ExcelImportService {
         let existingOrder;
         try {
           existingOrder = await transactionalEntityManager.findOne(OrderEntity, {
-            where: { Order_Code: data.order_code }
+            where: { orderCode: data.order_code }
           });
         } catch (error) {
           this.logger.error('查询订单信息失败:', error);
@@ -1420,9 +1430,9 @@ export class ExcelImportService {
         } else {
           // 创建新订单
           const order = new OrderEntity();
-          order.OrderID = uuidv4();
-          order.UserID = data.customer_id;
-          order.Order_Code = data.order_code;
+          order.orderId = uuidv4();
+          order.customerId = data.customer_id;
+          order.orderCode = data.order_code;
           
           // 确保订单时间格式正确
           if (data.order_time) {
@@ -1454,8 +1464,8 @@ export class ExcelImportService {
                 this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
               }
               
-              order.Order_Time = orderTime;
-              this.logger.debug('最终订单时间:', order.Order_Time);
+              order.orderTime = orderTime;
+              this.logger.debug('最终订单时间:', order.orderTime);
             } catch (error) {
               this.logger.error('处理订单时间失败:', error);
               throw new Error(`无效的订单时间格式: ${data.order_time}`);
@@ -1465,8 +1475,8 @@ export class ExcelImportService {
             const now = new Date();
             // 增加一个随机的秒数，确保不同记录有不同的时间
             now.setSeconds(Math.floor(Math.random() * 60));
-            order.Order_Time = now;
-            this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.Order_Time);
+            order.orderTime = now;
+            this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.orderTime);
           }
           
           try {
@@ -1478,7 +1488,7 @@ export class ExcelImportService {
                 UPDATE Orders 
                 SET Order_Type = ? 
                 WHERE OrderID = ?
-              `, [data.order_type === '' ? null : data.order_type, order.OrderID]);
+              `, [data.order_type === '' ? null : data.order_type, order.orderId]);
             }
             
             if (data.check_group_id || data.check_group_name) {
@@ -1486,7 +1496,7 @@ export class ExcelImportService {
                 UPDATE Orders 
                 SET Check_Group_ID = ?, Check_Group_Name = ? 
                 WHERE OrderID = ?
-              `, [data.check_group_id || null, data.check_group_name || null, order.OrderID]);
+              `, [data.check_group_id || null, data.check_group_name || null, order.orderId]);
             }
             
             this.logger.debug('订单信息保存成功:', savedOrder);
@@ -1684,7 +1694,7 @@ export class ExcelImportService {
               // 通过Order_Review关联表查找评审记录
               const reviewIds = await transactionalEntityManager.query(
                 `SELECT ReviewID FROM Order_Review WHERE OrderID = ?`,
-                [String(savedOrder.OrderID)]
+                [String(savedOrder.orderId)]
               );
               
               if (reviewIds && reviewIds.length > 0) {
@@ -1694,7 +1704,7 @@ export class ExcelImportService {
                 });
               }
               
-              this.logger.debug('查询评审使用的OrderID:', savedOrder.OrderID);
+              this.logger.debug('查询评审使用的OrderID:', savedOrder.orderId);
             } catch (error) {
               this.logger.error('查询评审信息失败:', error);
               // 继续执行，尝试创建新评审
@@ -1707,7 +1717,7 @@ export class ExcelImportService {
               // 创建评审
               const review = new ReviewEntity();
               review.reviewId = uuidv4();
-              review.ReportURL = '';
+              review.reportUrl = '';
               
               // 保存评审
               savedReview = await transactionalEntityManager.save(ReviewEntity, review);
@@ -1718,10 +1728,10 @@ export class ExcelImportService {
                 `INSERT INTO Order_Review (OrderID, ReviewID, hospital_id, system_id, api_id)
                  VALUES (?, ?, ?, ?, ?)`,
                 [
-                  String(savedOrder.OrderID), 
+                  String(savedOrder.orderId), 
                   savedReview.reviewId, 
-                  savedOrder.hospital_id || 1,
-                  savedOrder.system_id || 1,
+                  savedOrder.hospitalId || 1,
+                  savedOrder.systemId || 1,
                   savedOrder.apiId || null
                 ]
               );
@@ -1814,7 +1824,7 @@ export class ExcelImportService {
                 } else {
                   // 创建新诊断
                   const summary = new SummaryEntity();
-                  summary.summaryID = uuidv4();
+                  summary.summaryId = uuidv4();
                   summary.diagnosisCode = diagnosisCode || '';
                   summary.diagnosisName = diagnosisName;
                   summary.summaryAdvise = data.summary_advise || '';
@@ -1826,11 +1836,11 @@ export class ExcelImportService {
                 
                 // 创建关联关系
                 if (savedSummary && savedSummary.diagnosisName) {
-                  this.logger.debug('创建新关联, ReviewID:', savedReview.reviewId, 'SummaryID:', savedSummary.summaryID);
+                  this.logger.debug('创建新关联, ReviewID:', savedReview.reviewId, 'SummaryID:', savedSummary.summaryId);
                   try {
                     const reviewSummary = new ReviewSummaryEntity();
-                    reviewSummary.ReviewID = savedReview.reviewId;
-                    reviewSummary.SummaryID = savedSummary.summaryID;
+                    reviewSummary.reviewId = savedReview.reviewId;
+                    reviewSummary.summaryId = savedSummary.summaryId;
                     await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
                     this.logger.debug('新关联创建成功');
                   } catch (err) {
@@ -1840,7 +1850,7 @@ export class ExcelImportService {
                     try {
                       await transactionalEntityManager.query(
                         `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
-                        [savedOrder.OrderID, savedSummary.summaryID]
+                        [savedOrder.orderId, savedSummary.summaryId]
                       );
                       this.logger.debug('使用原生SQL创建关联成功');
                     } catch (sqlError) {
@@ -1892,18 +1902,18 @@ export class ExcelImportService {
             
             // 查找该客户的所有HM开头订单，并为每个订单创建体检记录
             const hmOrders = await transactionalEntityManager.query(`
-              SELECT Order_Code FROM Orders 
-              WHERE UserID = ? AND Order_Code LIKE 'HM%'
+              SELECT orderCode FROM Orders 
+              WHERE UserID = ? AND orderCode LIKE 'HM%'
               ORDER BY Order_Time DESC
             `, [data.customer_id.toString()]);
             
             if (hmOrders && hmOrders.length > 0) {
               for (const order of hmOrders) {
-                if (order.Order_Code !== data.order_code) {
+                if (order.orderCode !== data.order_code) {
                   await this.savePhysicalExamRecord(
                     transactionalEntityManager,
                     data.customer_id.toString(),
-                    order.Order_Code,
+                    order.orderCode,
                     examDate,
                     data
                   );
@@ -2044,21 +2054,20 @@ export class ExcelImportService {
           
           // 查找现有订单
           const existingOrder = await this.orderRepository.findOne({
-            where: { Order_Code: data.order_code }
+            where: { orderCode: data.order_code }
           });
           
           if (existingOrder) {
             // 先检查订单关联的客户
             const existingCustomer = await this.customerRepository.findOne({
-              where: { customer_id: existingOrder.UserID }
+              where: { ID: existingOrder.customerId }
             });
             
             if (existingCustomer) {
               // 只有当上传的身份证号与已存在订单的用户ID相同时才更新客户信息
-              if (data.customer_id === existingCustomer.customer_id) {
+              if (data.customer_id === existingCustomer.customerNumber) {
                 // 更新客户基本信息
                 existingCustomer.name = data.name;
-                existingCustomer.phone = data.phone;
                 existingCustomer.gender = data.gender;
                 
                 // 明确处理生日字段
@@ -2073,25 +2082,31 @@ export class ExcelImportService {
                 }
                 
                 // 保存更新后的客户信息
-                await this.customerRepository.save(existingCustomer);
-                this.logger.debug('情况3(订单号重复)下，客户信息更新成功:', existingCustomer.customer_id);
+                const updatedCustomer = await this.customerRepository.save(existingCustomer);
+                this.logger.debug('情况3(订单号重复)下，客户信息更新成功:', updatedCustomer.customerNumber);
+                
+                // 保存手机号
+                if (data.phone && updatedCustomer.ID) {
+                  await this.saveCustomerPhone(updatedCustomer.ID, data.phone);
+                }
+                
                 result.updated++;
               } else {
                 // 身份证号不同，这是不允许更新的情况
                 this.logger.warn('订单号重复，但身份证号不同，无法更新客户信息:', {
-                  existingId: existingCustomer.customer_id,
+                  existingId: existingCustomer.customerNumber,
                   newId: data.customer_id
                 });
                 result.skipped++;
               }
             } else {
               // 没有找到关联的客户，奇怪的情况，跳过
-              this.logger.warn('找到订单但未找到关联客户，跳过更新:', existingOrder.Order_Code);
+              this.logger.warn('找到订单但未找到关联客户，跳过更新:', existingOrder.orderCode);
               result.skipped++;
             }
             
             // 不创建新订单，保留原有订单号
-            this.logger.debug('保留原有订单号，跳过创建新订单:', existingOrder.Order_Code);
+            this.logger.debug('保留原有订单号，跳过创建新订单:', existingOrder.orderCode);
           } else {
             this.logger.warn('未找到订单记录，跳过更新:', data.order_code);
             result.skipped++;
@@ -2106,13 +2121,12 @@ export class ExcelImportService {
           
           // 查找现有客户
           const existingCustomer = await this.customerRepository.findOne({
-            where: { customer_id: data.customer_id }
+            where: { customerNumber: data.customer_id }
           });
           
           if (existingCustomer) {
             // 更新客户信息
             existingCustomer.name = data.name;
-            existingCustomer.phone = data.phone;
             existingCustomer.gender = data.gender;
             
             // 明确处理生日字段
@@ -2127,8 +2141,14 @@ export class ExcelImportService {
             }
             
             // 保存更新后的客户信息
-            await this.customerRepository.save(existingCustomer);
-            this.logger.debug('情况1(相同身份证号且有HM订单)下，客户信息更新成功:', existingCustomer.customer_id);
+            const updatedCustomer = await this.customerRepository.save(existingCustomer);
+            this.logger.debug('情况1(相同身份证号且有HM订单)下，客户信息更新成功:', updatedCustomer.customerNumber);
+            
+            // 保存手机号
+            if (data.phone && updatedCustomer.ID) {
+              await this.saveCustomerPhone(updatedCustomer.ID, data.phone);
+            }
+            
             result.updated++;
           } else {
             this.logger.warn('未找到客户记录，跳过更新:', data.customer_id);
@@ -2144,13 +2164,12 @@ export class ExcelImportService {
           
           // 查找现有客户
           const existingCustomer = await this.customerRepository.findOne({
-            where: { customer_id: data.customer_id }
+            where: { customerNumber: data.customer_id }
           });
           
           if (existingCustomer) {
             // 更新客户信息
             existingCustomer.name = data.name;
-            existingCustomer.phone = data.phone;
             existingCustomer.gender = data.gender;
             
             // 明确处理生日字段
@@ -2165,8 +2184,14 @@ export class ExcelImportService {
             }
             
             // 保存更新后的客户信息
-            await this.customerRepository.save(existingCustomer);
-            this.logger.debug('批次内重复数据的客户信息更新成功:', existingCustomer.customer_id);
+            const updatedCustomer = await this.customerRepository.save(existingCustomer);
+            this.logger.debug('批次内重复数据的客户信息更新成功:', updatedCustomer.customerNumber);
+            
+            // 保存手机号
+            if (data.phone && updatedCustomer.ID) {
+              await this.saveCustomerPhone(updatedCustomer.ID, data.phone);
+            }
+            
             result.updated++;
           } else {
             this.logger.warn('未找到客户记录，跳过批次内重复数据:', data.customer_id);
@@ -2285,16 +2310,18 @@ export class ExcelImportService {
       // 先查找是否已存在关联
       let orderSummary = await this.orderSummaryRepository.findOne({
         where: {
-          OrderID: orderId,
-          SummaryID: summaryId
+          orderId: orderId,
+          summaryId: summaryId
         }
       });
       
       // 如果不存在，创建新关联
       if (!orderSummary) {
         orderSummary = this.orderSummaryRepository.create({
-          OrderID: orderId,
-          SummaryID: summaryId
+          orderId: orderId,
+          summaryId: summaryId,
+          hospitalId: 1,
+          systemId: 1
         });
         await this.orderSummaryRepository.save(orderSummary);
         this.logger.debug(`创建订单和小结关联: OrderID=${orderId}, SummaryID=${summaryId}`);
@@ -2304,6 +2331,34 @@ export class ExcelImportService {
     } catch (error) {
       this.logger.error(`创建订单和小结关联失败: ${error.message}`, error.stack);
       throw new Error(`创建订单和小结关联失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 保存或更新客户手机号
+   * @param customerId 客户ID
+   * @param phone 手机号码
+   */
+  private async saveCustomerPhone(customerId: number, phone: string): Promise<void> {
+    if (!phone) return;
+    
+    try {
+      // 直接使用SQL查询检查是否已存在该手机号
+      const existingPhones = await this.dataSource.query(
+        `SELECT * FROM Customer_Phone WHERE Customer_ID = ? AND Phone = ?`,
+        [customerId, phone]
+      );
+      
+      if (existingPhones.length === 0) {
+        // 直接使用SQL插入新记录
+        await this.dataSource.query(
+          `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
+          [customerId, phone]
+        );
+        this.logger.debug(`添加客户手机号成功: ${customerId} -> ${phone}`);
+      }
+    } catch (error) {
+      this.logger.error(`保存客户手机号失败: ${error.message}`);
     }
   }
 }

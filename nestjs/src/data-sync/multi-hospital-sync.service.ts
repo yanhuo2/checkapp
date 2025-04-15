@@ -12,6 +12,7 @@ import { OrderReviewEntity } from './entities/order-review.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
 import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity';
+import { CustomerPhoneEntity } from './entities/customer-phone.entity';
 import axios from 'axios';
 
 export interface HospitalApiConfig {
@@ -51,6 +52,8 @@ export class MultiHospitalSyncService {
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
     @InjectRepository(PhysicalExamRecordEntity)
     private readonly physicalExamRecordRepository: Repository<PhysicalExamRecordEntity>,
+    @InjectRepository(CustomerPhoneEntity)
+    private readonly customerPhoneRepository: Repository<CustomerPhoneEntity>,
     private readonly connection: Connection,
   ) {}
 
@@ -257,123 +260,67 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    */
   async saveOrderSummaries(orderDetail: any, apiConfig: HospitalApiConfig): Promise<void> {
-    if (!orderDetail || !orderDetail.id || !orderDetail.summaries || orderDetail.summaries.length === 0) {
-      this.logger.warn(`订单详情中无摘要信息，跳过保存`);
-      return;
-    }
-    
-    const orderId = orderDetail.id;
-    const summaries = orderDetail.summaries;
-    
-    this.logger.log(`开始保存订单 ${orderId} 的 ${summaries.length} 条摘要信息`);
-    
-    const queryRunner = this.connection.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    
     try {
-      let savedCount = 0;
-      let updatedCount = 0;
-      let associationCount = 0;
+      if (!orderDetail || !orderDetail.examSummaries || orderDetail.examSummaries.length === 0) {
+        this.logger.warn(`订单 ${orderDetail.orderId} 没有小结数据`);
+        return;
+      }
       
-      for (const summary of summaries) {
-        try {
-          // 生成唯一的摘要ID
-          const summaryId = summary.id || `${orderId}-${Buffer.from(summary.diagnosisName).toString('base64').substring(0, 20)}`;
-          
-          // 先尝试通过ID查找摘要
-          let existingSummary = await queryRunner.manager.findOne(SummaryEntity, {
-            where: { summaryID: summaryId }
+      for (const summary of orderDetail.examSummaries) {
+        // 查询是否已存在
+        const existingSummary = await this.summaryRepository.findOne({
+          where: { summaryId: summary.summaryId }
+        });
+        
+        if (!existingSummary) {
+          // 创建新的summary记录
+          const newSummary = this.summaryRepository.create({
+            summaryId: summary.summaryId,
+            diagnosisCode: summary.diagnosisCode || '',
+            diagnosisName: summary.diagnosisName || '',
+            summaryAdvise: summary.summaryAdvise || '',
+            consultAdvise: summary.consultAdvise || '',
+            apiId: apiConfig.id,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId
           });
           
-          // 如果通过ID找不到，再通过诊断名称查找
-          if (!existingSummary) {
-            existingSummary = await queryRunner.manager.findOne(SummaryEntity, {
-              where: { diagnosisName: summary.diagnosisName }
-            });
-          }
+          await this.summaryRepository.save(newSummary);
           
-          // 如果摘要不存在，创建新摘要
-          if (!existingSummary) {
-            existingSummary = queryRunner.manager.create(SummaryEntity, {
-              summaryID: summaryId,
-              diagnosisCode: summary.diagnosisName, // 使用诊断名称作为诊断代码
-              diagnosisName: summary.diagnosisName,
-              summaryAdvise: summary.summaryAdvise || '',
-              consultAdvise: summary.consultAdvise || '',
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId,
-              apiId: apiConfig.id
-            });
-            
-            await queryRunner.manager.save(SummaryEntity, existingSummary);
-            this.logger.debug(`创建新摘要: ${summaryId}, ${summary.diagnosisName}`);
-            savedCount++;
-          } else {
-            // 更新现有摘要 - 确保更新所有相关字段
-            existingSummary.diagnosisCode = summary.diagnosisName;
-            existingSummary.diagnosisName = summary.diagnosisName;
-            existingSummary.summaryAdvise = summary.summaryAdvise || existingSummary.summaryAdvise || '';
-            existingSummary.consultAdvise = summary.consultAdvise || existingSummary.consultAdvise || '';
-            existingSummary.hospital_id = apiConfig.hospitalId;
-            existingSummary.system_id = apiConfig.systemId;
-            existingSummary.apiId = apiConfig.id;
-            
-            await queryRunner.manager.save(SummaryEntity, existingSummary);
-            this.logger.debug(`更新现有摘要: ${existingSummary.summaryID}, ${summary.diagnosisName}`);
-            updatedCount++;
-          }
-          
-          // 建立订单和摘要之间的关联
-          const summaryIdToUse = existingSummary.summaryID;
-          
-          // 检查关联是否已存在
-          let orderSummary = await queryRunner.manager.findOne(OrderSummaryEntity, {
-            where: {
-              OrderID: orderId,
-              SummaryID: summaryIdToUse
-            }
+          // 创建order-summary关联
+          const orderSummary = this.orderSummaryRepository.create({
+            orderId: orderDetail.orderId,
+            summaryId: summary.summaryId,
+            apiId: apiConfig.id,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId
           });
           
-          // 如果关联不存在，创建新关联
-          if (!orderSummary) {
-            orderSummary = queryRunner.manager.create(OrderSummaryEntity, {
-              OrderID: orderId,
-              SummaryID: summaryIdToUse,
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId,
-              apiId: apiConfig.id
+          await this.orderSummaryRepository.save(orderSummary);
+          
+          // 查找对应的review
+          const orderReviews = await this.orderReviewRepository.find({
+            where: { orderId: orderDetail.orderId }
+          });
+          
+          // 创建review-summary关联
+          for (const orderReview of orderReviews) {
+            const reviewSummary = this.reviewSummaryRepository.create({
+              reviewId: orderReview.reviewId,
+              summaryId: summary.summaryId,
+              hospitalId: apiConfig.hospitalId,
+              systemId: apiConfig.systemId
             });
             
-            await queryRunner.manager.save(OrderSummaryEntity, orderSummary);
-            this.logger.debug(`创建订单和摘要关联: OrderID=${orderId}, SummaryID=${summaryIdToUse}`);
-            associationCount++;
-          } else {
-            // 更新关联记录的来源信息
-            orderSummary.hospital_id = apiConfig.hospitalId;
-            orderSummary.system_id = apiConfig.systemId;
-            orderSummary.apiId = apiConfig.id;
-            
-            await queryRunner.manager.save(OrderSummaryEntity, orderSummary);
-            this.logger.debug(`更新订单和摘要关联: OrderID=${orderId}, SummaryID=${summaryIdToUse}`);
+            await this.reviewSummaryRepository.save(reviewSummary);
           }
-        } catch (error) {
-          this.logger.error(`处理摘要时出错: ${error.message}`);
         }
       }
       
-      // 提交事务
-      await queryRunner.commitTransaction();
-      
-      this.logger.log(`保存摘要数据完成: 新增 ${savedCount} 条, 更新 ${updatedCount} 条, 关联 ${associationCount} 条`);
+      this.logger.log(`已保存订单 ${orderDetail.orderId} 的小结信息`);
     } catch (error) {
-      // 回滚事务
-      await queryRunner.rollbackTransaction();
-      this.logger.error(`保存摘要数据失败，事务已回滚: ${error.message}`);
+      this.logger.error(`保存订单小结信息失败: ${error.message}`);
       throw error;
-    } finally {
-      // 释放连接
-      await queryRunner.release();
     }
   }
 
@@ -499,7 +446,7 @@ export class MultiHospitalSyncService {
         
         // 查询是否已存在记录
         const existingRecord = await queryRunner.manager.query(
-          `SELECT * FROM Physical_Exam_Record WHERE customer_id = ? AND order_code = ?`,
+          `SELECT * FROM Physical_Exam_Record WHERE User_ID = ? AND Order_ID = ?`,
           [customerId, orderCode]
         );
         
@@ -548,7 +495,7 @@ export class MultiHospitalSyncService {
           
           await queryRunner.manager.query(
             `INSERT INTO Physical_Exam_Record 
-             (customer_id, order_code, exam_date, height, weight, bmi, systolic_pressure, diastolic_pressure)
+             (User_ID, Order_ID, exam_date, height, weight, bmi, systolic_pressure, diastolic_pressure)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               customerId,
@@ -644,191 +591,62 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    */
   async saveOrdersToDatabase(orders: any[], apiConfig: HospitalApiConfig): Promise<void> {
-    const queryRunner = this.connection.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    
     try {
-      let savedCount = 0;
-      let updatedCount = 0;
-      let errorCount = 0;
-      let orderDetailCount = 0;
-      let isNewOrder = false;
-      
-      this.logger.log(`开始保存${apiConfig.name}的 ${orders.length} 条体检订单数据到数据库`);
-      
       for (const order of orders) {
-        try {
-          // 解析订单数据
-          const customerId = order.customerIdentity?.idNumber;
-          const customerName = order.customerName;
-          const customerPhone = order.contactPhone;
-          const customerGender = order.customerGender;
-          const customerDob = order.customerDob;
-          const orderId = order.id;
-          const orderCode = order.code;
-          const orderTime = order.completedDateTime;
-          const orderType = order.orderType;
-          const checkGroupId = order.companyId || order.checkGroupId || ''; // 获取团检组ID
-          const checkGroupName = order.companyName || order.checkGroupName || ''; // 获取团检组名称
-          
-          // 验证必要字段
-          if (!customerId) {
-            this.logger.warn(`订单缺少客户ID，跳过: ${JSON.stringify(order)}`);
-            errorCount++;
-            continue;
-          }
-
-          // 检查客户是否已存在
-          let customer = await queryRunner.manager.findOne(CustomerEntity, {
-            where: { customer_id: customerId }
+        this.logger.log(`处理订单: ${order.orderCode}`);
+        
+        // 查询客户是否存在
+        let customer = await this.customerRepository.findOne({
+          where: { customerNumber: order.customerId }
+        });
+        
+        // 如果客户不存在，创建新客户
+        if (!customer) {
+          this.logger.log(`创建新客户: ${order.customerName} (ID: ${order.customerId})`);
+          customer = this.customerRepository.create({
+            customerNumber: order.customerId,
+            name: order.customerName,
+            gender: order.gender || '男', // 默认性别为男
+            birthday: order.birthday ? new Date(order.birthday) : null,
+            status: 0 // 默认状态
           });
           
-          // 如果客户不存在，创建新客户
-          if (!customer) {
-            customer = queryRunner.manager.create(CustomerEntity, {
-              customer_id: customerId,
-              name: customerName || '',
-              phone: customerPhone || '',
-              gender: customerGender || '',
-              birthday: customerDob ? new Date(customerDob) : null,
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId
-            });
-            
-            await queryRunner.manager.save(CustomerEntity, customer);
-            this.logger.debug(`创建新客户: ${customerId}, ${customerName}`);
-          } else {
-            // 更新现有客户信息
-            if (customerName) customer.name = customerName;
-            if (customerPhone) customer.phone = customerPhone;
-            if (customerGender) customer.gender = customerGender;
-            if (customerDob) customer.birthday = new Date(customerDob);
-            
-            await queryRunner.manager.save(CustomerEntity, customer);
-            this.logger.debug(`更新现有客户: ${customerId}, ${customerName}`);
-          }
+          await this.customerRepository.save(customer);
+        }
+        
+        // 查询订单是否存在
+        let existingOrder = await this.orderRepository.findOne({
+          where: { orderId: order.orderId }
+        });
+        
+        // 如果订单不存在，创建新订单
+        if (!existingOrder) {
+          this.logger.log(`创建新订单: ${order.orderCode} (ID: ${order.orderId})`);
           
-          // 检查订单是否已存在
-          let existingOrder = await queryRunner.manager.findOne(OrderEntity, {
-            where: { OrderID: orderId }
+          const newOrder = this.orderRepository.create({
+            orderId: order.orderId,
+            customerId: customer.ID,
+            orderCode: order.orderCode,
+            orderTime: new Date(order.orderTime),
+            orderType: order.orderType,
+            checkGroupId: order.checkGroupId,
+            checkGroupName: order.checkGroupName,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId,
+            apiId: apiConfig.id
           });
           
-          if (!existingOrder) {
-            // 创建新订单
-            const newOrder = queryRunner.manager.create(OrderEntity, {
-              OrderID: orderId,
-              UserID: customerId,
-              Order_Code: orderCode || '',
-              Order_Time: orderTime ? new Date(orderTime) : new Date(),
-              Order_Type: orderType || '',
-              Check_Group_ID: checkGroupId,
-              Check_Group_Name: checkGroupName,
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId,
-              apiId: apiConfig.id
-            });
-            
-            // 确保api_id字段正确设置
-            this.logger.debug(`设置api_id=${apiConfig.id}，hospital_id=${apiConfig.hospitalId}，system_id=${apiConfig.systemId}`);
-            
-            await queryRunner.manager.save(OrderEntity, newOrder);
-            this.logger.debug(`创建新订单: ${orderId}, ${orderCode}, api_id=${apiConfig.id}, 团检组=${checkGroupName}`);
-            savedCount++;
-            isNewOrder = true;
-          } else {
-            // 更新现有订单
-            if (orderCode) existingOrder.Order_Code = orderCode;
-            if (orderTime) existingOrder.Order_Time = new Date(orderTime);
-            if (orderType) existingOrder.Order_Type = orderType;
-            if (checkGroupId) existingOrder.Check_Group_ID = checkGroupId;
-            if (checkGroupName) existingOrder.Check_Group_Name = checkGroupName;
-            
-            // 确保api_id字段正确设置
-            existingOrder.apiId = apiConfig.id;
-            existingOrder.hospital_id = apiConfig.hospitalId;
-            existingOrder.system_id = apiConfig.systemId;
-            
-            this.logger.debug(`更新订单的api_id=${apiConfig.id}，hospital_id=${apiConfig.hospitalId}，system_id=${apiConfig.systemId}`);
-            
-            await queryRunner.manager.save(OrderEntity, existingOrder);
-            this.logger.debug(`更新现有订单: ${orderId}, ${orderCode}, api_id=${apiConfig.id}`);
-            updatedCount++;
-          }
+          await this.orderRepository.save(newOrder);
           
-          // 提交当前事务，确保订单信息已保存
-          await queryRunner.commitTransaction();
-          
-          // 获取订单详情并处理其他数据（摘要、体检记录等）
-          try {
-            orderDetailCount++;
-            
-            // 保存订单详情
-            if (order.summaries && order.summaries.length > 0) {
-              await this.saveOrderSummaries(order, apiConfig);
-            }
-            
-            // 处理体检数据 (无论是新订单还是现有订单，都处理体检数据)
-            if (order.exams && order.exams.length > 0) {
-              // 查找身高体重血压检查项，考虑多种可能的命名
-              const heightWeightExam = order.exams.find(exam => 
-                exam.name === '身高体重血压' || 
-                exam.name === '身高体重血压腰围臀围' || 
-                exam.name === '身高体重' ||
-                exam.name === '身高体重血压测量'
-              );
-              
-              if (heightWeightExam && heightWeightExam.id) {
-                // 在事务外处理订单详情，避免长时间锁定
-                this.processPhysicalExamData(orderId, orderCode, customerId, apiConfig).catch(error => {
-                  this.logger.error(`处理订单 ${orderId} 的体检数据失败: ${error.message}`);
-                });
-              } else if (order.exams.length > 0) {
-                this.logger.debug(`订单 ${orderId} 没有身高体重血压相关检查项，可用的检查项：${order.exams.map(e => e.name).join(', ')}`);
-              }
-            }
-            
-            // 保存报告信息
-            this.saveOrderReportInfo(orderId, apiConfig).catch(error => {
-              this.logger.error(`保存订单 ${orderId} 的报告信息失败: ${error.message}`);
-            });
-          } catch (detailError) {
-            this.logger.error(`获取或保存订单 ${orderId} 详情时出错: ${detailError.message}`);
-          }
-          
-          // 如果是新订单，处理订单详情
-          if (isNewOrder) {
-            // 在事务外处理订单详情，避免长时间锁定
-            this.processOrderDetail(orderId, apiConfig).catch(error => {
-              this.logger.error(`处理订单 ${orderId} 详情失败: ${error.message}`);
-            });
-          }
-          
-          // 开始新的事务，用于处理下一个订单
-          await queryRunner.startTransaction();
-          
-        } catch (err) {
-          this.logger.error(`处理订单时出错: ${err.message}`);
-          errorCount++;
+          // 获取并处理详细信息
+          await this.processOrderDetail(order.orderId, apiConfig);
+        } else {
+          this.logger.log(`订单已存在: ${order.orderCode} (ID: ${order.orderId})`);
         }
       }
-      
-      // 如果有活动的事务，提交它
-      if (queryRunner.isTransactionActive) {
-        await queryRunner.commitTransaction();
-      }
-      
-      this.logger.log(`保存数据完成: 新增 ${savedCount} 条, 更新 ${updatedCount} 条, 错误 ${errorCount} 条, 获取详情 ${orderDetailCount} 条`);
     } catch (error) {
-      // 回滚事务
-      if (queryRunner.isTransactionActive) {
-        await queryRunner.rollbackTransaction();
-      }
-      this.logger.error(`保存数据失败，事务已回滚: ${error.message}`);
+      this.logger.error(`保存订单数据失败: ${error.message}`);
       throw error;
-    } finally {
-      // 释放连接
-      await queryRunner.release();
     }
   }
 
@@ -986,77 +804,55 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    */
   async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig): Promise<void> {
-    const queryRunner = this.connection.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    
     try {
-      let savedCount = 0;
-      
-      // 获取报告列表
       const reportList = await this.fetchReportList(orderId, apiConfig);
-      if (!reportList || !reportList.items || reportList.items.length === 0) {
-        this.logger.warn(`订单 ${orderId} 没有可用的报告`);
-        await queryRunner.commitTransaction();
+      
+      if (!reportList || reportList.length === 0) {
+        this.logger.warn(`订单 ${orderId} 没有报告数据`);
         return;
       }
       
-      // 处理每个报告
-      for (const report of reportList.items) {
-        try {
-          // 只处理状态为"已生成"的报告
-          if (report.status === '已生成') {
-            // 构建报告下载URL
-            const reportUrl = `${apiConfig.apiTenantUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=${encodeURIComponent(report.name)}`;
-            
-            if (!reportUrl) {
-              this.logger.warn(`无法为订单 ${orderId} 的报告 ${report.name} 构建下载URL`);
-              continue;
-            }
-            
-            // 创建新的Review记录
-            const newReview = queryRunner.manager.create(ReviewEntity, {
-              reviewId: this.generateShortReviewId(orderId), // 确保生成的ID不超过varchar(50)的限制
-              ReportURL: reportUrl,
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId,
-              apiId: apiConfig.id
-            });
-            
-            // 保存Review记录
-            await queryRunner.manager.save(ReviewEntity, newReview);
-            
-            this.logger.debug(`创建新的Review记录，ID: ${newReview.ID}, URL: ${reportUrl}`);
-            
-            // 创建Order和Review的关联关系
-            const orderReview = queryRunner.manager.create(OrderReviewEntity, {
-              OrderID: orderId,
-              ReviewID: newReview.reviewId, // 使用reviewId字段而不是ID
-              hospital_id: apiConfig.hospitalId,
-              system_id: apiConfig.systemId,
-              apiId: apiConfig.id
-            });
-            
-            // 保存关联关系
-            await queryRunner.manager.save(OrderReviewEntity, orderReview);
-            
-            this.logger.debug(`创建订单和报告关联: OrderID=${orderId}, ReviewID=${newReview.reviewId}`);
-            savedCount++;
-          } else {
-            this.logger.debug(`订单 ${orderId} 的报告 ${report.name} 状态为 ${report.status}，跳过处理`);
-          }
-        } catch (error) {
-          this.logger.error(`处理报告时出错: ${error.message}`);
+      for (const report of reportList) {
+        // 生成短ID
+        const shortReviewId = this.generateShortReviewId(orderId);
+        
+        // 构建报告URL
+        const reportUrl = this.buildReportUrl(orderId, report.reportName, apiConfig);
+        
+        // 查询是否已存在
+        const existingReview = await this.reviewRepository.findOne({
+          where: { reviewId: shortReviewId }
+        });
+        
+        if (!existingReview) {
+          // 创建新的review记录
+          const review = this.reviewRepository.create({
+            reviewId: shortReviewId,
+            reportUrl: reportUrl,
+            apiId: apiConfig.id,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId
+          });
+          
+          await this.reviewRepository.save(review);
+          
+          // 创建order-review关联
+          const orderReview = this.orderReviewRepository.create({
+            orderId: orderId,
+            reviewId: shortReviewId,
+            apiId: apiConfig.id,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId
+          });
+          
+          await this.orderReviewRepository.save(orderReview);
         }
       }
       
-      await queryRunner.commitTransaction();
-      this.logger.debug(`保存报告完成，成功保存 ${savedCount} 条报告信息`);
+      this.logger.log(`已保存订单 ${orderId} 的报告信息`);
     } catch (error) {
-      await queryRunner.rollbackTransaction();
-      this.logger.error(`保存报告信息失败: ${error.message}`);
-    } finally {
-      await queryRunner.release();
+      this.logger.error(`保存订单报告信息失败: ${error.message}`);
+      throw error;
     }
   }
 
@@ -1077,5 +873,40 @@ export class MultiHospitalSyncService {
     
     // 组合ID，总长度：8 + 1 + 8 + 1 + 4 = 22个字符
     return `${orderPrefix}-${timestamp}-${randomNum}`;
+  }
+
+  /**
+   * 保存客户电话号码
+   * @param customerId 客户ID
+   * @param phoneNumber 电话号码
+   */
+  async saveCustomerPhone(customerId: number, phoneNumber: string): Promise<void> {
+    try {
+      if (!phoneNumber || phoneNumber.trim() === '') {
+        this.logger.warn(`客户 ${customerId} 的电话号码为空，跳过保存`);
+        return;
+      }
+
+      // 查询是否已存在该客户的电话号码
+      const existingPhone = await this.customerPhoneRepository.findOne({
+        where: { customerId: customerId, phone: phoneNumber }
+      });
+
+      if (!existingPhone) {
+        this.logger.log(`为客户 ${customerId} 添加电话号码: ${phoneNumber}`);
+        
+        // 直接使用query执行SQL插入语句，避免实体映射问题
+        await this.connection.query(
+          `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
+          [customerId, phoneNumber]
+        );
+        
+        this.logger.log(`成功添加电话号码 ${phoneNumber} 到客户 ${customerId}`);
+      } else {
+        this.logger.log(`客户 ${customerId} 已有相同的电话号码记录 ${phoneNumber}，跳过保存`);
+      }
+    } catch (error) {
+      this.logger.error(`保存客户 ${customerId} 的电话号码失败: ${error.message}`);
+    }
   }
 }

@@ -14,6 +14,7 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceModule } from '../data-source/data-source.module';
+import { CustomerPhoneEntity } from '../data-sync/entities/customer-phone.entity';
 
 // 确保上传目录存在
 const uploadDir = path.join(process.cwd(), 'uploads');
@@ -31,6 +32,7 @@ if (!fs.existsSync(uploadDir)) {
       SummaryEntity,
       ReviewSummaryEntity,
       OrderSummaryEntity,
+      CustomerPhoneEntity,
     ]),
     MulterModule.register({
       storage: diskStorage({

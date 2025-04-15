@@ -15,6 +15,7 @@ import { MultiHospitalSyncService } from './multi-hospital-sync.service';
 import { MultiHospitalSyncController } from './multi-hospital-sync.controller';
 import { ConfigModule } from '@nestjs/config';
 import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity';
+import { CustomerPhoneEntity } from './entities/customer-phone.entity';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity
       ReviewSummaryEntity,
       OrderSummaryEntity,
       PhysicalExamRecordEntity,
+      CustomerPhoneEntity,
     ]),
   ],
   controllers: [DataSyncController, MultiHospitalSyncController],

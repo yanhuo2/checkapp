@@ -8,35 +8,35 @@ export class OrderEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ unique: true })
-  OrderID: string;
+  @Column({ name: 'OrderID', unique: true })
+  orderId: string;
 
-  @Column()
-  UserID: string;
+  @Column({ name: 'Customer_ID' })
+  customerId: number;
 
-  @Column()
-  Order_Code: string;
+  @Column({ name: 'Order_Code' })
+  orderCode: string;
 
-  @Column({ type: 'datetime' })
-  Order_Time: Date;
+  @Column({ name: 'Order_Time', type: 'datetime' })
+  orderTime: Date;
 
   @Column({ name: 'Order_Type', nullable: true })
-  Order_Type: string;
+  orderType: string;
   
   @Column({ name: 'Check_Group_ID', nullable: true })
-  Check_Group_ID: string;
+  checkGroupId: string;
   
   @Column({ name: 'Check_Group_Name', nullable: true })
-  Check_Group_Name: string;
+  checkGroupName: string;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
 
-  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
-  hospital_id: number;
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
+  hospitalId: number;
   
-  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
-  system_id: number;
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
+  systemId: number;
 
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'api_id' })

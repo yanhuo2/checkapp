@@ -7,7 +7,7 @@ export class SummaryEntity {
   ID: number;
 
   @Column({ name: 'summaryID' })
-  summaryID: string;
+  summaryId: string;
 
   @Column({ name: 'diagnosisCode' })
   diagnosisCode: string;
@@ -24,11 +24,11 @@ export class SummaryEntity {
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
   
-  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1, select: false })
-  hospital_id: number;
+  @Column({ name: 'hospital_id', type: 'int', nullable: false, default: 1 })
+  hospitalId: number;
   
-  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1, select: false })
-  system_id: number;
+  @Column({ name: 'system_id', type: 'int', nullable: false, default: 1 })
+  systemId: number;
   
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'api_id' })

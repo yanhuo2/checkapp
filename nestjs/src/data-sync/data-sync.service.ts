@@ -12,6 +12,7 @@ import { SummaryEntity } from './entities/summary.entity';
 import { OrderReviewEntity } from './entities/order-review.entity';
 import { ReviewSummaryEntity } from './entities/review-summary.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
+import { CustomerPhoneEntity } from './entities/customer-phone.entity';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -42,6 +43,8 @@ export class DataSyncService {
     private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
+    @InjectRepository(CustomerPhoneEntity)
+    private readonly customerPhoneRepository: Repository<CustomerPhoneEntity>,
     private readonly connection: Connection,
   ) {
     // 初始化医院配置
@@ -186,11 +189,23 @@ export class DataSyncService {
     return beijingDate.toISOString().replace('T', ' ').slice(0, 19);
   }
 
-  private async getPhysicalExamData(orderCode: string, customerId: string): Promise<void> {
+  private async getPhysicalExamData(orderCode: string, idNumber: string): Promise<void> {
     try {
       this.logger.log('==== 开始处理体检数据 ====');
-      this.logger.log(`订单号: ${orderCode}, 客户ID: ${customerId}`);
+      this.logger.log(`订单号: ${orderCode}, 客户身份证号: ${idNumber}`);
 
+      // 先根据身份证号查找客户ID
+      const customer = await this.customerRepository.findOne({
+        where: { customerNumber: idNumber }
+      });
+      
+      if (!customer) {
+        this.logger.error(`找不到客户，身份证号: ${idNumber}`);
+        return;
+      }
+      
+      const customerId = customer.ID; // 获取客户在数据库中的ID
+      
       const tenant = this.configService.get<string>('MEDICHECK_TENANT');
       const token = await this.authService.getToken();
       
@@ -288,8 +303,26 @@ export class DataSyncService {
         // 开始事务
         await queryRunner.startTransaction();
 
+        // 查询Orders表，获取订单ID
+        let orderDbId = null;
+        try {
+          const orderResult = await queryRunner.query(
+            `SELECT ID FROM Orders WHERE Order_Code = ? LIMIT 1`,
+            [orderCode]
+          );
+          
+          if (orderResult && orderResult.length > 0) {
+            orderDbId = orderResult[0].ID;
+            this.logger.log(`找到订单记录，Order_Code=${orderCode}, ID=${orderDbId}`);
+          } else {
+            this.logger.warn(`未找到订单记录，Order_Code=${orderCode}`);
+          }
+        } catch (e) {
+          this.logger.error(`查询订单记录失败: ${e.message}`);
+        }
+
         const sql = `INSERT INTO Physical_Exam_Record 
-          (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
+          (User_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE 
             height = VALUES(height),
@@ -301,8 +334,8 @@ export class DataSyncService {
             diastolic_pressure = VALUES(diastolic_pressure)`;
 
         const params = [
-          customerId,
-          orderCode,
+          customerId, // 使用客户ID
+          orderDbId, // 使用Orders表的主键ID
           physicalData.exam_date,
           physicalData.height,
           physicalData.weight,
@@ -389,44 +422,70 @@ export class DataSyncService {
       });
 
       // 只有在不跳过客户处理时才处理客户数据
+      let customerDbId = null; // 用于保存数据库中客户的ID
+      
       if (!skipCustomerProcessing) {
         // 修改：先检查客户是否已存在
         const existingCustomer = await this.customerRepository.findOne({
-          where: { customer_id: idNumber }
+          where: { customerNumber: idNumber }
         });
 
         if (existingCustomer) {
           // 客户已存在，更新客户信息
           this.logger.log(`更新已存在的客户信息，身份证号: ${idNumber}`);
           await this.customerRepository.update(
-            { customer_id: idNumber },
+            { customerNumber: idNumber },
             {
               name: customerName,
-              phone: contactPhone,
               gender: customerGender,
               birthday: customerDob // 更新生日字段
             }
           );
+          
+          customerDbId = existingCustomer.ID; // 保存客户的数据库ID
+          
+          // 更新手机号
+          if (contactPhone) {
+            await this.saveCustomerPhone(existingCustomer.ID, contactPhone);
+          }
         } else {
           // 客户不存在，创建新客户
           this.logger.log(`创建新客户，身份证号: ${idNumber}`);
-          await this.customerRepository.save({
-            customer_id: idNumber,
+          const newCustomer = await this.customerRepository.save({
+            customerNumber: idNumber,
             name: customerName,
-            phone: contactPhone,
             gender: customerGender,
             birthday: customerDob // 添加生日字段
           });
+          
+          customerDbId = newCustomer.ID; // 保存新客户的数据库ID
+          
+          // 保存手机号
+          if (contactPhone && newCustomer) {
+            await this.saveCustomerPhone(newCustomer.ID, contactPhone);
+          }
+        }
+      } else {
+        // 跳过客户处理时，仍需要查询客户ID
+        const customer = await this.customerRepository.findOne({
+          where: { customerNumber: idNumber }
+        });
+        
+        if (customer) {
+          customerDbId = customer.ID;
+        } else {
+          this.logger.warn(`客户不存在且跳过处理: ${idNumber}，无法创建订单`);
+          throw new Error(`客户不存在且跳过处理: ${idNumber}`);
         }
       }
 
       // 2. 保存订单信息，使用转换后的北京时间
       const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
       await this.orderRepository.query(
-        `INSERT INTO Orders (OrderID, UserID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name, hospital_id, system_id, api_id) 
+        `INSERT INTO Orders (OrderID, Customer_ID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name, hospital_id, system_id, api_id) 
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
          ON DUPLICATE KEY UPDATE 
-           UserID = VALUES(UserID),
+           Customer_ID = VALUES(Customer_ID),
            Order_Code = VALUES(Order_Code),
            Order_Time = VALUES(Order_Time),
            Order_Type = VALUES(Order_Type),
@@ -437,7 +496,7 @@ export class DataSyncService {
            api_id = VALUES(api_id)`,
         [
           data.order.id, 
-          idNumber,
+          customerDbId, // 使用客户的数据库ID而不是身份证号
           data.order.code || '', 
           orderTime,
           data.order.orderType || null,
@@ -540,10 +599,15 @@ export class DataSyncService {
   private setEntitySource(entity: any): any {
     if (!entity) return entity;
     
-    // 设置数据来源信息
-    entity.hospital_id = this.hospitalConfig.hospitalId;
-    entity.system_id = this.hospitalConfig.systemId;
-    entity.apiId = this.hospitalConfig.apiId;
+    // 设置数据来源信息（但不为Customer实体设置，因为Customer表不包含这些字段）
+    // 检查是否是CustomerEntity
+    const isCustomerEntity = entity.constructor && entity.constructor.name === 'CustomerEntity';
+    
+    if (!isCustomerEntity) {
+      entity.hospitalId = this.hospitalConfig.hospitalId;
+      entity.systemId = this.hospitalConfig.systemId;
+      entity.apiId = this.hospitalConfig.apiId;
+    }
     
     return entity;
   }
@@ -577,47 +641,66 @@ export class DataSyncService {
         try {
           // 从 item 中提取客户信息
           const customer = {
-            customer_id: item.order?.customerIdentity?.idNumber,
+            customerNumber: item.order?.customerIdentity?.idNumber,
             name: item.order?.customerName || 'Unknown',
-            phone: item.order?.contactPhone || '',
             gender: item.order?.customerGender || 'Unknown',
             birthday: item.order?.customerDob || null // 添加生日字段
           };
+          
+          // 获取手机号，但不作为客户对象的一部分
+          const contactPhone = item.order?.contactPhone || '';
 
           this.logger.debug('同步客户数据:', {
-            customer_id: customer.customer_id,
+            customerNumber: customer.customerNumber,
             name: customer.name,
-            phone: customer.phone,
+            contactPhone, // 记录手机号但不包含在customer对象中
             gender: customer.gender,
             birthday: customer.birthday // 记录生日字段
           });
 
-          if (!customer.customer_id) {
+          if (!customer.customerNumber) {
             this.logger.warn('跳过缺少客户ID的数据:', JSON.stringify(item, null, 2));
             continue;
           }
 
           // 修改：先检查客户是否已存在
           const existingCustomer = await this.customerRepository.findOne({
-            where: { customer_id: customer.customer_id }
+            where: { customerNumber: customer.customerNumber }
           });
 
           if (existingCustomer) {
             // 客户已存在，更新客户信息
-            this.logger.log(`更新已存在的客户信息，身份证号: ${customer.customer_id}`);
+            this.logger.log(`更新已存在的客户信息，身份证号: ${customer.customerNumber}`);
             await this.customerRepository.update(
-              { customer_id: customer.customer_id },
+              { customerNumber: customer.customerNumber },
               {
                 name: customer.name,
-                phone: customer.phone,
                 gender: customer.gender,
                 birthday: customer.birthday // 更新生日字段
               }
             );
+            
+            // 更新手机号
+            if (contactPhone) {
+              const updatedCustomer = await this.customerRepository.findOne({
+                where: { customerNumber: customer.customerNumber }
+              });
+              if (updatedCustomer) {
+                await this.saveCustomerPhone(updatedCustomer.ID, contactPhone);
+              }
+            }
+            
+            stats.newCustomers++;
           } else {
             // 客户不存在，创建新客户
-            this.logger.log(`创建新客户，身份证号: ${customer.customer_id}`);
-            await this.customerRepository.save(customer);
+            this.logger.log(`创建新客户，身份证号: ${customer.customerNumber}`);
+            const newCustomer = await this.customerRepository.save(customer);
+            
+            // 保存手机号
+            if (contactPhone && newCustomer) {
+              await this.saveCustomerPhone(newCustomer.ID, contactPhone);
+            }
+            
             stats.newCustomers++;
           }
 
@@ -626,7 +709,7 @@ export class DataSyncService {
             stats.totalOrders++;
             
             const existingOrder = await this.orderRepository.findOne({
-              where: { OrderID: item.order.id }
+              where: { orderId: item.order.id }
             });
 
             if (!existingOrder) {
@@ -690,6 +773,8 @@ export class DataSyncService {
         'Review',
         'Summary',
         'Orders',
+        'Physical_Exam_Record',
+        'Customer_Phone',
         'Customer'
       ];
 
@@ -734,23 +819,23 @@ export class DataSyncService {
   private async saveOrder(orderData: any) {
     try {
       const existingOrder = await this.orderRepository.findOne({
-        where: { OrderID: orderData.OrderID }
+        where: { orderId: orderData.orderId }
       });
 
       if (existingOrder) {
-        this.logger.log(`订单已存在: ${orderData.OrderID}`);
+        this.logger.log(`订单已存在: ${orderData.orderId}`);
         return existingOrder;
       }
 
       // 设置数据来源信息（余干县人民医院体软系统）
       orderData.apiId = this.hospitalConfig.apiId;
-      orderData.hospital_id = this.hospitalConfig.hospitalId;
-      orderData.system_id = this.hospitalConfig.systemId;
+      orderData.hospitalId = this.hospitalConfig.hospitalId;
+      orderData.systemId = this.hospitalConfig.systemId;
 
       const newOrder = this.orderRepository.create(orderData);
       const savedOrder = await this.orderRepository.save(newOrder);
       const resultOrder = Array.isArray(savedOrder) ? savedOrder[0] : savedOrder;
-      this.logger.log(`订单保存成功: ${resultOrder.OrderID}`);
+      this.logger.log(`订单保存成功: ${resultOrder.orderId}`);
       return resultOrder;
     } catch (error) {
       this.logger.error(`保存订单失败: ${error.message}`);
@@ -776,8 +861,8 @@ export class DataSyncService {
       }
 
       // 设置数据来源信息（余干县人民医院体软系统）
-      reviewData.hospital_id = this.hospitalConfig.hospitalId;
-      reviewData.system_id = this.hospitalConfig.systemId;
+      reviewData.hospitalId = this.hospitalConfig.hospitalId;
+      reviewData.systemId = this.hospitalConfig.systemId;
 
       const newReview = this.reviewRepository.create(reviewData);
       const savedReview = await this.reviewRepository.save(newReview);
@@ -785,10 +870,10 @@ export class DataSyncService {
       
       // 创建Order_Review关系记录
       const orderReview = this.orderReviewRepository.create({
-        OrderID: orderEntity.OrderID,
-        ReviewID: resultReview.reviewId,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId,
+        orderId: orderEntity.orderId,
+        reviewId: resultReview.reviewId,
+        hospitalId: this.hospitalConfig.hospitalId,
+        systemId: this.hospitalConfig.systemId,
         apiId: this.hospitalConfig.apiId
       });
       await this.orderReviewRepository.save(orderReview);
@@ -810,17 +895,26 @@ export class DataSyncService {
   private async saveSummary(summaryData: any, orderEntity: OrderEntity) {
     try {
       const existingSummary = await this.summaryRepository.findOne({
-        where: { summaryID: summaryData.summaryID }
+        where: { summaryId: summaryData.summaryId }
       });
 
       if (existingSummary) {
-        this.logger.log(`总结已存在: ${summaryData.summaryID}`);
+        this.logger.log(`总结已存在: ${summaryData.summaryId}`);
+        
+        // 更新医院和系统ID
+        if (existingSummary.hospitalId !== this.hospitalConfig.hospitalId || 
+            existingSummary.systemId !== this.hospitalConfig.systemId) {
+          existingSummary.hospitalId = this.hospitalConfig.hospitalId;
+          existingSummary.systemId = this.hospitalConfig.systemId;
+          await this.summaryRepository.save(existingSummary);
+        }
+        
         return existingSummary;
       }
-
+      
       // 设置数据来源信息（余干县人民医院体软系统）
-      summaryData.hospital_id = this.hospitalConfig.hospitalId;
-      summaryData.system_id = this.hospitalConfig.systemId;
+      summaryData.hospitalId = this.hospitalConfig.hospitalId;
+      summaryData.systemId = this.hospitalConfig.systemId;
 
       const newSummary = this.summaryRepository.create(summaryData);
       const savedSummary = await this.summaryRepository.save(newSummary);
@@ -828,15 +922,15 @@ export class DataSyncService {
       
       // 创建Order_Summary关系记录
       const orderSummary = this.orderSummaryRepository.create({
-        OrderID: orderEntity.OrderID,
-        SummaryID: resultSummary.summaryID,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId,
+        orderId: orderEntity.orderId,
+        summaryId: resultSummary.summaryId,
+        hospitalId: this.hospitalConfig.hospitalId,
+        systemId: this.hospitalConfig.systemId,
         apiId: this.hospitalConfig.apiId
       });
       await this.orderSummaryRepository.save(orderSummary);
       
-      this.logger.log(`总结保存成功: ${resultSummary.summaryID}`);
+      this.logger.log(`总结保存成功: ${resultSummary.summaryId}`);
       return resultSummary;
     } catch (error) {
       this.logger.error(`保存总结失败: ${error.message}`);
@@ -848,38 +942,46 @@ export class DataSyncService {
    * 查找或创建客户
    */
   async findOrCreateCustomer(customerData: any): Promise<CustomerEntity> {
-    const { customer_id, name, phone, gender, birthday } = customerData;
+    const { customerNumber, name, phone, gender, birthday } = customerData;
     
     try {
       // 查找现有客户
       let customer = await this.customerRepository.findOne({
-        where: { customer_id }
+        where: { customerNumber }
       });
       
       if (customer) {
         // 更新现有客户信息
         customer.name = name || customer.name;
-        customer.phone = phone || customer.phone;
         customer.gender = gender || customer.gender;
         customer.birthday = birthday || customer.birthday;
-        customer.hospital_id = this.hospitalConfig.hospitalId;
-        customer.system_id = this.hospitalConfig.systemId;
         
-        return await this.customerRepository.save(customer);
+        customer = await this.customerRepository.save(customer);
+        
+        // 如果有手机号，保存客户手机号关联
+        if (phone) {
+          await this.saveCustomerPhone(customer.ID, phone);
+        }
+        
+        return customer;
       }
       
       // 创建新客户
       const newCustomer = this.customerRepository.create({
-        customer_id,
+        customerNumber,
         name,
-        phone,
         gender,
-        birthday,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId,
+        birthday
       });
       
-      return await this.customerRepository.save(newCustomer);
+      const savedCustomer = await this.customerRepository.save(newCustomer);
+      
+      // 如果有手机号，保存客户手机号关联
+      if (phone) {
+        await this.saveCustomerPhone(savedCustomer.ID, phone);
+      }
+      
+      return savedCustomer;
     } catch (error) {
       this.logger.error(`保存客户数据失败: ${error.message}`);
       throw error;
@@ -891,21 +993,21 @@ export class DataSyncService {
    */
   async findOrCreateOrder(orderData: any): Promise<OrderEntity> {
     try {
-      const { OrderID } = orderData;
+      const { orderId } = orderData;
       
       // 查找现有订单
       let order = await this.orderRepository.findOne({
-        where: { OrderID }
+        where: { orderId }
       });
       
       if (order) {
-        this.logger.log(`订单已存在: ${OrderID}`);
+        this.logger.log(`订单已存在: ${orderId}`);
         
         // 更新医院和系统ID
-        if (order.hospital_id !== this.hospitalConfig.hospitalId || 
-            order.system_id !== this.hospitalConfig.systemId) {
-          order.hospital_id = this.hospitalConfig.hospitalId;
-          order.system_id = this.hospitalConfig.systemId;
+        if (order.hospitalId !== this.hospitalConfig.hospitalId || 
+            order.systemId !== this.hospitalConfig.systemId) {
+          order.hospitalId = this.hospitalConfig.hospitalId;
+          order.systemId = this.hospitalConfig.systemId;
           order.apiId = this.hospitalConfig.apiId;
           await this.orderRepository.save(order);
         }
@@ -915,15 +1017,15 @@ export class DataSyncService {
       
       // 设置数据来源信息
       orderData.apiId = this.hospitalConfig.apiId;
-      orderData.hospital_id = this.hospitalConfig.hospitalId;
-      orderData.system_id = this.hospitalConfig.systemId;
+      orderData.hospitalId = this.hospitalConfig.hospitalId;
+      orderData.systemId = this.hospitalConfig.systemId;
       
       // 创建新订单
       const newOrder = this.orderRepository.create(orderData);
       const savedOrder = await this.orderRepository.save(newOrder);
       const resultOrder = Array.isArray(savedOrder) ? savedOrder[0] : savedOrder;
       
-      this.logger.log(`订单创建成功: ${resultOrder.OrderID}`);
+      this.logger.log(`订单创建成功: ${resultOrder.orderId}`);
       return resultOrder;
     } catch (error) {
       this.logger.error(`订单保存失败: ${error.message}`);
@@ -947,10 +1049,10 @@ export class DataSyncService {
         this.logger.log(`报告已存在: ${reviewId}`);
         
         // 更新医院和系统ID
-        if (review.hospital_id !== this.hospitalConfig.hospitalId || 
-            review.system_id !== this.hospitalConfig.systemId) {
-          review.hospital_id = this.hospitalConfig.hospitalId;
-          review.system_id = this.hospitalConfig.systemId;
+        if (review.hospitalId !== this.hospitalConfig.hospitalId || 
+            review.systemId !== this.hospitalConfig.systemId) {
+          review.hospitalId = this.hospitalConfig.hospitalId;
+          review.systemId = this.hospitalConfig.systemId;
           await this.reviewRepository.save(review);
         }
         
@@ -958,8 +1060,8 @@ export class DataSyncService {
       }
       
       // 设置数据来源信息
-      reviewData.hospital_id = this.hospitalConfig.hospitalId;
-      reviewData.system_id = this.hospitalConfig.systemId;
+      reviewData.hospitalId = this.hospitalConfig.hospitalId;
+      reviewData.systemId = this.hospitalConfig.systemId;
       
       // 创建新报告
       const newReview = this.reviewRepository.create(reviewData);
@@ -967,7 +1069,7 @@ export class DataSyncService {
       const resultReview = Array.isArray(savedReview) ? savedReview[0] : savedReview;
       
       // 创建Order_Review关联
-      await this.createOrderReviewRelation(orderEntity.OrderID, resultReview.reviewId);
+      await this.createOrderReviewRelation(orderEntity.orderId, resultReview.reviewId);
       
       this.logger.log(`报告创建成功: ${resultReview.reviewId}`);
       return resultReview;
@@ -982,21 +1084,21 @@ export class DataSyncService {
    */
   async findOrCreateSummary(summaryData: any, orderEntity: OrderEntity): Promise<SummaryEntity> {
     try {
-      const { summaryID } = summaryData;
+      const { summaryId } = summaryData;
       
       // 查找现有总结
       let summary = await this.summaryRepository.findOne({
-        where: { summaryID }
+        where: { summaryId }
       });
       
       if (summary) {
-        this.logger.log(`总结已存在: ${summaryID}`);
+        this.logger.log(`总结已存在: ${summaryId}`);
         
         // 更新医院和系统ID
-        if (summary.hospital_id !== this.hospitalConfig.hospitalId || 
-            summary.system_id !== this.hospitalConfig.systemId) {
-          summary.hospital_id = this.hospitalConfig.hospitalId;
-          summary.system_id = this.hospitalConfig.systemId;
+        if (summary.hospitalId !== this.hospitalConfig.hospitalId || 
+            summary.systemId !== this.hospitalConfig.systemId) {
+          summary.hospitalId = this.hospitalConfig.hospitalId;
+          summary.systemId = this.hospitalConfig.systemId;
           await this.summaryRepository.save(summary);
         }
         
@@ -1004,8 +1106,8 @@ export class DataSyncService {
       }
       
       // 设置数据来源信息
-      summaryData.hospital_id = this.hospitalConfig.hospitalId;
-      summaryData.system_id = this.hospitalConfig.systemId;
+      summaryData.hospitalId = this.hospitalConfig.hospitalId;
+      summaryData.systemId = this.hospitalConfig.systemId;
       
       // 创建新总结
       const newSummary = this.summaryRepository.create(summaryData);
@@ -1013,9 +1115,9 @@ export class DataSyncService {
       const resultSummary = Array.isArray(savedSummary) ? savedSummary[0] : savedSummary;
       
       // 创建Order_Summary关联
-      await this.createOrderSummaryRelation(orderEntity.OrderID, resultSummary.summaryID);
+      await this.createOrderSummaryRelation(orderEntity.orderId, resultSummary.summaryId);
       
-      this.logger.log(`总结创建成功: ${resultSummary.summaryID}`);
+      this.logger.log(`总结创建成功: ${resultSummary.summaryId}`);
       return resultSummary;
     } catch (error) {
       this.logger.error(`总结保存失败: ${error.message}`);
@@ -1026,19 +1128,19 @@ export class DataSyncService {
   /**
    * 创建Order_Review关联
    */
-  private async createOrderReviewRelation(orderID: string, reviewID: string): Promise<void> {
+  private async createOrderReviewRelation(orderId: string, reviewId: string): Promise<void> {
     try {
       // 检查关联是否已存在
       const existingRelation = await this.orderReviewRepository.findOne({
-        where: { OrderID: orderID, ReviewID: reviewID }
+        where: { orderId: orderId, reviewId: reviewId }
       });
       
       if (existingRelation) {
         // 更新医院和系统ID
-        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
-            existingRelation.system_id !== this.hospitalConfig.systemId) {
-          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
-          existingRelation.system_id = this.hospitalConfig.systemId;
+        if (existingRelation.hospitalId !== this.hospitalConfig.hospitalId || 
+            existingRelation.systemId !== this.hospitalConfig.systemId) {
+          existingRelation.hospitalId = this.hospitalConfig.hospitalId;
+          existingRelation.systemId = this.hospitalConfig.systemId;
           await this.orderReviewRepository.save(existingRelation);
         }
         return;
@@ -1046,15 +1148,15 @@ export class DataSyncService {
       
       // 创建新关联
       const orderReview = this.orderReviewRepository.create({
-        OrderID: orderID,
-        ReviewID: reviewID,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId,
+        orderId: orderId,
+        reviewId: reviewId,
+        hospitalId: this.hospitalConfig.hospitalId,
+        systemId: this.hospitalConfig.systemId,
         apiId: this.hospitalConfig.apiId
       });
       
       await this.orderReviewRepository.save(orderReview);
-      this.logger.log(`创建Order_Review关联成功: ${orderID} -> ${reviewID}`);
+      this.logger.log(`创建Order_Review关联成功: ${orderId} -> ${reviewId}`);
     } catch (error) {
       this.logger.error(`创建Order_Review关联失败: ${error.message}`);
       throw error;
@@ -1064,19 +1166,19 @@ export class DataSyncService {
   /**
    * 创建Order_Summary关联
    */
-  private async createOrderSummaryRelation(orderID: string, summaryID: string): Promise<void> {
+  private async createOrderSummaryRelation(orderId: string, summaryId: string): Promise<void> {
     try {
       // 检查关联是否已存在
       const existingRelation = await this.orderSummaryRepository.findOne({
-        where: { OrderID: orderID, SummaryID: summaryID }
+        where: { orderId: orderId, summaryId: summaryId }
       });
       
       if (existingRelation) {
         // 更新医院和系统ID
-        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
-            existingRelation.system_id !== this.hospitalConfig.systemId) {
-          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
-          existingRelation.system_id = this.hospitalConfig.systemId;
+        if (existingRelation.hospitalId !== this.hospitalConfig.hospitalId || 
+            existingRelation.systemId !== this.hospitalConfig.systemId) {
+          existingRelation.hospitalId = this.hospitalConfig.hospitalId;
+          existingRelation.systemId = this.hospitalConfig.systemId;
           await this.orderSummaryRepository.save(existingRelation);
         }
         return;
@@ -1084,15 +1186,15 @@ export class DataSyncService {
       
       // 创建新关联
       const orderSummary = this.orderSummaryRepository.create({
-        OrderID: orderID,
-        SummaryID: summaryID,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId,
+        orderId: orderId,
+        summaryId: summaryId,
+        hospitalId: this.hospitalConfig.hospitalId,
+        systemId: this.hospitalConfig.systemId,
         apiId: this.hospitalConfig.apiId
       });
       
       await this.orderSummaryRepository.save(orderSummary);
-      this.logger.log(`创建Order_Summary关联成功: ${orderID} -> ${summaryID}`);
+      this.logger.log(`创建Order_Summary关联成功: ${orderId} -> ${summaryId}`);
     } catch (error) {
       this.logger.error(`创建Order_Summary关联失败: ${error.message}`);
       throw error;
@@ -1102,19 +1204,19 @@ export class DataSyncService {
   /**
    * 创建Review_Summary关联
    */
-  private async createReviewSummaryRelation(reviewID: string, summaryID: string): Promise<void> {
+  private async createReviewSummaryRelation(reviewId: string, summaryId: string): Promise<void> {
     try {
       // 检查关联是否已存在
       const existingRelation = await this.reviewSummaryRepository.findOne({
-        where: { ReviewID: reviewID, SummaryID: summaryID }
+        where: { reviewId: reviewId, summaryId: summaryId }
       });
       
       if (existingRelation) {
         // 更新医院和系统ID
-        if (existingRelation.hospital_id !== this.hospitalConfig.hospitalId || 
-            existingRelation.system_id !== this.hospitalConfig.systemId) {
-          existingRelation.hospital_id = this.hospitalConfig.hospitalId;
-          existingRelation.system_id = this.hospitalConfig.systemId;
+        if (existingRelation.hospitalId !== this.hospitalConfig.hospitalId || 
+            existingRelation.systemId !== this.hospitalConfig.systemId) {
+          existingRelation.hospitalId = this.hospitalConfig.hospitalId;
+          existingRelation.systemId = this.hospitalConfig.systemId;
           await this.reviewSummaryRepository.save(existingRelation);
         }
         return;
@@ -1122,14 +1224,14 @@ export class DataSyncService {
       
       // 创建新关联
       const reviewSummary = this.reviewSummaryRepository.create({
-        ReviewID: reviewID,
-        SummaryID: summaryID,
-        hospital_id: this.hospitalConfig.hospitalId,
-        system_id: this.hospitalConfig.systemId
+        reviewId: reviewId,
+        summaryId: summaryId,
+        hospitalId: this.hospitalConfig.hospitalId,
+        systemId: this.hospitalConfig.systemId
       });
       
       await this.reviewSummaryRepository.save(reviewSummary);
-      this.logger.log(`创建Review_Summary关联成功: ${reviewID} -> ${summaryID}`);
+      this.logger.log(`创建Review_Summary关联成功: ${reviewId} -> ${summaryId}`);
     } catch (error) {
       this.logger.error(`创建Review_Summary关联失败: ${error.message}`);
       throw error;
@@ -1150,6 +1252,34 @@ export class DataSyncService {
     } catch (error) {
       this.logger.error(`余干县人民医院体检数据同步失败: ${error.message}`);
       throw error;
+    }
+  }
+
+  /**
+   * 保存或更新客户手机号
+   * @param customerId 客户ID
+   * @param phone 手机号
+   */
+  private async saveCustomerPhone(customerId: number, phone: string): Promise<void> {
+    if (!phone) return;
+    
+    try {
+      // 直接使用SQL查询检查是否已存在该手机号
+      const existingPhones = await this.connection.query(
+        `SELECT * FROM Customer_Phone WHERE Customer_ID = ? AND Phone = ?`,
+        [customerId, phone]
+      );
+      
+      if (existingPhones.length === 0) {
+        // 直接使用SQL插入新记录
+        await this.connection.query(
+          `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
+          [customerId, phone]
+        );
+        this.logger.log(`添加客户手机号成功: ${customerId} -> ${phone}`);
+      }
+    } catch (error) {
+      this.logger.error(`保存客户手机号失败: ${error.message}`);
     }
   }
 }
