@@ -979,12 +979,35 @@ export class MultiHospitalSyncService {
     // 构建报告URL
     const baseUrl = apiConfig.apiTenantUrl;
     const tenant = apiConfig.apiTenantId.toUpperCase(); // 确保租户ID使用大写
-    const encodedName = encodeURIComponent(reportName);
+    
+    // 输入参数检查
+    this.logger.debug(`构建报告URL的原始reportName: ${reportName}`);
+    
+    // 强制检查报告名称是否为空或undefined，不仅在值上，还在类型上
+    if (!reportName || reportName === 'undefined' || reportName === undefined || typeof reportName !== 'string') {
+      // 使用默认名称"健康报告"
+      reportName = '健康报告';
+      this.logger.warn(`报告名称无效，使用默认名称: ${reportName}`);
+    }
+    
+    // 确保一定是字符串类型
+    const finalReportName = String(reportName).trim();
+    
+    // 最后安全检查
+    if (!finalReportName || finalReportName === 'undefined') {
+      this.logger.warn(`最终报告名称仍然无效，强制使用健康报告`);
+      const encodedName = encodeURIComponent('健康报告');
+      const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
+      this.logger.debug(`构建报告URL (强制使用默认名称): ${reportUrl}`);
+      return reportUrl;
+    }
+    
+    const encodedName = encodeURIComponent(finalReportName);
     
     // 按照指定格式构建URL
     const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
     
-    this.logger.debug(`构建报告URL: ${reportUrl}`);
+    this.logger.debug(`构建报告URL (使用有效名称 ${finalReportName}): ${reportUrl}`);
     return reportUrl;
   }
 
@@ -997,18 +1020,17 @@ export class MultiHospitalSyncService {
     try {
       const reportList = await this.fetchReportList(orderId, apiConfig);
       
-      if (!reportList || !reportList.items || reportList.items.length === 0) {
-        this.logger.warn(`订单 ${orderId} 没有报告数据`);
-        return;
-      }
+      // 记录完整的报告列表用于调试
+      this.logger.debug(`报告列表详情: ${JSON.stringify(reportList)}`);
       
-      // 确保使用reportList.items进行迭代
-      for (const report of reportList.items) {
+      if (!reportList || !reportList.items || reportList.items.length === 0) {
+        this.logger.warn(`订单 ${orderId} 没有报告数据，创建默认健康报告`);
+        
         // 生成短ID
         const shortReviewId = this.generateShortReviewId(orderId);
         
-        // 构建报告URL
-        const reportUrl = this.buildReportUrl(orderId, report.reportName, apiConfig);
+        // 使用默认健康报告URL
+        const defaultReportUrl = this.buildReportUrl(orderId, '健康报告', apiConfig);
         
         // 查询是否已存在
         const existingReview = await this.reviewRepository.findOne({
@@ -1016,10 +1038,10 @@ export class MultiHospitalSyncService {
         });
         
         if (!existingReview) {
-          // 创建新的review记录，确保reportUrl有值
+          // 创建新的review记录，使用默认URL
           const review = this.reviewRepository.create({
             reviewId: shortReviewId,
-            reportUrl: reportUrl || `${apiConfig.apiTenantUrl}/report/default`,  // 确保有默认值
+            reportUrl: defaultReportUrl,
             hospitalId: apiConfig.hospitalId,
             systemId: apiConfig.systemId,
             apiId: apiConfig.id
@@ -1037,6 +1059,78 @@ export class MultiHospitalSyncService {
           });
           
           await this.orderReviewRepository.save(orderReview);
+          this.logger.log(`已为订单 ${orderId} 创建默认健康报告: ${defaultReportUrl}`);
+        }
+        
+        return;
+      }
+      
+      this.logger.debug(`处理 ${reportList.items.length} 个报告`);
+      
+      // 确保使用reportList.items进行迭代
+      for (const report of reportList.items) {
+        // 记录原始报告数据，用于调试
+        this.logger.debug(`处理报告详情: ${JSON.stringify(report)}`);
+        
+        // 显式检查各个可能的字段名
+        const reportNamePossibilities = [
+          report.name,
+          report.reportName,
+          report.filename,
+          report.title,
+          '健康报告' // 默认名称
+        ];
+        
+        // 记录所有可能的名称，用于调试
+        this.logger.debug(`可能的报告名称: ${JSON.stringify(reportNamePossibilities)}`);
+        
+        // 使用找到的第一个非空名称，如果全为空则使用默认名称
+        let reportName = reportNamePossibilities.find(name => name && name !== 'undefined') || '健康报告';
+        
+        this.logger.debug(`选择的报告名称: ${reportName}`);
+        
+        // 再次安全检查，确保不会使用undefined
+        if (!reportName || reportName === 'undefined') {
+          reportName = '健康报告';
+          this.logger.warn(`报告名称仍为无效值，使用默认名称: 健康报告, 订单ID: ${orderId}`);
+        }
+        
+        // 生成短ID
+        const shortReviewId = this.generateShortReviewId(orderId);
+        
+        // 构建报告URL
+        const reportUrl = this.buildReportUrl(orderId, reportName, apiConfig);
+        
+        this.logger.debug(`处理报告: ${reportName}, 生成URL: ${reportUrl}`);
+        
+        // 查询是否已存在
+        const existingReview = await this.reviewRepository.findOne({
+          where: { reviewId: shortReviewId }
+        });
+        
+        if (!existingReview) {
+          // 创建新的review记录
+          const review = this.reviewRepository.create({
+            reviewId: shortReviewId,
+            reportUrl: reportUrl,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId,
+            apiId: apiConfig.id
+          });
+          
+          await this.reviewRepository.save(review);
+          
+          // 创建order-review关联
+          const orderReview = this.orderReviewRepository.create({
+            orderId: orderId,
+            reviewId: shortReviewId,
+            apiId: apiConfig.id,
+            hospitalId: apiConfig.hospitalId,
+            systemId: apiConfig.systemId
+          });
+          
+          await this.orderReviewRepository.save(orderReview);
+          this.logger.log(`已为订单 ${orderId} 保存报告: ${reportName}`);
         }
       }
       
