@@ -1,5 +1,22 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { CustomerService } from './customer.service';
 import { Customer } from './entities/customer.entity';
 
@@ -15,14 +32,26 @@ export class CustomerController {
     type: Customer,
     examples: {
       'Example 1': {
-        value: { name: '客户1', email: 'customer1@example.com', phone: '1234567890' },
+        value: {
+          name: '客户1',
+          email: 'customer1@example.com',
+          phone: '1234567890',
+        },
       },
       'Example 2': {
-        value: { name: '客户2', email: 'customer2@example.com', phone: '0987654321' },
+        value: {
+          name: '客户2',
+          email: 'customer2@example.com',
+          phone: '0987654321',
+        },
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Customer created successfully', type: Customer })
+  @ApiResponse({
+    status: 201,
+    description: 'Customer created successfully',
+    type: Customer,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async create(@Body() customer: Partial<Customer>): Promise<Customer> {
     try {
@@ -34,7 +63,11 @@ export class CustomerController {
 
   @Get('api/customer')
   @ApiOperation({ summary: 'Retrieve all customers' })
-  @ApiResponse({ status: 200, description: 'Return an array of customers', type: [Customer] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of customers',
+    type: [Customer],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<Customer[]> {
     try {
@@ -46,21 +79,41 @@ export class CustomerController {
 
   @Get('api/customer/checkin-data')
   @ApiOperation({ summary: 'Retrieve checkin goal and advice ID by phone' })
-  @ApiParam({ name: 'phone', description: 'Phone number of the customer', required: true, example: '1234567890' })
-  @ApiResponse({ status: 200, description: 'Return checkin goal and advice ID', type: Object })
+  @ApiParam({
+    name: 'phone',
+    description: 'Phone number of the customer',
+    required: true,
+    example: '1234567890',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return checkin goal and advice ID',
+    type: Object,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async getCheckinGoalAndAdviceIdByPhone(@Query('phone') phone: string): Promise<any> {
+  async getCheckinGoalAndAdviceIdByPhone(
+    @Query('phone') phone: string,
+  ): Promise<any> {
     try {
       return this.customerService.getCheckinGoalAndAdviceIdByPhone(phone);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
-  
+
   @Get('api/customer/:id')
   @ApiOperation({ summary: 'Retrieve a customer by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the customer to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single customer', type: Customer })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the customer to retrieve',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return a single customer',
+    type: Customer,
+  })
   @ApiResponse({ status: 404, description: 'Customer not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string): Promise<Customer> {
@@ -77,22 +130,38 @@ export class CustomerController {
 
   @Put('api/customer/:id')
   @ApiOperation({ summary: 'Update a customer by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the customer to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the customer to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'Customer object to update',
     type: Customer,
     examples: {
       'Example 1': {
-        value: { name: '客户1', email: 'customer1@example.com', phone: '1234567890' },
+        value: {
+          name: '客户1',
+          email: 'customer1@example.com',
+          phone: '1234567890',
+        },
       },
       'Example 2': {
-        value: { name: '客户2', email: 'customer2@example.com', phone: '0987654321' },
+        value: {
+          name: '客户2',
+          email: 'customer2@example.com',
+          phone: '0987654321',
+        },
       },
     },
   })
   @ApiResponse({ status: 200, description: 'Customer updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() customer: Partial<Customer>): Promise<Customer> {
+  async update(
+    @Param('id') id: string,
+    @Body() customer: Partial<Customer>,
+  ): Promise<Customer> {
     try {
       return this.customerService.update(+id, customer);
     } catch (error) {
@@ -102,7 +171,12 @@ export class CustomerController {
 
   @Delete('api/customer/:id')
   @ApiOperation({ summary: 'Delete a customer by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the customer to delete', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the customer to delete',
+    required: true,
+    example: 1,
+  })
   @ApiResponse({ status: 200, description: 'Customer deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {
@@ -121,27 +195,36 @@ export class CustomerController {
   @ApiResponse({ status: 404, description: '客户不存在' })
   async verifyCustomer(
     @Body('username') username: string,
-    @Body('password') password: string
+    @Body('password') password: string,
   ) {
     try {
       if (!username) {
-        throw new HttpException({
-          code: 400,
-          message: '手机号不能为空',
-          data: null
-        }, HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          {
+            code: 400,
+            message: '手机号不能为空',
+            data: null,
+          },
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       if (!password) {
-        throw new HttpException({
-          code: 400,
-          message: '密码不能为空（请输入身份证后6位）',
-          data: null
-        }, HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          {
+            code: 400,
+            message: '密码不能为空（请输入身份证后6位）',
+            data: null,
+          },
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
-      const customer = await this.customerService.verifyCustomer(username, password);
-      
+      const customer = await this.customerService.verifyCustomer(
+        username,
+        password,
+      );
+
       return {
         code: 200,
         message: '认证成功',
@@ -150,8 +233,8 @@ export class CustomerController {
           name: customer.name,
           phone: customer.phone,
           gender: customer.gender,
-          status: customer.status
-        }
+          status: customer.status,
+        },
       };
     } catch (error) {
       throw error;

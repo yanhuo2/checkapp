@@ -26,7 +26,9 @@ export class PositionService {
   }
 
   async update(id: number, updatePositionDto: UpdatePositionDto) {
-    const position = await this.positionRepository.findOne({ where: { ID: id } });
+    const position = await this.positionRepository.findOne({
+      where: { ID: id },
+    });
     if (!position) {
       return null;
     }
@@ -35,7 +37,9 @@ export class PositionService {
   }
 
   async remove(id: number) {
-    const position = await this.positionRepository.findOne({ where: { ID: id } });
+    const position = await this.positionRepository.findOne({
+      where: { ID: id },
+    });
     if (!position) {
       return null;
     }

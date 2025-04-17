@@ -24,15 +24,19 @@ export class CheckinGoalService {
     private readonly customerRepository: Repository<Customer>,
   ) {}
 
-  async create(createCheckinGoalDto: CreateCheckinGoalDto): Promise<CheckinGoal> {
+  async create(
+    createCheckinGoalDto: CreateCheckinGoalDto,
+  ): Promise<CheckinGoal> {
     try {
       // 先通过电话号码查找客户
       const customer = await this.customerRepository.findOne({
-        where: { phone: createCheckinGoalDto.phone }
+        where: { phone: createCheckinGoalDto.phone },
       });
 
       if (!customer) {
-        throw new NotFoundException(`Customer with phone ${createCheckinGoalDto.phone} not found`);
+        throw new NotFoundException(
+          `Customer with phone ${createCheckinGoalDto.phone} not found`,
+        );
       }
 
       // 验证 CheckinType 是否存在
@@ -40,7 +44,9 @@ export class CheckinGoalService {
         where: { ID: createCheckinGoalDto.checkinTypeId },
       });
       if (!checkinType) {
-        throw new NotFoundException(`CheckinType with ID ${createCheckinGoalDto.checkinTypeId} not found`);
+        throw new NotFoundException(
+          `CheckinType with ID ${createCheckinGoalDto.checkinTypeId} not found`,
+        );
       }
 
       // 验证 CheckinUnit 是否存在
@@ -48,7 +54,9 @@ export class CheckinGoalService {
         where: { ID: createCheckinGoalDto.unitId },
       });
       if (!checkinUnit) {
-        throw new NotFoundException(`CheckinUnit with ID ${createCheckinGoalDto.unitId} not found`);
+        throw new NotFoundException(
+          `CheckinUnit with ID ${createCheckinGoalDto.unitId} not found`,
+        );
       }
 
       // 验证 CheckinInterval 是否存在
@@ -56,7 +64,9 @@ export class CheckinGoalService {
         where: { ID: createCheckinGoalDto.intervalId },
       });
       if (!checkinInterval) {
-        throw new NotFoundException(`CheckinInterval with ID ${createCheckinGoalDto.intervalId} not found`);
+        throw new NotFoundException(
+          `CheckinInterval with ID ${createCheckinGoalDto.intervalId} not found`,
+        );
       }
 
       // 创建打卡目标，使用客户的真实 customer_id
@@ -67,14 +77,16 @@ export class CheckinGoalService {
       checkinGoal.quantity = createCheckinGoalDto.quantity;
       checkinGoal.unitId = createCheckinGoalDto.unitId;
       checkinGoal.intervalId = createCheckinGoalDto.intervalId;
-      checkinGoal.comparisonOperator = createCheckinGoalDto.comparisonOperator || '>=';
-      checkinGoal.isQuantityRequired = createCheckinGoalDto.isQuantityRequired ?? true;
+      checkinGoal.comparisonOperator =
+        createCheckinGoalDto.comparisonOperator || '>=';
+      checkinGoal.isQuantityRequired =
+        createCheckinGoalDto.isQuantityRequired ?? true;
 
       console.log('Creating checkin goal with data:', {
         phone: checkinGoal.phone,
         customerId: checkinGoal.customerId,
         checkinTypeId: checkinGoal.checkinTypeId,
-        quantity: checkinGoal.quantity
+        quantity: checkinGoal.quantity,
       });
 
       return this.checkinGoalRepository.save(checkinGoal);
@@ -127,28 +139,45 @@ export class CheckinGoalService {
     return checkinGoal;
   }
 
-  async update(ID: number, updateCheckinGoalDto: UpdateCheckinGoalDto): Promise<CheckinGoal> {
+  async update(
+    ID: number,
+    updateCheckinGoalDto: UpdateCheckinGoalDto,
+  ): Promise<CheckinGoal> {
     console.log('=== UPDATE OPERATION START ===');
     console.log('1. Received update request for ID:', ID);
-    console.log('2. Update DTO:', JSON.stringify(updateCheckinGoalDto, null, 2));
+    console.log(
+      '2. Update DTO:',
+      JSON.stringify(updateCheckinGoalDto, null, 2),
+    );
 
     const checkinGoal = await this.findOne(ID);
     if (!checkinGoal) {
       throw new NotFoundException(`CheckinGoal with ID ${ID} not found`);
     }
 
-    console.log('3. Found original checkinGoal:', JSON.stringify(checkinGoal, null, 2));
+    console.log(
+      '3. Found original checkinGoal:',
+      JSON.stringify(checkinGoal, null, 2),
+    );
 
     // 验证 CheckinType 是否存在
     if (updateCheckinGoalDto.checkinTypeId) {
-      console.log('4. Validating checkinTypeId:', updateCheckinGoalDto.checkinTypeId);
+      console.log(
+        '4. Validating checkinTypeId:',
+        updateCheckinGoalDto.checkinTypeId,
+      );
       const checkinType = await this.checkinTypeRepository.findOne({
         where: { ID: updateCheckinGoalDto.checkinTypeId },
       });
       if (!checkinType) {
-        throw new NotFoundException(`CheckinType with ID ${updateCheckinGoalDto.checkinTypeId} not found`);
+        throw new NotFoundException(
+          `CheckinType with ID ${updateCheckinGoalDto.checkinTypeId} not found`,
+        );
       }
-      console.log('5. Found valid checkinType:', JSON.stringify(checkinType, null, 2));
+      console.log(
+        '5. Found valid checkinType:',
+        JSON.stringify(checkinType, null, 2),
+      );
     }
 
     // 验证 CheckinUnit 是否存在
@@ -158,9 +187,14 @@ export class CheckinGoalService {
         where: { ID: updateCheckinGoalDto.unitId },
       });
       if (!checkinUnit) {
-        throw new NotFoundException(`CheckinUnit with ID ${updateCheckinGoalDto.unitId} not found`);
+        throw new NotFoundException(
+          `CheckinUnit with ID ${updateCheckinGoalDto.unitId} not found`,
+        );
       }
-      console.log('8. Found valid checkinUnit:', JSON.stringify(checkinUnit, null, 2));
+      console.log(
+        '8. Found valid checkinUnit:',
+        JSON.stringify(checkinUnit, null, 2),
+      );
     }
 
     // 验证 CheckinInterval 是否存在
@@ -170,9 +204,14 @@ export class CheckinGoalService {
         where: { ID: updateCheckinGoalDto.intervalId },
       });
       if (!checkinInterval) {
-        throw new NotFoundException(`CheckinInterval with ID ${updateCheckinGoalDto.intervalId} not found`);
+        throw new NotFoundException(
+          `CheckinInterval with ID ${updateCheckinGoalDto.intervalId} not found`,
+        );
       }
-      console.log('10. Found valid checkinInterval:', JSON.stringify(checkinInterval, null, 2));
+      console.log(
+        '10. Found valid checkinInterval:',
+        JSON.stringify(checkinInterval, null, 2),
+      );
     }
 
     try {
@@ -212,7 +251,10 @@ export class CheckinGoalService {
     }
   }
 
-  async findByPhoneAndType(phone: string, checkinTypeId: number): Promise<CheckinGoal> {
+  async findByPhoneAndType(
+    phone: string,
+    checkinTypeId: number,
+  ): Promise<CheckinGoal> {
     return this.checkinGoalRepository.findOne({
       where: {
         phone,
@@ -248,7 +290,7 @@ export class CheckinGoalService {
       `;
 
       const results = await this.checkinGoalRepository.query(query, [phone]);
-      
+
       if (!results || results.length === 0) {
         console.log(`No goals found for phone: ${phone}`);
         return [];

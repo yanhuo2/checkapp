@@ -581,6 +581,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const groupName = searchGroupNameInput.value;
       const diagnosisName = searchDiagnosisInput.value;
 
+      // 诊断名称查询可能较慢，添加提示
+
       // 判断使用哪个输入框的值
       let customerName = '';
       if (
@@ -631,50 +633,91 @@ document.addEventListener('DOMContentLoaded', () => {
 
       console.log('Fetching orders with URL:', url);
 
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      let controller;
+      let timeoutId;
+      
+      try {
+        // 添加请求超时处理
+        controller = new AbortController();
+        timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时（从15秒增加到30秒）
+        
+        const response = await fetch(url, {
+          signal: controller.signal
+        });
 
-      // 服务器现在返回的是包含分页信息的对象
-      const result = await response.json();
-      console.log('Fetched Orders Result:', result);
-
-      // 解构获取订单数据和分页信息
-      if (result && result.data) {
-        orders = result.data;
-
-        // 更新分页信息
-        if (result.pagination) {
-          updatePaginationInfo(
-            result.pagination.total,
-            result.pagination.currentPage,
-            result.pagination.limit,
-          );
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`HTTP error! status: ${response.status}, message: ${errorData.message || 'Unknown error'}`);
         }
 
-        // 直接渲染订单数据，不再进行本地过滤
-        renderOrders(orders);
-      } else {
-        // 如果没有数据，清空表格并显示提示信息
-        orders = [];
-        renderOrders([]);
-        updatePaginationInfo(0, 1, pageSize);
+        // 服务器现在返回的是包含分页信息的对象
+        const result = await response.json();
+        console.log('Fetched Orders Result:', result);
+
+        // 解构获取订单数据和分页信息
+        if (result && result.data) {
+          orders = result.data;
+
+          // 更新分页信息
+          if (result.pagination) {
+            updatePaginationInfo(
+              result.pagination.total,
+              result.pagination.currentPage,
+              result.pagination.limit,
+            );
+          }
+
+          // 直接渲染订单数据，不再进行本地过滤
+          renderOrders(orders);
+        } else {
+          // 如果没有数据，清空表格并显示提示信息
+          orders = [];
+          renderOrders([]);
+          updatePaginationInfo(0, 1, pageSize);
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          // 请求超时处理
+          console.error('Request timed out:', error);
+          showMessage({
+            message: '请求超时，请尝试减少筛选条件或移除诊断名称条件',
+            type: 'error',
+          });
+          // 清空表格并重置状态
+          orders = [];
+          renderOrders([]);
+          updatePaginationInfo(0, 1, pageSize);
+        } else {
+          // 其他错误处理
+          console.error('Failed to fetch orders:', error);
+          showMessage({
+            message: `获取订单数据失败：${error.message}`,
+            type: 'error',
+          });
+          // 清空表格并重置状态
+          orders = [];
+          renderOrders([]);
+          updatePaginationInfo(0, 1, pageSize);
+        }
+      } finally {
+        // 确保在所有情况下都隐藏加载效果
+        window.globalLoading.hide();
+        // 清理超时计时器
+        if (timeoutId) clearTimeout(timeoutId);
       }
-
-      // 只在用户登录时隐藏 loading 效果
-      window.globalLoading.hide();
     } catch (error) {
-      // 只在用户登录时隐藏 loading 效果
+      // 外层错误处理，确保无论如何都会隐藏加载效果
+      console.error('Unexpected error in fetchOrders:', error);
       window.globalLoading.hide();
-
-      console.error('Failed to fetch orders:', error);
-      // 发生错误时清空表格并显示错误信息
+      
+      // 清空表格并显示错误信息
       orders = [];
       renderOrders([]);
       updatePaginationInfo(0, 1, pageSize);
       showMessage({
-        message: '获取订单数据失败，请重试',
+        message: `获取订单数据失败：意外错误`,
         type: 'error',
       });
     }

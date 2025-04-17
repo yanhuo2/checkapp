@@ -1,5 +1,20 @@
-import { Controller, Get, Post, Body, Param, HttpException, HttpStatus, Logger, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiBody,
+} from '@nestjs/swagger';
 import { AdviceGeneratorService } from './advice-generator.service';
 import { Request } from 'express';
 
@@ -7,8 +22,10 @@ import { Request } from 'express';
 @Controller('api/advice-generator')
 export class AdviceGeneratorController {
   private readonly logger = new Logger(AdviceGeneratorController.name);
-  
-  constructor(private readonly adviceGeneratorService: AdviceGeneratorService) {}
+
+  constructor(
+    private readonly adviceGeneratorService: AdviceGeneratorService,
+  ) {}
 
   @Get('generate/pending')
   @ApiOperation({ summary: 'Generate AI advice for all pending orders' })
@@ -20,13 +37,13 @@ export class AdviceGeneratorController {
       const timeout = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('AI建议生成请求超时')), 150000); // 150秒超时（2.5分钟）
       });
-      
+
       // 使用Promise.race来处理超时
       const result = await Promise.race([
         this.adviceGeneratorService.generateAllPendingAdvice(),
-        timeout
+        timeout,
       ]);
-      
+
       return result;
     } catch (error) {
       this.logger.error(`生成所有待处理建议时出错: ${error.message}`);
@@ -34,7 +51,10 @@ export class AdviceGeneratorController {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
       if (error.message.includes('超时')) {
-        throw new HttpException('请求处理超时，请稍后重试', HttpStatus.GATEWAY_TIMEOUT);
+        throw new HttpException(
+          '请求处理超时，请稍后重试',
+          HttpStatus.GATEWAY_TIMEOUT,
+        );
       }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -42,9 +62,16 @@ export class AdviceGeneratorController {
 
   @Get('generate/:orderID')
   @ApiOperation({ summary: 'Generate AI advice for an order' })
-  @ApiParam({ name: 'orderID', description: 'Order ID to generate advice for', required: true })
+  @ApiParam({
+    name: 'orderID',
+    description: 'Order ID to generate advice for',
+    required: true,
+  })
   @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
-  @ApiResponse({ status: 404, description: 'Order not found or no prompts available' })
+  @ApiResponse({
+    status: 404,
+    description: 'Order not found or no prompts available',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async generateAIAdvice(@Param('orderID') orderID: string) {
     try {
@@ -52,13 +79,13 @@ export class AdviceGeneratorController {
       const timeout = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('AI建议生成请求超时')), 150000); // 150秒超时（2.5分钟）
       });
-      
+
       // 使用Promise.race来处理超时
       const result = await Promise.race([
         this.adviceGeneratorService.generateAIAdvice(orderID),
-        timeout
+        timeout,
       ]);
-      
+
       return result;
     } catch (error) {
       this.logger.error(`为订单 ${orderID} 生成建议时出错: ${error.message}`);
@@ -66,7 +93,10 @@ export class AdviceGeneratorController {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
       if (error.message.includes('超时')) {
-        throw new HttpException('请求处理超时，请稍后重试', HttpStatus.GATEWAY_TIMEOUT);
+        throw new HttpException(
+          '请求处理超时，请稍后重试',
+          HttpStatus.GATEWAY_TIMEOUT,
+        );
       }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -116,30 +146,42 @@ export class AdviceGeneratorController {
         adviceID: { type: 'number', description: '建议ID' },
         customPrompt: { type: 'string', description: '自定义提示词' },
         aiModel: { type: 'string', description: 'AI模型标识' },
-        customerInfo: { type: 'string', description: '客户信息' }
+        customerInfo: { type: 'string', description: '客户信息' },
       },
-      required: ['orderID', 'adviceID', 'aiModel']
-    }
+      required: ['orderID', 'adviceID', 'aiModel'],
+    },
   })
   @ApiResponse({ status: 200, description: 'AI建议生成成功' })
   @ApiResponse({ status: 404, description: '未找到订单或建议' })
   @ApiResponse({ status: 500, description: '服务器错误' })
   async generateWithPrompt(
-    @Body() data: { orderID: string, adviceID: number, customPrompt?: string, aiModel: string, customerInfo?: string },
-    @Req() req: Request
+    @Body()
+    data: {
+      orderID: string;
+      adviceID: number;
+      customPrompt?: string;
+      aiModel: string;
+      customerInfo?: string;
+    },
   ) {
     try {
       // 设置超时处理
       const timeout = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('AI建议生成请求超时')), 150000); // 150秒超时（2.5分钟）
       });
-      
+
       // 使用Promise.race来处理超时
       const result = await Promise.race([
-        this.adviceGeneratorService.generateWithPrompt(data.orderID, data.adviceID, data.customPrompt, data.aiModel, data.customerInfo, req),
-        timeout
+        this.adviceGeneratorService.generateWithPrompt(
+          data.orderID,
+          data.adviceID,
+          data.customPrompt,
+          data.aiModel,
+          data.customerInfo,
+        ),
+        timeout,
       ]);
-      
+
       return result;
     } catch (error) {
       this.logger.error(`使用自定义提示词生成建议时出错: ${error.message}`);
@@ -147,9 +189,12 @@ export class AdviceGeneratorController {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
       if (error.message.includes('超时')) {
-        throw new HttpException('请求处理超时，请稍后重试', HttpStatus.GATEWAY_TIMEOUT);
+        throw new HttpException(
+          '请求处理超时，请稍后重试',
+          HttpStatus.GATEWAY_TIMEOUT,
+        );
       }
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
-} 
+}

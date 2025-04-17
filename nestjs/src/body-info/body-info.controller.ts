@@ -1,5 +1,19 @@
-import { Controller, Get, Post, Body, Query, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiQuery,
+  ApiBody,
+} from '@nestjs/swagger';
 import { BodyInfoService } from './body-info.service';
 
 @ApiTags('body-info')
@@ -14,22 +28,23 @@ export class BodyInfoController {
     examples: {
       example1: {
         value: {
-          phone: "15322680754",
+          phone: '15322680754',
           height: 175.5,
           weight: 65.8,
           waist: 80.0,
           hip: 90.0,
           systolic_pressure: 120,
           diastolic_pressure: 80,
-          gender: "M",
-          record_time: "2024-03-15 08:00:00"
-        }
-      }
-    }
+          gender: 'M',
+          record_time: '2024-03-15 08:00:00',
+        },
+      },
+    },
   })
   @ApiResponse({ status: 200, description: '提交成功' })
   async submitBodyInfo(
-    @Body() body: {
+    @Body()
+    body: {
       phone: string;
       height?: number;
       weight?: number;
@@ -39,7 +54,7 @@ export class BodyInfoController {
       diastolic_pressure?: number;
       gender?: 'M' | 'F';
       record_time?: string;
-    }
+    },
   ) {
     try {
       if (!body.phone) {
@@ -64,29 +79,31 @@ export class BodyInfoController {
     examples: {
       example1: {
         value: {
-          phone: "13507930079",
+          phone: '13507930079',
           target_weight: 65.5,
-          target_date: "2024-06-30"
-        }
-      }
-    }
+          target_date: '2024-06-30',
+        },
+      },
+    },
   })
   @ApiResponse({ status: 200, description: '提交成功' })
   async submitWeightTarget(
-    @Body() body: {
-      phone: string;
-      target_weight: number;
-      target_date: string;
-    }
+    @Body() body: { phone: string; target_weight: number; target_date: string },
   ) {
     try {
       if (!body.phone || !body.target_weight || !body.target_date) {
-        throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Missing required fields',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // 验证日期格式
       if (!/^\d{4}-\d{2}-\d{2}$/.test(body.target_date)) {
-        throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Invalid date format. Use YYYY-MM-DD',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       return await this.bodyInfoService.submitWeightTarget(body);
@@ -105,7 +122,10 @@ export class BodyInfoController {
   async getBodyInfo(@Query('phone') phone: string) {
     try {
       if (!phone) {
-        throw new HttpException('Phone number is required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Phone number is required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       return await this.bodyInfoService.getBodyInfo(phone);
@@ -116,4 +136,4 @@ export class BodyInfoController {
       );
     }
   }
-} 
+}

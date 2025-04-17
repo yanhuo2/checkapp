@@ -21,7 +21,11 @@ export class AdviceGeneratorService {
     private connection: Connection,
   ) {}
 
-  private async logAdviceGeneration(adviceId: number, adviceText: string, adviceTypeId: number): Promise<void> {
+  private async logAdviceGeneration(
+    adviceId: number,
+    adviceText: string,
+    adviceTypeId: number,
+  ): Promise<void> {
     try {
       await this.connection.query(
         `INSERT INTO Advice_Edit_Log (
@@ -31,7 +35,7 @@ export class AdviceGeneratorService {
           Submit_User_ID,
           Is_AI_Generated
         ) VALUES (?, ?, ?, ?, ?)`,
-        [adviceId, adviceText, adviceTypeId, 0, 1] // Submit_User_ID 设为0表示AI，Is_AI_Generated 设为1
+        [adviceId, adviceText, adviceTypeId, 0, 1], // Submit_User_ID 设为0表示AI，Is_AI_Generated 设为1
       );
     } catch (error) {
       console.error('Error logging AI advice generation:', error);
@@ -48,7 +52,8 @@ export class AdviceGeneratorService {
       console.log('Starting AI advice generation for order:', orderID);
 
       // Get advice prompts from the database
-      const advicePrompts = await this.connection.query(`
+      const advicePrompts = await this.connection.query(
+        `
         SELECT
           COALESCE(p.UserID, 1) AS prompt_userID,
           a.Advice_Module_ID AS prompt_advice_module_id,
@@ -75,7 +80,9 @@ export class AdviceGeneratorService {
           AND p.Advice_Module_ID = a.Advice_Module_ID 
           AND p.Advice_Type_ID = a.Advice_Type_ID
         WHERE a.OrderID = ?
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       console.log('Found advice prompts:', advicePrompts);
 
@@ -83,12 +90,13 @@ export class AdviceGeneratorService {
         return {
           code: 200,
           message: 'No pending advice found for this order',
-          data: []
+          data: [],
         };
       }
 
       // Get review and summaries in a single query
-      const summaryData = await this.connection.query(`
+      const summaryData = await this.connection.query(
+        `
         WITH ReviewData AS (
           SELECT r.reviewId, r.OrderID
           FROM Review r
@@ -105,13 +113,15 @@ export class AdviceGeneratorService {
           GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
           GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
         FROM SummaryData
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       console.log('Summary data:', summaryData);
 
       const openai = new OpenAI({
         apiKey: process.env.DASHSCOPE_API_KEY,
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
         timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
       });
 
@@ -129,12 +139,12 @@ export class AdviceGeneratorService {
 `;
 
           const response = await openai.chat.completions.create({
-            model: "qwen-plus",
+            model: 'qwen-plus',
             temperature: 0.1,
             messages: [
               { role: 'system', content: prompt.prompt_text },
-              { role: 'user', content: userContent }
-            ]
+              { role: 'user', content: userContent },
+            ],
           });
 
           const adviceText = response.choices[0].message.content;
@@ -143,20 +153,27 @@ export class AdviceGeneratorService {
           // Update the advice in the database
           await this.adviceRepository.update(prompt.AdviceID, {
             adviceText: adviceText,
-            aiCreated: true
+            aiCreated: true,
           });
 
           // Log the AI-generated advice
-          await this.logAdviceGeneration(prompt.AdviceID, adviceText, prompt.prompt_advice_type_id);
+          await this.logAdviceGeneration(
+            prompt.AdviceID,
+            adviceText,
+            prompt.prompt_advice_type_id,
+          );
 
           results.push({
             adviceID: prompt.AdviceID,
             adviceText,
             moduleID: prompt.prompt_advice_module_id,
-            typeID: prompt.prompt_advice_type_id
+            typeID: prompt.prompt_advice_type_id,
           });
         } catch (error) {
-          console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+          console.error(
+            `Error generating advice for prompt ${prompt.AdviceID}:`,
+            error,
+          );
           throw error;
         }
       }
@@ -165,7 +182,7 @@ export class AdviceGeneratorService {
       return {
         code: 200,
         message: 'AI advice generated successfully',
-        data: results
+        data: results,
       };
     } catch (error) {
       console.error('Error in generateAIAdvice:', error);
@@ -183,7 +200,7 @@ export class AdviceGeneratorService {
 
     try {
       console.log('Starting generateAllPendingAdvice...');
-      
+
       // 获取所有未生成建议的订单ID，添加更多调试信息
       const pendingOrders = await this.connection.query(`
         SELECT 
@@ -207,7 +224,7 @@ export class AdviceGeneratorService {
       if (!pendingOrders || pendingOrders.length === 0) {
         // 添加更详细的诊断查询
         console.log('No pending orders found, running diagnostic queries...');
-        
+
         const totalAdvice = await this.connection.query(`
           SELECT COUNT(*) as total FROM Advice
         `);
@@ -231,15 +248,15 @@ export class AdviceGeneratorService {
           LIMIT 5
         `);
         console.log('Sample of Advice records:', sampleAdvice);
-        
+
         return {
           code: 200,
           message: 'No pending advice found',
           data: {
             totalAdvice,
             pendingAdvice,
-            sampleAdvice
-          }
+            sampleAdvice,
+          },
         };
       }
 
@@ -255,11 +272,12 @@ export class AdviceGeneratorService {
             adviceIds: order.advice_ids,
             aiCreatedStatus: order.ai_created_status,
             textStatus: order.text_status,
-            adviceUserIds: order.advice_user_ids
+            adviceUserIds: order.advice_user_ids,
           });
 
           // 获取该订单的Review和Summary数据
-          const summaryData = await this.connection.query(`
+          const summaryData = await this.connection.query(
+            `
             WITH ReviewData AS (
               SELECT r.reviewId, r.OrderID
               FROM Review r
@@ -276,29 +294,38 @@ export class AdviceGeneratorService {
               GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
               GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
             FROM SummaryData
-          `, [order.OrderID]);
+          `,
+            [order.OrderID],
+          );
 
           // 即使没有摘要数据也继续处理，不要跳过
-          let shouldProceed = true;
+          const shouldProceed = true;
           let diagnosisSummary = {
             diagnosisNames: '无诊断信息',
             summaryAdvises: '无总检建议',
-            consultAdvises: '无就医建议'
+            consultAdvises: '无就医建议',
           };
-          
+
           // 如果有摘要数据，则使用它
-          if (summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames) {
+          if (
+            summaryData &&
+            summaryData.length > 0 &&
+            summaryData[0].diagnosisNames
+          ) {
             diagnosisSummary = {
               diagnosisNames: summaryData[0].diagnosisNames,
               summaryAdvises: summaryData[0].summaryAdvises,
-              consultAdvises: summaryData[0].consultAdvises
+              consultAdvises: summaryData[0].consultAdvises,
             };
           } else {
-            console.log(`缺少摘要数据 for order ${order.OrderID}, 将使用默认值继续处理`);
+            console.log(
+              `缺少摘要数据 for order ${order.OrderID}, 将使用默认值继续处理`,
+            );
           }
 
           // 获取每个建议的提示词
-          const advicePrompts = await this.connection.query(`
+          const advicePrompts = await this.connection.query(
+            `
             SELECT
               COALESCE(p.UserID, 1) AS prompt_userID,
               a.Advice_Module_ID AS prompt_advice_module_id,
@@ -326,11 +353,13 @@ export class AdviceGeneratorService {
               AND p.Advice_Type_ID = a.Advice_Type_ID
             WHERE a.OrderID = ?
               AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
-          `, [order.OrderID]);
+          `,
+            [order.OrderID],
+          );
 
           const openai = new OpenAI({
             apiKey: process.env.DASHSCOPE_API_KEY,
-            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
             timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
           });
 
@@ -346,12 +375,12 @@ export class AdviceGeneratorService {
 `;
 
               const response = await openai.chat.completions.create({
-                model: "qwen-plus",
+                model: 'qwen-plus',
                 temperature: 0.1,
                 messages: [
                   { role: 'system', content: prompt.prompt_text },
-                  { role: 'user', content: userContent }
-                ]
+                  { role: 'user', content: userContent },
+                ],
               });
 
               const adviceText = response.choices[0].message.content;
@@ -360,12 +389,15 @@ export class AdviceGeneratorService {
               // Update the advice in the database
               await this.adviceRepository.update(prompt.AdviceID, {
                 adviceText: adviceText,
-                aiCreated: true
+                aiCreated: true,
               });
 
               successCount++;
             } catch (error) {
-              console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+              console.error(
+                `Error generating advice for prompt ${prompt.AdviceID}:`,
+                error,
+              );
               failureCount++;
             }
           }
@@ -373,7 +405,7 @@ export class AdviceGeneratorService {
           results.push({
             orderID: order.OrderID,
             status: 'success',
-            processedAdviceIds: order.advice_ids
+            processedAdviceIds: order.advice_ids,
           });
         } catch (error) {
           console.error(`Error processing order ${order.OrderID}:`, error);
@@ -383,7 +415,7 @@ export class AdviceGeneratorService {
             status: 'failed',
             error: error.message,
             adviceCount: order.advice_count,
-            adviceIds: order.advice_ids
+            adviceIds: order.advice_ids,
           });
         }
       }
@@ -392,7 +424,7 @@ export class AdviceGeneratorService {
       return {
         code: 200,
         message: `Generated ${successCount} advice(s) successfully, ${failureCount} advice(s) failed`,
-        data: results
+        data: results,
       };
     } catch (error) {
       console.error('Error in generateAllPendingAdvice:', error);
@@ -407,18 +439,22 @@ export class AdviceGeneratorService {
   async getCustomerInfo(orderID: string): Promise<any> {
     try {
       // 获取订单信息
-      const orderInfo = await this.connection.query(`
+      const orderInfo = await this.connection.query(
+        `
         SELECT o.OrderID, o.UserID, o.Order_Code
         FROM Orders o
         WHERE o.OrderID = ?
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       if (!orderInfo || orderInfo.length === 0) {
         throw new Error(`Order not found with ID: ${orderID}`);
       }
 
       // 获取客户基本信息
-      const customerInfo = await this.connection.query(`
+      const customerInfo = await this.connection.query(
+        `
         SELECT 
           c.ID as customerID,
           c.name,
@@ -428,14 +464,17 @@ export class AdviceGeneratorService {
         FROM Customer c
         JOIN Orders o ON c.customer_id = o.UserID
         WHERE o.OrderID = ?
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       if (!customerInfo || customerInfo.length === 0) {
         throw new Error(`Customer not found for order ID: ${orderID}`);
       }
 
       // 获取体检记录
-      const physicalExamRecord = await this.connection.query(`
+      const physicalExamRecord = await this.connection.query(
+        `
         SELECT 
           p.height,
           p.weight,
@@ -449,27 +488,35 @@ export class AdviceGeneratorService {
         WHERE o.OrderID = ?
         ORDER BY p.exam_date DESC
         LIMIT 1
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       // 构建客户信息描述
       let customerDescription = '';
       if (customerInfo && customerInfo.length > 0) {
         const customer = customerInfo[0];
-        
+
         // 处理姓名和性别
         const namePart = customer.name ? customer.name : '未知姓名';
-        
+
         // 修改性别判断逻辑，确保正确显示
         let genderPart = '未知性别';
         if (customer.gender) {
           // 数据库中可能存储为 'male'/'female' 或 '男'/'女'，需要处理所有可能情况
-          if (customer.gender.toLowerCase() === 'male' || customer.gender === '男') {
+          if (
+            customer.gender.toLowerCase() === 'male' ||
+            customer.gender === '男'
+          ) {
             genderPart = '男';
-          } else if (customer.gender.toLowerCase() === 'female' || customer.gender === '女') {
+          } else if (
+            customer.gender.toLowerCase() === 'female' ||
+            customer.gender === '女'
+          ) {
             genderPart = '女';
           }
         }
-        
+
         // 处理年龄
         let agePart = '';
         if (customer.age && customer.age !== null) {
@@ -477,12 +524,12 @@ export class AdviceGeneratorService {
         } else {
           agePart = '年龄未知';
         }
-        
+
         customerDescription = `${namePart}，${genderPart}，${agePart}`;
-        
+
         if (physicalExamRecord && physicalExamRecord.length > 0) {
           const exam = physicalExamRecord[0];
-          
+
           const details = [];
           if (exam.height) details.push(`身高${exam.height}cm`);
           if (exam.weight) details.push(`体重${exam.weight}kg`);
@@ -490,9 +537,11 @@ export class AdviceGeneratorService {
           if (exam.waist) details.push(`腰围${exam.waist}cm`);
           if (exam.hip) details.push(`臀围${exam.hip}cm`);
           if (exam.systolic_pressure && exam.diastolic_pressure) {
-            details.push(`血压${exam.systolic_pressure}/${exam.diastolic_pressure}mmHg`);
+            details.push(
+              `血压${exam.systolic_pressure}/${exam.diastolic_pressure}mmHg`,
+            );
           }
-          
+
           if (details.length > 0) {
             customerDescription += '，' + details.join('，');
           }
@@ -503,9 +552,12 @@ export class AdviceGeneratorService {
         code: 200,
         data: {
           customerInfo: customerInfo[0],
-          physicalExamRecord: physicalExamRecord && physicalExamRecord.length > 0 ? physicalExamRecord[0] : null,
-          customerDescription: customerDescription
-        }
+          physicalExamRecord:
+            physicalExamRecord && physicalExamRecord.length > 0
+              ? physicalExamRecord[0]
+              : null,
+          customerDescription: customerDescription,
+        },
       };
     } catch (error) {
       console.error('Error getting customer info:', error);
@@ -525,7 +577,7 @@ export class AdviceGeneratorService {
 
       return {
         code: 200,
-        data: aiModels
+        data: aiModels,
       };
     } catch (error) {
       console.error('Error getting AI models:', error);
@@ -534,16 +586,26 @@ export class AdviceGeneratorService {
   }
 
   // 使用自定义提示词生成建议
-  async generateWithPrompt(orderID: string, adviceID: number, customPrompt: string, aiModel: string, customerInfo?: string, req?: any): Promise<any> {
+  async generateWithPrompt(
+    orderID: string,
+    adviceID: number,
+    customPrompt: string,
+    aiModel: string,
+    customerInfo?: string,
+  ): Promise<any> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
-      console.log('Starting AI advice generation with custom prompt for order:', orderID);
+      console.log(
+        'Starting AI advice generation with custom prompt for order:',
+        orderID,
+      );
 
       // 获取建议信息
-      const adviceInfo = await this.connection.query(`
+      const adviceInfo = await this.connection.query(
+        `
         SELECT 
           a.ID as AdviceID,
           a.Advice_Module_ID,
@@ -552,23 +614,19 @@ export class AdviceGeneratorService {
           a.Advice_Text
         FROM Advice a
         WHERE a.ID = ? AND a.OrderID = ?
-      `, [adviceID, orderID]);
+      `,
+        [adviceID, orderID],
+      );
 
       if (!adviceInfo || adviceInfo.length === 0) {
-        throw new Error(`Advice not found with ID: ${adviceID} for order: ${orderID}`);
+        throw new Error(
+          `Advice not found with ID: ${adviceID} for order: ${orderID}`,
+        );
       }
 
-      // 获取当前登录用户ID
-      if (!req?.session?.userId) {
-        throw new Error('无法获取当前登录用户信息');
-      }
-
-      console.log('获取用户提示词 - 使用当前登录用户的ID');
-      console.log('当前登录用户ID:', req.session.userId);
-      console.log('建议模块ID:', adviceInfo[0].Advice_Module_ID);
-      console.log('建议类型ID:', adviceInfo[0].Advice_Type_ID);
-
-      const userPromptQuery = `
+      // 获取用户提示词
+      const userPrompt = await this.connection.query(
+        `
         SELECT p.Prompt
         FROM Prompt p
         WHERE p.UserID = ? 
@@ -576,16 +634,13 @@ export class AdviceGeneratorService {
           AND p.Advice_Type_ID = ?
           AND p.isActive = 1
         LIMIT 1
-      `;
-      console.log('SQL查询:', userPromptQuery);
-      console.log('查询参数:', [req.session.userId, adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID]);
-
-      // 获取用户提示词 - 使用当前登录用户的ID
-      const userPrompt = await this.connection.query(userPromptQuery, [
-        req.session.userId,  // 使用当前登录用户的ID
-        adviceInfo[0].Advice_Module_ID,
-        adviceInfo[0].Advice_Type_ID
-      ]);
+      `,
+        [
+          adviceInfo[0].Advice_User_ID,
+          adviceInfo[0].Advice_Module_ID,
+          adviceInfo[0].Advice_Type_ID,
+        ],
+      );
 
       console.log('查询结果:', userPrompt);
 
@@ -595,7 +650,8 @@ export class AdviceGeneratorService {
         promptText = userPrompt[0].Prompt;
       } else {
         // 获取默认提示词
-        const defaultPrompt = await this.connection.query(`
+        const defaultPrompt = await this.connection.query(
+          `
           SELECT p.Prompt
           FROM Prompt p
           WHERE p.UserID = 1
@@ -603,10 +659,9 @@ export class AdviceGeneratorService {
             AND p.Advice_Type_ID = ?
             AND p.isActive = 1
           LIMIT 1
-        `, [
-          adviceInfo[0].Advice_Module_ID,
-          adviceInfo[0].Advice_Type_ID
-        ]);
+        `,
+          [adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID],
+        );
 
         if (defaultPrompt && defaultPrompt.length > 0) {
           promptText = defaultPrompt[0].Prompt;
@@ -617,27 +672,37 @@ export class AdviceGeneratorService {
 
       // 构建完整提示词
       let fullPrompt = promptText;
-      
+
       // 如果有自定义提示词，添加到提示词中
       if (customPrompt && customPrompt.trim()) {
         fullPrompt += '\n\n补充提示：' + customPrompt.trim();
-        
+
         // 保存补充提示词到数据库
-        await this.connection.query(`
+        await this.connection.query(
+          `
           INSERT INTO Order_Custom_Prompt (OrderID, Custom_Prompt)
           VALUES (?, ?)
           ON DUPLICATE KEY UPDATE Custom_Prompt = ?
-        `, [orderID, customPrompt.trim(), customPrompt.trim()]);
+        `,
+          [orderID, customPrompt.trim(), customPrompt.trim()],
+        );
       } else {
         // 尝试从数据库获取之前保存的补充提示词
-        const savedCustomPrompt = await this.connection.query(`
+        const savedCustomPrompt = await this.connection.query(
+          `
           SELECT Custom_Prompt
           FROM Order_Custom_Prompt
           WHERE OrderID = ?
           LIMIT 1
-        `, [orderID]);
-        
-        if (savedCustomPrompt && savedCustomPrompt.length > 0 && savedCustomPrompt[0].Custom_Prompt) {
+        `,
+          [orderID],
+        );
+
+        if (
+          savedCustomPrompt &&
+          savedCustomPrompt.length > 0 &&
+          savedCustomPrompt[0].Custom_Prompt
+        ) {
           fullPrompt += '\n\n补充提示：' + savedCustomPrompt[0].Custom_Prompt;
         }
       }
@@ -645,13 +710,13 @@ export class AdviceGeneratorService {
       // 创建OpenAI实例
       const openai = new OpenAI({
         apiKey: process.env.DASHSCOPE_API_KEY,
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
         timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
       });
 
       // 构建用户内容
       let userContent = '';
-      
+
       // 使用传入的客户信息或从数据库获取
       if (customerInfo) {
         userContent = `
@@ -666,7 +731,8 @@ export class AdviceGeneratorService {
       }
 
       // 获取诊断和建议信息
-      const summaryData = await this.connection.query(`
+      const summaryData = await this.connection.query(
+        `
         WITH ReviewData AS (
           SELECT r.reviewId, r.OrderID
           FROM Review r
@@ -683,7 +749,9 @@ export class AdviceGeneratorService {
           GROUP_CONCAT(summaryAdvise SEPARATOR ', ') as summaryAdvises,
           GROUP_CONCAT(consultAdvise SEPARATOR ', ') as consultAdvises
         FROM SummaryData
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       // 添加诊断和建议信息到用户内容
       userContent += `
@@ -694,12 +762,12 @@ export class AdviceGeneratorService {
 
       // 调用AI生成建议
       const response = await openai.chat.completions.create({
-        model: aiModel || "qwen-plus", // 使用指定的AI模型，默认为qwen-plus
+        model: aiModel || 'qwen-plus', // 使用指定的AI模型，默认为qwen-plus
         temperature: 0.1,
         messages: [
           { role: 'system', content: fullPrompt },
-          { role: 'user', content: userContent }
-        ]
+          { role: 'user', content: userContent },
+        ],
       });
 
       const adviceText = response.choices[0].message.content;
@@ -710,8 +778,8 @@ export class AdviceGeneratorService {
         code: 200,
         data: {
           adviceID: adviceID,
-          adviceText: adviceText
-        }
+          adviceText: adviceText,
+        },
       };
     } catch (error) {
       console.error('Error generating advice with custom prompt:', error);
@@ -721,4 +789,4 @@ export class AdviceGeneratorService {
       await queryRunner.release();
     }
   }
-} 
+}

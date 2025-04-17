@@ -7,4 +7,4 @@ export class ExamEntity {
 
   @Column()
   examName: string;
-} 
+}

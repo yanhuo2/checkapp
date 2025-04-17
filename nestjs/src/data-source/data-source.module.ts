@@ -8,6 +8,6 @@ import { DataSourceController } from './data-source.controller';
   imports: [TypeOrmModule.forFeature([DataSourceEntity])],
   controllers: [DataSourceController],
   providers: [DataSourceService],
-  exports: [DataSourceService]
+  exports: [DataSourceService],
 })
-export class DataSourceModule {} 
+export class DataSourceModule {}

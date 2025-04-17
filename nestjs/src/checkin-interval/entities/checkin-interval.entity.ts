@@ -9,6 +9,6 @@ export class CheckinInterval {
   @Column({ name: 'Name', length: 50 })
   name: string;
 
-  @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.interval)
+  @OneToMany(() => CheckinGoal, (checkinGoal) => checkinGoal.interval)
   checkinGoals: CheckinGoal[];
 }

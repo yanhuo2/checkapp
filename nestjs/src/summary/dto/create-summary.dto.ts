@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CreateSummaryDto {
   @ApiProperty({
     description: '摘要ID',
-    example: 'SUM123456'
+    example: 'SUM123456',
   })
   @IsString()
   @IsNotEmpty()
@@ -12,7 +12,7 @@ export class CreateSummaryDto {
 
   @ApiProperty({
     description: '诊断代码',
-    example: 'DX001'
+    example: 'DX001',
   })
   @IsString()
   @IsNotEmpty()
@@ -20,7 +20,7 @@ export class CreateSummaryDto {
 
   @ApiProperty({
     description: '诊断名称',
-    example: '高血压'
+    example: '高血压',
   })
   @IsString()
   @IsNotEmpty()
@@ -28,7 +28,7 @@ export class CreateSummaryDto {
 
   @ApiProperty({
     description: '摘要建议',
-    example: '建议定期监测血压，保持良好的生活习惯'
+    example: '建议定期监测血压，保持良好的生活习惯',
   })
   @IsString()
   @IsNotEmpty()
@@ -36,7 +36,7 @@ export class CreateSummaryDto {
 
   @ApiProperty({
     description: '咨询建议',
-    example: '建议每周进行血压检查，记录数据'
+    example: '建议每周进行血压检查，记录数据',
   })
   @IsString()
   @IsNotEmpty()

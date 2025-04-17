@@ -11,12 +11,12 @@ export class AdviceType {
   @Column({ name: 'Name', length: 100 })
   name: string;
 
-  @OneToMany(() => Advice, advice => advice.adviceType)
+  @OneToMany(() => Advice, (advice) => advice.adviceType)
   advices: Advice[];
 
-  @OneToMany(() => AdviceModuleAdviceType, amAt => amAt.adviceType)
+  @OneToMany(() => AdviceModuleAdviceType, (amAt) => amAt.adviceType)
   adviceModuleAdviceTypes: AdviceModuleAdviceType[];
 
-  @OneToMany(() => Prompt, prompt => prompt.adviceType)
+  @OneToMany(() => Prompt, (prompt) => prompt.adviceType)
   prompts: Prompt[];
 }

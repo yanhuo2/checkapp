@@ -1,4 +1,10 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
 import { CheckinType } from '../../checkin-type/entities/checkin-type.entity';
 import { CheckinUnit } from '../../checkin-unit/entities/checkin-unit.entity';

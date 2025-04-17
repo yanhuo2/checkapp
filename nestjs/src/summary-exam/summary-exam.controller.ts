@@ -1,5 +1,21 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { SummaryExamService } from './summary-exam.service';
 import { SummaryExam } from './entities/summary-exam.entity';
 
@@ -22,9 +38,15 @@ export class SummaryExamController {
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Summary exam created successfully', type: SummaryExam })
+  @ApiResponse({
+    status: 201,
+    description: 'Summary exam created successfully',
+    type: SummaryExam,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() summaryExam: Partial<SummaryExam>): Promise<SummaryExam> {
+  async create(
+    @Body() summaryExam: Partial<SummaryExam>,
+  ): Promise<SummaryExam> {
     try {
       return this.summaryExamService.create(summaryExam);
     } catch (error) {
@@ -34,7 +56,11 @@ export class SummaryExamController {
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all summary exams' })
-  @ApiResponse({ status: 200, description: 'Return an array of summary exams', type: [SummaryExam] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of summary exams',
+    type: [SummaryExam],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<SummaryExam[]> {
     try {
@@ -48,7 +74,11 @@ export class SummaryExamController {
   @ApiOperation({ summary: 'Retrieve a summary exam by ID' })
   @ApiParam({ name: 'summaryId', description: 'Summary ID', required: true })
   @ApiParam({ name: 'examId', description: 'Exam ID', required: true })
-  @ApiResponse({ status: 200, description: 'Return a single summary exam', type: SummaryExam })
+  @ApiResponse({
+    status: 200,
+    description: 'Return a single summary exam',
+    type: SummaryExam,
+  })
   @ApiResponse({ status: 404, description: 'Summary exam not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(
@@ -56,7 +86,10 @@ export class SummaryExamController {
     @Param('examId') examId: string,
   ): Promise<SummaryExam> {
     try {
-      const summaryExam = await this.summaryExamService.findOne(summaryId, examId);
+      const summaryExam = await this.summaryExamService.findOne(
+        summaryId,
+        examId,
+      );
       if (!summaryExam) {
         throw new HttpException('Summary exam not found', HttpStatus.NOT_FOUND);
       }
@@ -82,7 +115,10 @@ export class SummaryExamController {
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Summary exam updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Summary exam updated successfully',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async update(
     @Param('summaryId') summaryId: string,
@@ -100,7 +136,10 @@ export class SummaryExamController {
   @ApiOperation({ summary: 'Delete a summary exam by ID' })
   @ApiParam({ name: 'summaryId', description: 'Summary ID', required: true })
   @ApiParam({ name: 'examId', description: 'Exam ID', required: true })
-  @ApiResponse({ status: 200, description: 'Summary exam deleted successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Summary exam deleted successfully',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(
     @Param('summaryId') summaryId: string,

@@ -20,7 +20,9 @@ describe('CheckinGoalService', () => {
     }).compile();
 
     service = module.get<CheckinGoalService>(CheckinGoalService);
-    repository = module.get<Repository<CheckinGoal>>(getRepositoryToken(CheckinGoal));
+    repository = module.get<Repository<CheckinGoal>>(
+      getRepositoryToken(CheckinGoal),
+    );
   });
 
   it('should be defined', () => {
@@ -30,7 +32,9 @@ describe('CheckinGoalService', () => {
   describe('findAll', () => {
     it('should return an array of checkin goals', async () => {
       const result: CheckinGoal[] = [];
-      jest.spyOn(repository, 'find').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'find')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.findAll()).toBe(result);
     });
@@ -40,7 +44,9 @@ describe('CheckinGoalService', () => {
     it('should return an array of checkin goals for a given phone number', async () => {
       const phone = '1234567890';
       const result: CheckinGoal[] = [];
-      jest.spyOn(repository, 'find').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'find')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.findByPhone(phone)).toBe(result);
     });
@@ -50,7 +56,9 @@ describe('CheckinGoalService', () => {
     it('should return a single checkin goal', async () => {
       const id = 1;
       const result: CheckinGoal = {} as CheckinGoal;
-      jest.spyOn(repository, 'findOne').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'findOne')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.findOne(id)).toBe(result);
     });
@@ -59,7 +67,9 @@ describe('CheckinGoalService', () => {
   describe('create', () => {
     it('should create a new checkin goal', async () => {
       const checkinGoal: CheckinGoal = {} as CheckinGoal;
-      jest.spyOn(repository, 'save').mockImplementation(() => Promise.resolve(checkinGoal));
+      jest
+        .spyOn(repository, 'save')
+        .mockImplementation(() => Promise.resolve(checkinGoal));
 
       expect(await service.create(checkinGoal)).toBe(checkinGoal);
     });
@@ -70,7 +80,9 @@ describe('CheckinGoalService', () => {
       const id = 1;
       const checkinGoal: CheckinGoal = {} as CheckinGoal;
       const result: UpdateResult = {} as UpdateResult;
-      jest.spyOn(repository, 'update').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'update')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.update(id, checkinGoal)).toBe(result);
     });
@@ -80,7 +92,9 @@ describe('CheckinGoalService', () => {
     it('should remove a checkin goal', async () => {
       const id = 1;
       const result: DeleteResult = {} as DeleteResult;
-      jest.spyOn(repository, 'delete').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'delete')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.remove(id)).toBe(result);
     });

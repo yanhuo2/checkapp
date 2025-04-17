@@ -8,6 +8,6 @@ import { Group } from './entities/group.entity';
   imports: [TypeOrmModule.forFeature([Group])],
   controllers: [GroupsController],
   providers: [GroupsService],
-  exports: [GroupsService]
+  exports: [GroupsService],
 })
 export class GroupsModule {}

@@ -27,8 +27,8 @@ describe('ReviewController', () => {
       assignedAdvices: [],
       givenAdvices: [],
       reviews: [],
-      prompts: []
-    }
+      prompts: [],
+    },
   };
 
   beforeEach(async () => {

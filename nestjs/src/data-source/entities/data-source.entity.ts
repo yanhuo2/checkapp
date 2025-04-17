@@ -25,4 +25,4 @@ export class DataSourceEntity {
 
   @Column({ nullable: true })
   is_enable: number;
-} 
+}

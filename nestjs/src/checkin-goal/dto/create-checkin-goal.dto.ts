@@ -1,10 +1,16 @@
-import { IsString, IsNotEmpty, IsNumber, IsBoolean, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsNumber,
+  IsBoolean,
+  IsOptional,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateCheckinGoalDto {
   @ApiProperty({
     description: '手机号',
-    example: '13800138000'
+    example: '13800138000',
   })
   @IsString()
   @IsNotEmpty()
@@ -12,7 +18,7 @@ export class CreateCheckinGoalDto {
 
   @ApiProperty({
     description: '客户ID',
-    example: 'CUST123456'
+    example: 'CUST123456',
   })
   @IsString()
   @IsNotEmpty()
@@ -20,7 +26,7 @@ export class CreateCheckinGoalDto {
 
   @ApiProperty({
     description: '打卡类型ID',
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsNotEmpty()
@@ -28,7 +34,7 @@ export class CreateCheckinGoalDto {
 
   @ApiProperty({
     description: '数量',
-    example: 10000
+    example: 10000,
   })
   @IsNumber()
   @IsNotEmpty()
@@ -36,7 +42,7 @@ export class CreateCheckinGoalDto {
 
   @ApiProperty({
     description: '单位ID',
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsNotEmpty()
@@ -44,7 +50,7 @@ export class CreateCheckinGoalDto {
 
   @ApiProperty({
     description: '间隔ID',
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsNotEmpty()
@@ -53,7 +59,7 @@ export class CreateCheckinGoalDto {
   @ApiProperty({
     description: '比较运算符',
     example: '>=',
-    default: '>='
+    default: '>=',
   })
   @IsString()
   @IsOptional()
@@ -62,7 +68,7 @@ export class CreateCheckinGoalDto {
   @ApiProperty({
     description: '是否需要数量',
     example: true,
-    default: true
+    default: true,
   })
   @IsBoolean()
   @IsOptional()

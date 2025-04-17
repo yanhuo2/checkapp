@@ -1,5 +1,21 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { CheckinUnitService } from './checkin-unit.service';
 import { CheckinUnit } from './entities/checkin-unit.entity';
 
@@ -22,9 +38,15 @@ export class CheckinUnitController {
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Check-in unit created successfully', type: CheckinUnit })
+  @ApiResponse({
+    status: 201,
+    description: 'Check-in unit created successfully',
+    type: CheckinUnit,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async create(@Body() checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {
+  async create(
+    @Body() checkinUnit: Partial<CheckinUnit>,
+  ): Promise<CheckinUnit> {
     try {
       return this.checkinUnitService.create(checkinUnit);
     } catch (error) {
@@ -34,7 +56,11 @@ export class CheckinUnitController {
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all check-in units' })
-  @ApiResponse({ status: 200, description: 'Return an array of check-in units', type: [CheckinUnit] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of check-in units',
+    type: [CheckinUnit],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<CheckinUnit[]> {
     try {
@@ -46,15 +72,27 @@ export class CheckinUnitController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve a check-in unit by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in unit to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single check-in unit', type: CheckinUnit })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the check-in unit to retrieve',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return a single check-in unit',
+    type: CheckinUnit,
+  })
   @ApiResponse({ status: 404, description: 'Check-in unit not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string): Promise<CheckinUnit> {
     try {
       const checkinUnit = await this.checkinUnitService.findOne(+id);
       if (!checkinUnit) {
-        throw new HttpException('Check-in unit not found', HttpStatus.NOT_FOUND);
+        throw new HttpException(
+          'Check-in unit not found',
+          HttpStatus.NOT_FOUND,
+        );
       }
       return checkinUnit;
     } catch (error) {
@@ -64,7 +102,12 @@ export class CheckinUnitController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update a check-in unit by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in unit to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the check-in unit to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'CheckinUnit object to update',
     type: CheckinUnit,
@@ -77,9 +120,15 @@ export class CheckinUnitController {
       },
     },
   })
-  @ApiResponse({ status: 200, description: 'Check-in unit updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Check-in unit updated successfully',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {
+  async update(
+    @Param('id') id: string,
+    @Body() checkinUnit: Partial<CheckinUnit>,
+  ): Promise<CheckinUnit> {
     try {
       return this.checkinUnitService.update(+id, checkinUnit);
     } catch (error) {
@@ -89,8 +138,16 @@ export class CheckinUnitController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a check-in unit by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the check-in unit to delete', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Check-in unit deleted successfully' })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the check-in unit to delete',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Check-in unit deleted successfully',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {
     try {

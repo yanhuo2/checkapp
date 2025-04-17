@@ -15,8 +15,8 @@ import { Customer } from '../customer/entities/customer.entity';
       CheckinType,
       CheckinUnit,
       CheckinInterval,
-      Customer
-    ])
+      Customer,
+    ]),
   ],
   controllers: [CheckinGoalController],
   providers: [CheckinGoalService],

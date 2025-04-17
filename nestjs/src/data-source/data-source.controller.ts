@@ -15,4 +15,4 @@ export class DataSourceController {
   async findOne(@Param('id') id: string): Promise<DataSourceEntity> {
     return this.dataSourceService.findOne(+id);
   }
-} 
+}

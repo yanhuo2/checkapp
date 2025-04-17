@@ -192,7 +192,9 @@ describe('AdviceController', () => {
   describe('findAll', () => {
     it('should return an array of advice', async () => {
       const result = [mockAdvice];
-      jest.spyOn(service, 'findAll').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(service, 'findAll')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.findAll()).toBe(result);
     });
@@ -201,7 +203,9 @@ describe('AdviceController', () => {
   describe('findOne', () => {
     it('should return a single advice', async () => {
       const result = mockAdvice;
-      jest.spyOn(service, 'findOne').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(service, 'findOne')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.findOne('1')).toBe(result);
     });
@@ -230,7 +234,9 @@ describe('AdviceController', () => {
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
       };
-      jest.spyOn(service, 'create').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(service, 'create')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.create(dto)).toBe(result);
     });
@@ -260,7 +266,9 @@ describe('AdviceController', () => {
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
       };
-      jest.spyOn(service, 'update').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(service, 'update')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await controller.update(id, dto)).toBe(result);
     });

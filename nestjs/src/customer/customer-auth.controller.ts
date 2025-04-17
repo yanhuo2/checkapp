@@ -1,14 +1,25 @@
-import { Controller, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { CustomerAuthService, AuthResultCode } from './customer-auth.service';
-import { ApiTags, ApiOperation, ApiResponse, ApiProperty } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiProperty,
+} from '@nestjs/swagger';
 
 // 定义请求DTO
 class CustomerAuthDto {
   @ApiProperty({ description: '手机号码' })
-  username: string;  // 用于匹配phone
+  username: string; // 用于匹配phone
 
   @ApiProperty({ description: '客户ID后六位' })
-  password: string;  // 用于匹配customer_id后六位
+  password: string; // 用于匹配customer_id后六位
 }
 
 // 定义响应DTO
@@ -30,15 +41,33 @@ export class CustomerAuthController {
 
   @Post('verify')
   @ApiOperation({ summary: '客户认证接口' })
-  @ApiResponse({ status: 200, description: '认证成功', type: CustomerAuthResponseDto })
-  @ApiResponse({ status: 401, description: '密码错误', type: CustomerAuthResponseDto })
-  @ApiResponse({ status: 404, description: '用户不存在', type: CustomerAuthResponseDto })
-  @ApiResponse({ status: 500, description: '服务器错误', type: CustomerAuthResponseDto })
-  async verifyCustomer(@Body() authDto: CustomerAuthDto): Promise<CustomerAuthResponseDto> {
+  @ApiResponse({
+    status: 200,
+    description: '认证成功',
+    type: CustomerAuthResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: '密码错误',
+    type: CustomerAuthResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: '用户不存在',
+    type: CustomerAuthResponseDto,
+  })
+  @ApiResponse({
+    status: 500,
+    description: '服务器错误',
+    type: CustomerAuthResponseDto,
+  })
+  async verifyCustomer(
+    @Body() authDto: CustomerAuthDto,
+  ): Promise<CustomerAuthResponseDto> {
     try {
       const result = await this.customerAuthService.verifyCustomer(
         authDto.username,
-        authDto.password
+        authDto.password,
       );
 
       // 根据不同的状态码设置 HTTP 状态
@@ -54,7 +83,7 @@ export class CustomerAuthController {
         default:
           throw new HttpException(
             { code: AuthResultCode.SERVER_ERROR, message: '未知错误' },
-            HttpStatus.INTERNAL_SERVER_ERROR
+            HttpStatus.INTERNAL_SERVER_ERROR,
           );
       }
     } catch (error) {
@@ -62,15 +91,15 @@ export class CustomerAuthController {
       if (error instanceof HttpException) {
         throw error;
       }
-      
+
       // 其他未知错误
       throw new HttpException(
         {
           code: AuthResultCode.SERVER_ERROR,
-          message: '服务器内部错误'
+          message: '服务器内部错误',
         },
-        HttpStatus.INTERNAL_SERVER_ERROR
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
-} 
+}

@@ -7,7 +7,7 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 describe('CustomerService', () => {
   let service: CustomerService;
-  let mockRepository = {
+  const mockRepository = {
     create: jest.fn(),
     save: jest.fn(),
     update: jest.fn(),
@@ -38,9 +38,9 @@ describe('CustomerService', () => {
         customer_id: '123',
         name: 'Test',
         phone: '123456789',
-        gender: 'male'
+        gender: 'male',
       };
-      
+
       mockRepository.create.mockReturnValue(createDto);
       mockRepository.save.mockResolvedValue(createDto);
 
@@ -54,14 +54,14 @@ describe('CustomerService', () => {
   describe('update', () => {
     it('should update a customer', async () => {
       const updateDto: UpdateCustomerDto = {
-        name: 'Updated Name'
+        name: 'Updated Name',
       };
       const customerId = '123';
       const updatedCustomer = {
         customer_id: customerId,
         name: 'Updated Name',
         phone: '123456789',
-        gender: 'male'
+        gender: 'male',
       };
 
       mockRepository.update.mockResolvedValue({ affected: 1 });
@@ -71,10 +71,10 @@ describe('CustomerService', () => {
       expect(result).toEqual(updatedCustomer);
       expect(mockRepository.update).toBeCalledWith(
         { customer_id: customerId },
-        updateDto
+        updateDto,
       );
       expect(mockRepository.findOne).toBeCalledWith({
-        where: { customer_id: customerId }
+        where: { customer_id: customerId },
       });
     });
   });
@@ -86,7 +86,7 @@ describe('CustomerService', () => {
         customer_id: customerId,
         name: 'Test',
         phone: '123456789',
-        gender: 'male'
+        gender: 'male',
       };
 
       mockRepository.findOne.mockResolvedValue(customer);
@@ -94,7 +94,7 @@ describe('CustomerService', () => {
       const result = await service.findByCustomerId(customerId);
       expect(result).toEqual(customer);
       expect(mockRepository.findOne).toBeCalledWith({
-        where: { customer_id: customerId }
+        where: { customer_id: customerId },
       });
     });
   });
@@ -108,7 +108,7 @@ describe('CustomerService', () => {
         checkinGoals: [],
         assignedAdvices: [],
         givenAdvices: [],
-        checkinRecords: []
+        checkinRecords: [],
       };
 
       mockRepository.findOne.mockResolvedValue(customer);
@@ -119,7 +119,7 @@ describe('CustomerService', () => {
         phone: customer.phone,
         checkinGoals: customer.checkinGoals,
         advices: [...customer.assignedAdvices, ...customer.givenAdvices],
-        records: customer.checkinRecords
+        records: customer.checkinRecords,
       });
       expect(mockRepository.findOne).toBeCalledWith({
         where: { phone },
@@ -128,8 +128,8 @@ describe('CustomerService', () => {
           'orders',
           'checkinRecords',
           'assignedAdvices',
-          'givenAdvices'
-        ]
+          'givenAdvices',
+        ],
       });
     });
 
@@ -147,8 +147,8 @@ describe('CustomerService', () => {
           'orders',
           'checkinRecords',
           'assignedAdvices',
-          'givenAdvices'
-        ]
+          'givenAdvices',
+        ],
       });
     });
   });

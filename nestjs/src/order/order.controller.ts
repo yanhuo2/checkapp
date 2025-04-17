@@ -1,5 +1,22 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { OrderService } from './order.service';
 import { Order } from './entities/order.entity';
 import { PaginationDto, PaginatedResponseDto } from './dto/pagination.dto';
@@ -23,7 +40,11 @@ export class OrderController {
       },
     },
   })
-  @ApiResponse({ status: 201, description: 'Order created successfully', type: Order })
+  @ApiResponse({
+    status: 201,
+    description: 'Order created successfully',
+    type: Order,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async create(@Body() order: Partial<Order>): Promise<Order> {
     try {
@@ -35,7 +56,11 @@ export class OrderController {
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all orders' })
-  @ApiResponse({ status: 200, description: 'Return an array of orders', type: [Order] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of orders',
+    type: [Order],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<Order[]> {
     try {
@@ -47,7 +72,11 @@ export class OrderController {
 
   @Get('past-day')
   @ApiOperation({ summary: 'Retrieve orders by date range' })
-  @ApiResponse({ status: 200, description: 'Return orders for the specified date range', type: PaginatedResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Return orders for the specified date range',
+    type: PaginatedResponseDto,
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async getOrdersByDate(
     @Query('startDate') startDate?: string,
@@ -76,7 +105,7 @@ export class OrderController {
         page,
         limit,
       });
-      
+
       // 如果未提供日期参数，使用昨天的日期
       if (!startDate || !endDate) {
         const yesterday = new Date();
@@ -85,7 +114,7 @@ export class OrderController {
         startDate = formattedDate;
         endDate = formattedDate;
       }
-      
+
       return this.orderService.getOrdersByDate(
         startDate,
         endDate,
@@ -118,7 +147,10 @@ export class OrderController {
 
   @Get('diagnosis-names')
   @ApiOperation({ summary: 'Get all unique diagnosis names' })
-  @ApiResponse({ status: 200, description: 'Return an array of diagnosis names' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of diagnosis names',
+  })
   async getDiagnosisNames(): Promise<string[]> {
     try {
       return this.orderService.getDiagnosisNames();
@@ -140,8 +172,17 @@ export class OrderController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Retrieve an order by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the order to retrieve', required: true, example: 1 })
-  @ApiResponse({ status: 200, description: 'Return a single order', type: Order })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the order to retrieve',
+    required: true,
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return a single order',
+    type: Order,
+  })
   @ApiResponse({ status: 404, description: 'Order not found' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findOne(@Param('id') id: string): Promise<Order[]> {
@@ -150,12 +191,12 @@ export class OrderController {
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      
+
       // 确保诊断名称字段始终有值
-      return orders.map(order => ({
+      return orders.map((order) => ({
         ...order,
         diagnosisNames: order.diagnosisNames || '-',
-        data_source_name: order.data_source_name || '-'
+        data_source_name: order.data_source_name || '-',
       }));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -164,7 +205,12 @@ export class OrderController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update an order by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the order to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the order to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'Order object to update',
     type: Order,
@@ -179,7 +225,10 @@ export class OrderController {
   })
   @ApiResponse({ status: 200, description: 'Order updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() order: Partial<Order>): Promise<Order> {
+  async update(
+    @Param('id') id: string,
+    @Body() order: Partial<Order>,
+  ): Promise<Order> {
     try {
       return this.orderService.update(+id, order);
     } catch (error) {
@@ -189,7 +238,12 @@ export class OrderController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an order by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the order to delete', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the order to delete',
+    required: true,
+    example: 1,
+  })
   @ApiResponse({ status: 200, description: 'Order deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {
@@ -210,24 +264,28 @@ export class OrderController {
         orderIds: {
           type: 'array',
           items: { type: 'string' },
-          description: '订单ID列表'
-        }
-      }
-    }
+          description: '订单ID列表',
+        },
+      },
+    },
   })
   @ApiResponse({ status: 200, description: '取消分配成功' })
   @ApiResponse({ status: 400, description: '请求参数错误' })
   @ApiResponse({ status: 500, description: '服务器错误' })
   async cancelAssignment(@Body() body: { orderIds: string[] }): Promise<void> {
     try {
-      if (!body.orderIds || !Array.isArray(body.orderIds) || body.orderIds.length === 0) {
+      if (
+        !body.orderIds ||
+        !Array.isArray(body.orderIds) ||
+        body.orderIds.length === 0
+      ) {
         throw new HttpException('无效的订单ID列表', HttpStatus.BAD_REQUEST);
       }
       await this.orderService.cancelAssignment(body.orderIds);
     } catch (error) {
       throw new HttpException(
         error.message || '取消分配失败',
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -246,16 +304,19 @@ export class OrderController {
         FROM Review 
         WHERE OrderID = ?
       `;
-      
+
       const result = await this.orderService.executeQuery(query, [id]);
-      
-      const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-      const reportUrl = result && result.length > 0 && result[0].ReportURL 
-        ? `${baseUrl}${result[0].ReportURL}` 
-        : null;
-      
-      return { 
-        reportUrl: reportUrl 
+
+      const baseUrl =
+        process.env.REPORT_BASE_URL ||
+        'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
+      const reportUrl =
+        result && result.length > 0 && result[0].ReportURL
+          ? `${baseUrl}${result[0].ReportURL}`
+          : null;
+
+      return {
+        reportUrl: reportUrl,
       };
     } catch (error) {
       throw new HttpException(

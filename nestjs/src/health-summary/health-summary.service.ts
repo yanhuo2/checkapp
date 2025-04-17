@@ -22,19 +22,22 @@ export class HealthSummaryService {
     try {
       // 1. 获取饮食总摄入
       const dietaryIntake = await this.getDietaryIntake(phone, date);
-      
+
       // 2. 获取运动总消耗
-      const exerciseConsumption = await this.getExerciseConsumption(phone, date);
-      
+      const exerciseConsumption = await this.getExerciseConsumption(
+        phone,
+        date,
+      );
+
       // 3. 获取还可摄入饮食
       const remainingIntake = await this.getRemainingIntake(phone, date);
-      
+
       // 4. 获取运动打卡记录
       const exerciseRecords = await this.getExerciseRecords(phone, date);
-      
+
       // 5. 获取饮食打卡目标和记录
       const dietaryGoals = await this.getDietaryGoals(phone, date);
-      
+
       // 6. 获取体重信息
       const weightInfo = await this.getWeightInfo(phone);
 
@@ -44,7 +47,7 @@ export class HealthSummaryService {
         remaining_intake: remainingIntake,
         exercise_records: exerciseRecords,
         dietary_goals: dietaryGoals,
-        weight_info: weightInfo
+        weight_info: weightInfo,
       };
     } catch (error) {
       this.logger.error(`Error getting daily summary: ${error.message}`);
@@ -63,18 +66,27 @@ export class HealthSummaryService {
     return result[0]?.total_intake || 0;
   }
 
-  private async getExerciseConsumption(phone: string, date: string): Promise<number> {
+  private async getExerciseConsumption(
+    phone: string,
+    date: string,
+  ): Promise<number> {
     const query = `
       SELECT COALESCE(SUM(calories), 0) as total_calories
       FROM Checkin_Record cr
       WHERE cr.phone = ?
       AND DATE(cr.Completion_Time) = ?
     `;
-    const result = await this.checkinRecordRepository.query(query, [phone, date]);
+    const result = await this.checkinRecordRepository.query(query, [
+      phone,
+      date,
+    ]);
     return result[0]?.total_calories || 0;
   }
 
-  private async getRemainingIntake(phone: string, date: string): Promise<number> {
+  private async getRemainingIntake(
+    phone: string,
+    date: string,
+  ): Promise<number> {
     const query = `
       SELECT 
         (SELECT COALESCE(SUM(cg.Quantity), 0)
@@ -87,11 +99,18 @@ export class HealthSummaryService {
          WHERE phone = ?
          AND DATE(record_time) = ?) as remaining
     `;
-    const result = await this.checkinRecordRepository.query(query, [phone, phone, date]);
+    const result = await this.checkinRecordRepository.query(query, [
+      phone,
+      phone,
+      date,
+    ]);
     return result[0]?.remaining || 0;
   }
 
-  private async getExerciseRecords(phone: string, date: string): Promise<any[]> {
+  private async getExerciseRecords(
+    phone: string,
+    date: string,
+  ): Promise<any[]> {
     const query = `
       SELECT 
         cg.ID,
@@ -202,10 +221,16 @@ export class HealthSummaryService {
         GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
         ORDER BY cg.ID ASC
       `;
-      const goals = await this.customerRepository.query(query, [date, date, date, date, phone]);
-      
+      const goals = await this.customerRepository.query(query, [
+        date,
+        date,
+        date,
+        date,
+        phone,
+      ]);
+
       // 处理diet_records字段，将JSON字符串转换为数组
-      return goals.map(goal => {
+      return goals.map((goal) => {
         let parsedRecords = [];
         if (goal.diet_records) {
           try {
@@ -216,19 +241,21 @@ export class HealthSummaryService {
               parsedRecords = JSON.parse(goal.diet_records);
             }
           } catch (e) {
-            this.logger.warn(`Failed to parse diet_records for goal ${goal.ID}: ${e.message}`);
+            this.logger.warn(
+              `Failed to parse diet_records for goal ${goal.ID}: ${e.message}`,
+            );
           }
         }
         return {
           ...goal,
-          diet_records: parsedRecords
+          diet_records: parsedRecords,
         };
       });
     } catch (error) {
       this.logger.error(`Error getting dietary goals: ${error.message}`, {
         phone,
         date,
-        error: error.stack
+        error: error.stack,
       });
       throw error;
     }
@@ -255,7 +282,13 @@ export class HealthSummaryService {
         (SELECT target_weight FROM Weight_Target WHERE phone = ?) as target_weight,
         (SELECT DATE_FORMAT(target_date, '%Y-%m-%d') FROM Weight_Target WHERE phone = ?) as target_date
     `;
-    const result = await this.customerRepository.query(query, [phone, phone, phone, phone, phone]);
+    const result = await this.customerRepository.query(query, [
+      phone,
+      phone,
+      phone,
+      phone,
+      phone,
+    ]);
     const initialWeight = result[0]?.initial_weight || 0;
     const currentWeight = result[0]?.current_weight || 0;
     const height = result[0]?.height || 0;
@@ -279,7 +312,7 @@ export class HealthSummaryService {
       const timeDiff = targetDateObj.getTime() - now.getTime();
       daysRemaining = Math.ceil(timeDiff / (1000 * 3600 * 24));
     }
-    
+
     return {
       initial_weight: initialWeight,
       current_weight: currentWeight,
@@ -287,7 +320,7 @@ export class HealthSummaryService {
       standard_weight_range: standardWeightRange,
       target_weight: targetWeight,
       target_date: targetDate,
-      days_remaining: daysRemaining
+      days_remaining: daysRemaining,
     };
   }
 
@@ -405,7 +438,16 @@ export class HealthSummaryService {
       FROM DailyStats
       ORDER BY date ASC
     `;
-    
-    return this.checkinRecordRepository.query(query, [month, month, phone, phone, phone, phone, phone, phone]);
+
+    return this.checkinRecordRepository.query(query, [
+      month,
+      month,
+      phone,
+      phone,
+      phone,
+      phone,
+      phone,
+      phone,
+    ]);
   }
 }

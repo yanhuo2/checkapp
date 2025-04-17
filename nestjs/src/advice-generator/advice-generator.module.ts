@@ -9,15 +9,10 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      Advice,
-      Review,
-      ReviewSummary,
-      SummaryEntity
-    ])
+    TypeOrmModule.forFeature([Advice, Review, ReviewSummary, SummaryEntity]),
   ],
   controllers: [AdviceGeneratorController],
   providers: [AdviceGeneratorService],
-  exports: [AdviceGeneratorService]
+  exports: [AdviceGeneratorService],
 })
-export class AdviceGeneratorModule {} 
+export class AdviceGeneratorModule {}

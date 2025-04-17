@@ -38,7 +38,8 @@ if (!fs.existsSync(uploadDir)) {
       storage: diskStorage({
         destination: uploadDir,
         filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
           const ext = path.extname(file.originalname);
           cb(null, file.fieldname + '-' + uniqueSuffix + ext);
         },
@@ -60,4 +61,4 @@ if (!fs.existsSync(uploadDir)) {
   providers: [ExcelImportService],
   exports: [ExcelImportService],
 })
-export class ExcelImportModule {} 
+export class ExcelImportModule {}

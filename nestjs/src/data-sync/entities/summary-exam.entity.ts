@@ -17,4 +17,4 @@ export class SummaryExamEntity {
   @ManyToOne(() => ExamEntity)
   @JoinColumn({ name: 'examId' })
   exam: ExamEntity;
-} 
+}

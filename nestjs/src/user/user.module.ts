@@ -7,12 +7,9 @@ import { UserController } from './user.controller';
 import { AdviceModule } from '../advice/advice.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([User]),
-    forwardRef(() => AdviceModule)
-  ],
+  imports: [TypeOrmModule.forFeature([User]), forwardRef(() => AdviceModule)],
   controllers: [UserController],
   providers: [UserService, UserRepository],
-  exports: [UserService, TypeOrmModule, UserRepository]
+  exports: [UserService, TypeOrmModule, UserRepository],
 })
 export class UserModule {}

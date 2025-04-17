@@ -10,9 +10,9 @@ export class Group {
   @Column({ name: 'Name', length: 100 })
   name: string;
 
-  @OneToMany(() => Campus, campus => campus.group)
+  @OneToMany(() => Campus, (campus) => campus.group)
   campuses: Campus[];
 
-  @OneToMany(() => User, user => user.group)
+  @OneToMany(() => User, (user) => user.group)
   users: User[];
-} 
+}

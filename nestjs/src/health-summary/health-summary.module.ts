@@ -7,11 +7,9 @@ import { CheckinGoal } from '../checkin-goal/entities/checkin-goal.entity';
 import { Customer } from '../customer/entities/customer.entity';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([CheckinRecord, CheckinGoal, Customer]),
-  ],
+  imports: [TypeOrmModule.forFeature([CheckinRecord, CheckinGoal, Customer])],
   controllers: [HealthSummaryController],
   providers: [HealthSummaryService],
   exports: [HealthSummaryService],
 })
-export class HealthSummaryModule {} 
+export class HealthSummaryModule {}

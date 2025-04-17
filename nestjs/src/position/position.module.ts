@@ -8,6 +8,6 @@ import { StaffPosition } from './entities/staff-position.entity';
   imports: [TypeOrmModule.forFeature([StaffPosition])],
   controllers: [PositionController],
   providers: [PositionService],
-  exports: [PositionService]
+  exports: [PositionService],
 })
 export class PositionModule {}

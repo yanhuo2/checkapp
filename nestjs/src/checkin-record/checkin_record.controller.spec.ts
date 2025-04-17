@@ -41,7 +41,7 @@ describe('CheckinRecordController', () => {
         checkinTypeId: 1,
         quantity: 100,
         unitId: 1,
-        completionTime: '2023-01-01'
+        completionTime: '2023-01-01',
       };
       await controller.create(dto);
       expect(service.create).toHaveBeenCalledWith(dto);
@@ -103,19 +103,19 @@ describe('CheckinRecordController', () => {
         phone: '1234567890',
         checkinTypeId: '1',
         unitId: '1',
-        date: '2023-01-01'
+        date: '2023-01-01',
       };
       await controller.findRecordByFields(
         params.phone,
         +params.checkinTypeId,
         +params.unitId,
-        params.date
+        params.date,
       );
       expect(service.findRecordByFields).toHaveBeenCalledWith(
         params.phone,
         +params.checkinTypeId,
         +params.unitId,
-        params.date
+        params.date,
       );
     });
   });

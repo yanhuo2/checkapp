@@ -28,8 +28,8 @@ describe('ReviewService', () => {
       assignedAdvices: [],
       givenAdvices: [],
       reviews: [],
-      prompts: []
-    }
+      prompts: [],
+    },
   };
 
   beforeEach(async () => {
@@ -68,22 +68,26 @@ describe('ReviewService', () => {
       jest.spyOn(repository, 'save').mockResolvedValue(mockReview);
       const result = await service.createReview('1', '1', 'url');
       expect(result).toEqual(mockReview);
-      expect(repository.save).toHaveBeenCalledWith(expect.objectContaining({
-        orderId: '1',
-        reviewId: '1',
-        reportURL: 'url'
-      }));
+      expect(repository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderId: '1',
+          reviewId: '1',
+          reportURL: 'url',
+        }),
+      );
     });
   });
 
   describe('updateReview', () => {
     it('should update an existing review', async () => {
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1 } as any);
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1 } as any);
       const result = await service.updateReview('1', '1', 'new-url');
       expect(result).toBe(1);
       expect(repository.update).toHaveBeenCalledWith(
         { reviewId: '1' },
-        { orderId: '1', reportURL: 'new-url' }
+        { orderId: '1', reportURL: 'new-url' },
       );
     });
   });
@@ -93,7 +97,9 @@ describe('ReviewService', () => {
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockReview);
       const result = await service.getReviewByReviewId('1');
       expect(result).toEqual(mockReview);
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { reviewId: '1' } });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { reviewId: '1' },
+      });
     });
   });
 });

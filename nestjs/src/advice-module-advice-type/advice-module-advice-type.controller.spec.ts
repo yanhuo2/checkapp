@@ -24,8 +24,12 @@ describe('AdviceModuleAdviceTypeController', () => {
       ],
     }).compile();
 
-    controller = module.get<AdviceModuleAdviceTypeController>(AdviceModuleAdviceTypeController);
-    service = module.get<AdviceModuleAdviceTypeService>(AdviceModuleAdviceTypeService);
+    controller = module.get<AdviceModuleAdviceTypeController>(
+      AdviceModuleAdviceTypeController,
+    );
+    service = module.get<AdviceModuleAdviceTypeService>(
+      AdviceModuleAdviceTypeService,
+    );
   });
 
   it('should be defined', () => {
@@ -43,7 +47,9 @@ describe('AdviceModuleAdviceTypeController', () => {
     it('should call service.findByAdviceModuleId with correct params', async () => {
       const adviceModuleId = '1';
       await controller.findByAdviceModuleId(adviceModuleId);
-      expect(service.findByAdviceModuleId).toHaveBeenCalledWith(parseInt(adviceModuleId));
+      expect(service.findByAdviceModuleId).toHaveBeenCalledWith(
+        parseInt(adviceModuleId),
+      );
     });
   });
 
@@ -51,7 +57,10 @@ describe('AdviceModuleAdviceTypeController', () => {
     it('should call service.create with correct params', async () => {
       const createDto = { adviceModuleId: 1, adviceTypeId: 2 };
       await controller.create(createDto);
-      expect(service.create).toHaveBeenCalledWith(createDto.adviceModuleId, createDto.adviceTypeId);
+      expect(service.create).toHaveBeenCalledWith(
+        createDto.adviceModuleId,
+        createDto.adviceTypeId,
+      );
     });
   });
 
@@ -60,7 +69,10 @@ describe('AdviceModuleAdviceTypeController', () => {
       const adviceModuleId = '1';
       const adviceTypeId = '2';
       await controller.findOne(adviceModuleId, adviceTypeId);
-      expect(service.findOne).toHaveBeenCalledWith(parseInt(adviceModuleId), parseInt(adviceTypeId));
+      expect(service.findOne).toHaveBeenCalledWith(
+        parseInt(adviceModuleId),
+        parseInt(adviceTypeId),
+      );
     });
   });
 
@@ -83,7 +95,10 @@ describe('AdviceModuleAdviceTypeController', () => {
       const adviceModuleId = '1';
       const adviceTypeId = '2';
       await controller.remove(adviceModuleId, adviceTypeId);
-      expect(service.remove).toHaveBeenCalledWith(parseInt(adviceModuleId), parseInt(adviceTypeId));
+      expect(service.remove).toHaveBeenCalledWith(
+        parseInt(adviceModuleId),
+        parseInt(adviceTypeId),
+      );
     });
   });
 });

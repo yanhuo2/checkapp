@@ -29,7 +29,9 @@ describe('SummaryExamController', () => {
 
     controller = module.get<SummaryExamController>(SummaryExamController);
     service = module.get<SummaryExamService>(SummaryExamService);
-    repository = module.get<Repository<SummaryExam>>(getRepositoryToken(SummaryExam));
+    repository = module.get<Repository<SummaryExam>>(
+      getRepositoryToken(SummaryExam),
+    );
   });
 
   it('should be defined', () => {
@@ -43,7 +45,9 @@ describe('SummaryExamController', () => {
         exam: {} as Exam,
       };
 
-      jest.spyOn(service, 'create').mockResolvedValue(summaryExam as SummaryExam);
+      jest
+        .spyOn(service, 'create')
+        .mockResolvedValue(summaryExam as SummaryExam);
 
       expect(await controller.create(summaryExam)).toEqual(summaryExam);
       expect(service.create).toHaveBeenCalledWith(summaryExam);
@@ -60,10 +64,17 @@ describe('SummaryExamController', () => {
         exam: {} as Exam,
       };
 
-      jest.spyOn(service, 'findBySummaryAndExam').mockResolvedValue(mockSummaryExam);
+      jest
+        .spyOn(service, 'findBySummaryAndExam')
+        .mockResolvedValue(mockSummaryExam);
 
-      expect(await controller.findBySummaryAndExam(summaryID, examId)).toEqual(mockSummaryExam);
-      expect(service.findBySummaryAndExam).toHaveBeenCalledWith(summaryID, examId);
+      expect(await controller.findBySummaryAndExam(summaryID, examId)).toEqual(
+        mockSummaryExam,
+      );
+      expect(service.findBySummaryAndExam).toHaveBeenCalledWith(
+        summaryID,
+        examId,
+      );
     });
   });
 });

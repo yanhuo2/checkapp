@@ -24,18 +24,18 @@ export class Customer {
   @Column({ type: 'int', default: 0, comment: '用户状态：0-未邀请，1-已邀请' })
   status: number;
 
-  @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.customer)
+  @OneToMany(() => CheckinGoal, (checkinGoal) => checkinGoal.customer)
   checkinGoals: CheckinGoal[];
 
-  @OneToMany(() => Order, order => order.customer)
+  @OneToMany(() => Order, (order) => order.customer)
   orders: Order[];
 
-  @OneToMany(() => CheckinRecord, checkinRecord => checkinRecord.customer)
+  @OneToMany(() => CheckinRecord, (checkinRecord) => checkinRecord.customer)
   checkinRecords: CheckinRecord[];
 
-  @OneToMany(() => Advice, advice => advice.assignUser)
+  @OneToMany(() => Advice, (advice) => advice.assignUser)
   assignedAdvices: Advice[];
 
-  @OneToMany(() => Advice, advice => advice.adviceUser)
+  @OneToMany(() => Advice, (advice) => advice.adviceUser)
   givenAdvices: Advice[];
 }

@@ -1,4 +1,9 @@
-import { Injectable, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
@@ -7,7 +12,7 @@ export enum AuthResultCode {
   SUCCESS = 200,
   PHONE_NOT_FOUND = 404,
   PASSWORD_INCORRECT = 401,
-  SERVER_ERROR = 500
+  SERVER_ERROR = 500,
 }
 
 export interface AuthResult {
@@ -20,25 +25,25 @@ export interface AuthResult {
 export class CustomerAuthService {
   constructor(
     @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>
+    private readonly customerRepository: Repository<Customer>,
   ) {}
 
   async verifyCustomer(phone: string, password: string): Promise<AuthResult> {
     try {
       // 查找所有匹配phone的客户
       const customers = await this.customerRepository.find({
-        where: { phone }
+        where: { phone },
       });
 
       if (!customers || customers.length === 0) {
         return {
           code: AuthResultCode.PHONE_NOT_FOUND,
-          message: '手机号码用户不存在'
+          message: '手机号码用户不存在',
         };
       }
 
       // 检查是否有任何一个customerId的后六位匹配password
-      const matchedCustomer = customers.find(customer => {
+      const matchedCustomer = customers.find((customer) => {
         const lastSixDigits = customer.customerId.slice(-6);
         return lastSixDigits === password;
       });
@@ -46,7 +51,7 @@ export class CustomerAuthService {
       if (!matchedCustomer) {
         return {
           code: AuthResultCode.PASSWORD_INCORRECT,
-          message: '密码错误'
+          message: '密码错误',
         };
       }
 
@@ -55,21 +60,20 @@ export class CustomerAuthService {
       return {
         code: AuthResultCode.SUCCESS,
         message: '认证成功',
-        data: safeCustomerData
+        data: safeCustomerData,
       };
-
     } catch (error) {
       console.error('Error in verifyCustomer:', error);
       return {
         code: AuthResultCode.SERVER_ERROR,
-        message: '服务器内部错误'
+        message: '服务器内部错误',
       };
     }
   }
 
   async validateCustomer(phone: string, code: string): Promise<Customer> {
     const customer = await this.customerRepository.findOne({
-      where: { phone }
+      where: { phone },
     });
 
     if (!customer) {
@@ -94,4 +98,4 @@ export class CustomerAuthService {
     const { customerId, ...safeCustomerData } = matchedCustomer;
     return safeCustomerData;
   }
-} 
+}

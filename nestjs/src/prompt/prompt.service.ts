@@ -23,10 +23,10 @@ export class PromptService {
           where: {
             userId: promptDto.userId,
             adviceModuleId: promptDto.adviceModuleId,
-            adviceTypeId: promptDto.adviceTypeId
-          }
+            adviceTypeId: promptDto.adviceTypeId,
+          },
         });
-        
+
         if (existingPrompt) {
           // 更新现有记录
           existingPrompt.prompt = promptDto.prompt;
@@ -45,16 +45,24 @@ export class PromptService {
     return this.promptRepository.findOne({ where: { ID: id } });
   }
 
-  async findByUserAndAdviceModule(userId: number, adviceModuleId: number): Promise<Prompt[]> {
-    console.log("Finding prompts for userId:", userId, "and adviceModuleId:", adviceModuleId);
+  async findByUserAndAdviceModule(
+    userId: number,
+    adviceModuleId: number,
+  ): Promise<Prompt[]> {
+    console.log(
+      'Finding prompts for userId:',
+      userId,
+      'and adviceModuleId:',
+      adviceModuleId,
+    );
     try {
       const prompts = await this.promptRepository.find({
         where: {
           userId: userId,
-          adviceModuleId: adviceModuleId
-        }
+          adviceModuleId: adviceModuleId,
+        },
       });
-      console.log("Found prompts:", prompts);
+      console.log('Found prompts:', prompts);
       return prompts;
     } catch (error) {
       console.error('Error in findByUserAndAdviceModule service:', error);
@@ -62,14 +70,18 @@ export class PromptService {
     }
   }
 
-  async findByUserModuleType(userId: number, moduleId: number, typeId: number): Promise<Prompt> {
+  async findByUserModuleType(
+    userId: number,
+    moduleId: number,
+    typeId: number,
+  ): Promise<Prompt> {
     return this.promptRepository.findOne({
       where: {
         userId: userId,
         adviceModuleId: moduleId,
         adviceTypeId: typeId,
-        isActive: 1
-      }
+        isActive: 1,
+      },
     });
   }
 
@@ -80,12 +92,14 @@ export class PromptService {
           userId: prompt.userId,
           adviceModuleId: prompt.adviceModuleId,
           adviceTypeId: prompt.adviceTypeId,
-          ID: Not(id) // Exclude current record
-        }
+          ID: Not(id), // Exclude current record
+        },
       });
 
       if (exists) {
-        throw new Error('Another prompt with the same UserID, AdviceModuleID and AdviceTypeID already exists');
+        throw new Error(
+          'Another prompt with the same UserID, AdviceModuleID and AdviceTypeID already exists',
+        );
       }
     }
 
@@ -107,15 +121,15 @@ export class PromptService {
           where: {
             userId: userId,
             adviceModuleId: adviceModuleId,
-            adviceTypeId: adviceTypeId
-          }
+            adviceTypeId: adviceTypeId,
+          },
         });
 
         if (existingPrompt) {
           // 如果存在，更新记录
           return this.promptRepository.update(
             { ID: existingPrompt.ID },
-            { prompt: promptData.prompt }
+            { prompt: promptData.prompt },
           );
         } else {
           // 如果不存在，创建新记录
@@ -123,7 +137,7 @@ export class PromptService {
             userId: userId,
             adviceModuleId: adviceModuleId,
             adviceTypeId: adviceTypeId,
-            prompt: promptData.prompt
+            prompt: promptData.prompt,
           });
           return this.promptRepository.save(newPrompt);
         }

@@ -19,7 +19,9 @@ describe('AdviceTypeService', () => {
             findOne: jest.fn().mockResolvedValue({}),
             create: jest.fn().mockReturnValue({}),
             save: jest.fn().mockResolvedValue({}),
-            update: jest.fn().mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] }),
+            update: jest
+              .fn()
+              .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] }),
             delete: jest.fn().mockResolvedValue({ affected: 1, raw: [] }),
           },
         },
@@ -27,7 +29,9 @@ describe('AdviceTypeService', () => {
     }).compile();
 
     service = module.get<AdviceTypeService>(AdviceTypeService);
-    repository = module.get<Repository<AdviceType>>(getRepositoryToken(AdviceType));
+    repository = module.get<Repository<AdviceType>>(
+      getRepositoryToken(AdviceType),
+    );
   });
 
   it('should be defined', () => {
@@ -36,7 +40,15 @@ describe('AdviceTypeService', () => {
 
   describe('findAll', () => {
     it('should return an array of advice types', async () => {
-      const result: AdviceType[] = [{ id: 1, name: 'Test Advice Type', advices: [], adviceModules: [], prompts: [] }];
+      const result: AdviceType[] = [
+        {
+          id: 1,
+          name: 'Test Advice Type',
+          advices: [],
+          adviceModules: [],
+          prompts: [],
+        },
+      ];
       jest.spyOn(repository, 'find').mockResolvedValue(result);
       expect(await service.findAll()).toBe(result);
     });
@@ -44,7 +56,13 @@ describe('AdviceTypeService', () => {
 
   describe('findOne', () => {
     it('should return a single advice type', async () => {
-      const result: AdviceType = { id: 1, name: 'Test Advice Type', advices: [], adviceModules: [], prompts: [] };
+      const result: AdviceType = {
+        id: 1,
+        name: 'Test Advice Type',
+        advices: [],
+        adviceModules: [],
+        prompts: [],
+      };
       jest.spyOn(repository, 'findOne').mockResolvedValue(result);
       expect(await service.findOne(1)).toBe(result);
     });
@@ -53,7 +71,13 @@ describe('AdviceTypeService', () => {
   describe('create', () => {
     it('should create a new advice type', async () => {
       const createDto = { name: 'New Advice Type' };
-      const result: AdviceType = { id: 1, name: 'New Advice Type', advices: [], adviceModules: [], prompts: [] };
+      const result: AdviceType = {
+        id: 1,
+        name: 'New Advice Type',
+        advices: [],
+        adviceModules: [],
+        prompts: [],
+      };
       jest.spyOn(repository, 'create').mockReturnValue(result);
       jest.spyOn(repository, 'save').mockResolvedValue(result);
       expect(await service.create(createDto)).toBe(result);
@@ -63,8 +87,16 @@ describe('AdviceTypeService', () => {
   describe('update', () => {
     it('should update an existing advice type', async () => {
       const updateDto = { name: 'Updated Advice Type' };
-      const result: AdviceType = { id: 1, name: 'Updated Advice Type', advices: [], adviceModules: [], prompts: [] };
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
+      const result: AdviceType = {
+        id: 1,
+        name: 'Updated Advice Type',
+        advices: [],
+        adviceModules: [],
+        prompts: [],
+      };
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
       jest.spyOn(repository, 'findOne').mockResolvedValue(result);
       expect(await service.update(1, updateDto)).toBe(result);
     });
@@ -72,7 +104,9 @@ describe('AdviceTypeService', () => {
 
   describe('remove', () => {
     it('should remove an advice type', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 1, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 1, raw: [] });
       expect(await service.remove(1)).toBeUndefined();
     });
   });

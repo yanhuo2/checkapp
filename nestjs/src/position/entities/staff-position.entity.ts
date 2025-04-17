@@ -9,6 +9,6 @@ export class StaffPosition {
   @Column({ name: 'Name', length: 100 })
   name: string;
 
-  @OneToMany(() => User, user => user.position)
+  @OneToMany(() => User, (user) => user.position)
   users: User[];
-} 
+}

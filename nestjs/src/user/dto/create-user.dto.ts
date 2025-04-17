@@ -1,10 +1,16 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsNumber,
+  IsBoolean,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateUserDto {
   @ApiProperty({
     description: '用户名',
-    example: 'admin'
+    example: 'admin',
   })
   @IsString()
   @IsNotEmpty()
@@ -12,7 +18,7 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: '密码',
-    example: '123456'
+    example: '123456',
   })
   @IsString()
   @IsNotEmpty()
@@ -20,7 +26,7 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: '姓名',
-    example: '管理员'
+    example: '管理员',
   })
   @IsString()
   @IsNotEmpty()
@@ -28,7 +34,7 @@ export class CreateUserDto {
 
   @ApiProperty({
     description: '手机号',
-    example: '13800138000'
+    example: '13800138000',
   })
   @IsString()
   @IsNotEmpty()
@@ -37,7 +43,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: '组织ID',
     required: false,
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsOptional()
@@ -46,7 +52,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: '院区ID',
     required: false,
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsOptional()
@@ -55,7 +61,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: '部门ID',
     required: false,
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsOptional()
@@ -64,7 +70,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: '职位ID',
     required: false,
-    example: 1
+    example: 1,
   })
   @IsNumber()
   @IsOptional()
@@ -73,7 +79,7 @@ export class CreateUserDto {
   @ApiProperty({
     description: '是否启用',
     required: false,
-    default: true
+    default: true,
   })
   @IsBoolean()
   @IsOptional()

@@ -19,9 +19,9 @@ export class Summary {
   @Column({ name: 'consultAdvise', type: 'text' })
   consultAdvise: string;
 
-  @OneToMany(() => ReviewSummary, reviewSummary => reviewSummary.summary)
+  @OneToMany(() => ReviewSummary, (reviewSummary) => reviewSummary.summary)
   reviewSummaries: ReviewSummary[];
 
-  @OneToMany(() => SummaryExam, summaryExam => summaryExam.summary)
+  @OneToMany(() => SummaryExam, (summaryExam) => summaryExam.summary)
   summaryExams: SummaryExam[];
 }

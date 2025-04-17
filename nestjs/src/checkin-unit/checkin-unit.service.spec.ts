@@ -26,7 +26,9 @@ describe('CheckinUnitService', () => {
     }).compile();
 
     service = module.get<CheckinUnitService>(CheckinUnitService);
-    repository = module.get<Repository<CheckinUnit>>(getRepositoryToken(CheckinUnit));
+    repository = module.get<Repository<CheckinUnit>>(
+      getRepositoryToken(CheckinUnit),
+    );
   });
 
   it('should be defined', () => {
@@ -41,7 +43,7 @@ describe('CheckinUnitService', () => {
         id: 1,
         name: '步数',
         checkinGoals: [],
-        checkinRecords: []
+        checkinRecords: [],
       };
 
       jest.spyOn(repository, 'create').mockReturnValue(expectedResult);
@@ -59,14 +61,14 @@ describe('CheckinUnitService', () => {
           id: 1,
           name: '步数',
           checkinGoals: [],
-          checkinRecords: []
+          checkinRecords: [],
         },
         {
           id: 2,
           name: '公里',
           checkinGoals: [],
-          checkinRecords: []
-        }
+          checkinRecords: [],
+        },
       ];
 
       jest.spyOn(repository, 'find').mockResolvedValue(expectedResult);
@@ -82,7 +84,7 @@ describe('CheckinUnitService', () => {
         id: 1,
         name: '步数',
         checkinGoals: [],
-        checkinRecords: []
+        checkinRecords: [],
       };
 
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);
@@ -99,7 +101,7 @@ describe('CheckinUnitService', () => {
         id: 1,
         name: '新的名称',
         checkinGoals: [],
-        checkinRecords: []
+        checkinRecords: [],
       };
 
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);
@@ -116,7 +118,7 @@ describe('CheckinUnitService', () => {
         id: 1,
         name: '步数',
         checkinGoals: [],
-        checkinRecords: []
+        checkinRecords: [],
       };
 
       jest.spyOn(repository, 'findOneBy').mockResolvedValue(expectedResult);

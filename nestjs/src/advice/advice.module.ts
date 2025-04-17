@@ -21,11 +21,11 @@ import { SummaryEntity } from '../data-sync/entities/summary.entity';
       Order,
       Review,
       ReviewSummary,
-      SummaryEntity
+      SummaryEntity,
     ]),
   ],
   controllers: [AdviceController],
   providers: [AdviceService],
-  exports: [AdviceService]
+  exports: [AdviceService],
 })
 export class AdviceModule {}

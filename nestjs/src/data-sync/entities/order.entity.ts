@@ -1,4 +1,10 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
 
 @Entity('Orders')
@@ -24,4 +30,4 @@ export class OrderEntity {
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'data_source' })
   dataSource: DataSourceEntity;
-} 
+}

@@ -1,4 +1,13 @@
-import { Controller, Get, Render, Req, Param, Post, Body, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Render,
+  Req,
+  Param,
+  Post,
+  Body,
+  Res,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { Request, Response } from 'express';
 
@@ -20,10 +29,10 @@ export class AppController {
     if (!req.session || !req.session['userId']) {
       return res.redirect('/');
     }
-    
+
     return res.render('profile', {
       title: '个人信息',
-      session: req.session
+      session: req.session,
     });
   }
 }

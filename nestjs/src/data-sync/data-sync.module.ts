@@ -29,4 +29,4 @@ import { ReviewSummaryEntity } from './entities/review-summary.entity';
   providers: [DataSyncService, AuthService],
   exports: [DataSyncService],
 })
-export class DataSyncModule {} 
+export class DataSyncModule {}

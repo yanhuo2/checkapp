@@ -24,21 +24,21 @@ describe('PromptController', () => {
       assignedAdvices: [],
       givenAdvices: [],
       reviews: [],
-      prompts: []
+      prompts: [],
     },
     adviceModule: {
       id: 1,
       name: 'BMI 管理',
       advices: [],
-      adviceTypes: []
+      adviceTypes: [],
     },
     adviceType: {
       id: 1,
       name: '运动建议',
       advices: [],
-      adviceModules: []
+      adviceModules: [],
     },
-    prompt: '测试提示内容'
+    prompt: '测试提示内容',
   };
 
   beforeEach(async () => {
@@ -52,7 +52,7 @@ describe('PromptController', () => {
             findAll: jest.fn().mockResolvedValue([mockPrompt]),
             findOne: jest.fn().mockResolvedValue(mockPrompt),
             update: jest.fn().mockResolvedValue(mockPrompt),
-            remove: jest.fn().mockResolvedValue(undefined)
+            remove: jest.fn().mockResolvedValue(undefined),
           },
         },
       ],
@@ -72,7 +72,7 @@ describe('PromptController', () => {
         userId: 1,
         adviceModuleId: 1,
         adviceTypeId: 1,
-        prompt: '测试提示内容'
+        prompt: '测试提示内容',
       };
 
       const result = await controller.create(createPromptDto);

@@ -16,4 +16,4 @@ export class SummaryEntity {
 
   @Column()
   consultAdvise: string;
-} 
+}

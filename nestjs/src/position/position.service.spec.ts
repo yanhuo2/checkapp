@@ -35,44 +35,54 @@ describe('PositionService', () => {
   });
 
   describe('findAll', () => {
-it('should return an array of positions', async () => {
-  const result = [{ id: 1, name: 'System Administrator' }];
-  jest.spyOn(repository, 'find').mockResolvedValue(result);
-  expect(await service.findAll()).toEqual(result);
-});
+    it('should return an array of positions', async () => {
+      const result = [{ id: 1, name: 'System Administrator' }];
+      jest.spyOn(repository, 'find').mockResolvedValue(result);
+      expect(await service.findAll()).toEqual(result);
+    });
   });
 
   describe('findOne', () => {
-it('should return a single position', async () => {
-  const result = { id: 1, name: 'System Administrator' };
-  jest.spyOn(repository, 'findOne').mockResolvedValue(result);
-  expect(await service.findOne(1)).toEqual(result);
-});
+    it('should return a single position', async () => {
+      const result = { id: 1, name: 'System Administrator' };
+      jest.spyOn(repository, 'findOne').mockResolvedValue(result);
+      expect(await service.findOne(1)).toEqual(result);
+    });
   });
 
   describe('remove', () => {
     it('should remove a position', async () => {
       const result = {};
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 1, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 1, raw: [] });
       expect(await service.remove(1)).toBeUndefined();
     });
   });
 
   describe('create', () => {
-it('should create a new position', async () => {
-  const result = { id: 1, name: 'System Administrator' };
-  jest.spyOn(repository, 'create').mockImplementation((dto) => ({ id: 1, name: dto.name }));
-  jest.spyOn(repository, 'save').mockResolvedValue(result);
-  expect(await service.create({ name: 'System Administrator' })).toEqual(result);
-});
+    it('should create a new position', async () => {
+      const result = { id: 1, name: 'System Administrator' };
+      jest
+        .spyOn(repository, 'create')
+        .mockImplementation((dto) => ({ id: 1, name: dto.name }));
+      jest.spyOn(repository, 'save').mockResolvedValue(result);
+      expect(await service.create({ name: 'System Administrator' })).toEqual(
+        result,
+      );
+    });
   });
 
   describe('update', () => {
-it('should update a position', async () => {
-  const result = { id: 1, name: 'System Administrator' };
-  jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
-  jest.spyOn(repository, 'findOne').mockResolvedValue(result);
-  expect(await service.update(1, { name: 'System Administrator' })).toEqual(result);
-});
+    it('should update a position', async () => {
+      const result = { id: 1, name: 'System Administrator' };
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
+      jest.spyOn(repository, 'findOne').mockResolvedValue(result);
+      expect(await service.update(1, { name: 'System Administrator' })).toEqual(
+        result,
+      );
+    });
   });
 });

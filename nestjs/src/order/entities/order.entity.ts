@@ -1,4 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
 import { Review } from '../../review/entities/review.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
@@ -54,14 +61,14 @@ export class Order {
   })
   @Column({ name: 'data_source', type: 'int', nullable: true })
   dataSourceId: number;
-  
+
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
 
   // 虚拟列，存储数据来源名称
   data_source_name?: string;
 
-  @ManyToOne(() => Customer, customer => customer.orders)
+  @ManyToOne(() => Customer, (customer) => customer.orders)
   @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
   customer: Customer;
 
@@ -73,13 +80,13 @@ export class Order {
   @JoinColumn({ name: 'data_source' })
   dataSource: DataSourceEntity;
 
-  @OneToMany(() => Review, review => review.order)
+  @OneToMany(() => Review, (review) => review.order)
   reviews: Review[];
 
   @ApiProperty({
     description: '自定义提示词列表',
-    type: [OrderCustomPrompt]
+    type: [OrderCustomPrompt],
   })
-  @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
+  @OneToMany(() => OrderCustomPrompt, (customPrompt) => customPrompt.order)
   customPrompts: OrderCustomPrompt[];
 }

@@ -8,11 +8,9 @@ import { AdviceModule } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Prompt, User, AdviceModule, AdviceType])
-  ],
+  imports: [TypeOrmModule.forFeature([Prompt, User, AdviceModule, AdviceType])],
   controllers: [PromptController],
   providers: [PromptService],
-  exports: [PromptService]
+  exports: [PromptService],
 })
 export class PromptModule {}
