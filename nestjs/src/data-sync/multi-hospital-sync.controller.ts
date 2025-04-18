@@ -345,4 +345,55 @@ export class MultiHospitalSyncController {
       };
     }
   }
+
+  @Post('save-exam-details')
+  @ApiOperation({ summary: '获取并保存检查项目的详细结果' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        apiId: {
+          type: 'number',
+          description: '医院API配置ID',
+          example: 1
+        },
+        examId: {
+          type: 'string',
+          description: '检查项目ID',
+          example: '3a18e777-a82a-3971-f0ea-0d67f4e9d074'
+        }
+      },
+      required: ['apiId', 'examId']
+    }
+  })
+  async saveExamDetails(@Body() params: { apiId: number; examId: string }) {
+    try {
+      this.logger.log(`开始获取并保存检查项目 ${params.examId} 的详细结果，医院API ID: ${params.apiId}`);
+      
+      // 获取医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => config.id === Number(params.apiId));
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: `找不到ID为 ${params.apiId} 的医院API配置`
+        };
+      }
+      
+      // 获取并保存检查项目详细结果
+      await this.multiHospitalSyncService.fetchAndSaveExamDetails(params.examId, apiConfig);
+      
+      return {
+        success: true,
+        message: `检查项目 ${params.examId} 的详细结果保存成功`
+      };
+    } catch (error) {
+      this.logger.error(`获取并保存检查项目详细结果失败: ${error.message}`);
+      return {
+        success: false,
+        message: `获取并保存检查项目详细结果失败: ${error.message}`
+      };
+    }
+  }
 } 

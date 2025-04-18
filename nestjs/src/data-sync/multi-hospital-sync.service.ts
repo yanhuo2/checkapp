@@ -707,6 +707,30 @@ export class MultiHospitalSyncService {
         this.logger.debug(`摘要数据示例(examSummaries): ${JSON.stringify(firstExamSummary).substring(0, 500)}...`);
       }
       
+      // 处理检查项目数据
+      if (orderDetail.exams && Array.isArray(orderDetail.exams) && orderDetail.exams.length > 0) {
+        this.logger.log(`开始处理订单 ${orderId} 的检查项目信息，共 ${orderDetail.exams.length} 项`);
+        await this.saveExamData(orderDetail.exams, apiConfig);
+        
+        // 为每个检查项目获取详细结果
+        for (const exam of orderDetail.exams) {
+          // 只获取已有报告日期的检查项目的详细结果
+          if (exam.id && exam.reportDateTime) {
+            this.logger.log(`获取已完成的检查项目 ${exam.id} - ${exam.name} 的详细结果`);
+            try {
+              await this.fetchAndSaveExamDetails(exam.id, apiConfig);
+            } catch (detailError) {
+              this.logger.error(`获取检查项目 ${exam.id} 详细结果失败: ${detailError.message}`);
+              // 继续处理下一个检查项目，不影响主流程
+            }
+          } else {
+            this.logger.debug(`检查项目 ${exam.id} - ${exam.name} 未完成，跳过获取详细结果`);
+          }
+        }
+      } else {
+        this.logger.debug(`订单 ${orderId} 没有检查项目数据`);
+      }
+      
       // 保存订单摘要
       this.logger.log(`开始保存订单摘要信息: ${orderId}`);
       try {
@@ -736,6 +760,133 @@ export class MultiHospitalSyncService {
       if (error.response) {
         this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
       }
+    }
+  }
+
+  /**
+   * 保存检查项目数据
+   * @param exams 检查项目数组
+   * @param apiConfig 医院API配置
+   */
+  async saveExamData(exams: any[], apiConfig: HospitalApiConfig): Promise<void> {
+    try {
+      if (!exams || !Array.isArray(exams) || exams.length === 0) {
+        this.logger.warn('没有检查项目数据需要保存');
+        return;
+      }
+      
+      this.logger.log(`开始处理 ${exams.length} 条检查项目数据`);
+      
+      // 创建数据库事务
+      const queryRunner = this.connection.createQueryRunner();
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      
+      try {
+        for (const exam of exams) {
+          const examId = exam.id;
+          const examName = exam.name;
+          const orderId = exam.orderId;
+          // 提取reportDateTime和reviewDateTime，可能为null
+          const reportDateTime = exam.reportDateTime ? new Date(exam.reportDateTime) : null;
+          const reviewDateTime = exam.reviewDateTime ? new Date(exam.reviewDateTime) : null;
+          
+          if (!examId || !examName) {
+            this.logger.warn(`跳过无效的检查项目数据: ${JSON.stringify(exam)}`);
+            continue;
+          }
+          
+          this.logger.debug(`处理检查项目: ID=${examId}, 名称=${examName}`);
+          
+          // 获取新的自增ID
+          const newIdResult = await queryRunner.query(
+            `SELECT MAX(ID) as maxId FROM exam`
+          );
+          const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
+          
+          // 检查exam表是否已存在该记录
+          const existingExam = await queryRunner.query(
+            `SELECT * FROM exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+            [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+          );
+          
+          if (existingExam && existingExam.length > 0) {
+            // 更新已存在的记录
+            this.logger.debug(`更新已存在的检查项目: ${examId}`);
+            await queryRunner.query(
+              `UPDATE exam SET 
+                Exam_Name = ?, 
+                Report_Datetime = ?, 
+                Review_Datetime = ?,
+                Updated_at = NOW()
+               WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
+              [
+                examName, 
+                reportDateTime, 
+                reviewDateTime, 
+                examId, 
+                apiConfig.hospitalId, 
+                apiConfig.systemId, 
+                apiConfig.id
+              ]
+            );
+          } else {
+            // 插入新记录
+            this.logger.debug(`创建新的检查项目记录: ${examId}`);
+            await queryRunner.query(
+              `INSERT INTO exam (
+                ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
+                hospital_id, system_id, api_id, Created_at, Updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+              [
+                newId,
+                examId, 
+                examName, 
+                reportDateTime, 
+                reviewDateTime, 
+                apiConfig.hospitalId, 
+                apiConfig.systemId, 
+                apiConfig.id
+              ]
+            );
+          }
+          
+          // 检查order_exam表中是否已存在关联
+          if (orderId) {
+            const existingOrderExam = await queryRunner.query(
+              `SELECT * FROM order_exam WHERE OrderID = ? AND ExamID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+              [orderId, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+            );
+            
+            if (!existingOrderExam || existingOrderExam.length === 0) {
+              // 创建订单与检查项目的关联
+              this.logger.debug(`创建订单与检查项目的关联: OrderID=${orderId}, ExamID=${examId}`);
+              await queryRunner.query(
+                `INSERT INTO order_exam (OrderID, ExamID, hospital_id, system_id, api_id) 
+                 VALUES (?, ?, ?, ?, ?)`,
+                [orderId, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+              );
+            }
+          }
+        }
+        
+        // 提交事务
+        await queryRunner.commitTransaction();
+        this.logger.log(`检查项目数据保存成功，共处理 ${exams.length} 项`);
+      } catch (error) {
+        // 回滚事务
+        if (queryRunner.isTransactionActive) {
+          await queryRunner.rollbackTransaction();
+        }
+        this.logger.error(`保存检查项目数据时发生错误: ${error.message}`);
+        throw error;
+      } finally {
+        // 释放连接
+        await queryRunner.release();
+      }
+    } catch (error) {
+      this.logger.error(`保存检查项目数据失败: ${error.message}`);
+      throw error;
     }
   }
 
@@ -1225,6 +1376,160 @@ export class MultiHospitalSyncService {
       }
     } catch (error) {
       this.logger.error(`保存客户 ${customerId} 的电话号码失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 获取检查项目详细结果并保存到数据库
+   * @param examId 检查项目ID
+   * @param apiConfig 医院API配置
+   */
+  async fetchAndSaveExamDetails(examId: string, apiConfig: HospitalApiConfig): Promise<void> {
+    try {
+      this.logger.log(`开始获取检查项目 ${examId} 的详细结果`);
+      
+      // 构建API请求URL
+      const baseUrl = apiConfig.apiTenantUrl;
+      if (!baseUrl) {
+        this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
+        return;
+      }
+      
+      // 构建请求URL
+      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${examId}`;
+      const headers = {
+        'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
+      };
+      
+      this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
+      
+      // 发送请求获取检查项目详情
+      const examDetailResponse = await axios.get(examDetailUrl, { headers });
+      const examDetail = examDetailResponse.data;
+      
+      if (!examDetail) {
+        this.logger.warn(`未找到检查项目 ${examId} 的详情`);
+        return;
+      }
+
+      // 检查是否有results数据
+      if (!examDetail.results || !Array.isArray(examDetail.results) || examDetail.results.length === 0) {
+        this.logger.warn(`检查项目 ${examId} 没有结果数据`);
+        return;
+      }
+      
+      this.logger.log(`检查项目 ${examId} 有 ${examDetail.results.length} 项结果数据`);
+      
+      // 创建数据库事务
+      const queryRunner = this.connection.createQueryRunner();
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+      
+      try {
+        // 首先查询exam表中该检查项目的记录，仅用于确认检查项目存在
+        const examRecord = await queryRunner.query(
+          `SELECT ID FROM exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+          [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+        );
+        
+        if (!examRecord || examRecord.length === 0) {
+          this.logger.warn(`找不到检查项目记录: ${examId}`);
+          return;
+        }
+        
+        this.logger.log(`检查项目数据库记录ID: ${examRecord[0].ID}`);
+        
+        // 处理每个结果项
+        for (let i = 0; i < examDetail.results.length; i++) {
+          const result = examDetail.results[i];
+          
+          // 获取新的自增ID
+          const newIdResult = await queryRunner.query(
+            `SELECT MAX(ID) as maxId FROM exam_details`
+          );
+          const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
+          
+          // 使用API返回的原始examId，而不是数据库的exam表ID
+          const apiExamId = examDetail.id || examId;
+          
+          // 检查是否已存在相同结果项
+          const existingDetail = await queryRunner.query(
+            `SELECT * FROM exam_details 
+             WHERE Exam_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+            [apiExamId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+          );
+          
+          if (existingDetail && existingDetail.length > 0) {
+            // 更新已存在的记录
+            this.logger.debug(`更新检查项目结果: ${result.itemName}`);
+            await queryRunner.query(
+              `UPDATE exam_details SET 
+               Text_Value = ?, 
+               Diagnosis = ?, 
+               Unit = ?, 
+               Ref_Range = ?, 
+               Hint = ?, 
+               Result_Flag = ?, 
+               Is_Risk = ?, 
+               Sort = ?
+               WHERE ID = ?`,
+              [
+                result.textValue,
+                result.diagnosis,
+                result.unit,
+                result.refRange,
+                result.hint,
+                result.resultFlag,
+                result.isRisk ? 1 : 0,
+                result.sort !== undefined ? result.sort : i,
+                existingDetail[0].ID
+              ]
+            );
+          } else {
+            // 插入新记录
+            this.logger.debug(`创建检查项目结果: ${result.itemName}`);
+            await queryRunner.query(
+              `INSERT INTO exam_details (
+               ID, Exam_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, 
+               Hint, Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                newId,
+                apiExamId, // 使用API返回的原始examId
+                result.itemName,
+                result.textValue,
+                result.diagnosis,
+                result.unit,
+                result.refRange,
+                result.hint,
+                result.resultFlag,
+                result.isRisk ? 1 : 0,
+                result.sort !== undefined ? result.sort : i,
+                apiConfig.hospitalId,
+                apiConfig.systemId,
+                apiConfig.id
+              ]
+            );
+          }
+        }
+        
+        // 提交事务
+        await queryRunner.commitTransaction();
+        this.logger.log(`检查项目 ${examId} 的详细结果保存成功`);
+      } catch (error) {
+        // 回滚事务
+        await queryRunner.rollbackTransaction();
+        this.logger.error(`保存检查项目详细结果时发生错误: ${error.message}`);
+        throw error;
+      } finally {
+        // 释放连接
+        await queryRunner.release();
+      }
+    } catch (error) {
+      this.logger.error(`获取并保存检查项目详细结果失败: ${error.message}`);
+      if (error.response) {
+        this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
+      }
     }
   }
 }

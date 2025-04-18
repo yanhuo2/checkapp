@@ -773,6 +773,9 @@ export class DataSyncService {
         'Review',
         'Summary',
         'Orders',
+        'Exam',
+        'Exam_Details',
+        'Order_Exam',
         'Physical_Exam_Record',
         'Customer_Phone',
         'Customer'
