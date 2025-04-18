@@ -27,7 +27,7 @@ export class OrderReviewEntity {
   @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
   order: OrderEntity;
 
-  @ManyToOne(() => ReviewEntity)
+  @ManyToOne(() => ReviewEntity, review => review.orderReviews)
   @JoinColumn({ name: 'ReviewID', referencedColumnName: 'reviewId' })
   review: ReviewEntity;
   

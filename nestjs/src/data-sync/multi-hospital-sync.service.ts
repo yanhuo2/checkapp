@@ -798,6 +798,12 @@ export class MultiHospitalSyncService {
           
           this.logger.debug(`处理检查项目: ID=${examId}, 名称=${examName}`);
           
+          // 构建报告下载URL
+          const baseUrl = apiConfig.apiTenantUrl;
+          const tenant = apiConfig.apiTenantId.toUpperCase();
+          const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
+          this.logger.debug(`构建检查报告下载URL: ${reportUrl}`);
+          
           // 获取新的自增ID
           const newIdResult = await queryRunner.query(
             `SELECT MAX(ID) as maxId FROM exam`
@@ -818,12 +824,14 @@ export class MultiHospitalSyncService {
                 Exam_Name = ?, 
                 Report_Datetime = ?, 
                 Review_Datetime = ?,
+                ReportURL = ?,
                 Updated_at = NOW()
                WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
               [
                 examName, 
                 reportDateTime, 
-                reviewDateTime, 
+                reviewDateTime,
+                reportUrl,
                 examId, 
                 apiConfig.hospitalId, 
                 apiConfig.systemId, 
@@ -836,14 +844,15 @@ export class MultiHospitalSyncService {
             await queryRunner.query(
               `INSERT INTO exam (
                 ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
-                hospital_id, system_id, api_id, Created_at, Updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+                ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
               [
                 newId,
                 examId, 
                 examName, 
                 reportDateTime, 
-                reviewDateTime, 
+                reviewDateTime,
+                reportUrl,
                 apiConfig.hospitalId, 
                 apiConfig.systemId, 
                 apiConfig.id
@@ -1169,119 +1178,169 @@ export class MultiHospitalSyncService {
    */
   async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig): Promise<void> {
     try {
+      // 首先检查订单是否已经有关联的review
+      const existingOrderReviews = await this.orderReviewRepository.find({
+        where: { orderId: orderId },
+        relations: ['review']
+      });
+      
+      this.logger.debug(`订单 ${orderId} 已有 ${existingOrderReviews.length} 个关联review`);
+      
+      // 如果已有空的review记录（缺少reportName等字段的记录），获取它们的ID以便更新
+      const emptyReviews = existingOrderReviews.filter(or => 
+        !or.review?.reportName || !or.review?.status || !or.review?.version || !or.review?.generateDateTime
+      );
+      
+      if (emptyReviews.length > 0) {
+        this.logger.log(`发现 ${emptyReviews.length} 条空的review记录，将尝试更新`);
+      }
+      
+      // 获取报告列表
       const reportList = await this.fetchReportList(orderId, apiConfig);
       
       // 记录完整的报告列表用于调试
       this.logger.debug(`报告列表详情: ${JSON.stringify(reportList)}`);
       
       if (!reportList || !reportList.items || reportList.items.length === 0) {
-        this.logger.warn(`订单 ${orderId} 没有报告数据，创建默认健康报告`);
-        
-        // 生成短ID
-        const shortReviewId = this.generateShortReviewId(orderId);
-        
-        // 使用默认健康报告URL
-        const defaultReportUrl = this.buildReportUrl(orderId, '健康报告', apiConfig);
-        
-        // 查询是否已存在
-        const existingReview = await this.reviewRepository.findOne({
-          where: { reviewId: shortReviewId }
-        });
-        
-        if (!existingReview) {
-          // 创建新的review记录，使用默认URL
-          const review = this.reviewRepository.create({
-            reviewId: shortReviewId,
-            reportUrl: defaultReportUrl,
-            hospitalId: apiConfig.hospitalId,
-            systemId: apiConfig.systemId,
-            apiId: apiConfig.id
-          });
-          
-          await this.reviewRepository.save(review);
-          
-          // 创建order-review关联
-          const orderReview = this.orderReviewRepository.create({
-            orderId: orderId,
-            reviewId: shortReviewId,
-            apiId: apiConfig.id,
-            hospitalId: apiConfig.hospitalId,
-            systemId: apiConfig.systemId
-          });
-          
-          await this.orderReviewRepository.save(orderReview);
-          this.logger.log(`已为订单 ${orderId} 创建默认健康报告: ${defaultReportUrl}`);
-        }
-        
+        this.logger.warn(`订单 ${orderId} 没有报告数据，不创建任何记录`);
         return;
       }
       
-      this.logger.debug(`处理 ${reportList.items.length} 个报告`);
+      this.logger.log(`处理 ${reportList.items.length} 个报告`);
       
       // 确保使用reportList.items进行迭代
       for (const report of reportList.items) {
         // 记录原始报告数据，用于调试
         this.logger.debug(`处理报告详情: ${JSON.stringify(report)}`);
         
-        // 显式检查各个可能的字段名
-        const reportNamePossibilities = [
-          report.name,
-          report.reportName,
-          report.filename,
-          report.title,
-          '健康报告' // 默认名称
-        ];
-        
-        // 记录所有可能的名称，用于调试
-        this.logger.debug(`可能的报告名称: ${JSON.stringify(reportNamePossibilities)}`);
-        
-        // 使用找到的第一个非空名称，如果全为空则使用默认名称
-        let reportName = reportNamePossibilities.find(name => name && name !== 'undefined') || '健康报告';
-        
-        this.logger.debug(`选择的报告名称: ${reportName}`);
-        
-        // 再次安全检查，确保不会使用undefined
-        if (!reportName || reportName === 'undefined') {
-          reportName = '健康报告';
-          this.logger.warn(`报告名称仍为无效值，使用默认名称: 健康报告, 订单ID: ${orderId}`);
+        // 直接从API响应获取字段，不设置默认值
+        if (!report.name) {
+          this.logger.warn(`报告缺少name字段，跳过处理`);
+          continue;
         }
         
-        // 生成短ID
-        const shortReviewId = this.generateShortReviewId(orderId);
+        const reportName = report.name;
+        
+        if (!report.status) {
+          this.logger.warn(`报告缺少status字段，跳过处理`);
+          continue;
+        }
+        
+        const status = report.status;
+        
+        if (!report.version) {
+          this.logger.warn(`报告缺少version字段，跳过处理`);
+          continue;
+        }
+        
+        const version = report.version;
+        
+        // 解析generateDateTime，如果无效则跳过处理
+        if (!report.generateDateTime) {
+          this.logger.warn(`报告缺少generateDateTime字段，跳过处理`);
+          continue;
+        }
+        
+        let generateDateTime: Date;
+        try {
+          generateDateTime = new Date(report.generateDateTime);
+          // 验证日期是否有效
+          if (isNaN(generateDateTime.getTime())) {
+            this.logger.warn(`无效的generateDateTime值: ${report.generateDateTime}，跳过处理`);
+            continue;
+          }
+        } catch (dateError) {
+          this.logger.warn(`解析generateDateTime失败: ${dateError.message}，跳过处理`);
+          continue;
+        }
         
         // 构建报告URL
         const reportUrl = this.buildReportUrl(orderId, reportName, apiConfig);
-        
         this.logger.debug(`处理报告: ${reportName}, 生成URL: ${reportUrl}`);
         
-        // 查询是否已存在
-        const existingReview = await this.reviewRepository.findOne({
-          where: { reviewId: shortReviewId }
-        });
+        // 首先检查是否有空review记录可以更新
+        if (emptyReviews.length > 0) {
+          // 使用第一条空记录进行更新
+          const emptyReview = emptyReviews.shift(); // 取出并移除第一个元素
+          if (emptyReview && emptyReview.review) {
+            this.logger.log(`更新空的review记录: ${emptyReview.review.reviewId}`);
+            
+            // 更新review记录
+            emptyReview.review.reportName = reportName;
+            emptyReview.review.status = status;
+            emptyReview.review.version = version;
+            emptyReview.review.generateDateTime = generateDateTime;
+            emptyReview.review.reportUrl = reportUrl;
+            
+            await this.reviewRepository.save(emptyReview.review);
+            this.logger.log(`已更新review记录: ${emptyReview.review.reviewId} 使用报告: ${reportName}`);
+            continue; // 继续处理下一个报告
+          }
+        }
         
-        if (!existingReview) {
-          // 创建新的review记录
-          const review = this.reviewRepository.create({
-            reviewId: shortReviewId,
-            reportUrl: reportUrl,
+        // 如果没有空记录可更新，检查是否已存在同样报告名和版本的记录
+        const existingReviews = await this.reviewRepository.find({
+          where: {
+            reportName: reportName,
+            version: version,
             hospitalId: apiConfig.hospitalId,
             systemId: apiConfig.systemId,
             apiId: apiConfig.id
-          });
-          
-          await this.reviewRepository.save(review);
-          
-          // 创建order-review关联
-          const orderReview = this.orderReviewRepository.create({
-            orderId: orderId,
-            reviewId: shortReviewId,
-            apiId: apiConfig.id,
-            hospitalId: apiConfig.hospitalId,
-            systemId: apiConfig.systemId
-          });
-          
-          await this.orderReviewRepository.save(orderReview);
-          this.logger.log(`已为订单 ${orderId} 保存报告: ${reportName}`);
+          },
+          relations: ['orderReviews']
+        });
+        
+        // 检查是否已有关联到该订单的报告
+        const existingOrderReview = existingReviews.find(review => 
+          review.orderReviews?.some(or => or.orderId === orderId)
+        );
+        
+        if (existingOrderReview) {
+          this.logger.log(`订单 ${orderId} 已存在名为 ${reportName} 版本为 ${version} 的报告，跳过`);
+          continue;
+        }
+        
+        // 生成短ID
+        const shortReviewId = this.generateShortReviewId(`${orderId}-${reportName}-${version}`);
+        
+        // 创建新的review记录
+        const review = this.reviewRepository.create({
+          reviewId: shortReviewId,
+          reportUrl: reportUrl,
+          reportName: reportName,
+          status: status,
+          version: version,
+          generateDateTime: generateDateTime,
+          hospitalId: apiConfig.hospitalId,
+          systemId: apiConfig.systemId,
+          apiId: apiConfig.id
+        });
+        
+        await this.reviewRepository.save(review);
+        
+        // 创建order-review关联
+        const orderReview = this.orderReviewRepository.create({
+          orderId: orderId,
+          reviewId: shortReviewId,
+          apiId: apiConfig.id,
+          hospitalId: apiConfig.hospitalId,
+          systemId: apiConfig.systemId
+        });
+        
+        await this.orderReviewRepository.save(orderReview);
+        this.logger.log(`已为订单 ${orderId} 保存报告: ${reportName}, 版本: ${version}`);
+      }
+      
+      // 清理剩余的空review记录
+      if (emptyReviews.length > 0) {
+        this.logger.log(`清理 ${emptyReviews.length} 条未使用的空review记录`);
+        for (const emptyReview of emptyReviews) {
+          if (emptyReview.review) {
+            // 删除order-review关联
+            await this.orderReviewRepository.delete(emptyReview.ID);
+            // 删除review记录
+            await this.reviewRepository.delete(emptyReview.review.ID);
+          }
         }
       }
       
@@ -1420,6 +1479,12 @@ export class MultiHospitalSyncService {
       
       this.logger.log(`检查项目 ${examId} 有 ${examDetail.results.length} 项结果数据`);
       
+      // 构建报告下载URL
+      const apiExamId = examDetail.id || examId;
+      const tenant = apiConfig.apiTenantId.toUpperCase();
+      const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${apiExamId}&__tenant=${tenant}`;
+      this.logger.debug(`构建检查报告下载URL: ${reportUrl}`);
+      
       // 创建数据库事务
       const queryRunner = this.connection.createQueryRunner();
       await queryRunner.connect();
@@ -1439,6 +1504,13 @@ export class MultiHospitalSyncService {
         
         this.logger.log(`检查项目数据库记录ID: ${examRecord[0].ID}`);
         
+        // 更新exam表，添加ReportURL字段
+        await queryRunner.query(
+          `UPDATE exam SET ReportURL = ? WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
+          [reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+        );
+        this.logger.debug(`已更新检查项目的报告下载URL: ${reportUrl}`);
+        
         // 处理每个结果项
         for (let i = 0; i < examDetail.results.length; i++) {
           const result = examDetail.results[i];
@@ -1450,7 +1522,6 @@ export class MultiHospitalSyncService {
           const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
           
           // 使用API返回的原始examId，而不是数据库的exam表ID
-          const apiExamId = examDetail.id || examId;
           
           // 检查是否已存在相同结果项
           const existingDetail = await queryRunner.query(
@@ -1515,7 +1586,7 @@ export class MultiHospitalSyncService {
         
         // 提交事务
         await queryRunner.commitTransaction();
-        this.logger.log(`检查项目 ${examId} 的详细结果保存成功`);
+        this.logger.log(`检查项目 ${examId} 的详细结果保存成功，报告下载URL已更新`);
       } catch (error) {
         // 回滚事务
         await queryRunner.rollbackTransaction();
