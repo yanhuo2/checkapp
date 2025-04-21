@@ -785,14 +785,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const userId = $('#session-data').data('user-id');
       console.log('当前登录用户ID:', userId);
 
-      // 修改：先尝试获取当前登录用户的提示词，如果没有则使用系统提示词(UserID=4)
+      // 修改：先尝试获取当前登录用户的提示词，如果没有则使用客服提示词(UserID=4)
       let promptResponse = await fetch(
         `/api/prompts/user/${userId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
       );
       
-      // 如果当前用户没有提示词，则使用系统提示词
+      // 如果当前用户没有提示词，则使用客服提示词
       if (!promptResponse.ok) {
-        console.log('当前用户没有提示词，使用系统提示词');
+        console.log('当前用户没有提示词，使用客服提示词(ID=4)');
         promptResponse = await fetch(
           `/api/prompts/user/4/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
         );

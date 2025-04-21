@@ -151,10 +151,10 @@ export class AdviceGeneratorService {
             }
           }
           
-          // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+          // 如果没有找到当前用户的提示词，则使用客服提示词（UserID=4）
           if (!promptText) {
-            console.log(`User prompt not found for advice ${advice.AdviceID}, using system prompt`);
-            const systemPrompt = await this.connection.query(
+            console.log(`User prompt not found for advice ${advice.AdviceID}, using customer service prompt (UserID=4)`);
+            const customerServicePrompt = await this.connection.query(
               `
               SELECT p.Prompt
               FROM Prompt p
@@ -167,10 +167,10 @@ export class AdviceGeneratorService {
               [advice.Advice_Module_ID, advice.Advice_Type_ID],
             );
 
-            if (systemPrompt && systemPrompt.length > 0) {
-              promptText = systemPrompt[0].Prompt;
+            if (customerServicePrompt && customerServicePrompt.length > 0) {
+              promptText = customerServicePrompt[0].Prompt;
             } else {
-              console.warn(`No system prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
+              console.warn(`No customer service prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
               continue; // 如果没有找到提示词，跳过这个建议
             }
           }
@@ -422,10 +422,10 @@ export class AdviceGeneratorService {
                 }
               }
               
-              // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+              // 如果没有找到当前用户的提示词，则使用客服提示词（UserID=4）
               if (!promptText) {
-                console.log(`User prompt not found for advice ${advice.AdviceID}, using system prompt`);
-                const systemPrompt = await this.connection.query(
+                console.log(`User prompt not found for advice ${advice.AdviceID}, using customer service prompt (UserID=4)`);
+                const customerServicePrompt = await this.connection.query(
                   `
                   SELECT p.Prompt
                   FROM Prompt p
@@ -438,10 +438,10 @@ export class AdviceGeneratorService {
                   [advice.Advice_Module_ID, advice.Advice_Type_ID],
                 );
 
-                if (systemPrompt && systemPrompt.length > 0) {
-                  promptText = systemPrompt[0].Prompt;
+                if (customerServicePrompt && customerServicePrompt.length > 0) {
+                  promptText = customerServicePrompt[0].Prompt;
                 } else {
-                  console.warn(`No system prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
+                  console.warn(`No customer service prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
                   continue; // 如果没有找到提示词，跳过这个建议
                 }
               }
@@ -729,10 +729,10 @@ export class AdviceGeneratorService {
         }
       }
       
-      // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+      // 如果没有找到当前用户的提示词，则使用客服提示词（UserID=4）
       if (!promptText) {
-        console.log('User prompt not found, using system prompt');
-        const systemPrompt = await this.connection.query(
+        console.log('User prompt not found, using customer service prompt (UserID=4)');
+        const customerServicePrompt = await this.connection.query(
           `
           SELECT p.Prompt
           FROM Prompt p
@@ -745,10 +745,10 @@ export class AdviceGeneratorService {
           [adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID],
         );
 
-        if (systemPrompt && systemPrompt.length > 0) {
-          promptText = systemPrompt[0].Prompt;
+        if (customerServicePrompt && customerServicePrompt.length > 0) {
+          promptText = customerServicePrompt[0].Prompt;
         } else {
-          throw new Error('No system prompt found for this advice type');
+          throw new Error('No customer service prompt found for this advice type');
         }
       }
 
