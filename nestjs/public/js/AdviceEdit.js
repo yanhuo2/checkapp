@@ -580,7 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     ${adviceTypes.map((type) => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词（系统提示词+补充提示词+客户信息）
+                                    <i class="fas fa-eye"></i> 预览完整提示词（用户提示词+补充提示词+客户信息）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
