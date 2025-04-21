@@ -6,8 +6,10 @@ import { Review } from '../review/entities/review.entity';
 import { ReviewSummary } from '../review-summary/entities/review-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OpenAI } from 'openai';
+import { REQUEST } from '@nestjs/core';
+import { Inject, Scope } from '@nestjs/common';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class AdviceGeneratorService {
   constructor(
     @InjectRepository(Advice)
@@ -19,6 +21,7 @@ export class AdviceGeneratorService {
     @InjectRepository(SummaryEntity)
     private summaryRepository: Repository<SummaryEntity>,
     private connection: Connection,
+    @Inject(REQUEST) private readonly request: any,
   ) {}
 
   private async logAdviceGeneration(
@@ -51,40 +54,32 @@ export class AdviceGeneratorService {
     try {
       console.log('Starting AI advice generation for order:', orderID);
 
+      // 获取当前登录用户的ID
+      const currentUserId = this.request?.user?.id;
+      console.log('Current user ID:', currentUserId);
+
       // Get advice prompts from the database
       const advicePrompts = await this.connection.query(
         `
         SELECT
-          COALESCE(p.UserID, 1) AS prompt_userID,
-          a.Advice_Module_ID AS prompt_advice_module_id,
-          a.Advice_Type_ID AS prompt_advice_type_id,
-          COALESCE(p.Prompt, (
-            SELECT Prompt 
-            FROM Prompt 
-            WHERE UserID = 1 
-            AND Advice_Module_ID = a.Advice_Module_ID 
-            AND Advice_Type_ID = a.Advice_Type_ID 
-            LIMIT 1
-          )) AS prompt_text,
           a.ID as AdviceID,
+          a.Advice_Module_ID,
+          a.Advice_Type_ID,
+          a.Advice_User_ID,
           a.Advice_Text,
           a.datetime,
           a.Enable,
           a.AI_Created,
           a.OrderID,
           a.Prompt_ID,
-          a.Assign_User_ID,
-          a.Advice_User_ID
+          a.Assign_User_ID
         FROM Advice a
-        LEFT JOIN Prompt p ON p.UserID = a.Advice_User_ID 
-          AND p.Advice_Module_ID = a.Advice_Module_ID 
-          AND p.Advice_Type_ID = a.Advice_Type_ID
         WHERE a.OrderID = ?
       `,
         [orderID],
       );
 
-      console.log('Found advice prompts:', advicePrompts);
+      console.log('Found advice records:', advicePrompts);
 
       if (!advicePrompts || advicePrompts.length === 0) {
         return {
@@ -128,9 +123,57 @@ export class AdviceGeneratorService {
       const results = [];
 
       // Generate advice for each prompt
-      for (const prompt of advicePrompts) {
+      for (const advice of advicePrompts) {
         try {
-          console.log('Generating advice for prompt:', prompt.AdviceID);
+          console.log('Generating advice for:', advice.AdviceID);
+
+          // 为每个建议获取提示词
+          let promptText = '';
+          
+          // 首先尝试获取当前登录用户的提示词
+          if (currentUserId) {
+            const userPrompt = await this.connection.query(
+              `
+              SELECT p.Prompt
+              FROM Prompt p
+              WHERE p.UserID = ?
+                AND p.Advice_Module_ID = ?
+                AND p.Advice_Type_ID = ?
+                AND p.isActive = 1
+              LIMIT 1
+            `,
+              [currentUserId, advice.Advice_Module_ID, advice.Advice_Type_ID],
+            );
+            
+            if (userPrompt && userPrompt.length > 0) {
+              promptText = userPrompt[0].Prompt;
+              console.log(`Using prompt from user ${currentUserId} for advice ${advice.AdviceID}`);
+            }
+          }
+          
+          // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+          if (!promptText) {
+            console.log(`User prompt not found for advice ${advice.AdviceID}, using system prompt`);
+            const systemPrompt = await this.connection.query(
+              `
+              SELECT p.Prompt
+              FROM Prompt p
+              WHERE p.UserID = 4
+                AND p.Advice_Module_ID = ?
+                AND p.Advice_Type_ID = ?
+                AND p.isActive = 1
+              LIMIT 1
+            `,
+              [advice.Advice_Module_ID, advice.Advice_Type_ID],
+            );
+
+            if (systemPrompt && systemPrompt.length > 0) {
+              promptText = systemPrompt[0].Prompt;
+            } else {
+              console.warn(`No system prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
+              continue; // 如果没有找到提示词，跳过这个建议
+            }
+          }
 
           const userContent = `
 诊断结果：${summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames ? summaryData[0].diagnosisNames : '无诊断信息'}
@@ -142,7 +185,7 @@ export class AdviceGeneratorService {
             model: 'qwen-plus',
             temperature: 0.1,
             messages: [
-              { role: 'system', content: prompt.prompt_text },
+              { role: 'system', content: promptText },
               { role: 'user', content: userContent },
             ],
           });
@@ -151,27 +194,27 @@ export class AdviceGeneratorService {
           console.log('Generated advice text:', adviceText);
 
           // Update the advice in the database
-          await this.adviceRepository.update(prompt.AdviceID, {
+          await this.adviceRepository.update(advice.AdviceID, {
             adviceText: adviceText,
             aiCreated: true,
           });
 
           // Log the AI-generated advice
           await this.logAdviceGeneration(
-            prompt.AdviceID,
+            advice.AdviceID,
             adviceText,
-            prompt.prompt_advice_type_id,
+            advice.Advice_Type_ID,
           );
 
           results.push({
-            adviceID: prompt.AdviceID,
+            adviceID: advice.AdviceID,
             adviceText,
-            moduleID: prompt.prompt_advice_module_id,
-            typeID: prompt.prompt_advice_type_id,
+            moduleID: advice.Advice_Module_ID,
+            typeID: advice.Advice_Type_ID,
           });
         } catch (error) {
           console.error(
-            `Error generating advice for prompt ${prompt.AdviceID}:`,
+            `Error generating advice for prompt ${advice.AdviceID}:`,
             error,
           );
           throw error;
@@ -200,6 +243,10 @@ export class AdviceGeneratorService {
 
     try {
       console.log('Starting generateAllPendingAdvice...');
+      
+      // 获取当前登录用户的ID
+      const currentUserId = this.request?.user?.id;
+      console.log('Current user ID:', currentUserId);
 
       // 获取所有未生成建议的订单ID，添加更多调试信息
       const pendingOrders = await this.connection.query(`
@@ -323,34 +370,17 @@ export class AdviceGeneratorService {
             );
           }
 
-          // 获取每个建议的提示词
-          const advicePrompts = await this.connection.query(
+          // 获取每个建议的基本信息
+          const adviceRecords = await this.connection.query(
             `
             SELECT
-              COALESCE(p.UserID, 1) AS prompt_userID,
-              a.Advice_Module_ID AS prompt_advice_module_id,
-              a.Advice_Type_ID AS prompt_advice_type_id,
-              COALESCE(p.Prompt, (
-                SELECT Prompt 
-                FROM Prompt 
-                WHERE UserID = 1 
-                AND Advice_Module_ID = a.Advice_Module_ID 
-                AND Advice_Type_ID = a.Advice_Type_ID 
-                LIMIT 1
-              )) AS prompt_text,
               a.ID as AdviceID,
-              a.Advice_Text,
-              a.datetime,
-              a.Enable,
+              a.Advice_Module_ID,
+              a.Advice_Type_ID,
+              a.Advice_User_ID,
               a.AI_Created,
-              a.OrderID,
-              a.Prompt_ID,
-              a.Assign_User_ID,
-              a.Advice_User_ID
+              a.OrderID
             FROM Advice a
-            LEFT JOIN Prompt p ON p.UserID = a.Advice_User_ID 
-              AND p.Advice_Module_ID = a.Advice_Module_ID 
-              AND p.Advice_Type_ID = a.Advice_Type_ID
             WHERE a.OrderID = ?
               AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
           `,
@@ -364,9 +394,57 @@ export class AdviceGeneratorService {
           });
 
           // 为每个建议生成内容
-          for (const prompt of advicePrompts) {
+          for (const advice of adviceRecords) {
             try {
-              console.log('Generating advice for prompt:', prompt.AdviceID);
+              console.log('Generating advice for:', advice.AdviceID);
+
+              // 获取提示词
+              let promptText = '';
+              
+              // 首先尝试获取当前登录用户的提示词
+              if (currentUserId) {
+                const userPrompt = await this.connection.query(
+                  `
+                  SELECT p.Prompt
+                  FROM Prompt p
+                  WHERE p.UserID = ?
+                    AND p.Advice_Module_ID = ?
+                    AND p.Advice_Type_ID = ?
+                    AND p.isActive = 1
+                  LIMIT 1
+                `,
+                  [currentUserId, advice.Advice_Module_ID, advice.Advice_Type_ID],
+                );
+                
+                if (userPrompt && userPrompt.length > 0) {
+                  promptText = userPrompt[0].Prompt;
+                  console.log(`Using prompt from user ${currentUserId} for advice ${advice.AdviceID}`);
+                }
+              }
+              
+              // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+              if (!promptText) {
+                console.log(`User prompt not found for advice ${advice.AdviceID}, using system prompt`);
+                const systemPrompt = await this.connection.query(
+                  `
+                  SELECT p.Prompt
+                  FROM Prompt p
+                  WHERE p.UserID = 4
+                    AND p.Advice_Module_ID = ?
+                    AND p.Advice_Type_ID = ?
+                    AND p.isActive = 1
+                  LIMIT 1
+                `,
+                  [advice.Advice_Module_ID, advice.Advice_Type_ID],
+                );
+
+                if (systemPrompt && systemPrompt.length > 0) {
+                  promptText = systemPrompt[0].Prompt;
+                } else {
+                  console.warn(`No system prompt found for advice type ${advice.Advice_Type_ID}, skipping`);
+                  continue; // 如果没有找到提示词，跳过这个建议
+                }
+              }
 
               const userContent = `
 诊断结果：${diagnosisSummary.diagnosisNames}
@@ -378,7 +456,7 @@ export class AdviceGeneratorService {
                 model: 'qwen-plus',
                 temperature: 0.1,
                 messages: [
-                  { role: 'system', content: prompt.prompt_text },
+                  { role: 'system', content: promptText },
                   { role: 'user', content: userContent },
                 ],
               });
@@ -387,7 +465,7 @@ export class AdviceGeneratorService {
               console.log('Generated advice text:', adviceText);
 
               // Update the advice in the database
-              await this.adviceRepository.update(prompt.AdviceID, {
+              await this.adviceRepository.update(advice.AdviceID, {
                 adviceText: adviceText,
                 aiCreated: true,
               });
@@ -395,7 +473,7 @@ export class AdviceGeneratorService {
               successCount++;
             } catch (error) {
               console.error(
-                `Error generating advice for prompt ${prompt.AdviceID}:`,
+                `Error generating advice for advice ${advice.AdviceID}:`,
                 error,
               );
               failureCount++;
@@ -624,37 +702,41 @@ export class AdviceGeneratorService {
         );
       }
 
-      // 获取用户提示词
-      const userPrompt = await this.connection.query(
-        `
-        SELECT p.Prompt
-        FROM Prompt p
-        WHERE p.UserID = ? 
-          AND p.Advice_Module_ID = ? 
-          AND p.Advice_Type_ID = ?
-          AND p.isActive = 1
-        LIMIT 1
-      `,
-        [
-          adviceInfo[0].Advice_User_ID,
-          adviceInfo[0].Advice_Module_ID,
-          adviceInfo[0].Advice_Type_ID,
-        ],
-      );
+      // 获取当前登录用户的ID
+      const currentUserId = this.request?.user?.id;
+      console.log('Current user ID:', currentUserId);
 
-      console.log('查询结果:', userPrompt);
-
-      // 如果没有找到用户提示词，使用默认提示词
       let promptText = '';
-      if (userPrompt && userPrompt.length > 0) {
-        promptText = userPrompt[0].Prompt;
-      } else {
-        // 获取默认提示词
-        const defaultPrompt = await this.connection.query(
+      
+      // 首先尝试获取当前登录用户的提示词
+      if (currentUserId) {
+        const userPrompt = await this.connection.query(
           `
           SELECT p.Prompt
           FROM Prompt p
-          WHERE p.UserID = 1
+          WHERE p.UserID = ?
+            AND p.Advice_Module_ID = ?
+            AND p.Advice_Type_ID = ?
+            AND p.isActive = 1
+          LIMIT 1
+        `,
+          [currentUserId, adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID],
+        );
+        
+        if (userPrompt && userPrompt.length > 0) {
+          promptText = userPrompt[0].Prompt;
+          console.log(`Using prompt from user ${currentUserId}`);
+        }
+      }
+      
+      // 如果没有找到当前用户的提示词，则使用系统提示词（UserID=4）
+      if (!promptText) {
+        console.log('User prompt not found, using system prompt');
+        const systemPrompt = await this.connection.query(
+          `
+          SELECT p.Prompt
+          FROM Prompt p
+          WHERE p.UserID = 4
             AND p.Advice_Module_ID = ?
             AND p.Advice_Type_ID = ?
             AND p.isActive = 1
@@ -663,10 +745,10 @@ export class AdviceGeneratorService {
           [adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID],
         );
 
-        if (defaultPrompt && defaultPrompt.length > 0) {
-          promptText = defaultPrompt[0].Prompt;
+        if (systemPrompt && systemPrompt.length > 0) {
+          promptText = systemPrompt[0].Prompt;
         } else {
-          throw new Error('No prompt found for this advice type');
+          throw new Error('No system prompt found for this advice type');
         }
       }
 

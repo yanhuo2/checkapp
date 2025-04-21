@@ -580,7 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     ${adviceTypes.map((type) => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+补充提示词+客户信息）
+                                    <i class="fas fa-eye"></i> 预览完整提示词（系统提示词+补充提示词+客户信息）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
@@ -775,31 +775,35 @@ document.addEventListener('DOMContentLoaded', () => {
       const adviceInfo = await response.json();
       console.log('获取到的建议信息:', adviceInfo);
 
-      // 获取当前用户ID
-      const currentUserId = $('#session-data').data('user-id');
-      console.log(
-        '当前用户ID:',
-        currentUserId,
-        '建议用户ID:',
-        adviceInfo.adviceUserId,
-      );
-
       // 检查必要的字段是否存在
       if (!adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
         console.error('建议信息缺少必要字段:', adviceInfo);
         throw new Error('建议信息不完整');
       }
 
-      // 获取用户提示词 - 使用当前登录用户的ID，而不是adviceUserId
-      const promptResponse = await fetch(
-        `/api/prompts/user/${currentUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
+      // 获取当前登录用户ID
+      const userId = $('#session-data').data('user-id');
+      console.log('当前登录用户ID:', userId);
+
+      // 修改：先尝试获取当前登录用户的提示词，如果没有则使用系统提示词(UserID=4)
+      let promptResponse = await fetch(
+        `/api/prompts/user/${userId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
       );
+      
+      // 如果当前用户没有提示词，则使用系统提示词
       if (!promptResponse.ok) {
-        throw new Error('获取提示词失败');
+        console.log('当前用户没有提示词，使用系统提示词');
+        promptResponse = await fetch(
+          `/api/prompts/user/4/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
+        );
+        
+        if (!promptResponse.ok) {
+          throw new Error('获取提示词失败');
+        }
       }
 
       const promptInfo = await promptResponse.json();
-      console.log('获取到的用户提示词:', promptInfo);
+      console.log('获取到的提示词:', promptInfo);
 
       // 构建完整提示词
       let fullPrompt = promptInfo.prompt;
