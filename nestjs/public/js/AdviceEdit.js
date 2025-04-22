@@ -393,6 +393,18 @@ document.addEventListener('DOMContentLoaded', () => {
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
               branding: false,
+              // 允许所有 HTML 标签和属性
+              valid_elements: '*[*]',
+              // 特别指定允许 CSS 和 JavaScript 标签
+              extended_valid_elements: 'link[*],style[*],script[*]',
+              // 允许脚本 URL
+              allow_script_urls: true,
+              // 允许命名锚点中的 HTML
+              allow_html_in_named_anchor: true,
+              // 禁用 HTML 验证
+              verify_html: false,
+              // 防止 URL 转换
+              convert_urls: false,
               setup: function(editor) {
                 // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
@@ -939,7 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const editor = tinymce.get(`advice-text-${adviceId}`);
         const editedAdviceText = document.getElementById(`advice-preview-${adviceId}`).value;
         if (editor) {
-            editor.setContent(editedAdviceText);
+            editor.setContent(editedAdviceText, { format: 'raw' });
             
             // 更新存储的建议内容，以便后续比较是否有变化
             aiGeneratedAdvice[adviceId] = editedAdviceText;
@@ -974,7 +986,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // 使用TinyMCE的getContent()方法获取最新内容
-        const currentText = editor.getContent().trim();
+        const currentText = editor.getContent({ format: 'raw' }).trim();
         console.log('获取到的编辑器内容:', adviceId, currentText);
 
         // 添加所有建议内容到更新列表
