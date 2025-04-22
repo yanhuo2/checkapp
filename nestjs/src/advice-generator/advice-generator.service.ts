@@ -55,7 +55,7 @@ export class AdviceGeneratorService {
       console.log('Starting AI advice generation for order:', orderID);
 
       // 获取当前登录用户的ID
-      const currentUserId = this.request?.user?.id;
+      const currentUserId = this.request?.session ? this.request.session['userId'] : null;
       console.log('Current user ID:', currentUserId);
 
       // Get advice prompts from the database
@@ -148,6 +148,9 @@ export class AdviceGeneratorService {
             if (userPrompt && userPrompt.length > 0) {
               promptText = userPrompt[0].Prompt;
               console.log(`Using prompt from user ${currentUserId} for advice ${advice.AdviceID}`);
+              console.log(`Prompt content: ${promptText.substring(0, 50)}...`);
+            } else {
+              console.log(`No prompt found for user ${currentUserId}, module ${advice.Advice_Module_ID}, type ${advice.Advice_Type_ID}`);
             }
           }
           
@@ -245,7 +248,7 @@ export class AdviceGeneratorService {
       console.log('Starting generateAllPendingAdvice...');
       
       // 获取当前登录用户的ID
-      const currentUserId = this.request?.user?.id;
+      const currentUserId = this.request?.session ? this.request.session['userId'] : null;
       console.log('Current user ID:', currentUserId);
 
       // 获取所有未生成建议的订单ID，添加更多调试信息
@@ -419,6 +422,9 @@ export class AdviceGeneratorService {
                 if (userPrompt && userPrompt.length > 0) {
                   promptText = userPrompt[0].Prompt;
                   console.log(`Using prompt from user ${currentUserId} for advice ${advice.AdviceID}`);
+                  console.log(`Prompt content: ${promptText.substring(0, 50)}...`);
+                } else {
+                  console.log(`No prompt found for user ${currentUserId}, module ${advice.Advice_Module_ID}, type ${advice.Advice_Type_ID}`);
                 }
               }
               
@@ -703,7 +709,7 @@ export class AdviceGeneratorService {
       }
 
       // 获取当前登录用户的ID
-      const currentUserId = this.request?.user?.id;
+      const currentUserId = this.request?.session ? this.request.session['userId'] : null;
       console.log('Current user ID:', currentUserId);
 
       let promptText = '';
@@ -725,7 +731,10 @@ export class AdviceGeneratorService {
         
         if (userPrompt && userPrompt.length > 0) {
           promptText = userPrompt[0].Prompt;
-          console.log(`Using prompt from user ${currentUserId}`);
+          console.log(`Using prompt from user ${currentUserId} for advice ${adviceInfo[0].AdviceID}`);
+          console.log(`Prompt content: ${promptText.substring(0, 50)}...`);
+        } else {
+          console.log(`No prompt found for user ${currentUserId}, module ${adviceInfo[0].Advice_Module_ID}, type ${adviceInfo[0].Advice_Type_ID}`);
         }
       }
       
