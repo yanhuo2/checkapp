@@ -208,6 +208,7 @@ export class DataSyncService {
       
       const tenant = this.configService.get<string>('MEDICHECK_TENANT');
       const token = await this.authService.getToken();
+      const reportBaseUrl = this.configService.get<string>('REPORT_BASE_URL');
       
       const url = `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/exam/query/get-order-with-exam?tenantId=${tenant}`;
       
@@ -245,64 +246,13 @@ export class DataSyncService {
         exam_date: this.convertToBeijingTime(new Date().toISOString()) // 设置默认值为当前时间
       };
 
-      // 遍历检查项目
-      if (response.data?.examWithOrderItems) {
-        for (const item of response.data.examWithOrderItems) {
-          if (item.exam?.name === '身高体重血压腰围臀围' && item.exam.results) {
-            this.logger.log(`找到身高体重血压数据`);
-            
-            // 获取检查时间，如果有则使用，否则保持默认值
-            if (item.exam.executeDateTime) {
-              physicalData.exam_date = this.convertToBeijingTime(item.exam.executeDateTime);
-            }
-
-            this.logger.log(`检查时间: ${physicalData.exam_date}`);
-
-            // 遍历检查结果
-            for (const result of item.exam.results) {
-              this.logger.log(`处理检查项: ${result.itemName}, 值: ${result.textValue}`);
-              
-              switch(result.itemName) {
-                case '身高':
-                  physicalData.height = result.numberValue || parseFloat(result.textValue);
-                  break;
-                case '体重':
-                  physicalData.weight = result.numberValue || parseFloat(result.textValue);
-                  break;
-                case 'BMI':
-                  physicalData.bmi = result.numberValue || parseFloat(result.textValue);
-                  break;
-                case '腰围':
-                  physicalData.waist = result.numberValue || 
-                    (result.textValue === '正常' ? null : parseFloat(result.textValue));
-                  break;
-                case '臀围':
-                  physicalData.hip = result.numberValue || 
-                    (result.textValue === '正常' ? null : parseFloat(result.textValue));
-                  break;
-                case '收缩压':
-                  physicalData.systolic_pressure = result.numberValue || parseInt(result.textValue);
-                  break;
-                case '舒张压':
-                  physicalData.diastolic_pressure = result.numberValue || parseInt(result.textValue);
-                  break;
-              }
-            }
-          }
-        }
-      }
-
-      this.logger.log(`准备保存数据: ${JSON.stringify(physicalData, null, 2)}`);
-
-      // 获取数据库连接
+      // 获取数据库连接和开始事务
       const connection = this.customerRepository.manager.connection;
       const queryRunner = connection.createQueryRunner();
       await queryRunner.connect();
+      await queryRunner.startTransaction();
 
       try {
-        // 开始事务
-        await queryRunner.startTransaction();
-
         // 查询Orders表，获取订单ID
         let orderDbId = null;
         try {
@@ -321,6 +271,194 @@ export class DataSyncService {
           this.logger.error(`查询订单记录失败: ${e.message}`);
         }
 
+        // 遍历检查项目
+        if (response.data?.examWithOrderItems) {
+          this.logger.log(`处理 ${response.data.examWithOrderItems.length} 个检查项目`);
+          
+          for (const item of response.data.examWithOrderItems) {
+            const exam = item.exam;
+            if (!exam) continue;
+            
+            // 处理身高体重血压数据
+            if (exam.name === '身高体重血压腰围臀围' && exam.results) {
+              this.logger.log(`找到身高体重血压数据`);
+              
+              // 获取检查时间，如果有则使用，否则保持默认值
+              if (exam.executeDateTime) {
+                physicalData.exam_date = this.convertToBeijingTime(exam.executeDateTime);
+              }
+
+              this.logger.log(`检查时间: ${physicalData.exam_date}`);
+
+              // 遍历检查结果
+              for (const result of exam.results) {
+                this.logger.log(`处理检查项: ${result.itemName}, 值: ${result.textValue}`);
+                
+                switch(result.itemName) {
+                  case '身高':
+                    physicalData.height = result.numberValue || parseFloat(result.textValue);
+                    break;
+                  case '体重':
+                    physicalData.weight = result.numberValue || parseFloat(result.textValue);
+                    break;
+                  case 'BMI':
+                    physicalData.bmi = result.numberValue || parseFloat(result.textValue);
+                    break;
+                  case '腰围':
+                    physicalData.waist = result.numberValue || 
+                      (result.textValue === '正常' ? null : parseFloat(result.textValue));
+                    break;
+                  case '臀围':
+                    physicalData.hip = result.numberValue || 
+                      (result.textValue === '正常' ? null : parseFloat(result.textValue));
+                    break;
+                  case '收缩压':
+                    physicalData.systolic_pressure = result.numberValue || parseInt(result.textValue);
+                    break;
+                  case '舒张压':
+                    physicalData.diastolic_pressure = result.numberValue || parseInt(result.textValue);
+                    break;
+                }
+              }
+            }
+            
+            // 保存检查项目到 exam 表
+            this.logger.log(`保存检查项目: ${exam.name}`);
+            
+            // 查找PDF报告URL
+            let reportUrl = '';
+            if (exam.attachments && exam.attachments.items) {
+              const pdfAttachment = exam.attachments.items.find(item => item.fileType === '.pdf');
+              if (pdfAttachment && pdfAttachment.url) {
+                reportUrl = `${reportBaseUrl}${pdfAttachment.url}`;
+                this.logger.log(`找到PDF报告URL: ${reportUrl}`);
+              }
+            }
+            
+            const examId = exam.unionId;
+            const examName = exam.unionName || exam.name;
+            const reportDateTime = exam.reportDateTime ? new Date(exam.reportDateTime) : null;
+            const reviewDateTime = exam.reviewDateTime ? new Date(exam.reviewDateTime) : null;
+            const orderId = response.data.order?.id;
+            
+            if (!orderId) {
+              this.logger.warn(`找不到订单ID，跳过检查项目保存`);
+              continue;
+            }
+            
+            // 生成唯一的exam记录ID，使用订单ID + 检查项目ID的组合
+            const uniqueExamId = `${orderId}_${examId}`;
+            this.logger.log(`生成唯一检查项目ID: ${uniqueExamId}`);
+            
+            // 检查是否已存在该检查项目
+            const existingExam = await queryRunner.query(
+              `SELECT * FROM exam WHERE Exam_ID = ? LIMIT 1`,
+              [uniqueExamId]
+            );
+            
+            if (existingExam && existingExam.length > 0) {
+              // 更新已存在的记录
+              this.logger.log(`更新检查项目: ${examName}`);
+              await queryRunner.query(
+                `UPDATE exam SET 
+                  Exam_Name = ?,
+                  Report_Datetime = ?,
+                  Review_Datetime = ?,
+                  ReportURL = ?,
+                  Updated_at = NOW()
+                WHERE Exam_ID = ?`,
+                [examName, reportDateTime, reviewDateTime, reportUrl, uniqueExamId]
+              );
+            } else {
+              // exam表的ID是自增的，不需要手动指定
+              // 新增检查项目
+              this.logger.log(`新增检查项目: ${examName}`);
+              await queryRunner.query(
+                `INSERT INTO exam (
+                  Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
+                  ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+                [uniqueExamId, examName, reportDateTime, reviewDateTime, reportUrl, 1, 3, 22]
+              );
+            }
+            
+            // 检查order_exam关联是否存在
+            if (orderDbId) {
+              const existingOrderExam = await queryRunner.query(
+                `SELECT * FROM order_exam WHERE OrderID = ? AND ExamID = ? LIMIT 1`,
+                [orderId, uniqueExamId]
+              );
+              
+              if (!existingOrderExam || existingOrderExam.length === 0) {
+                // 创建order_exam关联
+                this.logger.log(`创建订单-检查项目关联: ${orderId} -> ${uniqueExamId}`);
+                await queryRunner.query(
+                  `INSERT INTO order_exam (OrderID, ExamID, hospital_id, system_id, api_id) 
+                   VALUES (?, ?, ?, ?, ?)`,
+                  [orderId, uniqueExamId, 1, 3, 22]
+                );
+              }
+            }
+            
+            // 保存检查项目详情
+            if (exam.results && exam.results.length > 0) {
+              this.logger.log(`保存 ${exam.results.length} 个检查结果项`);
+              
+              for (const result of exam.results) {
+                // 检查是否已存在该检查项目结果
+                const existingDetail = await queryRunner.query(
+                  `SELECT * FROM exam_details WHERE Exam_ID = ? AND Item_Name = ? LIMIT 1`,
+                  [uniqueExamId, result.itemName]
+                );
+                
+                if (existingDetail && existingDetail.length > 0) {
+                  // 更新已存在的结果
+                  await queryRunner.query(
+                    `UPDATE exam_details SET 
+                      Text_Value = ?,
+                      Unit = ?,
+                      Ref_Range = ?,
+                      Result_Flag = ?,
+                      Is_Risk = ?
+                    WHERE ID = ?`,
+                    [
+                      result.textValue,
+                      result.unit,
+                      result.refRange,
+                      result.resultFlag,
+                      result.isRisk ? 1 : 0,
+                      existingDetail[0].ID
+                    ]
+                  );
+                } else {
+                  // exam_details表ID是自增的，不需要手动指定
+                  // 插入新的结果
+                  await queryRunner.query(
+                    `INSERT INTO exam_details (
+                      Exam_ID, Item_Name, Text_Value, Unit, Ref_Range, 
+                      Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [
+                      uniqueExamId,
+                      result.itemName,
+                      result.textValue,
+                      result.unit,
+                      result.refRange,
+                      result.resultFlag,
+                      result.isRisk ? 1 : 0,
+                      result.sort,
+                      1, 3, 22
+                    ]
+                  );
+                }
+              }
+            }
+          }
+        }
+        
+        // 保存身高体重血压等数据
+        this.logger.log(`准备保存身高体重血压数据: ${JSON.stringify(physicalData, null, 2)}`);
+        
         const sql = `INSERT INTO Physical_Exam_Record 
           (Customer_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -350,10 +488,11 @@ export class DataSyncService {
         this.logger.log(`SQL参数: ${JSON.stringify(params)}`);
 
         await queryRunner.query(sql, params);
-        this.logger.log(`数据库插入成功`);
+        this.logger.log(`身高体重血压数据保存成功`);
 
         // 提交事务
         await queryRunner.commitTransaction();
+        this.logger.log(`所有数据库操作已提交`);
       } catch (dbError) {
         // 如果发生错误，回滚事务
         await queryRunner.rollbackTransaction();
@@ -422,7 +561,7 @@ export class DataSyncService {
       });
 
       // 只有在不跳过客户处理时才处理客户数据
-      let customerDbId = null; // 用于保存数据库中客户的ID
+      let customerDbId = null;
       
       if (!skipCustomerProcessing) {
         // 修改：先检查客户是否已存在
@@ -509,7 +648,9 @@ export class DataSyncService {
       );
 
       // 3. 获取报告URL并保存评审信息
-      const reportURL = await this.getReportUrl(data.order.code);
+      // 使用新的URL构建方式
+      const reportURL = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${data.order.id}&__tenant=${tenant.toUpperCase()}&name=健康报告`;
+      
       await this.reviewRepository.query(
         `INSERT INTO Review (reviewId, ReportURL, hospital_id, system_id, api_id) 
          VALUES (?, ?, ?, ?, ?) 

@@ -461,10 +461,16 @@ export class MultiHospitalSyncService {
       }
       
       // 获取身高体重血压检查详情
-      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${heightWeightExam.id}`;
-      this.logger.debug(`请求身高体重血压检查详情: ${examDetailUrl}`);
+      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/detail`;
+      const heightWeightHeaders = {
+        'Content-Type': 'application/json',
+        'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
+      };
       
-      const examDetailResponse = await axios.get(examDetailUrl, { headers });
+      this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
+      
+      // 发送POST请求获取检查项目详情
+      const examDetailResponse = await axios.post(examDetailUrl, { id: heightWeightExam.id }, { headers: heightWeightHeaders });
       const examDetail = examDetailResponse.data;
       
       if (!examDetail || !examDetail.results || examDetail.results.length === 0) {
@@ -1455,15 +1461,16 @@ export class MultiHospitalSyncService {
       }
       
       // 构建请求URL
-      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${examId}`;
+      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/detail`;
       const headers = {
+        'Content-Type': 'application/json',
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
       
       this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
       
-      // 发送请求获取检查项目详情
-      const examDetailResponse = await axios.get(examDetailUrl, { headers });
+      // 发送POST请求获取检查项目详情
+      const examDetailResponse = await axios.post(examDetailUrl, { id: examId }, { headers });
       const examDetail = examDetailResponse.data;
       
       if (!examDetail) {
@@ -1480,7 +1487,7 @@ export class MultiHospitalSyncService {
       this.logger.log(`检查项目 ${examId} 有 ${examDetail.results.length} 项结果数据`);
       
       // 构建报告下载URL
-      const apiExamId = examDetail.id || examId;
+      const apiExamId = examId;
       const tenant = apiConfig.apiTenantId.toUpperCase();
       const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${apiExamId}&__tenant=${tenant}`;
       this.logger.debug(`构建检查报告下载URL: ${reportUrl}`);
@@ -1504,12 +1511,11 @@ export class MultiHospitalSyncService {
         
         this.logger.log(`检查项目数据库记录ID: ${examRecord[0].ID}`);
         
-        // 更新exam表，添加ReportURL字段
+        // 更新exam表中的ReportURL字段
         await queryRunner.query(
-          `UPDATE exam SET ReportURL = ? WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
-          [reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+          `UPDATE exam SET ReportURL = ?, Updated_At = ? WHERE Exam_ID = ?`,
+          [reportUrl, new Date(), examId]
         );
-        this.logger.debug(`已更新检查项目的报告下载URL: ${reportUrl}`);
         
         // 处理每个结果项
         for (let i = 0; i < examDetail.results.length; i++) {
