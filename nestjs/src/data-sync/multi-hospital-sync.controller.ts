@@ -29,33 +29,30 @@ export class MultiHospitalSyncController {
     }
   }
 
-  @Post('sync')
+  @Get('sync')
   @ApiOperation({ summary: '同步所有医院的体检数据' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        startDate: {
-          type: 'string',
-          description: '开始日期 (YYYY-MM-DD)',
-          example: '2025-03-01'
-        },
-        endDate: {
-          type: 'string',
-          description: '结束日期 (YYYY-MM-DD)',
-          example: '2025-03-31'
-        }
-      },
-      required: ['startDate', 'endDate']
-    }
+  @ApiQuery({
+    name: 'startDate',
+    description: '开始日期 (YYYY-MM-DD)',
+    type: 'string',
+    required: true
   })
-  async syncData(@Body() params: { startDate: string; endDate: string }) {
+  @ApiQuery({
+    name: 'endDate',
+    description: '结束日期 (YYYY-MM-DD)',
+    type: 'string',
+    required: true
+  })
+  async syncData(
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string
+  ) {
     try {
-      this.logger.log(`开始同步体检数据，时间范围: ${params.startDate} 至 ${params.endDate}`);
+      this.logger.log(`开始同步体检数据，时间范围: ${startDate} 至 ${endDate}`);
       
       const result = await this.multiHospitalSyncService.syncAllHospitalsData(
-        params.startDate,
-        params.endDate
+        startDate,
+        endDate
       );
       
       return {
