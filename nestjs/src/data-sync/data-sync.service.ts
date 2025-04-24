@@ -373,13 +373,19 @@ export class DataSyncService {
               // exam表的ID是自增的，不需要手动指定
               // 新增检查项目
               this.logger.log(`新增检查项目: ${examName}`);
-              await queryRunner.query(
-                `INSERT INTO exam (
-                  Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
-                  ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-                [uniqueExamId, examName, reportDateTime, reviewDateTime, reportUrl, 1, 3, 22]
-              );
+              try {
+                await queryRunner.query(
+                  `INSERT INTO exam (
+                    Order_ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
+                    ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+                  [orderId, uniqueExamId, examName, reportDateTime, reviewDateTime, reportUrl, 1, 3, 22]
+                );
+              } catch (error) {
+                this.logger.error(`数据库操作失败: ${error.message}`);
+                this.logger.error(`SQL错误详情: ${JSON.stringify(error, null, 2)}`);
+                throw error;
+              }
             }
             
             // 检查order_exam关联是否存在
@@ -405,10 +411,23 @@ export class DataSyncService {
               this.logger.log(`保存 ${exam.results.length} 个检查结果项`);
               
               for (const result of exam.results) {
+                // 先查询exam表，获取主键ID
+                const examMainIdResult = await queryRunner.query(
+                  `SELECT ID FROM exam WHERE Exam_ID = ? LIMIT 1`,
+                  [uniqueExamId]
+                );
+                
+                if (!examMainIdResult || examMainIdResult.length === 0) {
+                  this.logger.warn(`找不到检查项目记录，Exam_ID=${uniqueExamId}，无法创建检查项目详情`);
+                  continue;
+                }
+                
+                const examMainId = examMainIdResult[0].ID;
+                
                 // 检查是否已存在该检查项目结果
                 const existingDetail = await queryRunner.query(
-                  `SELECT * FROM exam_details WHERE Exam_ID = ? AND Item_Name = ? LIMIT 1`,
-                  [uniqueExamId, result.itemName]
+                  `SELECT * FROM exam_details WHERE Exam_Main_ID = ? AND Item_Name = ? LIMIT 1`,
+                  [examMainId, result.itemName]
                 );
                 
                 if (existingDetail && existingDetail.length > 0) {
@@ -433,23 +452,30 @@ export class DataSyncService {
                 } else {
                   // exam_details表ID是自增的，不需要手动指定
                   // 插入新的结果
-                  await queryRunner.query(
-                    `INSERT INTO exam_details (
-                      Exam_ID, Item_Name, Text_Value, Unit, Ref_Range, 
-                      Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [
-                      uniqueExamId,
-                      result.itemName,
-                      result.textValue,
-                      result.unit,
-                      result.refRange,
-                      result.resultFlag,
-                      result.isRisk ? 1 : 0,
-                      result.sort,
-                      1, 3, 22
-                    ]
-                  );
+                  try {
+                    await queryRunner.query(
+                      `INSERT INTO exam_details (
+                        Order_ID, Exam_Main_ID, Item_Name, Text_Value, Unit, Ref_Range, 
+                        Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                      [
+                        orderId,      // 添加Order_ID
+                        examMainId,   // 添加Exam_Main_ID
+                        result.itemName,
+                        result.textValue,
+                        result.unit,
+                        result.refRange,
+                        result.resultFlag,
+                        result.isRisk ? 1 : 0,
+                        result.sort,
+                        1, 3, 22
+                      ]
+                    );
+                  } catch (error) {
+                    this.logger.error(`插入检查结果项失败: ${error.message}`);
+                    this.logger.error(`SQL错误详情: ${JSON.stringify(error, null, 2)}`);
+                    throw error;
+                  }
                 }
               }
             }
