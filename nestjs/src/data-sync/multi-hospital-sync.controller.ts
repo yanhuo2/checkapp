@@ -361,14 +361,19 @@ export class MultiHospitalSyncController {
           type: 'string',
           description: '检查项目ID',
           example: '3a18e777-a82a-3971-f0ea-0d67f4e9d074'
+        },
+        orderId: {
+          type: 'string',
+          description: '订单ID',
+          example: '3a18a448-fd60-032e-24bb-e890816a8405'
         }
       },
-      required: ['apiId', 'examId']
+      required: ['apiId', 'examId', 'orderId']
     }
   })
-  async saveExamDetails(@Body() params: { apiId: number; examId: string }) {
+  async saveExamDetails(@Body() params: { apiId: number; examId: string; orderId: string }) {
     try {
-      this.logger.log(`开始获取并保存检查项目 ${params.examId} 的详细结果，医院API ID: ${params.apiId}`);
+      this.logger.log(`开始获取并保存检查项目 ${params.examId} 的详细结果，订单ID: ${params.orderId}，医院API ID: ${params.apiId}`);
       
       // 获取医院API配置
       const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
@@ -382,7 +387,7 @@ export class MultiHospitalSyncController {
       }
       
       // 获取并保存检查项目详细结果
-      await this.multiHospitalSyncService.fetchAndSaveExamDetails(params.examId, apiConfig);
+      await this.multiHospitalSyncService.fetchAndSaveExamDetails(params.examId, params.orderId, apiConfig);
       
       return {
         success: true,

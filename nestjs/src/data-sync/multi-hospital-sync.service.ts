@@ -461,16 +461,15 @@ export class MultiHospitalSyncService {
       }
       
       // 获取身高体重血压检查详情
-      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/detail`;
+      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${heightWeightExam.id}`;
       const heightWeightHeaders = {
-        'Content-Type': 'application/json',
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
       
       this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
       
-      // 发送POST请求获取检查项目详情
-      const examDetailResponse = await axios.post(examDetailUrl, { id: heightWeightExam.id }, { headers: heightWeightHeaders });
+      // 发送GET请求获取检查项目详情
+      const examDetailResponse = await axios.get(examDetailUrl, { headers: heightWeightHeaders });
       const examDetail = examDetailResponse.data;
       
       if (!examDetail || !examDetail.results || examDetail.results.length === 0) {
@@ -724,7 +723,7 @@ export class MultiHospitalSyncService {
           if (exam.id && exam.reportDateTime) {
             this.logger.log(`获取已完成的检查项目 ${exam.id} - ${exam.name} 的详细结果`);
             try {
-              await this.fetchAndSaveExamDetails(exam.id, apiConfig);
+              await this.fetchAndSaveExamDetails(exam.id, orderId, apiConfig);
             } catch (detailError) {
               this.logger.error(`获取检查项目 ${exam.id} 详细结果失败: ${detailError.message}`);
               // 继续处理下一个检查项目，不影响主流程
@@ -802,7 +801,7 @@ export class MultiHospitalSyncService {
             continue;
           }
           
-          this.logger.debug(`处理检查项目: ID=${examId}, 名称=${examName}`);
+          this.logger.debug(`处理检查项目: ID=${examId}, 名称=${examName}, 订单ID=${orderId}`);
           
           // 构建报告下载URL
           const baseUrl = apiConfig.apiTenantUrl;
@@ -823,7 +822,7 @@ export class MultiHospitalSyncService {
           );
           
           if (existingExam && existingExam.length > 0) {
-            // 更新已存在的记录
+            // 更新已存在的记录，保留Order_ID字段，避免覆盖
             this.logger.debug(`更新已存在的检查项目: ${examId}`);
             await queryRunner.query(
               `UPDATE exam SET 
@@ -845,15 +844,16 @@ export class MultiHospitalSyncService {
               ]
             );
           } else {
-            // 插入新记录
-            this.logger.debug(`创建新的检查项目记录: ${examId}`);
+            // 插入新记录，包含Order_ID字段
+            this.logger.debug(`创建新的检查项目记录: ${examId}, 订单ID: ${orderId}`);
             await queryRunner.query(
               `INSERT INTO exam (
-                ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
+                ID, Order_ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
                 ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
               [
                 newId,
+                orderId,       // 添加订单ID
                 examId, 
                 examName, 
                 reportDateTime, 
@@ -881,6 +881,16 @@ export class MultiHospitalSyncService {
                  VALUES (?, ?, ?, ?, ?)`,
                 [orderId, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
               );
+            }
+          }
+          
+          // 获取并保存检查项目的详细结果
+          if (orderId) {
+            try {
+              await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
+            } catch (error) {
+              this.logger.error(`获取检查项目 ${examId} 的详细结果失败: ${error.message}`);
+              // 继续处理其他检查项目，不中断整个流程
             }
           }
         }
@@ -1447,50 +1457,29 @@ export class MultiHospitalSyncService {
   /**
    * 获取检查项目详细结果并保存到数据库
    * @param examId 检查项目ID
+   * @param orderId 订单ID
    * @param apiConfig 医院API配置
    */
-  async fetchAndSaveExamDetails(examId: string, apiConfig: HospitalApiConfig): Promise<void> {
+  async fetchAndSaveExamDetails(examId: string, orderId: string, apiConfig: HospitalApiConfig): Promise<void> {
     try {
-      this.logger.log(`开始获取检查项目 ${examId} 的详细结果`);
+      // 获取检查项目详情
+      this.logger.log(`开始获取检查项目详情: ${examId}, 订单ID: ${orderId}`);
+      const examDetail = await this.fetchExamDetailFromApi(examId, apiConfig);
       
-      // 构建API请求URL
-      const baseUrl = apiConfig.apiTenantUrl;
-      if (!baseUrl) {
-        this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
+      if (!examDetail || !examDetail.results) {
+        this.logger.warn(`无法获取检查项目详情或结果为空: ${examId}`);
         return;
       }
       
-      // 构建请求URL
-      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/detail`;
-      const headers = {
-        'Content-Type': 'application/json',
-        'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
-      };
-      
-      this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
-      
-      // 发送POST请求获取检查项目详情
-      const examDetailResponse = await axios.post(examDetailUrl, { id: examId }, { headers });
-      const examDetail = examDetailResponse.data;
-      
-      if (!examDetail) {
-        this.logger.warn(`未找到检查项目 ${examId} 的详情`);
-        return;
-      }
-
-      // 检查是否有results数据
-      if (!examDetail.results || !Array.isArray(examDetail.results) || examDetail.results.length === 0) {
-        this.logger.warn(`检查项目 ${examId} 没有结果数据`);
-        return;
-      }
-      
-      this.logger.log(`检查项目 ${examId} 有 ${examDetail.results.length} 项结果数据`);
+      this.logger.log(`成功获取检查项目详情，包含 ${examDetail.results.length} 个结果项`);
       
       // 构建报告下载URL
-      const apiExamId = examId;
+      const baseUrl = apiConfig.apiTenantUrl;
       const tenant = apiConfig.apiTenantId.toUpperCase();
-      const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${apiExamId}&__tenant=${tenant}`;
-      this.logger.debug(`构建检查报告下载URL: ${reportUrl}`);
+      const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
+      
+      // API返回的原始examId用于关联exam_details表
+      const apiExamId = examDetail.id || examId;
       
       // 创建数据库事务
       const queryRunner = this.connection.createQueryRunner();
@@ -1509,12 +1498,13 @@ export class MultiHospitalSyncService {
           return;
         }
         
-        this.logger.log(`检查项目数据库记录ID: ${examRecord[0].ID}`);
+        const examMainId = examRecord[0].ID;
+        this.logger.log(`检查项目数据库记录ID: ${examMainId}`);
         
         // 更新exam表中的ReportURL字段
         await queryRunner.query(
-          `UPDATE exam SET ReportURL = ?, Updated_At = ? WHERE Exam_ID = ?`,
-          [reportUrl, new Date(), examId]
+          `UPDATE exam SET Order_ID = ?, ReportURL = ?, Updated_At = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
+          [orderId, reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
         );
         
         // 处理每个结果项
@@ -1527,13 +1517,11 @@ export class MultiHospitalSyncService {
           );
           const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
           
-          // 使用API返回的原始examId，而不是数据库的exam表ID
-          
-          // 检查是否已存在相同结果项
+          // 检查是否已存在相同结果项 - 添加order_id和Exam_Main_ID作为条件
           const existingDetail = await queryRunner.query(
             `SELECT * FROM exam_details 
-             WHERE Exam_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
-            [apiExamId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+             WHERE Exam_Main_ID = ? AND Order_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+            [examMainId, orderId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
           );
           
           if (existingDetail && existingDetail.length > 0) {
@@ -1541,14 +1529,14 @@ export class MultiHospitalSyncService {
             this.logger.debug(`更新检查项目结果: ${result.itemName}`);
             await queryRunner.query(
               `UPDATE exam_details SET 
-               Text_Value = ?, 
-               Diagnosis = ?, 
-               Unit = ?, 
-               Ref_Range = ?, 
-               Hint = ?, 
-               Result_Flag = ?, 
-               Is_Risk = ?, 
-               Sort = ?
+                Text_Value = ?, 
+                Diagnosis = ?, 
+                Unit = ?, 
+                Ref_Range = ?, 
+                Hint = ?, 
+                Result_Flag = ?, 
+                Is_Risk = ?, 
+                Sort = ? 
                WHERE ID = ?`,
               [
                 result.textValue,
@@ -1563,16 +1551,17 @@ export class MultiHospitalSyncService {
               ]
             );
           } else {
-            // 插入新记录
-            this.logger.debug(`创建检查项目结果: ${result.itemName}`);
+            // 插入新记录 - 使用Exam_Main_ID关联Exam表的ID字段
+            this.logger.debug(`创建检查项目结果: ${result.itemName}, 检查项目ID: ${examMainId}, 订单ID: ${orderId}`);
             await queryRunner.query(
               `INSERT INTO exam_details (
-               ID, Exam_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, 
+               ID, Order_ID, Exam_Main_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, 
                Hint, Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 newId,
-                apiExamId, // 使用API返回的原始examId
+                orderId,         // 订单ID
+                examMainId,      // 使用Exam表的ID字段作为关联
                 result.itemName,
                 result.textValue,
                 result.diagnosis,
@@ -1592,7 +1581,7 @@ export class MultiHospitalSyncService {
         
         // 提交事务
         await queryRunner.commitTransaction();
-        this.logger.log(`检查项目 ${examId} 的详细结果保存成功，报告下载URL已更新`);
+        this.logger.log(`检查项目 ${examId} 的详细结果保存成功，订单ID: ${orderId}，报告下载URL已更新`);
       } catch (error) {
         // 回滚事务
         await queryRunner.rollbackTransaction();
@@ -1607,6 +1596,54 @@ export class MultiHospitalSyncService {
       if (error.response) {
         this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
       }
+    }
+  }
+
+  /**
+   * 从API获取检查项目详情
+   * @param examId 检查项目ID
+   * @param apiConfig 医院API配置
+   * @returns 检查项目详情
+   */
+  async fetchExamDetailFromApi(examId: string, apiConfig: HospitalApiConfig): Promise<any> {
+    // 构建API请求URL
+    const baseUrl = apiConfig.apiTenantUrl;
+    if (!baseUrl) {
+      this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
+      return null;
+    }
+    
+    // 构建请求URL - 使用GET方式和正确的接口路径
+    const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${examId}`;
+    const headers = {
+      'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
+    };
+    
+    this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
+    
+    try {
+      // 发送GET请求获取检查项目详情
+      const examDetailResponse = await axios.get(examDetailUrl, { headers });
+      const examDetail = examDetailResponse.data;
+      
+      if (!examDetail) {
+        this.logger.warn(`未找到检查项目 ${examId} 的详情`);
+        return null;
+      }
+
+      // 检查是否有results数据
+      if (!examDetail.results || !Array.isArray(examDetail.results) || examDetail.results.length === 0) {
+        this.logger.warn(`检查项目 ${examId} 没有结果数据`);
+        return null;
+      }
+      
+      return examDetail;
+    } catch (error) {
+      this.logger.error(`获取检查项目详情失败: ${error.message}`);
+      if (error.response) {
+        this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
+      }
+      return null;
     }
   }
 }
