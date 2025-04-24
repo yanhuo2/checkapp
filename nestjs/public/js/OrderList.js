@@ -61,6 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'search-end-date-collapsed',
   );
   const searchGenderCollapsed = document.getElementById('search-gender-collapsed');
+  const searchMinAgeCollapsed = document.getElementById('search-min-age-collapsed');
+  const searchMaxAgeCollapsed = document.getElementById('search-max-age-collapsed');
   const searchBtnCollapsed = document.getElementById('search-btn-collapsed');
   const resetBtnCollapsed = document.getElementById('reset-btn-collapsed');
 
@@ -74,16 +76,24 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleSearchBtn.classList.add('collapsed');
   }
 
-  // 同步展开/收起状态的输入框值 - 只同步客户姓名
+  // 同步展开/收起状态的输入框值
   function syncInputValues(fromCollapsed = false) {
     if (fromCollapsed) {
       // 从收起状态同步到展开状态
       searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
       searchGenderSelect.value = searchGenderCollapsed.value;
+      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+        searchMinAgeInput.value = searchMinAgeCollapsed.value;
+        searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
+      }
     } else {
       // 从展开状态同步到收起状态
       searchCustomerNameCollapsed.value = searchCustomerNameInput.value;
       searchGenderCollapsed.value = searchGenderSelect.value;
+      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+        searchMinAgeCollapsed.value = searchMinAgeInput.value;
+        searchMaxAgeCollapsed.value = searchMaxAgeInput.value;
+      }
     }
     // 注意：日期选择器值现在由Flatpickr实例间相互同步
   }
@@ -276,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 重置搜索条件 - 修改以使用单引号
+  // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = '';
     searchStartDateInput.value = thirtyDaysAgoStr;
@@ -296,6 +306,10 @@ document.addEventListener('DOMContentLoaded', () => {
     searchStartDateCollapsed.value = thirtyDaysAgoStr;
     searchEndDateCollapsed.value = todayStr;
     searchGenderCollapsed.value = '';
+    if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+      searchMinAgeCollapsed.value = '';
+      searchMaxAgeCollapsed.value = '';
+    }
     
     currentPage = 1;
     pageSize = 10;
@@ -614,14 +628,22 @@ document.addEventListener('DOMContentLoaded', () => {
         // 如果只填写了一个年龄，自动填充另一个为相同值
         if (minAge && !maxAge) {
           searchMaxAgeInput.value = minAge;
+          showMessage({
+            message: '已自动将截止年龄设置为与起始年龄相同',
+            type: 'info',
+          });
         } else if (!minAge && maxAge) {
           searchMinAgeInput.value = maxAge;
+          showMessage({
+            message: '已自动将起始年龄设置为与截止年龄相同',
+            type: 'info',
+          });
         }
       } else if (minAge && maxAge) {
         // 如果都填写了，但是最小年龄大于最大年龄
         if (parseInt(minAge) > parseInt(maxAge)) {
           showMessage({
-            message: '年龄范围有误，开始年龄不能大于结束年龄',
+            message: '年龄范围有误，起始年龄不能大于截止年龄',
             type: 'warning',
           });
           // 交换两个值
@@ -1350,6 +1372,18 @@ document.addEventListener('DOMContentLoaded', () => {
   if (searchGenderCollapsed) {
     searchGenderCollapsed.addEventListener('change', () => {
       searchGenderSelect.value = searchGenderCollapsed.value;
+    });
+  }
+  
+  if (searchMinAgeCollapsed) {
+    searchMinAgeCollapsed.addEventListener('input', () => {
+      searchMinAgeInput.value = searchMinAgeCollapsed.value;
+    });
+  }
+  
+  if (searchMaxAgeCollapsed) {
+    searchMaxAgeCollapsed.addEventListener('input', () => {
+      searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
     });
   }
 });

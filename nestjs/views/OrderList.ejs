@@ -65,8 +65,8 @@
         background: white;
         border-radius: 8px;
         padding: 20px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        margin-bottom: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 15px;
         flex-shrink: 0;
       }
 
@@ -142,8 +142,13 @@
         justify-content: center;
         gap: 12px;
         margin-top: 20px;
-        border-top: 1px solid #e0e0e0;
-        padding-top: 20px;
+        padding-top: 15px;
+      }
+
+      /* 美化按钮样式 */
+      .search-area .button-row .btn {
+        min-width: 120px;
+        font-weight: 500;
       }
 
       /* 内容区域布局 */
@@ -430,13 +435,16 @@
       /* 收起状态时保留的元素 */
       .search-area.collapsed .search-row.essential-row {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         margin-bottom: 0;
+        gap: 15px;
       }
       
       .search-area.collapsed .search-item.essential-item {
         display: block;
-        min-width: 220px;
+        min-width: 180px;
+        flex: 1;
       }
       
       .search-area.collapsed .date-range.essential-item {
@@ -446,11 +454,12 @@
       
       .search-area.collapsed .button-row.essential-buttons {
         display: flex;
-        justify-content: flex-end;
+        justify-content: center;
+        margin-left: 10px;
       }
 
       .search-area.collapsed {
-        padding: 10px 20px;
+        padding: 15px 20px;
       }
 
       @media (max-width: 768px) {
@@ -466,16 +475,19 @@
       }
 
       /* 年龄范围搜索框样式 */
-      .search-item.age-range .d-flex {
+      .search-item.age-range .d-flex,
+      .search-item.essential-item .d-flex {
         width: 100%;
       }
       
-      .search-item.age-range input {
+      .search-item.age-range input,
+      .search-item.essential-item .d-flex input {
         flex: 1;
         min-width: 0;
       }
       
-      .search-item.age-range span {
+      .search-item.age-range span,
+      .search-item.essential-item .d-flex span {
         padding: 0 8px;
         color: var(--text-color);
         white-space: nowrap;
@@ -506,10 +518,17 @@
                 </div>
                 <div class="search-item essential-item">
                     <select id="search-gender-collapsed" class="form-select">
-                        <option value="">不限</option>
+                        <option value="">性别不限</option>
                         <option value="男">男</option>
                         <option value="女">女</option>
                     </select>
+                </div>
+                <div class="search-item essential-item">
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="number" id="search-min-age-collapsed" class="form-control" placeholder="起始年龄" min="0" max="150">
+                        <span>至</span>
+                        <input type="number" id="search-max-age-collapsed" class="form-control" placeholder="截止年龄" min="0" max="150">
+                    </div>
                 </div>
                 <div class="button-row essential-buttons">
                     <button id="search-btn-collapsed" class="btn btn-primary">
@@ -538,16 +557,10 @@
                         <option value="">全部订单类型</option>
                     </select>
                 </div>
-                <div class="search-item">
-                    <input type="text" id="search-group-name" class="form-control" placeholder="团检组织名称">
-                </div>
             </div>
             <div class="search-row">
                 <div class="search-item">
-                    <input type="text" id="search-customer-name" class="form-control" placeholder="客户姓名">
-                </div>
-                <div class="search-item">
-                    <input type="text" id="search-customer-phone" class="form-control" placeholder="客户手机号">
+                    <input type="text" id="search-group-name" class="form-control" placeholder="团检组织名称">
                 </div>
                 <div class="search-item">
                     <select id="search-module" class="form-select">
@@ -562,24 +575,24 @@
             </div>
             <div class="search-row">
                 <div class="search-item">
+                    <input type="text" id="search-customer-name" class="form-control" placeholder="客户姓名">
+                </div>
+                <div class="search-item">
+                    <input type="text" id="search-customer-phone" class="form-control" placeholder="客户手机号">
+                </div>
+                <div class="search-item">
                     <select id="search-gender" class="form-select">
-                        <option value="">不限</option>
+                        <option value="">性别不限</option>
                         <option value="男">男</option>
                         <option value="女">女</option>
                     </select>
                 </div>
                 <div class="search-item age-range">
                     <div class="d-flex align-items-center gap-2">
-                        <input type="number" id="search-min-age" class="form-control" placeholder="开始年龄" min="0" max="150">
+                        <input type="number" id="search-min-age" class="form-control" placeholder="起始年龄" min="0" max="150">
                         <span>至</span>
-                        <input type="number" id="search-max-age" class="form-control" placeholder="结束年龄" min="0" max="150">
+                        <input type="number" id="search-max-age" class="form-control" placeholder="截止年龄" min="0" max="150">
                     </div>
-                </div>
-                <div class="search-item">
-                    <!-- 留空，保持对称性 -->
-                </div>
-                <div class="search-item">
-                    <!-- 留空，保持对称性 -->
                 </div>
             </div>
             <div class="button-row">
