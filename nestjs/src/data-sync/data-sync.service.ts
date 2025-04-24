@@ -58,13 +58,21 @@ export class DataSyncService {
     };
   }
 
-  private async retryRequest<T>(fn: () => Promise<T>, retryCount = 0): Promise<T> {
+  private async retryRequest<T>(
+    fn: () => Promise<T>,
+    retryCount = 0,
+  ): Promise<T> {
     try {
       return await fn();
     } catch (error) {
-      if (retryCount < this.maxRetries && (error?.response?.status === 502 || error?.code === 'ECONNRESET')) {
-        this.logger.warn(`请求失败，${this.retryDelay / 1000}秒后重试 (${retryCount + 1}/${this.maxRetries})`);
-        await new Promise(resolve => setTimeout(resolve, this.retryDelay));
+      if (
+        retryCount < this.maxRetries &&
+        (error?.response?.status === 502 || error?.code === 'ECONNRESET')
+      ) {
+        this.logger.warn(
+          `请求失败，${this.retryDelay / 1000}秒后重试 (${retryCount + 1}/${this.maxRetries})`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, this.retryDelay));
         return this.retryRequest(fn, retryCount + 1);
       }
       throw error;
@@ -74,7 +82,7 @@ export class DataSyncService {
   private async getCustomerList(startDate: string, endDate: string) {
     const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
     const tenant = this.configService.get<string>('MEDICHECK_TENANT');
-    
+
     if (!baseUrl || !tenant) {
       throw new Error('Missing required environment variables');
     }
@@ -83,45 +91,61 @@ export class DataSyncService {
     const headers = this.authService.getAuthHeaders(tenant);
 
     const url = `${baseUrl}/apihost/api/ins/reviews/query/list-with-order?__tenant=${tenant}`;
-    
+
     this.logger.debug('Fetching customer list with params:', {
       startDate,
       endDate,
-      url
+      url,
     });
 
-    const response = await this.retryRequest(() => 
+    const response = await this.retryRequest(() =>
       firstValueFrom(
-        this.httpService.post(url, {
-          maxResultCount: 9999,
-          skipCount: 0,
-          reviewStatuses: ["已完成"],
-          reviewStartDateTime: `${startDate}T00:00:00.000Z`,
-          reviewEndDateTime: `${endDate}T23:59:59.999Z`
-        }, { headers })
-      )
+        this.httpService.post(
+          url,
+          {
+            maxResultCount: 9999,
+            skipCount: 0,
+            reviewStatuses: ['已完成'],
+            reviewStartDateTime: `${startDate}T00:00:00.000Z`,
+            reviewEndDateTime: `${endDate}T23:59:59.999Z`,
+          },
+          { headers },
+        ),
+      ),
     );
 
     // 添加团检订单统计日志
     const orderTypes = {};
-    response.data?.items?.forEach(item => {
+    response.data?.items?.forEach((item) => {
       const orderType = item.order?.orderType || '未知';
       orderTypes[orderType] = (orderTypes[orderType] || 0) + 1;
     });
     this.logger.debug('Order types distribution:', orderTypes);
-    
+
     // 记录前几条团检订单的信息
-    const groupOrders = response.data?.items?.filter(item => item.order?.orderType === '团检')?.slice(0, 3);
+    const groupOrders = response.data?.items
+      ?.filter((item) => item.order?.orderType === '团检')
+      ?.slice(0, 3);
     if (groupOrders?.length > 0) {
-      this.logger.debug('Sample group orders:', JSON.stringify(groupOrders.map(item => ({
-        orderType: item.order?.orderType,
-        checkGroupId: item.order?.checkGroupId,
-        checkGroupName: item.order?.checkGroupName,
-        orderTime: item.order?.createDateTime
-      })), null, 2));
+      this.logger.debug(
+        'Sample group orders:',
+        JSON.stringify(
+          groupOrders.map((item) => ({
+            orderType: item.order?.orderType,
+            checkGroupId: item.order?.checkGroupId,
+            checkGroupName: item.order?.checkGroupName,
+            orderTime: item.order?.createDateTime,
+          })),
+          null,
+          2,
+        ),
+      );
     }
 
-    this.logger.debug('Customer list response:', JSON.stringify(response.data, null, 2));
+    this.logger.debug(
+      'Customer list response:',
+      JSON.stringify(response.data, null, 2),
+    );
 
     if (!response.data?.items) {
       throw new Error('Invalid response format: missing items array');
@@ -130,7 +154,10 @@ export class DataSyncService {
     // 验证每个项目的数据结构
     response.data.items.forEach((item, index) => {
       if (!item?.review?.id) {
-        this.logger.warn(`Item at index ${index} has invalid structure:`, JSON.stringify(item, null, 2));
+        this.logger.warn(
+          `Item at index ${index} has invalid structure:`,
+          JSON.stringify(item, null, 2),
+        );
       }
     });
 
@@ -144,38 +171,44 @@ export class DataSyncService {
       const headers = this.authService.getAuthHeaders(tenant);
 
       const url = `${baseUrl}/apihost/api/ins/report/review-reports/query/list-with-detail?__tenant=${tenant}`;
-      
+
       const response = await this.retryRequest(() =>
         firstValueFrom(
-          this.httpService.post(url, {
-            code: orderCode,
-            filter: "",
-            companyIds: [],
-            checkGroupIds: [],
-            checkGroupUnitIds: [],
-            startDateTime: null,
-            endDateTime: null,
-            contactPhone: "",
-            orderTypes: [],
-            isPrinted: null,
-            examTypes: [],
-            isVIP: null,
-            statuses: ["已完成"],
-            generateStatus: ["已生成"],
-            maxResultCount: 15,
-            skipCount: 0
-          }, { headers })
-        )
+          this.httpService.post(
+            url,
+            {
+              code: orderCode,
+              filter: '',
+              companyIds: [],
+              checkGroupIds: [],
+              checkGroupUnitIds: [],
+              startDateTime: null,
+              endDateTime: null,
+              contactPhone: '',
+              orderTypes: [],
+              isPrinted: null,
+              examTypes: [],
+              isVIP: null,
+              statuses: ['已完成'],
+              generateStatus: ['已生成'],
+              maxResultCount: 15,
+              skipCount: 0,
+            },
+            { headers },
+          ),
+        ),
       );
 
       if (response.data?.items?.[0]?.fileUrl) {
         return response.data.items[0].fileUrl;
       }
-      
+
       this.logger.warn(`No report URL found for order code: ${orderCode}`);
       return '';
     } catch (error) {
-      this.logger.error(`Error getting report URL for order code ${orderCode}: ${error.message}`);
+      this.logger.error(
+        `Error getting report URL for order code ${orderCode}: ${error.message}`,
+      );
       return '';
     }
   }
@@ -211,31 +244,29 @@ export class DataSyncService {
       const reportBaseUrl = this.configService.get<string>('REPORT_BASE_URL');
       
       const url = `https://wx-agent.medicheck.com.cn/ygxrmyy/apihost/api/ins/exam/query/get-order-with-exam?tenantId=${tenant}`;
-      
+
       const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
       };
 
       const requestData = {
         orderCode,
         isReturned: false,
-        isInCludeMerged: true
+        isInCludeMerged: true,
       };
 
       this.logger.log(`发送请求到: ${url}`);
       this.logger.log(`请求参数: ${JSON.stringify(requestData)}`);
 
       const response = await this.retryRequest(() =>
-        firstValueFrom(
-          this.httpService.post(url, requestData, { headers })
-        )
+        firstValueFrom(this.httpService.post(url, requestData, { headers })),
       );
 
       this.logger.log(`成功获取体检数据响应`);
 
       // 提取身高体重等数据
-      let physicalData = {
+      const physicalData = {
         height: null,
         weight: null,
         bmi: null,
@@ -243,7 +274,7 @@ export class DataSyncService {
         hip: null,
         systolic_pressure: null,
         diastolic_pressure: null,
-        exam_date: this.convertToBeijingTime(new Date().toISOString()) // 设置默认值为当前时间
+        exam_date: this.convertToBeijingTime(new Date().toISOString()), // 设置默认值为当前时间
       };
 
       // 获取数据库连接和开始事务
@@ -254,7 +285,7 @@ export class DataSyncService {
 
       try {
         // 查询Orders表，获取订单ID
-        let orderDbId = null;
+        let orderId = null;
         try {
           const orderResult = await queryRunner.query(
             `SELECT ID FROM Orders WHERE Order_Code = ? LIMIT 1`,
@@ -262,8 +293,8 @@ export class DataSyncService {
           );
           
           if (orderResult && orderResult.length > 0) {
-            orderDbId = orderResult[0].ID;
-            this.logger.log(`找到订单记录，Order_Code=${orderCode}, ID=${orderDbId}`);
+            orderId = orderResult[0].ID;
+            this.logger.log(`找到订单记录，Order_Code=${orderCode}, ID=${orderId}`);
           } else {
             this.logger.warn(`未找到订单记录，Order_Code=${orderCode}`);
           }
@@ -389,7 +420,7 @@ export class DataSyncService {
             }
             
             // 检查order_exam关联是否存在
-            if (orderDbId) {
+            if (orderId) {
               const existingOrderExam = await queryRunner.query(
                 `SELECT * FROM order_exam WHERE OrderID = ? AND ExamID = ? LIMIT 1`,
                 [orderId, uniqueExamId]
@@ -499,7 +530,7 @@ export class DataSyncService {
 
         const params = [
           customerId, // 使用客户ID
-          orderDbId, // 使用Orders表的主键ID
+          orderId, // 使用Orders表的主键ID
           physicalData.exam_date,
           physicalData.height,
           physicalData.weight,
@@ -507,7 +538,7 @@ export class DataSyncService {
           physicalData.waist,
           physicalData.hip,
           physicalData.systolic_pressure,
-          physicalData.diastolic_pressure
+          physicalData.diastolic_pressure,
         ];
 
         this.logger.log(`执行SQL: ${sql}`);
@@ -532,7 +563,9 @@ export class DataSyncService {
 
       this.logger.log(`==== 体检数据处理完成 ====`);
     } catch (error) {
-      this.logger.error(`处理体检数据时出错，订单号: ${orderCode}, 错误: ${error.message}`);
+      this.logger.error(
+        `处理体检数据时出错，订单号: ${orderCode}, 错误: ${error.message}`,
+      );
       if (error.stack) {
         this.logger.error(`错误堆栈: ${error.stack}`);
       }
@@ -540,7 +573,10 @@ export class DataSyncService {
     }
   }
 
-  async getCustomerDetail(reviewId: string, skipCustomerProcessing: boolean = false): Promise<any> {
+  async getCustomerDetail(
+    reviewId: string,
+    skipCustomerProcessing: boolean = false,
+  ): Promise<any> {
     try {
       const baseUrl = this.configService.get<string>('MEDICHECK_BASE_URL');
       const tenant = this.configService.get<string>('MEDICHECK_TENANT');
@@ -548,26 +584,27 @@ export class DataSyncService {
       const headers = this.authService.getAuthHeaders(tenant);
 
       const url = `${baseUrl}/apihost/api/ins/reviews/query/get?tenantId=${tenant}&id=${reviewId}`;
-      
+
       const response = await this.retryRequest(() =>
-        firstValueFrom(
-          this.httpService.get(url, { headers })
-        )
+        firstValueFrom(this.httpService.get(url, { headers })),
       );
 
       const data = response.data;
       this.logger.debug('API Response data:', JSON.stringify(data, null, 2));
-      
+
       // 添加团检订单相关的日志
       this.logger.debug('Order Type Info:', {
         orderType: data.order?.orderType,
         checkGroupId: data.order?.checkGroupId,
         checkGroupName: data.order?.checkGroupName,
-        orderTime: data.order?.createDateTime
+        orderTime: data.order?.createDateTime,
       });
-      
+
       if (!data.order?.customerIdentity?.idNumber) {
-        this.logger.error('Customer identity data:', JSON.stringify(data.order?.customerIdentity, null, 2));
+        this.logger.error(
+          'Customer identity data:',
+          JSON.stringify(data.order?.customerIdentity, null, 2),
+        );
         throw new Error('Customer identity number is missing');
       }
 
@@ -577,13 +614,13 @@ export class DataSyncService {
       const contactPhone = data.order.contactPhone || '';
       const customerGender = data.order.customerGender || 'Unknown';
       const customerDob = data.order.customerDob || null; // 提取客户出生日期
-      
+
       this.logger.debug('提取的客户信息:', {
         idNumber,
         customerName,
         contactPhone,
         customerGender,
-        customerDob // 记录生日字段
+        customerDob, // 记录生日字段
       });
 
       // 只有在不跳过客户处理时才处理客户数据
@@ -603,8 +640,8 @@ export class DataSyncService {
             {
               name: customerName,
               gender: customerGender,
-              birthday: customerDob // 更新生日字段
-            }
+              birthday: customerDob, // 更新生日字段
+            },
           );
           
           customerDbId = existingCustomer.ID; // 保存客户的数据库ID
@@ -620,7 +657,7 @@ export class DataSyncService {
             customerNumber: idNumber,
             name: customerName,
             gender: customerGender,
-            birthday: customerDob // 添加生日字段
+            birthday: customerDob, // 添加生日字段
           });
           
           customerDbId = newCustomer.ID; // 保存新客户的数据库ID
@@ -645,7 +682,9 @@ export class DataSyncService {
       }
 
       // 2. 保存订单信息，使用转换后的北京时间
-      const orderTime = this.convertToBeijingTime(data.order.createDateTime || new Date().toISOString());
+      const orderTime = this.convertToBeijingTime(
+        data.order.createDateTime || new Date().toISOString(),
+      );
       await this.orderRepository.query(
         `INSERT INTO Orders (OrderID, Customer_ID, Order_Code, Order_Time, Order_Type, Check_Group_ID, Check_Group_Name, hospital_id, system_id, api_id) 
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
@@ -749,11 +788,12 @@ export class DataSyncService {
         success: true,
         summaryCount,
         examCount,
-        message: `Successfully processed customer detail for review ${reviewId}`
+        message: `Successfully processed customer detail for review ${reviewId}`,
       };
-
     } catch (error) {
-      this.logger.error(`获取客户详情失败 (reviewId: ${reviewId}): ${error.message}`);
+      this.logger.error(
+        `获取客户详情失败 (reviewId: ${reviewId}): ${error.message}`,
+      );
       throw error;
     }
   }
@@ -811,7 +851,7 @@ export class DataSyncService {
             customerNumber: item.order?.customerIdentity?.idNumber,
             name: item.order?.customerName || 'Unknown',
             gender: item.order?.customerGender || 'Unknown',
-            birthday: item.order?.customerDob || null // 添加生日字段
+            birthday: item.order?.customerDob || null, // 添加生日字段
           };
           
           // 获取手机号，但不作为客户对象的一部分
@@ -822,7 +862,7 @@ export class DataSyncService {
             name: customer.name,
             contactPhone, // 记录手机号但不包含在customer对象中
             gender: customer.gender,
-            birthday: customer.birthday // 记录生日字段
+            birthday: customer.birthday, // 记录生日字段
           });
 
           if (!customer.customerNumber) {
@@ -843,8 +883,8 @@ export class DataSyncService {
               {
                 name: customer.name,
                 gender: customer.gender,
-                birthday: customer.birthday // 更新生日字段
-              }
+                birthday: customer.birthday, // 更新生日字段
+              },
             );
             
             // 更新手机号
@@ -874,7 +914,7 @@ export class DataSyncService {
           // 检查订单是否已存在
           if (item.order && item.review) {
             stats.totalOrders++;
-            
+
             const existingOrder = await this.orderRepository.findOne({
               where: { orderId: item.order.id }
             });
@@ -882,11 +922,14 @@ export class DataSyncService {
             if (!existingOrder) {
               stats.newOrders++;
               // 获取并保存体检报告详情
-              const reviewData = await this.getCustomerDetail(item.review.id, true);
+              const reviewData = await this.getCustomerDetail(
+                item.review.id,
+                true,
+              );
               if (reviewData) {
                 stats.totalReviews++;
                 stats.newReviews++;
-                
+
                 // 更新统计信息
                 if (reviewData.summaryCount) {
                   stats.totalSummaries += reviewData.summaryCount;
@@ -900,7 +943,10 @@ export class DataSyncService {
             }
           }
         } catch (error) {
-          this.logger.error(`处理客户数据时出错: ${error.message}`, error.stack);
+          this.logger.error(
+            `处理客户数据时出错: ${error.message}`,
+            error.stack,
+          );
           continue; // 继续处理下一个客户
         }
       }
@@ -914,8 +960,8 @@ export class DataSyncService {
           orders: `${stats.newOrders}/${stats.totalOrders}`,
           reviews: `${stats.newReviews}/${stats.totalReviews}`,
           summaries: `${stats.newSummaries}/${stats.totalSummaries}`,
-          exams: `${stats.newExams}/${stats.totalExams}`
-        }
+          exams: `${stats.newExams}/${stats.totalExams}`,
+        },
       };
     } catch (error) {
       this.logger.error(`余干县人民医院体软系统数据同步失败: ${error.message}`);
@@ -924,15 +970,16 @@ export class DataSyncService {
   }
 
   async clearData(): Promise<void> {
-    const queryRunner = this.summaryRepository.manager.connection.createQueryRunner();
-    
+    const queryRunner =
+      this.summaryRepository.manager.connection.createQueryRunner();
+
     try {
       this.logger.log('开始清除所有数据...');
-      
+
       // 开始事务
       await queryRunner.connect();
       await queryRunner.startTransaction();
-      
+
       // 删除所有表的数据
       const tables = [
         'Order_Review',
@@ -965,10 +1012,10 @@ export class DataSyncService {
 
       // 重新启用外键约束
       await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1');
-      
+
       // 提交事务
       await queryRunner.commitTransaction();
-      
+
       this.logger.log('所有数据已清除');
     } catch (error) {
       // 如果发生错误，回滚事务

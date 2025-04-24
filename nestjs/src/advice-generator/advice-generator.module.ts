@@ -18,6 +18,6 @@ import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
   ],
   controllers: [AdviceGeneratorController],
   providers: [AdviceGeneratorService],
-  exports: [AdviceGeneratorService]
+  exports: [AdviceGeneratorService],
 })
-export class AdviceGeneratorModule {} 
+export class AdviceGeneratorModule {}

@@ -372,15 +372,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 <label for="advice-text-${advice.id}" class="form-label">
                     <span>${advice.adviceTypeName}</span>
                 </label>
-                <textarea
-                    class="form-control"
-                    id="advice-text-${advice.id}"
-                    name="advice-text-${advice.id}"
-                    rows="4"
-                    required
-                >${advice.adviceText || ''}</textarea>
+                <div class="editor-container">
+                    <textarea
+                        class="form-control tinymce-editor"
+                        id="advice-text-${advice.id}"
+                        name="advice-text-${advice.id}"
+                        rows="10"
+                    >${advice.adviceText || ""}</textarea>
+                </div>
             `;
             adviceContainer.appendChild(adviceDiv);
+            // 初始化TinyMCE
+            tinymce.init({
+              selector: `#advice-text-${advice.id}`,
+              language: 'zh_CN',
+              height: 400,
+              plugins: 'lists link image table code help wordcount',
+              toolbar: 'undo redo | formatselect | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | table | removeformat',
+              menubar: 'file edit view insert format tools table help',
+              content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
+              placeholder: '请输入建议内容...',
+              branding: false,
+              setup: function(editor) {
+                // 在编辑器初始化后移除textarea的required属性
+                editor.on('init', function() {
+                  document.getElementById(`advice-text-${advice.id}`).removeAttribute('required');
+                });
+              }
+            });
           });
         })
         .catch((error) => {
@@ -912,33 +931,19 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('未找到建议ID');
       }
 
-      // 从预览文本框中获取可能已经被编辑过的内容，而不是使用原始的 AI 生成内容
-      const previewTextarea = document.getElementById(
-        `advice-preview-${adviceId}`,
-      );
-      if (!previewTextarea) {
-        throw new Error('未找到预览文本框');
-      }
-
-      const editedAdviceText = previewTextarea.value.trim();
-      if (!editedAdviceText) {
-        throw new Error('建议内容为空');
-      }
-
-      // 更新建议文本框
-      const textarea = document.getElementById(`advice-text-${adviceId}`);
-      if (textarea) {
-        textarea.value = editedAdviceText;
-
-        // 更新存储的建议内容，以便后续比较是否有变化
-        aiGeneratedAdvice[adviceId] = editedAdviceText;
-
-        // 不再自动关闭模态框
-
-        showToast('AI建议已应用');
-      } else {
-        throw new Error('未找到对应的建议文本框');
-      }
+        // 更新富文本编辑器中的建议文本
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        const editedAdviceText = document.getElementById(`advice-preview-${adviceId}`).value;
+        if (editor) {
+            editor.setContent(editedAdviceText);
+            
+            // 更新存储的建议内容，以便后续比较是否有变化
+            aiGeneratedAdvice[adviceId] = editedAdviceText;
+            
+            showToast('AI建议已应用');
+        } else {
+            throw new Error('未找到对应的富文本编辑器');
+        }
     } catch (error) {
       console.error('Error using generated advice:', error);
       showToast(error.message || '应用建议失败');
@@ -955,21 +960,31 @@ document.addEventListener('DOMContentLoaded', () => {
       const adviceInputs = document.querySelectorAll('[id^="advice-text-"]');
       const adviceData = [];
 
-      adviceInputs.forEach((input) => {
-        const adviceId = input.id.split('-').pop();
-        const currentText = input.value.trim();
+    adviceInputs.forEach((input) => {
+        const adviceId = input.id.split("-").pop();
+        // 获取TinyMCE编辑器实例
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        if (!editor) {
+            console.error(`TinyMCE editor not found for advice-text-${adviceId}`);
+            return;
+        }
+        
+        // 使用TinyMCE的getContent()方法获取最新内容
+        const currentText = editor.getContent().trim();
+        console.log('获取到的编辑器内容:', adviceId, currentText);
 
-        // 添加所有建议内容到更新列表，不再比较是否与AI生成的内容相同
+        // 添加所有建议内容到更新列表
         adviceData.push({
-          adviceId,
-          adviceText: currentText,
-          submitUserId: userId,
+            adviceId,
+            adviceText: currentText,
+            submitUserId: userId
         });
-      });
+    });
 
-      // 如果没有需要更新的内容，直接返回上一页
-      if (adviceData.length === 0) {
-        showToast('保存成功');
+    
+    // 如果没有需要更新的内容，直接返回上一页
+    if (adviceData.length === 0) {
+        showToast("保存成功");
         setTimeout(() => {
           window.history.back();
         }, 3000);
@@ -995,35 +1010,32 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         body: JSON.stringify(adviceData),
       })
-        .then((response) => {
-          if (!response.ok) {
-            if (response.status === 401) {
-              // 会话已过期，不显示成功提示
-              // 401错误会被session-check.js拦截并显示登录框
-              throw new Error('会话已过期，请重新登录');
+        .then(response => {
+            if (!response.ok) {
+                if (response.status === 401) {
+                    throw new Error("会话已过期，请重新登录");
+                }
+                return response.json().then(data => {
+                    throw new Error(data.message || "更新失败");
+                });
             }
-            return response.json().then((data) => {
-              throw new Error(data.message || '更新失败');
-            });
-          }
-          return response.json();
+            return response.json();
         })
         .then((data) => {
-          showToast('提交成功');
-          setTimeout(() => {
-            window.history.back();
-          }, 3000);
+            showToast("提交成功");
+            setTimeout(() => {
+                window.history.back();
+            }, 4000);
         })
         .catch((error) => {
-          console.error('Error updating advice:', error);
-          // 只有在非401错误时才显示错误提示
-          if (!error.message.includes('会话已过期')) {
-            showToast(error.message || '无法更新建议内容');
-          }
-
-          // 恢复按钮状态
-          submitButton.disabled = false;
-          submitButton.innerHTML = originalText;
+            console.error("Error updating advice:", error);
+            if (!error.message.includes("会话已过期")) {
+                showToast(error.message || "无法更新建议内容");
+            }
+            
+            // 恢复按钮状态
+            submitButton.disabled = false;
+            submitButton.innerHTML = originalText;
         });
     });
 

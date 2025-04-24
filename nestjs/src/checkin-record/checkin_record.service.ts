@@ -24,9 +24,17 @@ export class CheckinRecordService {
     return this.checkinRecordRepository.findOneBy({ ID });
   }
 
-  async findByPhone(phone: string, startDate?: string, endDate?: string): Promise<any[]> {
-    console.log('Searching for records with params:', { phone, startDate, endDate });
-    
+  async findByPhone(
+    phone: string,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<any[]> {
+    console.log('Searching for records with params:', {
+      phone,
+      startDate,
+      endDate,
+    });
+
     let query = `
       SELECT 
         cr.ID,
@@ -57,21 +65,27 @@ export class CheckinRecordService {
     }
 
     query += ` ORDER BY cr.Completion_Time DESC, cr.ID DESC`;
-    
+
     console.log('Executing query:', query);
     console.log('With parameters:', params);
-    
+
     return await this.checkinRecordRepository.query(query, params);
   }
 
-  async update(id: number, checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
+  async update(
+    id: number,
+    checkinRecord: Partial<CheckinRecord>,
+  ): Promise<CheckinRecord> {
     await this.checkinRecordRepository.update(id, checkinRecord);
     return this.findOne(id);
   }
 
-  async updateQuantity(id: number, quantity: number | null): Promise<CheckinRecord> {
-    await this.checkinRecordRepository.update(id, { 
-      quantity: quantity === undefined ? null : quantity
+  async updateQuantity(
+    id: number,
+    quantity: number | null,
+  ): Promise<CheckinRecord> {
+    await this.checkinRecordRepository.update(id, {
+      quantity: quantity === undefined ? null : quantity,
     });
     return this.findOne(id);
   }
@@ -81,7 +95,9 @@ export class CheckinRecordService {
   }
 
   async getFields(): Promise<string[]> {
-    const fields = this.checkinRecordRepository.metadata.columns.map(column => column.propertyName);
+    const fields = this.checkinRecordRepository.metadata.columns.map(
+      (column) => column.propertyName,
+    );
     return fields;
   }
 
@@ -90,7 +106,7 @@ export class CheckinRecordService {
     checkinTypeId: number,
     unitId: number,
     date: string,
-    customer_id: string
+    customer_id: string,
   ): Promise<number | null> {
     const record = await this.checkinRecordRepository.findOne({
       where: {
@@ -100,7 +116,7 @@ export class CheckinRecordService {
         completionTime: new Date(date),
         customerId: customer_id,
       },
-      select: ['ID']
+      select: ['ID'],
     });
     return record ? record.ID : null;
   }
@@ -112,12 +128,18 @@ export class CheckinRecordService {
     quantity: number | null,
     unitId: number,
     date: string,
-    inputCalories?: number
+    inputCalories?: number,
   ): Promise<number | null> {
     try {
       console.log('=== Start Creating Record ===');
       console.log('Input params:', {
-        phone, customerId, checkinTypeId, quantity, unitId, date, inputCalories
+        phone,
+        customerId,
+        checkinTypeId,
+        quantity,
+        unitId,
+        date,
+        inputCalories,
       });
 
       // 如果提供了 calories 值，直接使用
@@ -128,7 +150,9 @@ export class CheckinRecordService {
         // 1. 获取运动类型的 MET 值
         const metQuery = `SELECT Met FROM Checkin_Type WHERE ID = ?`;
         console.log('Executing MET query:', metQuery);
-        const metResult = await this.checkinRecordRepository.query(metQuery, [checkinTypeId]);
+        const metResult = await this.checkinRecordRepository.query(metQuery, [
+          checkinTypeId,
+        ]);
         console.log('MET query result:', metResult);
         const met = metResult[0]?.Met;
         console.log('MET value:', met, 'Type:', typeof met);
@@ -143,7 +167,10 @@ export class CheckinRecordService {
             LIMIT 1
           `;
           console.log('Executing weight query:', weightQuery);
-          const weightResult = await this.checkinRecordRepository.query(weightQuery, [customerId]);
+          const weightResult = await this.checkinRecordRepository.query(
+            weightQuery,
+            [customerId],
+          );
           console.log('Weight query result:', weightResult);
           const weight = weightResult[0]?.weight;
           console.log('Weight value:', weight, 'Type:', typeof weight);
@@ -159,12 +186,16 @@ export class CheckinRecordService {
               weight: { value: weight, type: typeof weight },
               hours: { value: hours, type: typeof hours },
               calories: { value: calories, type: typeof calories },
-              formula: `${met} * ${weight} * ${hours} = ${calories}`
+              formula: `${met} * ${weight} * ${hours} = ${calories}`,
             });
           } else {
             console.log('Missing data for calories calculation:', {
               weight: { exists: !!weight, value: weight, type: typeof weight },
-              quantity: { exists: !!quantity, value: quantity, type: typeof quantity }
+              quantity: {
+                exists: !!quantity,
+                value: quantity,
+                type: typeof quantity,
+              },
             });
           }
         } else {
@@ -194,19 +225,25 @@ export class CheckinRecordService {
         quantity,
         unitId,
         calories,
-        new Date(date)
+        new Date(date),
       ];
 
       console.log('Executing insert query:', insertQuery);
       console.log('Insert parameters:', params);
-      
-      const result = await this.checkinRecordRepository.query(insertQuery, params);
+
+      const result = await this.checkinRecordRepository.query(
+        insertQuery,
+        params,
+      );
       console.log('Insert result:', result);
       console.log('=== End Creating Record ===');
 
       // 5. 验证保存的记录
       const verifyQuery = `SELECT * FROM Checkin_Record WHERE ID = ?`;
-      const verifyResult = await this.checkinRecordRepository.query(verifyQuery, [result.insertId]);
+      const verifyResult = await this.checkinRecordRepository.query(
+        verifyQuery,
+        [result.insertId],
+      );
       console.log('Verification query result:', verifyResult);
 
       return result.insertId;
@@ -215,7 +252,15 @@ export class CheckinRecordService {
       console.error('Error details:', {
         message: error.message,
         stack: error.stack,
-        params: { phone, customerId, checkinTypeId, quantity, unitId, date, inputCalories }
+        params: {
+          phone,
+          customerId,
+          checkinTypeId,
+          quantity,
+          unitId,
+          date,
+          inputCalories,
+        },
       });
       throw error;
     }
@@ -229,16 +274,16 @@ export class CheckinRecordService {
     quantity: number | null,
     unitId: number,
     date: string,
-    inputCalories?: number
+    inputCalories?: number,
   ): Promise<CheckinRecord> {
     try {
       this.logger.log(`Updating checkin record with ID: ${id}`);
-      
+
       const existingRecord = await this.findOne(id);
       if (!existingRecord) {
         throw new Error(`Record with ID ${id} not found`);
       }
-      
+
       // 如果提供了 calories 值，直接使用
       let calories = inputCalories;
 
@@ -246,7 +291,9 @@ export class CheckinRecordService {
       if (calories === undefined && quantity !== null) {
         // 1. 获取运动类型的 MET 值
         const metQuery = `SELECT Met FROM Checkin_Type WHERE ID = ?`;
-        const metResult = await this.checkinRecordRepository.query(metQuery, [checkinTypeId]);
+        const metResult = await this.checkinRecordRepository.query(metQuery, [
+          checkinTypeId,
+        ]);
         const met = metResult[0]?.Met;
 
         // 2. 如果有 MET 值，获取用户最新的体重记录
@@ -258,7 +305,10 @@ export class CheckinRecordService {
             ORDER BY exam_date DESC 
             LIMIT 1
           `;
-          const weightResult = await this.checkinRecordRepository.query(weightQuery, [customerId]);
+          const weightResult = await this.checkinRecordRepository.query(
+            weightQuery,
+            [customerId],
+          );
           const weight = weightResult[0]?.weight;
 
           // 3. 如果有体重记录，计算卡路里消耗
@@ -270,7 +320,7 @@ export class CheckinRecordService {
           }
         }
       }
-      
+
       // 更新记录
       const recordToUpdate = {
         ID: id,
@@ -280,9 +330,9 @@ export class CheckinRecordService {
         quantity: quantity === undefined ? existingRecord.quantity : quantity,
         unitId,
         calories: calories === undefined ? existingRecord.calories : calories,
-        completionTime: new Date(date)
+        completionTime: new Date(date),
       };
-      
+
       return await this.update(id, recordToUpdate);
     } catch (error) {
       this.logger.error(`Error updating record with ID ${id}:`, error);

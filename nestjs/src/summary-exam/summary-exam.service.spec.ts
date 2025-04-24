@@ -25,7 +25,9 @@ describe('SummaryExamService', () => {
     }).compile();
 
     service = module.get<SummaryExamService>(SummaryExamService);
-    repository = module.get<Repository<SummaryExam>>(getRepositoryToken(SummaryExam));
+    repository = module.get<Repository<SummaryExam>>(
+      getRepositoryToken(SummaryExam),
+    );
   });
 
   it('should be defined', () => {
@@ -39,7 +41,9 @@ describe('SummaryExamService', () => {
         exam: {} as Exam,
       };
 
-      jest.spyOn(repository, 'save').mockResolvedValue(summaryExam as SummaryExam);
+      jest
+        .spyOn(repository, 'save')
+        .mockResolvedValue(summaryExam as SummaryExam);
 
       expect(await service.create(summaryExam)).toEqual(summaryExam);
       expect(repository.save).toHaveBeenCalledWith(summaryExam);
@@ -58,8 +62,12 @@ describe('SummaryExamService', () => {
 
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockSummaryExam);
 
-      expect(await service.findBySummaryAndExam(summaryID, examId)).toEqual(mockSummaryExam);
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { summary: { summaryID }, exam: { examId } } });
+      expect(await service.findBySummaryAndExam(summaryID, examId)).toEqual(
+        mockSummaryExam,
+      );
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { summary: { summaryID }, exam: { examId } },
+      });
     });
   });
 });

@@ -40,4 +40,4 @@ export class PaginatedResponseDto<T> {
     currentPage: number;
     limit: number;
   };
-} 
+}

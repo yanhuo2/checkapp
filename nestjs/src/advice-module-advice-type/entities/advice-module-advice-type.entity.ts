@@ -10,11 +10,17 @@ export class AdviceModuleAdviceType {
   @Column({ primary: true, name: 'Advice_Type_ID' })
   adviceTypeId: number;
 
-  @ManyToOne(() => AdviceModule, adviceModule => adviceModule.adviceModuleAdviceTypes)
+  @ManyToOne(
+    () => AdviceModule,
+    (adviceModule) => adviceModule.adviceModuleAdviceTypes,
+  )
   @JoinColumn({ name: 'Advice_Module_ID' })
   adviceModule: AdviceModule;
 
-  @ManyToOne(() => AdviceType, adviceType => adviceType.adviceModuleAdviceTypes)
+  @ManyToOne(
+    () => AdviceType,
+    (adviceType) => adviceType.adviceModuleAdviceTypes,
+  )
   @JoinColumn({ name: 'Advice_Type_ID' })
   adviceType: AdviceType;
 }

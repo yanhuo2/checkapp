@@ -13,12 +13,18 @@ export class CheckinType {
   @Column({ name: 'Icon', type: 'text', nullable: true })
   icon: string;
 
-  @Column({ name: 'Met', type: 'decimal', precision: 4, scale: 1, nullable: true })
+  @Column({
+    name: 'Met',
+    type: 'decimal',
+    precision: 4,
+    scale: 1,
+    nullable: true,
+  })
   met: number;
 
-  @OneToMany(() => CheckinGoal, checkinGoal => checkinGoal.checkinType)
+  @OneToMany(() => CheckinGoal, (checkinGoal) => checkinGoal.checkinType)
   checkinGoals: CheckinGoal[];
 
-  @OneToMany(() => CheckinRecord, checkinRecord => checkinRecord.checkinType)
+  @OneToMany(() => CheckinRecord, (checkinRecord) => checkinRecord.checkinType)
   checkinRecords: CheckinRecord[];
 }

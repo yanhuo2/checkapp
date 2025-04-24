@@ -37,4 +37,4 @@ import { CustomerPhoneEntity } from './entities/customer-phone.entity';
   providers: [DataSyncService, AuthService, MultiHospitalSyncService],
   exports: [DataSyncService, MultiHospitalSyncService],
 })
-export class DataSyncModule {} 
+export class DataSyncModule {}

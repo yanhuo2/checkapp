@@ -30,3 +30,106 @@
 #edit-checkin-goal-form {
     margin-top: 10px;
 }
+
+/* 富文本编辑器容器样式 */
+.editor-container {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+}
+
+.editor-container:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    transform: translateY(-2px);
+}
+
+/* TinyMCE 自定义样式 */
+.tox-tinymce {
+    border-radius: 12px !important;
+    border: 2px solid #e8f0fe !important;
+    overflow: hidden;
+}
+
+.tox-editor-container {
+    background-color: #ffffff;
+}
+
+.tox-statusbar {
+    border-top: 1px solid #e8f0fe !important;
+}
+
+.tox-toolbar {
+    background-color: #f8fafd !important;
+    border-bottom: 1px solid #e8f0fe !important;
+}
+
+.tox-toolbar__group {
+    border-right: 1px solid #e8f0fe !important;
+}
+
+.tox-tbtn {
+    border-radius: 4px !important;
+}
+
+.tox-tbtn:hover {
+    background-color: #e8f0fe !important;
+}
+
+/* 编辑器内容区域样式 */
+.mce-content-body {
+    font-family: 'Helvetica Neue', Arial, sans-serif !important;
+    line-height: 1.8 !important;
+    padding: 16px !important;
+    color: #2c3e50 !important;
+}
+
+.mce-content-body p {
+    margin-bottom: 1rem !important;
+}
+
+.mce-content-body h1, 
+.mce-content-body h2, 
+.mce-content-body h3, 
+.mce-content-body h4, 
+.mce-content-body h5, 
+.mce-content-body h6 {
+    color: #1a73e8 !important;
+    font-weight: 600 !important;
+    margin-top: 1.5rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.mce-content-body ul, 
+.mce-content-body ol {
+    padding-left: 2rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.mce-content-body a {
+    color: #1a73e8 !important;
+    text-decoration: none !important;
+}
+
+.mce-content-body a:hover {
+    text-decoration: underline !important;
+}
+
+.mce-content-body table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    margin-bottom: 1rem !important;
+}
+
+.mce-content-body table th,
+.mce-content-body table td {
+    border: 1px solid #e8f0fe !important;
+    padding: 8px !important;
+}
+
+.mce-content-body table th {
+    background-color: #f8fafd !important;
+    color: #1a73e8 !important;
+    font-weight: 600 !important;
+}

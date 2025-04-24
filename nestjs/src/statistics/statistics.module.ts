@@ -7,4 +7,4 @@ import { StatisticsService } from './statistics.service';
   providers: [StatisticsService],
   exports: [StatisticsService],
 })
-export class StatisticsModule {} 
+export class StatisticsModule {}

@@ -6,10 +6,7 @@ import { DepartmentService } from './department.service';
 import { CampusModule } from '../campus/campus.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Department]),
-    CampusModule
-  ],
+  imports: [TypeOrmModule.forFeature([Department]), CampusModule],
   controllers: [DepartmentController],
   providers: [DepartmentService],
   exports: [DepartmentService],

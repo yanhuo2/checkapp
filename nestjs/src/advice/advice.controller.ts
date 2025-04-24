@@ -1,5 +1,22 @@
-import { Controller, Get, Post, Body, Param, Put, Delete, HttpException, HttpStatus, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpException,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBody,
+} from '@nestjs/swagger';
 import { AdviceService } from './advice.service';
 import { Advice } from './entities/advice.entity';
 import { CreateAdviceDto } from './dto/create-advice.dto';
@@ -19,13 +36,13 @@ export class AdviceController {
       return {
         code: 200,
         message: '建议创建成功',
-        data: advices
+        data: advices,
       };
     } catch (error) {
       return {
         code: 500,
         message: error.message || '建议创建失败',
-        data: null
+        data: null,
       };
     }
   }
@@ -38,20 +55,24 @@ export class AdviceController {
       return {
         code: 200,
         message: '建议创建或更新成功',
-        data: advices
+        data: advices,
       };
     } catch (error) {
       return {
         code: 500,
         message: error.message || '建议创建或更新失败',
-        data: null
+        data: null,
       };
     }
   }
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all advices' })
-  @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of advices',
+    type: [Advice],
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findAll(): Promise<Advice[]> {
     try {
@@ -84,8 +105,17 @@ export class AdviceController {
 
   @Get('byOrderID/:orderID')
   @ApiOperation({ summary: 'Retrieve advices by Order ID' })
-  @ApiParam({ name: 'orderID', description: 'Order ID to retrieve advices for', required: true, example: 'c32da2689a4c' })
-  @ApiResponse({ status: 200, description: 'Return an array of advices', type: [Advice] })
+  @ApiParam({
+    name: 'orderID',
+    description: 'Order ID to retrieve advices for',
+    required: true,
+    example: 'c32da2689a4c',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of advices',
+    type: [Advice],
+  })
   @ApiResponse({ status: 404, description: 'No advices found for this order' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async findByOrderID(@Param('orderID') orderID: string): Promise<any[]> {
@@ -99,7 +129,12 @@ export class AdviceController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Update an advice by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice to update', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the advice to update',
+    required: true,
+    example: 1,
+  })
   @ApiBody({
     description: 'Advice object to update',
     type: Advice,
@@ -114,7 +149,10 @@ export class AdviceController {
   })
   @ApiResponse({ status: 200, description: 'Advice updated successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async update(@Param('id') id: string, @Body() advice: Partial<Advice>): Promise<Advice> {
+  async update(
+    @Param('id') id: string,
+    @Body() advice: Partial<Advice>,
+  ): Promise<Advice> {
     try {
       return this.adviceService.update(+id, advice);
     } catch (error) {
@@ -124,7 +162,12 @@ export class AdviceController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an advice by ID' })
-  @ApiParam({ name: 'id', description: 'ID of the advice to delete', required: true, example: 1 })
+  @ApiParam({
+    name: 'id',
+    description: 'ID of the advice to delete',
+    required: true,
+    example: 1,
+  })
   @ApiResponse({ status: 200, description: 'Advice deleted successfully' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async remove(@Param('id') id: string): Promise<void> {
@@ -138,27 +181,27 @@ export class AdviceController {
   @Put('UpdatebyOrderID/:orderID')
   @ApiOperation({ summary: '根据订单ID批量更新建议' })
   @ApiParam({ name: 'orderID', description: '订单ID', required: true })
-  @ApiBody({ 
+  @ApiBody({
     description: '建议更新数组',
-    type: [UpdateAdviceDto]
+    type: [UpdateAdviceDto],
   })
   async updateByOrderID(
     @Param('orderID') orderID: string,
-    @Body() updateAdvices: UpdateAdviceDto[]
+    @Body() updateAdvices: UpdateAdviceDto[],
   ) {
     try {
       await this.adviceService.updateByOrderID(orderID, updateAdvices);
       return {
         code: 200,
         message: '建议更新成功',
-        data: null
+        data: null,
       };
     } catch (error) {
       console.error('Error in updateByOrderID:', error);
       return {
         code: 500,
         message: error.message || '建议更新失败',
-        data: null
+        data: null,
       };
     }
   }
@@ -181,9 +224,16 @@ export class AdviceController {
 
   @Get('generate/:orderID')
   @ApiOperation({ summary: 'Generate AI advice for an order' })
-  @ApiParam({ name: 'orderID', description: 'Order ID to generate advice for', required: true })
+  @ApiParam({
+    name: 'orderID',
+    description: 'Order ID to generate advice for',
+    required: true,
+  })
   @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
-  @ApiResponse({ status: 404, description: 'Order not found or no prompts available' })
+  @ApiResponse({
+    status: 404,
+    description: 'Order not found or no prompts available',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async generateAIAdvice(@Param('orderID') orderID: string) {
     try {
@@ -249,15 +299,18 @@ export class AdviceController {
       return {
         code: 200,
         data: latestLog || null,
-        message: latestLog ? '获取成功' : '未找到日志'
+        message: latestLog ? '获取成功' : '未找到日志',
       };
     } catch (error) {
       console.error('Error in getLatestAdviceLog:', error);
-      throw new HttpException({
-        code: 500,
-        message: error.message || '获取最新日志失败',
-        data: null
-      }, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        {
+          code: 500,
+          message: error.message || '获取最新日志失败',
+          data: null,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }

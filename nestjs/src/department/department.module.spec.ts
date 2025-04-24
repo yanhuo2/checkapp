@@ -14,28 +14,32 @@ describe('DepartmentModule', () => {
   let departmentRepository: Repository<Department>;
   let campusRepository: Repository<Campus>;
 
-beforeEach(async () => {
-  module = await Test.createTestingModule({
-    imports: [
-      TypeOrmModule.forRoot({
-        type: 'mysql',
-        host: 'localhost',
-        port: 3306,
-        username: 'root',
-        password: '',
-        database: 'test_db',
-        entities: [Department],
-        synchronize: true,
-      }),
-      TypeOrmModule.forFeature([Department, Campus]),
-    ],
-    controllers: [DepartmentController],
-    providers: [DepartmentService],
-  }).compile();
+  beforeEach(async () => {
+    module = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'mysql',
+          host: 'localhost',
+          port: 3306,
+          username: 'root',
+          password: '',
+          database: 'test_db',
+          entities: [Department],
+          synchronize: true,
+        }),
+        TypeOrmModule.forFeature([Department, Campus]),
+      ],
+      controllers: [DepartmentController],
+      providers: [DepartmentService],
+    }).compile();
 
-  departmentRepository = module.get<Repository<Department>>(getRepositoryToken(Department));
-  campusRepository = module.get<Repository<Campus>>(getRepositoryToken(Campus));
-}, 10000); // Increase timeout to 10 seconds
+    departmentRepository = module.get<Repository<Department>>(
+      getRepositoryToken(Department),
+    );
+    campusRepository = module.get<Repository<Campus>>(
+      getRepositoryToken(Campus),
+    );
+  }, 10000); // Increase timeout to 10 seconds
 
   it('should be defined', () => {
     expect(module).toBeDefined();
@@ -47,7 +51,8 @@ beforeEach(async () => {
   });
 
   it('should have DepartmentController', () => {
-    const departmentController = module.get<DepartmentController>(DepartmentController);
+    const departmentController =
+      module.get<DepartmentController>(DepartmentController);
     expect(departmentController).toBeDefined();
   });
 });

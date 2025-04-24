@@ -19,8 +19,8 @@ export class CheckinUnitService {
     return this.checkinUnitRepository.find({
       select: {
         ID: true,
-        name: true
-      }
+        name: true,
+      },
     });
   }
 
@@ -29,12 +29,15 @@ export class CheckinUnitService {
       where: { ID: id },
       select: {
         ID: true,
-        name: true
-      }
+        name: true,
+      },
     });
   }
 
-  async update(id: number, checkinUnit: Partial<CheckinUnit>): Promise<CheckinUnit> {
+  async update(
+    id: number,
+    checkinUnit: Partial<CheckinUnit>,
+  ): Promise<CheckinUnit> {
     await this.checkinUnitRepository.update(id, checkinUnit);
     return this.findOne(id);
   }

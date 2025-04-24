@@ -12,7 +12,10 @@ export class ExamController {
   }
 
   @Put(':examId')
-  async update(@Param('examId') examId: number, @Body() exam: Partial<Exam>): Promise<Exam> {
+  async update(
+    @Param('examId') examId: number,
+    @Body() exam: Partial<Exam>,
+  ): Promise<Exam> {
     return this.examService.update(examId, exam);
   }
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import WXBizDataCrypt from "./WXBizDataCrypt";
+import WXBizDataCrypt from './WXBizDataCrypt';
 
 @Injectable()
 export class WxBizDataCryptService {

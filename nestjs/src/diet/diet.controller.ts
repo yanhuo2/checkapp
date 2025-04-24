@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Body, Query, HttpException, HttpStatus, Delete, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  HttpException,
+  HttpStatus,
+  Delete,
+  Param,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { DietService } from './diet.service';
 
@@ -17,20 +27,27 @@ export class DietController {
   ) {
     try {
       if (!phone) {
-        throw new HttpException('Phone number is required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Phone number is required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
-      const records = await this.dietService.queryRecords(phone, startDate, endDate);
-      
+      const records = await this.dietService.queryRecords(
+        phone,
+        startDate,
+        endDate,
+      );
+
       return {
-        records: records.map(record => ({
+        records: records.map((record) => ({
           id: record.id,
           meal_type_id: record.meal_type_id,
           meal_type_name: record.meal_type?.name,
           description: record.description,
           calories: record.calories,
-          record_time: record.record_time
-        }))
+          record_time: record.record_time,
+        })),
       };
     } catch (error) {
       throw new HttpException(
@@ -44,7 +61,8 @@ export class DietController {
   @ApiOperation({ summary: '提交饮食记录' })
   @ApiResponse({ status: 200, description: '提交成功' })
   async submitRecord(
-    @Body() body: {
+    @Body()
+    body: {
       phone: string;
       meal_type_id: number;
       description: string;
@@ -56,7 +74,10 @@ export class DietController {
       const { phone, meal_type_id, description, record_time, calories } = body;
 
       if (!phone || !meal_type_id || !description || !record_time) {
-        throw new HttpException('Missing required fields', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Missing required fields',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       const result = await this.dietService.submitRecord(
@@ -72,8 +93,8 @@ export class DietController {
         message: result.isUpdated ? '更新成功' : '提交成功',
         data: {
           record_id: result.id,
-          isUpdated: result.isUpdated
-        }
+          isUpdated: result.isUpdated,
+        },
       };
     } catch (error) {
       throw new HttpException(
@@ -86,20 +107,21 @@ export class DietController {
   @Post('calculate-calories')
   @ApiOperation({ summary: '计算饮食热量' })
   @ApiResponse({ status: 200, description: '返回热量计算结果' })
-  async calculateCalories(
-    @Body('description') description: string,
-  ) {
+  async calculateCalories(@Body('description') description: string) {
     try {
       if (!description) {
-        throw new HttpException('Description is required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Description is required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       const result = await this.dietService.calculateCalories(description);
-      
+
       return {
         code: 200,
         message: '计算成功',
-        data: result
+        data: result,
       };
     } catch (error) {
       throw new HttpException(
@@ -118,12 +140,14 @@ export class DietController {
       return {
         code: 200,
         message: '获取成功',
-        data: mealTypes
+        data: mealTypes,
       };
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to get meal types',
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -136,17 +160,19 @@ export class DietController {
   async deleteRecord(@Param('id') id: string) {
     try {
       await this.dietService.deleteRecord(+id);
-      
+
       return {
         code: 200,
         message: '删除成功',
-        data: null
+        data: null,
       };
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to delete diet record',
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
-} 
+}

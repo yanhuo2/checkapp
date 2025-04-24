@@ -28,7 +28,10 @@ export class ReviewSummaryService {
     return result.ID;
   }
 
-  async getReviewSummaryByReviewAndSummary(reviewId: string, summaryId: string): Promise<ReviewSummary | null> {
+  async getReviewSummaryByReviewAndSummary(
+    reviewId: string,
+    summaryId: string,
+  ): Promise<ReviewSummary | null> {
     return this.reviewSummaryRepository.findOne({
       where: { ReviewID: reviewId, SummaryID: summaryId },
     });

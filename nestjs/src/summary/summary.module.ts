@@ -8,6 +8,6 @@ import { SummaryService } from './summary.service';
   imports: [TypeOrmModule.forFeature([Summary])],
   controllers: [SummaryController],
   providers: [SummaryService],
-  exports: [TypeOrmModule]
+  exports: [TypeOrmModule],
 })
 export class SummaryModule {}

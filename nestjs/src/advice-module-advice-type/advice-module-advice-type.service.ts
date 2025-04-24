@@ -18,10 +18,13 @@ export class AdviceModuleAdviceTypeService {
     const records = await this.adviceModuleAdviceTypeRepository.find({
       where: { adviceModuleId },
     });
-    return records ? records.map(record => record.adviceTypeId) : [];
+    return records ? records.map((record) => record.adviceTypeId) : [];
   }
 
-  async create(adviceModuleId: number, adviceTypeId: number): Promise<AdviceModuleAdviceType> {
+  async create(
+    adviceModuleId: number,
+    adviceTypeId: number,
+  ): Promise<AdviceModuleAdviceType> {
     const newRecord = this.adviceModuleAdviceTypeRepository.create({
       adviceModuleId,
       adviceTypeId,
@@ -29,7 +32,10 @@ export class AdviceModuleAdviceTypeService {
     return this.adviceModuleAdviceTypeRepository.save(newRecord);
   }
 
-  async findOne(adviceModuleId: number, adviceTypeId: number): Promise<AdviceModuleAdviceType> {
+  async findOne(
+    adviceModuleId: number,
+    adviceTypeId: number,
+  ): Promise<AdviceModuleAdviceType> {
     return this.adviceModuleAdviceTypeRepository.findOne({
       where: { adviceModuleId, adviceTypeId },
     });
@@ -52,6 +58,9 @@ export class AdviceModuleAdviceTypeService {
     if (!record) {
       throw new Error('Advice module advice type not found');
     }
-    await this.adviceModuleAdviceTypeRepository.delete({ adviceModuleId, adviceTypeId });
+    await this.adviceModuleAdviceTypeRepository.delete({
+      adviceModuleId,
+      adviceTypeId,
+    });
   }
 }

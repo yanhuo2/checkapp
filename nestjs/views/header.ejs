@@ -322,7 +322,14 @@ $(document).ready(function() {
     
     // 5. 管理后台 - 只有超级管理员可以访问
     if (positionId === POSITION.SUPER_ADMIN) {
-      links += '<a class="nav-link" href="/Setup">管理后台</a>';
+      links += `
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" aria-expanded="false">管理后台</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/Setup">后台配置</a></li>
+            <li><a class="dropdown-item" href="/Users">用户管理</a></li>
+          </ul>
+        </div>`;
     }
     
     // 个人设置菜单已移除

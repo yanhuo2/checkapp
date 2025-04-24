@@ -17,17 +17,27 @@ export class AdviceEditLogService {
   ) {}
 
   async create(createAdviceEditLogDto: CreateAdviceEditLogDto) {
-    const advice = await this.adviceService.findOne(createAdviceEditLogDto.adviceId);
+    const advice = await this.adviceService.findOne(
+      createAdviceEditLogDto.adviceId,
+    );
     if (!advice) {
-      throw new NotFoundException(`Advice with ID ${createAdviceEditLogDto.adviceId} not found`);
+      throw new NotFoundException(
+        `Advice with ID ${createAdviceEditLogDto.adviceId} not found`,
+      );
     }
 
-    const adviceType = await this.adviceTypeService.findOne(createAdviceEditLogDto.adviceTypeId);
+    const adviceType = await this.adviceTypeService.findOne(
+      createAdviceEditLogDto.adviceTypeId,
+    );
     if (!adviceType) {
-      throw new NotFoundException(`AdviceType with ID ${createAdviceEditLogDto.adviceTypeId} not found`);
+      throw new NotFoundException(
+        `AdviceType with ID ${createAdviceEditLogDto.adviceTypeId} not found`,
+      );
     }
 
-    const adviceEditLog = this.adviceEditLogRepository.create(createAdviceEditLogDto);
+    const adviceEditLog = this.adviceEditLogRepository.create(
+      createAdviceEditLogDto,
+    );
     return this.adviceEditLogRepository.save(adviceEditLog);
   }
 
@@ -45,22 +55,32 @@ export class AdviceEditLogService {
   }
 
   async update(id: number, updateAdviceEditLogDto: UpdateAdviceEditLogDto) {
-    const adviceEditLog = await this.adviceEditLogRepository.findOne({ where: { ID: id } });
+    const adviceEditLog = await this.adviceEditLogRepository.findOne({
+      where: { ID: id },
+    });
     if (!adviceEditLog) {
       return null;
     }
 
     if (updateAdviceEditLogDto.adviceId) {
-      const advice = await this.adviceService.findOne(updateAdviceEditLogDto.adviceId);
+      const advice = await this.adviceService.findOne(
+        updateAdviceEditLogDto.adviceId,
+      );
       if (!advice) {
-        throw new NotFoundException(`Advice with ID ${updateAdviceEditLogDto.adviceId} not found`);
+        throw new NotFoundException(
+          `Advice with ID ${updateAdviceEditLogDto.adviceId} not found`,
+        );
       }
     }
 
     if (updateAdviceEditLogDto.adviceTypeId) {
-      const adviceType = await this.adviceTypeService.findOne(updateAdviceEditLogDto.adviceTypeId);
+      const adviceType = await this.adviceTypeService.findOne(
+        updateAdviceEditLogDto.adviceTypeId,
+      );
       if (!adviceType) {
-        throw new NotFoundException(`AdviceType with ID ${updateAdviceEditLogDto.adviceTypeId} not found`);
+        throw new NotFoundException(
+          `AdviceType with ID ${updateAdviceEditLogDto.adviceTypeId} not found`,
+        );
       }
     }
 
@@ -69,10 +89,12 @@ export class AdviceEditLogService {
   }
 
   async remove(id: number) {
-    const adviceEditLog = await this.adviceEditLogRepository.findOne({ where: { ID: id } });
+    const adviceEditLog = await this.adviceEditLogRepository.findOne({
+      where: { ID: id },
+    });
     if (!adviceEditLog) {
       return null;
     }
     return this.adviceEditLogRepository.remove(adviceEditLog);
   }
-} 
+}

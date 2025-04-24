@@ -10,10 +10,10 @@ import { AdviceTypeModule } from '../advice-type/advice-type.module';
   imports: [
     TypeOrmModule.forFeature([AdviceEditLog]),
     AdviceModule,
-    AdviceTypeModule
+    AdviceTypeModule,
   ],
   controllers: [AdviceEditLogController],
   providers: [AdviceEditLogService],
-  exports: [AdviceEditLogService]
+  exports: [AdviceEditLogService],
 })
-export class AdviceEditLogModule {} 
+export class AdviceEditLogModule {}

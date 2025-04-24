@@ -53,27 +53,35 @@ export class CustomerService {
          JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
          JOIN Checkin_Type ct ON a.Advice_Type_ID = ct.ID
          WHERE c.phone = ?`,
-        [phone]
+        [phone],
       );
-  
+
       const advicesMap = new Map();
-  
-      rows.forEach(row => {
-        const { Advice_Module_Name, Advice_Type_Name, Advice_Text, Advice_User_ID, datetime, Checkin_Type_Name, Checkin_Type_ID } = row;
-  
+
+      rows.forEach((row) => {
+        const {
+          Advice_Module_Name,
+          Advice_Type_Name,
+          Advice_Text,
+          Advice_User_ID,
+          datetime,
+          Checkin_Type_Name,
+          Checkin_Type_ID,
+        } = row;
+
         if (!advicesMap.has(Advice_Text)) {
           advicesMap.set(Advice_Text, {
             Advice_Module_Name,
             Advice_Type_Name,
             Advice_Text,
             Advice_User_ID,
-            datetime
+            datetime,
           });
         }
       });
-  
+
       const advices = Array.from(advicesMap.values());
-  
+
       const goalRows = await this.customerRepository.query(
         `SELECT
           cg.Quantity,
@@ -88,25 +96,25 @@ export class CustomerService {
          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
          JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
          WHERE cg.phone = ?`,
-        [phone]
+        [phone],
       );
-  
-      const goals = goalRows.map(row => ({
+
+      const goals = goalRows.map((row) => ({
         Checkin_Type_Name: row.Checkin_Type_Name, // Correctly map to Name
         Quantity: row.Quantity,
         Unit_Name: row.Unit_Name,
         Interval_Name: row.Interval_Name,
         Checkin_Type_ID: row.Checkin_Type_ID,
         Unit_ID: row.Unit_ID,
-        Interval_ID: row.Interval_ID
+        Interval_ID: row.Interval_ID,
       }));
-  
+
       return {
         customer_id: rows[0].customer_id,
         Customer_Phone: rows[0].Customer_Phone,
         Records: [],
         Advices: advices,
-        Goals: goals
+        Goals: goals,
       };
     } catch (err) {
       console.error('Error fetching checkin goal and advice ID:', err.message);
@@ -118,42 +126,51 @@ export class CustomerService {
     try {
       const customer = await this.customerRepository.findOne({
         where: { phone: phone },
-        select: ['ID', 'name', 'phone', 'gender', 'status', 'customerId']
+        select: ['ID', 'name', 'phone', 'gender', 'status', 'customerId'],
       });
 
       if (!customer) {
-        throw new HttpException({
-          code: 404,
-          message: '用户不存在',
-          data: null
-        }, HttpStatus.NOT_FOUND);
+        throw new HttpException(
+          {
+            code: 404,
+            message: '用户不存在',
+            data: null,
+          },
+          HttpStatus.NOT_FOUND,
+        );
       }
 
       // 获取身份证后6位作为密码，并转换为大写
       const correctPassword = customer.customerId.slice(-6).toUpperCase();
       const inputPassword = password.toUpperCase();
-      
+
       // 验证密码
       if (inputPassword !== correctPassword) {
-        throw new HttpException({
-          code: 401,
-          message: '密码错误',
-          data: null
-        }, HttpStatus.UNAUTHORIZED);
+        throw new HttpException(
+          {
+            code: 401,
+            message: '密码错误',
+            data: null,
+          },
+          HttpStatus.UNAUTHORIZED,
+        );
       }
 
       if (customer.status === 0) {
-        throw new HttpException({
-          code: 403,
-          message: '您的账户尚未获得邀请',
-          data: {
-            ID: customer.ID,
-            name: customer.name,
-            phone: customer.phone,
-            gender: customer.gender,
-            status: customer.status
-          }
-        }, HttpStatus.FORBIDDEN);
+        throw new HttpException(
+          {
+            code: 403,
+            message: '您的账户尚未获得邀请',
+            data: {
+              ID: customer.ID,
+              name: customer.name,
+              phone: customer.phone,
+              gender: customer.gender,
+              status: customer.status,
+            },
+          },
+          HttpStatus.FORBIDDEN,
+        );
       }
 
       // 返回用户信息时删除敏感字段
@@ -163,11 +180,14 @@ export class CustomerService {
       if (error instanceof HttpException) {
         throw error;
       }
-      throw new HttpException({
-        code: 500,
-        message: '服务器内部错误',
-        data: null
-      }, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        {
+          code: 500,
+          message: '服务器内部错误',
+          data: null,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }

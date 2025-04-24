@@ -24,7 +24,10 @@ export class SummaryService {
     return this.summaryRepository.findOneBy({ summaryId });
   }
 
-  async update(summaryId: string, updateData: Partial<CreateSummaryDto>): Promise<Summary> {
+  async update(
+    summaryId: string,
+    updateData: Partial<CreateSummaryDto>,
+  ): Promise<Summary> {
     await this.summaryRepository.update({ summaryId }, updateData);
     return this.findOne(summaryId);
   }

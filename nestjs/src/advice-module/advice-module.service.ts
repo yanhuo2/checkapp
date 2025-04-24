@@ -18,15 +18,17 @@ export class AdviceModuleService {
   async findAll(): Promise<any[]> {
     this.logger.log('开始查询所有建议模块');
     try {
-      const modules = await this.adviceModuleRepository.find({ relations: ['adviceTypes'] });
+      const modules = await this.adviceModuleRepository.find({
+        relations: ['adviceTypes'],
+      });
       this.logger.log(`查询到 ${modules.length} 个建议模块`);
-      
-      const result = modules.map(module => ({
+
+      const result = modules.map((module) => ({
         ID: module.ID,
         name: module.name,
-        adviceTypes: module.adviceTypes
+        adviceTypes: module.adviceTypes,
       }));
-      
+
       this.logger.debug(`返回结果: ${JSON.stringify(result)}`);
       return result;
     } catch (error) {
@@ -36,7 +38,10 @@ export class AdviceModuleService {
   }
 
   async findOne(ID: number): Promise<AdviceModule> {
-    return this.adviceModuleRepository.findOne({ where: { ID }, relations: ['adviceTypes'] });
+    return this.adviceModuleRepository.findOne({
+      where: { ID },
+      relations: ['adviceTypes'],
+    });
   }
 
   async create(name: string, adviceTypes: AdviceType[]): Promise<AdviceModule> {
@@ -49,8 +54,15 @@ export class AdviceModuleService {
     return this.adviceModuleRepository.save(savedModule);
   }
 
-  async update(ID: number, name: string, adviceTypes: AdviceType[]): Promise<AdviceModule> {
-    const adviceModule = await this.adviceModuleRepository.findOne({ where: { ID }, relations: ['adviceTypes'] });
+  async update(
+    ID: number,
+    name: string,
+    adviceTypes: AdviceType[],
+  ): Promise<AdviceModule> {
+    const adviceModule = await this.adviceModuleRepository.findOne({
+      where: { ID },
+      relations: ['adviceTypes'],
+    });
     if (!adviceModule) {
       return null;
     }
@@ -64,23 +76,40 @@ export class AdviceModuleService {
     await this.adviceModuleRepository.delete(ID);
   }
 
-  async addAdviceType(adviseModuleId: number, adviseTypeId: number): Promise<void> {
-    const adviceModule = await this.adviceModuleRepository.findOne({ where: { ID: adviseModuleId }, relations: ['adviceTypes'] });
-    const adviceType = await this.adviceTypeRepository.findOne({ where: { ID: adviseTypeId } });
+  async addAdviceType(
+    adviseModuleId: number,
+    adviseTypeId: number,
+  ): Promise<void> {
+    const adviceModule = await this.adviceModuleRepository.findOne({
+      where: { ID: adviseModuleId },
+      relations: ['adviceTypes'],
+    });
+    const adviceType = await this.adviceTypeRepository.findOne({
+      where: { ID: adviseTypeId },
+    });
 
-    if (!adviceModule.adviceTypes.some(at => at.ID === adviceType.ID)) {
+    if (!adviceModule.adviceTypes.some((at) => at.ID === adviceType.ID)) {
       adviceModule.adviceTypes.push(adviceType);
       await this.adviceModuleRepository.save(adviceModule);
     }
   }
 
   async getAdviceTypes(ID: number): Promise<number[]> {
-    const adviceModule = await this.adviceModuleRepository.findOne({ where: { ID }, relations: ['adviceTypes'] });
-    return adviceModule.adviceTypes.map(at => at.ID);
+    const adviceModule = await this.adviceModuleRepository.findOne({
+      where: { ID },
+      relations: ['adviceTypes'],
+    });
+    return adviceModule.adviceTypes.map((at) => at.ID);
   }
 
-  async updateAdviceTypes(adviseModuleId: number, adviceTypes: AdviceType[]): Promise<void> {
-    const adviceModule = await this.adviceModuleRepository.findOne({ where: { ID: adviseModuleId }, relations: ['adviceTypes'] });
+  async updateAdviceTypes(
+    adviseModuleId: number,
+    adviceTypes: AdviceType[],
+  ): Promise<void> {
+    const adviceModule = await this.adviceModuleRepository.findOne({
+      where: { ID: adviseModuleId },
+      relations: ['adviceTypes'],
+    });
     if (!adviceModule) {
       return;
     }
@@ -88,9 +117,17 @@ export class AdviceModuleService {
     await this.adviceModuleRepository.save(adviceModule);
   }
 
-  async removeAdviceType(adviseModuleId: number, adviseTypeId: number): Promise<void> {
-    const adviceModule = await this.adviceModuleRepository.findOne({ where: { ID: adviseModuleId }, relations: ['adviceTypes'] });
-    adviceModule.adviceTypes = adviceModule.adviceTypes.filter(at => at.ID !== adviseTypeId);
+  async removeAdviceType(
+    adviseModuleId: number,
+    adviseTypeId: number,
+  ): Promise<void> {
+    const adviceModule = await this.adviceModuleRepository.findOne({
+      where: { ID: adviseModuleId },
+      relations: ['adviceTypes'],
+    });
+    adviceModule.adviceTypes = adviceModule.adviceTypes.filter(
+      (at) => at.ID !== adviseTypeId,
+    );
     await this.adviceModuleRepository.save(adviceModule);
   }
 }

@@ -1,4 +1,10 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { ReviewEntity } from './review.entity';
 import { SummaryEntity } from './summary.entity';
 
@@ -26,4 +32,4 @@ export class ReviewSummaryEntity {
   @ManyToOne(() => SummaryEntity)
   @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryId' })
   summary: SummaryEntity;
-} 
+}

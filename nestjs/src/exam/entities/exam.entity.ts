@@ -9,6 +9,6 @@ export class Exam {
   @Column({ name: 'examName', length: 200 })
   examName: string;
 
-  @OneToMany(() => SummaryExam, summaryExam => summaryExam.exam)
+  @OneToMany(() => SummaryExam, (summaryExam) => summaryExam.exam)
   summaryExams: SummaryExam[];
 }

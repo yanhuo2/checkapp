@@ -26,6 +26,6 @@ import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
   ],
   controllers: [AdviceController],
   providers: [AdviceService],
-  exports: [AdviceService]
+  exports: [AdviceService],
 })
 export class AdviceModule {}

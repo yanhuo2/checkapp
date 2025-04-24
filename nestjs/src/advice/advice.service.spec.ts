@@ -131,10 +131,50 @@ describe('AdviceService', () => {
           username: 'root',
           password: '',
           database: 'test_db',
-          entities: [Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, Group, Campus, Department, Position, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam],
+          entities: [
+            Advice,
+            User,
+            Customer,
+            AdviceModule,
+            AdviceType,
+            Prompt,
+            Order,
+            Review,
+            ReviewSummary,
+            SummaryEntity,
+            Group,
+            Campus,
+            Department,
+            Position,
+            CheckinGoal,
+            CheckinType,
+            CheckinInterval,
+            CheckinUnit,
+            CheckinRecord,
+            SummaryExam,
+            Exam,
+          ],
           synchronize: true,
         }),
-        TypeOrmModule.forFeature([Advice, User, Customer, AdviceModule, AdviceType, Prompt, Order, Review, ReviewSummary, SummaryEntity, CheckinGoal, CheckinType, CheckinInterval, CheckinUnit, CheckinRecord, SummaryExam, Exam]),
+        TypeOrmModule.forFeature([
+          Advice,
+          User,
+          Customer,
+          AdviceModule,
+          AdviceType,
+          Prompt,
+          Order,
+          Review,
+          ReviewSummary,
+          SummaryEntity,
+          CheckinGoal,
+          CheckinType,
+          CheckinInterval,
+          CheckinUnit,
+          CheckinRecord,
+          SummaryExam,
+          Exam,
+        ]),
       ],
       providers: [
         AdviceService,
@@ -275,7 +315,9 @@ describe('AdviceService', () => {
   describe('findAll', () => {
     it('should return an array of advice', async () => {
       const result = [mockAdvice];
-      jest.spyOn(repository, 'find').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'find')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.findAll()).toStrictEqual(result);
     });
@@ -284,7 +326,9 @@ describe('AdviceService', () => {
   describe('findOne', () => {
     it('should return a single advice', async () => {
       const result = mockAdvice;
-      jest.spyOn(repository, 'findOne').mockImplementation(() => Promise.resolve(result));
+      jest
+        .spyOn(repository, 'findOne')
+        .mockImplementation(() => Promise.resolve(result));
 
       expect(await service.findOne(1)).toBe(result);
     });
@@ -312,7 +356,7 @@ describe('AdviceService', () => {
         assignUser: mockCustomer,
         adviceUser: mockCustomer,
       };
-      
+
       const populatedAdvice = {
         ...savedAdvice,
         id: 1,
@@ -323,14 +367,14 @@ describe('AdviceService', () => {
           name: 'Test Module',
           advices: [],
           adviceTypes: [],
-          prompts: []
+          prompts: [],
         },
         adviceType: {
           id: 1,
           name: 'Test Type',
           advices: [],
           adviceModules: [],
-          prompts: []
+          prompts: [],
         },
         assignUser: {
           id: 1,
@@ -342,7 +386,7 @@ describe('AdviceService', () => {
           orders: [],
           checkinRecords: [],
           assignedAdvices: [],
-          givenAdvices: []
+          givenAdvices: [],
         },
         adviceUser: {
           id: 1,
@@ -354,25 +398,28 @@ describe('AdviceService', () => {
           orders: [],
           checkinRecords: [],
           assignedAdvices: [],
-          givenAdvices: []
-        }
+          givenAdvices: [],
+        },
       };
 
-      jest.spyOn(repository, 'findOne')
+      jest
+        .spyOn(repository, 'findOne')
         .mockImplementationOnce(() => Promise.resolve(null)) // first call for existing advice check
         .mockImplementationOnce(() => Promise.resolve(populatedAdvice)); // second call for populated result
 
-      jest.spyOn(repository, 'save').mockImplementation((advice) => Promise.resolve({
-        ...mockAdvice,
-        ...advice,
-        id: 1,
-        datetime: new Date('2025-01-03T09:36:25.114Z'),
-        adviceModule: mockAdviceModule,
-        adviceType: mockAdviceType,
-        assignUser: mockCustomer,
-        adviceUser: mockCustomer,
-        adviceText: 'Updated Advice'
-      }));
+      jest.spyOn(repository, 'save').mockImplementation((advice) =>
+        Promise.resolve({
+          ...mockAdvice,
+          ...advice,
+          id: 1,
+          datetime: new Date('2025-01-03T09:36:25.114Z'),
+          adviceModule: mockAdviceModule,
+          adviceType: mockAdviceType,
+          assignUser: mockCustomer,
+          adviceUser: mockCustomer,
+          adviceText: 'Updated Advice',
+        }),
+      );
 
       expect(await service.create(dto)).toStrictEqual(populatedAdvice);
     });
@@ -394,9 +441,9 @@ describe('AdviceService', () => {
       };
       const updatedAdvice = {
         ...mockAdvice,
-        ...dto
+        ...dto,
       };
-      
+
       const populatedAdvice = {
         ...updatedAdvice,
         id: 1,
@@ -407,14 +454,14 @@ describe('AdviceService', () => {
           name: 'Test Module',
           advices: [],
           adviceTypes: [],
-          prompts: []
+          prompts: [],
         },
         adviceType: {
           id: 1,
           name: 'Test Type',
           advices: [],
           adviceModules: [],
-          prompts: []
+          prompts: [],
         },
         assignUser: {
           id: 1,
@@ -426,7 +473,7 @@ describe('AdviceService', () => {
           orders: [],
           checkinRecords: [],
           assignedAdvices: [],
-          givenAdvices: []
+          givenAdvices: [],
         },
         adviceUser: {
           id: 1,
@@ -438,25 +485,28 @@ describe('AdviceService', () => {
           orders: [],
           checkinRecords: [],
           assignedAdvices: [],
-          givenAdvices: []
-        }
+          givenAdvices: [],
+        },
       };
 
-      jest.spyOn(repository, 'findOne')
+      jest
+        .spyOn(repository, 'findOne')
         .mockImplementationOnce(() => Promise.resolve(mockAdvice)) // first call for existing advice
         .mockImplementationOnce(() => Promise.resolve(populatedAdvice)); // second call for populated result
 
-      jest.spyOn(repository, 'save').mockImplementation((advice) => Promise.resolve({
-        ...mockAdvice,
-        ...advice,
-        id: 1,
-        datetime: new Date('2025-01-03T09:36:25.114Z'),
-        adviceModule: mockAdviceModule,
-        adviceType: mockAdviceType,
-        assignUser: mockCustomer,
-        adviceUser: mockCustomer,
-        adviceText: 'Updated Advice'
-      }));
+      jest.spyOn(repository, 'save').mockImplementation((advice) =>
+        Promise.resolve({
+          ...mockAdvice,
+          ...advice,
+          id: 1,
+          datetime: new Date('2025-01-03T09:36:25.114Z'),
+          adviceModule: mockAdviceModule,
+          adviceType: mockAdviceType,
+          assignUser: mockCustomer,
+          adviceUser: mockCustomer,
+          adviceText: 'Updated Advice',
+        }),
+      );
 
       expect(await service.update(id, dto)).toStrictEqual(populatedAdvice);
     });
@@ -466,7 +516,9 @@ describe('AdviceService', () => {
     it('should remove an advice', async () => {
       const id = 1;
       const deleteResult: DeleteResult = { affected: 1, raw: [] };
-      jest.spyOn(repository, 'delete').mockImplementation(() => Promise.resolve(deleteResult));
+      jest
+        .spyOn(repository, 'delete')
+        .mockImplementation(() => Promise.resolve(deleteResult));
 
       const result = await service.remove(id);
       expect(result).toEqual(deleteResult);

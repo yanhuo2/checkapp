@@ -6,10 +6,7 @@ import { CampusController } from './campus.controller';
 import { GroupsModule } from '../groups/groups.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Campus]),
-    GroupsModule
-  ],
+  imports: [TypeOrmModule.forFeature([Campus]), GroupsModule],
   providers: [CampusService],
   controllers: [CampusController],
   exports: [CampusService],

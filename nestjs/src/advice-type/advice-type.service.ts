@@ -27,10 +27,16 @@ export class AdviceTypeService {
     return this.adviceTypeRepository.findOneBy({ ID });
   }
 
-  async update(ID: number, updateAdviceTypeDto: UpdateAdviceTypeDto): Promise<AdviceType> {
-    await this.adviceTypeRepository.update({ ID }, {
-      name: updateAdviceTypeDto.name,
-    });
+  async update(
+    ID: number,
+    updateAdviceTypeDto: UpdateAdviceTypeDto,
+  ): Promise<AdviceType> {
+    await this.adviceTypeRepository.update(
+      { ID },
+      {
+        name: updateAdviceTypeDto.name,
+      },
+    );
     return this.findOne(ID);
   }
 

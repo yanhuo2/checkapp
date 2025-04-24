@@ -26,9 +26,7 @@ export class WechatSessionController {
       const url = `https://api.weixin.qq.com/sns/jscode2session?appid=${this.appId}&secret=${this.secret}&js_code=${code}&grant_type=authorization_code`;
       this.logger.debug(`Making request to: ${url}`);
 
-      const response = await firstValueFrom(
-        this.httpService.get(url)
-      );
+      const response = await firstValueFrom(this.httpService.get(url));
 
       this.logger.debug('WeChat API response:', response.data);
       return response.data;

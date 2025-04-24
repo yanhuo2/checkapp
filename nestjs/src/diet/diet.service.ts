@@ -23,7 +23,7 @@ export class DietService {
   ) {
     this.openai = new OpenAI({
       apiKey: this.configService.get<string>('DASHSCOPE_API_KEY'),
-      baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     });
     // 记录 OpenAI 包的版本
     try {
@@ -34,7 +34,11 @@ export class DietService {
     }
   }
 
-  async queryRecords(phone: string, startDate?: string, endDate?: string): Promise<DietRecord[]> {
+  async queryRecords(
+    phone: string,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<DietRecord[]> {
     try {
       const queryBuilder = this.dietRecordRepository
         .createQueryBuilder('record')
@@ -42,17 +46,20 @@ export class DietService {
         .where('record.phone = :phone', { phone });
 
       if (startDate && endDate) {
-        queryBuilder.andWhere('record.record_time BETWEEN :startDate AND :endDate', {
-          startDate: `${startDate} 00:00:00`,
-          endDate: `${endDate} 23:59:59`,
-        });
+        queryBuilder.andWhere(
+          'record.record_time BETWEEN :startDate AND :endDate',
+          {
+            startDate: `${startDate} 00:00:00`,
+            endDate: `${endDate} 23:59:59`,
+          },
+        );
       }
 
       queryBuilder.orderBy('record.record_time', 'DESC');
 
       const records = await queryBuilder.getMany();
 
-      return records.map(record => ({
+      return records.map((record) => ({
         ...record,
         meal_type_name: record.meal_type?.name,
       }));
@@ -71,7 +78,9 @@ export class DietService {
   ): Promise<any> {
     try {
       // 1. 验证餐食类型是否存在
-      const mealType = await this.mealTypeRepository.findOneBy({ id: meal_type_id });
+      const mealType = await this.mealTypeRepository.findOneBy({
+        id: meal_type_id,
+      });
       if (!mealType) {
         this.logger.error(`Meal type with ID ${meal_type_id} not found`);
         throw new HttpException('Invalid meal type', HttpStatus.BAD_REQUEST);
@@ -79,7 +88,10 @@ export class DietService {
 
       // 2. 验证客户是否存在
       const customerQuery = `SELECT customer_id FROM Customer WHERE phone = ? LIMIT 1`;
-      const customerResult = await this.dietRecordRepository.query(customerQuery, [phone]);
+      const customerResult = await this.dietRecordRepository.query(
+        customerQuery,
+        [phone],
+      );
       if (!customerResult || customerResult.length === 0) {
         this.logger.error(`Customer with phone ${phone} not found`);
         throw new HttpException('Customer not found', HttpStatus.BAD_REQUEST);
@@ -87,29 +99,34 @@ export class DietService {
 
       // 3. 检查是否已存在同日期同餐食类型的记录
       const recordDate = new Date(record_time);
-      
+
       // 使用SQL的DATE函数确保只比较日期部分，避免时区问题
       const existingRecord = await this.dietRecordRepository
         .createQueryBuilder('record')
         .where('record.phone = :phone', { phone })
-        .andWhere('record.meal_type_id = :mealTypeId', { mealTypeId: meal_type_id })
-        .andWhere('DATE(record.record_time) = DATE(:recordDate)', { 
-          recordDate: recordDate.toISOString().split('T')[0]
+        .andWhere('record.meal_type_id = :mealTypeId', {
+          mealTypeId: meal_type_id,
+        })
+        .andWhere('DATE(record.record_time) = DATE(:recordDate)', {
+          recordDate: recordDate.toISOString().split('T')[0],
         })
         .getOne();
 
       if (existingRecord) {
         // 更新现有记录
-        this.logger.log(`Updating existing diet record (id: ${existingRecord.id}) for phone ${phone} and meal type ${meal_type_id}`);
-        
+        this.logger.log(
+          `Updating existing diet record (id: ${existingRecord.id}) for phone ${phone} and meal type ${meal_type_id}`,
+        );
+
         existingRecord.description = description;
         existingRecord.calories = calories || existingRecord.calories;
         existingRecord.record_time = new Date(record_time);
-        
-        const updatedRecord = await this.dietRecordRepository.save(existingRecord);
+
+        const updatedRecord =
+          await this.dietRecordRepository.save(existingRecord);
         return {
           ...updatedRecord,
-          isUpdated: true
+          isUpdated: true,
         };
       } else {
         // 创建新记录
@@ -118,7 +135,7 @@ export class DietService {
           meal_type_id,
           description,
           record_time,
-          calories
+          calories,
         });
 
         const dietRecord = await this.dietRecordRepository.create({
@@ -126,13 +143,14 @@ export class DietService {
           meal_type_id,
           description,
           record_time: new Date(record_time),
-          calories: calories || null
+          calories: calories || null,
         });
-        const savedDietRecord = await this.dietRecordRepository.save(dietRecord);
-        
+        const savedDietRecord =
+          await this.dietRecordRepository.save(dietRecord);
+
         return {
           ...savedDietRecord,
-          isUpdated: false
+          isUpdated: false,
         };
       }
     } catch (error) {
@@ -143,7 +161,7 @@ export class DietService {
         meal_type_id,
         description: description.substring(0, 100), // 只记录前100个字符
         record_time,
-        calories
+        calories,
       });
 
       if (error instanceof HttpException) {
@@ -170,7 +188,9 @@ export class DietService {
         ];
 
         for (const type of defaultTypes) {
-          await this.mealTypeRepository.save(this.mealTypeRepository.create(type));
+          await this.mealTypeRepository.save(
+            this.mealTypeRepository.create(type),
+          );
         }
         this.logger.log('Meal types initialized successfully');
       }
@@ -180,46 +200,56 @@ export class DietService {
     }
   }
 
-  async calculateCalories(description: string): Promise<{ content: string; total: number }> {
+  async calculateCalories(
+    description: string,
+  ): Promise<{ content: string; total: number }> {
     try {
       const systemPrompt = this.configService.get<string>('CALORIE_PROMPT');
-      
+
       if (!systemPrompt) {
-        this.logger.error('CALORIE_PROMPT is not configured in environment variables');
+        this.logger.error(
+          'CALORIE_PROMPT is not configured in environment variables',
+        );
         throw new Error('System prompt is not configured');
       }
 
       this.logger.debug('System prompt type:', typeof systemPrompt);
       this.logger.debug('System prompt length:', systemPrompt.length);
-      this.logger.debug('System prompt first 100 chars:', systemPrompt.substring(0, 100));
-      
+      this.logger.debug(
+        'System prompt first 100 chars:',
+        systemPrompt.substring(0, 100),
+      );
+
       this.logger.debug('Sending request to AI with prompt:', {
-        model: "qwen-plus",
+        model: 'qwen-plus',
         temperature: 0.1,
         systemPromptType: typeof systemPrompt,
         systemPromptLength: systemPrompt.length,
-        userPrompt: description
+        userPrompt: description,
       });
 
       this.logger.debug('OpenAI client configuration:', {
-        baseURL: this.openai.baseURL
+        baseURL: this.openai.baseURL,
       });
 
       // 确保 messages 数组中的内容是字符串类型
       const messages = [
         { role: 'system' as const, content: String(systemPrompt) },
-        { role: 'user' as const, content: String(description) }
+        { role: 'user' as const, content: String(description) },
       ];
 
       this.logger.debug('Request messages:', JSON.stringify(messages, null, 2));
 
       const response = await this.openai.chat.completions.create({
-        model: "qwen-plus",
+        model: 'qwen-plus',
         temperature: 0.1,
-        messages: messages
+        messages: messages,
       });
 
-      this.logger.debug('Complete AI response:', JSON.stringify(response, null, 2));
+      this.logger.debug(
+        'Complete AI response:',
+        JSON.stringify(response, null, 2),
+      );
       this.logger.debug('Response type:', typeof response);
       this.logger.debug('Response structure:', Object.keys(response));
 
@@ -230,9 +260,10 @@ export class DietService {
       try {
         // 1. 清理和标准化 JSON 字符串
         // 先检查是否有外部包裹的反引号或其他代码块标记
-        result = result.replace(/^```json\s*|\s*```$/g, '')  // 移除可能的代码块标记
-                      .replace(/^`|`$/g, '')                 // 移除可能的单反引号
-                      .trim();                               // 移除首尾空格
+        result = result
+          .replace(/^```json\s*|\s*```$/g, '') // 移除可能的代码块标记
+          .replace(/^`|`$/g, '') // 移除可能的单反引号
+          .trim(); // 移除首尾空格
 
         // 尝试检测并提取JSON部分（如果结果中包含大段非JSON文本）
         const jsonMatch = result.match(/(\{[\s\S]*\})/);
@@ -242,13 +273,14 @@ export class DietService {
 
         // 处理转义反斜杠问题 - 将基础清理移到这里
         // 观察到AI返回的结果中含有过多的转义字符，需要先清理这些字符
-        result = result.replace(/\\\\"/g, '\\"')            // 将\\\" 替换为 \"
-                      .replace(/\\\\n/g, '\\n')             // 将\\n 替换为 \n
-                      .replace(/\\\\/g, '\\')               // 将\\ 替换为 \
-                      .replace(/\\\n/g, '\\n')              // 处理 \换行 的情况
-                      .replace(/[\n\r]+/g, '')              // 移除实际的换行符
-                      .replace(/\s+/g, ' ')                 // 规范化空格
-                      .trim();                              // 移除首尾空格
+        result = result
+          .replace(/\\\\"/g, '\\"') // 将\\\" 替换为 \"
+          .replace(/\\\\n/g, '\\n') // 将\\n 替换为 \n
+          .replace(/\\\\/g, '\\') // 将\\ 替换为 \
+          .replace(/\\\n/g, '\\n') // 处理 \换行 的情况
+          .replace(/[\n\r]+/g, '') // 移除实际的换行符
+          .replace(/\s+/g, ' ') // 规范化空格
+          .trim(); // 移除首尾空格
 
         this.logger.debug('Cleaned result:', result);
 
@@ -267,9 +299,10 @@ export class DietService {
             } catch (evalError) {
               this.logger.debug('Eval unescape failed:', evalError.message);
               // 继续尝试直接替换问题字符
-              result = result.replace(/\\"/g, '"')     // 将\" 替换为 "
-                            .replace(/^{\\/, '{')      // 修复开头处的问题
-                            .replace(/\\}$/, '}');     // 修复结尾处的问题
+              result = result
+                .replace(/\\"/g, '"') // 将\" 替换为 "
+                .replace(/^{\\/, '{') // 修复开头处的问题
+                .replace(/\\}$/, '}'); // 修复结尾处的问题
               parsedResult = JSON.parse(result);
             }
           } else {
@@ -279,16 +312,17 @@ export class DietService {
         } catch (e) {
           // 如果解析失败，尝试修复常见的 JSON 格式问题
           this.logger.debug('First JSON parse attempt failed:', e.message);
-          
+
           // 尝试更彻底地删除转义字符
-          result = result.replace(/\\/g, '');    // 直接删除所有反斜杠
+          result = result.replace(/\\/g, ''); // 直接删除所有反斜杠
           try {
             // 尝试修复缺失引号的情况
-            result = result.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')  // 修复未加引号的键名
-                        .replace(/'/g, '"')                              // 替换单引号为双引号
-                        .replace(/,\s*}/g, '}')                          // 移除对象末尾多余的逗号
-                        .replace(/,\s*]/g, ']');                         // 移除数组末尾多余的逗号
-            
+            result = result
+              .replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3') // 修复未加引号的键名
+              .replace(/'/g, '"') // 替换单引号为双引号
+              .replace(/,\s*}/g, '}') // 移除对象末尾多余的逗号
+              .replace(/,\s*]/g, ']'); // 移除数组末尾多余的逗号
+
             this.logger.debug('Fixed result:', result);
             parsedResult = JSON.parse(result);
           } catch (e2) {
@@ -300,11 +334,11 @@ export class DietService {
               // 使用正则表达式提取关键信息
               const contentMatch = result.match(/content["\s]*:[\s"]*([^"]*)/i);
               const totalMatch = result.match(/total["\s]*:[\s"]*(\d+)/i);
-              
+
               if (contentMatch && totalMatch) {
                 parsedResult = {
                   content: contentMatch[1],
-                  total: parseInt(totalMatch[1], 10)
+                  total: parseInt(totalMatch[1], 10),
                 };
                 this.logger.debug('Manually constructed result:', parsedResult);
               } else {
@@ -318,8 +352,13 @@ export class DietService {
         }
 
         // 3. 验证数据格式
-        if (!parsedResult.hasOwnProperty('content') || !parsedResult.hasOwnProperty('total')) {
-          throw new Error('AI response missing required fields (content or total)');
+        if (
+          !parsedResult.hasOwnProperty('content') ||
+          !parsedResult.hasOwnProperty('total')
+        ) {
+          throw new Error(
+            'AI response missing required fields (content or total)',
+          );
         }
 
         if (typeof parsedResult.content !== 'string') {
@@ -337,9 +376,9 @@ export class DietService {
 
         // 4. 标准化 content 中的换行符
         parsedResult.content = parsedResult.content
-          .replace(/\\+n/g, '\\n')           // 修复多个反斜杠
-          .replace(/(?<!\\)\\(?!n)/g, '')    // 移除非转义用途的单个反斜杠
-          .replace(/\n/g, '\\n')             // 替换实际换行符
+          .replace(/\\+n/g, '\\n') // 修复多个反斜杠
+          .replace(/(?<!\\)\\(?!n)/g, '') // 移除非转义用途的单个反斜杠
+          .replace(/\n/g, '\\n') // 替换实际换行符
           .trim();
 
         this.logger.debug('Final parsed result:', parsedResult);
@@ -347,7 +386,9 @@ export class DietService {
       } catch (parseError) {
         this.logger.error('Error parsing AI response:', parseError);
         this.logger.error('Raw AI response:', result);
-        throw new Error(`Invalid response format from AI: ${parseError.message}`);
+        throw new Error(
+          `Invalid response format from AI: ${parseError.message}`,
+        );
       }
     } catch (error) {
       this.logger.error('Error calculating calories:', error);
@@ -360,7 +401,7 @@ export class DietService {
     try {
       return await this.mealTypeRepository.find({
         where: { is_active: true },
-        order: { id: 'ASC' }
+        order: { id: 'ASC' },
       });
     } catch (error) {
       this.logger.error(`Error getting active meal types: ${error.message}`);
@@ -374,15 +415,18 @@ export class DietService {
   async deleteRecord(id: number): Promise<void> {
     try {
       const record = await this.dietRecordRepository.findOneBy({ id });
-      
+
       if (!record) {
         throw new HttpException('Diet record not found', HttpStatus.NOT_FOUND);
       }
-      
+
       this.logger.log(`Deleting diet record with ID: ${id}`);
       await this.dietRecordRepository.remove(record);
     } catch (error) {
-      this.logger.error(`Error deleting diet record (id: ${id}):`, error.message);
+      this.logger.error(
+        `Error deleting diet record (id: ${id}):`,
+        error.message,
+      );
       if (error instanceof HttpException) {
         throw error;
       }
@@ -392,4 +436,4 @@ export class DietService {
       );
     }
   }
-} 
+}

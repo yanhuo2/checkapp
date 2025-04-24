@@ -1,4 +1,10 @@
-import { Controller, Get, Query, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { HealthSummaryService } from './health-summary.service';
 
@@ -18,19 +24,27 @@ export class HealthSummaryController {
   ) {
     try {
       if (!phone || !date) {
-        throw new HttpException('Phone and date are required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Phone and date are required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // 验证日期格式
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        throw new HttpException('Invalid date format. Use YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Invalid date format. Use YYYY-MM-DD',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       return this.healthSummaryService.getDailySummary(phone, date);
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to get daily summary',
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -46,20 +60,28 @@ export class HealthSummaryController {
   ) {
     try {
       if (!phone || !month) {
-        throw new HttpException('Phone and month are required', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Phone and month are required',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       // 验证月份格式
       if (!/^\d{4}-\d{2}$/.test(month)) {
-        throw new HttpException('Invalid month format. Use YYYY-MM', HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          'Invalid month format. Use YYYY-MM',
+          HttpStatus.BAD_REQUEST,
+        );
       }
 
       return this.healthSummaryService.getMonthlyStats(phone, month);
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to get monthly stats',
-        error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR,
+        error instanceof HttpException
+          ? error.getStatus()
+          : HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
-} 
+}

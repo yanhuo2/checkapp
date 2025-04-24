@@ -23,7 +23,11 @@ export class SummaryExamService {
     return this.summaryExamRepository.findOneBy({ summaryId, examId });
   }
 
-  async update(summaryId: string, examId: string, summaryExam: Partial<SummaryExam>): Promise<SummaryExam> {
+  async update(
+    summaryId: string,
+    examId: string,
+    summaryExam: Partial<SummaryExam>,
+  ): Promise<SummaryExam> {
     await this.summaryExamRepository.update({ summaryId, examId }, summaryExam);
     return this.findOne(summaryId, examId);
   }

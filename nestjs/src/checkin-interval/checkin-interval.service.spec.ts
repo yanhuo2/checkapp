@@ -26,14 +26,16 @@ describe('CheckinIntervalService', () => {
     }).compile();
 
     service = module.get<CheckinIntervalService>(CheckinIntervalService);
-    repository = module.get<Repository<CheckinInterval>>(getRepositoryToken(CheckinInterval));
+    repository = module.get<Repository<CheckinInterval>>(
+      getRepositoryToken(CheckinInterval),
+    );
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-// Removed create test as it does not exist in CheckinIntervalService
+  // Removed create test as it does not exist in CheckinIntervalService
 
   describe('findAll', () => {
     it('should return an array of checkin intervals', async () => {
@@ -51,7 +53,11 @@ describe('CheckinIntervalService', () => {
 
   describe('findOne', () => {
     it('should return a single checkin interval', async () => {
-      const mockCheckinInterval: CheckinInterval = { id: 1, name: 'Daily', checkinGoals: [] };
+      const mockCheckinInterval: CheckinInterval = {
+        id: 1,
+        name: 'Daily',
+        checkinGoals: [],
+      };
 
       jest.spyOn(repository, 'findOne').mockResolvedValue(mockCheckinInterval);
 
@@ -62,7 +68,9 @@ describe('CheckinIntervalService', () => {
 
   describe('remove', () => {
     it('should remove a checkin interval', async () => {
-      jest.spyOn(repository, 'delete').mockResolvedValue({ affected: 1, raw: [] });
+      jest
+        .spyOn(repository, 'delete')
+        .mockResolvedValue({ affected: 1, raw: [] });
 
       expect(await service.remove(1)).toBeUndefined();
       expect(repository.delete).toHaveBeenCalledWith(1);

@@ -44,7 +44,9 @@ describe('ExamService', () => {
     it('should update an existing exam', async () => {
       const examId = 1;
       const exam = { examName: 'Updated Exam' };
-      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
+      jest
+        .spyOn(repository, 'update')
+        .mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
       jest.spyOn(repository, 'findOne').mockResolvedValue(exam as Exam);
       const result = await service.update(examId, exam);
       expect(result).toEqual(exam);

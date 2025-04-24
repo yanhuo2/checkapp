@@ -7,5 +7,4 @@ export class Groups {
 
   @Column()
   name: string;
-
 }

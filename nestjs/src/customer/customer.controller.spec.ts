@@ -38,16 +38,16 @@ describe('CustomerController', () => {
         customer_id: '123',
         name: 'Test',
         phone: '123456789',
-        gender: 'male'
+        gender: 'male',
       };
-      const result = { 
-        ...createDto, 
+      const result = {
+        ...createDto,
         id: 1,
         checkinGoals: [],
         orders: [],
         checkinRecords: [],
         assignedAdvices: [],
-        givenAdvices: []
+        givenAdvices: [],
       };
 
       jest.spyOn(service, 'create').mockResolvedValue(result);
@@ -60,7 +60,7 @@ describe('CustomerController', () => {
   describe('PATCH /customers/:id', () => {
     it('should update a customer', async () => {
       const updateDto: UpdateCustomerDto = {
-        name: 'Updated Name'
+        name: 'Updated Name',
       };
       const customerId = '123';
       const result = {
@@ -73,7 +73,7 @@ describe('CustomerController', () => {
         orders: [],
         checkinRecords: [],
         assignedAdvices: [],
-        givenAdvices: []
+        givenAdvices: [],
       };
 
       jest.spyOn(service, 'update').mockResolvedValue(result);
@@ -96,7 +96,7 @@ describe('CustomerController', () => {
         orders: [],
         checkinRecords: [],
         assignedAdvices: [],
-        givenAdvices: []
+        givenAdvices: [],
       };
 
       jest.spyOn(service, 'findByCustomerId').mockResolvedValue(result);
@@ -114,10 +114,12 @@ describe('CustomerController', () => {
         phone,
         checkinGoals: [],
         advices: [],
-        records: []
+        records: [],
       };
 
-      jest.spyOn(service, 'getCheckinGoalAndAdviceByPhone').mockResolvedValue(result);
+      jest
+        .spyOn(service, 'getCheckinGoalAndAdviceByPhone')
+        .mockResolvedValue(result);
 
       expect(await controller.getCheckinGoalAndAdvice(phone)).toBe(result);
       expect(service.getCheckinGoalAndAdviceByPhone).toBeCalledWith(phone);

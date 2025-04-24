@@ -34,11 +34,18 @@ describe('CheckinTypeController', () => {
   describe('create', () => {
     it('should create a new checkin type', async () => {
       const createCheckinTypeDto: Partial<CheckinType> = { name: 'Walking' };
-      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
+      const mockCheckinType: CheckinType = {
+        id: 1,
+        name: 'Walking',
+        checkinGoals: [],
+        checkinRecords: [],
+      };
 
       jest.spyOn(service, 'create').mockResolvedValue(mockCheckinType);
 
-      expect(await controller.create(createCheckinTypeDto)).toBe(mockCheckinType);
+      expect(await controller.create(createCheckinTypeDto)).toBe(
+        mockCheckinType,
+      );
       expect(service.create).toHaveBeenCalledWith(createCheckinTypeDto);
     });
   });
@@ -59,7 +66,12 @@ describe('CheckinTypeController', () => {
 
   describe('findOne', () => {
     it('should return a single checkin type', async () => {
-      const mockCheckinType: CheckinType = { id: 1, name: 'Walking', checkinGoals: [], checkinRecords: [] };
+      const mockCheckinType: CheckinType = {
+        id: 1,
+        name: 'Walking',
+        checkinGoals: [],
+        checkinRecords: [],
+      };
 
       jest.spyOn(service, 'findOne').mockResolvedValue(mockCheckinType);
 

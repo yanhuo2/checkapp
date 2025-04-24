@@ -1,4 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
 import { Group } from '../../groups/entities/group.entity';
 import { Campus } from '../../campus/entities/campus.entity';
 import { Department } from '../../department/entities/department.entity';
@@ -54,13 +61,12 @@ export class User {
   @JoinColumn({ name: 'PositionID' })
   position: StaffPosition;
 
-  @OneToMany(() => Advice, advice => advice.assignUser)
+  @OneToMany(() => Advice, (advice) => advice.assignUser)
   assignedAdvices: Advice[];
 
-  @OneToMany(() => Advice, advice => advice.adviceUser)
+  @OneToMany(() => Advice, (advice) => advice.adviceUser)
   givenAdvices: Advice[];
 
-  @OneToMany(() => Prompt, prompt => prompt.user)
+  @OneToMany(() => Prompt, (prompt) => prompt.user)
   prompts: Prompt[];
 }
-

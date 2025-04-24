@@ -24,7 +24,9 @@ describe('ReviewSummaryService', () => {
     }).compile();
 
     service = module.get<ReviewSummaryService>(ReviewSummaryService);
-    repository = module.get(getRepositoryToken(ReviewSummary)) as jest.Mocked<Repository<ReviewSummary>>;
+    repository = module.get(getRepositoryToken(ReviewSummary)) as jest.Mocked<
+      Repository<ReviewSummary>
+    >;
   });
 
   it('should be defined', () => {
@@ -35,7 +37,11 @@ describe('ReviewSummaryService', () => {
     it('should save a new review summary', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
-      const mockReviewSummary = { id: 1, ReviewID: reviewId, SummaryID: summaryID };
+      const mockReviewSummary = {
+        id: 1,
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      };
 
       repository.findOne.mockResolvedValueOnce(null);
       repository.create.mockReturnValue(mockReviewSummary);
@@ -43,21 +49,32 @@ describe('ReviewSummaryService', () => {
 
       const result = await service.save(reviewId, summaryID);
       expect(result).toBe(1);
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { ReviewID: reviewId, SummaryID: summaryID } });
-      expect(repository.create).toHaveBeenCalledWith({ ReviewID: reviewId, SummaryID: summaryID });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { ReviewID: reviewId, SummaryID: summaryID },
+      });
+      expect(repository.create).toHaveBeenCalledWith({
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      });
       expect(repository.save).toHaveBeenCalledWith(mockReviewSummary);
     });
 
     it('should not save a duplicate review summary', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
-      const mockReviewSummary = { id: 1, ReviewID: reviewId, SummaryID: summaryID };
+      const mockReviewSummary = {
+        id: 1,
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      };
 
       repository.findOne.mockResolvedValueOnce(mockReviewSummary);
 
       const result = await service.save(reviewId, summaryID);
       expect(result).toBeUndefined();
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { ReviewID: reviewId, SummaryID: summaryID } });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { ReviewID: reviewId, SummaryID: summaryID },
+      });
       expect(repository.create).not.toHaveBeenCalled();
       expect(repository.save).not.toHaveBeenCalled();
     });
@@ -67,13 +84,22 @@ describe('ReviewSummaryService', () => {
     it('should return a review summary by reviewId and summaryID', async () => {
       const reviewId = 1;
       const summaryID = 'summary1';
-      const mockReviewSummary = { id: 1, ReviewID: reviewId, SummaryID: summaryID };
+      const mockReviewSummary = {
+        id: 1,
+        ReviewID: reviewId,
+        SummaryID: summaryID,
+      };
 
       repository.findOne.mockResolvedValueOnce(mockReviewSummary);
 
-      const result = await service.getReviewSummaryByReviewAndSummary(reviewId, summaryID);
+      const result = await service.getReviewSummaryByReviewAndSummary(
+        reviewId,
+        summaryID,
+      );
       expect(result).toEqual(mockReviewSummary);
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { ReviewID: reviewId, SummaryID: summaryID } });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { ReviewID: reviewId, SummaryID: summaryID },
+      });
     });
 
     it('should return null if no review summary is found', async () => {
@@ -82,9 +108,14 @@ describe('ReviewSummaryService', () => {
 
       repository.findOne.mockResolvedValueOnce(null);
 
-      const result = await service.getReviewSummaryByReviewAndSummary(reviewId, summaryID);
+      const result = await service.getReviewSummaryByReviewAndSummary(
+        reviewId,
+        summaryID,
+      );
       expect(result).toBeNull();
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { ReviewID: reviewId, SummaryID: summaryID } });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { ReviewID: reviewId, SummaryID: summaryID },
+      });
     });
   });
 });

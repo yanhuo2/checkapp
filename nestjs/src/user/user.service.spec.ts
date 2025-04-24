@@ -94,7 +94,9 @@ describe('UserService', () => {
       jest.spyOn(repository, 'findOne').mockResolvedValue(user);
 
       const result = await service.findByUsername('test');
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { username: 'test' } });
+      expect(repository.findOne).toHaveBeenCalledWith({
+        where: { username: 'test' },
+      });
       expect(result).toEqual(user);
     });
   });

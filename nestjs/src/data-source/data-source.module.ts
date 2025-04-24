@@ -12,7 +12,7 @@ import { HospitalModule } from '../hospital/hospital.module';
   ],
   controllers: [DataSourceController],
   providers: [DataSourceService],
-  exports: [DataSourceService]
+  exports: [DataSourceService],
 })
 export class DataSourceModule {
   /**

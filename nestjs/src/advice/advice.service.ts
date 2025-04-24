@@ -43,15 +43,17 @@ export class AdviceService {
   async create(createAdviceDto: CreateAdviceDto): Promise<Advice> {
     try {
       const advice = this.adviceRepository.create(createAdviceDto);
-      
+
       // 获取订单对应的用户信息
       const orderQuery = `
         SELECT o.UserID as customer_id
         FROM Orders o
         WHERE o.OrderID = ?
       `;
-      const orderResult = await this.adviceRepository.query(orderQuery, [createAdviceDto.orderId]);
-      
+      const orderResult = await this.adviceRepository.query(orderQuery, [
+        createAdviceDto.orderId,
+      ]);
+
       if (orderResult && orderResult.length > 0) {
         // 更新用户状态为已邀请
         const updateQuery = `
@@ -59,7 +61,9 @@ export class AdviceService {
           SET status = 1
           WHERE customer_id = ?
         `;
-        await this.adviceRepository.query(updateQuery, [orderResult[0].customer_id]);
+        await this.adviceRepository.query(updateQuery, [
+          orderResult[0].customer_id,
+        ]);
       }
 
       return await this.adviceRepository.save(advice);
@@ -78,8 +82,8 @@ export class AdviceService {
         where: {
           orderId: createAdviceDto.orderId,
           adviceModuleId: createAdviceDto.adviceModuleId,
-          adviceTypeId: createAdviceDto.adviceTypeId
-        }
+          adviceTypeId: createAdviceDto.adviceTypeId,
+        },
       });
 
       if (existingAdvice) {
@@ -124,17 +128,21 @@ export class AdviceService {
   }
 
   async updateAdviceText(adviceID: number, adviceText: string) {
-    const result = await this.adviceRepository.update(adviceID, { 
-      adviceText, 
-      aiCreated: false 
+    const result = await this.adviceRepository.update(adviceID, {
+      adviceText,
+      aiCreated: false,
     });
     return result.affected > 0;
   }
 
-  async updateAdviceByOrderAndType(orderId: string, adviceTypeID: number, adviceText: string) {
+  async updateAdviceByOrderAndType(
+    orderId: string,
+    adviceTypeID: number,
+    adviceText: string,
+  ) {
     const result = await this.adviceRepository.update(
-      { orderId, adviceType: { ID: adviceTypeID } }, 
-      { adviceText }
+      { orderId, adviceType: { ID: adviceTypeID } },
+      { adviceText },
     );
     return result.affected > 0;
   }
@@ -209,9 +217,14 @@ export class AdviceService {
     }
   }
 
-  async getByAdviceUserID(adviceUserId: number, startDate?: string, endDate?: string): Promise<any[]> {
+  async getByAdviceUserID(
+    adviceUserId: number,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<any[]> {
     try {
-      const result = await this.connection.query(`
+      const result = await this.connection.query(
+        `
         WITH DiagnosisNames AS (
           SELECT 
             o.OrderID,
@@ -244,7 +257,9 @@ export class AdviceService {
         AND (? IS NULL OR o.Order_Time >= ?)
         AND (? IS NULL OR o.Order_Time <= ?)
         ORDER BY o.Order_Time DESC
-      `, [adviceUserId, startDate, startDate, endDate, endDate]);
+      `,
+        [adviceUserId, startDate, startDate, endDate, endDate],
+      );
 
       return result;
     } catch (error) {
@@ -253,7 +268,9 @@ export class AdviceService {
     }
   }
 
-  async updateMultiple(updateAdvices: { adviceId: number | string; adviceText: string }[]): Promise<any[]> {
+  async updateMultiple(
+    updateAdvices: { adviceId: number | string; adviceText: string }[],
+  ): Promise<any[]> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -262,21 +279,31 @@ export class AdviceService {
       const results = [];
       for (const advice of updateAdvices) {
         // 确保 adviceId 是数字类型
-        const adviceId = typeof advice.adviceId === 'string' ? parseInt(advice.adviceId, 10) : advice.adviceId;
-        
-        console.log('Updating advice:', { adviceId, adviceText: advice.adviceText });
-        
-        const result = await this.adviceRepository.update(
+        const adviceId =
+          typeof advice.adviceId === 'string'
+            ? parseInt(advice.adviceId, 10)
+            : advice.adviceId;
+
+        console.log('Updating advice:', {
           adviceId,
-          { adviceText: advice.adviceText }
-        );
-        
+          adviceText: advice.adviceText,
+        });
+
+        const result = await this.adviceRepository.update(adviceId, {
+          adviceText: advice.adviceText,
+        });
+
         console.log('Update result:', result);
-        
+
         if (result.affected > 0) {
           const updatedAdvice = await this.adviceRepository.findOne({
             where: { ID: adviceId },
-            relations: ['adviceModule', 'adviceType', 'assignUser', 'adviceUser']
+            relations: [
+              'adviceModule',
+              'adviceType',
+              'assignUser',
+              'adviceUser',
+            ],
           });
           results.push(updatedAdvice);
         } else {
@@ -304,7 +331,8 @@ export class AdviceService {
       console.log('Starting AI advice generation for order:', orderID);
 
       // Get advice prompts from the database
-      const advicePrompts = await this.connection.query(`
+      const advicePrompts = await this.connection.query(
+        `
         SELECT
           COALESCE(p.UserID, 1) AS prompt_userID,
           a.Advice_Module_ID AS prompt_advice_module_id,
@@ -332,7 +360,9 @@ export class AdviceService {
           AND p.Advice_Type_ID = a.Advice_Type_ID
         WHERE a.OrderID = ?
           AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
-      `, [orderID]);
+      `,
+        [orderID],
+      );
 
       console.log('Found advice prompts:', advicePrompts);
 
@@ -340,7 +370,7 @@ export class AdviceService {
         return {
           code: 200,
           message: 'No pending advice found for this order',
-          data: []
+          data: [],
         };
       }
 
@@ -357,13 +387,17 @@ export class AdviceService {
 
       console.log('Summary data:', summaryData);
 
-      if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
+      if (
+        !summaryData ||
+        summaryData.length === 0 ||
+        !summaryData[0].diagnosisNames
+      ) {
         throw new Error('No summary data found for this order');
       }
 
       const openai = new OpenAI({
         apiKey: process.env.DASHSCOPE_API_KEY,
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
       });
 
       const results = [];
@@ -381,12 +415,12 @@ export class AdviceService {
 `;
 
           const response = await openai.chat.completions.create({
-            model: "qwen-plus",
+            model: 'qwen-plus',
             temperature: 0.1,
             messages: [
               { role: 'system', content: prompt.prompt_text },
-              { role: 'user', content: userContent }
-            ]
+              { role: 'user', content: userContent },
+            ],
           });
 
           const adviceText = response.choices[0].message.content;
@@ -399,10 +433,13 @@ export class AdviceService {
             adviceID: prompt.AdviceID,
             adviceText,
             moduleID: prompt.prompt_advice_module_id,
-            typeID: prompt.prompt_advice_type_id
+            typeID: prompt.prompt_advice_type_id,
           });
         } catch (error) {
-          console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+          console.error(
+            `Error generating advice for prompt ${prompt.AdviceID}:`,
+            error,
+          );
           throw error;
         }
       }
@@ -411,7 +448,7 @@ export class AdviceService {
       return {
         code: 200,
         message: 'AI advice generated successfully',
-        data: results
+        data: results,
       };
     } catch (error) {
       console.error('Error in generateAIAdvice:', error);
@@ -429,7 +466,7 @@ export class AdviceService {
 
     try {
       console.log('Starting generateAllPendingAdvice...');
-      
+
       // 获取所有未生成建议的订单ID，添加更多调试信息
       const pendingOrders = await this.connection.query(`
         SELECT 
@@ -453,7 +490,7 @@ export class AdviceService {
       if (!pendingOrders || pendingOrders.length === 0) {
         // 添加更详细的诊断查询
         console.log('No pending orders found, running diagnostic queries...');
-        
+
         const totalAdvice = await this.connection.query(`
           SELECT COUNT(*) as total FROM Advice
         `);
@@ -477,15 +514,15 @@ export class AdviceService {
           LIMIT 5
         `);
         console.log('Sample of Advice records:', sampleAdvice);
-        
+
         return {
           code: 200,
           message: 'No pending advice found',
           data: {
             totalAdvice,
             pendingAdvice,
-            sampleAdvice
-          }
+            sampleAdvice,
+          },
         };
       }
 
@@ -501,7 +538,7 @@ export class AdviceService {
             adviceIds: order.advice_ids,
             aiCreatedStatus: order.ai_created_status,
             textStatus: order.text_status,
-            adviceUserIds: order.advice_user_ids
+            adviceUserIds: order.advice_user_ids,
           });
 
           // 获取该订单的Review和Summary数据
@@ -515,21 +552,28 @@ export class AdviceService {
             WHERE os.OrderID = ?
           `, [order.OrderID]);
 
-          if (!summaryData || summaryData.length === 0 || !summaryData[0].diagnosisNames) {
-            console.log(`No summary data found for order ${order.OrderID}, skipping...`);
+          if (
+            !summaryData ||
+            summaryData.length === 0 ||
+            !summaryData[0].diagnosisNames
+          ) {
+            console.log(
+              `No summary data found for order ${order.OrderID}, skipping...`,
+            );
             failureCount++;
             results.push({
               orderID: order.OrderID,
               status: 'failed',
               error: 'No summary data found',
               adviceCount: order.advice_count,
-              adviceIds: order.advice_ids
+              adviceIds: order.advice_ids,
             });
             continue;
           }
 
           // 获取每个建议的提示词
-          const advicePrompts = await this.connection.query(`
+          const advicePrompts = await this.connection.query(
+            `
             SELECT
               COALESCE(p.UserID, 1) AS prompt_userID,
               a.Advice_Module_ID AS prompt_advice_module_id,
@@ -557,11 +601,13 @@ export class AdviceService {
               AND p.Advice_Type_ID = a.Advice_Type_ID
             WHERE a.OrderID = ?
               AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
-          `, [order.OrderID]);
+          `,
+            [order.OrderID],
+          );
 
           const openai = new OpenAI({
             apiKey: process.env.DASHSCOPE_API_KEY,
-            baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+            baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
           });
 
           // 为每个建议生成内容
@@ -576,12 +622,12 @@ export class AdviceService {
 `;
 
               const response = await openai.chat.completions.create({
-                model: "qwen-plus",
+                model: 'qwen-plus',
                 temperature: 0.1,
                 messages: [
                   { role: 'system', content: prompt.prompt_text },
-                  { role: 'user', content: userContent }
-                ]
+                  { role: 'user', content: userContent },
+                ],
               });
 
               const adviceText = response.choices[0].message.content;
@@ -592,7 +638,10 @@ export class AdviceService {
 
               successCount++;
             } catch (error) {
-              console.error(`Error generating advice for prompt ${prompt.AdviceID}:`, error);
+              console.error(
+                `Error generating advice for prompt ${prompt.AdviceID}:`,
+                error,
+              );
               failureCount++;
             }
           }
@@ -600,7 +649,7 @@ export class AdviceService {
           results.push({
             orderID: order.OrderID,
             status: 'success',
-            processedAdviceIds: order.advice_ids
+            processedAdviceIds: order.advice_ids,
           });
         } catch (error) {
           console.error(`Error processing order ${order.OrderID}:`, error);
@@ -610,7 +659,7 @@ export class AdviceService {
             status: 'failed',
             error: error.message,
             adviceCount: order.advice_count,
-            adviceIds: order.advice_ids
+            adviceIds: order.advice_ids,
           });
         }
       }
@@ -619,7 +668,7 @@ export class AdviceService {
       return {
         code: 200,
         message: `Generated ${successCount} advice(s) successfully, ${failureCount} advice(s) failed`,
-        data: results
+        data: results,
       };
     } catch (error) {
       console.error('Error in generateAllPendingAdvice:', error);
@@ -643,7 +692,7 @@ export class AdviceService {
         WHERE l.Advice_ID = ?
         ORDER BY l.Submit_Time DESC
       `;
-      
+
       return await this.connection.query(query, [adviceId]);
     } catch (error) {
       console.error('Error fetching advice history:', error);
@@ -663,7 +712,7 @@ export class AdviceService {
         LEFT JOIN Advice_Type at ON l.Advice_Type_ID = at.ID
         ORDER BY l.Submit_Time DESC
       `;
-      
+
       return await this.connection.query(query);
     } catch (error) {
       console.error('Error fetching all advice history:', error);
@@ -679,27 +728,28 @@ export class AdviceService {
     try {
       for (const advice of adviceData) {
         const { adviceId, adviceText, submitUserId } = advice;
-        
+
         // 获取建议类型ID
         const adviceTypeResult = await queryRunner.query(
           'SELECT Advice_Type_ID FROM Advice WHERE ID = ?',
-          [adviceId]
+          [adviceId],
         );
-        
+
         if (!adviceTypeResult || adviceTypeResult.length === 0) {
           throw new Error(`No advice found with ID: ${adviceId}`);
         }
-        
+
         const adviceTypeId = adviceTypeResult[0].Advice_Type_ID;
 
         // 更新建议内容
         await queryRunner.query(
           'UPDATE Advice SET Advice_Text = ? WHERE ID = ?',
-          [adviceText, adviceId]
+          [adviceText, adviceId],
         );
 
         // 记录修改历史
-        await queryRunner.query(`
+        await queryRunner.query(
+          `
           INSERT INTO Advice_Edit_Log (
             Advice_ID,
             Advice_Text,
@@ -707,7 +757,9 @@ export class AdviceService {
             Submit_User_ID,
             Is_AI_Generated
           ) VALUES (?, ?, ?, ?, ?)
-        `, [adviceId, adviceText, adviceTypeId, submitUserId || 0, 0]);
+        `,
+          [adviceId, adviceText, adviceTypeId, submitUserId || 0, 0],
+        );
       }
 
       await queryRunner.commitTransaction();
@@ -736,7 +788,7 @@ export class AdviceService {
         ORDER BY l.Submit_Time DESC
         LIMIT 1
       `;
-      
+
       const result = await this.connection.query(query, [orderId]);
       return result[0] || null;
     } catch (error) {

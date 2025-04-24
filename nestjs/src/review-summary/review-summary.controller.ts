@@ -10,7 +10,10 @@ export class ReviewSummaryController {
 
   @Post()
   @ApiOperation({ summary: 'Create a new review summary' })
-  @ApiResponse({ status: 201, description: 'Review summary created successfully' })
+  @ApiResponse({
+    status: 201,
+    description: 'Review summary created successfully',
+  })
   async save(@Body() body: { reviewId: string; summaryID: string }) {
     return this.reviewSummaryService.save(body.reviewId, body.summaryID);
   }
@@ -22,6 +25,9 @@ export class ReviewSummaryController {
     @Param('reviewId') reviewId: string,
     @Param('summaryId') summaryId: string,
   ): Promise<ReviewSummary | null> {
-    return this.reviewSummaryService.getReviewSummaryByReviewAndSummary(reviewId, summaryId);
+    return this.reviewSummaryService.getReviewSummaryByReviewAndSummary(
+      reviewId,
+      summaryId,
+    );
   }
 }

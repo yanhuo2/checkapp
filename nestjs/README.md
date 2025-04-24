@@ -97,3 +97,110 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+# Nestjs健康管理系统
+
+该项目是基于NestJS框架开发的健康管理系统，实现了用户管理、订单管理、建议管理等功能。
+
+## 安装
+
+```bash
+$ npm install
+```
+
+## 运行
+
+```bash
+# 开发模式
+$ npm run start:dev
+
+# 生产模式
+$ npm run start:prod
+```
+
+## 测试
+
+```bash
+# 单元测试
+$ npm run test
+
+# e2e测试
+$ npm run test:e2e
+
+# 测试覆盖率
+$ npm run test:cov
+```
+
+## API文档
+
+本项目已集成Swagger自动生成API文档，可通过以下方式访问：
+
+```
+http://localhost:3000/swagger
+```
+
+![Swagger UI界面示例](https://swagger.io/swagger-ui/images/swagger-ui-screenshot.jpg)
+
+### API文档使用指南
+
+1. **浏览API目录**：所有API按照功能模块分组，如订单管理、用户管理等
+2. **测试API**：可以直接在界面上测试API调用
+3. **认证**：对于需要认证的API，可以点击右上角的"Authorize"按钮进行认证
+4. **过滤**：使用顶部的过滤框可以快速查找特定API
+
+### 为API添加文档
+
+为了保持API文档的完整性和准确性，开发新功能时应该遵循以下规范：
+
+#### 实体类注解示例
+
+```typescript
+import { ApiProperty } from '@nestjs/swagger';
+
+export class CreateUserDto {
+  @ApiProperty({
+    description: '用户名',
+    example: 'johndoe',
+    required: true
+  })
+  username: string;
+  
+  @ApiProperty({
+    description: '用户邮箱',
+    example: 'john@example.com'
+  })
+  email: string;
+  
+  @ApiProperty({
+    description: '用户角色',
+    enum: ['admin', 'user', 'guest'],
+    default: 'user'
+  })
+  role: string;
+}
+```
+
+#### 控制器注解示例
+
+```typescript
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+
+@ApiTags('users')
+@Controller('users')
+export class UsersController {
+  @Get(':id')
+  @ApiOperation({ summary: '获取用户信息' })
+  @ApiParam({ name: 'id', description: '用户ID' })
+  @ApiResponse({ status: 200, description: '返回用户信息', type: User })
+  @ApiResponse({ status: 404, description: '用户不存在' })
+  findOne(@Param('id') id: string) {
+    return this.usersService.findOne(id);
+  }
+}
+```
+
+更多API文档配置说明请参考[NestJS Swagger官方文档](https://docs.nestjs.com/openapi/introduction)。
+
+## 支持
+
+如有问题，请联系技术支持团队。
