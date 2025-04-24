@@ -307,7 +307,6 @@ export class OrderController {
       `;
 
       const result = await this.orderService.executeQuery(query, [id]);
-<<<<<<< HEAD
       
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       
@@ -322,19 +321,6 @@ export class OrderController {
       
       return { 
         reportUrl: reportUrl 
-=======
-
-      const baseUrl =
-        process.env.REPORT_BASE_URL ||
-        'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-      const reportUrl =
-        result && result.length > 0 && result[0].ReportURL
-          ? `${baseUrl}${result[0].ReportURL}`
-          : null;
-
-      return {
-        reportUrl: reportUrl,
->>>>>>> origin/master
       };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

@@ -54,19 +54,9 @@ export class Order {
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
-<<<<<<< HEAD
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
   
-=======
-  @ApiProperty({
-    description: '客户信息',
-    type: () => Customer
-  })
-  @Column({ name: 'data_source', type: 'int', nullable: true })
-  dataSourceId: number;
-
->>>>>>> origin/master
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
 
@@ -85,17 +75,6 @@ export class Order {
   @JoinColumn({ name: 'api_id' })
   dataSource: DataSourceEntity;
 
-<<<<<<< HEAD
   @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
-=======
-  @OneToMany(() => Review, (review) => review.order)
-  reviews: Review[];
-
-  @ApiProperty({
-    description: '自定义提示词列表',
-    type: [OrderCustomPrompt],
-  })
-  @OneToMany(() => OrderCustomPrompt, (customPrompt) => customPrompt.order)
->>>>>>> origin/master
   customPrompts: OrderCustomPrompt[];
 }
