@@ -10,6 +10,7 @@ import { Customer } from '../../customer/entities/customer.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
 import { ApiProperty } from '@nestjs/swagger';
 import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
+import { Review } from '../../review/entities/review.entity';
 
 @Entity('Orders')
 export class Order {

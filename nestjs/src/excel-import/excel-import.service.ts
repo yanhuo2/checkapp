@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, In, Like } from 'typeorm';
+import { Repository, DataSource, In, Like, EntityManager } from 'typeorm';
 import { read as readXlsx, utils, WorkBook } from 'xlsx';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -17,7 +17,6 @@ import { differenceInDays } from 'date-fns';
 import { OrderStatus } from '../data-sync/entities/order-status.enum';
 import { CustomerPhoneEntity } from '../data-sync/entities/customer-phone.entity';
 import * as Excel from 'exceljs';
-import { EntityManager } from 'typeorm';
 
 // 导入ExcelJS
 let ExcelJS;
@@ -1587,6 +1586,7 @@ export class ExcelImportService {
         // 将整个体检记录处理包装在try-catch中，避免影响主流程
         try {
           this.logger.debug('准备保存体检记录');
+          // 处理体检日期
           let examDate = null;
           if (data.exam_date) {
             try {
@@ -1594,159 +1594,59 @@ export class ExcelImportService {
             } catch (error) {
               this.logger.error('解析体检日期失败:', error);
               // 不抛出错误，继续处理
-              this.logger.debug('使用NULL作为体检日期');
+              examDate = new Date(); // 使用当前日期作为备选
             }
           } else {
-            // 如果没有提供体检日期，先尝试保存为NULL
-            examDate = null;
-            this.logger.debug('未提供体检日期，尝试保存为NULL');
+            // 如果没有提供体检日期，使用当前日期
+            examDate = new Date();
+            this.logger.debug('未提供体检日期，使用当前日期');
           }
           
-          // 首先检查表是否存在，不存在则尝试创建
-          try {
-            const tableExists = await transactionalEntityManager.query(`
-              SELECT COUNT(*) as count FROM information_schema.tables 
-              WHERE table_schema = DATABASE() 
-              AND table_name = 'Physical_Exam_Record'
-            `);
-            
-            if (tableExists[0].count === 0) {
-              // 表不存在，尝试创建表
-              this.logger.warn('Physical_Exam_Record表不存在，尝试创建表');
-              await transactionalEntityManager.query(`
-                CREATE TABLE Physical_Exam_Record (
-                  ID INT AUTO_INCREMENT PRIMARY KEY,
-                  customer_id VARCHAR(20) NOT NULL,
-                  order_code VARCHAR(50) NOT NULL,
-                  exam_date DATE NULL,
-                  height DECIMAL(5,2),
-                  weight DECIMAL(5,2),
-                  bmi DECIMAL(5,2),
-                  waist DECIMAL(5,2),
-                  hip DECIMAL(5,2),
-                  systolic_pressure INT,
-                  diastolic_pressure INT,
-                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                  INDEX idx_customer_id (customer_id),
-                  INDEX idx_order_code (order_code)
-                )
-              `);
-              this.logger.log('成功创建Physical_Exam_Record表');
-            }
-          } catch (error) {
-            this.logger.error('检查或创建Physical_Exam_Record表失败:', error);
-            // 继续执行，尝试正常处理，不影响事务
-          }
-          
-          // 先检查体检记录是否已存在
-          let existingRecord = false;
-          
-          // 只使用大写表名 Physical_Exam_Record
-          const recordExists = await transactionalEntityManager.query(`
-            SELECT COUNT(*) as count FROM information_schema.tables 
-            WHERE table_schema = DATABASE() 
-            AND table_name = 'Physical_Exam_Record'
-          `);
-          
-          if (recordExists[0].count > 0) {
-            // 表存在，检查记录是否存在
-            const records = await transactionalEntityManager.query(`
-              SELECT * FROM Physical_Exam_Record 
-              WHERE customer_id = ? AND order_code = ?
-            `, [data.customer_id.toString(), data.order_code.toString()]);
-            
-            if (records && records.length > 0) {
-              existingRecord = true;
-              this.logger.debug('体检记录已存在，更新记录:', records[0]);
-              
-              // 如果没有体检日期且数据库需要非空值，则使用当前日期
-              if (examDate === null) {
-                const columnInfo = await transactionalEntityManager.query(`
-                  SELECT column_name, is_nullable
-                  FROM information_schema.columns
-                  WHERE table_schema = DATABASE()
-                  AND table_name = 'Physical_Exam_Record'
-                  AND column_name = 'exam_date'
-                `);
-
-                  if (
-                    columnInfo &&
-                    columnInfo.length > 0 &&
-                    columnInfo[0].is_nullable === 'NO'
-                  ) {
-                    examDate = new Date();
-                    this.logger.debug(
-                      '体检日期字段不允许为NULL，使用当前日期:',
-                      examDate,
-                    );
-                  }
-                }
-              }
-              
-              // 更新记录，允许字段清空
-              await transactionalEntityManager.query(`
-                UPDATE Physical_Exam_Record 
-                SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
-                    systolic_pressure = ?, diastolic_pressure = ?
-                WHERE customer_id = ? AND order_code = ?
-              `, [
-                examDate,
-                data.height === '' ? null : data.height,
-                data.weight === '' ? null : data.weight,
-                data.bmi === '' ? null : data.bmi,
-                data.waist === '' ? null : data.waist,
-                data.hip === '' ? null : data.hip,
-                data.systolic_pressure === '' ? null : data.systolic_pressure,
-                data.diastolic_pressure === '' ? null : data.diastolic_pressure,
-                data.customer_id.toString(),
-                data.order_code.toString()
-              ]);
-            }
-          }
-          
-          // 如果记录不存在，创建新记录
-          if (!existingRecord) {
-            // 检查体检日期字段是否允许为NULL
-            if (examDate === null) {
-              const columnInfo = await transactionalEntityManager.query(`
-                SELECT column_name, is_nullable
-                FROM information_schema.columns
-                WHERE table_schema = DATABASE()
-                AND table_name = 'Physical_Exam_Record'
-                AND column_name = 'exam_date'
-              `);
-              
-              if (columnInfo && columnInfo.length > 0 && columnInfo[0].is_nullable === 'NO') {
-                examDate = new Date();
-                this.logger.debug('体检日期字段不允许为NULL，使用当前日期:', examDate);
-              }
-            }
-            
-            // 使用大写表名插入数据
-            this.logger.debug('插入新的体检记录');
-            await transactionalEntityManager.query(`
-              INSERT INTO Physical_Exam_Record 
-              (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `, [
+          // 保存基于Excel提供的订单号的体检记录
+          if (data.order_code) {
+            await this.savePhysicalExamRecord(
+              transactionalEntityManager,
               data.customer_id.toString(),
               data.order_code.toString(),
               examDate,
-              data.height === '' ? null : data.height,
-              data.weight === '' ? null : data.weight,
-              data.bmi === '' ? null : data.bmi,
-              data.waist === '' ? null : data.waist,
-              data.hip === '' ? null : data.hip,
-              data.systolic_pressure === '' ? null : data.systolic_pressure,
-              data.diastolic_pressure === '' ? null : data.diastolic_pressure
-            ]);
-            
-            this.logger.debug('体检记录保存成功');
+              data
+            );
+          }
+          
+          // 查找该客户的所有HM开头订单，并为每个订单创建体检记录
+          const hmOrders = await transactionalEntityManager.query(`
+            SELECT orderCode FROM Orders 
+            WHERE UserID = ? AND orderCode LIKE 'HM%'
+            ORDER BY Order_Time DESC
+          `, [data.customer_id.toString()]);
+          
+          if (hmOrders && hmOrders.length > 0) {
+            try {
+              for (const order of hmOrders) {
+                if (order.orderCode !== data.order_code) {
+                  await this.savePhysicalExamRecord(
+                    transactionalEntityManager,
+                    data.customer_id.toString(),
+                    order.orderCode,
+                    examDate,
+                    data
+                  );
+                }
+              }
+            } catch (error) {
+              // 记录错误但不抛出，这样不影响订单数据的保存
+              this.logger.error(
+                '保存其他HM订单体检记录失败，但继续执行其他操作:',
+                error.message,
+              );
+            }
           }
         } catch (error) {
           // 记录错误但不抛出，这样不影响订单数据的保存
-          this.logger.error('保存体检记录失败，但继续执行其他操作:', error.message);
+          this.logger.error(
+            '保存体检记录失败，但继续执行其他操作:',
+            error.message,
+          );
         }
       }
       
@@ -1949,70 +1849,6 @@ export class ExcelImportService {
           this.logger.error('处理诊断信息失败:', error);
           throw new Error(`处理诊断信息失败: ${error.message}`);
         }
-        
-        // 如果有体检数据，保存到体检记录表
-        if (data.height || data.weight || data.bmi || data.waist || data.hip || 
-            data.systolic_pressure || data.diastolic_pressure) {
-          this.logger.debug('保存体检记录');
-          try {
-            // 处理体检日期
-            let examDate = null;
-            if (data.exam_date) {
-              try {
-                examDate = new Date(data.exam_date);
-              } catch (error) {
-                this.logger.error('解析体检日期失败:', error);
-                // 不抛出错误，继续处理
-                examDate = new Date(); // 使用当前日期作为备选
-              }
-            } else {
-              // 如果没有提供体检日期，使用当前日期
-              examDate = new Date();
-              this.logger.debug('未提供体检日期，使用当前日期');
-            }
-            
-            // 保存基于Excel提供的订单号的体检记录
-            if (data.order_code) {
-              await this.savePhysicalExamRecord(
-                transactionalEntityManager,
-                data.customer_id.toString(),
-                data.order_code.toString(),
-                examDate,
-                data
-              );
-            }
-            
-            // 查找该客户的所有HM开头订单，并为每个订单创建体检记录
-            const hmOrders = await transactionalEntityManager.query(`
-              SELECT orderCode FROM Orders 
-              WHERE UserID = ? AND orderCode LIKE 'HM%'
-              ORDER BY Order_Time DESC
-            `, [data.customer_id.toString()]);
-            
-            if (hmOrders && hmOrders.length > 0) {
-              for (const order of hmOrders) {
-                if (order.orderCode !== data.order_code) {
-                  await this.savePhysicalExamRecord(
-                    transactionalEntityManager,
-                    data.customer_id.toString(),
-                    order.orderCode,
-                    examDate,
-                    data
-                  );
-                }
-              }
-            } catch (error) {
-              // 记录错误但不抛出，这样不影响订单数据的保存
-              this.logger.error(
-                '保存体检记录失败，但继续执行其他操作:',
-                error.message,
-              );
-            }
-          }
-        } catch (error) {
-          this.logger.error('Error in saveCustomerData transaction:', error);
-          throw error;
-        }
       }
     } catch (error) {
       this.logger.error('保存数据失败:', error);
@@ -2023,90 +1859,6 @@ export class ExcelImportService {
     }
   }
 
-  // 添加新的辅助方法用于保存体检记录
-  private async savePhysicalExamRecord(
-    transactionalEntityManager: EntityManager,
-    customerId: string,
-    orderCode: string,
-    examDate: Date | null,
-    data: any,
-  ): Promise<void> {
-    try {
-      // 检查记录是否已存在
-      const records = await transactionalEntityManager.query(
-        `
-        SELECT * FROM Physical_Exam_Record 
-        WHERE customer_id = ? AND order_code = ?
-      `,
-        [customerId, orderCode],
-      );
-  
-      // 自动计算BMI
-      let bmi = null;
-      if (data.height && data.weight) {
-        const height = parseFloat(data.height);
-        const weight = parseFloat(data.weight);
-        if (height > 0 && weight > 0) {
-          const heightInMeters = height / 100; // 转换为米
-          bmi = Number((weight / (heightInMeters * heightInMeters)).toFixed(1));
-        }
-      }
-  
-      if (records && records.length > 0) {
-        // 更新已存在的记录
-        await transactionalEntityManager.query(
-          `
-          UPDATE Physical_Exam_Record 
-          SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
-          systolic_pressure = ?, diastolic_pressure = ?
-          WHERE customer_id = ? AND order_code = ?
-        `,
-          [
-            examDate,
-            data.height === '' ? null : data.height,
-            data.weight === '' ? null : data.weight,
-            bmi, // 使用计算的BMI值
-            data.waist === '' ? null : data.waist,
-            data.hip === '' ? null : data.hip,
-            data.systolic_pressure === '' ? null : data.systolic_pressure,
-            data.diastolic_pressure === '' ? null : data.diastolic_pressure,
-            customerId,
-            orderCode,
-          ],
-        );
-      } else {
-        // 创建新记录
-        await transactionalEntityManager.query(
-          `
-          INSERT INTO Physical_Exam_Record 
-          (customer_id, order_code, exam_date, height, weight, bmi, waist, hip, 
-          systolic_pressure, diastolic_pressure)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `,
-          [
-            customerId,
-            orderCode,
-            examDate,
-            data.height === '' ? null : data.height,
-            data.weight === '' ? null : data.weight,
-            bmi, // 使用计算的BMI值
-            data.waist === '' ? null : data.waist,
-            data.hip === '' ? null : data.hip,
-            data.systolic_pressure === '' ? null : data.systolic_pressure,
-            data.diastolic_pressure === '' ? null : data.diastolic_pressure,
-          ],
-        );
-      }
-    } catch (error) {
-      this.logger.error(`保存体检记录失败: ${error.message}`);
-      throw error;
-    }
-  }
-
-  /**
-   * 更新冲突的客户数据
-   * 处理用户选择保留原有数据的情况
-   */
   async updateConflictingCustomers(conflicts: any[]): Promise<any> {
     this.logger.debug(
       '开始处理冲突数据，保留原有数据模式，冲突数量:',
@@ -2500,6 +2252,115 @@ export class ExcelImportService {
       }
     } catch (error) {
       this.logger.error(`保存客户手机号失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 保存体检记录
+   * @param transactionalEntityManager 事务管理器
+   * @param customerId 客户ID (字符串形式)
+   * @param orderCode 订单编码
+   * @param examDate 体检日期
+   * @param data 体检数据
+   */
+  private async savePhysicalExamRecord(
+    transactionalEntityManager: EntityManager,
+    customerId: string,
+    orderCode: string,
+    examDate: Date | null,
+    data: any,
+  ): Promise<void> {
+    try {
+      // 首先获取客户的数据库ID
+      const customerResult = await transactionalEntityManager.query(
+        `SELECT ID FROM Customer WHERE CustomerNumber = ? LIMIT 1`,
+        [customerId]
+      );
+      
+      if (!customerResult || customerResult.length === 0) {
+        this.logger.error(`未找到客户记录，无法保存体检数据: ${customerId}`);
+        return;
+      }
+      
+      const customerDbId = customerResult[0].ID;
+      
+      // 获取订单的数据库ID
+      const orderResult = await transactionalEntityManager.query(
+        `SELECT ID FROM Orders WHERE OrderCode = ? LIMIT 1`,
+        [orderCode]
+      );
+      
+      if (!orderResult || orderResult.length === 0) {
+        this.logger.error(`未找到订单记录，无法保存体检数据: ${orderCode}`);
+        return;
+      }
+      
+      const orderDbId = orderResult[0].ID;
+      
+      // 自动计算BMI
+      let bmi = null;
+      if (data.height && data.weight) {
+        const height = parseFloat(data.height);
+        const weight = parseFloat(data.weight);
+        if (height > 0 && weight > 0) {
+          const heightInMeters = height / 100; // 转换为米
+          bmi = Number((weight / (heightInMeters * heightInMeters)).toFixed(1));
+        }
+      }
+      
+      // 检查记录是否已存在
+      const records = await transactionalEntityManager.query(
+        `SELECT * FROM Physical_Exam_Record 
+         WHERE Customer_ID = ? AND Order_ID = ?`,
+        [customerDbId, orderDbId]
+      );
+      
+      if (records && records.length > 0) {
+        // 更新已存在的记录
+        await transactionalEntityManager.query(
+          `UPDATE Physical_Exam_Record 
+           SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+           systolic_pressure = ?, diastolic_pressure = ?
+           WHERE Customer_ID = ? AND Order_ID = ?`,
+          [
+            examDate,
+            data.height === '' ? null : data.height,
+            data.weight === '' ? null : data.weight,
+            bmi, // 使用计算的BMI值
+            data.waist === '' ? null : data.waist,
+            data.hip === '' ? null : data.hip,
+            data.systolic_pressure === '' ? null : data.systolic_pressure,
+            data.diastolic_pressure === '' ? null : data.diastolic_pressure,
+            customerDbId,
+            orderDbId,
+          ]
+        );
+        this.logger.debug(`更新体检记录: 客户ID=${customerDbId}, 订单ID=${orderDbId}`);
+      } else {
+        // 创建新记录
+        await transactionalEntityManager.query(
+          `INSERT INTO Physical_Exam_Record 
+           (Customer_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, 
+           systolic_pressure, diastolic_pressure)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            customerDbId,
+            orderDbId,
+            examDate,
+            data.height === '' ? null : data.height,
+            data.weight === '' ? null : data.weight,
+            bmi, // 使用计算的BMI值
+            data.waist === '' ? null : data.waist,
+            data.hip === '' ? null : data.hip,
+            data.systolic_pressure === '' ? null : data.systolic_pressure,
+            data.diastolic_pressure === '' ? null : data.diastolic_pressure,
+          ]
+        );
+        this.logger.debug(`创建新体检记录: 客户ID=${customerDbId}, 订单ID=${orderDbId}`);
+      }
+    } catch (error) {
+      this.logger.error(`保存体检记录失败: ${error.message}`);
+      throw error;
     }
   }
 }
