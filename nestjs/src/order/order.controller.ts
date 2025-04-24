@@ -88,6 +88,9 @@ export class OrderController {
     @Query('orderType') orderType?: string,
     @Query('groupName') groupName?: string,
     @Query('diagnosisName') diagnosisName?: string,
+    @Query('gender') gender?: string,
+    @Query('minAge') minAge?: string,
+    @Query('maxAge') maxAge?: string,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -102,6 +105,9 @@ export class OrderController {
         orderType,
         groupName,
         diagnosisName,
+        gender,
+        minAge,
+        maxAge,
         page,
         limit,
       });
@@ -125,6 +131,9 @@ export class OrderController {
         orderType,
         groupName,
         diagnosisName,
+        gender,
+        minAge,
+        maxAge,
         page,
         limit,
       );

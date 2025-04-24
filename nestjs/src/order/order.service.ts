@@ -48,6 +48,9 @@ export class OrderService {
     orderType?: string,
     groupName?: string,
     diagnosisName?: string,
+    gender?: string,
+    minAge?: string,
+    maxAge?: string,
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -55,158 +58,218 @@ export class OrderService {
       const startTime = Date.now();
       this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}`);
 
-      // 基本查询条件
-      let whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
-      const params = [startDate, endDate];
+      // 构建基本的SQL查询条件
+      let whereConditions = `o.Order_Time BETWEEN ? AND ?`;
+      const queryParams = [`${startDate} 00:00:00`, `${endDate} 23:59:59`];
+
+      // 添加customer表的条件
+      const customerConditions = [];
+      // 处理姓名查询
+      if (customerName) {
+        customerConditions.push(`c.name LIKE ?`);
+        queryParams.push(`%${customerName}%`);
+      }
+      // 处理手机号查询
+      if (customerPhone) {
+        customerConditions.push(`c.phone LIKE ?`);
+        queryParams.push(`%${customerPhone}%`);
+      }
+      // 处理性别查询
+      if (gender) {
+        customerConditions.push(`c.gender = ?`);
+        queryParams.push(gender);
+      }
+      // 处理年龄查询
+      if (minAge && maxAge) {
+        // 从出生日期计算年龄范围
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        
+        // 计算最大和最小出生年份
+        const maxBirthYear = currentYear - parseInt(minAge);
+        const minBirthYear = currentYear - parseInt(maxAge);
+        
+        const maxBirthDate = new Date(maxBirthYear, today.getMonth(), today.getDate());
+        const minBirthDate = new Date(minBirthYear, today.getMonth(), today.getDate());
+        
+        const maxBirthDateStr = maxBirthDate.toISOString().slice(0, 10);
+        const minBirthDateStr = minBirthDate.toISOString().slice(0, 10);
+        
+        customerConditions.push(`c.birthday BETWEEN ? AND ?`);
+        queryParams.push(minBirthDateStr, maxBirthDateStr);
+      }
+
+      // 合并customer表条件
+      if (customerConditions.length > 0) {
+        whereConditions += ` AND (${customerConditions.join(' AND ')})`;
+      }
 
       if (moduleId) {
         whereConditions += ' AND a.Advice_Module_ID = ?';
-        params.push(moduleId);
+        queryParams.push(moduleId);
       }
 
       if (doctorId) {
         whereConditions += ' AND a.Advice_User_ID = ?';
-        params.push(doctorId);
-      }
-
-      if (customerName) {
-        whereConditions += ' AND c.name LIKE ?';
-        params.push(`%${customerName}%`);
-      }
-
-      if (customerPhone) {
-        whereConditions += ' AND c.phone LIKE ?';
-        params.push(`%${customerPhone}%`);
+        queryParams.push(doctorId);
       }
 
       if (orderType) {
         whereConditions += ' AND o.Order_Type = ?';
-        params.push(orderType);
+        queryParams.push(orderType);
       }
 
       if (groupName) {
         whereConditions += ' AND o.Check_Group_Name LIKE ?';
-        params.push(`%${groupName}%`);
+        queryParams.push(`%${groupName}%`);
       }
 
-      // 如果有诊断名称查询，使用简单的方式来过滤
+      // 处理含有查询诊断名称的情况，这需要特殊处理
       if (diagnosisName) {
-        this.logger.log('使用诊断名称查询，将使用优化查询方式，保留其他查询条件');
+        this.logger.log(`开始构建诊断名称查询条件: ${diagnosisName}`);
         
-        // 修改：添加所有其他查询条件
+        // 构建诊断名称查询使用的条件字符串
         let diagWhereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
         const diagParams = [startDate, endDate];
         
-        // 添加所有其他条件
+        // 复制之前构建的customer表条件
+        const diagCustomerConditions = [];
+        if (customerName) {
+          diagCustomerConditions.push(`c.name LIKE ?`);
+          diagParams.push(`%${customerName}%`);
+        }
+        if (customerPhone) {
+          diagCustomerConditions.push(`c.phone LIKE ?`);
+          diagParams.push(`%${customerPhone}%`);
+        }
+        if (gender) {
+          diagCustomerConditions.push(`c.gender = ?`);
+          diagParams.push(gender);
+        }
+        if (minAge && maxAge) {
+          // 从出生日期计算年龄范围
+          const today = new Date();
+          const currentYear = today.getFullYear();
+          
+          // 计算最大和最小出生年份
+          const maxBirthYear = currentYear - parseInt(minAge);
+          const minBirthYear = currentYear - parseInt(maxAge);
+          
+          const maxBirthDate = new Date(maxBirthYear, today.getMonth(), today.getDate());
+          const minBirthDate = new Date(minBirthYear, today.getMonth(), today.getDate());
+          
+          const maxBirthDateStr = maxBirthDate.toISOString().slice(0, 10);
+          const minBirthDateStr = minBirthDate.toISOString().slice(0, 10);
+          
+          diagCustomerConditions.push(`c.birthday BETWEEN ? AND ?`);
+          diagParams.push(minBirthDateStr, maxBirthDateStr);
+        }
+        
+        // 合并customer表条件
+        if (diagCustomerConditions.length > 0) {
+          diagWhereConditions += ` AND (${diagCustomerConditions.join(' AND ')})`;
+        }
+        
         if (moduleId) {
           diagWhereConditions += ' AND a.Advice_Module_ID = ?';
           diagParams.push(moduleId);
         }
-
+        
         if (doctorId) {
           diagWhereConditions += ' AND a.Advice_User_ID = ?';
           diagParams.push(doctorId);
         }
-
-        if (customerName) {
-          diagWhereConditions += ' AND c.name LIKE ?';
-          diagParams.push(`%${customerName}%`);
-        }
-
-        if (customerPhone) {
-          diagWhereConditions += ' AND c.phone LIKE ?';
-          diagParams.push(`%${customerPhone}%`);
-        }
-
+        
         if (orderType) {
           diagWhereConditions += ' AND o.Order_Type = ?';
           diagParams.push(orderType);
         }
-
+        
         if (groupName) {
           diagWhereConditions += ' AND o.Check_Group_Name LIKE ?';
           diagParams.push(`%${groupName}%`);
         }
         
-        // 直接使用SQL查询数据库
-        const query = `
-          SELECT tmp.ID FROM (
-            -- 方式1: 标准连接方式 - Review.reviewId = Review_Summary.ReviewID
-            SELECT o.ID, o.Order_Time 
-            FROM Orders o 
-            JOIN Customer c ON o.UserID = c.customer_id
-            JOIN Review r ON o.OrderID = r.OrderID
-            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
-            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
-            LEFT JOIN (
-              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-              FROM Advice a1
-              WHERE a1.datetime = (
-                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-              )
-            ) a ON o.OrderID = a.OrderID
-            WHERE ${diagWhereConditions} 
-            AND s.diagnosisName LIKE ?
-            
-            UNION
-            
-            -- 方式2: Excel导入方式 - Review.ID = Review_Summary.ReviewID
-            SELECT o.ID, o.Order_Time
-            FROM Orders o 
-            JOIN Customer c ON o.UserID = c.customer_id
-            JOIN Review r ON o.OrderID = r.OrderID
-            JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
-            LEFT JOIN (
-              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-              FROM Advice a1
-              WHERE a1.datetime = (
-                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-              )
-            ) a ON o.OrderID = a.OrderID
-            WHERE ${diagWhereConditions} 
-            AND s.diagnosisName LIKE ?
-            
-            UNION
-            
-            -- 方式3: 直接连接顺序不同 - order.ID = review.OrderID
-            SELECT o.ID, o.Order_Time
-            FROM Orders o 
-            JOIN Customer c ON o.UserID = c.customer_id
-            JOIN Review r ON o.ID = r.OrderID
-            JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
-            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
-            LEFT JOIN (
-              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-              FROM Advice a1
-              WHERE a1.datetime = (
-                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-              )
-            ) a ON o.OrderID = a.OrderID
-            WHERE ${diagWhereConditions} 
-            AND s.diagnosisName LIKE ?
-            
-            UNION
-            
-            -- 方式4: 混合模式 - order.ID = review.OrderID 且 Review.ID = Review_Summary.ReviewID
-            SELECT o.ID, o.Order_Time
-            FROM Orders o 
-            JOIN Customer c ON o.UserID = c.customer_id
-            JOIN Review r ON o.ID = r.OrderID
-            JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
-            JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
-            LEFT JOIN (
-              SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-              FROM Advice a1
-              WHERE a1.datetime = (
-                SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
-              )
-            ) a ON o.OrderID = a.OrderID
-            WHERE ${diagWhereConditions} 
-            AND s.diagnosisName LIKE ?
-          ) AS tmp
-          ORDER BY tmp.Order_Time DESC
-        `;
+        // 执行诊断查询...
+        const diagnosisQuery = `
+        SELECT DISTINCT tmp.ID, tmp.Order_Time
+        FROM (
+          -- 方式1: XML接口方式 - order.OrderID = review.OrderID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.OrderID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式2: Excel导入方式 - Review.ID = Review_Summary.ReviewID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.OrderID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式3: 直接连接顺序不同 - order.ID = review.OrderID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.ID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式4: 混合模式 - order.ID = review.OrderID 且 Review.ID = Review_Summary.ReviewID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.ID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+        ) AS tmp
+        ORDER BY tmp.Order_Time DESC
+      `;
         
         try {
           // 在diagParams中添加四次诊断名称参数（对应四个UNION查询）
@@ -218,7 +281,7 @@ export class OrderService {
           ];
           
           // 直接执行查询获取ID列表
-          const idsResult = await this.orderRepository.query(query, queryParams);
+          const idsResult = await this.orderRepository.query(diagnosisQuery, queryParams);
           
           if (!idsResult || idsResult.length === 0) {
             return {
@@ -409,7 +472,7 @@ export class OrderService {
       const countStartTime = Date.now();
       const [countResult] = await this.orderRepository.query(
         countQuery,
-        params,
+        queryParams,
       );
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
@@ -449,7 +512,7 @@ export class OrderService {
 
       const numericLimit = Number(limit);
       const numericOffset = Number((page - 1) * limit);
-      const idsParams = [...params, numericLimit, numericOffset];
+      const idsParams = [...queryParams, numericLimit, numericOffset];
 
       const idsStartTime = Date.now();
       const idsResult = await this.orderRepository.query(idsQuery, idsParams);

@@ -141,6 +141,9 @@
         display: flex;
         justify-content: center;
         gap: 12px;
+        margin-top: 20px;
+        border-top: 1px solid #e0e0e0;
+        padding-top: 20px;
       }
 
       /* 内容区域布局 */
@@ -461,6 +464,27 @@
           margin-bottom: 10px;
         }
       }
+
+      /* 年龄范围搜索框样式 */
+      .search-item.age-range .d-flex {
+        width: 100%;
+      }
+      
+      .search-item.age-range input {
+        flex: 1;
+        min-width: 0;
+      }
+      
+      .search-item.age-range span {
+        padding: 0 8px;
+        color: var(--text-color);
+        white-space: nowrap;
+      }
+      
+      /* 搜索按钮容器单独一行 */
+      .button-row {
+        margin-top: 16px;
+      }
     </style>
   </head>
   <body class="bg-light">
@@ -479,6 +503,13 @@
                     <input type="date" id="search-start-date-collapsed" class="form-control" placeholder="开始日期">
                     <span>至</span>
                     <input type="date" id="search-end-date-collapsed" class="form-control" placeholder="结束日期">
+                </div>
+                <div class="search-item essential-item">
+                    <select id="search-gender-collapsed" class="form-select">
+                        <option value="">不限</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
                 </div>
                 <div class="button-row essential-buttons">
                     <button id="search-btn-collapsed" class="btn btn-primary">
@@ -527,6 +558,28 @@
                     <select id="search-doctor" class="form-select">
                         <option value="">全部医生</option>
                     </select>
+                </div>
+            </div>
+            <div class="search-row">
+                <div class="search-item">
+                    <select id="search-gender" class="form-select">
+                        <option value="">不限</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="search-item age-range">
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="number" id="search-min-age" class="form-control" placeholder="开始年龄" min="0" max="150">
+                        <span>至</span>
+                        <input type="number" id="search-max-age" class="form-control" placeholder="结束年龄" min="0" max="150">
+                    </div>
+                </div>
+                <div class="search-item">
+                    <!-- 留空，保持对称性 -->
+                </div>
+                <div class="search-item">
+                    <!-- 留空，保持对称性 -->
                 </div>
             </div>
             <div class="button-row">
