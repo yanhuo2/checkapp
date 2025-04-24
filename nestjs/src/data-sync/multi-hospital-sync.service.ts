@@ -129,7 +129,7 @@ export class MultiHospitalSyncService {
           break;
         }
         
-        const url = `${baseUrl}/peis/core/public/openapi/order/list`;
+        const url = `${baseUrl}/public/openapi/order/list`;
         
         // 转换日期格式为ISO 8601，确保使用完整的24小时时间范围
         // 开始日期设置为当天的 00:00:00
@@ -238,7 +238,7 @@ export class MultiHospitalSyncService {
         return null;
       }
       
-      const url = `${baseUrl}/peis/core/public/openapi/order/get?id=${orderId}`;
+      const url = `${baseUrl}/public/openapi/order/get?id=${orderId}`;
       
       // 设置请求头
       const headers = {
@@ -432,7 +432,7 @@ export class MultiHospitalSyncService {
       }
       
       // 获取订单的检查项目列表
-      const orderDetailUrl = `${baseUrl}/peis/core/public/openapi/order/get?id=${orderId}`;
+      const orderDetailUrl = `${baseUrl}/public/openapi/order/get?id=${orderId}`;
       const headers = {
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
@@ -461,7 +461,7 @@ export class MultiHospitalSyncService {
       }
       
       // 获取身高体重血压检查详情
-      const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${heightWeightExam.id}`;
+      const examDetailUrl = `${baseUrl}/public/openapi/exam/get?id=${heightWeightExam.id}`;
       const heightWeightHeaders = {
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
@@ -513,7 +513,7 @@ export class MultiHospitalSyncService {
           
           if (!existingReview) {
             // 创建新的报告记录，确保reportUrl有值
-            const defaultReportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=健康报告`;
+            const defaultReportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=健康报告`;
             
             const newReview = queryRunner.manager.create(ReviewEntity, {
               reviewId: examDetail.id,
@@ -680,7 +680,7 @@ export class MultiHospitalSyncService {
         return;
       }
       
-      const orderDetailUrl = `${baseUrl}/peis/core/public/openapi/order/get?id=${orderId}`;
+      const orderDetailUrl = `${baseUrl}/public/openapi/order/get?id=${orderId}`;
       const headers = {
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
@@ -806,7 +806,7 @@ export class MultiHospitalSyncService {
           // 构建报告下载URL
           const baseUrl = apiConfig.apiTenantUrl;
           const tenant = apiConfig.apiTenantId.toUpperCase();
-          const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
+          const reportUrl = `${baseUrl}/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
           this.logger.debug(`构建检查报告下载URL: ${reportUrl}`);
           
           // 获取新的自增ID
@@ -1100,7 +1100,7 @@ export class MultiHospitalSyncService {
         return null;
       }
       
-      const url = `${baseUrl}/peis/core/public/openapi/report/list?2__tenant=${apiConfig.apiTenantId}`;
+      const url = `${baseUrl}/public/openapi/report/list?2__tenant=${apiConfig.apiTenantId}`;
       
       // 设置请求头
       const headers = {
@@ -1173,7 +1173,7 @@ export class MultiHospitalSyncService {
     if (!finalReportName || finalReportName === 'undefined') {
       this.logger.warn(`最终报告名称仍然无效，强制使用健康报告`);
       const encodedName = encodeURIComponent('健康报告');
-      const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
+      const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
       this.logger.debug(`构建报告URL (强制使用默认名称): ${reportUrl}`);
       return reportUrl;
     }
@@ -1181,7 +1181,7 @@ export class MultiHospitalSyncService {
     const encodedName = encodeURIComponent(finalReportName);
     
     // 按照指定格式构建URL
-    const reportUrl = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
+    const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodedName}`;
     
     this.logger.debug(`构建报告URL (使用有效名称 ${finalReportName}): ${reportUrl}`);
     return reportUrl;
@@ -1476,7 +1476,7 @@ export class MultiHospitalSyncService {
       // 构建报告下载URL
       const baseUrl = apiConfig.apiTenantUrl;
       const tenant = apiConfig.apiTenantId.toUpperCase();
-      const reportUrl = `${baseUrl}/peis/core/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
+      const reportUrl = `${baseUrl}/public/openapi/exam/download-report?id=${examId}&__tenant=${tenant}`;
       
       // API返回的原始examId用于关联exam_details表
       const apiExamId = examDetail.id || examId;
@@ -1614,7 +1614,7 @@ export class MultiHospitalSyncService {
     }
     
     // 构建请求URL - 使用GET方式和正确的接口路径
-    const examDetailUrl = `${baseUrl}/peis/core/public/openapi/exam/get?id=${examId}`;
+    const examDetailUrl = `${baseUrl}/public/openapi/exam/get?id=${examId}`;
     const headers = {
       'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
     };
