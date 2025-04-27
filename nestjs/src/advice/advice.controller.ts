@@ -113,13 +113,34 @@ export class AdviceController {
       return {
         code: 200,
         message: '获取建议成功',
-        data: advices,
+        data: advices || [],
       };
     } catch (error) {
       return {
         code: 500,
         message: error.message || '获取建议失败',
-        data: null,
+        data: [],
+      };
+    }
+  }
+
+  @Get('byOrderID/:orderId')
+  @ApiOperation({ summary: '根据订单ID获取建议（兼容旧接口）' })
+  async getByOrderID(@Param('orderId') orderId: string) {
+    try {
+      // 先根据UUID格式的OrderID查询对应的Orders表ID
+      const advices = await this.adviceService.getByOrderUUID(orderId);
+      
+      return {
+        code: 200,
+        message: '获取建议成功',
+        data: advices || [],
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取建议失败',
+        data: [],
       };
     }
   }

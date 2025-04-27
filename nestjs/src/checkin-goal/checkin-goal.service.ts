@@ -29,15 +29,23 @@ export class CheckinGoalService {
   ): Promise<CheckinGoal> {
     try {
       // 首先根据手机号查找客户
-      const customer = await this.customerRepository.findOne({
-        where: { phone: createCheckinGoalDto.phone },
-      });
-
-      if (!customer) {
+      const customerQuery = `
+        SELECT c.ID 
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        LIMIT 1
+      `;
+      
+      const customerResult = await this.customerRepository.query(customerQuery, [createCheckinGoalDto.phone]);
+      
+      if (!customerResult || customerResult.length === 0) {
         throw new NotFoundException(
           `Customer with phone ${createCheckinGoalDto.phone} not found`,
         );
       }
+      
+      const customerId = customerResult[0].ID;
 
       // 验证 CheckinType 是否存在
       const checkinType = await this.checkinTypeRepository.findOne({
@@ -71,8 +79,7 @@ export class CheckinGoalService {
 
       // 创建打卡目标，使用客户的真实 ID
       const checkinGoal = new CheckinGoal();
-      checkinGoal.phone = createCheckinGoalDto.phone;
-      checkinGoal.customerId = customer.ID; // 使用从数据库查询到的 ID
+      checkinGoal.customerId = customerId; // 使用从数据库查询到的 ID
       checkinGoal.checkinTypeId = createCheckinGoalDto.checkinTypeId;
       checkinGoal.quantity = createCheckinGoalDto.quantity;
       checkinGoal.unitId = createCheckinGoalDto.unitId;
@@ -83,7 +90,6 @@ export class CheckinGoalService {
         createCheckinGoalDto.isQuantityRequired ?? true;
 
       console.log('Creating checkin goal with data:', {
-        phone: checkinGoal.phone,
         customerId: checkinGoal.customerId,
         checkinTypeId: checkinGoal.checkinTypeId,
         quantity: checkinGoal.quantity,
@@ -220,7 +226,6 @@ export class CheckinGoalService {
         .createQueryBuilder()
         .update(CheckinGoal)
         .set({
-          phone: updateCheckinGoalDto.phone,
           checkinTypeId: updateCheckinGoalDto.checkinTypeId,
           quantity: updateCheckinGoalDto.quantity,
           unitId: updateCheckinGoalDto.unitId,
@@ -255,12 +260,22 @@ export class CheckinGoalService {
     phone: string,
     checkinTypeId: number,
   ): Promise<CheckinGoal> {
-    return this.checkinGoalRepository.findOne({
-      where: {
-        phone,
-        checkinTypeId,
-      },
-    });
+    const query = `
+      SELECT cg.*
+      FROM Checkin_Goal cg
+      JOIN Customer c ON cg.Customer_ID = c.ID
+      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      WHERE cp.Phone = ? AND cg.Checkin_Type_ID = ?
+      LIMIT 1
+    `;
+    
+    const results = await this.checkinGoalRepository.query(query, [phone, checkinTypeId]);
+    
+    if (!results || results.length === 0) {
+      return null;
+    }
+    
+    return results[0];
   }
 
   async findByPhone(phone: string): Promise<any[]> {
@@ -268,7 +283,7 @@ export class CheckinGoalService {
       const query = `
         SELECT 
           cg.ID,
-          cg.phone,
+          cp.Phone as phone,
           cg.Customer_ID,
           cg.Checkin_Type_ID,
           cg.Quantity,
@@ -282,10 +297,12 @@ export class CheckinGoalService {
           cu.Name as Unit_Name,
           ci.Name as Interval_Name
         FROM Checkin_Goal cg
+        JOIN Customer c ON cg.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Checkin_Type ct ON ct.ID = cg.Checkin_Type_ID
         LEFT JOIN Checkin_Unit cu ON cu.ID = cg.Unit_ID
         LEFT JOIN Checkin_Interval ci ON ci.ID = cg.Interval_ID
-        WHERE cg.phone = ?
+        WHERE cp.Phone = ?
         ORDER BY cg.ID DESC
       `;
 

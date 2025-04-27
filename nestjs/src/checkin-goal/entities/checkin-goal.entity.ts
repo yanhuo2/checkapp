@@ -15,9 +15,6 @@ export class CheckinGoal {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'phone', length: 20 })
-  phone: string;
-
   @Column({ name: 'Customer_ID' })
   customerId: number;
 

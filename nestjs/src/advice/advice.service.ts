@@ -807,14 +807,16 @@ export class AdviceService {
       const orderResult = await this.connection.query(orderQuery, [orderUUID]);
       
       if (!orderResult || orderResult.length === 0) {
-        throw new Error(`Order with UUID ${orderUUID} not found`);
+        this.logger.warn(`Order with UUID ${orderUUID} not found`);
+        return []; // 返回空数组而不是抛出错误
       }
       
       const ordersId = orderResult[0].ID;
-      return this.getByOrderID(ordersId);
+      const advices = await this.getByOrderID(ordersId);
+      return advices || []; // 确保始终返回数组
     } catch (error) {
       this.logger.error(`根据UUID获取订单建议失败: ${error.message}`, error.stack);
-      throw error;
+      return []; // 出错时返回空数组而不是抛出异常
     }
   }
 }
