@@ -37,7 +37,7 @@ export class CheckinRecordController {
   @ApiResponse({ status: 201, description: '打卡记录创建成功' })
   async create(
     @Body('phone') phone: string,
-    @Body('customerId') customerId: string,
+    @Body('customerId') customerId: number,
     @Body('checkinTypeId') checkinTypeId: number,
     @Body('quantity') quantity: number,
     @Body('unitId') unitId: number,
@@ -248,7 +248,7 @@ export class CheckinRecordController {
       quantity?: string;
       unitId: string;
       date?: string;
-      customer_id: string;
+      customer_id: number;
     },
   ): Promise<{ ID: number; message: string }> {
     try {

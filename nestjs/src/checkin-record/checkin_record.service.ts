@@ -106,11 +106,10 @@ export class CheckinRecordService {
     checkinTypeId: number,
     unitId: number,
     date: string,
-    customer_id: string,
+    customer_id: number,
   ): Promise<number | null> {
     const record = await this.checkinRecordRepository.findOne({
       where: {
-        phone,
         checkinTypeId,
         unitId,
         completionTime: new Date(date),
@@ -123,7 +122,7 @@ export class CheckinRecordService {
 
   async createRecord(
     phone: string,
-    customerId: string,
+    customerId: number,
     checkinTypeId: number,
     quantity: number | null,
     unitId: number,
@@ -162,7 +161,7 @@ export class CheckinRecordService {
           const weightQuery = `
             SELECT weight 
             FROM Physical_Exam_Record 
-            WHERE customer_id = ?
+            WHERE Customer_ID = ?
             ORDER BY exam_date DESC 
             LIMIT 1
           `;
@@ -208,18 +207,16 @@ export class CheckinRecordService {
       // 4. 创建记录
       const insertQuery = `
         INSERT INTO Checkin_Record (
-          phone,
-          customer_id,
+          Customer_ID,
           Checkin_Type_ID,
           Quantity,
           Unit_ID,
           calories,
           Completion_Time
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
-        phone,
         customerId,
         checkinTypeId,
         quantity,
@@ -269,7 +266,7 @@ export class CheckinRecordService {
   async updateRecordById(
     id: number,
     phone: string,
-    customerId: string,
+    customerId: number,
     checkinTypeId: number,
     quantity: number | null,
     unitId: number,
@@ -301,7 +298,7 @@ export class CheckinRecordService {
           const weightQuery = `
             SELECT weight 
             FROM Physical_Exam_Record 
-            WHERE customer_id = ?
+            WHERE Customer_ID = ?
             ORDER BY exam_date DESC 
             LIMIT 1
           `;
@@ -324,7 +321,6 @@ export class CheckinRecordService {
       // 更新记录
       const recordToUpdate = {
         ID: id,
-        phone,
         customerId,
         checkinTypeId,
         quantity: quantity === undefined ? existingRecord.quantity : quantity,

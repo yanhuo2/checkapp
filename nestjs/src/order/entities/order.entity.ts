@@ -35,8 +35,8 @@ export class Order {
     example: 'USR-12345',
     required: true
   })
-  @Column({ name: 'UserID' })
-  userId: string;
+  @Column({ name: 'Customer_ID' })
+  userId: number;
 
   @ApiProperty({
     description: '订单编码',
@@ -65,7 +65,7 @@ export class Order {
   data_source_name?: string;
 
   @ManyToOne(() => Customer, (customer) => customer.orders)
-  @JoinColumn({ name: 'UserID', referencedColumnName: 'customerId' })
+  @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
   customer: Customer;
 
   @ApiProperty({

@@ -6,10 +6,10 @@ import { Advice } from '../../advice/entities/advice.entity';
 
 @Entity('Customer')
 export class Customer {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   ID: number;
 
-  @Column({ unique: true, name: 'customer_id' })
+  @Column({ unique: true, name: 'Customer_Number' })
   customerId: string;
 
   @Column({ length: 100 })

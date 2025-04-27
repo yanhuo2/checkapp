@@ -3,8 +3,8 @@ import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateAdviceDto {
   @ApiProperty({ description: '订单ID' })
-  @IsString()
-  orderId: string;
+  @IsNumber()
+  orderId: number;
 
   @ApiProperty({ description: '管理模块ID' })
   @IsNumber()
@@ -14,11 +14,6 @@ export class CreateAdviceDto {
   @IsNumber()
   @IsOptional()
   adviceTypeId?: number;
-
-  @ApiProperty({ description: '提示ID', required: false })
-  @IsNumber()
-  @IsOptional()
-  promptId?: number;
 
   @ApiProperty({ description: '建议内容', required: false })
   @IsString()

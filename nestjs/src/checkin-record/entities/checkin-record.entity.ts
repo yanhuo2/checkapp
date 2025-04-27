@@ -14,11 +14,8 @@ export class CheckinRecord {
   @PrimaryGeneratedColumn({ name: 'ID' })
   ID: number;
 
-  @Column({ name: 'phone', length: 20 })
-  phone: string;
-
-  @Column({ name: 'customer_id', length: 50 })
-  customerId: string;
+  @Column({ name: 'Customer_ID' })
+  customerId: number;
 
   @Column({ name: 'Checkin_Type_ID' })
   checkinTypeId: number;
@@ -60,7 +57,7 @@ export class CheckinRecord {
   completionTime: Date;
 
   @ManyToOne(() => Customer)
-  @JoinColumn({ name: 'customer_id', referencedColumnName: 'customerId' })
+  @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
   customer: Customer;
 
   @ManyToOne(() => CheckinType)

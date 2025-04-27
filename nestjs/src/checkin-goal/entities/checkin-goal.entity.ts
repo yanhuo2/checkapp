@@ -18,8 +18,8 @@ export class CheckinGoal {
   @Column({ name: 'phone', length: 20 })
   phone: string;
 
-  @Column({ name: 'customer_id' })
-  customerId: string;
+  @Column({ name: 'Customer_ID' })
+  customerId: number;
 
   @Column({ name: 'Checkin_Type_ID' })
   checkinTypeId: number;
@@ -40,7 +40,7 @@ export class CheckinGoal {
   isQuantityRequired: boolean;
 
   @ManyToOne(() => Customer)
-  @JoinColumn({ name: 'customer_id', referencedColumnName: 'customerId' })
+  @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
   customer: Customer;
 
   @ManyToOne(() => CheckinType)

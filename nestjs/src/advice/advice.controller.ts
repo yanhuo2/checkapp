@@ -103,27 +103,24 @@ export class AdviceController {
     }
   }
 
-  @Get('byOrderID/:orderID')
-  @ApiOperation({ summary: 'Retrieve advices by Order ID' })
-  @ApiParam({
-    name: 'orderID',
-    description: 'Order ID to retrieve advices for',
-    required: true,
-    example: 'c32da2689a4c',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Return an array of advices',
-    type: [Advice],
-  })
-  @ApiResponse({ status: 404, description: 'No advices found for this order' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async findByOrderID(@Param('orderID') orderID: string): Promise<any[]> {
+  @Get('by-order/:orderId')
+  @ApiOperation({ summary: '根据订单ID获取建议' })
+  async getByOrderId(@Param('orderId') orderId: string) {
     try {
-      const advices = await this.adviceService.getByOrderID(orderID);
-      return advices;
+      // 先根据UUID格式的OrderID查询对应的Orders表ID
+      const advices = await this.adviceService.getByOrderUUID(orderId);
+      
+      return {
+        code: 200,
+        message: '获取建议成功',
+        data: advices,
+      };
     } catch (error) {
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      return {
+        code: 500,
+        message: error.message || '获取建议失败',
+        data: null,
+      };
     }
   }
 
@@ -180,7 +177,7 @@ export class AdviceController {
 
   @Put('UpdatebyOrderID/:orderID')
   @ApiOperation({ summary: '根据订单ID批量更新建议' })
-  @ApiParam({ name: 'orderID', description: '订单ID', required: true })
+  @ApiParam({ name: 'orderID', description: '订单UUID', required: true })
   @ApiBody({
     description: '建议更新数组',
     type: [UpdateAdviceDto],

@@ -28,7 +28,7 @@ export class CheckinGoalService {
     createCheckinGoalDto: CreateCheckinGoalDto,
   ): Promise<CheckinGoal> {
     try {
-      // 先通过电话号码查找客户
+      // 首先根据手机号查找客户
       const customer = await this.customerRepository.findOne({
         where: { phone: createCheckinGoalDto.phone },
       });
@@ -69,10 +69,10 @@ export class CheckinGoalService {
         );
       }
 
-      // 创建打卡目标，使用客户的真实 customer_id
+      // 创建打卡目标，使用客户的真实 ID
       const checkinGoal = new CheckinGoal();
       checkinGoal.phone = createCheckinGoalDto.phone;
-      checkinGoal.customerId = customer.customerId; // 使用从数据库查询到的 customerId
+      checkinGoal.customerId = customer.ID; // 使用从数据库查询到的 ID
       checkinGoal.checkinTypeId = createCheckinGoalDto.checkinTypeId;
       checkinGoal.quantity = createCheckinGoalDto.quantity;
       checkinGoal.unitId = createCheckinGoalDto.unitId;
@@ -269,7 +269,7 @@ export class CheckinGoalService {
         SELECT 
           cg.ID,
           cg.phone,
-          cg.customer_id,
+          cg.Customer_ID,
           cg.Checkin_Type_ID,
           cg.Quantity,
           cg.Unit_ID,

@@ -46,7 +46,7 @@ export class AdviceService {
 
       // 获取订单对应的用户信息
       const orderQuery = `
-        SELECT o.UserID as customer_id
+        SELECT o.ID as order_id, o.Customer_ID as customer_id 
         FROM Orders o
         WHERE o.OrderID = ?
       `;
@@ -55,11 +55,14 @@ export class AdviceService {
       ]);
 
       if (orderResult && orderResult.length > 0) {
+        // 设置正确的订单ID关联
+        advice.orderId = orderResult[0].order_id;
+
         // 更新用户状态为已邀请
         const updateQuery = `
           UPDATE Customer
           SET status = 1
-          WHERE customer_id = ?
+          WHERE ID = ?
         `;
         await this.adviceRepository.query(updateQuery, [
           orderResult[0].customer_id,
@@ -136,7 +139,7 @@ export class AdviceService {
   }
 
   async updateAdviceByOrderAndType(
-    orderId: string,
+    orderId: number,
     adviceTypeID: number,
     adviceText: string,
   ) {
@@ -160,7 +163,6 @@ export class AdviceService {
         a.OrderID,
         a.Advice_Module_ID,
         a.Advice_Type_ID,
-        a.Prompt_ID,
         a.Advice_Text,
         a.Assign_User_ID,
         a.Advice_User_ID,
@@ -202,7 +204,6 @@ export class AdviceService {
           adviceModuleName: row.AdviceModuleName,
           adviceTypeId: row.Advice_Type_ID,
           adviceTypeName: row.AdviceTypeName,
-          promptId: row.Prompt_ID,
           adviceText: row.Advice_Text,
           assignUserId: row.Assign_User_ID,
           assignUserName: row.AssignUserName,
@@ -249,7 +250,7 @@ export class AdviceService {
             ELSE '已完成'
           END as status
         FROM Orders o
-        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Customer c ON o.Customer_ID = c.customer_id
         LEFT JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
         LEFT JOIN DiagnosisNames d ON o.OrderID = d.OrderID
@@ -351,7 +352,6 @@ export class AdviceService {
           a.Enable,
           a.AI_Created,
           a.OrderID,
-          a.Prompt_ID,
           a.Assign_User_ID,
           a.Advice_User_ID
         FROM Advice a
@@ -592,7 +592,6 @@ export class AdviceService {
               a.Enable,
               a.AI_Created,
               a.OrderID,
-              a.Prompt_ID,
               a.Assign_User_ID,
               a.Advice_User_ID
             FROM Advice a
@@ -794,6 +793,28 @@ export class AdviceService {
     } catch (error) {
       console.error('Error fetching latest advice log:', error);
       throw new Error('获取最新日志失败');
+    }
+  }
+
+  async getByOrderUUID(orderUUID: string): Promise<any[]> {
+    try {
+      // 先根据UUID格式的OrderID查询对应的Orders表ID
+      const orderQuery = `
+        SELECT ID
+        FROM Orders
+        WHERE OrderID = ?
+      `;
+      const orderResult = await this.connection.query(orderQuery, [orderUUID]);
+      
+      if (!orderResult || orderResult.length === 0) {
+        throw new Error(`Order with UUID ${orderUUID} not found`);
+      }
+      
+      const ordersId = orderResult[0].ID;
+      return this.getByOrderID(ordersId);
+    } catch (error) {
+      this.logger.error(`根据UUID获取订单建议失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 }

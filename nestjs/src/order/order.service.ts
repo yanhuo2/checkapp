@@ -75,7 +75,7 @@ export class OrderService {
       }
 
       if (customerPhone) {
-        whereConditions += ' AND c.phone LIKE ?';
+        whereConditions += ' AND cp.Phone LIKE ?';
         params.push(`%${customerPhone}%`);
       }
 
@@ -122,7 +122,8 @@ export class OrderService {
       const countQuery = `
         SELECT COUNT(DISTINCT o.ID) as total
         FROM Orders o
-        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Customer c ON o.Customer_ID = c.ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN (
           SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
@@ -161,7 +162,8 @@ export class OrderService {
       const idsQuery = `
         SELECT DISTINCT o.ID, o.Order_Time
         FROM Orders o
-        LEFT JOIN Customer c ON o.UserID = c.customer_id
+        LEFT JOIN Customer c ON o.Customer_ID = c.ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN (
           SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
@@ -212,9 +214,7 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
-          WHERE a.OrderID IN (
-            SELECT OrderID FROM Orders WHERE ID IN (${ids})
-          )
+          WHERE a.OrderID IN (${ids})
         ),
         DiagnosisSummary AS (
           SELECT 
@@ -232,16 +232,16 @@ export class OrderService {
         SELECT 
           o.ID,
           o.OrderID,
-          o.UserID,
+          o.Customer_ID,
           o.Order_Code,
           o.Order_Time,
           o.api_id,
           COALESCE(hsa.name, '-') as data_source_name,
           c.name,
-          c.phone,
+          cp.Phone as phone,
           c.gender,
           c.birthday,
-          c.customer_id,
+          c.ID AS customer_id,
           COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID, 
@@ -253,9 +253,12 @@ export class OrderService {
           o.Check_Group_ID,
           o.Check_Group_Name
         FROM Orders o
-        LEFT JOIN Customer c ON o.UserID = c.customer_id
-        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+        JOIN Customer c ON o.Customer_ID = c.ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
+        LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
+        LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN DiagnosisSummary ds ON o.ID = ds.ID
@@ -354,7 +357,8 @@ export class OrderService {
               a.Assign_User_ID,
               ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
             FROM Advice a
-            WHERE a.OrderID = ?
+            JOIN Orders o ON a.OrderID = o.ID
+            WHERE o.OrderID = ?
           ),
           LatestPhysicalExam AS (
             SELECT 
@@ -369,8 +373,8 @@ export class OrderService {
               ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
             FROM Physical_Exam_Record per
             INNER JOIN (
-              SELECT UserID FROM Orders WHERE OrderID = ?
-            ) o ON per.customer_id = o.UserID
+              SELECT Customer_ID FROM Orders WHERE OrderID = ?
+            ) o ON per.customer_id = o.Customer_ID
           ),
           DiagnosisSummary AS (
             SELECT 
@@ -387,14 +391,14 @@ export class OrderService {
           SELECT 
             o.ID,
             o.OrderID,
-            o.UserID,
+            o.Customer_ID,
             o.Order_Code,
             o.Order_Time,
             o.api_id,
             COALESCE(hsa.name, '-') as data_source_name,
             c.name AS customer_name,
-            c.phone AS customer_phone,
-            c.customer_id AS customer_id,
+            cp.Phone AS customer_phone,
+            c.ID AS customer_id,
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
@@ -411,14 +415,15 @@ export class OrderService {
             pe.systolic_pressure AS systolic_pressure,
             pe.diastolic_pressure AS diastolic_pressure
           FROM Orders o
-          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Customer c ON o.Customer_ID = c.ID
+          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
           LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
-          LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+          LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
+          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-          LEFT JOIN LatestPhysicalExam pe ON c.customer_id = pe.customer_id AND pe.rn = 1
+          LEFT JOIN LatestPhysicalExam pe ON c.ID = pe.customer_id AND pe.rn = 1
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
           WHERE o.OrderID = ?
@@ -504,30 +509,46 @@ export class OrderService {
       // 开始事务
       await this.orderRepository.manager.transaction(
         async (transactionalEntityManager) => {
+          // 首先获取UUID对应的数字ID
+          const getIdsQuery = `
+            SELECT ID FROM Orders
+            WHERE OrderID IN (?)
+          `;
+          
+          const idsResult = await transactionalEntityManager.query(getIdsQuery, [orderIds]);
+          
+          if (!idsResult || idsResult.length === 0) {
+            throw new Error(`找不到指定的订单: ${orderIds.join(', ')}`);
+          }
+          
+          const numericIds = idsResult.map(row => row.ID);
+          
+          this.logger.log(`找到的订单数字ID: ${numericIds.join(', ')}`);
+          
           // 1. 删除 Advice_Edit_Log 表中的相关记录
           const deleteLogsQuery = `
-          DELETE ael FROM Advice_Edit_Log ael
-          INNER JOIN Advice a ON ael.Advice_ID = a.ID
-          WHERE a.OrderID IN (?)
-        `;
+            DELETE ael FROM Advice_Edit_Log ael
+            INNER JOIN Advice a ON ael.Advice_ID = a.ID
+            WHERE a.OrderID IN (?)
+          `;
 
-          await transactionalEntityManager.query(deleteLogsQuery, [orderIds]);
+          await transactionalEntityManager.query(deleteLogsQuery, [numericIds]);
 
           // 2. 删除 Advice 表中的相关记录
           const deleteAdviceQuery = `
-          DELETE FROM Advice
-          WHERE OrderID IN (?)
-        `;
+            DELETE FROM Advice
+            WHERE OrderID IN (?)
+          `;
 
-          await transactionalEntityManager.query(deleteAdviceQuery, [orderIds]);
+          await transactionalEntityManager.query(deleteAdviceQuery, [numericIds]);
         },
       );
 
-      console.log(
-        `Successfully canceled assignments for orders: ${orderIds.join(', ')}`,
+      this.logger.log(
+        `成功取消订单的分配: ${orderIds.join(', ')}`,
       );
     } catch (error) {
-      console.error('Error in cancelAssignment:', error);
+      this.logger.error(`取消订单分配失败: ${error.message}`, error.stack);
       throw new Error(`Failed to cancel assignments: ${error.message}`);
     }
   }
