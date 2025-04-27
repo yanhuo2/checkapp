@@ -866,10 +866,10 @@ export class MultiHospitalSyncService {
             );
           }
           
-          // 检查order_exam表中是否已存在关联
+          // 检查Order_Exam表中是否已存在关联
           if (orderId) {
             const existingOrderExam = await queryRunner.query(
-              `SELECT * FROM order_exam WHERE OrderID = ? AND ExamID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+              `SELECT * FROM Order_Exam WHERE OrderID = ? AND ExamID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
               [orderId, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
             );
             
@@ -877,7 +877,7 @@ export class MultiHospitalSyncService {
               // 创建订单与检查项目的关联
               this.logger.debug(`创建订单与检查项目的关联: OrderID=${orderId}, ExamID=${examId}`);
               await queryRunner.query(
-                `INSERT INTO order_exam (OrderID, ExamID, hospital_id, system_id, api_id) 
+                `INSERT INTO Order_Exam (OrderID, ExamID, hospital_id, system_id, api_id) 
                  VALUES (?, ?, ?, ?, ?)`,
                 [orderId, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
               );

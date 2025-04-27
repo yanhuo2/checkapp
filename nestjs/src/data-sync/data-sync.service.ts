@@ -419,18 +419,18 @@ export class DataSyncService {
               }
             }
             
-            // 检查order_exam关联是否存在
+            // 检查Order_Exam关联是否存在
             if (orderId) {
               const existingOrderExam = await queryRunner.query(
-                `SELECT * FROM order_exam WHERE OrderID = ? AND ExamID = ? LIMIT 1`,
+                `SELECT * FROM Order_Exam WHERE OrderID = ? AND ExamID = ? LIMIT 1`,
                 [orderId, uniqueExamId]
               );
               
               if (!existingOrderExam || existingOrderExam.length === 0) {
-                // 创建order_exam关联
+                // 创建Order_Exam关联
                 this.logger.log(`创建订单-检查项目关联: ${orderId} -> ${uniqueExamId}`);
                 await queryRunner.query(
-                  `INSERT INTO order_exam (OrderID, ExamID, hospital_id, system_id, api_id) 
+                  `INSERT INTO Order_Exam (OrderID, ExamID, hospital_id, system_id, api_id) 
                    VALUES (?, ?, ?, ?, ?)`,
                   [orderId, uniqueExamId, 1, 3, 22]
                 );
