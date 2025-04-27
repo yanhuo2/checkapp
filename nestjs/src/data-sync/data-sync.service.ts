@@ -469,7 +469,9 @@ export class DataSyncService {
                       Unit = ?,
                       Ref_Range = ?,
                       Result_Flag = ?,
-                      Is_Risk = ?
+                      Is_Risk = ?,
+                      Diagnosis = ?,
+                      Hint = ?
                     WHERE ID = ?`,
                     [
                       result.textValue,
@@ -477,6 +479,8 @@ export class DataSyncService {
                       result.refRange,
                       result.resultFlag,
                       result.isRisk ? 1 : 0,
+                      result.diagnosis,
+                      result.hint,
                       existingDetail[0].ID
                     ]
                   );
@@ -486,16 +490,18 @@ export class DataSyncService {
                   try {
                     await queryRunner.query(
                       `INSERT INTO exam_details (
-                        Order_ID, Exam_Main_ID, Item_Name, Text_Value, Unit, Ref_Range, 
+                        Order_ID, Exam_Main_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, Hint, 
                         Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
-                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                       [
                         orderId,      // 添加Order_ID
                         examMainId,   // 添加Exam_Main_ID
                         result.itemName,
                         result.textValue,
+                        result.diagnosis,
                         result.unit,
                         result.refRange,
+                        result.hint,
                         result.resultFlag,
                         result.isRisk ? 1 : 0,
                         result.sort,
