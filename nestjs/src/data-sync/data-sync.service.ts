@@ -353,7 +353,7 @@ export class DataSyncService {
               }
             }
             
-            // 保存检查项目到 exam 表
+            // 保存检查项目到 Exam 表
             this.logger.log(`保存检查项目: ${exam.name}`);
             
             // 查找PDF报告URL
@@ -383,7 +383,7 @@ export class DataSyncService {
             
             // 检查是否已存在该检查项目
             const existingExam = await queryRunner.query(
-              `SELECT * FROM exam WHERE Exam_ID = ? LIMIT 1`,
+              `SELECT * FROM Exam WHERE Exam_ID = ? LIMIT 1`,
               [uniqueExamId]
             );
             
@@ -391,7 +391,7 @@ export class DataSyncService {
               // 更新已存在的记录
               this.logger.log(`更新检查项目: ${examName}`);
               await queryRunner.query(
-                `UPDATE exam SET 
+                `UPDATE Exam SET 
                   Exam_Name = ?,
                   Report_Datetime = ?,
                   Review_Datetime = ?,
@@ -401,12 +401,12 @@ export class DataSyncService {
                 [examName, reportDateTime, reviewDateTime, reportUrl, uniqueExamId]
               );
             } else {
-              // exam表的ID是自增的，不需要手动指定
+              // Exam表的ID是自增的，不需要手动指定
               // 新增检查项目
               this.logger.log(`新增检查项目: ${examName}`);
               try {
                 await queryRunner.query(
-                  `INSERT INTO exam (
+                  `INSERT INTO Exam (
                     Order_ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
                     ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
@@ -442,9 +442,9 @@ export class DataSyncService {
               this.logger.log(`保存 ${exam.results.length} 个检查结果项`);
               
               for (const result of exam.results) {
-                // 先查询exam表，获取主键ID
+                // 先查询Exam表，获取主键ID
                 const examMainIdResult = await queryRunner.query(
-                  `SELECT ID FROM exam WHERE Exam_ID = ? LIMIT 1`,
+                  `SELECT ID FROM Exam WHERE Exam_ID = ? LIMIT 1`,
                   [uniqueExamId]
                 );
                 
@@ -457,14 +457,14 @@ export class DataSyncService {
                 
                 // 检查是否已存在该检查项目结果
                 const existingDetail = await queryRunner.query(
-                  `SELECT * FROM exam_details WHERE Exam_Main_ID = ? AND Item_Name = ? LIMIT 1`,
+                  `SELECT * FROM Exam_Details WHERE Exam_Main_ID = ? AND Item_Name = ? LIMIT 1`,
                   [examMainId, result.itemName]
                 );
                 
                 if (existingDetail && existingDetail.length > 0) {
                   // 更新已存在的结果
                   await queryRunner.query(
-                    `UPDATE exam_details SET 
+                    `UPDATE Exam_Details SET 
                       Text_Value = ?,
                       Unit = ?,
                       Ref_Range = ?,
@@ -485,11 +485,11 @@ export class DataSyncService {
                     ]
                   );
                 } else {
-                  // exam_details表ID是自增的，不需要手动指定
+                  // Exam_Details表ID是自增的，不需要手动指定
                   // 插入新的结果
                   try {
                     await queryRunner.query(
-                      `INSERT INTO exam_details (
+                      `INSERT INTO Exam_Details (
                         Order_ID, Exam_Main_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, Hint, 
                         Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

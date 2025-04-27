@@ -811,13 +811,13 @@ export class MultiHospitalSyncService {
           
           // 获取新的自增ID
           const newIdResult = await queryRunner.query(
-            `SELECT MAX(ID) as maxId FROM exam`
+            `SELECT MAX(ID) as maxId FROM Exam`
           );
           const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
           
-          // 检查exam表是否已存在该记录
+          // 检查Exam表是否已存在该记录
           const existingExam = await queryRunner.query(
-            `SELECT * FROM exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+            `SELECT * FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
             [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
           );
           
@@ -825,7 +825,7 @@ export class MultiHospitalSyncService {
             // 更新已存在的记录，保留Order_ID字段，避免覆盖
             this.logger.debug(`更新已存在的检查项目: ${examId}`);
             await queryRunner.query(
-              `UPDATE exam SET 
+              `UPDATE Exam SET 
                 Exam_Name = ?, 
                 Report_Datetime = ?, 
                 Review_Datetime = ?,
@@ -847,7 +847,7 @@ export class MultiHospitalSyncService {
             // 插入新记录，包含Order_ID字段
             this.logger.debug(`创建新的检查项目记录: ${examId}, 订单ID: ${orderId}`);
             await queryRunner.query(
-              `INSERT INTO exam (
+              `INSERT INTO Exam (
                 ID, Order_ID, Exam_ID, Exam_Name, Report_Datetime, Review_Datetime, 
                 ReportURL, hospital_id, system_id, api_id, Created_at, Updated_at
               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
@@ -1487,9 +1487,9 @@ export class MultiHospitalSyncService {
       await queryRunner.startTransaction();
       
       try {
-        // 首先查询exam表中该检查项目的记录，仅用于确认检查项目存在
+        // 首先查询Exam表中该检查项目的记录，仅用于确认检查项目存在
         const examRecord = await queryRunner.query(
-          `SELECT ID FROM exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+          `SELECT ID FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
           [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
         );
         
@@ -1501,9 +1501,9 @@ export class MultiHospitalSyncService {
         const examMainId = examRecord[0].ID;
         this.logger.log(`检查项目数据库记录ID: ${examMainId}`);
         
-        // 更新exam表中的ReportURL字段
+        // 更新Exam表中的ReportURL字段
         await queryRunner.query(
-          `UPDATE exam SET Order_ID = ?, ReportURL = ?, Updated_At = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
+          `UPDATE Exam SET Order_ID = ?, ReportURL = ?, Updated_at = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
           [orderId, reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
         );
         
@@ -1513,13 +1513,13 @@ export class MultiHospitalSyncService {
           
           // 获取新的自增ID
           const newIdResult = await queryRunner.query(
-            `SELECT MAX(ID) as maxId FROM exam_details`
+            `SELECT MAX(ID) as maxId FROM Exam_Details`
           );
           const newId = newIdResult[0].maxId ? Number(newIdResult[0].maxId) + 1 : 1;
           
           // 检查是否已存在相同结果项 - 添加order_id和Exam_Main_ID作为条件
           const existingDetail = await queryRunner.query(
-            `SELECT * FROM exam_details 
+            `SELECT * FROM Exam_Details 
              WHERE Exam_Main_ID = ? AND Order_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
             [examMainId, orderId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
           );
@@ -1528,7 +1528,7 @@ export class MultiHospitalSyncService {
             // 更新已存在的记录
             this.logger.debug(`更新检查项目结果: ${result.itemName}`);
             await queryRunner.query(
-              `UPDATE exam_details SET 
+              `UPDATE Exam_Details SET 
                 Text_Value = ?, 
                 Diagnosis = ?, 
                 Unit = ?, 
@@ -1554,7 +1554,7 @@ export class MultiHospitalSyncService {
             // 插入新记录 - 使用Exam_Main_ID关联Exam表的ID字段
             this.logger.debug(`创建检查项目结果: ${result.itemName}, 检查项目ID: ${examMainId}, 订单ID: ${orderId}`);
             await queryRunner.query(
-              `INSERT INTO exam_details (
+              `INSERT INTO Exam_Details (
                ID, Order_ID, Exam_Main_ID, Item_Name, Text_Value, Diagnosis, Unit, Ref_Range, 
                Hint, Result_Flag, Is_Risk, Sort, hospital_id, system_id, api_id
               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
