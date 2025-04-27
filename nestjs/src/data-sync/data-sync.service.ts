@@ -713,8 +713,20 @@ export class DataSyncService {
       );
 
       // 3. 获取报告URL并保存评审信息
-      // 使用新的URL构建方式
-      const reportURL = `${baseUrl}/peis/core/public/openapi/report/download?orderId=${data.order.id}&__tenant=${tenant.toUpperCase()}&name=健康报告`;
+      // 使用正确的URL获取方式 - 通过 getReportUrl 方法和 REPORT_BASE_URL 环境变量
+      const fileUrl = await this.getReportUrl(data.order.code);
+      const reportBaseUrl = this.configService.get<string>('REPORT_BASE_URL') || '';
+      
+      // 组合完整的报告URL
+      let reportURL = '';
+      if (fileUrl) {
+        if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+          reportURL = fileUrl;
+        } else {
+          reportURL = `${reportBaseUrl}${fileUrl}`;
+        }
+        this.logger.log(`生成报告URL: ${reportURL}`);
+      }
       
       await this.reviewRepository.query(
         `INSERT INTO Review (reviewId, ReportURL, hospital_id, system_id, api_id) 
