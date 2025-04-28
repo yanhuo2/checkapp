@@ -222,7 +222,10 @@ export class OrderService {
             o.OrderID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
-          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID 
+              AND os.hospital_id = o.hospital_id 
+              AND os.system_id = o.system_id 
+              AND (os.api_id = o.api_id OR (os.api_id IS NULL AND o.api_id IS NULL))
           LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE o.ID IN (${ids})
           AND s.diagnosisName IS NOT NULL 
@@ -256,6 +259,9 @@ export class OrderService {
         JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
+            AND or_r.hospital_id = o.hospital_id 
+            AND or_r.system_id = o.system_id 
+            AND (or_r.api_id = o.api_id OR (or_r.api_id IS NULL AND o.api_id IS NULL))
         LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
         LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -358,7 +364,7 @@ export class OrderService {
               ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
             FROM Advice a
             JOIN Orders o ON a.OrderID = o.ID
-            WHERE o.OrderID = ?
+            WHERE o.OrderID = ? OR o.ID = ?
           ),
           LatestPhysicalExam AS (
             SELECT 
@@ -373,7 +379,7 @@ export class OrderService {
               ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
             FROM Physical_Exam_Record per
             INNER JOIN (
-              SELECT Customer_ID FROM Orders WHERE OrderID = ?
+              SELECT Customer_ID FROM Orders WHERE OrderID = ? OR ID = ?
             ) o ON per.customer_id = o.Customer_ID
           ),
           DiagnosisSummary AS (
@@ -381,9 +387,12 @@ export class OrderService {
               o.OrderID,
               GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
             FROM Orders o
-            LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+            LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID 
+                AND os.hospital_id = o.hospital_id 
+                AND os.system_id = o.system_id 
+                AND (os.api_id = o.api_id OR (os.api_id IS NULL AND o.api_id IS NULL))
             LEFT JOIN Summary s ON os.SummaryID = s.summaryID
-            WHERE o.OrderID = ?
+            WHERE (o.OrderID = ? OR o.ID = ?)
             AND s.diagnosisName IS NOT NULL 
             AND s.diagnosisName != ''
             GROUP BY o.OrderID
@@ -395,6 +404,8 @@ export class OrderService {
             o.Order_Code,
             o.Order_Time,
             o.api_id,
+            o.hospital_id,
+            o.system_id,
             COALESCE(hsa.name, '-') as data_source_name,
             c.name AS customer_name,
             cp.Phone AS customer_phone,
@@ -417,7 +428,10 @@ export class OrderService {
           FROM Orders o
           JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
+          LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID 
+              AND or_r.hospital_id = o.hospital_id 
+              AND or_r.system_id = o.system_id 
+              AND (or_r.api_id = o.api_id OR (or_r.api_id IS NULL AND o.api_id IS NULL))
           LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
           LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -426,10 +440,14 @@ export class OrderService {
           LEFT JOIN LatestPhysicalExam pe ON c.ID = pe.customer_id AND pe.rn = 1
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
-          WHERE o.OrderID = ?
+          WHERE o.OrderID = ? OR o.ID = ?
       `;
 
       const result = await this.orderRepository.query(query, [
+        orderId,
+        orderId,
+        orderId,
+        orderId,
         orderId,
         orderId,
         orderId,
@@ -527,18 +545,18 @@ export class OrderService {
           
           // 1. 删除 Advice_Edit_Log 表中的相关记录
           const deleteLogsQuery = `
-            DELETE ael FROM Advice_Edit_Log ael
-            INNER JOIN Advice a ON ael.Advice_ID = a.ID
-            WHERE a.OrderID IN (?)
-          `;
+          DELETE ael FROM Advice_Edit_Log ael
+          INNER JOIN Advice a ON ael.Advice_ID = a.ID
+          WHERE a.OrderID IN (?)
+        `;
 
           await transactionalEntityManager.query(deleteLogsQuery, [numericIds]);
 
           // 2. 删除 Advice 表中的相关记录
           const deleteAdviceQuery = `
-            DELETE FROM Advice
-            WHERE OrderID IN (?)
-          `;
+          DELETE FROM Advice
+          WHERE OrderID IN (?)
+        `;
 
           await transactionalEntityManager.query(deleteAdviceQuery, [numericIds]);
         },
@@ -566,14 +584,43 @@ export class OrderService {
   // 通过OrderID直接获取所有相关的诊断摘要信息
   async getDiagnosisByOrderId(orderId: string) {
     try {
-      // 使用新建立的Order_Summary关系表直接查询
-      const diagnosisResults = await this.connection.query(`
+      // 首先获取订单的hospital_id、system_id和api_id
+      const orderQuery = `
+        SELECT OrderID, hospital_id, system_id, api_id
+        FROM Orders
+        WHERE OrderID = ? OR ID = ?
+      `;
+      
+      const orderInfo = await this.connection.query(orderQuery, [orderId, orderId]);
+      
+      if (!orderInfo || orderInfo.length === 0) {
+        return {
+          success: false,
+          message: `未找到ID为 ${orderId} 的订单`
+        };
+      }
+      
+      const order = orderInfo[0];
+      
+      // 使用新建立的Order_Summary关系表直接查询，加入hospital_id、system_id和api_id条件
+      const diagnosisQuery = `
         SELECT s.diagnosisCode, s.diagnosisName, s.summaryAdvise, s.consultAdvise
         FROM Summary s
         JOIN Order_Summary os ON s.summaryID = os.SummaryID
         WHERE os.OrderID = ?
+          AND os.hospital_id = ?
+          AND os.system_id = ?
+          AND (os.api_id = ? OR (os.api_id IS NULL AND ? IS NULL))
         ORDER BY s.diagnosisName
-      `, [orderId]);
+      `;
+      
+      const diagnosisResults = await this.connection.query(diagnosisQuery, [
+        order.OrderID, 
+        order.hospital_id, 
+        order.system_id, 
+        order.api_id,
+        order.api_id
+      ]);
 
       return {
         success: true,
@@ -585,6 +632,27 @@ export class OrderService {
         success: false,
         message: `获取诊断摘要失败: ${error.message}`
       };
+    }
+  }
+
+  async getOrderByUUID(uuid: string): Promise<any> {
+    try {
+      const query = `
+        SELECT *
+        FROM Orders
+        WHERE OrderID = ?
+      `;
+      
+      const result = await this.orderRepository.query(query, [uuid]);
+      
+      if (!result || result.length === 0) {
+        throw new Error(`未找到UUID为 ${uuid} 的订单`);
+      }
+      
+      return result[0];
+    } catch (error) {
+      this.logger.error(`通过UUID获取订单失败: ${error.message}`, error.stack);
+      throw error;
     }
   }
 }

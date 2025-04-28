@@ -298,15 +298,39 @@ export class OrderController {
   @ApiResponse({ status: 500, description: '服务器错误' })
   async getReportUrl(@Param('id') id: string): Promise<any> {
     try {
-      // 获取报告URL，通过Order_Review关联表查询
+      // 首先获取订单的hospital_id、system_id和api_id
+      const orderQuery = `
+        SELECT OrderID, hospital_id, system_id, api_id
+        FROM Orders
+        WHERE OrderID = ? OR ID = ?
+      `;
+      
+      const orderInfo = await this.orderService.executeQuery(orderQuery, [id, id]);
+      
+      if (!orderInfo || orderInfo.length === 0) {
+        throw new HttpException('订单不存在', HttpStatus.NOT_FOUND);
+      }
+      
+      const order = orderInfo[0];
+      
+      // 获取报告URL，通过Order_Review关联表查询，加入hospital_id、system_id和api_id条件
       const query = `
         SELECT DISTINCT or_r.OrderID, rev.ReportURL 
         FROM Order_Review or_r
         JOIN Review rev ON or_r.ReviewID = rev.reviewId
         WHERE or_r.OrderID = ?
+          AND or_r.hospital_id = ?
+          AND or_r.system_id = ?
+          AND (or_r.api_id = ? OR (or_r.api_id IS NULL AND ? IS NULL))
       `;
 
-      const result = await this.orderService.executeQuery(query, [id]);
+      const result = await this.orderService.executeQuery(query, [
+        order.OrderID,
+        order.hospital_id,
+        order.system_id,
+        order.api_id,
+        order.api_id
+      ]);
       
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       
@@ -324,6 +348,27 @@ export class OrderController {
       };
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get('by-uuid/:uuid')
+  @ApiOperation({ summary: '通过UUID获取订单ID' })
+  @ApiParam({ name: 'uuid', description: '订单UUID', required: true })
+  async getOrderByUUID(@Param('uuid') uuid: string) {
+    try {
+      const orderData = await this.orderService.getOrderByUUID(uuid);
+      
+      return {
+        code: 200,
+        message: '获取订单信息成功',
+        data: orderData
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取订单信息失败',
+        data: null
+      };
     }
   }
 }

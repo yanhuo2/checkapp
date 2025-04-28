@@ -106,21 +106,21 @@ window.showHistory = function () {
 
 document.addEventListener('DOMContentLoaded', () => {
   const url = new URL(window.location.href);
-  const orderId = url.pathname.split('/').pop();
+  const orderId = Number(url.pathname.split('/').pop());
   const positionId = $('#session-data').data('position-id');
   const userId = $('#session-data').data('user-id');
   console.log('Users.js: UserID: ', userId);
   console.log('Users.js: positionId: ', positionId);
-
-  if (!orderId) {
-    alert('无效的 OrderID');
-    window.location.href = '/AdviceList.html';
+  
+  if (!orderId || isNaN(orderId)) {
+    alert('无效的订单ID');
+    window.location.href = '/OrderList';
     return;
   }
-
+  
   document.getElementById('order-id').value = orderId;
   document.getElementById('order-id-display').textContent = orderId;
-
+  
   // 设置页面标题的函数
   function updatePageTitle(customerName) {
     if (customerName) {
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.title = '编辑建议';
     }
   }
-
+  
   // 获取订单详情并填充到页面中
   fetch(`/api/orders/${orderId}`)
     .then((response) => {
@@ -279,15 +279,19 @@ document.addEventListener('DOMContentLoaded', () => {
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
       // 获取建议内容并填充到表单中
-      fetch(`/api/advice/byOrderID/${orderId}`)
+      fetch(`/api/advice/by-order-id/${orderId}`)
         .then((response) => {
           if (!response.ok) {
             throw new Error('Network response was not ok');
           }
           return response.json();
         })
-        .then((data) => {
-          console.log('Advice data:', data);
+        .then((result) => {
+          console.log('Advice data:', result);
+          
+          // 处理API返回的数据格式
+          const data = result.data || result;  // 兼容两种返回格式
+          
           const adviceContainer = document.getElementById(
             'advice-inputs-container',
           );
@@ -317,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
           );
 
           // 检查是否有电子报告链接 - 从Review数据中获取
-          const hasReport = data.length > 0 && data[0] && data[0].reportUrl;
+          const hasReport = data && data.length > 0 && data[0] && data[0].reportUrl;
           if (hasReport) {
             reportLinkContainer.innerHTML = `
                   <div class="alert alert-info">
@@ -460,11 +464,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 创建无建议提示信息
   function createNoAdviceMessage() {
+    // 首先查询是否存在Advice记录
+    fetch(`/api/advice/byOrderID/${orderId}`)
+      .then(response => response.json())
+      .then(data => {
+        // 如果是空数组且orderId有效，说明订单存在但没有关联的建议
+        if (data && data.data && data.data.length === 0) {
+          const messageDiv = document.createElement('div');
+          messageDiv.className = 'alert alert-warning';
+          messageDiv.innerHTML = `
+            <i class="fas fa-exclamation-triangle"></i>
+            <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+            <div class="mt-3">
+              <a href="/OrderList" class="btn btn-primary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>返回订单列表
+              </a>
+            </div>
+          `;
+          return document.getElementById('advice-inputs-container').appendChild(messageDiv);
+        }
+      })
+      .catch(error => {
+        console.error('Error checking advice status:', error);
+      });
+      
     const messageDiv = document.createElement('div');
     messageDiv.className = 'alert alert-warning';
     messageDiv.innerHTML = `
       <i class="fas fa-exclamation-triangle"></i>
-      <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+      <span class="ms-2">无法获取建议数据，请检查系统日志</span>
       <div class="mt-3">
         <a href="/OrderList" class="btn btn-primary btn-sm">
           <i class="fas fa-arrow-left me-1"></i>返回订单列表
@@ -498,26 +526,46 @@ document.addEventListener('DOMContentLoaded', () => {
   // 显示AI建议模态框
   async function showAIAdviceModal(orderId) {
     try {
-      // 获取客户信息
-      const customerInfoResponse = await fetch(
-        `/api/advice-generator/customer-info/${orderId}`,
-      );
-      if (!customerInfoResponse.ok) {
-        throw new Error('获取客户信息失败');
+      // 获取客户信息 - 增加错误处理
+      let customerInfo = { data: { customerDescription: '无客户信息' } };
+      try {
+        const customerInfoResponse = await fetch(
+          `/api/advice-generator/customer-info/${orderId}`
+        );
+        if (!customerInfoResponse.ok) {
+          console.warn(`获取客户信息失败，状态码: ${customerInfoResponse.status}`);
+          // 继续执行，使用默认值
+        } else {
+          customerInfo = await customerInfoResponse.json();
+        }
+      } catch (error) {
+        console.warn('获取客户信息发生错误:', error);
+        // 继续执行，使用默认值
       }
-      const customerInfo = await customerInfoResponse.json();
-      console.log('获取到的客户信息:', customerInfo);
 
-      // 获取AI模型列表
-      const aiModelsResponse = await fetch('/api/advice-generator/ai-models');
-      if (!aiModelsResponse.ok) {
+      // 获取AI模型列表，增加错误处理
+      let aiModels = { data: [] };
+      try {
+        const aiModelsResponse = await fetch('/api/advice-generator/ai-models');
+        if (!aiModelsResponse.ok) {
+          throw new Error('获取AI模型列表失败');
+        }
+        aiModels = await aiModelsResponse.json();
+      } catch (error) {
+        console.error('获取AI模型列表发生错误:', error);
         throw new Error('获取AI模型列表失败');
       }
-      const aiModels = await aiModelsResponse.json();
+
+      // 如果没有获取到任何模型数据，添加一个默认模型
+      if (!aiModels.data || aiModels.data.length === 0) {
+        aiModels.data = [
+          { ai_tag: 'qwen', ai_name: '通义千问', ai_desc: '默认AI模型' }
+        ];
+      }
 
       // 获取当前所有建议类型
       const adviceTextareas = document.querySelectorAll(
-        'textarea[id^="advice-text-"]',
+        'textarea[id^="advice-text-"]'
       );
       if (adviceTextareas.length === 0) {
         throw new Error('未找到建议文本框');
@@ -534,11 +582,11 @@ document.addEventListener('DOMContentLoaded', () => {
         adviceTypes.push({ id, label });
       });
 
-      // 获取订单的补充提示词
+      // 获取订单的补充提示词，增加错误处理
       let savedCustomPrompt = '';
       try {
         const customPromptResponse = await fetch(
-          `/api/order-custom-prompts/${orderId}`,
+          `/api/order-custom-prompts/${orderId}`
         );
         if (customPromptResponse.ok) {
           const customPromptData = await customPromptResponse.json();
@@ -950,99 +998,87 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 修改表单提交事件处理
-  document
-    .getElementById('edit-advice-form')
-    .addEventListener('submit', (event) => {
+  // 处理表单提交
+  const saveAdviceBtn = document.getElementById('save-advice-btn');
+  if (saveAdviceBtn) {
+    saveAdviceBtn.addEventListener('click', saveAdviceHandler);
+  }
+
+  // 同时监听表单的提交事件，确保不会导致页面刷新
+  const adviceForm = document.getElementById('edit-advice-form');
+  if (adviceForm) {
+    adviceForm.addEventListener('submit', function(event) {
+      // 阻止表单默认提交行为
       event.preventDefault();
-
-      // 获取所有建议文本框
-      const adviceInputs = document.querySelectorAll('[id^="advice-text-"]');
-      const adviceData = [];
-
-    adviceInputs.forEach((input) => {
-        const adviceId = input.id.split("-").pop();
-        // 获取TinyMCE编辑器实例
-        const editor = tinymce.get(`advice-text-${adviceId}`);
-        if (!editor) {
-            console.error(`TinyMCE editor not found for advice-text-${adviceId}`);
-            return;
-        }
-        
-        // 使用TinyMCE的getContent()方法获取最新内容
-        const currentText = editor.getContent().trim();
-        console.log('获取到的编辑器内容:', adviceId, currentText);
-
-        // 添加所有建议内容到更新列表
-        adviceData.push({
-            adviceId,
-            adviceText: currentText,
-            submitUserId: userId
-        });
+      saveAdviceHandler(event);
     });
-
+  }
+  
+  // 提取保存建议的处理逻辑为一个函数
+  async function saveAdviceHandler(event) {
+    // 务必阻止默认事件，防止表单提交导致页面刷新
+    event.preventDefault();
     
-    // 如果没有需要更新的内容，直接返回上一页
-    if (adviceData.length === 0) {
-        showToast("保存成功");
-        setTimeout(() => {
-          window.history.back();
-        }, 3000);
-        return;
+    // 这里不要显示AI生成的loading，而是使用普通的loading提示
+    const saveBtn = document.getElementById('save-advice-btn');
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
+    saveBtn.disabled = true;
+    
+    try {
+      // 获取订单ID（数字ID，非UUID）
+      const orderId = document.getElementById('order-id').value;
+      const userId = $('#session-data').data('user-id');
+      
+      // 获取所有建议内容
+      const adviceData = [];
+      document.querySelectorAll('textarea[id^="advice-text-"]').forEach((textarea) => {
+        const adviceId = textarea.id.split('-').pop();
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        if (editor) {
+          adviceData.push({
+            adviceId: adviceId,
+            adviceText: editor.getContent(),
+            submitUserId: userId
+          });
+        }
+      });
+      
+      if (adviceData.length === 0) {
+        throw new Error('没有找到任何建议内容');
       }
-
-      console.log('正在发送更新请求，OrderID:', orderId);
-      console.log('更新数据:', adviceData);
-
-      // 显示加载状态
-      const submitButton =
-        event.submitter ||
-        document.querySelector('#edit-advice-form button[type="submit"]');
-      const originalText = submitButton.innerHTML;
-      submitButton.disabled = true;
-      submitButton.innerHTML =
-        '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 保存中...';
-
-      fetch(`/api/advice/UpdatebyOrderID/${orderId}`, {
+      
+      console.log('Saving advice data:', adviceData);
+      
+      // 提交建议数据
+      const response = await fetch(`/api/advice/UpdateByOrderID/${orderId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(adviceData),
-      })
-        .then(response => {
-            if (!response.ok) {
-                if (response.status === 401) {
-                    throw new Error("会话已过期，请重新登录");
-                }
-                return response.json().then(data => {
-                    throw new Error(data.message || "更新失败");
-                });
-            }
-            return response.json();
-        })
-        .then((data) => {
-            showToast("提交成功");
-            setTimeout(() => {
-                window.history.back();
-            }, 4000);
-        })
-        .catch((error) => {
-            console.error("Error updating advice:", error);
-            if (!error.message.includes("会话已过期")) {
-                showToast(error.message || "无法更新建议内容");
-            }
-            
-            // 恢复按钮状态
-            submitButton.disabled = false;
-            submitButton.innerHTML = originalText;
-        });
-    });
+      });
+      
+      const result = await response.json();
+      if (result.code !== 200) {
+        throw new Error(result.message || '保存失败');
+      }
+      
+      showToast('保存成功');
+    } catch (error) {
+      console.error('Error saving advice:', error);
+      showToast(`保存失败: ${error.message}`);
+    } finally {
+      // 恢复按钮状态
+      saveBtn.innerHTML = originalText;
+      saveBtn.disabled = false;
+    }
+  }
 
   // 处理添加打卡目标表单提交事件
-  document
-    .getElementById('add-checkin-goal-button')
-    .addEventListener('click', (event) => {
+  const addCheckinGoalButton = document.getElementById('add-checkin-goal-button');
+  if (addCheckinGoalButton) {
+    addCheckinGoalButton.addEventListener('click', (event) => {
       event.preventDefault();
 
       const phone = document.getElementById('customer-phone').textContent;
@@ -1097,119 +1133,121 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
     });
+  }
 
   // 监听客户信息编辑模态框的变化
-  if (document.getElementById('edit-customer-form')) {
-    document
-      .getElementById('edit-customer-form')
-      .addEventListener('submit', function (event) {
-        event.preventDefault();
+  const editCustomerForm = document.getElementById('edit-customer-form');
+  const editCustomerModal = document.getElementById('editCustomerModal');
+  
+  if (editCustomerForm) {
+    editCustomerForm.addEventListener('submit', function (event) {
+      event.preventDefault();
 
-        // 获取表单中的姓名值
-        const newCustomerName = document.getElementById(
-          'edit-customer-name-input',
-        ).value;
+      // 获取表单中的姓名值
+      const newCustomerName = document.getElementById(
+        'edit-customer-name-input',
+      ).value;
 
-        // 获取其他需要提交的客户信息
-        const formData = {
-          customerId: document.getElementById('edit-customer-id-hidden').value,
-          name: newCustomerName,
-          gender: document.getElementById('edit-customer-gender-input').value,
-          birthday: document.getElementById('edit-customer-birthday-input')
-            .value,
-          phone: document.getElementById('edit-customer-phone-input').value,
-          idCard: document.getElementById('edit-customer-idcard-input').value,
-          height: document.getElementById('edit-customer-height-input').value,
-          weight: document.getElementById('edit-customer-weight-input').value,
-        };
+      // 获取其他需要提交的客户信息
+      const formData = {
+        customerId: document.getElementById('edit-customer-id-hidden').value,
+        name: newCustomerName,
+        gender: document.getElementById('edit-customer-gender-input').value,
+        birthday: document.getElementById('edit-customer-birthday-input')
+          .value,
+        phone: document.getElementById('edit-customer-phone-input').value,
+        idCard: document.getElementById('edit-customer-idcard-input').value,
+        height: document.getElementById('edit-customer-height-input').value,
+        weight: document.getElementById('edit-customer-weight-input').value,
+      };
 
-        // 发送更新请求
-        fetch('/api/customers/update', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(formData),
+      // 发送更新请求
+      fetch('/api/customers/update', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error('更新客户信息失败');
+          }
+          return response.json();
         })
-          .then((response) => {
-            if (!response.ok) {
-              throw new Error('更新客户信息失败');
-            }
-            return response.json();
-          })
-          .then((data) => {
-            // 更新页面上显示的客户姓名
-            document.getElementById('customer-name').textContent =
-              newCustomerName;
+        .then((data) => {
+          // 更新页面上显示的客户姓名
+          document.getElementById('customer-name').textContent =
+            newCustomerName;
 
-            // 更新页面标题
-            updatePageTitle(newCustomerName);
+          // 更新页面标题
+          updatePageTitle(newCustomerName);
 
-            // 更新其他显示的客户信息
-            document.getElementById('customer-gender').textContent =
-              formData.gender;
-            document.getElementById('customer-phone').textContent =
-              formData.phone;
-            document.getElementById('customer-id').textContent =
-              formData.idCard;
-            document.getElementById('customer-birthday').textContent =
-              formData.birthday;
-            document.getElementById('customer-height').textContent =
-              formData.height ? `${formData.height} cm` : '-';
-            document.getElementById('customer-weight').textContent =
-              formData.weight ? `${formData.weight} kg` : '-';
+          // 更新其他显示的客户信息
+          document.getElementById('customer-gender').textContent =
+            formData.gender;
+          document.getElementById('customer-phone').textContent =
+            formData.phone;
+          document.getElementById('customer-id').textContent =
+            formData.idCard;
+          document.getElementById('customer-birthday').textContent =
+            formData.birthday;
+          document.getElementById('customer-height').textContent =
+            formData.height ? `${formData.height} cm` : '-';
+          document.getElementById('customer-weight').textContent =
+            formData.weight ? `${formData.weight} kg` : '-';
 
-            // 关闭模态框
-            const modal = bootstrap.Modal.getInstance(
-              document.getElementById('editCustomerModal'),
-            );
-            modal.hide();
+          // 关闭模态框
+          const modal = bootstrap.Modal.getInstance(
+            document.getElementById('editCustomerModal'),
+          );
+          modal.hide();
 
-            // 显示成功提示
-            showToast('客户信息更新成功');
-          })
-          .catch((error) => {
-            console.error('Error updating customer info:', error);
-            showToast(error.message || '更新客户信息失败');
-          });
-      });
+          // 显示成功提示
+          showToast('客户信息更新成功');
+        })
+        .catch((error) => {
+          console.error('Error updating customer info:', error);
+          showToast(error.message || '更新客户信息失败');
+        });
+    });
+  }
 
-    // 当编辑模态框打开时，填充表单
-    document
-      .getElementById('editCustomerModal')
-      .addEventListener('show.bs.modal', function () {
-        document.getElementById('edit-customer-id-hidden').value =
-          document.getElementById('customer-id').textContent;
-        document.getElementById('edit-customer-name-input').value =
-          document.getElementById('customer-name').textContent;
-        document.getElementById('edit-customer-gender-input').value =
-          document.getElementById('customer-gender').textContent;
-        document.getElementById('edit-customer-phone-input').value =
-          document.getElementById('customer-phone').textContent;
-        document.getElementById('edit-customer-idcard-input').value =
-          document.getElementById('customer-id').textContent;
+  // 当编辑模态框打开时，填充表单
+  if (editCustomerModal) {
+    editCustomerModal.addEventListener('show.bs.modal', function () {
+      document.getElementById('edit-customer-id-hidden').value =
+        document.getElementById('customer-id').textContent;
+      document.getElementById('edit-customer-name-input').value =
+        document.getElementById('customer-name').textContent;
+      document.getElementById('edit-customer-gender-input').value =
+        document.getElementById('customer-gender').textContent;
+      document.getElementById('edit-customer-phone-input').value =
+        document.getElementById('customer-phone').textContent;
+      document.getElementById('edit-customer-idcard-input').value =
+        document.getElementById('customer-id').textContent;
 
-        // 填充生日
-        const birthday =
-          document.getElementById('customer-birthday').textContent;
-        if (birthday && birthday !== '-') {
-          document.getElementById('edit-customer-birthday-input').value =
-            birthday;
-        }
+      // 填充生日
+      const birthday =
+        document.getElementById('customer-birthday').textContent;
+      if (birthday && birthday !== '-') {
+        document.getElementById('edit-customer-birthday-input').value =
+          birthday;
+      }
 
-        // 填充身高和体重
-        const height = document.getElementById('customer-height').textContent;
-        if (height && height !== '-') {
-          document.getElementById('edit-customer-height-input').value =
-            height.replace(' cm', '');
-        }
+      // 填充身高和体重
+      const height = document.getElementById('customer-height').textContent;
+      if (height && height !== '-') {
+        document.getElementById('edit-customer-height-input').value =
+          height.replace(' cm', '');
+      }
 
-        const weight = document.getElementById('customer-weight').textContent;
-        if (weight && weight !== '-') {
-          document.getElementById('edit-customer-weight-input').value =
-            weight.replace(' kg', '');
-        }
-      });
+      const weight = document.getElementById('customer-weight').textContent;
+      if (weight && weight !== '-') {
+        document.getElementById('edit-customer-weight-input').value =
+          weight.replace(' kg', '');
+      }
+    });
   }
 });
 

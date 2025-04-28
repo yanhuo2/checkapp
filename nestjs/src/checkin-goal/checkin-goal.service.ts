@@ -38,7 +38,7 @@ export class CheckinGoalService {
       `;
       
       const customerResult = await this.customerRepository.query(customerQuery, [createCheckinGoalDto.phone]);
-      
+
       if (!customerResult || customerResult.length === 0) {
         throw new NotFoundException(
           `Customer with phone ${createCheckinGoalDto.phone} not found`,
@@ -109,36 +109,71 @@ export class CheckinGoalService {
   }
 
   async findOne(ID: number): Promise<CheckinGoal> {
-    const checkinGoal = await this.checkinGoalRepository.findOne({
-      where: { ID },
-      relations: ['customer', 'checkinType', 'unit', 'interval'],
-    });
+    // 使用自定义查询来避免字段命名问题
+    const query = `
+      SELECT 
+        cg.ID,
+        cg.Customer_ID,
+        cg.Checkin_Type_ID,
+        cg.Quantity,
+        cg.Unit_ID,
+        cg.Interval_ID,
+        cg.comparison_operator,
+        cg.is_quantity_required,
+        c.Name as CustomerName,
+        ct.Name as CheckinTypeName,
+        ct.Icon,
+        ct.Met,
+        cu.Name as UnitName,
+        ci.Name as IntervalName
+      FROM Checkin_Goal cg
+      JOIN Customer c ON cg.Customer_ID = c.ID
+      LEFT JOIN Checkin_Type ct ON ct.ID = cg.Checkin_Type_ID
+      LEFT JOIN Checkin_Unit cu ON cu.ID = cg.Unit_ID
+      LEFT JOIN Checkin_Interval ci ON ci.ID = cg.Interval_ID
+      WHERE cg.ID = ?
+    `;
 
-    if (!checkinGoal) {
+    const result = await this.checkinGoalRepository.query(query, [ID]);
+    
+    if (!result || result.length === 0) {
       throw new NotFoundException(`CheckinGoal with ID ${ID} not found`);
     }
-
-    // 获取关联的 CheckinType
-    const checkinType = await this.checkinTypeRepository.findOne({
-      where: { ID: checkinGoal.checkinTypeId },
-    });
-    if (checkinType) {
+    
+    const goalData = result[0];
+    
+    // 手动创建返回对象，避免ORM映射问题
+    const checkinGoal = new CheckinGoal();
+    checkinGoal.ID = goalData.ID;
+    checkinGoal.customerId = goalData.Customer_ID;
+    checkinGoal.checkinTypeId = goalData.Checkin_Type_ID;
+    checkinGoal.quantity = goalData.Quantity;
+    checkinGoal.unitId = goalData.Unit_ID;
+    checkinGoal.intervalId = goalData.Interval_ID;
+    checkinGoal.comparisonOperator = goalData.comparison_operator;
+    checkinGoal.isQuantityRequired = goalData.is_quantity_required;
+    
+    // 手动加载关联对象
+    if (goalData.CheckinTypeName) {
+      const checkinType = new CheckinType();
+      checkinType.ID = goalData.Checkin_Type_ID;
+      checkinType.name = goalData.CheckinTypeName;
+      checkinType.icon = goalData.Icon;
+      checkinType.met = goalData.Met;
       checkinGoal.checkinType = checkinType;
     }
 
-    // 获取关联的 CheckinUnit
-    const checkinUnit = await this.checkinUnitRepository.findOne({
-      where: { ID: checkinGoal.unitId },
-    });
-    if (checkinUnit) {
+    if (goalData.UnitName) {
+      const checkinUnit = new CheckinUnit();
+      checkinUnit.ID = goalData.Unit_ID;
+      checkinUnit.name = goalData.UnitName;
       checkinGoal.unit = checkinUnit;
     }
 
-    // 获取关联的 CheckinInterval
-    const checkinInterval = await this.checkinIntervalRepository.findOne({
-      where: { ID: checkinGoal.intervalId },
-    });
-    if (checkinInterval) {
+    if (goalData.IntervalName) {
+      const checkinInterval = new CheckinInterval();
+      checkinInterval.ID = goalData.Interval_ID;
+      checkinInterval.name = goalData.IntervalName;
       checkinGoal.interval = checkinInterval;
     }
 

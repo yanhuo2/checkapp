@@ -145,6 +145,28 @@ export class AdviceController {
     }
   }
 
+  @Get('by-order-id/:orderId')
+  @ApiOperation({ summary: '根据订单数字ID获取建议' })
+  @ApiParam({ name: 'orderId', description: '订单数字ID', required: true })
+  async getByOrderNumericID(@Param('orderId') orderId: string) {
+    try {
+      // 直接使用数字ID查询建议
+      const advices = await this.adviceService.getByOrderID(orderId);
+      
+      return {
+        code: 200,
+        message: '获取建议成功',
+        data: advices || [],
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取建议失败',
+        data: [],
+      };
+    }
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Update an advice by ID' })
   @ApiParam({
@@ -196,9 +218,9 @@ export class AdviceController {
     }
   }
 
-  @Put('UpdatebyOrderID/:orderID')
+  @Put('UpdateByOrderID/:orderID')
   @ApiOperation({ summary: '根据订单ID批量更新建议' })
-  @ApiParam({ name: 'orderID', description: '订单UUID', required: true })
+  @ApiParam({ name: 'orderID', description: '订单ID（数字ID）', required: true })
   @ApiBody({
     description: '建议更新数组',
     type: [UpdateAdviceDto],

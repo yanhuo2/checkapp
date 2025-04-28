@@ -412,16 +412,20 @@ export class AdviceGeneratorService {
   // 获取订单客户信息
   async getCustomerInfo(orderID: string): Promise<any> {
     try {
+      console.log(`开始获取订单客户信息，订单ID: ${orderID}`);
+      
       // 获取订单信息
       const orderInfo = await this.connection.query(
         `
-        SELECT o.OrderID, o.UserID, o.Order_Code
+        SELECT o.ID, o.OrderID, o.Customer_ID, o.Order_Code
         FROM Orders o
-        WHERE o.OrderID = ?
+        WHERE o.ID = ? OR o.OrderID = ?
       `,
-        [orderID],
+        [orderID, orderID],
       );
 
+      console.log(`订单查询结果:`, orderInfo);
+      
       if (!orderInfo || orderInfo.length === 0) {
         throw new Error(`Order not found with ID: ${orderID}`);
       }
@@ -431,40 +435,68 @@ export class AdviceGeneratorService {
         `
         SELECT 
           c.ID as customerID,
-          c.name,
-          c.gender,
-          c.birthday,
-          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age
+          c.Name as name,
+          c.Gender as gender,
+          c.Birthday as birthday,
+          TIMESTAMPDIFF(YEAR, c.Birthday, CURDATE()) as age
         FROM Customer c
-        JOIN Orders o ON c.customer_id = o.UserID
-        WHERE o.OrderID = ?
+        WHERE c.ID = ?
       `,
-        [orderID],
+        [orderInfo[0].Customer_ID],
       );
 
+      console.log(`客户信息查询结果:`, customerInfo);
+      
       if (!customerInfo || customerInfo.length === 0) {
         throw new Error(`Customer not found for order ID: ${orderID}`);
       }
 
-      // 获取体检记录
-      const physicalExamRecord = await this.connection.query(
-        `
-        SELECT 
-          p.height,
-          p.weight,
-          p.bmi,
-          p.waist,
-          p.hip,
-          p.systolic_pressure,
-          p.diastolic_pressure
-        FROM Physical_Exam_Record p
-        JOIN Orders o ON p.order_code = o.Order_Code
-        WHERE o.OrderID = ?
-        ORDER BY p.exam_date DESC
-        LIMIT 1
-      `,
-        [orderID],
-      );
+      // 获取体检记录，尝试修复连接条件
+      try {
+        var physicalExamRecord = await this.connection.query(
+          `
+          SELECT 
+            p.height,
+            p.weight,
+            p.bmi,
+            p.waist,
+            p.hip,
+            p.systolic_pressure,
+            p.diastolic_pressure
+          FROM Physical_Exam_Record p
+          WHERE p.Order_ID = ?
+          ORDER BY p.exam_date DESC
+          LIMIT 1
+        `,
+          [orderInfo[0].ID],
+        );
+        
+        console.log(`体检记录查询结果:`, physicalExamRecord);
+      } catch (error) {
+        console.error('获取体检记录失败，尝试备用方法:', error);
+        
+        // 如果上面的查询失败，尝试使用不同的连接条件
+        physicalExamRecord = await this.connection.query(
+          `
+          SELECT 
+            p.height,
+            p.weight,
+            p.bmi,
+            p.waist,
+            p.hip,
+            p.systolic_pressure,
+            p.diastolic_pressure
+          FROM Physical_Exam_Record p
+          JOIN Customer c ON p.Customer_ID = c.ID
+          WHERE c.ID = ?
+          ORDER BY p.exam_date DESC
+          LIMIT 1
+        `,
+          [orderInfo[0].Customer_ID],
+        );
+        
+        console.log(`备用方法体检记录查询结果:`, physicalExamRecord);
+      }
 
       // 构建客户信息描述
       let customerDescription = '';
@@ -573,10 +605,35 @@ export class AdviceGeneratorService {
 
     try {
       console.log(
-        'Starting AI advice generation with custom prompt for order:',
-        orderID,
+        '开始生成AI建议，参数信息:',
+        {
+          orderID,
+          adviceID,
+          customPrompt: customPrompt ? '已提供' : '未提供',
+          aiModel,
+          customerInfo: customerInfo ? '已提供' : '未提供'
+        }
       );
 
+      // 从数据库中获取订单ID和建议ID映射关系
+      const ordersQuery = await this.connection.query(
+        `
+        SELECT ID, OrderID 
+        FROM Orders 
+        WHERE ID = ? OR OrderID = ?
+        `,
+        [orderID, orderID]
+      );
+      
+      console.log('订单ID查询结果:', ordersQuery);
+
+      if (!ordersQuery || ordersQuery.length === 0) {
+        throw new Error(`Order not found with ID: ${orderID}`);
+      }
+      
+      const numericOrderId = ordersQuery[0].ID;
+      console.log('获取到订单ID:', numericOrderId);
+      
       // 获取建议信息
       const adviceInfo = await this.connection.query(
         `
@@ -585,12 +642,15 @@ export class AdviceGeneratorService {
           a.Advice_Module_ID,
           a.Advice_Type_ID,
           a.Advice_User_ID,
-          a.Advice_Text
+          a.Advice_Text,
+          a.OrderID
         FROM Advice a
         WHERE a.ID = ? AND a.OrderID = ?
       `,
-        [adviceID, orderID],
+        [adviceID, numericOrderId],
       );
+      
+      console.log('建议信息查询结果:', adviceInfo);
 
       if (!adviceInfo || adviceInfo.length === 0) {
         throw new Error(
@@ -598,114 +658,53 @@ export class AdviceGeneratorService {
         );
       }
 
-      // 获取用户提示词
-      const userPrompt = await this.connection.query(
+      const advice = adviceInfo[0];
+      console.log('Found advice:', advice);
+
+      // 获取提示词
+      let promptText = '';
+      const promptInfo = await this.connection.query(
         `
         SELECT p.Prompt
         FROM Prompt p
-        WHERE p.UserID = ? 
-          AND p.Advice_Module_ID = ? 
-          AND p.Advice_Type_ID = ?
-          AND p.isActive = 1
+        WHERE p.UserID = ? AND p.Advice_Module_ID = ? AND p.Advice_Type_ID = ?
         LIMIT 1
       `,
         [
-          adviceInfo[0].Advice_User_ID,
-          adviceInfo[0].Advice_Module_ID,
-          adviceInfo[0].Advice_Type_ID,
+          advice.Advice_User_ID,
+          advice.Advice_Module_ID,
+          advice.Advice_Type_ID,
         ],
       );
 
-      console.log('查询结果:', userPrompt);
-
-      // 如果没有找到用户提示词，使用默认提示词
-      let promptText = '';
-      if (userPrompt && userPrompt.length > 0) {
-        promptText = userPrompt[0].Prompt;
-      } else {
-        // 获取默认提示词
-        const defaultPrompt = await this.connection.query(
+      // 如果找不到用户特定的提示词，尝试使用系统默认提示词（UserID = 1）
+      if (!promptInfo || promptInfo.length === 0) {
+        const defaultPromptInfo = await this.connection.query(
           `
           SELECT p.Prompt
           FROM Prompt p
-          WHERE p.UserID = 1
-            AND p.Advice_Module_ID = ?
-            AND p.Advice_Type_ID = ?
-            AND p.isActive = 1
+          WHERE p.UserID = 1 AND p.Advice_Module_ID = ? AND p.Advice_Type_ID = ?
           LIMIT 1
         `,
-          [adviceInfo[0].Advice_Module_ID, adviceInfo[0].Advice_Type_ID],
+          [advice.Advice_Module_ID, advice.Advice_Type_ID],
         );
 
-        if (defaultPrompt && defaultPrompt.length > 0) {
-          promptText = defaultPrompt[0].Prompt;
+        if (defaultPromptInfo && defaultPromptInfo.length > 0) {
+          promptText = defaultPromptInfo[0].Prompt;
         } else {
-          throw new Error('No prompt found for this advice type');
+          // 如果既没有用户特定的提示词也没有系统默认提示词，使用默认提示文本
+          promptText =
+            '你是一位专业的医疗健康顾问，请根据客户信息和检查结果，提供专业、个性化的健康建议。';
         }
-      }
-
-      // 构建完整提示词
-      let fullPrompt = promptText;
-
-      // 如果有自定义提示词，添加到提示词中
-      if (customPrompt && customPrompt.trim()) {
-        fullPrompt += '\n\n补充提示：' + customPrompt.trim();
-
-        // 保存补充提示词到数据库
-        await this.connection.query(
-          `
-          INSERT INTO Order_Custom_Prompt (OrderID, Custom_Prompt)
-          VALUES (?, ?)
-          ON DUPLICATE KEY UPDATE Custom_Prompt = ?
-        `,
-          [orderID, customPrompt.trim(), customPrompt.trim()],
-        );
       } else {
-        // 尝试从数据库获取之前保存的补充提示词
-        const savedCustomPrompt = await this.connection.query(
-          `
-          SELECT Custom_Prompt
-          FROM Order_Custom_Prompt
-          WHERE OrderID = ?
-          LIMIT 1
-        `,
-          [orderID],
-        );
-
-        if (
-          savedCustomPrompt &&
-          savedCustomPrompt.length > 0 &&
-          savedCustomPrompt[0].Custom_Prompt
-        ) {
-          fullPrompt += '\n\n补充提示：' + savedCustomPrompt[0].Custom_Prompt;
-        }
+        promptText = promptInfo[0].Prompt;
       }
 
-      // 创建OpenAI实例
-      const openai = new OpenAI({
-        apiKey: process.env.DASHSCOPE_API_KEY,
-        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-        timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
-      });
+      console.log('Using prompt text:', promptText);
 
-      // 构建用户内容
-      let userContent = '';
-
-      // 使用传入的客户信息或从数据库获取
-      if (customerInfo) {
-        userContent = `
-客户信息：${customerInfo}
-`;
-      } else {
-        // 获取客户信息
-        const customerInfoData = await this.getCustomerInfo(orderID);
-        userContent = `
-客户信息：${customerInfoData.data.customerDescription}
-`;
-      }
-
-      // 获取诊断和建议信息
-      const summaryData = await this.connection.query(`
+      // 获取诊断结果和建议
+      const diagnosticInfo = await this.connection.query(
+        `
         SELECT DISTINCT 
           GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
           GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
@@ -713,38 +712,138 @@ export class AdviceGeneratorService {
         FROM Order_Summary os
         JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE os.OrderID = ?
-      `, [orderID]);
+        GROUP BY os.OrderID
+      `,
+        [orderID],
+      );
 
-      // 添加诊断和建议信息到用户内容
-      userContent += `
-诊断结果：${summaryData && summaryData.length > 0 && summaryData[0].diagnosisNames ? summaryData[0].diagnosisNames : '无诊断信息'}
-总检建议：${summaryData && summaryData.length > 0 && summaryData[0].summaryAdvises ? summaryData[0].summaryAdvises : '无总检建议'}
-就医建议：${summaryData && summaryData.length > 0 && summaryData[0].consultAdvises ? summaryData[0].consultAdvises : '无就医建议'}
-`;
+      console.log('Diagnostic info:', diagnosticInfo);
 
-      // 调用AI生成建议
+      // 构建最终的提示词
+      let finalPrompt = promptText;
+
+      // 添加客户信息（如果提供了）
+      if (customerInfo && customerInfo.trim()) {
+        finalPrompt += '\n\n客户信息：' + customerInfo.trim();
+      } else {
+        // 如果没有提供客户信息，尝试从数据库获取
+        try {
+          const autoCustomerInfo = await this.getCustomerInfo(orderID);
+          if (
+            autoCustomerInfo &&
+            autoCustomerInfo.data &&
+            autoCustomerInfo.data.customerDescription
+          ) {
+            finalPrompt +=
+              '\n\n客户信息：' + autoCustomerInfo.data.customerDescription;
+          }
+        } catch (error) {
+          console.error('Error getting automatic customer info:', error);
+          // 如果无法获取客户信息，继续执行，不添加客户信息部分
+        }
+      }
+
+      // 添加自定义提示词（如果有）
+      if (customPrompt && customPrompt.trim()) {
+        finalPrompt += '\n\n补充提示：' + customPrompt.trim();
+      }
+
+      // 添加检查结果信息
+      let diagnosticText = '';
+      if (diagnosticInfo && diagnosticInfo.length > 0) {
+        const diagInfo = diagnosticInfo[0];
+        
+        if (diagInfo.diagnosisNames) {
+          diagnosticText += `诊断结果：${diagInfo.diagnosisNames}\n`;
+        } else {
+          diagnosticText += '诊断结果：无\n';
+        }
+        
+        if (diagInfo.summaryAdvises) {
+          diagnosticText += `总检建议：${diagInfo.summaryAdvises}\n`;
+        } else {
+          diagnosticText += '总检建议：无\n';
+        }
+        
+        if (diagInfo.consultAdvises) {
+          diagnosticText += `就医建议：${diagInfo.consultAdvises}\n`;
+        } else {
+          diagnosticText += '就医建议：无\n';
+        }
+      } else {
+        diagnosticText = '检查诊断：无诊断信息\n总检建议：无建议信息\n就医建议：无建议信息\n';
+      }
+
+      console.log('Using diagnostic text:', diagnosticText);
+
+      // 使用 OpenAI 生成建议
+      const openai = new OpenAI({
+        apiKey: process.env.DASHSCOPE_API_KEY,
+        baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        timeout: 150000, // 设置超时时间为 150 秒（2.5 分钟）
+      });
+
+      // 请求AI模型
+      const model = aiModel || 'qwen-plus'; // 默认使用通义千问增强版
+      console.log(`Using AI model: ${model}`);
+
+      // 发送请求到 AI 模型
       const response = await openai.chat.completions.create({
-        model: aiModel || 'qwen-plus', // 使用指定的AI模型，默认为qwen-plus
+        model: model,
         temperature: 0.1,
         messages: [
-          { role: 'system', content: fullPrompt },
-          { role: 'user', content: userContent },
+          { role: 'system', content: finalPrompt },
+          { role: 'user', content: diagnosticText },
         ],
       });
 
       const adviceText = response.choices[0].message.content;
       console.log('Generated advice text:', adviceText);
 
-      // 返回生成的建议内容，但不更新数据库
+      // 更新数据库中的建议
+      await this.adviceRepository.update(adviceID, {
+        adviceText: adviceText,
+        aiCreated: true,
+      });
+
+      // 记录 AI 生成的建议
+      await this.logAdviceGeneration(
+        adviceID,
+        adviceText,
+        advice.Advice_Type_ID,
+      );
+
+      // 保存补充提示词
+      if (customPrompt && customPrompt.trim()) {
+        try {
+          await this.connection.query(
+            `
+            INSERT INTO Order_Custom_Prompt (Order_ID, Custom_Prompt)
+            VALUES (?, ?)
+            ON DUPLICATE KEY UPDATE Custom_Prompt = ?
+          `,
+            [numericOrderId, customPrompt.trim(), customPrompt.trim()],
+          );
+        } catch (error) {
+          console.error('Error saving custom prompt:', error);
+          // 继续执行，不阻止返回生成的建议
+        }
+      }
+
+      await queryRunner.commitTransaction();
+
       return {
         code: 200,
+        message: 'AI advice generated successfully',
         data: {
-          adviceID: adviceID,
-          adviceText: adviceText,
+          adviceID,
+          adviceText,
+          moduleID: advice.Advice_Module_ID,
+          typeID: advice.Advice_Type_ID,
         },
       };
     } catch (error) {
-      console.error('Error generating advice with custom prompt:', error);
+      console.error('Error in generateWithPrompt:', error);
       await queryRunner.rollbackTransaction();
       throw error;
     } finally {

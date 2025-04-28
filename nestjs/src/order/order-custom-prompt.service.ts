@@ -21,12 +21,12 @@ export class OrderCustomPromptService {
     return this.orderCustomPromptRepository.save(customPrompt);
   }
 
-  async findByOrderId(orderId: string): Promise<OrderCustomPrompt> {
+  async findByOrderId(orderId: number): Promise<OrderCustomPrompt> {
     return this.orderCustomPromptRepository.findOne({ where: { orderId } });
   }
 
   async update(
-    orderId: string,
+    orderId: number,
     updateDto: UpdateOrderCustomPromptDto,
   ): Promise<OrderCustomPrompt> {
     const customPrompt = await this.findByOrderId(orderId);
@@ -41,7 +41,7 @@ export class OrderCustomPromptService {
     }
   }
 
-  async remove(orderId: string): Promise<void> {
+  async remove(orderId: number): Promise<void> {
     await this.orderCustomPromptRepository.delete({ orderId });
   }
 }

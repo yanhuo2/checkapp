@@ -827,7 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const editBtn = row.querySelector('.btn-edit');
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.open(`/AdviceEdit/${order.OrderID}`, '_blank');
+        window.open(`/AdviceEdit/${order.ID}`, '_blank');
       });
 
       // 添加行点击事件

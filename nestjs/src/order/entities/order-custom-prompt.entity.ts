@@ -12,8 +12,8 @@ export class OrderCustomPrompt {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'OrderID' })
-  orderId: string;
+  @Column({ name: 'Order_ID', type: 'int' })
+  orderId: number;
 
   @Column({ name: 'Custom_Prompt', type: 'text' })
   customPrompt: string;
@@ -34,6 +34,6 @@ export class OrderCustomPrompt {
   updatedAt: Date;
 
   @ManyToOne(() => Order)
-  @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
+  @JoinColumn({ name: 'Order_ID', referencedColumnName: 'ID' })
   order: Order;
 }

@@ -81,13 +81,13 @@ export class WebController {
     };
   }
 
-  @Get('/AdviceEdit/:OrderID')
+  @Get('/AdviceEdit/:orderID')
   @Render('AdviceEdit')
-  adviceEdit(@Req() req: Request, @Param('OrderID') OrderID: string) {
+  adviceEdit(@Req() req: Request, @Param('orderID') orderID: string) {
     return {
       title: 'Advice Edit',
       session: req.session,
-      OrderID: OrderID,
+      orderID: orderID,
     };
   }
 

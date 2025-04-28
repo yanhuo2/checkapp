@@ -110,14 +110,25 @@ export class AdviceGeneratorController {
   @ApiResponse({ status: 500, description: '服务器错误' })
   async getCustomerInfo(@Param('orderID') orderID: string) {
     try {
+      this.logger.log(`开始获取订单 ${orderID} 的客户信息`);
       const result = await this.adviceGeneratorService.getCustomerInfo(orderID);
+      this.logger.log(`成功获取订单 ${orderID} 的客户信息`);
       return result;
     } catch (error) {
       this.logger.error(`获取订单 ${orderID} 客户信息时出错: ${error.message}`);
+      this.logger.error(`错误堆栈: ${error.stack}`);
+      
       if (error.message.includes('not found')) {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      
+      // 增强错误信息，帮助排查问题
+      let errorMessage = error.message;
+      if (error.message.includes('Unknown column')) {
+        errorMessage = `数据库字段错误: ${error.message}. 请联系管理员检查数据库表结构。`;
+      }
+      
+      throw new HttpException(errorMessage, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -165,6 +176,8 @@ export class AdviceGeneratorController {
     },
   ) {
     try {
+      this.logger.log(`开始使用自定义提示词生成建议: ${JSON.stringify(data)}`);
+      
       // 设置超时处理
       const timeout = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('AI建议生成请求超时')), 150000); // 150秒超时（2.5分钟）
@@ -182,9 +195,12 @@ export class AdviceGeneratorController {
         timeout,
       ]);
 
+      this.logger.log(`成功生成建议`);
       return result;
     } catch (error) {
       this.logger.error(`使用自定义提示词生成建议时出错: ${error.message}`);
+      this.logger.error(`错误堆栈: ${error.stack}`);
+      
       if (error.message.includes('not found')) {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
@@ -194,7 +210,14 @@ export class AdviceGeneratorController {
           HttpStatus.GATEWAY_TIMEOUT,
         );
       }
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      
+      // 增强错误信息，帮助排查问题
+      let errorMessage = error.message;
+      if (error.message.includes('Unknown column')) {
+        errorMessage = `数据库字段错误: ${error.message}. 请联系管理员检查数据库表结构。`;
+      }
+      
+      throw new HttpException(errorMessage, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 }

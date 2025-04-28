@@ -155,8 +155,16 @@ export class AdviceService {
    * @param orderId 订单ID
    * @returns 建议列表
    */
-  async getByOrderID(orderId: string): Promise<any[]> {
+  async getByOrderID(orderId: string | number): Promise<any[]> {
     try {
+      this.logger.log(`执行getByOrderID查询，参数orderId: ${orderId}，类型: ${typeof orderId}`);
+      
+      // 确保orderId是字符串以支持数据库比较
+      const orderIdStr = String(orderId);
+      
+      // 添加更详细的日志
+      this.logger.log(`开始查询建议数据，OrderID: ${orderIdStr}`);
+      
       const result = await this.adviceRepository.query(`
       SELECT DISTINCT
         a.ID,
@@ -183,7 +191,39 @@ export class AdviceService {
         WHERE or_r.OrderID = ?
       ) r ON a.OrderID = r.OrderID
       WHERE a.OrderID = ?
-    `, [orderId, orderId]);
+    `, [orderIdStr, orderIdStr]);
+
+      this.logger.log(`查询结果条数: ${result ? result.length : 0}`);
+      if (result && result.length > 0) {
+        this.logger.log(`第一条记录: ${JSON.stringify(result[0])}`);
+      } else {
+        this.logger.warn(`未找到OrderID为 ${orderIdStr} 的建议数据，检查是否存在与管理模块关联的建议`);
+        
+        // 查询数据库中是否存在这个订单的记录
+        const orderExists = await this.connection.query(`
+          SELECT ID, OrderID FROM Orders WHERE ID = ? OR OrderID = ?
+        `, [orderIdStr, orderIdStr]);
+        
+        this.logger.log(`订单查询结果: ${JSON.stringify(orderExists)}`);
+        
+        if (orderExists && orderExists.length > 0) {
+          this.logger.log(`订单存在，ID: ${orderExists[0].ID}, OrderID: ${orderExists[0].OrderID}`);
+          
+          // 查询Advice表中是否存在该订单ID的记录
+          const adviceExists = await this.connection.query(`
+            SELECT ID, OrderID, Advice_Module_ID, Advice_Type_ID FROM Advice WHERE OrderID = ?
+          `, [orderExists[0].ID]);
+          
+          this.logger.log(`建议查询结果: ${JSON.stringify(adviceExists)}`);
+          
+          // 如果没有建议记录，添加日志
+          if (!adviceExists || adviceExists.length === 0) {
+            this.logger.warn(`订单 ${orderExists[0].ID} 没有关联的建议记录`);
+          }
+        } else {
+          this.logger.warn(`未找到ID或OrderID为 ${orderIdStr} 的订单`);
+        }
+      }
 
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       return result.map(row => {
@@ -323,7 +363,7 @@ export class AdviceService {
     }
   }
 
-  async generateAIAdvice(orderID: string): Promise<any> {
+  async generateAIAdvice(orderID: string | number): Promise<any> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -719,12 +759,14 @@ export class AdviceService {
     }
   }
 
-  async updateByOrderID(orderId: string, adviceData: any[]): Promise<void> {
+  async updateByOrderID(orderId: string | number, adviceData: any[]): Promise<void> {
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
+      this.logger.log(`更新订单ID为 ${orderId} 的建议，类型: ${typeof orderId}`);
+      
       for (const advice of adviceData) {
         const { adviceId, adviceText, submitUserId } = advice;
 
@@ -762,6 +804,7 @@ export class AdviceService {
       }
 
       await queryRunner.commitTransaction();
+      this.logger.log(`成功更新订单ID为 ${orderId} 的建议`);
     } catch (error) {
       console.error('Error in updateByOrderID:', error);
       await queryRunner.rollbackTransaction();
@@ -798,6 +841,8 @@ export class AdviceService {
 
   async getByOrderUUID(orderUUID: string): Promise<any[]> {
     try {
+      this.logger.log(`开始查询UUID ${orderUUID} 对应的订单ID`);
+      
       // 先根据UUID格式的OrderID查询对应的Orders表ID
       const orderQuery = `
         SELECT ID
@@ -806,13 +851,19 @@ export class AdviceService {
       `;
       const orderResult = await this.connection.query(orderQuery, [orderUUID]);
       
+      this.logger.log(`UUID查询结果: ${JSON.stringify(orderResult)}`);
+      
       if (!orderResult || orderResult.length === 0) {
         this.logger.warn(`Order with UUID ${orderUUID} not found`);
         return []; // 返回空数组而不是抛出错误
       }
       
       const ordersId = orderResult[0].ID;
+      this.logger.log(`找到订单ID: ${ordersId}, 开始查询建议数据`);
+      
       const advices = await this.getByOrderID(ordersId);
+      this.logger.log(`查询到建议数据条数: ${advices.length}`);
+      
       return advices || []; // 确保始终返回数组
     } catch (error) {
       this.logger.error(`根据UUID获取订单建议失败: ${error.message}`, error.stack);

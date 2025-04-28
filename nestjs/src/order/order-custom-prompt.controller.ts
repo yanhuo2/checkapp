@@ -8,6 +8,7 @@ import {
   Delete,
   HttpException,
   HttpStatus,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -58,7 +59,7 @@ export class OrderCustomPromptController {
     type: OrderCustomPrompt,
   })
   @ApiResponse({ status: 404, description: '未找到' })
-  async findOne(@Param('orderId') orderId: string): Promise<any> {
+  async findOne(@Param('orderId', ParseIntPipe) orderId: number): Promise<any> {
     try {
       const customPrompt =
         await this.orderCustomPromptService.findByOrderId(orderId);
@@ -86,7 +87,7 @@ export class OrderCustomPromptController {
   })
   @ApiResponse({ status: 500, description: '服务器错误' })
   async update(
-    @Param('orderId') orderId: string,
+    @Param('orderId', ParseIntPipe) orderId: number,
     @Body() updateDto: UpdateOrderCustomPromptDto,
   ): Promise<OrderCustomPrompt> {
     try {
@@ -101,7 +102,7 @@ export class OrderCustomPromptController {
   @ApiParam({ name: 'orderId', description: '订单ID' })
   @ApiResponse({ status: 200, description: '删除成功' })
   @ApiResponse({ status: 500, description: '服务器错误' })
-  async remove(@Param('orderId') orderId: string): Promise<void> {
+  async remove(@Param('orderId', ParseIntPipe) orderId: number): Promise<void> {
     try {
       await this.orderCustomPromptService.remove(orderId);
     } catch (error) {
