@@ -410,6 +410,7 @@ export class OrderService {
             c.name AS customer_name,
             cp.Phone AS customer_phone,
             c.ID AS customer_id,
+            c.Customer_Number AS customerNumber,
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,

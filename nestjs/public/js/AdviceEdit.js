@@ -149,8 +149,10 @@ document.addEventListener('DOMContentLoaded', () => {
         orderData.customer_phone || '-';
       document.getElementById('customer-gender').textContent =
         orderData.customer_gender || '-';
-      document.getElementById('customer-id').textContent =
-        orderData.customer_id || '-';
+      
+      // 修复身份证号显示，使用customerNumber字段或customer_number字段
+      const idCard = orderData.customerNumber || orderData.customer_number || orderData.idCard || '-';
+      document.getElementById('customer-id').textContent = idCard;
 
       // 添加身高和体重信息
       document.getElementById('customer-height').textContent = orderData.height
@@ -166,8 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
       // 处理生日和年龄
       let age = '-';
       let formattedBirthday = '-';
-
-      const idCard = orderData?.customer_id;
 
       if (orderData.customer_birthday) {
         // 直接使用生日字段
