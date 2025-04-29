@@ -131,7 +131,9 @@ export class HealthSummaryService {
         COALESCE(
           (SELECT SUM(cr.Quantity)
            FROM Checkin_Record cr
-           WHERE cr.phone = cg.phone 
+           JOIN Customer c2 ON cr.Customer_ID = c2.ID
+           JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+           WHERE cp2.Phone = ? 
            AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
            AND DATE(cr.Completion_Time) = ?),
           0
@@ -139,7 +141,9 @@ export class HealthSummaryService {
         COALESCE(
           (SELECT SUM(cr.calories)
            FROM Checkin_Record cr
-           WHERE cr.phone = cg.phone 
+           JOIN Customer c2 ON cr.Customer_ID = c2.ID
+           JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+           WHERE cp2.Phone = ? 
            AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
            AND DATE(cr.Completion_Time) = ?),
           0
@@ -148,7 +152,9 @@ export class HealthSummaryService {
           WHEN (
             SELECT COALESCE(SUM(cr.Quantity), 0)
             FROM Checkin_Record cr
-            WHERE cr.phone = cg.phone 
+            JOIN Customer c2 ON cr.Customer_ID = c2.ID
+            JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+            WHERE cp2.Phone = ? 
             AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
             AND DATE(cr.Completion_Time) = ?
           ) >= cg.Quantity THEN true 
@@ -157,11 +163,13 @@ export class HealthSummaryService {
       FROM Checkin_Goal cg
       JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
       JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
-      WHERE cg.phone = ?
+      JOIN Customer c ON cg.Customer_ID = c.ID
+      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      WHERE cp.Phone = ?
       AND ct.Met IS NOT NULL
       ORDER BY cg.ID ASC
     `;
-    return this.checkinRecordRepository.query(query, [date, date, date, phone]);
+    return this.checkinRecordRepository.query(query, [phone, date, phone, date, phone, date, phone]);
   }
 
   private async getDietaryGoals(phone: string, date: string): Promise<any[]> {
@@ -284,22 +292,36 @@ export class HealthSummaryService {
     const query = `
       SELECT 
         (SELECT weight 
-         FROM Physical_Exam_Record 
-         WHERE customer_id = (SELECT customer_id FROM Customer WHERE phone = ?)
+         FROM Physical_Exam_Record per
+         JOIN Customer c ON per.Customer_ID = c.ID 
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?
          ORDER BY exam_date ASC 
          LIMIT 1) as initial_weight,
         (SELECT weight 
-         FROM Physical_Exam_Record 
-         WHERE customer_id = (SELECT customer_id FROM Customer WHERE phone = ?)
+         FROM Physical_Exam_Record per
+         JOIN Customer c ON per.Customer_ID = c.ID 
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?
          ORDER BY exam_date DESC 
          LIMIT 1) as current_weight,
         (SELECT height 
-         FROM Physical_Exam_Record 
-         WHERE customer_id = (SELECT customer_id FROM Customer WHERE phone = ?)
+         FROM Physical_Exam_Record per
+         JOIN Customer c ON per.Customer_ID = c.ID 
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?
          ORDER BY exam_date DESC 
          LIMIT 1) as height,
-        (SELECT target_weight FROM Weight_Target WHERE phone = ?) as target_weight,
-        (SELECT DATE_FORMAT(target_date, '%Y-%m-%d') FROM Weight_Target WHERE phone = ?) as target_date
+        (SELECT target_weight 
+         FROM Weight_Target wt
+         JOIN Customer c ON wt.Customer_ID = c.ID 
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?) as target_weight,
+        (SELECT DATE_FORMAT(target_date, '%Y-%m-%d') 
+         FROM Weight_Target wt
+         JOIN Customer c ON wt.Customer_ID = c.ID 
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?) as target_date
     `;
     const result = await this.customerRepository.query(query, [
       phone,
@@ -364,7 +386,9 @@ export class HealthSummaryService {
                     WHEN '=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       WHERE cr.phone = cg.phone 
+                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
+                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                       WHERE cp2.Phone = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -372,7 +396,9 @@ export class HealthSummaryService {
                     WHEN '>=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       WHERE cr.phone = cg.phone 
+                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
+                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                       WHERE cp2.Phone = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -380,7 +406,9 @@ export class HealthSummaryService {
                     WHEN '<=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       WHERE cr.phone = cg.phone 
+                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
+                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                       WHERE cp2.Phone = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -398,7 +426,9 @@ export class HealthSummaryService {
           COALESCE(
             (SELECT SUM(cr.calories)
              FROM Checkin_Record cr
-             WHERE cr.phone = ?
+             JOIN Customer c2 ON cr.Customer_ID = c2.ID
+             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+             WHERE cp2.Phone = ?
              AND DATE(cr.Completion_Time) = d.date),
             0
           ) as total_calories_burned,
@@ -408,7 +438,9 @@ export class HealthSummaryService {
             (SELECT SUM(cg2.Quantity)
              FROM Checkin_Goal cg2
              JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
-             WHERE cg2.phone = ?
+             JOIN Customer c2 ON cg2.Customer_ID = c2.ID
+             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+             WHERE cp2.Phone = ?
              AND ct2.Name LIKE '%饮食%'),
             0
           ) as dietary_goal,
@@ -417,7 +449,9 @@ export class HealthSummaryService {
           COALESCE(
             (SELECT SUM(dr.calories)
              FROM Diet_Record dr
-             WHERE dr.phone = ?
+             JOIN Customer c2 ON dr.Customer_ID = c2.ID
+             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+             WHERE cp2.Phone = ?
              AND DATE(dr.record_time) = d.date),
             0
           ) as total_calories_intake,
@@ -427,14 +461,18 @@ export class HealthSummaryService {
             WHEN COALESCE(
               (SELECT SUM(dr.calories)
                FROM Diet_Record dr
-               WHERE dr.phone = ?
+               JOIN Customer c2 ON dr.Customer_ID = c2.ID
+               JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+               WHERE cp2.Phone = ?
                AND DATE(dr.record_time) = d.date),
               0
             ) <= COALESCE(
               (SELECT SUM(cg2.Quantity)
                FROM Checkin_Goal cg2
                JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
-               WHERE cg2.phone = ?
+               JOIN Customer c2 ON cg2.Customer_ID = c2.ID
+               JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+               WHERE cp2.Phone = ?
                AND ct2.Name LIKE '%饮食%'),
               0
             ) THEN true
@@ -443,7 +481,9 @@ export class HealthSummaryService {
         FROM DateRange d
         CROSS JOIN Checkin_Goal cg
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
-        WHERE cg.phone = ?
+        JOIN Customer c ON cg.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
         AND ct.Met IS NOT NULL  -- 只统计运动类型的目标
         GROUP BY d.date
       )
@@ -461,6 +501,9 @@ export class HealthSummaryService {
     return this.checkinRecordRepository.query(query, [
       month,
       month,
+      phone,
+      phone,
+      phone,
       phone,
       phone,
       phone,
