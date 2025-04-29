@@ -44,7 +44,7 @@ export class StatisticsService {
 
       // 优化查询：先查找有效的客户ID
       const customerQuery = `
-        SELECT COUNT(DISTINCT c.customer_id) as total
+        SELECT COUNT(DISTINCT c.ID) as total
         FROM Customer c
       `;
 
@@ -53,9 +53,9 @@ export class StatisticsService {
 
       // 优化查询：检查关联是否存在
       const joinCheckQuery = `
-        SELECT COUNT(DISTINCT c.customer_id) as count
+        SELECT COUNT(DISTINCT c.ID) as count
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
       `;
 
       const joinCustomerOrderResult =
@@ -87,9 +87,9 @@ export class StatisticsService {
 
       // 完整查询
       let query = `
-        SELECT COUNT(DISTINCT c.customer_id) as total
+        SELECT COUNT(DISTINCT c.ID) as total
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
@@ -239,8 +239,10 @@ export class StatisticsService {
 
         // 查询指定日期的打卡用户数
         let singleDayQuery = `
-          SELECT COUNT(DISTINCT cr.phone) as active_count
+          SELECT COUNT(DISTINCT cp.Phone) as active_count
           FROM Checkin_Record cr
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           WHERE DATE(cr.Completion_Time) = ?
         `;
 
@@ -248,9 +250,10 @@ export class StatisticsService {
 
         if (managementType && managementType !== 'all') {
           singleDayQuery = `
-            SELECT COUNT(DISTINCT cr.phone) as active_count
+            SELECT COUNT(DISTINCT cp.Phone) as active_count
             FROM Checkin_Record cr
-            INNER JOIN Customer c ON cr.phone = c.phone
+            JOIN Customer c ON cr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
             INNER JOIN Orders o ON c.customer_id = o.UserID
             INNER JOIN Advice a ON o.OrderID = a.OrderID
             WHERE DATE(cr.Completion_Time) = ?
@@ -278,12 +281,13 @@ export class StatisticsService {
       // 多天周期计算逻辑
       // 1. 获取所有用户及其首次健康建议日期
       const userQuery = `
-        SELECT c.customer_id, c.phone, MIN(a.datetime) AS first_advice_date
+        SELECT c.ID as customer_id, cp.Phone as phone, MIN(a.datetime) AS first_advice_date
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         ${managementType && managementType !== 'all' ? 'WHERE a.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.phone
+        GROUP BY c.ID, cp.Phone
       `;
 
       const userParams = [];
@@ -317,11 +321,13 @@ export class StatisticsService {
 
       // 批量查询用户在时间范围内的打卡天数
       const checkinQuery = `
-        SELECT cr.phone, COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
+        SELECT cp.Phone as phone, COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
         FROM Checkin_Record cr
-        WHERE cr.phone IN (${userPhones.map(() => '?').join(',')})
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone IN (${userPhones.map(() => '?').join(',')})
         AND cr.Completion_Time BETWEEN ? AND ?
-        GROUP BY cr.phone
+        GROUP BY cp.Phone
       `;
 
       const checkinParams = [
@@ -436,10 +442,11 @@ export class StatisticsService {
       // 如果指定了管理类型，需要关联到 Advice 表进行筛选
       if (managementType && managementType !== 'all') {
         query = `
-          SELECT COUNT(DISTINCT cr.phone) as daily_active
+          SELECT COUNT(DISTINCT cp.Phone) as daily_active
           FROM Checkin_Record cr
-          INNER JOIN Customer c ON cr.phone = c.phone
-          INNER JOIN Orders o ON c.customer_id = o.UserID
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          INNER JOIN Orders o ON c.ID = o.Customer_ID
           INNER JOIN Advice a ON o.OrderID = a.OrderID
           WHERE DATE(cr.Completion_Time) = ?
           AND a.Advice_Module_ID = ?
@@ -448,8 +455,10 @@ export class StatisticsService {
       } else {
         // 如果没有指定管理类型，直接查询打卡记录
         query = `
-          SELECT COUNT(DISTINCT cr.phone) as daily_active
+          SELECT COUNT(DISTINCT cp.Phone) as daily_active
           FROM Checkin_Record cr
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           WHERE DATE(cr.Completion_Time) = ?
         `;
       }
@@ -507,9 +516,9 @@ export class StatisticsService {
             WHEN c.gender = '女' THEN 'F'
             ELSE c.gender 
           END AS gender,
-          COUNT(DISTINCT c.customer_id) AS count
+          COUNT(DISTINCT c.ID) AS count
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
@@ -636,7 +645,7 @@ export class StatisticsService {
           FROM Advice a
         )
         SELECT DISTINCT 
-          c.customer_id,
+          c.ID,
           c.name,
           c.phone,
           CASE 
@@ -653,7 +662,7 @@ export class StatisticsService {
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -677,7 +686,7 @@ export class StatisticsService {
       }
 
       query +=
-        ' GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+        ' GROUP BY c.ID, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
 
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
 
@@ -762,7 +771,7 @@ export class StatisticsService {
           )
           SELECT DISTINCT
             c.name,
-            c.phone,
+            cp.Phone as phone,
             CASE 
               WHEN c.gender = '男' THEN 'M'
               WHEN c.gender = '女' THEN 'F'
@@ -780,8 +789,9 @@ export class StatisticsService {
             1 as checkin_days,
             1 as survival_days
           FROM Checkin_Record cr
-          INNER JOIN Customer c ON cr.phone = c.phone
-          INNER JOIN Orders o ON c.customer_id = o.UserID
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          INNER JOIN Orders o ON c.ID = o.Customer_ID
           INNER JOIN Advice a ON o.OrderID = a.OrderID
           LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -805,7 +815,7 @@ export class StatisticsService {
         }
 
         query +=
-          ' GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+          ' GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
 
         this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
         const users = await this.dataSource.query(query, params);
@@ -863,7 +873,7 @@ export class StatisticsService {
           FROM Advice a
         )
         SELECT
-          c.customer_id AS customer_id,
+          c.ID AS customer_id,
           c.name AS name,
           c.phone AS phone,
           CASE 
@@ -881,7 +891,7 @@ export class StatisticsService {
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name,
           MIN(a.datetime) AS first_advice_date
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -891,7 +901,7 @@ export class StatisticsService {
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.customer_id, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
+        GROUP BY c.ID, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
 
       const params = [];
       if (managementType && managementType !== 'all') {
@@ -928,7 +938,9 @@ export class StatisticsService {
         const checkinQuery = `
           SELECT COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
           FROM Checkin_Record cr
-          WHERE cr.phone = ?
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          WHERE cp.Phone = ?
           AND cr.Completion_Time BETWEEN ? AND ?
         `;
 
@@ -1058,7 +1070,7 @@ export class StatisticsService {
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Checkin_Record cr
         INNER JOIN Customer c ON cr.phone = c.phone
-        LEFT JOIN Orders o ON c.customer_id = o.UserID
+        LEFT JOIN Orders o ON c.ID = o.Customer_ID
         LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -1103,7 +1115,7 @@ export class StatisticsService {
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
           FROM Checkin_Record cr
           INNER JOIN Customer c ON cr.phone = c.phone
-          INNER JOIN Orders o ON c.customer_id = o.UserID
+          INNER JOIN Orders o ON c.ID = o.Customer_ID
           INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           INNER JOIN Advice a ON o.OrderID = a.OrderID
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -1176,7 +1188,7 @@ export class StatisticsService {
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
-        INNER JOIN Orders o ON c.customer_id = o.UserID
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
@@ -1329,7 +1341,7 @@ export class StatisticsService {
         SELECT DISTINCT
           c.name,
           c.phone,
-          c.customer_id,
+          c.ID,
           c.gender
         FROM Customer c
         WHERE 1=1
@@ -1385,7 +1397,9 @@ export class StatisticsService {
           FROM Checkin_Goal cg
           LEFT JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
           LEFT JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
-          WHERE cg.phone = ?
+          JOIN Customer c ON cg.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          WHERE cp.Phone = ?
         `;
 
         let goals = [];
@@ -1420,8 +1434,12 @@ export class StatisticsService {
                 Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
               LEFT JOIN 
                 Checkin_Unit cu ON cr.Unit_ID = cu.ID
+              JOIN
+                Customer c ON cr.Customer_ID = c.ID
+              JOIN
+                Customer_Phone cp ON c.ID = cp.Customer_ID
               WHERE 
-                cr.phone = ?
+                cp.Phone = ?
                 AND DATE(cr.Completion_Time) = ?
               ORDER BY
                 cr.Completion_Time ASC
@@ -1495,9 +1513,11 @@ export class StatisticsService {
           let totalCaloriesOut = 0;
           try {
             const totalCaloriesOutQuery = `
-              SELECT COALESCE(SUM(calories), 0) as total_calories
-              FROM Checkin_Record
-              WHERE phone = ? AND DATE(Completion_Time) = ?
+              SELECT COALESCE(SUM(cr.calories), 0) as total_calories
+              FROM Checkin_Record cr
+              JOIN Customer c ON cr.Customer_ID = c.ID
+              JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+              WHERE cp.Phone = ? AND DATE(cr.Completion_Time) = ?
             `;
 
             const totalCaloriesOutResult = await this.dataSource.query(
@@ -1761,23 +1781,25 @@ export class StatisticsService {
         const query = `
           SELECT 
             DATE(cr.Completion_Time) as checkin_date,
-            COUNT(DISTINCT cr.phone) as total_users,
+            COUNT(DISTINCT cp.Phone) as total_users,
             SUM(CASE 
               WHEN ct.ID IN (1, 2, 8, 18) THEN 1 
               ELSE 0 
             END) as exercise_count,
             COUNT(DISTINCT CASE 
-              WHEN ct.ID IN (1, 2, 8, 18) THEN cr.phone 
+              WHEN ct.ID IN (1, 2, 8, 18) THEN cp.Phone 
               END) as exercise_users,
             SUM(CASE 
               WHEN ct.ID = 4 THEN 1 
               ELSE 0 
             END) as diet_count,
             COUNT(DISTINCT CASE 
-              WHEN ct.ID = 4 THEN cr.phone 
+              WHEN ct.ID = 4 THEN cp.Phone 
               END) as diet_users,
             GROUP_CONCAT(DISTINCT ct.ID) as type_ids
           FROM Checkin_Record cr
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
           WHERE cr.Completion_Time BETWEEN ? AND ?
           GROUP BY checkin_date
@@ -1912,7 +1934,7 @@ export class StatisticsService {
           // 对于饮食查询，应该完全使用Diet_Record表，不应依赖Checkin_Record表
           const dietUserQuery = `
             SELECT 
-              c.customer_id,
+              c.ID as customer_id,
               c.name,
               cp.Phone as phone,
               CASE 
@@ -1945,10 +1967,9 @@ export class StatisticsService {
                 )
               )
             )
-            GROUP BY c.customer_id, c.name, cp.Phone, gender, age
+            GROUP BY c.ID, c.name, cp.Phone, gender, age
             ORDER BY c.name
           `;
-
           this.logger.log(`执行饮食用户查询: ${dietUserQuery}`);
           const dietUsers = await this.dataSource.query(dietUserQuery, [
             date,
@@ -1980,7 +2001,7 @@ export class StatisticsService {
         // 查询当日打卡用户
         const userQuery = `
           SELECT 
-            c.customer_id,
+            c.ID as customer_id,
             c.name,
             cp.Phone as phone,
             CASE 
@@ -2000,7 +2021,7 @@ export class StatisticsService {
           LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
           WHERE cr.Completion_Time BETWEEN ? AND ?
           ${typeCondition}
-          GROUP BY c.customer_id, c.name, cp.Phone, gender, age
+          GROUP BY c.ID, c.name, cp.Phone, gender, age
           ORDER BY c.name
         `;
 
