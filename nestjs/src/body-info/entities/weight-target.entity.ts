@@ -5,10 +5,7 @@ export class WeightTarget {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ length: 20 })
-  phone: string;
-
-  @Column({ length: 50 })
+  @Column({ name: 'Customer_ID' })
   customer_id: string;
 
   @Column({ type: 'decimal', precision: 5, scale: 2 })

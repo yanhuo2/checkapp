@@ -39,8 +39,14 @@ export class BodyInfoService {
   }) {
     try {
       // 1. 获取客户信息
+      const customerQuery = `
+        SELECT c.ID as customer_id, c.gender 
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+      `;
       const customer = await this.customerRepository.query(
-        'SELECT customer_id, gender FROM Customer WHERE phone = ?',
+        customerQuery,
         [data.phone],
       );
 
@@ -57,7 +63,7 @@ export class BodyInfoService {
           (data.gender === 'F' && customer[0].gender !== '女'))
       ) {
         await this.customerRepository.query(
-          'UPDATE Customer SET gender = ? WHERE customer_id = ?',
+          'UPDATE Customer SET gender = ? WHERE ID = ?',
           [data.gender === 'M' ? '男' : '女', customerId],
         );
       }
@@ -67,7 +73,7 @@ export class BodyInfoService {
 
       // 2. 检查是否已存在相同时间的记录
       const existingRecord = await this.customerRepository.query(
-        'SELECT ID FROM Physical_Exam_Record WHERE customer_id = ? AND exam_date = ?',
+        'SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? AND exam_date = ?',
         [customerId, recordTime],
       );
 
@@ -86,7 +92,7 @@ export class BodyInfoService {
         await this.customerRepository.query(
           `UPDATE Physical_Exam_Record 
            SET height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
-               systolic_pressure = ?, diastolic_pressure = ?, order_code = ?
+               systolic_pressure = ?, diastolic_pressure = ?
            WHERE ID = ?`,
           [
             data.height || null,
@@ -96,7 +102,6 @@ export class BodyInfoService {
             data.hip || null,
             data.systolic_pressure || null,
             data.diastolic_pressure || null,
-            null,
             existingRecord[0].ID,
           ],
         );
@@ -105,9 +110,9 @@ export class BodyInfoService {
         // 插入新记录
         result = await this.customerRepository.query(
           `INSERT INTO Physical_Exam_Record 
-           (customer_id, exam_date, height, weight, bmi, waist, hip, 
-            systolic_pressure, diastolic_pressure, order_code) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (Customer_ID, exam_date, height, weight, bmi, waist, hip, 
+            systolic_pressure, diastolic_pressure) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             customerId,
             recordTime,
@@ -118,7 +123,6 @@ export class BodyInfoService {
             data.hip || null,
             data.systolic_pressure || null,
             data.diastolic_pressure || null,
-            null,
           ],
         );
       }
@@ -143,8 +147,14 @@ export class BodyInfoService {
   }): Promise<any> {
     try {
       // 1. 验证客户是否存在
+      const customerQuery = `
+        SELECT c.ID as customer_id
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+      `;
       const customer = await this.customerRepository.query(
-        'SELECT customer_id FROM Customer WHERE phone = ?',
+        customerQuery,
         [data.phone],
       );
 
@@ -152,11 +162,11 @@ export class BodyInfoService {
         throw new Error('Customer not found');
       }
 
-      const customerId = customer[0].customer_id;
+      const customerId = Number(customer[0].customer_id);
 
       // 2. 检查是否已存在目标记录
       const existingTarget = await this.weightTargetRepository.findOne({
-        where: { phone: data.phone },
+        where: { customer_id: String(customerId) },
       });
 
       if (existingTarget) {
@@ -172,7 +182,7 @@ export class BodyInfoService {
         // 创建新记录
         await this.weightTargetRepository.save({
           phone: data.phone,
-          customer_id: customerId,
+          customer_id: String(customerId),
           target_weight: data.target_weight,
           target_date: new Date(data.target_date),
         });
@@ -180,7 +190,11 @@ export class BodyInfoService {
 
       return {
         code: 200,
-        message: existingTarget ? '目标更新成功' : '目标设置成功',
+        message: existingTarget ? '更新成功' : '提交成功',
+        data: {
+          target_weight: data.target_weight,
+          target_date: data.target_date,
+        },
       };
     } catch (error) {
       this.logger.error(`Error submitting weight target: ${error.message}`);
@@ -206,9 +220,10 @@ export class BodyInfoService {
           wt.target_weight,
           wt.target_date
         FROM Customer c
-        LEFT JOIN Physical_Exam_Record per ON c.customer_id = per.customer_id
-        LEFT JOIN Weight_Target wt ON c.phone = wt.phone
-        WHERE c.phone = ?
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Physical_Exam_Record per ON c.ID = per.Customer_ID
+        LEFT JOIN Weight_Target wt ON c.ID = wt.Customer_ID
+        WHERE cp.Phone = ?
         ORDER BY per.exam_date DESC
       `;
 
