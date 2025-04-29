@@ -181,7 +181,6 @@ export class BodyInfoService {
       } else {
         // 创建新记录
         await this.weightTargetRepository.save({
-          phone: data.phone,
           customer_id: String(customerId),
           target_weight: data.target_weight,
           target_date: new Date(data.target_date),
