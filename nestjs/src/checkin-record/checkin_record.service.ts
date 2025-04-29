@@ -38,8 +38,8 @@ export class CheckinRecordService {
     let query = `
       SELECT 
         cr.ID,
-        cr.phone,
-        cr.customer_id,
+        cp.Phone as phone,
+        cr.Customer_ID as customer_id,
         cr.Checkin_Type_ID,
         ct.Name AS Checkin_Type_Name,
         cr.Quantity,
@@ -49,12 +49,16 @@ export class CheckinRecordService {
         DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d %H:%i:%s') as Completion_Time
       FROM 
         Checkin_Record cr
+      JOIN 
+        Customer c ON cr.Customer_ID = c.ID
+      JOIN 
+        Customer_Phone cp ON c.ID = cp.Customer_ID
       LEFT JOIN 
         Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
       LEFT JOIN 
         Checkin_Unit cu ON cr.Unit_ID = cu.ID
       WHERE 
-        cr.phone = ?
+        cp.Phone = ?
     `;
 
     const params = [phone];
