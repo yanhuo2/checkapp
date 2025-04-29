@@ -40,29 +40,41 @@ export class DietService {
     endDate?: string,
   ): Promise<DietRecord[]> {
     try {
-      const queryBuilder = this.dietRecordRepository
-        .createQueryBuilder('record')
-        .leftJoinAndSelect('record.meal_type', 'meal_type')
-        .where('record.phone = :phone', { phone });
+      let query = `
+        SELECT 
+          record.id,
+          record.Customer_ID,
+          record.meal_type_id,
+          mt.name as meal_type_name,
+          record.description,
+          record.calories,
+          DATE_FORMAT(record.record_time, '%Y-%m-%d %H:%i:%s') as record_time,
+          record.created_at,
+          record.updated_at
+        FROM 
+          Diet_Record record
+        JOIN 
+          Customer c ON record.Customer_ID = c.ID
+        JOIN 
+          Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN 
+          Meal_Type mt ON record.meal_type_id = mt.id
+        WHERE 
+          cp.Phone = ?
+      `;
+
+      const params = [phone];
 
       if (startDate && endDate) {
-        queryBuilder.andWhere(
-          'record.record_time BETWEEN :startDate AND :endDate',
-          {
-            startDate: `${startDate} 00:00:00`,
-            endDate: `${endDate} 23:59:59`,
-          },
-        );
+        query += ` AND DATE(record.record_time) BETWEEN ? AND ?`;
+        params.push(startDate, endDate);
       }
 
-      queryBuilder.orderBy('record.record_time', 'DESC');
+      query += ` ORDER BY record.record_time DESC`;
 
-      const records = await queryBuilder.getMany();
+      const records = await this.dietRecordRepository.query(query, params);
 
-      return records.map((record) => ({
-        ...record,
-        meal_type_name: record.meal_type?.name,
-      }));
+      return records;
     } catch (error) {
       this.logger.error(`Error querying diet records: ${error.message}`);
       throw error;
@@ -86,8 +98,14 @@ export class DietService {
         throw new HttpException('Invalid meal type', HttpStatus.BAD_REQUEST);
       }
 
-      // 2. 验证客户是否存在
-      const customerQuery = `SELECT customer_id FROM Customer WHERE phone = ? LIMIT 1`;
+      // 2. 通过手机号查询客户ID
+      const customerQuery = `
+        SELECT c.ID as customer_id 
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        LIMIT 1
+      `;
       const customerResult = await this.dietRecordRepository.query(
         customerQuery,
         [phone],
@@ -96,21 +114,30 @@ export class DietService {
         this.logger.error(`Customer with phone ${phone} not found`);
         throw new HttpException('Customer not found', HttpStatus.BAD_REQUEST);
       }
+      
+      const customerId = customerResult[0].customer_id;
 
       // 3. 检查是否已存在同日期同餐食类型的记录
       const recordDate = new Date(record_time);
 
       // 使用SQL的DATE函数确保只比较日期部分，避免时区问题
-      const existingRecord = await this.dietRecordRepository
-        .createQueryBuilder('record')
-        .where('record.phone = :phone', { phone })
-        .andWhere('record.meal_type_id = :mealTypeId', {
-          mealTypeId: meal_type_id,
-        })
-        .andWhere('DATE(record.record_time) = DATE(:recordDate)', {
-          recordDate: recordDate.toISOString().split('T')[0],
-        })
-        .getOne();
+      const existingRecordQuery = `
+        SELECT record.* 
+        FROM Diet_Record record
+        JOIN Customer c ON record.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        AND record.meal_type_id = ?
+        AND DATE(record.record_time) = ?
+        LIMIT 1
+      `;
+      
+      const existingRecordResult = await this.dietRecordRepository.query(
+        existingRecordQuery,
+        [phone, meal_type_id, recordDate.toISOString().split('T')[0]],
+      );
+      
+      const existingRecord = existingRecordResult.length > 0 ? existingRecordResult[0] : null;
 
       if (existingRecord) {
         // 更新现有记录
@@ -118,12 +145,30 @@ export class DietService {
           `Updating existing diet record (id: ${existingRecord.id}) for phone ${phone} and meal type ${meal_type_id}`,
         );
 
-        existingRecord.description = description;
-        existingRecord.calories = calories || existingRecord.calories;
-        existingRecord.record_time = new Date(record_time);
+        const updateQuery = `
+          UPDATE Diet_Record 
+          SET description = ?, 
+              calories = ?, 
+              record_time = ?,
+              updated_at = NOW()
+          WHERE id = ?
+        `;
+        
+        await this.dietRecordRepository.query(
+          updateQuery,
+          [
+            description, 
+            calories || existingRecord.calories, 
+            new Date(record_time),
+            existingRecord.id
+          ]
+        );
+        
+        // 查询更新后的记录
+        const updatedRecord = await this.dietRecordRepository.findOneBy({
+          id: existingRecord.id,
+        });
 
-        const updatedRecord =
-          await this.dietRecordRepository.save(existingRecord);
         return {
           ...updatedRecord,
           isUpdated: true,
@@ -131,25 +176,41 @@ export class DietService {
       } else {
         // 创建新记录
         this.logger.debug('Inserting new diet record with data:', {
-          phone,
+          customerId,
           meal_type_id,
           description,
           record_time,
           calories,
         });
 
-        const dietRecord = await this.dietRecordRepository.create({
-          phone,
-          meal_type_id,
-          description,
-          record_time: new Date(record_time),
-          calories: calories || null,
+        const insertQuery = `
+          INSERT INTO Diet_Record (
+            Customer_ID,
+            meal_type_id,
+            description,
+            record_time,
+            calories
+          ) VALUES (?, ?, ?, ?, ?)
+        `;
+        
+        const insertResult = await this.dietRecordRepository.query(
+          insertQuery,
+          [
+            customerId,
+            meal_type_id,
+            description,
+            new Date(record_time),
+            calories || null
+          ]
+        );
+        
+        // 查询新插入的记录
+        const newRecord = await this.dietRecordRepository.findOneBy({
+          id: insertResult.insertId,
         });
-        const savedDietRecord =
-          await this.dietRecordRepository.save(dietRecord);
 
         return {
-          ...savedDietRecord,
+          ...newRecord,
           isUpdated: false,
         };
       }

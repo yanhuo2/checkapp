@@ -57,10 +57,12 @@ export class HealthSummaryService {
 
   private async getDietaryIntake(phone: string, date: string): Promise<number> {
     const query = `
-      SELECT COALESCE(SUM(calories), 0) as total_intake
-      FROM Diet_Record
-      WHERE phone = ?
-      AND DATE(record_time) = ?
+      SELECT COALESCE(SUM(dr.calories), 0) as total_intake
+      FROM Diet_Record dr
+      JOIN Customer c ON dr.Customer_ID = c.ID
+      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      WHERE cp.Phone = ?
+      AND DATE(dr.record_time) = ?
     `;
     const result = await this.customerRepository.query(query, [phone, date]);
     return result[0]?.total_intake || 0;
@@ -71,9 +73,11 @@ export class HealthSummaryService {
     date: string,
   ): Promise<number> {
     const query = `
-      SELECT COALESCE(SUM(calories), 0) as total_calories
+      SELECT COALESCE(SUM(cr.calories), 0) as total_calories
       FROM Checkin_Record cr
-      WHERE cr.phone = ?
+      JOIN Customer c ON cr.Customer_ID = c.ID
+      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      WHERE cp.Phone = ?
       AND DATE(cr.Completion_Time) = ?
     `;
     const result = await this.checkinRecordRepository.query(query, [
@@ -92,12 +96,16 @@ export class HealthSummaryService {
         (SELECT COALESCE(SUM(cg.Quantity), 0)
          FROM Checkin_Goal cg
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
-         WHERE cg.phone = ? 
+         JOIN Customer c ON cg.Customer_ID = c.ID
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ? 
          AND ct.Name LIKE '%饮食%') - 
-        (SELECT COALESCE(SUM(calories), 0)
-         FROM Diet_Record
-         WHERE phone = ?
-         AND DATE(record_time) = ?) as remaining
+        (SELECT COALESCE(SUM(dr.calories), 0)
+         FROM Diet_Record dr
+         JOIN Customer c ON dr.Customer_ID = c.ID
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE cp.Phone = ?
+         AND DATE(dr.record_time) = ?) as remaining
     `;
     const result = await this.checkinRecordRepository.query(query, [
       phone,
@@ -187,7 +195,9 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 WHERE dr2.phone = cg.phone
+                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
+                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                 WHERE cp2.Phone = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) = cg.Quantity
@@ -195,7 +205,9 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 WHERE dr2.phone = cg.phone
+                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
+                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                 WHERE cp2.Phone = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) >= cg.Quantity
@@ -203,7 +215,9 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 WHERE dr2.phone = cg.phone
+                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
+                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+                 WHERE cp2.Phone = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) <= cg.Quantity
@@ -213,17 +227,22 @@ export class HealthSummaryService {
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
         JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
         JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
+        JOIN Customer c ON cg.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Diet_Record dr ON dr.meal_type_id = ct.ID 
-          AND dr.phone = cg.phone 
+          AND dr.Customer_ID = c.ID
           AND DATE(dr.record_time) = ?
-        WHERE cg.phone = ?
+        WHERE cp.Phone = ?
         AND ct.Name LIKE '%饮食%'
         GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
         ORDER BY cg.ID ASC
       `;
       const goals = await this.customerRepository.query(query, [
+        phone,
         date,
+        phone,
         date,
+        phone,
         date,
         date,
         phone,

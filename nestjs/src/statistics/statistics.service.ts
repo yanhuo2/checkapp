@@ -1449,10 +1449,14 @@ export class StatisticsService {
                 DATE_FORMAT(dr.record_time, '%Y-%m-%d %H:%i') as record_time
               FROM 
                 Diet_Record dr
+              JOIN 
+                Customer c ON dr.Customer_ID = c.ID
+              JOIN 
+                Customer_Phone cp ON c.ID = cp.Customer_ID
               LEFT JOIN 
                 Meal_Type mt ON dr.meal_type_id = mt.id
               WHERE 
-                dr.phone = ?
+                cp.Phone = ?
                 AND DATE(dr.record_time) = ?
               ORDER BY
                 dr.record_time ASC
@@ -1471,9 +1475,11 @@ export class StatisticsService {
           let totalCaloriesIn = 0;
           try {
             const totalCaloriesInQuery = `
-              SELECT COALESCE(SUM(calories), 0) as total_calories
-              FROM Diet_Record
-              WHERE phone = ? AND DATE(record_time) = ?
+              SELECT COALESCE(SUM(dr.calories), 0) as total_calories
+              FROM Diet_Record dr
+              JOIN Customer c ON dr.Customer_ID = c.ID
+              JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+              WHERE cp.Phone = ? AND DATE(dr.record_time) = ?
             `;
 
             const totalCaloriesInResult = await this.dataSource.query(
@@ -1711,11 +1717,13 @@ export class StatisticsService {
         if (checkinType === 'diet') {
           const dietQuery = `
             SELECT 
-              DATE(record_time) as diet_date,
+              DATE(dr.record_time) as diet_date,
               COUNT(*) as diet_count,
-              COUNT(DISTINCT phone) as diet_users
-            FROM Diet_Record
-            WHERE record_time BETWEEN ? AND ?
+              COUNT(DISTINCT cp.Phone) as diet_users
+            FROM Diet_Record dr
+            JOIN Customer c ON dr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE dr.record_time BETWEEN ? AND ?
             GROUP BY diet_date
           `;
 
@@ -1795,11 +1803,13 @@ export class StatisticsService {
           // 查询Diet_Record表中的当天饮食记录数据
           const dietQuery = `
             SELECT 
-              DATE(record_time) as diet_date,
+              DATE(dr.record_time) as diet_date,
               COUNT(*) as diet_count,
-              COUNT(DISTINCT phone) as diet_users
-            FROM Diet_Record
-            WHERE record_time BETWEEN ? AND ?
+              COUNT(DISTINCT cp.Phone) as diet_users
+            FROM Diet_Record dr
+            JOIN Customer c ON dr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE dr.record_time BETWEEN ? AND ?
             GROUP BY diet_date
           `;
 
@@ -1902,7 +1912,7 @@ export class StatisticsService {
             SELECT 
               c.customer_id,
               c.name,
-              c.phone,
+              cp.Phone as phone,
               CASE 
                 WHEN c.gender = '男' THEN 'M'
                 WHEN c.gender = '女' THEN 'F'
@@ -1914,141 +1924,39 @@ export class StatisticsService {
               'false' as has_exercise,
               'true' as has_diet
             FROM Diet_Record dr
-            LEFT JOIN Customer c ON dr.phone = c.phone
+            JOIN Customer c ON dr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
             WHERE DATE(dr.record_time) = ?
-            GROUP BY c.customer_id, c.name, c.phone, gender, age
+            AND cp.Phone NOT IN (
+              SELECT DISTINCT cp2.Phone
+              FROM Checkin_Record cr 
+              JOIN Customer c2 ON cr.Customer_ID = c2.ID
+              JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
+              WHERE DATE(cr.Completion_Time) = ? AND (
+                cr.Checkin_Type_ID = 4 OR 
+                cp2.Phone IN (
+                  SELECT DISTINCT cp3.Phone 
+                  FROM Diet_Record dr2
+                  JOIN Customer c3 ON dr2.Customer_ID = c3.ID
+                  JOIN Customer_Phone cp3 ON c3.ID = cp3.Customer_ID
+                  WHERE DATE(dr2.record_time) = DATE(?)
+                )
+              )
+            )
+            GROUP BY c.customer_id, c.name, cp.Phone, gender, age
             ORDER BY c.name
           `;
 
           this.logger.log(`执行饮食用户查询: ${dietUserQuery}`);
-          const dietUsers = await this.dataSource.query(dietUserQuery, [date]);
-          this.logger.log(`查询到 ${dietUsers.length} 个饮食用户`);
-
-          // 处理用户数据
-          const processedUsers = dietUsers.map((user) => ({
-            date,
-            customerId: user.customer_id,
-            name: user.name,
-            phone: user.phone,
-            gender: user.gender,
-            age: user.age,
-            lastCheckinTime: null,
-            exerciseTimes: [],
-            dietTimes: user.diet_times ? user.diet_times.split(',') : [],
-            hasExercise: false,
-            hasDiet: true,
-          }));
-
-          // 将饮食用户添加到结果中
-          dailyCheckinUsers.push(...processedUsers);
-
-          // 跳过后面的Checkin_Record查询
-          continue;
-        }
-
-        // 查询当日打卡用户
-        const userQuery = `
-          SELECT 
-            c.customer_id,
-            c.name,
-            c.phone,
-            CASE 
-              WHEN c.gender = '男' THEN 'M'
-              WHEN c.gender = '女' THEN 'F'
-              ELSE c.gender 
-            END AS gender,
-            TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID IN (1, 2, 8, 18) THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as exercise_times,
-            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID = 4 THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as diet_times,
-            MAX(CASE WHEN ct.ID IN (1, 2, 8, 18) THEN 'true' ELSE 'false' END) as has_exercise,
-            (CASE WHEN EXISTS (
-               SELECT 1 FROM Diet_Record dr 
-               WHERE dr.phone = c.phone AND DATE(dr.record_time) = DATE(?)
-            ) THEN 'true' ELSE MAX(CASE WHEN ct.ID = 4 THEN 'true' ELSE 'false' END) END) as has_diet
-          FROM Checkin_Record cr
-          LEFT JOIN Customer c ON cr.phone = c.phone
-          LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-          WHERE cr.Completion_Time BETWEEN ? AND ?
-          ${typeCondition}
-          GROUP BY c.customer_id, c.name, c.phone, gender, age
-          ORDER BY c.name
-        `;
-
-        const userParams =
-          checkinType === 'diet'
-            ? [date, date, startOfDay, endOfDay]
-            : [date, startOfDay, endOfDay];
-
-        this.logger.log(`执行用户查询: ${userQuery}`);
-        const users = await this.dataSource.query(userQuery, userParams);
-        this.logger.log(`查询到 ${users.length} 个用户`);
-
-        // 获取Diet_Record表的饮食记录时间
-        const dietTimesQuery = `
-          SELECT 
-            dr.phone,
-            GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_record_times
-          FROM Diet_Record dr
-          WHERE DATE(dr.record_time) = ?
-          GROUP BY dr.phone
-        `;
-
-        this.logger.log(`执行饮食记录时间查询: ${dietTimesQuery}`);
-        const dietTimes = await this.dataSource.query(dietTimesQuery, [date]);
-        this.logger.log(`查询到 ${dietTimes.length} 条饮食记录时间`);
-
-        // 创建一个电话号码到饮食时间的映射
-        const phoneToFoodTimes = {};
-        if (dietTimes && dietTimes.length > 0) {
-          dietTimes.forEach((item) => {
-            phoneToFoodTimes[item.phone] = item.diet_record_times;
-          });
-        }
-
-        // 如果是饮食类型查询，还需要添加只有饮食记录但没有打卡记录的用户
-        if (checkinType === '' || checkinType === 'diet') {
-          const dietOnlyUserQuery = `
-            SELECT 
-              c.customer_id,
-              c.name,
-              c.phone,
-              CASE 
-                WHEN c.gender = '男' THEN 'M'
-                WHEN c.gender = '女' THEN 'F'
-                ELSE c.gender 
-              END AS gender,
-              TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-              NULL as exercise_times,
-              GROUP_CONCAT(DISTINCT dr.record_time ORDER BY dr.record_time DESC SEPARATOR ',') as diet_times,
-              'false' as has_exercise,
-              'true' as has_diet
-            FROM Diet_Record dr
-            LEFT JOIN Customer c ON dr.phone = c.phone
-            WHERE DATE(dr.record_time) = ?
-            AND dr.phone NOT IN (
-              SELECT DISTINCT cr.phone 
-              FROM Checkin_Record cr 
-              WHERE DATE(cr.Completion_Time) = ? AND (
-                cr.Checkin_Type_ID = 4 OR 
-                cr.phone IN (SELECT DISTINCT phone FROM Diet_Record WHERE DATE(record_time) = DATE(?))
-              )
-            )
-            GROUP BY c.customer_id, c.name, c.phone, gender, age
-            ORDER BY c.name
-          `;
-
-          this.logger.log(`执行饮食用户查询: ${dietOnlyUserQuery}`);
-          const dietOnlyUsers = await this.dataSource.query(dietOnlyUserQuery, [
+          const dietUsers = await this.dataSource.query(dietUserQuery, [
             date,
             date,
             date,
           ]);
-          this.logger.log(
-            `查询到 ${dietOnlyUsers.length} 个只有饮食记录的用户`,
-          );
+          this.logger.log(`查询到 ${dietUsers.length} 个只有饮食记录的用户`);
 
           // 将只有饮食记录的用户添加到结果中
-          users.push(...dietOnlyUsers);
+          users.push(...dietUsers);
         }
 
         // 处理用户数据
