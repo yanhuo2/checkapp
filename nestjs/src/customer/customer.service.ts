@@ -124,12 +124,16 @@ export class CustomerService {
 
   async verifyCustomer(phone: string, password: string): Promise<any> {
     try {
-      const customer = await this.customerRepository.findOne({
-        where: { phone: phone },
-        select: ['ID', 'name', 'phone', 'gender', 'status', 'customerId'],
-      });
-
-      if (!customer) {
+      // 使用Customer_Phone表关联查询客户信息
+      const customerQuery = `
+        SELECT c.ID, c.name, c.gender, c.status, c.Customer_Number as customerId, cp.Phone as phone
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+      `;
+      const customers = await this.customerRepository.query(customerQuery, [phone]);
+      
+      if (!customers || customers.length === 0) {
         throw new HttpException(
           {
             code: 404,
@@ -139,6 +143,8 @@ export class CustomerService {
           HttpStatus.NOT_FOUND,
         );
       }
+      
+      const customer = customers[0];
 
       // 获取身份证后6位作为密码，并转换为大写
       const correctPassword = customer.customerId.slice(-6).toUpperCase();
