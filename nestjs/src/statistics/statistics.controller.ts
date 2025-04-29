@@ -320,27 +320,28 @@ export class StatisticsController {
       // 构建查询
       let query = `
         SELECT 
-          name,
-          phone,
+          c.name,
+          cp.Phone as phone,
           CASE 
-            WHEN gender = '男' THEN 'M'
-            WHEN gender = '女' THEN 'F'
-            ELSE gender 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
           END AS gender,
-          TIMESTAMPDIFF(YEAR, birthday, CURDATE()) AS age
-        FROM Customer
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE 1=1
       `;
 
       const params = [];
 
       if (phone) {
-        query += ` AND phone = ?`;
+        query += ` AND cp.Phone = ?`;
         params.push(phone);
       }
 
       if (name) {
-        query += ` AND name LIKE ?`;
+        query += ` AND c.name LIKE ?`;
         params.push(`%${name}%`);
       }
 

@@ -662,9 +662,9 @@ export class StatisticsService {
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
@@ -707,59 +707,57 @@ export class StatisticsService {
   }
 
   // 获取活跃用户详情
-  async getActiveUserDetails(
-    managementType?: string,
-    startDate?: string,
-    endDate?: string,
-  ): Promise<any[]> {
-    this.logger.log(
-      `获取活跃用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`,
-    );
+  async getActiveUserDetails(fromDate: string, toDate: string, managementType?: string): Promise<any[]> {
+    this.logger.log(`获取活跃用户详情: fromDate=${fromDate}, toDate=${toDate}, managementType=${managementType}`);
 
     try {
-      // 设置日期范围
-      let startDateObj, endDateObj, startDateStr, endDateStr;
+      // 构建基础查询
+      let query = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.OrderID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
+        SELECT DISTINCT
+          c.name,
+          cp.Phone as phone,
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
+          am.Name AS module_name,
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+        FROM Checkin_Record cr
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Orders o ON c.ID = o.Customer_ID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Review r ON o.OrderID = r.OrderID
+        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+        WHERE DATE(cr.Completion_Time) BETWEEN ? AND ?
+        GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
+      `;
 
-      // 使用传入的日期范围，如果有的话
-      if (startDate && endDate) {
-        startDateObj = new Date(startDate);
-        endDateObj = new Date(endDate);
-        // 为了确保日期范围包含完整的一天，将结束日期设置为当天的23:59:59
-        endDateObj.setHours(23, 59, 59, 999);
-        startDateStr = startDate;
-        endDateStr = endDate;
-        this.logger.log(`使用传入的日期范围: ${startDateStr} 至 ${endDateStr}`);
-      } else {
-        // 获取当前日期作为结束日期
-        endDateObj = new Date();
-        endDateStr = endDateObj.toISOString().split('T')[0];
+      const params = [fromDate, toDate];
 
-        // 获取一个月前的日期作为默认开始日期
-        startDateObj = new Date();
-        startDateObj.setMonth(startDateObj.getMonth() - 1);
-        startDateStr = startDateObj.toISOString().split('T')[0];
-        this.logger.log(`使用默认的日期范围: ${startDateStr} 至 ${endDateStr}`);
-      }
-
-      // 计算日期范围的天数差
-      const daysDiff =
-        Math.max(
-          1,
-          Math.floor(
-            (endDateObj.getTime() - startDateObj.getTime()) /
-              (1000 * 60 * 60 * 24),
-          ),
-        ) + 1;
-      this.logger.log(`日期范围天数: ${daysDiff}`);
-
-      // 当日期范围是单天时，直接查询该日期的打卡用户
-      if (startDateStr === endDateStr) {
-        this.logger.log(
-          `检测到单天日期范围: ${startDateStr}，采用简化的活跃用户详情查询逻辑`,
-        );
-
-        // 查询指定日期的打卡用户详情
-        let query = `
+      // 如果指定了管理类型，添加额外条件
+      if (managementType && managementType !== 'all') {
+        query = `
           WITH LatestAdvice AS (
             SELECT 
               a.OrderID,
@@ -784,243 +782,32 @@ export class StatisticsService {
             am.Name AS module_name,
             u1.Name AS manager_name,
             u2.Name AS doctor_name,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name,
-            '100%' as checkin_rate,
-            1 as checkin_days,
-            1 as survival_days
+            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
           FROM Checkin_Record cr
           JOIN Customer c ON cr.Customer_ID = c.ID
           JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           INNER JOIN Orders o ON c.ID = o.Customer_ID
-          INNER JOIN Advice a ON o.OrderID = a.OrderID
-          LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+          INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-          LEFT JOIN (
-            SELECT DISTINCT or_r.OrderID, rev.ReportURL 
-            FROM Order_Review or_r
-            JOIN Review rev ON or_r.ReviewID = rev.reviewId
-          ) r ON o.OrderID = r.OrderID
+          LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
           LEFT JOIN Summary s ON os.SummaryID = s.summaryID
-          WHERE DATE(cr.Completion_Time) = ?
+          WHERE DATE(cr.Completion_Time) BETWEEN ? AND ?
+          AND la.Advice_Module_ID = ?
+          GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         `;
-
-        const params = [startDateStr];
-
-        if (managementType && managementType !== 'all') {
-          query += ' AND la.Advice_Module_ID = ?';
-          params.push(managementType);
-        }
-
-        query +=
-          ' GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
-
-        this.logger.debug(`单天模式SQL查询: ${query}, 参数: ${params}`);
-        const users = await this.dataSource.query(query, params);
-        this.logger.log(`单天模式查询到 ${users.length} 个活跃用户详情`);
-
-        // 处理团检组织信息
-        const processedUsers = this.processCheckGroupInfo(users);
-
-        if (processedUsers.length > 0) {
-          this.logger.debug(
-            `第一个用户数据示例: ${JSON.stringify(processedUsers[0])}`,
-          );
-          // 检查order_time字段是否存在
-          if (processedUsers[0].order_time) {
-            this.logger.debug(
-              `订单时间字段存在，格式: ${processedUsers[0].order_time}`,
-            );
-          } else {
-            this.logger.warn(`订单时间字段不存在!`);
-          }
-
-          // 检查order_type字段是否存在
-          if (processedUsers[0].order_type) {
-            this.logger.debug(
-              `订单类型字段存在，值: ${processedUsers[0].order_type}`,
-            );
-          } else {
-            this.logger.warn(`订单类型字段不存在!`);
-          }
-
-          // 检查check_group_name字段是否存在
-          if (processedUsers[0].check_group_name) {
-            this.logger.debug(
-              `团检组织字段存在，值: ${processedUsers[0].check_group_name}`,
-            );
-          } else {
-            this.logger.warn(`团检组织字段不存在!`);
-          }
-        }
-
-        this.logger.log(`活跃用户详情: ${processedUsers.length} 条记录`);
-        return processedUsers;
-      }
-
-      // 否则，使用原有的多天周期计算逻辑
-      // 1. 获取所有用户，不需要医生审核的健康建议
-      const userQuery = `
-        WITH LatestAdvice AS (
-          SELECT 
-            a.OrderID,
-            a.Advice_Module_ID,
-            a.Advice_User_ID,
-            a.Assign_User_ID,
-            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
-          FROM Advice a
-        )
-        SELECT
-          c.ID AS customer_id,
-          c.name AS name,
-          c.phone AS phone,
-          CASE 
-            WHEN c.gender = '男' THEN 'M'
-            WHEN c.gender = '女' THEN 'F'
-            ELSE c.gender 
-          END AS gender,
-          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
-          am.Name AS module_name,
-          u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name,
-          MIN(a.datetime) AS first_advice_date
-        FROM Customer c
-        INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
-        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
-        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Review r ON o.OrderID = r.OrderID
-        LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
-        ${managementType && managementType !== 'all' ? 'WHERE la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.ID, c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name`;
-
-      const params = [];
-      if (managementType && managementType !== 'all') {
         params.push(managementType);
       }
 
-      const users = await this.dataSource.query(userQuery, params);
-      this.logger.log(`查询到 ${users.length} 个用户`);
+      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
 
-      // 2. 计算每个用户的打卡率，筛选活跃用户
-      const activeUsers = [];
-
-      for (const user of users) {
-        // 计算存活天数
-        const firstAdviceDate = new Date(user.first_advice_date);
-        let survivalDays;
-
-        if (firstAdviceDate < startDateObj) {
-          // 如果用户首次建议时间早于开始日期，存活天数就是选择的时间范围
-          survivalDays = daysDiff;
-        } else {
-          // 如果用户首次建议时间晚于开始日期，存活天数是从首次建议到结束日期的天数
-          survivalDays =
-            Math.floor(
-              (endDateObj.getTime() - firstAdviceDate.getTime()) /
-                (1000 * 60 * 60 * 24),
-            ) + 1;
-        }
-
-        // 确保存活天数至少为1天
-        survivalDays = Math.max(1, survivalDays);
-
-        // 查询用户在时间范围内的打卡天数
-        const checkinQuery = `
-          SELECT COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
-          FROM Checkin_Record cr
-          JOIN Customer c ON cr.Customer_ID = c.ID
-          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          WHERE cp.Phone = ?
-          AND cr.Completion_Time BETWEEN ? AND ?
-        `;
-
-        // 调整结束日期为当天23:59:59以包含整天
-        const endDateTime = new Date(endDateStr);
-        endDateTime.setHours(23, 59, 59, 999);
-        const endDateTimeStr = endDateTime
-          .toISOString()
-          .substr(0, 19)
-          .replace('T', ' ');
-
-        const checkinParams = [
-          user.phone,
-          startDateStr + ' 00:00:00',
-          endDateTimeStr,
-        ];
-        const checkinResult = await this.dataSource.query(
-          checkinQuery,
-          checkinParams,
-        );
-        const checkinDays = parseInt(checkinResult[0].checkin_days, 10);
-
-        // 计算打卡率
-        const checkinRate = survivalDays > 0 ? checkinDays / survivalDays : 0;
-
-        // 打卡率 >= 70% 的用户计为活跃用户
-        if (checkinRate >= 0.7) {
-          // 转换性别格式
-          user.gender =
-            user.gender === '男'
-              ? 'M'
-              : user.gender === '女'
-                ? 'F'
-                : user.gender;
-
-          // 添加打卡率信息
-          user.checkin_rate = (checkinRate * 100).toFixed(2) + '%';
-          user.checkin_days = checkinDays;
-          user.survival_days = survivalDays;
-
-          activeUsers.push(user);
-        }
-      }
-
-      if (activeUsers.length > 0) {
-        this.logger.debug(
-          `第一个用户数据示例: ${JSON.stringify(activeUsers[0])}`,
-        );
-        // 检查order_time字段是否存在
-        if (activeUsers[0].order_time) {
-          this.logger.debug(
-            `订单时间字段存在，格式: ${activeUsers[0].order_time}`,
-          );
-        } else {
-          this.logger.warn(`订单时间字段不存在!`);
-        }
-
-        // 检查order_type字段是否存在
-        if (activeUsers[0].order_type) {
-          this.logger.debug(
-            `订单类型字段存在，值: ${activeUsers[0].order_type}`,
-          );
-        } else {
-          this.logger.warn(`订单类型字段不存在!`);
-        }
-
-        // 检查check_group_name字段是否存在
-        if (activeUsers[0].check_group_name) {
-          this.logger.debug(
-            `团检组织字段存在，值: ${activeUsers[0].check_group_name}`,
-          );
-        } else {
-          this.logger.warn(`团检组织字段不存在!`);
-        }
-      }
-
-      this.logger.log(`活跃用户详情: ${activeUsers.length} 条记录`);
+      const users = await this.dataSource.query(query, params);
+      this.logger.log(`查询到 ${users.length} 个活跃用户详情`);
 
       // 处理团检组织信息
-      const processedUsers = this.processCheckGroupInfo(activeUsers);
+      const processedUsers = this.processCheckGroupInfo(users);
 
       return processedUsers;
     } catch (error) {
@@ -1054,7 +841,7 @@ export class StatisticsService {
         )
         SELECT DISTINCT
           c.name,
-          c.phone,
+          cp.Phone as phone,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
@@ -1069,10 +856,10 @@ export class StatisticsService {
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Checkin_Record cr
-        INNER JOIN Customer c ON cr.phone = c.phone
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Orders o ON c.ID = o.Customer_ID
         LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-        LEFT JOIN Advice a ON o.OrderID = a.OrderID
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
@@ -1080,7 +867,7 @@ export class StatisticsService {
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.summaryID
         WHERE DATE(cr.Completion_Time) = ?
-        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
+        GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
 
       const params = [previousDay];
@@ -1099,7 +886,7 @@ export class StatisticsService {
           )
           SELECT DISTINCT
             c.name,
-            c.phone,
+            cp.Phone as phone,
             CASE 
               WHEN c.gender = '男' THEN 'M'
               WHEN c.gender = '女' THEN 'F'
@@ -1114,10 +901,10 @@ export class StatisticsService {
             u2.Name AS doctor_name,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
           FROM Checkin_Record cr
-          INNER JOIN Customer c ON cr.phone = c.phone
+          JOIN Customer c ON cr.Customer_ID = c.ID
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           INNER JOIN Orders o ON c.ID = o.Customer_ID
           INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-          INNER JOIN Advice a ON o.OrderID = a.OrderID
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
@@ -1126,7 +913,7 @@ export class StatisticsService {
           LEFT JOIN Summary s ON os.SummaryID = s.summaryID
           WHERE DATE(cr.Completion_Time) = ?
           AND la.Advice_Module_ID = ?
-          GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
+          GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         `;
         params.push(managementType);
       }
@@ -1173,7 +960,7 @@ export class StatisticsService {
         )
         SELECT DISTINCT
           c.name,
-          c.phone,
+          cp.Phone as phone,
           CASE 
             WHEN c.gender = '男' THEN 'M'
             WHEN c.gender = '女' THEN 'F'
@@ -1188,9 +975,10 @@ export class StatisticsService {
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
         FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         INNER JOIN Advice a ON o.OrderID = a.OrderID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
@@ -1200,7 +988,7 @@ export class StatisticsService {
         WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.name, c.phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
+        GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         LIMIT 50`;
 
       const params = [chineseGender];
@@ -1340,10 +1128,11 @@ export class StatisticsService {
       let userQuery = `
         SELECT DISTINCT
           c.name,
-          c.phone,
+          cp.Phone as phone,
           c.ID,
           c.gender
         FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE 1=1
       `;
 
@@ -1351,7 +1140,7 @@ export class StatisticsService {
 
       // 根据手机号筛选
       if (phone) {
-        userQuery += ` AND c.phone = ?`;
+        userQuery += ` AND cp.Phone = ?`;
         queryParams.push(phone);
       }
 
