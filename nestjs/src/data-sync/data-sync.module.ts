@@ -13,6 +13,7 @@ import { ReviewSummaryEntity } from './entities/review-summary.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
 import { MultiHospitalSyncService } from './multi-hospital-sync.service';
 import { MultiHospitalSyncController } from './multi-hospital-sync.controller';
+import { BatchSyncController } from './batch-sync.controller';
 import { ConfigModule } from '@nestjs/config';
 import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity';
 import { CustomerPhoneEntity } from './entities/customer-phone.entity';
@@ -33,7 +34,7 @@ import { CustomerPhoneEntity } from './entities/customer-phone.entity';
       CustomerPhoneEntity,
     ]),
   ],
-  controllers: [DataSyncController, MultiHospitalSyncController],
+  controllers: [DataSyncController, MultiHospitalSyncController, BatchSyncController],
   providers: [DataSyncService, AuthService, MultiHospitalSyncService],
   exports: [DataSyncService, MultiHospitalSyncService],
 })
