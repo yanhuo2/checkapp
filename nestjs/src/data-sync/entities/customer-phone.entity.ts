@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn, ManyToMany } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 
 @Entity('Customer_Phone')
@@ -9,7 +9,7 @@ export class CustomerPhoneEntity {
   @Column({ name: 'Customer_ID' })
   customerId: number;
   
-  @Column({ name: 'Phone', nullable: true })
+  @Column({ name: 'Phone', nullable: true, type: 'varchar', length: 50 })
   phone: string;
   
   @ManyToOne(() => CustomerEntity, customer => customer.phones)

@@ -297,4 +297,96 @@ export class BatchSyncController {
       console.error('批量同步任务出错:', error);
     }
   }
+
+  // 执行改进的批量同步 
+  @Post('optimized-batch-sync')
+  @ApiOperation({ summary: '使用优化后的批量同步方法' })
+  @ApiResponse({ status: 200, description: '同步成功' })
+  async optimizedBatchSync(@Body() data: { startDate: string; endDate: string; batchSize?: number }) {
+    try {
+      const { startDate, endDate, batchSize = 10 } = data;
+      
+      if (!startDate || !endDate) {
+        throw new HttpException('开始日期和结束日期不能为空', HttpStatus.BAD_REQUEST);
+      }
+      
+      // 异步执行批量同步
+      this.dataSyncService.batchSyncCustomerData(startDate, endDate, batchSize)
+        .then(() => {
+          console.log(`批量同步完成，时间范围: ${startDate} 至 ${endDate}`);
+        })
+        .catch(error => {
+          console.error(`批量同步失败: ${error.message}`);
+        });
+      
+      return {
+        success: true,
+        message: `优化的批量同步任务已启动，从 ${startDate} 到 ${endDate}，批次大小: ${batchSize}`,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `启动优化的批量同步失败: ${error.message}`,
+      };
+    }
+  }
+  
+  // 重试同步失败的数据
+  @Post('retry-sync')
+  @ApiOperation({ summary: '重试同步失败的数据' })
+  @ApiResponse({ status: 200, description: '重试成功' })
+  async retrySync(@Body() data: { reviewIds: string[] }) {
+    try {
+      const { reviewIds } = data;
+      
+      if (!reviewIds || !Array.isArray(reviewIds) || reviewIds.length === 0) {
+        throw new HttpException('报告ID列表不能为空', HttpStatus.BAD_REQUEST);
+      }
+      
+      // 异步执行重试同步
+      this.dataSyncService.retrySyncFailedData(reviewIds)
+        .then(() => {
+          console.log(`重试同步完成，共处理 ${reviewIds.length} 条数据`);
+        })
+        .catch(error => {
+          console.error(`重试同步失败: ${error.message}`);
+        });
+      
+      return {
+        success: true,
+        message: `重试同步任务已启动，共 ${reviewIds.length} 条数据`,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `启动重试同步失败: ${error.message}`,
+      };
+    }
+  }
+  
+  // 同步单个客户数据
+  @Post('sync-customer')
+  @ApiOperation({ summary: '同步单个客户数据' })
+  @ApiResponse({ status: 200, description: '同步成功' })
+  async syncCustomer(@Body() data: { reviewId: string }) {
+    try {
+      const { reviewId } = data;
+      
+      if (!reviewId) {
+        throw new HttpException('报告ID不能为空', HttpStatus.BAD_REQUEST);
+      }
+      
+      await this.dataSyncService.syncCustomerDetailWithTransaction(reviewId);
+      
+      return {
+        success: true,
+        message: `客户数据同步成功，报告ID: ${reviewId}`,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `同步客户数据失败: ${error.message}`,
+      };
+    }
+  }
 } 

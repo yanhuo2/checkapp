@@ -46,7 +46,7 @@ Physical_Exam_Record
 
 ### 3. Orders（订单表）
 - `ID`: int (主键，自增)
-- `OrderID`: varchar(50) (订单ID，唯一索引)
+- `OrderID`: varchar(50) (订单ID，唯一索引，外部数据ID,非外键)
 - `Customer_ID`: int (外键，关联Customer表的ID)
 - `Order_Code`: varchar(50) (订单号)
 - `Order_Time`: datetime (订单日期)
@@ -59,8 +59,8 @@ Physical_Exam_Record
 
 ### 4. Exam（检查项目表）
 - `ID`: int (主键，自增)
-- `Order_ID`: varchar(100) (订单ID)
-- `Exam_ID`: varchar(255) (检查项目编码，唯一索引)
+- `Order_ID`: varchar(100) (订单ID外部数据ID,非外键)
+- `Exam_ID`: varchar(255) (检查项目编码，唯一索引，外部数据ID,非外键)
 - `Exam_Name`: varchar(255) (检查项目名称)
 - `Report_Datetime`: datetime (报告时间)
 - `Review_Datetime`: datetime (审核时间)
@@ -98,7 +98,7 @@ Physical_Exam_Record
 
 ### 7. Review（电子报告表）
 - `ID`: int (主键，自增)
-- `reviewId`: varchar(50) (电子报告ID)
+- `reviewId`: varchar(50) (电子报告外部数据ID,非外键)
 - `ReportName`: varchar(255) (电子报告名称)
 - `ReportURL`: text (电子报告URL)
 - `hospital_id`: int (医院ID)
@@ -118,7 +118,7 @@ Physical_Exam_Record
 
 ### 9. Summary（总检小结表）
 - `ID`: int (主键，自增)
-- `summaryID`: varchar(50) (总检小结ID)
+- `summaryID`: varchar(50) (总检小结ID外部数据ID,非外键)
 - `diagnosisCode`: varchar(200) (诊断编码)
 - `diagnosisName`: varchar(200) (诊断名称)
 - `summaryAdvise`: longtext (总检建议)

@@ -3,22 +3,22 @@ import { CustomerPhoneEntity } from './customer-phone.entity';
 
 @Entity('Customer')
 export class CustomerEntity {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn({ name: 'ID' })
   ID: number;
 
-  @Column({ name: 'Customer_Number', unique: true })
+  @Column({ name: 'Customer_Number', unique: true, type: 'varchar', length: 50 })
   customerNumber: string;
 
-  @Column({ name: 'name' })
+  @Column({ name: 'name', type: 'varchar', length: 100 })
   name: string;
 
-  @Column({ name: 'gender' })
+  @Column({ name: 'gender', type: 'varchar', length: 10 })
   gender: string;
 
-  @Column({ name: 'birthday', nullable: true })
+  @Column({ name: 'birthday', nullable: true, type: 'date' })
   birthday: Date;
 
-  @Column({ name: 'status', nullable: true, default: 0 })
+  @Column({ name: 'status', nullable: true, default: 0, type: 'int' })
   status: number;
   
   @OneToMany(() => CustomerPhoneEntity, customerPhone => customerPhone.customer)
