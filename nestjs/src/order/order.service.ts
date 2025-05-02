@@ -53,7 +53,7 @@ export class OrderService {
   ): Promise<PaginatedResponseDto<Order>> {
     try {
       const startTime = Date.now();
-      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}`);
+      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate} - ${endDate}`);
 
       // 基本查询条件
       let whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
@@ -89,38 +89,15 @@ export class OrderService {
         params.push(`%${groupName}%`);
       }
 
-      // 如果有诊断名称查询，使用简单的方式来过滤
+      // 如果有诊断名称查询，使用关联查询
       if (diagnosisName) {
-        whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.summaryID WHERE os.OrderID = o.OrderID AND s.diagnosisName LIKE ?)";
+        whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.ID WHERE os.OrderID = o.ID AND s.diagnosisName LIKE ?)";
         params.push(`%${diagnosisName}%`);
       }
 
-      // 执行查询计划分析，检查索引使用情况
-      if (diagnosisName) {
-        const explainQuery = `EXPLAIN 
-          SELECT o.ID FROM Orders o 
-          LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
-          LEFT JOIN Review_Summary rs ON rs.ReviewID = r.ID
-          LEFT JOIN Summary s ON rs.SummaryID = s.summaryID
-          WHERE DATE(o.Order_Time) BETWEEN DATE('${startDate}') AND DATE('${endDate}')
-          AND s.diagnosisName LIKE '%${diagnosisName}%' 
-          LIMIT 10
-        `;
-
-        try {
-          const explainResult = await this.orderRepository.query(explainQuery);
-          this.logger.log(
-            '诊断名称查询执行计划:',
-            JSON.stringify(explainResult),
-          );
-        } catch (err) {
-          this.logger.warn('获取执行计划失败:', err.message);
-        }
-      }
-
-      // 修改查询策略：先获取总数，使用带索引的查询
+      // 统计总记录数 - 使用o.ID而不是DISTINCT o.ID，因为ID本身就是唯一的
       const countQuery = `
-        SELECT COUNT(DISTINCT o.ID) as total
+        SELECT COUNT(o.ID) as total
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -158,9 +135,9 @@ export class OrderService {
         };
       }
 
-      // 分页获取ID列表
+      // 分页获取ID列表 - 修改为直接按ID排序，确保分页的稳定性
       const idsQuery = `
-        SELECT DISTINCT o.ID, o.Order_Time
+        SELECT o.ID
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -172,7 +149,7 @@ export class OrderService {
           )
         ) a ON o.OrderID = a.OrderID
         WHERE ${whereConditions}
-        ORDER BY o.Order_Time DESC
+        ORDER BY o.Order_Time DESC, o.ID DESC
         LIMIT ? OFFSET ?
       `;
 
@@ -197,12 +174,12 @@ export class OrderService {
       }
 
       // 提取ID列表
-      const ids = idsResult.map((row) => row.ID).join(',');
+      const ids = idsResult.map((row) => row.ID);
       this.logger.log(
-        `当前页查询到 ${idsResult.length} 条记录，ID: ${ids.substring(0, 100)}${ids.length > 100 ? '...' : ''}`,
+        `当前页查询到 ${idsResult.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`,
       );
 
-      // 获取具体数据，整合数据来源相关字段
+      // 获取具体数据，使用 ID IN (...) 查询
       const query = `
         WITH LatestAdvice AS (
           SELECT 
@@ -214,23 +191,19 @@ export class OrderService {
             a.datetime,
             ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
           FROM Advice a
-          WHERE a.OrderID IN (${ids})
+          WHERE a.OrderID IN (
+            SELECT OrderID FROM Orders WHERE ID IN (${ids.join(',')})
+          )
         ),
         DiagnosisSummary AS (
           SELECT 
             o.ID,
-            o.OrderID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
-          LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID 
-              AND os.hospital_id = o.hospital_id 
-              AND os.system_id = o.system_id 
-              AND (os.api_id = o.api_id OR (os.api_id IS NULL AND o.api_id IS NULL))
-          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
-          WHERE o.ID IN (${ids})
-          AND s.diagnosisName IS NOT NULL 
-          AND s.diagnosisName != ''
-          GROUP BY o.ID, o.OrderID
+          LEFT JOIN Order_Summary os ON o.ID = os.OrderID
+          LEFT JOIN Summary s ON os.SummaryID = s.ID
+          WHERE o.ID IN (${ids.join(',')})
+          GROUP BY o.ID
         )
         SELECT 
           o.ID,
@@ -238,6 +211,9 @@ export class OrderService {
           o.Customer_ID,
           o.Order_Code,
           o.Order_Time,
+          o.Order_Type,
+          o.Check_Group_ID,
+          o.Check_Group_Name,
           o.api_id,
           COALESCE(hsa.name, '-') as data_source_name,
           c.name,
@@ -245,68 +221,37 @@ export class OrderService {
           c.gender,
           c.birthday,
           c.ID AS customer_id,
-          COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
+          COALESCE(ds2.diagnosisNames, '-') as diagnosisNames,
           la.Advice_Module_ID,
           la.Advice_User_ID, 
-          la.AI_Created,
-          am.name as AdviceModuleName,
-          u1.Name as managerName,
-          u2.Name as doctorName,
-          o.Order_Type,
-          o.Check_Group_ID,
-          o.Check_Group_Name
+          la.Assign_User_ID,
+          CASE WHEN la.AI_Created = 1 THEN true ELSE false END as ai_created,
+          am.name as module_name,
+          COALESCE(doc.Name, '-') as doctor_name,
+          COALESCE(asn.Name, '-') as assign_name
         FROM Orders o
-        JOIN Customer c ON o.Customer_ID = c.ID
+        LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID
-            AND or_r.hospital_id = o.hospital_id 
-            AND or_r.system_id = o.system_id 
-            AND (or_r.api_id = o.api_id OR (or_r.api_id IS NULL AND o.api_id IS NULL))
-        LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
-        LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
-        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
-        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN DiagnosisSummary ds ON o.ID = ds.ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-        WHERE o.ID IN (${ids})
-        ORDER BY o.Order_Time DESC
+        LEFT JOIN DiagnosisSummary ds2 ON o.ID = ds2.ID
+        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+        LEFT JOIN advice_module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN user doc ON la.Advice_User_ID = doc.ID
+        LEFT JOIN user asn ON la.Assign_User_ID = asn.ID
+        WHERE o.ID IN (${ids.join(',')})
+        ORDER BY o.Order_Time DESC, o.ID DESC
       `;
 
-      const detailStartTime = Date.now();
-      this.logger.log('执行详细数据查询，SQL:', query);
-      this.logger.log('查询参数:', { ids });
-      
-      const orders = await this.orderRepository.query(query);
-      this.logger.log(`详细数据查询耗时: ${Date.now() - detailStartTime}ms`);
-      this.logger.log(`查询结果数量: ${orders?.length || 0}`);
+      const dataStartTime = Date.now();
+      const result = await this.orderRepository.query(query);
+      this.logger.log(`数据查询耗时: ${Date.now() - dataStartTime}ms`);
+      this.logger.log(`查询到 ${result.length} 条记录`);
 
-      if (!orders || orders.length === 0) {
-        this.logger.warn('详细数据查询未返回结果');
-        return {
-          data: [],
-          pagination: {
-            total,
-            totalPages,
-            currentPage: page,
-            limit: Number(limit),
-          },
-        };
-      }
-
-      // 处理数据，确保字段非空
-      const processedOrders = orders.map((order) => ({
-        ...order,
-        diagnosisNames: order.diagnosisNames || '-',
-        data_source_name: order.data_source_name || '-',
-      }));
-
-      this.logger.log(
-        `查询完成，总耗时: ${Date.now() - startTime}ms，返回 ${processedOrders.length} 条记录`,
-      );
+      // 记录总查询时间
+      this.logger.log(`总查询耗时: ${Date.now() - startTime}ms`);
 
       return {
-        data: processedOrders,
+        data: result,
         pagination: {
           total,
           totalPages,
@@ -316,7 +261,8 @@ export class OrderService {
       };
     } catch (error) {
       console.error('Error in getOrdersByDate:', error);
-      throw new Error(`Failed to get orders by date range: ${error.message}`);
+      this.logger.error(`订单查询失败: ${error.message}`);
+      throw error;
     }
   }
 

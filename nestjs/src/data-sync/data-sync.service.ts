@@ -777,7 +777,7 @@ export class DataSyncService {
           );
           summaryCount++;
           
-          // 创建订单和摘要的直接关联
+          // 创建订单和摘要的直接关联 (新表)
           await this.createOrderSummaryRelation(data.order.id, summary.id);
 
           // 处理检查项目 - 移除这部分代码，因为Exam和Summary_Exam表已被删除
@@ -1432,7 +1432,7 @@ export class DataSyncService {
    */
   private async createOrderSummaryRelation(orderId: string, summaryId: string): Promise<void> {
     try {
-      // 首先查询Orders表获取内部ID
+      // 首先查询Orders表获取内部ID - 使用正确的查询字段OrderID
       const orderResult = await this.connection.query(
         `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
         [orderId]
@@ -1443,9 +1443,9 @@ export class DataSyncService {
         return;
       }
       
-      // 查询Summary表获取内部ID
+      // 查询Summary表获取内部ID - 使用正确的查询字段summaryID
       const summaryResult = await this.connection.query(
-        `SELECT ID FROM Summary WHERE summaryId = ? LIMIT 1`,
+        `SELECT ID FROM Summary WHERE summaryID = ? LIMIT 1`,
         [summaryId]
       );
       
@@ -1457,6 +1457,8 @@ export class DataSyncService {
       const orderInternalId = orderResult[0].ID;
       const summaryInternalId = summaryResult[0].ID;
       
+      this.logger.log(`获取到内部ID映射: 订单 ${orderId} -> ${orderInternalId}, 总结 ${summaryId} -> ${summaryInternalId}`);
+      
       // 检查关联是否已存在
       const existingRelation = await this.orderSummaryRepository.query(
         `SELECT * FROM Order_Summary WHERE OrderID = ? AND SummaryID = ? LIMIT 1`,
@@ -1464,14 +1466,15 @@ export class DataSyncService {
       );
       
       if (existingRelation && existingRelation.length > 0) {
+        this.logger.log(`订单-总结关联已存在: ${orderInternalId} -> ${summaryInternalId}`);
         // 更新医院和系统ID
-        if (existingRelation[0].hospitalId !== this.hospitalConfig.hospitalId || 
-            existingRelation[0].systemId !== this.hospitalConfig.systemId) {
+        if (existingRelation[0].hospital_id !== this.hospitalConfig.hospitalId || 
+            existingRelation[0].system_id !== this.hospitalConfig.systemId) {
           await this.orderSummaryRepository.query(
             `UPDATE Order_Summary SET 
-             hospitalId = ?, 
-             systemId = ?, 
-             apiId = ? 
+             hospital_id = ?, 
+             system_id = ?, 
+             api_id = ? 
              WHERE ID = ?`,
             [
               this.hospitalConfig.hospitalId,
@@ -1480,6 +1483,7 @@ export class DataSyncService {
               existingRelation[0].ID
             ]
           );
+          this.logger.log(`更新订单-总结关联的医院信息: ${existingRelation[0].ID}`);
         }
         return;
       }
