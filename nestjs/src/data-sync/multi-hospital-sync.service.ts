@@ -32,6 +32,11 @@ export class MultiHospitalSyncService {
   private readonly maxRetries = 3;
   private readonly retryDelay = 2000; // 2秒
   private examDetailRequestsInProgress: number = 0;
+  private activeApiRequests: number = 0;
+  // 请求队列和状态管理
+  private examDetailQueue: Array<{examId: string, orderId: string, apiConfig: HospitalApiConfig}> = [];
+  private isProcessingQueue = false;
+  private maxConcurrentRequests = 5; // 最大并发请求数
 
   constructor(
     private readonly httpService: HttpService,
@@ -424,227 +429,201 @@ export class MultiHospitalSyncService {
   }
 
   /**
-   * 处理体检记录中的身高体重血压数据
+   * 专门处理身高体重血压检查项目，保存到Physical_Exam_Record表
    * @param orderId 订单ID
-   * @param orderCode 订单编码
-   * @param customerId 客户ID（身份证号）
+   * @param customerId 客户身份证号码
+   * @param examId 检查项目ID
    * @param apiConfig 医院API配置
    */
-  async processPhysicalExamData(orderId: string, orderCode: string, customerId: string, apiConfig: HospitalApiConfig): Promise<void> {
+  async processPhysicalExamData(orderId: string, customerId: string, examId: string, apiConfig: HospitalApiConfig): Promise<void> {
     try {
-      this.logger.log(`开始处理体检数据: 订单ID=${orderId}, 客户ID=${customerId}, API配置=${apiConfig.name}`);
-      
-      // 获取订单内部ID
-      const orderQuery = await this.connection.query(
-        `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
-        [orderId]
-      );
-      
-      if (!orderQuery || orderQuery.length === 0) {
-        this.logger.warn(`找不到订单的内部ID: ${orderId}`);
+      if (!orderId || !customerId || !examId) {
+        this.logger.error(`处理身高体重血压数据缺少必要参数，订单ID: ${orderId}, 客户ID: ${customerId}, 检查ID: ${examId}`);
         return;
       }
       
-      const orderInternalId = orderQuery[0].ID;
-      this.logger.debug(`找到订单内部ID: ${orderInternalId}`);
+      this.logger.log(`开始处理身高体重血压数据: 订单ID=${orderId}, 客户ID=${customerId}, 检查ID=${examId}`);
       
-      // 获取客户内部ID
-      const customerQuery = await this.connection.query(
-        `SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1`,
-        [customerId]
-      );
-      
-      if (!customerQuery || customerQuery.length === 0) {
-        this.logger.warn(`找不到客户的内部ID: ${customerId}`);
-        return;
-      }
-      
-      const customerInternalId = customerQuery[0].ID;
-      this.logger.debug(`找到客户内部ID: ${customerInternalId}`);
-      
-      // 获取体检数据
+      // 获取检查项目详情
       const baseUrl = apiConfig.apiTenantUrl;
-      const examDetailUrl = `${baseUrl}/public/openapi/exam/list?orderId=${orderId}`;
+      const examDetailUrl = `${baseUrl}/public/openapi/exam/get?id=${examId}`;
       const headers = {
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
       
-      this.logger.log(`请求体检数据: ${examDetailUrl}`);
-      this.logger.debug(`请求头: ${JSON.stringify(headers)}`);
+      this.logger.debug(`请求检查项目详情: ${examDetailUrl}`);
+      const examDetailResponse = await axios.get(examDetailUrl, { headers });
+      const examDetail = examDetailResponse.data;
       
-      const examResponse = await axios.get(examDetailUrl, { headers });
-      this.logger.debug(`体检数据API响应状态: ${examResponse.status}`);
-      const examData = examResponse.data;
-      
-      if (!examData || !Array.isArray(examData)) {
-        this.logger.warn(`未找到体检数据，API返回: ${JSON.stringify(examData)}`);
+      if (!examDetail || !examDetail.results || examDetail.results.length === 0) {
+        this.logger.warn(`未找到检查项目详情或结果为空: ${examId}`);
         return;
       }
       
-      this.logger.log(`成功获取体检数据，共 ${examData.length} 项检查`);
+      this.logger.log(`成功获取检查项目详情: ${examId}, 共 ${examDetail.results.length} 条结果`);
       
-      // 处理每个检查项目，从中提取身高体重血压等数据
-      let heightData = null;
-      let weightData = null;
-      let bmiData = null;
-      let systolicData = null;
-      let diastolicData = null;
-      let waistData = null;
-      let hipData = null;
-      let examDate = null;
+      // 提取身高体重血压数据
+      let height = null;
+      let weight = null;
+      let bmi = null;
+      let systolicPressure = null;
+      let diastolicPressure = null;
+      let waist = null;
+      let hip = null;
+      const examDate = examDetail.reviewDateTime ? new Date(examDetail.reviewDateTime) : new Date();
       
-      // 首先尝试查找特定名称的身高体重血压检查项
-      const heightWeightExamNames = [
-        '身高体重血压', 
-        '身高体重血压腰围臀围', 
-        '身高体重', 
-        '身高体重血压测量'
-      ];
-      
-      let heightWeightExam = examData.find(exam => 
-        heightWeightExamNames.includes(exam.name)
-      );
-      
-      if (heightWeightExam) {
-        // 获取检查详情
-        const detailUrl = `${baseUrl}/public/openapi/exam/get?id=${heightWeightExam.id}`;
-        this.logger.debug(`请求特定身高体重血压检查详情: ${detailUrl}`);
+      // 遍历检查结果项
+      for (const result of examDetail.results) {
+        if (!result.itemName) continue;
         
-        try {
-          const detailResponse = await axios.get(detailUrl, { headers });
-          const examDetail = detailResponse.data;
-          
-          if (examDetail && examDetail.results && examDetail.results.length > 0) {
-            // 解析检查结果
-            const heightItem = examDetail.results.find(item => item.itemName === '身高' || item.itemName === 'height');
-            const weightItem = examDetail.results.find(item => item.itemName === '体重' || item.itemName === 'weight');
-            const bmiItem = examDetail.results.find(item => item.itemName === 'BMI' || item.itemName === 'bmi' || item.itemName === '体重指数');
-            const systolicItem = examDetail.results.find(item => item.itemName === '收缩压' || item.itemName === 'systolic' || item.itemName === '高压');
-            const diastolicItem = examDetail.results.find(item => item.itemName === '舒张压' || item.itemName === 'diastolic' || item.itemName === '低压');
-            const waistItem = examDetail.results.find(item => item.itemName === '腰围' || item.itemName === 'waist');
-            const hipItem = examDetail.results.find(item => item.itemName === '臀围' || item.itemName === 'hip');
-            
-            heightData = heightItem ? parseFloat(heightItem.textValue) : null;
-            weightData = weightItem ? parseFloat(weightItem.textValue) : null;
-            bmiData = bmiItem ? parseFloat(bmiItem.textValue) : null;
-            systolicData = systolicItem ? parseInt(systolicItem.textValue) : null;
-            diastolicData = diastolicItem ? parseInt(diastolicItem.textValue) : null;
-            waistData = waistItem ? parseFloat(waistItem.textValue) : null;
-            hipData = hipItem ? parseFloat(hipItem.textValue) : null;
-            examDate = examDetail.reviewDateTime ? new Date(examDetail.reviewDateTime) : new Date();
-          }
-        } catch (error) {
-          this.logger.warn(`获取身高体重血压检查详情失败: ${error.message}`);
+        const itemName = result.itemName.toLowerCase();
+        const value = result.textValue ? parseFloat(result.textValue) : null;
+        
+        if (value === null || isNaN(value)) continue;
+        
+        if (itemName.includes('身高')) {
+          height = value;
+          this.logger.debug(`提取身高: ${height} cm`);
+        } else if (itemName.includes('体重')) {
+          weight = value;
+          this.logger.debug(`提取体重: ${weight} kg`);
+        } else if (itemName.includes('bmi')) {
+          bmi = value;
+          this.logger.debug(`提取BMI: ${bmi}`);
+        } else if (itemName.includes('收缩') || itemName.includes('高压')) {
+          systolicPressure = Math.round(value);
+          this.logger.debug(`提取收缩压: ${systolicPressure} mmHg`);
+        } else if (itemName.includes('舒张') || itemName.includes('低压')) {
+          diastolicPressure = Math.round(value);
+          this.logger.debug(`提取舒张压: ${diastolicPressure} mmHg`);
+        } else if (itemName.includes('腰围')) {
+          waist = value;
+          this.logger.debug(`提取腰围: ${waist} cm`);
+        } else if (itemName.includes('臀围')) {
+          hip = value;
+          this.logger.debug(`提取臀围: ${hip} cm`);
         }
       }
       
-      // 如果找不到特定名称的项目，尝试从其他检查项中提取身高体重血压数据
-      this.logger.log(`未找到特定名称的身高体重血压项目，尝试从其他检查项中提取数据`);
-      
-      // 遍历所有检查项目
-      for (const exam of examData) {
-        // 跳过没有ID或报告时间的检查项目
-        if (!exam.id || !exam.reportDateTime) continue;
-        
-        const detailUrl = `${baseUrl}/public/openapi/exam/get?id=${exam.id}`;
-        this.logger.debug(`请求检查详情: ${detailUrl} (${exam.name})`);
-        
-        try {
-          const detailResponse = await axios.get(detailUrl, { headers });
-          const examDetail = detailResponse.data;
-          
-          if (!examDetail || !examDetail.results || examDetail.results.length === 0) continue;
-          
-          // 从当前检查项目中提取所需数据
-          const results = examDetail.results;
-          const currentExamDate = examDetail.reviewDateTime ? new Date(examDetail.reviewDateTime) : null;
-          
-          // 提取各项指标
-          for (const result of results) {
-            if (!result.itemName || !result.textValue) continue;
-            
-            const itemName = result.itemName.toLowerCase();
-            const textValue = result.textValue.trim();
-            
-            if ((itemName === '身高' || itemName === 'height') && !heightData) {
-              heightData = parseFloat(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === '体重' || itemName === 'weight') && !weightData) {
-              weightData = parseFloat(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === 'bmi' || itemName === '体重指数') && !bmiData) {
-              bmiData = parseFloat(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === '收缩压' || itemName === 'systolic' || itemName === '高压') && !systolicData) {
-              systolicData = parseInt(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === '舒张压' || itemName === 'diastolic' || itemName === '低压') && !diastolicData) {
-              diastolicData = parseInt(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === '腰围' || itemName === 'waist') && !waistData) {
-              waistData = parseFloat(textValue);
-              examDate = examDate || currentExamDate;
-            } else if ((itemName === '臀围' || itemName === 'hip') && !hipData) {
-              hipData = parseFloat(textValue);
-              examDate = examDate || currentExamDate;
-            }
-          }
-        } catch (error) {
-          this.logger.warn(`获取检查 ${exam.id} (${exam.name}) 的详情时出错: ${error.message}`);
-          continue;
-        }
+      // 如果数据不完整，可以计算缺失的BMI
+      if (height && weight && !bmi && height > 0) {
+        const heightInMeters = height / 100;
+        bmi = parseFloat((weight / (heightInMeters * heightInMeters)).toFixed(2));
+        this.logger.debug(`计算BMI: ${bmi}`);
       }
       
-      // 检查是否有足够的数据来创建体检记录
-      if (!heightData && !weightData && !systolicData && !diastolicData) {
-        this.logger.warn(`订单 ${orderId} 未找到足够的体检数据记录`);
+      // 如果没有提取到数据，不处理
+      if (!height && !weight && !systolicPressure && !diastolicPressure) {
+        this.logger.warn(`未能提取到有效的身高体重血压数据，检查ID: ${examId}`);
         return;
       }
       
-      // 计算BMI（如果没有现成的）
-      if (!bmiData && heightData && weightData && heightData > 0) {
-        const heightInMeters = heightData / 100; // 转换为米
-        bmiData = Number((weightData / (heightInMeters * heightInMeters)).toFixed(1));
-      }
-      
-      // 使用事务处理体检记录保存
+      // 开始数据库操作
       const queryRunner = this.connection.createQueryRunner();
       await queryRunner.connect();
       await queryRunner.startTransaction();
       
       try {
-        // 创建体检记录
-        const physicalExam = new PhysicalExamRecordEntity();
-        physicalExam.userId = customerInternalId;
-        physicalExam.orderId = orderInternalId;
-        physicalExam.exam_date = examDate || new Date();
-        physicalExam.height = heightData;
-        physicalExam.weight = weightData;
-        physicalExam.bmi = bmiData;
-        physicalExam.waist = waistData;
-        physicalExam.hip = hipData;
-        physicalExam.systolic_pressure = systolicData;
-        physicalExam.diastolic_pressure = diastolicData;
+        // 1. 查询Customer表获取客户内部ID
+        const customerResult = await queryRunner.query(
+          `SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1`,
+          [customerId]
+        );
         
-        // 保存体检记录
-        await queryRunner.manager.save(PhysicalExamRecordEntity, physicalExam);
+        if (!customerResult || customerResult.length === 0) {
+          this.logger.warn(`找不到客户记录，身份证号: ${customerId}`);
+          await queryRunner.rollbackTransaction();
+          return;
+        }
         
+        const customerInternalId = customerResult[0].ID;
+        this.logger.debug(`找到客户记录，内部ID: ${customerInternalId}`);
+        
+        // 2. 查询Orders表获取订单内部ID
+        const orderResult = await queryRunner.query(
+          `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
+          [orderId]
+        );
+        
+        if (!orderResult || orderResult.length === 0) {
+          this.logger.warn(`找不到订单记录，订单ID: ${orderId}`);
+          await queryRunner.rollbackTransaction();
+          return;
+        }
+        
+        const orderInternalId = orderResult[0].ID;
+        this.logger.debug(`找到订单记录，内部ID: ${orderInternalId}`);
+        
+        // 3. 检查是否已存在记录
+        const existingRecord = await queryRunner.query(
+          `SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? AND Order_ID = ? LIMIT 1`,
+          [customerInternalId, orderInternalId]
+        );
+        
+        if (existingRecord && existingRecord.length > 0) {
+          // 更新已存在的记录
+          this.logger.log(`更新已存在的体检记录，ID: ${existingRecord[0].ID}`);
+          await queryRunner.query(
+            `UPDATE Physical_Exam_Record SET 
+             exam_date = ?, 
+             height = ?, 
+             weight = ?, 
+             bmi = ?, 
+             waist = ?, 
+             hip = ?, 
+             systolic_pressure = ?, 
+             diastolic_pressure = ? 
+             WHERE ID = ?`,
+            [
+              examDate,
+              height,
+              weight,
+              bmi,
+              waist,
+              hip,
+              systolicPressure,
+              diastolicPressure,
+              existingRecord[0].ID
+            ]
+          );
+        } else {
+          // 创建新记录
+          this.logger.log(`创建新的体检记录，客户ID: ${customerInternalId}, 订单ID: ${orderInternalId}`);
+          await queryRunner.query(
+            `INSERT INTO Physical_Exam_Record 
+             (Customer_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, systolic_pressure, diastolic_pressure) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              customerInternalId,
+              orderInternalId,
+              examDate,
+              height,
+              weight,
+              bmi,
+              waist,
+              hip,
+              systolicPressure,
+              diastolicPressure
+            ]
+          );
+        }
+        
+        // 提交事务
         await queryRunner.commitTransaction();
-        this.logger.log(`成功保存体检记录: 客户ID=${customerInternalId}, 订单ID=${orderInternalId}`);
-        
+        this.logger.log(`成功保存身高体重血压数据，客户ID: ${customerInternalId}, 订单ID: ${orderInternalId}`);
       } catch (error) {
         await queryRunner.rollbackTransaction();
+        this.logger.error(`保存身高体重血压数据失败: ${error.message}`);
         throw error;
       } finally {
         await queryRunner.release();
       }
       
     } catch (error) {
-      this.logger.error(`处理体检数据失败: ${error.message}`);
+      this.logger.error(`处理身高体重血压数据时出错: ${error.message}`);
       if (error.response) {
         this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
       }
-      throw error;
     }
   }
 
@@ -682,28 +661,28 @@ export class MultiHospitalSyncService {
       
       // 处理检查项目数据
       if (orderDetail.exams && orderDetail.exams.length > 0) {
+        // 专门查找并处理身高体重血压数据
+        const heightWeightExam = orderDetail.exams.find(exam => 
+          exam.name === '身高体重血压' || 
+          exam.name === '身高体重血压腰围臀围' || 
+          exam.name.includes('身高体重')
+        );
+        
+        if (heightWeightExam) {
+          this.logger.log(`找到身高体重血压检查项目: ${heightWeightExam.name}, ID: ${heightWeightExam.id}`);
+          // 异步处理身高体重血压数据，不等待完成
+          this.processPhysicalExamData(orderId, orderDetail.customerIdentity?.idNumber, heightWeightExam.id, apiConfig)
+            .catch(error => this.logger.error(`处理身高体重血压数据出错: ${error.message}`));
+        } else {
+          this.logger.warn(`未找到身高体重血压检查项目，订单ID: ${orderId}`);
+        }
+        
+        // 保存所有检查项目数据
         await this.saveExamData(orderDetail.exams, apiConfig);
       }
       
       // 处理报告信息
       await this.saveOrderReportInfo(orderId, apiConfig);
-      
-      // 处理体检数据（新增）
-      if (orderDetail.customerIdNo && orderDetail.orderNo) {
-        this.logger.log(`处理订单 ${orderId} 的体检数据`);
-        try {
-          await this.processPhysicalExamData(
-            orderId,
-            orderDetail.orderNo,
-            orderDetail.customerIdNo,
-            apiConfig
-          );
-        } catch (error) {
-          this.logger.error(`处理体检数据失败: ${error.message}`);
-        }
-      } else {
-        this.logger.warn(`订单 ${orderId} 缺少客户身份证号或订单编号，无法处理体检数据`);
-      }
       
     } catch (error) {
       this.logger.error(`处理订单详情失败: ${error.message}`);
@@ -749,6 +728,16 @@ export class MultiHospitalSyncService {
           }
           
           this.logger.debug(`处理检查项目: ID=${examId}, 名称=${examName}, 订单ID=${orderId}`);
+          
+          // 检查是否是身高体重血压检查项目
+          const isPhysicalExamItem = 
+            examName === '身高体重血压' || 
+            examName === '身高体重血压腰围臀围' || 
+            examName.includes('身高体重');
+          
+          if (isPhysicalExamItem) {
+            this.logger.log(`发现身高体重血压检查项目: ${examName}, ID=${examId}`);
+          }
           
           // 构建报告下载URL
           const baseUrl = apiConfig.apiTenantUrl;
@@ -851,31 +840,16 @@ export class MultiHospitalSyncService {
               ]
             );
             
-            // 在这里添加获取和保存检查详情的调用
-            // 由于fetchAndSaveExamDetails方法有自己的事务管理，不会影响当前事务
-            // 使用setTimeout进行异步调用以避免阻塞当前事务
-            this.logger.log(`开始获取检查项目 ${examId} 的详细结果`);
+            // 将检查项目添加到处理队列中，而不是立即处理
+            // 检查是否是身高体重血压检查项目
+            const isPhysicalExam = 
+              examName === '身高体重血压' || 
+              examName === '身高体重血压腰围臀围' || 
+              examName.includes('身高体重');
+              
+            this.logger.log(`检查项目 ${examId} (${examName}) 将被添加到处理队列`);
+            this.addToExamDetailQueue(examId, orderId, apiConfig, isPhysicalExam);
             
-            // 使用计数器来控制并发请求
-            if (!this.examDetailRequestsInProgress) {
-              this.examDetailRequestsInProgress = 0;
-            }
-            
-            // 随机延时时间以避免并发请求过多
-            const delay = Math.floor(Math.random() * 1000) + this.examDetailRequestsInProgress * 100;
-            this.examDetailRequestsInProgress++;
-            
-            setTimeout(async () => {
-              try {
-                await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
-                this.logger.log(`成功获取并保存检查项目 ${examId} 的详细结果`);
-              } catch (error) {
-                this.logger.error(`获取检查项目 ${examId} 的详细结果失败: ${error.message}`);
-              } finally {
-                // 减少计数器
-                this.examDetailRequestsInProgress--;
-              }
-            }, delay);
           } catch (insertError) {
             this.logger.error(`创建订单与检查项目的关联失败: ${insertError.message}`);
             // 继续处理其他检查项目
@@ -1815,56 +1789,223 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    */
   async fetchExamDetailFromApi(examId: string, apiConfig: HospitalApiConfig): Promise<any> {
+    // 限制并发请求数，当前处理的请求计数器
+    if (!this.activeApiRequests) {
+      this.activeApiRequests = 0;
+    }
+    
+    // 检查当前活跃请求数，如果过多则延迟执行
+    if (this.activeApiRequests > 5) {
+      this.logger.warn(`当前活跃API请求数过多: ${this.activeApiRequests}，延迟请求`);
+      const waitTime = this.activeApiRequests * 500; // 根据活跃请求数自适应等待时间
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+    }
+    
+    // 增加请求计数
+    this.activeApiRequests++;
+    
     let retryCount = 0;
     const maxRetries = 3;
-    const retryDelay = 1000; // 1秒重试延迟
+    let retryDelay = 1000; // 基础重试延迟，会逐次增加
     
-    while (retryCount <= maxRetries) {
-      try {
-        const detailUrl = `${apiConfig.apiTenantUrl}/public/openapi/exam/get?id=${examId}`;
-        const headers = {
-          'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
-        };
-        
-        this.logger.debug(`[尝试 ${retryCount + 1}/${maxRetries + 1}] 请求检查详情: ${detailUrl}`);
-        
-        const detailResponse = await axios.get(detailUrl, { 
-          headers,
-          timeout: 10000 // 10秒超时
-        });
-        
-        if (!detailResponse.data) {
-          this.logger.warn(`API返回空数据: ${examId}`);
-          return null;
-        }
-        
-        this.logger.debug(`成功获取检查详情: ${examId}, 状态码: ${detailResponse.status}`);
-        return detailResponse.data;
-      } catch (error) {
-        retryCount++;
-        
-        if (error.response) {
-          // 服务器响应了错误状态码
-          this.logger.error(`API请求失败(${retryCount}/${maxRetries + 1}): 状态码 ${error.response.status}: ${error.message}`);
-          this.logger.error(`响应数据: ${JSON.stringify(error.response.data || {})}`);
-        } else if (error.request) {
-          // 请求发出，但没有收到响应
-          this.logger.error(`API请求无响应(${retryCount}/${maxRetries + 1}): ${error.message}`);
-        } else {
-          // 设置请求时出错
-          this.logger.error(`API请求配置错误(${retryCount}/${maxRetries + 1}): ${error.message}`);
-        }
-        
-        if (retryCount <= maxRetries) {
-          this.logger.log(`等待 ${retryDelay}ms 后重试...`);
-          await new Promise(resolve => setTimeout(resolve, retryDelay));
-        } else {
-          this.logger.error(`达到最大重试次数 ${maxRetries + 1}，放弃获取检查详情: ${examId}`);
-          return null;
+    try {
+      while (retryCount <= maxRetries) {
+        try {
+          // 自适应超时设置，根据重试次数逐步增加
+          const timeout = 10000 + (retryCount * 5000); // 从10秒开始，每次重试增加5秒
+          
+          const detailUrl = `${apiConfig.apiTenantUrl}/public/openapi/exam/get?id=${examId}`;
+          const headers = {
+            'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
+          };
+          
+          this.logger.debug(`[尝试 ${retryCount + 1}/${maxRetries + 1}] 请求检查详情: ${detailUrl} (超时: ${timeout}ms)`);
+          
+          const detailResponse = await axios.get(detailUrl, { 
+            headers,
+            timeout: timeout
+          });
+          
+          if (!detailResponse.data) {
+            this.logger.warn(`API返回空数据: ${examId}`);
+            this.activeApiRequests--; // 减少请求计数
+            return null;
+          }
+          
+          this.logger.debug(`成功获取检查详情: ${examId}, 状态码: ${detailResponse.status}`);
+          this.activeApiRequests--; // 减少请求计数
+          return detailResponse.data;
+        } catch (error) {
+          retryCount++;
+          
+          // 如果API请求已无希望成功，则中断重试
+          const abortRequest = 
+            (error.code === 'ECONNREFUSED') || 
+            (error.response && error.response.status >= 400 && error.response.status < 500);
+          
+          if (error.response) {
+            // 服务器响应了错误状态码
+            this.logger.error(`API请求失败(${retryCount}/${maxRetries + 1}): 状态码 ${error.response.status}: ${error.message}`);
+            
+            if (abortRequest) {
+              this.logger.error(`服务器拒绝请求，中断重试`);
+              break;
+            }
+          } else if (error.request) {
+            // 请求发出，但没有收到响应
+            this.logger.error(`API请求无响应(${retryCount}/${maxRetries + 1}): ${error.message}`);
+          } else {
+            // 设置请求时出错
+            this.logger.error(`API请求配置错误(${retryCount}/${maxRetries + 1}): ${error.message}`);
+            if (abortRequest) break;
+          }
+          
+          if (retryCount <= maxRetries) {
+            // 指数退避策略，每次重试延迟时间增加
+            retryDelay = retryDelay * (1 + Math.random());
+            this.logger.log(`等待 ${Math.round(retryDelay)}ms 后重试...`);
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+          } else {
+            this.logger.error(`达到最大重试次数 ${maxRetries + 1}，放弃获取检查详情: ${examId}`);
+            break;
+          }
         }
       }
+    } finally {
+      // 确保在所有情况下都减少请求计数
+      this.activeApiRequests--;
     }
     
     return null;
+  }
+
+  /**
+   * 将检查项目详情请求添加到队列
+   */
+  private addToExamDetailQueue(examId: string, orderId: string, apiConfig: HospitalApiConfig, isPhysicalExam = false): void {
+    this.examDetailQueue.push({examId, orderId, apiConfig});
+    this.logger.debug(`检查项目 ${examId} 已添加到处理队列，当前队列长度: ${this.examDetailQueue.length}`);
+    
+    // 如果队列未在处理中，启动处理
+    if (!this.isProcessingQueue) {
+      this.processExamDetailQueue();
+    }
+  }
+
+  /**
+   * 处理检查项目详情请求队列
+   */
+  private async processExamDetailQueue(): Promise<void> {
+    // 设置队列正在处理中
+    this.isProcessingQueue = true;
+    
+    try {
+      while (this.examDetailQueue.length > 0) {
+        // 最多并发处理maxConcurrentRequests个请求
+        const batchSize = Math.min(this.maxConcurrentRequests, this.examDetailQueue.length);
+        const batch = this.examDetailQueue.splice(0, batchSize);
+        
+        this.logger.log(`开始处理一批 ${batch.length} 个检查项目详情请求，剩余队列: ${this.examDetailQueue.length}`);
+        
+        // 并行处理当前批次
+        const promises = batch.map(async ({examId, orderId, apiConfig}) => {
+          try {
+            await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
+            this.logger.log(`成功处理检查项目详情: ${examId}`);
+            
+            // 检查是否是身高体重血压检查
+            const isPhysicalExam = await this.isPhysicalExamType(examId, orderId, apiConfig);
+            if (isPhysicalExam) {
+              // 获取客户身份证号
+              const customerIdNumber = await this.getCustomerIdByOrderId(orderId, apiConfig);
+              if (customerIdNumber) {
+                this.processPhysicalExamData(orderId, customerIdNumber, examId, apiConfig)
+                  .catch(error => this.logger.error(`处理身高体重血压数据出错: ${error.message}`));
+              }
+            }
+          } catch (error) {
+            this.logger.error(`处理检查项目详情失败 (${examId}): ${error.message}`);
+          }
+        });
+        
+        // 等待当前批次处理完成
+        await Promise.all(promises);
+        
+        // 为下一批次添加短暂延迟，避免API压力过大
+        if (this.examDetailQueue.length > 0) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+    } catch (error) {
+      this.logger.error(`处理检查项目详情队列时出错: ${error.message}`);
+    } finally {
+      // 处理完所有请求后，重置处理状态
+      this.isProcessingQueue = false;
+      this.logger.log(`检查项目详情队列处理完毕`);
+    }
+  }
+
+  /**
+   * 检查项目是否为身高体重血压类型
+   */
+  private async isPhysicalExamType(examId: string, orderId: string, apiConfig: HospitalApiConfig): Promise<boolean> {
+    try {
+      // 首先查询Exam表中已存储的检查项目
+      const examRecord = await this.connection.query(
+        `SELECT Exam_Name FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+        [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+      );
+      
+      if (examRecord && examRecord.length > 0) {
+        const examName = examRecord[0].Exam_Name || '';
+        return (
+          examName === '身高体重血压' || 
+          examName === '身高体重血压腰围臀围' || 
+          examName.includes('身高体重')
+        );
+      }
+      
+      return false;
+    } catch (error) {
+      this.logger.error(`检查项目类型判断失败: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
+   * 根据订单ID获取客户身份证号
+   */
+  private async getCustomerIdByOrderId(orderId: string, apiConfig: HospitalApiConfig): Promise<string | null> {
+    try {
+      // 尝试从数据库中获取客户信息
+      const customerQuery = await this.connection.query(
+        `SELECT c.Customer_Number 
+         FROM Orders o 
+         JOIN Customer c ON o.Customer_ID = c.ID 
+         WHERE o.OrderID = ? LIMIT 1`,
+        [orderId]
+      );
+      
+      if (customerQuery && customerQuery.length > 0 && customerQuery[0].Customer_Number) {
+        return customerQuery[0].Customer_Number;
+      }
+      
+      // 如果数据库中没有，尝试从API获取
+      const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${orderId}`;
+      const headers = { 'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}` };
+      
+      const orderDetail = await axios.get(orderDetailUrl, { headers, timeout: 15000 });
+      const customerIdNumber = orderDetail.data?.customerIdentity?.idNumber;
+      
+      if (customerIdNumber) {
+        this.logger.debug(`从API获取到客户身份证号: ${customerIdNumber}`);
+        return customerIdNumber;
+      }
+      
+      return null;
+    } catch (error) {
+      this.logger.error(`获取客户身份证号失败: ${error.message}`);
+      return null;
+    }
   }
 }

@@ -12,6 +12,7 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Response } from 'express';
 import { DataSyncService } from './data-sync.service';
 import { MultiHospitalSyncService } from './multi-hospital-sync.service';
+import axios from 'axios';
 
 @ApiTags('batch-sync')
 @Controller('api/batch-sync')
@@ -606,6 +607,131 @@ export class BatchSyncController {
       console.log(`完成所有 ${exams.length} 条检查项目的详情数据处理`);
     } catch (error) {
       console.error(`处理检查项目详情数据时出错: ${error.message}`);
+    }
+  }
+
+  // 新增：处理身高体重血压数据
+  @Post('process-physical-exams')
+  @ApiOperation({ summary: '处理订单中的身高体重血压数据' })
+  @ApiResponse({ status: 200, description: '已开始处理身高体重血压数据' })
+  async processPhysicalExams(@Body() data: { hospitalId: number, systemId: number, apiId: number, limit: number }) {
+    try {
+      const { hospitalId, systemId, apiId, limit } = data;
+      
+      if (!hospitalId || !systemId || !apiId) {
+        return {
+          success: false,
+          message: '缺少必要的参数'
+        };
+      }
+      
+      // 获取API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => 
+        config.hospitalId === hospitalId && 
+        config.systemId === systemId && 
+        config.id === apiId
+      );
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: '未找到指定的API配置'
+        };
+      }
+      
+      // 获取订单列表
+      const orders = await this.dataSyncService.getOrdersWithoutPhysicalExam(
+        hospitalId,
+        systemId,
+        apiId,
+        limit || 100
+      );
+      
+      if (orders.length === 0) {
+        return {
+          success: false,
+          message: '未找到需要处理身高体重血压数据的订单'
+        };
+      }
+      
+      // 异步处理
+      this.processPhysicalExamData(orders, apiConfig);
+      
+      return {
+        success: true,
+        message: `已开始处理 ${orders.length} 个订单的身高体重血压数据`,
+        count: orders.length
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `处理失败: ${error.message}`
+      };
+    }
+  }
+  
+  // 处理身高体重血压数据的私有方法
+  private async processPhysicalExamData(orders: any[], apiConfig: any) {
+    try {
+      console.log(`开始处理 ${orders.length} 个订单的身高体重血压数据`);
+      
+      for (let i = 0; i < orders.length; i++) {
+        const order = orders[i];
+        
+        // 每5个订单处理后暂停1秒，避免请求过多
+        if (i > 0 && i % 5 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        
+        try {
+          console.log(`[${i+1}/${orders.length}] 处理订单: ${order.OrderID}`);
+          
+          // 1. 获取订单详情
+          const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${order.OrderID}`;
+          const headers = {
+            'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
+          };
+          
+          const orderDetailResponse = await axios.get(orderDetailUrl, { headers });
+          const orderDetail = orderDetailResponse.data;
+          
+          // 2. 查找身高体重血压检查项目
+          const heightWeightExam = orderDetail.exams?.find(exam => 
+            exam.name === '身高体重血压' || 
+            exam.name === '身高体重血压腰围臀围' || 
+            exam.name.includes('身高体重')
+          );
+          
+          if (!heightWeightExam) {
+            console.log(`订单 ${order.OrderID} 未找到身高体重血压检查项目，跳过`);
+            continue;
+          }
+          
+          // 3. 获取客户身份证号
+          const customerIdNumber = orderDetail.customerIdentity?.idNumber;
+          if (!customerIdNumber) {
+            console.log(`订单 ${order.OrderID} 未找到客户身份证号，跳过`);
+            continue;
+          }
+          
+          // 4. 处理身高体重血压数据
+          console.log(`处理订单 ${order.OrderID} 的身高体重血压数据，检查ID: ${heightWeightExam.id}, 客户身份证: ${customerIdNumber}`);
+          await this.multiHospitalSyncService.processPhysicalExamData(
+            order.OrderID,
+            customerIdNumber,
+            heightWeightExam.id,
+            apiConfig
+          );
+        } catch (error) {
+          console.error(`处理订单 ${order.OrderID} 的身高体重血压数据时出错: ${error.message}`);
+          // 继续处理下一个订单
+        }
+      }
+      
+      console.log(`完成所有 ${orders.length} 个订单的身高体重血压数据处理`);
+    } catch (error) {
+      console.error(`处理身高体重血压数据时出错: ${error.message}`);
     }
   }
 } 

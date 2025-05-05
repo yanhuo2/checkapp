@@ -1910,4 +1910,40 @@ export class DataSyncService {
       return 0;
     }
   }
+
+  /**
+   * 获取没有身高体重血压数据的订单列表
+   * @param hospitalId 医院ID
+   * @param systemId 系统ID
+   * @param apiId API ID
+   * @param limit 限制返回数量
+   * @returns 订单列表
+   */
+  async getOrdersWithoutPhysicalExam(
+    hospitalId: number,
+    systemId: number,
+    apiId: number,
+    limit: number = 100
+  ): Promise<any[]> {
+    try {
+      const orders = await this.orderRepository.query(
+        `SELECT o.* 
+         FROM Orders o 
+         WHERE o.hospital_id = ? AND o.system_id = ? AND o.api_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM Physical_Exam_Record per 
+           WHERE per.Order_ID = o.ID
+         )
+         ORDER BY o.Order_Time DESC
+         LIMIT ?`,
+        [hospitalId, systemId, apiId, limit]
+      );
+      
+      this.logger.log(`找到 ${orders.length} 条没有身高体重血压数据的订单记录，医院ID: ${hospitalId}`);
+      return orders;
+    } catch (error) {
+      this.logger.error(`获取没有身高体重血压数据的订单失败: ${error.message}`);
+      return [];
+    }
+  }
 }
