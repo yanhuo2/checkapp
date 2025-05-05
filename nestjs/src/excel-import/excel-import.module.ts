@@ -11,7 +11,6 @@ import { CustomerEntity } from '../data-sync/entities/customer.entity';
 import { OrderEntity } from '../data-sync/entities/order.entity';
 import { ReviewEntity } from '../data-sync/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
-import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceModule } from '../data-source/data-source.module';
 import { CustomerPhoneEntity } from '../data-sync/entities/customer-phone.entity';
@@ -30,7 +29,6 @@ if (!fs.existsSync(uploadDir)) {
       OrderEntity,
       ReviewEntity,
       SummaryEntity,
-      ReviewSummaryEntity,
       OrderSummaryEntity,
       CustomerPhoneEntity,
     ]),

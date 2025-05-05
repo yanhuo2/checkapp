@@ -10,7 +10,6 @@ import { CustomerEntity } from '../data-sync/entities/customer.entity';
 import { OrderEntity } from '../data-sync/entities/order.entity';
 import { ReviewEntity } from '../data-sync/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
-import { ReviewSummaryEntity } from '../data-sync/entities/review-summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceService } from '../data-source/data-source.service';
 import { differenceInDays } from 'date-fns';
@@ -48,8 +47,6 @@ export class ExcelImportService {
     private readonly reviewRepository: Repository<ReviewEntity>,
     @InjectRepository(SummaryEntity)
     private readonly summaryRepository: Repository<SummaryEntity>,
-    @InjectRepository(ReviewSummaryEntity)
-    private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
     @InjectRepository(CustomerPhoneEntity)
@@ -1723,29 +1720,12 @@ export class ExcelImportService {
             // 如果要删除之前的诊断信息（诊断代码和诊断名称都为空），则删除关联关系
             if ((data.diagnosis_code === '' || data.diagnosis_code === null || data.diagnosis_code === undefined) && 
                 (data.diagnosis_name === '' || data.diagnosis_name === null || data.diagnosis_name === undefined)) {
-              this.logger.debug('诊断信息为空，删除现有关联关系');
-              
-              try {
-                // 删除该评审的所有总结关联
-                await transactionalEntityManager.delete(ReviewSummaryEntity, {
-                  ReviewID: savedReview.ID
-                });
-                this.logger.debug('成功删除总结关联关系');
-              } catch (error) {
-                this.logger.error('删除总结关联关系失败:', error);
-              }
+              this.logger.debug('诊断信息为空，跳过总结关联处理');
+              // Review_Summary表已不存在，不需要删除操作
             } else {
               // 有诊断名称时，为每个诊断创建单独的总结和关联
               
-              // 先删除所有现有的关联，然后重新创建新的关联
-              try {
-                await transactionalEntityManager.delete(ReviewSummaryEntity, {
-                  ReviewID: savedReview.ID
-                });
-                this.logger.debug('成功删除原有总结关联关系，准备创建新关联');
-              } catch (error) {
-                this.logger.error('删除原有总结关联关系失败:', error);
-              }
+              this.logger.debug('准备创建新总结关联');
               
               // 为每个诊断名称创建一个总结实体并建立关联
               for (let i = 0; i < diagnosisNames.length; i++) {
@@ -1818,26 +1798,16 @@ export class ExcelImportService {
                 
                 // 创建关联关系
                 if (savedSummary && savedSummary.diagnosisName) {
-                  this.logger.debug('创建新关联, ReviewID:', savedReview.reviewId, 'SummaryID:', savedSummary.summaryId);
+                  this.logger.debug('创建OrderSummary关联, OrderID:', savedOrder.orderId, 'SummaryID:', savedSummary.summaryId);
                   try {
-                    const reviewSummary = new ReviewSummaryEntity();
-                    reviewSummary.reviewId = savedReview.reviewId;
-                    reviewSummary.summaryId = savedSummary.summaryId;
-                    await transactionalEntityManager.save(ReviewSummaryEntity, reviewSummary);
-                    this.logger.debug('新关联创建成功');
-                  } catch (err) {
-                    this.logger.error('创建关联失败:', err.message);
-                    
-                    // 尝试直接SQL插入
-                    try {
-                      await transactionalEntityManager.query(
-                        `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
-                        [savedOrder.orderId, savedSummary.summaryId]
-                      );
-                      this.logger.debug('使用原生SQL创建关联成功');
-                    } catch (sqlError) {
-                      this.logger.error('使用原生SQL创建关联也失败:', sqlError.message);
-                    }
+                    // 直接SQL插入到Order_Summary表
+                    await transactionalEntityManager.query(
+                      `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
+                      [savedOrder.orderId, savedSummary.summaryId]
+                    );
+                    this.logger.debug('成功创建Order_Summary关联');
+                  } catch (sqlError) {
+                    this.logger.error('创建Order_Summary关联失败:', sqlError.message);
                   }
                 }
               }

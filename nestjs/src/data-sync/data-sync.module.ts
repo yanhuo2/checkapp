@@ -9,7 +9,6 @@ import { OrderEntity } from './entities/order.entity';
 import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
 import { OrderReviewEntity } from './entities/order-review.entity';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
 import { MultiHospitalSyncService } from './multi-hospital-sync.service';
 import { MultiHospitalSyncController } from './multi-hospital-sync.controller';
@@ -17,18 +16,19 @@ import { BatchSyncController } from './batch-sync.controller';
 import { ConfigModule } from '@nestjs/config';
 import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity';
 import { CustomerPhoneEntity } from './entities/customer-phone.entity';
+import { ExcelImportModule } from '../excel-import/excel-import.module';
 
 @Module({
   imports: [
     ConfigModule,
     HttpModule,
+    ExcelImportModule,
     TypeOrmModule.forFeature([
       CustomerEntity,
       OrderEntity,
       ReviewEntity,
       SummaryEntity,
       OrderReviewEntity,
-      ReviewSummaryEntity,
       OrderSummaryEntity,
       PhysicalExamRecordEntity,
       CustomerPhoneEntity,

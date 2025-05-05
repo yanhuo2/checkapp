@@ -10,7 +10,6 @@ import { OrderEntity } from './entities/order.entity';
 import { ReviewEntity } from './entities/review.entity';
 import { SummaryEntity } from './entities/summary.entity';
 import { OrderReviewEntity } from './entities/order-review.entity';
-import { ReviewSummaryEntity } from './entities/review-summary.entity';
 import { OrderSummaryEntity } from './entities/order-summary.entity';
 import { CustomerPhoneEntity } from './entities/customer-phone.entity';
 import * as fs from 'fs';
@@ -40,8 +39,6 @@ export class DataSyncService {
     private readonly summaryRepository: Repository<SummaryEntity>,
     @InjectRepository(OrderReviewEntity)
     private readonly orderReviewRepository: Repository<OrderReviewEntity>,
-    @InjectRepository(ReviewSummaryEntity)
-    private readonly reviewSummaryRepository: Repository<ReviewSummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private readonly orderSummaryRepository: Repository<OrderSummaryEntity>,
     @InjectRepository(CustomerPhoneEntity)
@@ -1509,43 +1506,6 @@ export class DataSyncService {
   }
   
   /**
-   * 创建Review_Summary关联
-   */
-  private async createReviewSummaryRelation(reviewId: string, summaryId: string): Promise<void> {
-    try {
-      // 检查关联是否已存在
-      const existingRelation = await this.reviewSummaryRepository.findOne({
-        where: { reviewId: reviewId, summaryId: summaryId }
-      });
-      
-      if (existingRelation) {
-        // 更新医院和系统ID
-        if (existingRelation.hospitalId !== this.hospitalConfig.hospitalId || 
-            existingRelation.systemId !== this.hospitalConfig.systemId) {
-          existingRelation.hospitalId = this.hospitalConfig.hospitalId;
-          existingRelation.systemId = this.hospitalConfig.systemId;
-          await this.reviewSummaryRepository.save(existingRelation);
-        }
-        return;
-      }
-      
-      // 创建新关联
-      const reviewSummary = this.reviewSummaryRepository.create({
-        reviewId: reviewId,
-        summaryId: summaryId,
-        hospitalId: this.hospitalConfig.hospitalId,
-        systemId: this.hospitalConfig.systemId
-      });
-      
-      await this.reviewSummaryRepository.save(reviewSummary);
-      this.logger.log(`创建Review_Summary关联成功: ${reviewId} -> ${summaryId}`);
-    } catch (error) {
-      this.logger.error(`创建Review_Summary关联失败: ${error.message}`);
-      throw error;
-    }
-  }
-  
-  /**
    * 同步客户数据
    */
   async syncCustomerData(startDate: string, endDate: string): Promise<any> {
@@ -1881,5 +1841,73 @@ export class DataSyncService {
     }
     
     this.logger.log('重试同步完成');
+  }
+
+  /**
+   * 获取没有详情数据的检查项目
+   * @param hospitalId 医院ID
+   * @param systemId 系统ID
+   * @param apiId API ID
+   * @param limit 限制返回数量
+   * @returns 检查项目列表
+   */
+  async getExamsWithoutDetails(
+    hospitalId: number,
+    systemId: number,
+    apiId: number,
+    limit: number = 1000
+  ): Promise<any[]> {
+    try {
+      const exams = await this.orderRepository.query(
+        `SELECT e.ID, e.Exam_ID, e.Order_ID 
+         FROM Exam e 
+         WHERE e.hospital_id = ? AND e.system_id = ? AND e.api_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM Exam_Details ed 
+           WHERE ed.Exam_Main_ID = e.ID
+         )
+         LIMIT ?`,
+        [hospitalId, systemId, apiId, limit]
+      );
+      
+      this.logger.log(`找到 ${exams.length} 条没有详情数据的检查项目记录，医院ID: ${hospitalId}`);
+      return exams;
+    } catch (error) {
+      this.logger.error(`获取没有详情数据的检查项目失败: ${error.message}`);
+      return [];
+    }
+  }
+
+  /**
+   * 统计没有详情数据的检查项目数量
+   * @param hospitalId 医院ID
+   * @param systemId 系统ID
+   * @param apiId API ID
+   * @returns 检查项目数量
+   */
+  async countExamsWithoutDetails(
+    hospitalId: number,
+    systemId: number,
+    apiId: number
+  ): Promise<number> {
+    try {
+      const result = await this.orderRepository.query(
+        `SELECT COUNT(*) as count
+         FROM Exam e 
+         WHERE e.hospital_id = ? AND e.system_id = ? AND e.api_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM Exam_Details ed 
+           WHERE ed.Exam_Main_ID = e.ID
+         )`,
+        [hospitalId, systemId, apiId]
+      );
+      
+      const count = result[0].count || 0;
+      this.logger.log(`找到 ${count} 条没有详情数据的检查项目记录，医院ID: ${hospitalId}`);
+      return count;
+    } catch (error) {
+      this.logger.error(`统计没有详情数据的检查项目数量失败: ${error.message}`);
+      return 0;
+    }
   }
 }

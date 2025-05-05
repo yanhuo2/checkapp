@@ -29,6 +29,83 @@ export class BatchSyncController {
     };
   }
 
+  // 新增：手动获取所有检查项目的详情数据
+  @Post('sync-all-exam-details')
+  @ApiOperation({ summary: '手动同步所有检查项目的详情数据' })
+  @ApiResponse({ status: 200, description: '同步请求已接受' })
+  async syncAllExamDetails() {
+    try {
+      // 获取所有启用的医院API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      
+      if (apiConfigs.length === 0) {
+        return {
+          success: false,
+          message: '没有找到启用的医院API配置'
+        };
+      }
+      
+      // 异步执行同步
+      this.startExamDetailsSyncProcess(apiConfigs);
+      
+      return {
+        success: true,
+        message: `已启动检查项目详情同步任务，共涉及 ${apiConfigs.length} 个医院API配置`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `启动检查项目详情同步失败: ${error.message}`
+      };
+    }
+  }
+  
+  // 异步执行所有检查项目详情的同步
+  private async startExamDetailsSyncProcess(apiConfigs: any[]) {
+    try {
+      for (const apiConfig of apiConfigs) {
+        console.log(`开始处理医院 ${apiConfig.name} 的检查项目详情`);
+        
+        // 获取该医院的所有检查项目
+        const exams = await this.dataSyncService.getExamsWithoutDetails(
+          apiConfig.hospitalId, 
+          apiConfig.systemId, 
+          apiConfig.id,
+          1000
+        );
+        
+        console.log(`找到 ${exams.length} 条没有详情数据的检查项目记录，医院: ${apiConfig.name}`);
+        
+        // 逐个处理检查项目
+        for (let i = 0; i < exams.length; i++) {
+          const exam = exams[i];
+          // 每处理5个检查项目暂停一下，避免请求过于频繁
+          if (i > 0 && i % 5 === 0) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+          
+          try {
+            console.log(`[${i+1}/${exams.length}] 处理检查项目 ${exam.Exam_ID}`);
+            await this.multiHospitalSyncService.fetchAndSaveExamDetails(
+              exam.Exam_ID,
+              exam.Order_ID,
+              apiConfig
+            );
+          } catch (examError) {
+            console.error(`处理检查项目 ${exam.Exam_ID} 时出错:`, examError.message);
+            // 继续处理下一个检查项目
+          }
+        }
+        
+        console.log(`医院 ${apiConfig.name} 的检查项目详情处理完成`);
+      }
+      
+      console.log('所有医院的检查项目详情处理完成');
+    } catch (error) {
+      console.error('处理检查项目详情过程中出错:', error.message);
+    }
+  }
+
   // 执行单天数据同步 data-sync/sync-all
   @Post('sync-day')
   @ApiOperation({ summary: '同步单天数据' })
@@ -387,6 +464,148 @@ export class BatchSyncController {
         success: false,
         message: `同步客户数据失败: ${error.message}`,
       };
+    }
+  }
+
+  // 新增：查看缺少详情数据的检查项目统计
+  @Get('missing-exam-details-count')
+  @ApiOperation({ summary: '统计缺少检查详情的记录数量' })
+  @ApiResponse({ status: 200, description: '返回缺少检查详情的记录数量统计' })
+  async getMissingExamDetailsCount() {
+    try {
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      
+      if (apiConfigs.length === 0) {
+        return {
+          success: false,
+          message: '没有找到启用的医院API配置'
+        };
+      }
+      
+      const stats = [];
+      let totalCount = 0;
+      
+      for (const apiConfig of apiConfigs) {
+        const examsCount = await this.dataSyncService.countExamsWithoutDetails(
+          apiConfig.hospitalId, 
+          apiConfig.systemId, 
+          apiConfig.id
+        );
+        
+        stats.push({
+          hospitalId: apiConfig.hospitalId,
+          systemId: apiConfig.systemId,
+          apiId: apiConfig.id,
+          name: apiConfig.name,
+          count: examsCount
+        });
+        
+        totalCount += examsCount;
+      }
+      
+      return {
+        success: true,
+        total: totalCount,
+        details: stats
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `获取统计信息失败: ${error.message}`
+      };
+    }
+  }
+  
+  // 新增：手动处理指定数量的缺少检查详情的记录
+  @Post('process-missing-exam-details')
+  @ApiOperation({ summary: '处理缺少检查详情的记录' })
+  @ApiResponse({ status: 200, description: '已开始处理' })
+  async processMissingExamDetails(@Body() data: { hospitalId: number, systemId: number, apiId: number, limit: number }) {
+    try {
+      const { hospitalId, systemId, apiId, limit } = data;
+      
+      if (!hospitalId || !systemId || !apiId) {
+        return {
+          success: false,
+          message: '缺少必要的参数'
+        };
+      }
+      
+      // 获取API配置
+      const apiConfigs = await this.multiHospitalSyncService.getEnabledHospitalApis();
+      const apiConfig = apiConfigs.find(config => 
+        config.hospitalId === hospitalId && 
+        config.systemId === systemId && 
+        config.id === apiId
+      );
+      
+      if (!apiConfig) {
+        return {
+          success: false,
+          message: '未找到指定的API配置'
+        };
+      }
+      
+      // 获取指定数量的缺少详情的检查项目
+      const exams = await this.dataSyncService.getExamsWithoutDetails(
+        hospitalId,
+        systemId,
+        apiId,
+        limit || 100
+      );
+      
+      if (exams.length === 0) {
+        return {
+          success: false,
+          message: '未找到缺少详情的检查项目'
+        };
+      }
+      
+      // 异步处理
+      this.processExamDetails(exams, apiConfig);
+      
+      return {
+        success: true,
+        message: `已开始处理 ${exams.length} 条缺少详情的检查项目`,
+        count: exams.length
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `处理失败: ${error.message}`
+      };
+    }
+  }
+  
+  // 处理检查详情的私有方法
+  private async processExamDetails(exams: any[], apiConfig: any) {
+    try {
+      console.log(`开始处理 ${exams.length} 条检查项目的详情数据`);
+      
+      for (let i = 0; i < exams.length; i++) {
+        const exam = exams[i];
+        
+        // 每5条数据处理后暂停1秒，避免请求过多
+        if (i > 0 && i % 5 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        
+        try {
+          console.log(`[${i+1}/${exams.length}] 处理检查项目: ${exam.Exam_ID}`);
+          await this.multiHospitalSyncService.fetchAndSaveExamDetails(
+            exam.Exam_ID,
+            exam.Order_ID,
+            apiConfig
+          );
+        } catch (error) {
+          console.error(`处理检查项目 ${exam.Exam_ID} 时出错: ${error.message}`);
+          // 继续处理下一条
+        }
+      }
+      
+      console.log(`完成所有 ${exams.length} 条检查项目的详情数据处理`);
+    } catch (error) {
+      console.error(`处理检查项目详情数据时出错: ${error.message}`);
     }
   }
 } 
