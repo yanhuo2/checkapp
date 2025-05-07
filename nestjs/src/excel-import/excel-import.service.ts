@@ -12,7 +12,6 @@ import { ReviewEntity } from '../data-sync/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { DataSourceService } from '../data-source/data-source.service';
-import { differenceInDays } from 'date-fns';
 import { OrderStatus } from '../data-sync/entities/order-status.enum';
 import { CustomerPhoneEntity } from '../data-sync/entities/customer-phone.entity';
 import * as Excel from 'exceljs';

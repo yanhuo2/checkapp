@@ -45,10 +45,26 @@ export class MultiHospitalSyncController {
     required: true
   })
   async syncData(
-    @Query('startDate') startDate: string,
-    @Query('endDate') endDate: string
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ) {
     try {
+      // 如果未传递时间参数，自动取前一天的 00:00:00 到 23:59:59
+      if (!startDate || !endDate) {
+        const now = new Date();
+        // 获取前一天
+        const yesterday = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() - 1
+        );
+        const yyyy = yesterday.getFullYear();
+        const mm = String(yesterday.getMonth() + 1).padStart(2, '0');
+        const dd = String(yesterday.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        startDate = dateStr;
+        endDate = dateStr;
+      }
       this.logger.log(`开始同步体检数据，时间范围: ${startDate} 至 ${endDate}`);
       
       const result = await this.multiHospitalSyncService.syncAllHospitalsData(
