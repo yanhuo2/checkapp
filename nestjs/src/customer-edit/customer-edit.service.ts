@@ -38,15 +38,15 @@ export class CustomerEditService {
       if (oldCustomeId) {
         // 先尝试使用客户ID查询，同时获取手机号
         customer = await this.customerRepository.query(
-          `SELECT customer_id, phone FROM Customer WHERE customer_id = ?`,
+          `SELECT Customer_Number, phone FROM Customer WHERE Customer_Number = ?`,
           [oldCustomeId],
         );
       }
 
       // 如果客户ID查询失败且提供了手机号，则尝试使用手机号查询
-      if ((!customer || customer.length === 0) && phone) {
+      if ((!customer || customer.length === 0) && oldCustomerPhone) {
         customer = await this.customerRepository.query(
-          `SELECT customer_id, phone FROM Customer WHERE phone = ?`,
+          `SELECT Customer_Number, phone FROM Customer WHERE phone = ?`,
           [oldCustomerPhone],
         );
       }
@@ -80,8 +80,8 @@ export class CustomerEditService {
         values.push(birthday);
       }
 
-      if (customerId && customer[0].customer_id !== customerId) {
-        updates.push('customer_id = ?');
+      if (customerId && customer[0].Customer_Number !== customerId) {
+        updates.push('Customer_Number = ?');
         values.push(customerId);
       }
 
@@ -92,22 +92,22 @@ export class CustomerEditService {
       if (updates.length > 0) {
         // 添加日志输出以便调试
         this.logger.debug(
-          `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE customer_id = ?`,
+          `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE Customer_Number = ?`,
         );
         this.logger.debug('Update values:', [
           ...values,
-          customer[0].customer_id,
+          customer[0].Customer_Number,
         ]);
 
         await this.customerRepository.query(
           `UPDATE Customer 
            SET ${updates.join(', ')} 
-           WHERE customer_id = ?`,
-          [...values, customer[0].customer_id],
+           WHERE Customer_Number = ?`,
+          [...values, customer[0].Customer_Number],
         );
 
         // 如果更新了手机号或客户ID，同时更新其他相关表
-        const oldCustomerId = customer[0].customer_id;
+        const oldCustomerId = customer[0].Customer_Number;
         const oldPhone = customer[0].phone;
         const newCustomerId = customerId || oldCustomerId;
         const newPhone = phone || oldPhone;
@@ -156,7 +156,7 @@ export class CustomerEditService {
           // 更新Orders表 (只有UserID)
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
-              `UPDATE Orders SET UserID = ? WHERE UserID = ?`,
+              `UPDATE Orders SET Customer_ID = ? WHERE Customer_ID = ?`,
               [newCustomerId, oldCustomerId],
             );
           }
@@ -186,7 +186,7 @@ export class CustomerEditService {
 
         // 验证更新是否成功
         const updatedCustomer = await this.customerRepository.query(
-          `SELECT * FROM Customer WHERE customer_id = ?`,
+          `SELECT * FROM Customer WHERE Customer_Number = ?`,
           [newCustomerId],
         );
         this.logger.debug('Updated customer:', updatedCustomer);
@@ -198,7 +198,7 @@ export class CustomerEditService {
         `SELECT ID FROM Physical_Exam_Record 
            WHERE customer_id = ? 
            ORDER BY exam_date DESC LIMIT 1`,
-        [customer[0].customer_id],
+        [customer[0].Customer_Number],
       );
 
       if (latestRecord && latestRecord.length > 0) {
@@ -263,7 +263,7 @@ export class CustomerEditService {
              (customer_id, exam_date, height, weight, bmi, update_time) 
              VALUES (?, ?, ?, ?, ?, NOW())`,
           [
-            customer[0].customer_id,
+            customer[0].Customer_Number,
             examDate,
             height || null,
             weight || null,
@@ -272,7 +272,7 @@ export class CustomerEditService {
         );
       }
 
-      return { customerId: customer[0].customer_id };
+      return { customerId: customer[0].Customer_Number };
     } catch (error) {
       this.logger.error(`Error updating customer: ${error.message}`);
       throw error;

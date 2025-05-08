@@ -181,65 +181,80 @@ export class OrderService {
 
       // 获取具体数据，使用 ID IN (...) 查询
       const query = `
-        WITH LatestAdvice AS (
-          SELECT 
-            a.OrderID,
-            a.Advice_Module_ID,
-            a.Advice_User_ID,
-            a.Assign_User_ID,
-            a.AI_Created,
-            a.datetime,
-            ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
-          FROM Advice a
-          WHERE a.OrderID IN (
-            SELECT OrderID FROM Orders WHERE ID IN (${ids.join(',')})
+          WITH LatestAdvice AS (
+            SELECT 
+              a.OrderID,
+              a.Advice_Module_ID,
+              a.Advice_User_ID,
+              a.Assign_User_ID,
+              a.AI_Created,
+              a.datetime,
+              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+            FROM Advice a
+            JOIN Orders o ON a.OrderID = o.ID
+            WHERE o.ID IN (${ids.join(',')})
+          ),
+          DiagnosisSummary AS (
+            SELECT 
+              o.ID,
+              GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+            FROM Orders o
+            LEFT JOIN Order_Summary os ON o.ID = os.OrderID
+            LEFT JOIN Summary s ON os.SummaryID = s.ID
+            WHERE o.ID IN (${ids.join(',')})
+            GROUP BY o.ID
           )
-        ),
-        DiagnosisSummary AS (
           SELECT 
             o.ID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+            o.OrderID,
+            o.Customer_ID,
+            o.Order_Code,
+            o.Order_Time,
+            o.Order_Type,
+            o.Check_Group_ID,
+            o.Check_Group_Name,
+            o.api_id,
+            COALESCE(hsa.name, '-') as data_source_name,
+            c.name,
+            cp.Phone as phone,
+            c.gender,
+            c.birthday,
+            c.ID AS customer_id,
+            COALESCE(ds2.diagnosisNames, '-') as diagnosisNames,
+            la.Advice_Module_ID,
+            la.Advice_User_ID, 
+            la.Assign_User_ID,
+            CASE WHEN la.AI_Created = 1 THEN true ELSE false END as ai_created,
+            am.name as AdviceModuleName,
+            COALESCE(u1.Name, '-') as managerName,
+            COALESCE(u2.Name, '-') as doctorName,
+            JSON_OBJECT(
+              'id', COALESCE(u1.ID, 0),
+              'name', COALESCE(u1.Name, '未知'),
+              'username', COALESCE(u1.Username, '未知'),
+              'phone', COALESCE(u1.Phone, '未知'),
+              'role', 'manager',
+              'assign_user_id', COALESCE(la.Assign_User_ID, 0)
+            ) as manager_debug,
+            JSON_OBJECT(
+              'id', COALESCE(u2.ID, 0),
+              'name', COALESCE(u2.Name, '未知'),
+              'username', COALESCE(u2.Username, '未知'),
+              'phone', COALESCE(u2.Phone, '未知'),
+              'role', 'doctor',
+              'advice_user_id', COALESCE(la.Advice_User_ID, 0)
+            ) as doctor_debug
           FROM Orders o
-          LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-          LEFT JOIN Summary s ON os.SummaryID = s.ID
+          JOIN Customer c ON o.Customer_ID = c.ID
+          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
+          LEFT JOIN DiagnosisSummary ds2 ON o.ID = ds2.ID
+          LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
+          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID AND la.Assign_User_ID IS NOT NULL
+          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID AND la.Advice_User_ID IS NOT NULL
           WHERE o.ID IN (${ids.join(',')})
-          GROUP BY o.ID
-        )
-        SELECT 
-          o.ID,
-          o.OrderID,
-          o.Customer_ID,
-          o.Order_Code,
-          o.Order_Time,
-          o.Order_Type,
-          o.Check_Group_ID,
-          o.Check_Group_Name,
-          o.api_id,
-          COALESCE(hsa.name, '-') as data_source_name,
-          c.name,
-          cp.Phone as phone,
-          c.gender,
-          c.birthday,
-          c.ID AS customer_id,
-          COALESCE(ds2.diagnosisNames, '-') as diagnosisNames,
-          la.Advice_Module_ID,
-          la.Advice_User_ID, 
-          la.Assign_User_ID,
-          CASE WHEN la.AI_Created = 1 THEN true ELSE false END as ai_created,
-          am.name as module_name,
-          COALESCE(doc.Name, '-') as doctor_name,
-          COALESCE(asn.Name, '-') as assign_name
-        FROM Orders o
-        LEFT JOIN Customer c ON o.Customer_ID = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-        LEFT JOIN DiagnosisSummary ds2 ON o.ID = ds2.ID
-        LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
-        LEFT JOIN advice_module am ON la.Advice_Module_ID = am.ID
-        LEFT JOIN user doc ON la.Advice_User_ID = doc.ID
-        LEFT JOIN user asn ON la.Assign_User_ID = asn.ID
-        WHERE o.ID IN (${ids.join(',')})
-        ORDER BY o.Order_Time DESC, o.ID DESC
+          ORDER BY o.Order_Time DESC, o.ID DESC
       `;
 
       const dataStartTime = Date.now();
@@ -330,18 +345,13 @@ export class OrderService {
           ),
           DiagnosisSummary AS (
             SELECT 
-              o.OrderID,
+              o.ID,
               GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
             FROM Orders o
-            LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID 
-                AND os.hospital_id = o.hospital_id 
-                AND os.system_id = o.system_id 
-                AND (os.api_id = o.api_id OR (os.api_id IS NULL AND o.api_id IS NULL))
-            LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+            LEFT JOIN Order_Summary os ON o.ID = os.OrderID
+            LEFT JOIN Summary s ON os.SummaryID = s.ID
             WHERE (o.OrderID = ? OR o.ID = ?)
-            AND s.diagnosisName IS NOT NULL 
-            AND s.diagnosisName != ''
-            GROUP BY o.OrderID
+            GROUP BY o.ID
           )
           SELECT 
             o.ID,
@@ -363,8 +373,8 @@ export class OrderService {
             COALESCE(ds_summary.diagnosisNames, '-') as diagnosisNames,
             la.Advice_Module_ID,
             am.name AS AdviceModuleName,
-            u1.Name as managerName,
-            u2.Name as doctorName,
+            COALESCE(u1.Name, '-') as managerName,
+            COALESCE(u2.Name, '-') as doctorName,
             pe.height AS height,
             pe.weight AS weight,
             pe.bmi AS bmi,
@@ -382,11 +392,11 @@ export class OrderService {
           LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
           LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
-          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
-          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID AND la.Assign_User_ID IS NOT NULL
+          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID AND la.Advice_User_ID IS NOT NULL
           LEFT JOIN LatestPhysicalExam pe ON c.ID = pe.customer_id AND pe.rn = 1
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-          LEFT JOIN DiagnosisSummary ds_summary ON o.OrderID = ds_summary.OrderID
+          LEFT JOIN DiagnosisSummary ds_summary ON o.ID = ds_summary.ID
           WHERE o.OrderID = ? OR o.ID = ?
       `;
 
