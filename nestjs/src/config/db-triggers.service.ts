@@ -27,32 +27,6 @@ export class DbTriggersService implements OnModuleInit {
       
       this.logger.log('Setting up database triggers...');
       
-      // 首先尝试从 dist 目录中加载
-      let triggerFilePath = path.join(process.cwd(), 'nestjs', 'dist', 'sql', 'triggers.sql');
-      
-      // 如果 dist 目录中不存在，尝试从源码目录加载
-      if (!fs.existsSync(triggerFilePath)) {
-        triggerFilePath = path.join(process.cwd(), 'nestjs', 'sql', 'triggers.sql');
-      }
-      
-      // 如果源码目录也不存在，尝试仅从 dist/sql 目录加载
-      if (!fs.existsSync(triggerFilePath)) {
-        triggerFilePath = path.join(process.cwd(), 'dist', 'sql', 'triggers.sql');
-      }
-      
-      // 如果还是不存在，尝试从当前目录的 sql 子目录加载
-      if (!fs.existsSync(triggerFilePath)) {
-        triggerFilePath = path.join(process.cwd(), 'sql', 'triggers.sql');
-      }
-      
-      if (!fs.existsSync(triggerFilePath)) {
-        this.logger.error(`Trigger SQL file not found at ${triggerFilePath}`);
-        return;
-      }
-      
-      // 读取SQL文件内容
-      const sqlContent = fs.readFileSync(triggerFilePath, 'utf8');
-      
       // 检查触发器是否存在
       const checkCmd = `mysql -h ${host} -P ${port} -u ${username} -p'${password}' -e "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = '${database}' AND TRIGGER_NAME = 'update_customer_status_on_order';" | grep update_customer_status_on_order`;
       
@@ -64,9 +38,16 @@ export class DbTriggersService implements OnModuleInit {
         // 如果grep没有找到匹配项，说明触发器不存在
         this.logger.log('Triggers do not exist, creating...');
         
-        // 执行SQL创建触发器 - 使用文件路径方式执行
-        await execAsync(`mysql -h ${host} -P ${port} -u ${username} -p'${password}' ${database} < ${triggerFilePath}`);
-        this.logger.log('Triggers created successfully');
+        // 读取触发器SQL文件
+        const triggerSqlPath = path.join(__dirname, '..', '..', 'sql', 'triggers.sql');
+        
+        if (fs.existsSync(triggerSqlPath)) {
+          // 执行SQL创建触发器 - 使用文件路径方式执行
+          await execAsync(`mysql -h ${host} -P ${port} -u ${username} -p'${password}' ${database} < ${triggerSqlPath}`);
+          this.logger.log('Triggers created successfully');
+        } else {
+          this.logger.error(`Trigger SQL file not found at ${triggerSqlPath}`);
+        }
       }
     } catch (error) {
       this.logger.error('Failed to setup triggers:', error);

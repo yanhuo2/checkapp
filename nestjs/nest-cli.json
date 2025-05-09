@@ -16,10 +16,6 @@
       {
         "include": "../static/**/*",
         "outDir": "dist/static"
-      },
-      {
-        "include": "../sql/**/*",
-        "outDir": "dist/sql"
       }
     ],
     "watchAssets": true

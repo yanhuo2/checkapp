@@ -17,6 +17,7 @@ import { ConfigModule } from '@nestjs/config';
 import { PhysicalExamRecordEntity } from './entities/physical-exam-record.entity';
 import { CustomerPhoneEntity } from './entities/customer-phone.entity';
 import { ExcelImportModule } from '../excel-import/excel-import.module';
+import { CacheService } from './utils/cache.service';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ import { ExcelImportModule } from '../excel-import/excel-import.module';
     ]),
   ],
   controllers: [DataSyncController, MultiHospitalSyncController, BatchSyncController],
-  providers: [DataSyncService, AuthService, MultiHospitalSyncService],
-  exports: [DataSyncService, MultiHospitalSyncService],
+  providers: [DataSyncService, AuthService, MultiHospitalSyncService, CacheService],
+  exports: [DataSyncService, MultiHospitalSyncService, CacheService],
 })
 export class DataSyncModule {}
