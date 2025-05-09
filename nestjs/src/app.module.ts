@@ -45,6 +45,7 @@ import { ExcelImportModule } from './excel-import/excel-import.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { DataSourceModule } from './data-source/data-source.module';
 import { HospitalModule } from './hospital/hospital.module';
+import { DbTriggersService } from './config/db-triggers.service';
 
 @Module({
   imports: [
@@ -112,7 +113,7 @@ import { HospitalModule } from './hospital/hospital.module';
     HospitalModule,
   ],
   controllers: [AppController, WebController],
-  providers: [AppService],
+  providers: [AppService, DbTriggersService],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
