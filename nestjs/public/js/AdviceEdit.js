@@ -397,6 +397,18 @@ document.addEventListener('DOMContentLoaded', () => {
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
               branding: false,
+              // 允许所有 HTML 标签和属性
+              valid_elements: '*[*]',
+              // 特别指定允许 CSS 和 JavaScript 标签
+              extended_valid_elements: 'link[*],style[*],script[*]',
+              // 允许脚本 URL
+              allow_script_urls: true,
+              // 允许命名锚点中的 HTML
+              allow_html_in_named_anchor: true,
+              // 禁用 HTML 验证
+              verify_html: false,
+              // 防止 URL 转换
+              convert_urls: false,
               setup: function(editor) {
                 // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
@@ -628,7 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     ${adviceTypes.map((type) => `<option value="${type.id}">${type.label}</option>`).join('')}
                                 </select>
                                 <button type="button" class="btn btn-link btn-sm preview-prompt-btn" id="preview-prompt-btn">
-                                    <i class="fas fa-eye"></i> 预览完整提示词（个人提示词+补充提示词+客户信息）
+                                    <i class="fas fa-eye"></i> 预览完整提示词（用户提示词+补充提示词+客户信息）
                                 </button>
                             </div>
                             <div id="prompt-preview-container" class="mb-3 d-none">
@@ -823,31 +835,35 @@ document.addEventListener('DOMContentLoaded', () => {
       const adviceInfo = await response.json();
       console.log('获取到的建议信息:', adviceInfo);
 
-      // 获取当前用户ID
-      const currentUserId = $('#session-data').data('user-id');
-      console.log(
-        '当前用户ID:',
-        currentUserId,
-        '建议用户ID:',
-        adviceInfo.adviceUserId,
-      );
-
       // 检查必要的字段是否存在
       if (!adviceInfo.adviceModuleId || !adviceInfo.adviceTypeId) {
         console.error('建议信息缺少必要字段:', adviceInfo);
         throw new Error('建议信息不完整');
       }
 
-      // 获取用户提示词 - 使用当前登录用户的ID，而不是adviceUserId
-      const promptResponse = await fetch(
-        `/api/prompts/user/${currentUserId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
+      // 获取当前登录用户ID
+      const userId = $('#session-data').data('user-id');
+      console.log('当前登录用户ID:', userId);
+
+      // 修改：先尝试获取当前登录用户的提示词，如果没有则使用客服提示词(UserID=4)
+      let promptResponse = await fetch(
+        `/api/prompts/user/${userId}/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
       );
+      
+      // 如果当前用户没有提示词，则使用客服提示词
       if (!promptResponse.ok) {
-        throw new Error('获取提示词失败');
+        console.log('当前用户没有提示词，使用客服提示词(ID=4)');
+        promptResponse = await fetch(
+          `/api/prompts/user/4/module/${adviceInfo.adviceModuleId}/type/${adviceInfo.adviceTypeId}`,
+        );
+        
+        if (!promptResponse.ok) {
+          throw new Error('获取提示词失败');
+        }
       }
 
       const promptInfo = await promptResponse.json();
-      console.log('获取到的用户提示词:', promptInfo);
+      console.log('获取到的提示词:', promptInfo);
 
       // 构建完整提示词
       let fullPrompt = promptInfo.prompt;
@@ -983,7 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const editor = tinymce.get(`advice-text-${adviceId}`);
         const editedAdviceText = document.getElementById(`advice-preview-${adviceId}`).value;
         if (editor) {
-            editor.setContent(editedAdviceText);
+            editor.setContent(editedAdviceText, { format: 'raw' });
             
             // 更新存储的建议内容，以便后续比较是否有变化
             aiGeneratedAdvice[adviceId] = editedAdviceText;
@@ -1010,7 +1026,30 @@ document.addEventListener('DOMContentLoaded', () => {
     adviceForm.addEventListener('submit', function(event) {
       // 阻止表单默认提交行为
       event.preventDefault();
-      saveAdviceHandler(event);
+
+      // 获取所有建议文本框
+      const adviceInputs = document.querySelectorAll('[id^="advice-text-"]');
+      const adviceData = [];
+
+    adviceInputs.forEach((input) => {
+        const adviceId = input.id.split("-").pop();
+        // 获取TinyMCE编辑器实例
+        const editor = tinymce.get(`advice-text-${adviceId}`);
+        if (!editor) {
+            console.error(`TinyMCE editor not found for advice-text-${adviceId}`);
+            return;
+        }
+        
+        // 使用TinyMCE的getContent()方法获取最新内容
+        const currentText = editor.getContent({ format: 'raw' }).trim();
+        console.log('获取到的编辑器内容:', adviceId, currentText);
+
+        // 添加所有建议内容到更新列表
+        adviceData.push({
+            adviceId,
+            adviceText: currentText,
+            submitUserId: userId
+        });
     });
   }
   
