@@ -151,7 +151,11 @@ document.addEventListener('DOMContentLoaded', () => {
         orderData.customer_gender || '-';
       
       // 修复身份证号显示，使用customerNumber字段或customer_number字段
-      const idCard = orderData.customerNumber || orderData.customer_number || orderData.idCard || '-';
+      const idCard =
+        orderData.customerNumber ||
+        orderData.customer_number ||
+        orderData.idCard ||
+        '-';
       document.getElementById('customer-id').textContent = idCard;
 
       // 添加身高和体重信息
@@ -1014,61 +1018,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 处理表单提交
-  const saveAdviceBtn = document.getElementById('save-advice-btn');
-  if (saveAdviceBtn) {
-    saveAdviceBtn.addEventListener('click', saveAdviceHandler);
-  }
-
-  // 同时监听表单的提交事件，确保不会导致页面刷新
-  const adviceForm = document.getElementById('edit-advice-form');
-  if (adviceForm) {
-    adviceForm.addEventListener('submit', function(event) {
-      // 阻止表单默认提交行为
-      event.preventDefault();
-
-      // 获取所有建议文本框
-      const adviceInputs = document.querySelectorAll('[id^="advice-text-"]');
-      const adviceData = [];
-
-    adviceInputs.forEach((input) => {
-        const adviceId = input.id.split("-").pop();
-        // 获取TinyMCE编辑器实例
-        const editor = tinymce.get(`advice-text-${adviceId}`);
-        if (!editor) {
-            console.error(`TinyMCE editor not found for advice-text-${adviceId}`);
-            return;
-        }
-        
-        // 使用TinyMCE的getContent()方法获取最新内容
-        const currentText = editor.getContent({ format: 'raw' }).trim();
-        console.log('获取到的编辑器内容:', adviceId, currentText);
-
-        // 添加所有建议内容到更新列表
-        adviceData.push({
-            adviceId,
-            adviceText: currentText,
-            submitUserId: userId
-        });
-    });
-  }
-  
   // 提取保存建议的处理逻辑为一个函数
   async function saveAdviceHandler(event) {
     // 务必阻止默认事件，防止表单提交导致页面刷新
     event.preventDefault();
-    
     // 这里不要显示AI生成的loading，而是使用普通的loading提示
     const saveBtn = document.getElementById('save-advice-btn');
     const originalText = saveBtn.innerHTML;
     saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
     saveBtn.disabled = true;
-    
     try {
       // 获取订单ID（数字ID，非UUID）
       const orderId = document.getElementById('order-id').value;
       const userId = $('#session-data').data('user-id');
-      
       // 获取所有建议内容
       const adviceData = [];
       document.querySelectorAll('textarea[id^="advice-text-"]').forEach((textarea) => {
@@ -1082,13 +1044,10 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         }
       });
-      
       if (adviceData.length === 0) {
         throw new Error('没有找到任何建议内容');
       }
-      
       console.log('Saving advice data:', adviceData);
-      
       // 提交建议数据
       const response = await fetch(`/api/advice/UpdateByOrderID/${orderId}`, {
         method: 'PUT',
@@ -1097,12 +1056,10 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         body: JSON.stringify(adviceData),
       });
-      
       const result = await response.json();
       if (result.code !== 200) {
         throw new Error(result.message || '保存失败');
       }
-      
       showToast('保存成功');
     } catch (error) {
       console.error('Error saving advice:', error);
@@ -1112,6 +1069,18 @@ document.addEventListener('DOMContentLoaded', () => {
       saveBtn.innerHTML = originalText;
       saveBtn.disabled = false;
     }
+  }
+
+  // 处理表单提交
+  const saveAdviceBtn = document.getElementById('save-advice-btn');
+  if (saveAdviceBtn) {
+    saveAdviceBtn.addEventListener('click', saveAdviceHandler);
+  }
+
+  // 同时监听表单的提交事件，确保不会导致页面刷新
+  const adviceForm = document.getElementById('edit-advice-form');
+  if (adviceForm) {
+    adviceForm.addEventListener('submit', saveAdviceHandler);
   }
 
   // 处理添加打卡目标表单提交事件
