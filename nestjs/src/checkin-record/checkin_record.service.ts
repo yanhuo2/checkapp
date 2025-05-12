@@ -24,6 +24,49 @@ export class CheckinRecordService {
     return this.checkinRecordRepository.findOneBy({ ID });
   }
 
+  /**
+   * 通过客户身份证号查询客户ID
+   * @param customerNumber 身份证号
+   * @returns 客户ID(数字类型)
+   */
+  async findCustomerIdByNumber(customerNumber: string): Promise<number | null> {
+    try {
+      const query = `
+        SELECT ID 
+        FROM Customer 
+        WHERE Customer_Number = ?
+      `;
+      
+      const result = await this.checkinRecordRepository.query(query, [customerNumber]);
+      return result && result.length > 0 ? result[0].ID : null;
+    } catch (error) {
+      this.logger.error(`Error finding customer ID by number: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * 通过客户手机号查询客户ID
+   * @param phone 手机号
+   * @returns 客户ID(数字类型)
+   */
+  async findCustomerIdByPhone(phone: string): Promise<number | null> {
+    try {
+      const query = `
+        SELECT c.ID 
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+      `;
+      
+      const result = await this.checkinRecordRepository.query(query, [phone]);
+      return result && result.length > 0 ? result[0].ID : null;
+    } catch (error) {
+      this.logger.error(`Error finding customer ID by phone: ${error.message}`);
+      return null;
+    }
+  }
+
   async findByPhone(
     phone: string,
     startDate?: string,

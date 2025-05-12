@@ -219,7 +219,7 @@ export class CheckinRecordController {
           quantity: 100,
           unitId: 1,
           date: '2023-01-01 09:00:00',
-          customer_id: '123456789',
+          customer_id: '123456789', // 这里传入的是身份证号，不是数据库ID
         },
       },
       'Example 2': {
@@ -230,7 +230,7 @@ export class CheckinRecordController {
           quantity: 100,
           unitId: 1,
           date: '2023-01-01 09:00:00',
-          customer_id: '123456789',
+          customer_id: '123456789', // 这里传入的是身份证号，不是数据库ID
         },
       },
     },
@@ -248,12 +248,14 @@ export class CheckinRecordController {
       quantity?: string;
       unitId: string;
       date?: string;
-      customer_id: number;
+      customer_id: string; // 注意：这里接收的是身份证号，不是数据库ID
     },
   ): Promise<{ ID: number; message: string }> {
     try {
       const { id, phone, checkinTypeId, quantity, unitId, date, customer_id } =
         body;
+
+      this.logger.debug(`接收参数 - 身份证号: ${customer_id}, 手机号: ${phone}`);
 
       const parsedCheckinTypeId = parseInt(checkinTypeId, 10);
       const parsedUnitId = parseInt(unitId, 10);
@@ -295,12 +297,51 @@ export class CheckinRecordController {
         );
       }
 
+      // 根据身份证号查询数据库客户ID
+      let dbCustomerId: number;
+      try {
+        this.logger.debug(`开始查询客户ID - 身份证号: ${customer_id}`);
+        
+        // 首先通过身份证号(Customer_Number)查询客户ID
+        const customerByIdCardResult = await this.checkinRecordService.findCustomerIdByNumber(customer_id);
+        
+        if (customerByIdCardResult) {
+          dbCustomerId = customerByIdCardResult;
+          this.logger.debug(`通过身份证号找到客户ID: ${dbCustomerId}`);
+        } else {
+          // 如果通过身份证号找不到，尝试通过手机号查找
+          this.logger.debug(`通过身份证号未找到客户，尝试通过手机号查找: ${phone}`);
+          const customerByPhoneResult = await this.checkinRecordService.findCustomerIdByPhone(phone);
+          
+          if (customerByPhoneResult) {
+            dbCustomerId = customerByPhoneResult;
+            this.logger.debug(`通过手机号找到客户ID: ${dbCustomerId}`);
+          } else {
+            // 如果都找不到，抛出异常
+            throw new HttpException(
+              `未找到对应的客户记录，身份证号: ${customer_id}, 手机号: ${phone}`,
+              HttpStatus.NOT_FOUND,
+            );
+          }
+        }
+      } catch (error) {
+        this.logger.error(`查询客户ID失败: ${error.message}`);
+        if (error instanceof HttpException) {
+          throw error;
+        }
+        throw new HttpException(
+          `查询客户ID失败: ${error.message}`,
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+
       // 如果提供了id，则更新记录
       if (id) {
+        this.logger.debug(`更新记录 ID: ${id}, 使用客户ID: ${dbCustomerId}`);
         const result = await this.checkinRecordService.updateRecordById(
           id,
           phone,
-          customer_id,
+          dbCustomerId, // 使用查询到的数据库ID，而不是身份证号
           parsedCheckinTypeId,
           parsedQuantity,
           parsedUnitId,
@@ -312,9 +353,10 @@ export class CheckinRecordController {
 
       // 不再检查相同时间、相同类型的记录，允许一天多次打卡
       // 直接创建新记录
+      this.logger.debug(`创建新记录，使用客户ID: ${dbCustomerId}`);
       const recordId = await this.checkinRecordService.createRecord(
         phone,
-        customer_id,
+        dbCustomerId, // 使用查询到的数据库ID，而不是身份证号
         parsedCheckinTypeId,
         parsedQuantity,
         parsedUnitId,
@@ -323,6 +365,7 @@ export class CheckinRecordController {
       );
       return { ID: recordId, message: '新记录创建成功' };
     } catch (error) {
+      this.logger.error(`创建/更新记录失败: ${error.message}`);
       if (error instanceof HttpException) {
         throw error;
       }
