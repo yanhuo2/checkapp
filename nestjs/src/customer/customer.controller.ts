@@ -9,6 +9,7 @@ import {
   HttpException,
   HttpStatus,
   Query,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -238,6 +239,30 @@ export class CustomerController {
       };
     } catch (error) {
       throw error;
+    }
+  }
+
+  @Get('by-customer-number/:customerNumber')
+  @ApiOperation({ summary: '根据客户编号获取客户ID' })
+  @ApiResponse({
+    status: 200,
+    description: '返回客户ID',
+    schema: {
+      properties: {
+        ID: { type: 'number' },
+        customerId: { type: 'string' }
+      }
+    }
+  })
+  async findByCustomerNumber(@Param('customerNumber') customerNumber: string) {
+    try {
+      const customer = await this.customerService.findByCustomerNumber(customerNumber);
+      if (!customer) {
+        throw new NotFoundException(`客户编号 ${customerNumber} 不存在`);
+      }
+      return customer;
+    } catch (error) {
+      throw new NotFoundException(`客户编号 ${customerNumber} 不存在`);
     }
   }
 }

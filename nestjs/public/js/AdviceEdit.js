@@ -142,6 +142,14 @@ document.addEventListener('DOMContentLoaded', () => {
       console.log('Order data:', data);
       const orderData = data[0];
 
+      // 获取并存储客户ID
+      const customerId = orderData.Customer_ID || orderData.customer_ID || orderData.ID || '-';
+      
+      // 存储客户主键ID到隐藏字段，以便后续编辑操作使用
+      if (document.getElementById('edit-customer-primary-id')) {
+        document.getElementById('edit-customer-primary-id').value = customerId;
+      }
+      
       // 填充客户信息
       const customerName = orderData.customer_name || '-';
       document.getElementById('customer-name').textContent = customerName;
@@ -1158,6 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 获取其他需要提交的客户信息
       const formData = {
+        id: parseInt(document.getElementById('edit-customer-primary-id').value), // 添加主键ID
         customerId: document.getElementById('edit-customer-id-hidden').value,
         name: newCustomerName,
         gender: document.getElementById('edit-customer-gender-input').value,
@@ -1224,6 +1233,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // 当编辑模态框打开时，填充表单
   if (editCustomerModal) {
     editCustomerModal.addEventListener('show.bs.modal', function () {
+      // 确保客户主键ID已经被设置
+      if (!document.getElementById('edit-customer-primary-id').value) {
+        // 如果没有设置，尝试从API响应中获取
+        fetch(`/api/customers/by-customer-number/${document.getElementById('customer-id').textContent}`)
+          .then(response => response.json())
+          .then(data => {
+            if (data && data.ID) {
+              document.getElementById('edit-customer-primary-id').value = data.ID;
+            }
+          })
+          .catch(err => console.error('Error fetching customer ID:', err));
+      }
+      
       document.getElementById('edit-customer-id-hidden').value =
         document.getElementById('customer-id').textContent;
       document.getElementById('edit-customer-name-input').value =

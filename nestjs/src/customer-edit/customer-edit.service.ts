@@ -15,6 +15,7 @@ export class CustomerEditService {
 
   async updateCustomer(updateCustomerDto: UpdateCustomerDto) {
     const {
+      id,
       customerId,
       phone,
       height,
@@ -27,44 +28,51 @@ export class CustomerEditService {
     } = updateCustomerDto;
 
     try {
-      // 确保至少有一个标识符来定位客户
-      if (!oldCustomeId && !oldCustomerPhone) {
-        throw new Error('必须提供客户ID或手机号');
-      }
-
-      // 优化查询逻辑：先尝试使用客户ID查询，如果失败再尝试使用手机号
       let customer = null;
-
-      if (oldCustomeId) {
-        // 先尝试使用客户ID查询，同时获取手机号
+      
+      if (id) {
         customer = await this.customerRepository.query(
-          `SELECT Customer_Number, phone FROM Customer WHERE Customer_Number = ?`,
-          [oldCustomeId],
+          `SELECT c.ID, c.Customer_Number, cp.Phone 
+           FROM Customer c
+           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+           WHERE c.ID = ?`,
+          [id],
         );
-      }
-
-      // 如果客户ID查询失败且提供了手机号，则尝试使用手机号查询
-      if ((!customer || customer.length === 0) && oldCustomerPhone) {
-        customer = await this.customerRepository.query(
-          `SELECT Customer_Number, phone FROM Customer WHERE phone = ?`,
-          [oldCustomerPhone],
-        );
+        
+        this.logger.debug(`查询客户(ID=${id})结果:`, customer);
+      } else {
+        if (!oldCustomeId && !oldCustomerPhone) {
+          throw new Error('必须提供客户ID或手机号');
+        }
+        
+        if (oldCustomeId) {
+          customer = await this.customerRepository.query(
+            `SELECT c.ID, c.Customer_Number, cp.Phone 
+             FROM Customer c
+             LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+             WHERE c.Customer_Number = ?`,
+            [oldCustomeId],
+          );
+        }
+        
+        if ((!customer || customer.length === 0) && oldCustomerPhone) {
+          customer = await this.customerRepository.query(
+            `SELECT c.ID, c.Customer_Number, cp.Phone 
+             FROM Customer c
+             LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+             WHERE cp.Phone = ?`,
+            [oldCustomerPhone],
+          );
+        }
       }
 
       if (!customer || customer.length === 0) {
         throw new Error('客户不存在');
       }
 
-      // 构建更新字段
       const updates = [];
       const values = [];
 
-      if (phone) {
-        updates.push('phone = ?');
-        values.push(phone);
-      }
-
-      // 添加新字段的更新逻辑
       if (name) {
         updates.push('name = ?');
         values.push(name);
@@ -88,36 +96,47 @@ export class CustomerEditService {
       console.log(updates, 'updates');
       console.log(values, 'values');
 
-      // 更新客户基本信息
       if (updates.length > 0) {
-        // 添加日志输出以便调试
         this.logger.debug(
-          `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE Customer_Number = ?`,
+          `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE ID = ?`,
         );
-        this.logger.debug('Update values:', [
-          ...values,
-          customer[0].Customer_Number,
-        ]);
+        this.logger.debug('Update values:', [...values, customer[0].ID]);
 
         await this.customerRepository.query(
           `UPDATE Customer 
            SET ${updates.join(', ')} 
-           WHERE Customer_Number = ?`,
-          [...values, customer[0].Customer_Number],
+           WHERE ID = ?`,
+          [...values, customer[0].ID],
         );
 
-        // 如果更新了手机号或客户ID，同时更新其他相关表
         const oldCustomerId = customer[0].Customer_Number;
-        const oldPhone = customer[0].phone;
+        const oldPhone = customer[0].Phone;
         const newCustomerId = customerId || oldCustomerId;
         const newPhone = phone || oldPhone;
 
-        // 只有当实际有变化时才进行更新
+        if (phone && phone !== oldPhone) {
+          const phoneRecord = await this.customerRepository.query(
+            `SELECT ID FROM Customer_Phone WHERE Customer_ID = ?`,
+            [customer[0].ID]
+          );
+          
+          if (phoneRecord && phoneRecord.length > 0) {
+            await this.customerRepository.query(
+              `UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?`,
+              [newPhone, customer[0].ID]
+            );
+          } else {
+            await this.customerRepository.query(
+              `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
+              [customer[0].ID, newPhone]
+            );
+          }
+        }
+
         if (
           (customerId && oldCustomerId !== newCustomerId) ||
           (phone && oldPhone !== newPhone)
         ) {
-          // 更新Checkin_Goal表
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
               `UPDATE Checkin_Goal SET customer_id = ? WHERE customer_id = ?`,
@@ -131,7 +150,6 @@ export class CustomerEditService {
             );
           }
 
-          // 更新Checkin_Record表
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
               `UPDATE Checkin_Record SET customer_id = ? WHERE customer_id = ?`,
@@ -145,7 +163,6 @@ export class CustomerEditService {
             );
           }
 
-          // 更新Diet_Record表 (只有phone)
           if (phone && oldPhone !== newPhone) {
             await this.customerRepository.query(
               `UPDATE Diet_Record SET phone = ? WHERE phone = ?`,
@@ -153,7 +170,6 @@ export class CustomerEditService {
             );
           }
 
-          // 更新Orders表 (只有UserID)
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
               `UPDATE Orders SET Customer_ID = ? WHERE Customer_ID = ?`,
@@ -161,7 +177,6 @@ export class CustomerEditService {
             );
           }
 
-          // 更新Physical_Exam_Record表 (只有customer_id)
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
               `UPDATE Physical_Exam_Record SET customer_id = ? WHERE customer_id = ?`,
@@ -169,7 +184,6 @@ export class CustomerEditService {
             );
           }
 
-          // 更新Weight_Target表
           if (customerId && oldCustomerId !== newCustomerId) {
             await this.customerRepository.query(
               `UPDATE Weight_Target SET customer_id = ? WHERE customer_id = ?`,
@@ -184,16 +198,18 @@ export class CustomerEditService {
           }
         }
 
-        // 验证更新是否成功
         const updatedCustomer = await this.customerRepository.query(
-          `SELECT * FROM Customer WHERE Customer_Number = ?`,
-          [newCustomerId],
+          `SELECT c.*, cp.Phone 
+           FROM Customer c
+           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+           WHERE c.ID = ?`,
+          [customer[0].ID],
         );
         this.logger.debug('Updated customer:', updatedCustomer);
+        
+        return { ...updatedCustomer[0] };
       }
 
-      // 如果有身高和体重，同时更新到最新的体检记录
-      // 获取最新的体检记录ID
       const latestRecord = await this.customerRepository.query(
         `SELECT ID FROM Physical_Exam_Record 
            WHERE customer_id = ? 
@@ -214,29 +230,24 @@ export class CustomerEditService {
         physicalUpdates.push('weight = ?');
         physicalValues.push(weightData);
 
-        // 只有当身高和体重都有效时才计算和更新 BMI
         if (heightData > 0 && weightData > 0) {
           const heightInMeters = heightData / 100;
           const bmi = Number(
             (weightData / (heightInMeters * heightInMeters)).toFixed(1),
           );
-          // 确保 BMI 是有效的数字
           if (!isNaN(bmi) && isFinite(bmi)) {
             physicalUpdates.push('bmi = ?');
             physicalValues.push(bmi);
           } else {
-            // 如果 BMI 计算结果无效，设置为 null
             physicalUpdates.push('bmi = ?');
             physicalValues.push(null);
           }
         } else {
-          // 如果身高或体重无效，BMI 设置为 null
           physicalUpdates.push('bmi = ?');
           physicalValues.push(null);
         }
 
         if (physicalUpdates.length > 0) {
-          // 添加更新时间字段
           physicalUpdates.push('update_time = NOW()');
 
           await this.customerRepository.query(
@@ -247,9 +258,8 @@ export class CustomerEditService {
           );
         }
       } else if (height || weight) {
-        // 如果没有体检记录但有身高或体重，创建一个新记录
         const now = new Date();
-        now.setHours(now.getHours() + 8); // 转换为北京时间
+        now.setHours(now.getHours() + 8);
         const examDate = now.toISOString().replace('T', ' ').slice(0, 19);
 
         let bmi = null;

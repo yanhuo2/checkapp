@@ -20,7 +20,16 @@ export class CustomerService {
   }
 
   async findOne(id: number): Promise<Customer> {
-    return this.customerRepository.findOneBy({ ID: id });
+    return this.customerRepository.findOne({ where: { ID: id } });
+  }
+
+  async findByCustomerNumber(customerNumber: string): Promise<Partial<Customer>> {
+    const result = await this.customerRepository.query(
+      `SELECT ID, Customer_Number AS customerId FROM Customer WHERE Customer_Number = ?`,
+      [customerNumber],
+    );
+    
+    return result && result.length > 0 ? result[0] : null;
   }
 
   async update(id: number, customer: Partial<Customer>): Promise<Customer> {

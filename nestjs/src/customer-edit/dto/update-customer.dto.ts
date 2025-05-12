@@ -2,6 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsOptional, IsNumber } from 'class-validator';
 
 export class UpdateCustomerDto {
+  @ApiProperty({ description: '主键ID', required: true })
+  @IsNumber()
+  id: number;
+
   @ApiProperty({ description: '客户ID', required: false })
   @IsOptional()
   @IsString()
