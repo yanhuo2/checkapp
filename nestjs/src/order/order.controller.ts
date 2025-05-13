@@ -294,6 +294,8 @@ export class OrderController {
   @ApiResponse({ status: 500, description: '服务器错误' })
   async getReportUrl(@Param('id') id: string): Promise<any> {
     try {
+      console.log(`正在查询订单ID: ${id} 的报告URL`);
+      
       // 首先获取订单的hospital_id、system_id和api_id
       const orderQuery = `
         SELECT OrderID, hospital_id, system_id, api_id
@@ -302,6 +304,7 @@ export class OrderController {
       `;
       
       const orderInfo = await this.orderService.executeQuery(orderQuery, [id, id]);
+      console.log('查询到的订单信息:', orderInfo);
       
       if (!orderInfo || orderInfo.length === 0) {
         throw new HttpException('订单不存在', HttpStatus.NOT_FOUND);
@@ -310,10 +313,11 @@ export class OrderController {
       const order = orderInfo[0];
       
       // 获取报告URL，通过Order_Review关联表查询，加入hospital_id、system_id和api_id条件
+      // 修正查询：使用Review的ID字段而不是reviewId字段进行关联
       const query = `
         SELECT DISTINCT or_r.OrderID, rev.ReportURL 
         FROM Order_Review or_r
-        JOIN Review rev ON or_r.ReviewID = rev.reviewId
+        JOIN Review rev ON or_r.ReviewID = rev.ID
         WHERE or_r.OrderID = ?
           AND or_r.hospital_id = ?
           AND or_r.system_id = ?
@@ -327,6 +331,8 @@ export class OrderController {
         order.api_id,
         order.api_id
       ]);
+      
+      console.log('查询到的报告信息:', result);
       
       const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
       
@@ -343,6 +349,7 @@ export class OrderController {
         reportUrl: reportUrl 
       };
     } catch (error) {
+      console.error('获取报告URL失败:', error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
