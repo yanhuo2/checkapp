@@ -48,6 +48,9 @@ export class OrderService {
     orderType?: string,
     groupName?: string,
     diagnosisName?: string,
+    gender?: string,
+    minAge?: string,
+    maxAge?: string,
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -55,44 +58,377 @@ export class OrderService {
       const startTime = Date.now();
       this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate} - ${endDate}`);
 
-      // 基本查询条件
-      let whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
-      const params = [startDate, endDate];
+      // 构建基本的SQL查询条件
+      let whereConditions = `o.Order_Time BETWEEN ? AND ?`;
+      const queryParams = [`${startDate} 00:00:00`, `${endDate} 23:59:59`];
+
+      // 添加customer表的条件
+      const customerConditions = [];
+      // 处理姓名查询
+      if (customerName) {
+        customerConditions.push(`c.name LIKE ?`);
+        queryParams.push(`%${customerName}%`);
+      }
+      // 处理手机号查询
+      if (customerPhone) {
+        customerConditions.push(`c.phone LIKE ?`);
+        queryParams.push(`%${customerPhone}%`);
+      }
+      // 处理性别查询
+      if (gender) {
+        customerConditions.push(`c.gender = ?`);
+        queryParams.push(gender);
+      }
+      // 处理年龄查询
+      if (minAge && maxAge) {
+        // 从出生日期计算年龄范围
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        
+        // 计算最大和最小出生年份
+        const maxBirthYear = currentYear - parseInt(minAge);
+        const minBirthYear = currentYear - parseInt(maxAge);
+        
+        const maxBirthDate = new Date(maxBirthYear, today.getMonth(), today.getDate());
+        const minBirthDate = new Date(minBirthYear, today.getMonth(), today.getDate());
+        
+        const maxBirthDateStr = maxBirthDate.toISOString().slice(0, 10);
+        const minBirthDateStr = minBirthDate.toISOString().slice(0, 10);
+        
+        customerConditions.push(`c.birthday BETWEEN ? AND ?`);
+        queryParams.push(minBirthDateStr, maxBirthDateStr);
+      }
+
+      // 合并customer表条件
+      if (customerConditions.length > 0) {
+        whereConditions += ` AND (${customerConditions.join(' AND ')})`;
+      }
 
       if (moduleId) {
         whereConditions += ' AND a.Advice_Module_ID = ?';
-        params.push(moduleId);
+        queryParams.push(moduleId);
       }
 
       if (doctorId) {
         whereConditions += ' AND a.Advice_User_ID = ?';
-        params.push(doctorId);
-      }
-
-      if (customerName) {
-        whereConditions += ' AND c.name LIKE ?';
-        params.push(`%${customerName}%`);
-      }
-
-      if (customerPhone) {
-        whereConditions += ' AND cp.Phone LIKE ?';
-        params.push(`%${customerPhone}%`);
+        queryParams.push(doctorId);
       }
 
       if (orderType) {
         whereConditions += ' AND o.Order_Type = ?';
-        params.push(orderType);
+        queryParams.push(orderType);
       }
 
       if (groupName) {
         whereConditions += ' AND o.Check_Group_Name LIKE ?';
-        params.push(`%${groupName}%`);
+        queryParams.push(`%${groupName}%`);
       }
 
-      // 如果有诊断名称查询，使用关联查询
+      // 处理含有查询诊断名称的情况，这需要特殊处理
       if (diagnosisName) {
-        whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.ID WHERE os.OrderID = o.ID AND s.diagnosisName LIKE ?)";
-        params.push(`%${diagnosisName}%`);
+        this.logger.log(`开始构建诊断名称查询条件: ${diagnosisName}`);
+        
+        // 构建诊断名称查询使用的条件字符串
+        let diagWhereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
+        const diagParams = [startDate, endDate];
+        
+        // 复制之前构建的customer表条件
+        const diagCustomerConditions = [];
+        if (customerName) {
+          diagCustomerConditions.push(`c.name LIKE ?`);
+          diagParams.push(`%${customerName}%`);
+        }
+        if (customerPhone) {
+          diagCustomerConditions.push(`c.phone LIKE ?`);
+          diagParams.push(`%${customerPhone}%`);
+        }
+        if (gender) {
+          diagCustomerConditions.push(`c.gender = ?`);
+          diagParams.push(gender);
+        }
+        if (minAge && maxAge) {
+          // 从出生日期计算年龄范围
+          const today = new Date();
+          const currentYear = today.getFullYear();
+          
+          // 计算最大和最小出生年份
+          const maxBirthYear = currentYear - parseInt(minAge);
+          const minBirthYear = currentYear - parseInt(maxAge);
+          
+          const maxBirthDate = new Date(maxBirthYear, today.getMonth(), today.getDate());
+          const minBirthDate = new Date(minBirthYear, today.getMonth(), today.getDate());
+          
+          const maxBirthDateStr = maxBirthDate.toISOString().slice(0, 10);
+          const minBirthDateStr = minBirthDate.toISOString().slice(0, 10);
+          
+          diagCustomerConditions.push(`c.birthday BETWEEN ? AND ?`);
+          diagParams.push(minBirthDateStr, maxBirthDateStr);
+        }
+        
+        // 合并customer表条件
+        if (diagCustomerConditions.length > 0) {
+          diagWhereConditions += ` AND (${diagCustomerConditions.join(' AND ')})`;
+        }
+        
+        if (moduleId) {
+          diagWhereConditions += ' AND a.Advice_Module_ID = ?';
+          diagParams.push(moduleId);
+        }
+        
+        if (doctorId) {
+          diagWhereConditions += ' AND a.Advice_User_ID = ?';
+          diagParams.push(doctorId);
+        }
+        
+        if (orderType) {
+          diagWhereConditions += ' AND o.Order_Type = ?';
+          diagParams.push(orderType);
+        }
+        
+        if (groupName) {
+          diagWhereConditions += ' AND o.Check_Group_Name LIKE ?';
+          diagParams.push(`%${groupName}%`);
+        }
+        
+        // 执行诊断查询...
+        const diagnosisQuery = `
+        SELECT DISTINCT tmp.ID, tmp.Order_Time
+        FROM (
+          -- 方式1: XML接口方式 - order.OrderID = review.OrderID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.OrderID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式2: Excel导入方式 - Review.ID = Review_Summary.ReviewID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.OrderID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式3: 直接连接顺序不同 - order.ID = review.OrderID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.ID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+          
+          UNION
+          
+          -- 方式4: 混合模式 - order.ID = review.OrderID 且 Review.ID = Review_Summary.ReviewID
+          SELECT o.ID, o.Order_Time
+          FROM Orders o 
+          JOIN Customer c ON o.UserID = c.customer_id
+          JOIN Review r ON o.ID = r.OrderID
+          JOIN Review_Summary rs ON rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+          JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+          LEFT JOIN (
+            SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+            FROM Advice a1
+            WHERE a1.datetime = (
+              SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            )
+          ) a ON o.OrderID = a.OrderID
+          WHERE ${diagWhereConditions} 
+          AND s.diagnosisName LIKE ?
+        ) AS tmp
+        ORDER BY tmp.Order_Time DESC
+      `;
+        
+        try {
+          // 在diagParams中添加四次诊断名称参数（对应四个UNION查询）
+          const queryParams = [
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+            ...diagParams, `%${diagnosisName}%`,
+          ];
+          
+          // 直接执行查询获取ID列表
+          const idsResult = await this.orderRepository.query(diagnosisQuery, queryParams);
+          
+          if (!idsResult || idsResult.length === 0) {
+            return {
+              data: [],
+              pagination: {
+                total: 0,
+                totalPages: 0,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+          
+          // 对结果进行分页
+          const total = idsResult.length;
+          const totalPages = Math.ceil(total / limit);
+          
+          // 取出当前页的ID
+          const start = (page - 1) * limit;
+          const end = Math.min(start + limit, total);
+          const currentPageIds = idsResult.slice(start, end);
+          
+          if (currentPageIds.length === 0) {
+            return {
+              data: [],
+              pagination: {
+                total,
+                totalPages,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+          
+          // 将ID数组转为逗号分隔的字符串
+          const ids = currentPageIds.map(row => row.ID).join(',');
+          
+          // 获取详细信息
+          const detailQuery = `
+            WITH LatestAdvice AS (
+              SELECT 
+                a.OrderID,
+                a.Advice_Module_ID,
+                a.Advice_User_ID,
+                a.Assign_User_ID,
+                a.AI_Created,
+                a.datetime,
+                ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC, a.ID DESC) as rn
+              FROM Advice a
+              WHERE a.OrderID IN (
+                SELECT OrderID FROM Orders WHERE ID IN (${ids})
+              )
+            ),
+            DiagnosisSummary AS (
+              SELECT 
+                r.OrderID,
+                o.OrderID as order_orderid,
+                o.ID as order_id,
+                GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+              FROM Orders o
+              LEFT JOIN Review r ON (o.ID = r.OrderID OR o.OrderID = r.OrderID)
+              LEFT JOIN Review_Summary rs ON (
+                rs.ReviewID = r.reviewId COLLATE utf8mb4_general_ci 
+                OR rs.ReviewID = CAST(r.ID AS CHAR(50)) COLLATE utf8mb4_general_ci
+              )
+              LEFT JOIN Summary s ON rs.SummaryID = s.summaryID COLLATE utf8mb4_general_ci
+              WHERE o.ID IN (${ids})
+              GROUP BY r.OrderID, o.OrderID, o.ID
+            )
+            SELECT 
+              o.ID,
+              o.OrderID,
+              o.UserID,
+              o.Order_Code,
+              o.Order_Time,
+              o.data_source,
+              ds_table.name as data_source_name,
+              c.name,
+              c.phone,
+              c.gender,
+              c.birthday,
+              c.customer_id,
+              COALESCE(ds.diagnosisNames, '-') as diagnosisNames,
+              la.Advice_Module_ID,
+              la.Advice_User_ID, 
+              la.AI_Created,
+              am.name as AdviceModuleName,
+              u1.Name as managerName,
+              u2.Name as doctorName,
+              o.Order_Type,
+              o.Check_Group_ID,
+              o.Check_Group_Name
+            FROM Orders o
+            LEFT JOIN Customer c ON o.UserID = c.customer_id
+            LEFT JOIN LatestAdvice la ON o.OrderID = la.OrderID AND la.rn = 1
+            LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.id
+            LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+            LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+            LEFT JOIN DiagnosisSummary ds ON o.ID = ds.order_id
+            LEFT JOIN data_source ds_table ON o.data_source = ds_table.id
+            WHERE o.ID IN (${ids})
+            ORDER BY o.Order_Time DESC
+          `;
+          
+          // 执行详细数据查询
+          const orders = await this.orderRepository.query(detailQuery);
+          
+          if (!orders || orders.length === 0) {
+            return {
+              data: [],
+              pagination: {
+                total,
+                totalPages,
+                currentPage: page,
+                limit: Number(limit),
+              },
+            };
+          }
+          
+          // 处理数据，确保字段非空
+          const processedOrders = orders.map((order) => ({
+            ...order,
+            diagnosisNames: order.diagnosisNames || '-',
+            data_source_name: order.data_source_name || '-',
+          }));
+          
+          return {
+            data: processedOrders,
+            pagination: {
+              total,
+              totalPages,
+              currentPage: page,
+              limit: Number(limit),
+            },
+          };
+        } catch (error) {
+          this.logger.error(`诊断名称查询出错: ${error.message}`, error.stack);
+          return {
+            data: [],
+            pagination: {
+              total: 0,
+              totalPages: 0,
+              currentPage: page,
+              limit: Number(limit),
+            },
+          };
+        }
       }
 
       // 统计总记录数 - 使用o.ID而不是DISTINCT o.ID，因为ID本身就是唯一的
@@ -114,7 +450,7 @@ export class OrderService {
       const countStartTime = Date.now();
       const [countResult] = await this.orderRepository.query(
         countQuery,
-        params,
+        queryParams,
       );
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
@@ -155,7 +491,7 @@ export class OrderService {
 
       const numericLimit = Number(limit);
       const numericOffset = Number((page - 1) * limit);
-      const idsParams = [...params, numericLimit, numericOffset];
+      const idsParams = [...queryParams, numericLimit, numericOffset];
 
       const idsStartTime = Date.now();
       const idsResult = await this.orderRepository.query(idsQuery, idsParams);
