@@ -534,31 +534,30 @@ export class AdviceGeneratorService {
         throw new Error(`Customer not found for order ID: ${orderID}`);
       }
 
-      // 获取体检记录，尝试修复连接条件
-      try {
-        var physicalExamRecord = await this.connection.query(
-          `
-          SELECT 
-            p.height,
-            p.weight,
-            p.bmi,
-            p.waist,
-            p.hip,
-            p.systolic_pressure,
-            p.diastolic_pressure
-          FROM Physical_Exam_Record p
-          WHERE p.Order_ID = ?
-          ORDER BY p.exam_date DESC
-          LIMIT 1
-        `,
-          [orderInfo[0].ID],
-        );
-        
-        console.log(`体检记录查询结果:`, physicalExamRecord);
-      } catch (error) {
-        console.error('获取体检记录失败，尝试备用方法:', error);
-        
-        // 如果上面的查询失败，尝试使用不同的连接条件
+      // 获取体检记录，首先尝试通过Order_ID查询
+      let physicalExamRecord = await this.connection.query(
+        `
+        SELECT 
+          p.height,
+          p.weight,
+          p.bmi,
+          p.waist,
+          p.hip,
+          p.systolic_pressure,
+          p.diastolic_pressure
+        FROM Physical_Exam_Record p
+        WHERE p.Order_ID = ?
+        ORDER BY p.exam_date DESC
+        LIMIT 1
+      `,
+        [orderInfo[0].ID],
+      );
+      
+      console.log(`通过Order_ID查询体检记录结果:`, physicalExamRecord);
+      
+      // 如果通过订单ID没有找到记录，则尝试通过Customer_ID查询
+      if (!physicalExamRecord || physicalExamRecord.length === 0) {
+        console.log(`通过Order_ID未找到体检记录，尝试使用Customer_ID查询`);
         physicalExamRecord = await this.connection.query(
           `
           SELECT 
@@ -570,15 +569,14 @@ export class AdviceGeneratorService {
             p.systolic_pressure,
             p.diastolic_pressure
           FROM Physical_Exam_Record p
-          JOIN Customer c ON p.Customer_ID = c.ID
-          WHERE c.ID = ?
+          WHERE p.Customer_ID = ?
           ORDER BY p.exam_date DESC
           LIMIT 1
         `,
           [orderInfo[0].Customer_ID],
         );
         
-        console.log(`备用方法体检记录查询结果:`, physicalExamRecord);
+        console.log(`通过Customer_ID查询体检记录结果:`, physicalExamRecord);
       }
 
       // 构建客户信息描述

@@ -107,7 +107,7 @@ export class OrderService {
           WHERE a1.datetime = (
             SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
           )
-        ) a ON o.OrderID = a.OrderID
+        ) a ON o.ID = a.OrderID
         WHERE ${whereConditions}
       `;
 
@@ -147,7 +147,7 @@ export class OrderService {
           WHERE a1.datetime = (
             SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
           )
-        ) a ON o.OrderID = a.OrderID
+        ) a ON o.ID = a.OrderID
         WHERE ${whereConditions}
         ORDER BY o.Order_Time DESC, o.ID DESC
         LIMIT ? OFFSET ?

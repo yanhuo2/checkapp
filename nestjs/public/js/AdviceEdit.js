@@ -1156,8 +1156,76 @@ document.addEventListener('DOMContentLoaded', () => {
   const editCustomerModal = document.getElementById('editCustomerModal');
   
   if (editCustomerForm) {
+    // 添加表单验证函数
+    function validateForm() {
+      let isValid = true;
+      
+      // 获取表单字段
+      const nameInput = document.getElementById('edit-customer-name-input');
+      const genderInput = document.getElementById('edit-customer-gender-input');
+      const phoneInput = document.getElementById('edit-customer-phone-input');
+      const idCardInput = document.getElementById('edit-customer-idcard-input');
+      const heightInput = document.getElementById('edit-customer-height-input');
+      const weightInput = document.getElementById('edit-customer-weight-input');
+      
+      // 重置所有验证状态
+      [nameInput, genderInput, phoneInput, idCardInput, heightInput, weightInput].forEach(input => {
+        input.classList.remove('is-invalid');
+      });
+      
+      // 验证姓名（必填）
+      if (!nameInput.value.trim()) {
+        nameInput.classList.add('is-invalid');
+        isValid = false;
+      }
+      
+      // 验证性别（必填）
+      if (!genderInput.value) {
+        genderInput.classList.add('is-invalid');
+        isValid = false;
+      }
+      
+      // 验证手机号（必填且格式正确 - 中国手机号为11位数字）
+      const phoneRegex = /^1[3-9]\d{9}$/;
+      if (!phoneInput.value.trim() || !phoneRegex.test(phoneInput.value.trim())) {
+        phoneInput.classList.add('is-invalid');
+        phoneInput.nextElementSibling.textContent = "请输入有效的11位手机号码";
+        isValid = false;
+      }
+      
+      // 验证身份证号（必填且格式正确 - 18位，最后一位可能是X）
+      const idCardRegex = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/;
+      if (!idCardInput.value.trim() || !idCardRegex.test(idCardInput.value.trim())) {
+        idCardInput.classList.add('is-invalid');
+        idCardInput.nextElementSibling.textContent = "请输入有效的15位或18位身份证号";
+        isValid = false;
+      }
+      
+      // 验证身高（非必填，但如果填写则必须在合理范围内）
+      if (heightInput.value && (heightInput.value < 50 || heightInput.value > 250)) {
+        heightInput.classList.add('is-invalid');
+        heightInput.nextElementSibling.textContent = "身高必须在50-250cm之间";
+        isValid = false;
+      }
+      
+      // 验证体重（非必填，但如果填写则必须在合理范围内）
+      if (weightInput.value && (weightInput.value < 20 || weightInput.value > 300)) {
+        weightInput.classList.add('is-invalid');
+        weightInput.nextElementSibling.textContent = "体重必须在20-300kg之间";
+        isValid = false;
+      }
+      
+      return isValid;
+    }
+    
     editCustomerForm.addEventListener('submit', function (event) {
       event.preventDefault();
+      
+      // 验证表单
+      if (!validateForm()) {
+        showToast('请修正表单中的错误后再提交');
+        return;
+      }
 
       // 获取表单中的姓名值
       const newCustomerName = document.getElementById(
@@ -1174,8 +1242,10 @@ document.addEventListener('DOMContentLoaded', () => {
           .value,
         phone: document.getElementById('edit-customer-phone-input').value,
         idCard: document.getElementById('edit-customer-idcard-input').value,
-        height: document.getElementById('edit-customer-height-input').value,
-        weight: document.getElementById('edit-customer-weight-input').value,
+        height: document.getElementById('edit-customer-height-input').value ? 
+                parseFloat(document.getElementById('edit-customer-height-input').value) : null,
+        weight: document.getElementById('edit-customer-weight-input').value ? 
+                parseFloat(document.getElementById('edit-customer-weight-input').value) : null,
       };
 
       // 发送更新请求
@@ -1188,7 +1258,9 @@ document.addEventListener('DOMContentLoaded', () => {
       })
         .then((response) => {
           if (!response.ok) {
-            throw new Error('更新客户信息失败');
+            return response.json().then(errorData => {
+              throw new Error(errorData.message || '更新客户信息失败');
+            });
           }
           return response.json();
         })
