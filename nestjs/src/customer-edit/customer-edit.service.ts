@@ -28,6 +28,60 @@ export class CustomerEditService {
     } = updateCustomerDto;
 
     try {
+      // 验证输入数据
+      this.logger.debug('开始验证客户信息更新数据');
+      
+      // 验证手机号（如果提供）
+      if (phone) {
+        const phoneRegex = /^1[3-9]\d{9}$/;
+        if (!phoneRegex.test(phone)) {
+          throw new Error('手机号格式不正确，请输入有效的11位手机号码');
+        }
+      }
+      
+      // 验证身份证号（如果提供）
+      if (customerId) {
+        const idCardRegex = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/;
+        if (!idCardRegex.test(customerId)) {
+          throw new Error('身份证号格式不正确，请输入有效的15位或18位身份证号');
+        }
+      }
+      
+      // 验证身高（如果提供）
+      if (height !== undefined && height !== null) {
+        if (isNaN(height) || height < 50 || height > 250) {
+          throw new Error('身高必须在50-250cm之间');
+        }
+      }
+      
+      // 验证体重（如果提供）
+      if (weight !== undefined && weight !== null) {
+        if (isNaN(weight) || weight < 20 || weight > 300) {
+          throw new Error('体重必须在20-300kg之间');
+        }
+      }
+      
+      // 验证性别（如果提供）
+      if (gender && !['男', '女'].includes(gender)) {
+        throw new Error('性别必须为"男"或"女"');
+      }
+      
+      // 验证姓名（如果提供）
+      if (name && (name.trim().length < 2 || name.trim().length > 20)) {
+        throw new Error('姓名长度必须在2-20个字符之间');
+      }
+      
+      // 验证生日（如果提供）
+      if (birthday) {
+        const birthdayDate = new Date(birthday);
+        const today = new Date();
+        if (isNaN(birthdayDate.getTime()) || birthdayDate > today) {
+          throw new Error('生日日期无效或大于当前日期');
+        }
+      }
+      
+      this.logger.debug('客户信息更新数据验证通过');
+      
       let customer = null;
       
       if (id) {
