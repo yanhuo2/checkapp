@@ -45,9 +45,9 @@ export class CustomerService {
     try {
       const rows = await this.customerRepository.query(
         `SELECT
-          c.customer_id,
-          c.phone AS Customer_Phone,
-          c.customer_id as Customer_ID,
+          c.ID,
+          c.Customer_Number,
+          cp.Phone AS Customer_Phone,
           am.Name AS Advice_Module_Name,
           at.Name AS Advice_Type_Name,
           a.Advice_Text,
@@ -56,14 +56,27 @@ export class CustomerService {
           ct.Name AS Checkin_Type_Name,
           ct.ID AS Checkin_Type_ID
          FROM Customer c
-         JOIN Orders o ON c.customer_id = o.UserID
-         JOIN Advice a ON o.OrderID = a.OrderID
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         JOIN Orders o ON c.ID = o.Customer_ID
+         JOIN Order_Review or_rev ON o.ID = or_rev.OrderID
+         JOIN Review r ON or_rev.ReviewID = r.ID
+         JOIN Advice a ON o.ID = a.OrderID
          JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
          JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
-         JOIN Checkin_Type ct ON a.Advice_Type_ID = ct.ID
-         WHERE c.phone = ?`,
+         LEFT JOIN Checkin_Type ct ON at.ID = ct.ID
+         WHERE cp.Phone = ?`,
         [phone],
       );
+
+      if (!rows || rows.length === 0) {
+        return {
+          Customer_ID: null,
+          Customer_Phone: phone,
+          Records: [],
+          Advices: [],
+          Goals: [],
+        };
+      }
 
       const advicesMap = new Map();
 
@@ -101,15 +114,17 @@ export class CustomerService {
           cu.ID AS Unit_ID,
           ci.ID AS Interval_ID
          FROM Checkin_Goal cg
+         JOIN Customer c ON cg.Customer_ID = c.ID
+         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
          JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
-         WHERE cg.phone = ?`,
+         WHERE cp.Phone = ?`,
         [phone],
       );
 
       const goals = goalRows.map((row) => ({
-        Checkin_Type_Name: row.Checkin_Type_Name, // Correctly map to Name
+        Checkin_Type_Name: row.Checkin_Type_Name,
         Quantity: row.Quantity,
         Unit_Name: row.Unit_Name,
         Interval_Name: row.Interval_Name,
@@ -119,14 +134,14 @@ export class CustomerService {
       }));
 
       return {
-        customer_id: rows[0].customer_id,
+        Customer_ID: rows[0].Customer_Number,
         Customer_Phone: rows[0].Customer_Phone,
         Records: [],
         Advices: advices,
         Goals: goals,
       };
     } catch (err) {
-      console.error('Error fetching checkin goal and advice ID:', err.message);
+      console.error('Error fetching checkin goal and advice ID:', err.message, err.stack);
       throw err;
     }
   }

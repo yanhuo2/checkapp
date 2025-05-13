@@ -72,19 +72,99 @@ export class HealthSummaryService {
     phone: string,
     date: string,
   ): Promise<number> {
-    const query = `
-      SELECT COALESCE(SUM(cr.calories), 0) as total_calories
-      FROM Checkin_Record cr
-      JOIN Customer c ON cr.Customer_ID = c.ID
-      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      WHERE cp.Phone = ?
-      AND DATE(cr.Completion_Time) = ?
-    `;
-    const result = await this.checkinRecordRepository.query(query, [
-      phone,
-      date,
-    ]);
-    return result[0]?.total_calories || 0;
+    try {
+      // 1. 首先尝试获取已有的卡路里消耗记录
+      const caloriesQuery = `
+        SELECT COALESCE(SUM(cr.calories), 0) as total_calories
+        FROM Checkin_Record cr
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        AND DATE(cr.Completion_Time) = ?
+      `;
+      const caloriesResult = await this.checkinRecordRepository.query(caloriesQuery, [
+        phone,
+        date,
+      ]);
+      
+      const existingCalories = caloriesResult[0]?.total_calories || 0;
+      
+      // 如果有卡路里消耗记录并且不为0，直接返回
+      if (existingCalories > 0) {
+        return existingCalories;
+      }
+      
+      // 2. 如果没有卡路里记录或为0，手动计算
+      // 获取没有卡路里值的运动记录
+      const recordsQuery = `
+        SELECT 
+          cr.ID,
+          cr.Customer_ID,
+          cr.Checkin_Type_ID,
+          cr.Quantity,
+          cr.Unit_ID,
+          cr.Completion_Time,
+          ct.Met
+        FROM Checkin_Record cr
+        JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        AND DATE(cr.Completion_Time) = ?
+        AND (cr.calories IS NULL OR cr.calories = 0)
+        AND ct.Met IS NOT NULL
+      `;
+      
+      const recordsResult = await this.checkinRecordRepository.query(recordsQuery, [
+        phone,
+        date,
+      ]);
+      
+      let calculatedCalories = 0;
+      
+      // 如果有需要计算的记录
+      if (recordsResult && recordsResult.length > 0) {
+        // 获取用户最新的体重记录
+        const weightQuery = `
+          SELECT weight 
+          FROM Physical_Exam_Record 
+          WHERE Customer_ID = ?
+          ORDER BY exam_date DESC 
+          LIMIT 1
+        `;
+        
+        const weightResult = await this.customerRepository.query(
+          weightQuery,
+          [recordsResult[0].Customer_ID],
+        );
+        
+        const weight = weightResult[0]?.weight || 60; // 如果没有体重记录，默认使用60kg
+        
+        // 计算每条记录的卡路里消耗并更新
+        for (const record of recordsResult) {
+          // 如果有Met值和Quantity，计算卡路里
+          if (record.Met && record.Quantity) {
+            // 将时间从分钟转换为小时（假设Quantity是以分钟为单位）
+            const hours = record.Quantity / 60;
+            // 卡路里计算公式：MET × 体重 × 时间
+            const calories = record.Met * weight * hours;
+            calculatedCalories += calories;
+            
+            // 更新记录中的卡路里值
+            await this.checkinRecordRepository.query(
+              `UPDATE Checkin_Record SET calories = ? WHERE ID = ?`,
+              [calories, record.ID],
+            );
+          }
+        }
+      }
+      
+      // 返回已有的卡路里消耗加上新计算的卡路里消耗
+      return existingCalories + calculatedCalories;
+    } catch (error) {
+      this.logger.error(`Error calculating exercise consumption: ${error.message}`, error.stack);
+      return 0; // 出错时返回0
+    }
   }
 
   private async getRemainingIntake(
@@ -295,33 +375,33 @@ export class HealthSummaryService {
          FROM Physical_Exam_Record per
          JOIN Customer c ON per.Customer_ID = c.ID 
          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?
+         WHERE cp.Phone = ? AND per.weight IS NOT NULL AND per.weight > 0
          ORDER BY exam_date ASC 
          LIMIT 1) as initial_weight,
         (SELECT weight 
          FROM Physical_Exam_Record per
          JOIN Customer c ON per.Customer_ID = c.ID 
          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?
+         WHERE cp.Phone = ? AND per.weight IS NOT NULL AND per.weight > 0
          ORDER BY exam_date DESC 
          LIMIT 1) as current_weight,
         (SELECT height 
          FROM Physical_Exam_Record per
          JOIN Customer c ON per.Customer_ID = c.ID 
          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?
+         WHERE cp.Phone = ? AND per.height IS NOT NULL AND per.height > 0
          ORDER BY exam_date DESC 
          LIMIT 1) as height,
         (SELECT target_weight 
          FROM Weight_Target wt
          JOIN Customer c ON wt.Customer_ID = c.ID 
          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?) as target_weight,
+         WHERE cp.Phone = ? AND wt.target_weight IS NOT NULL AND wt.target_weight > 0) as target_weight,
         (SELECT DATE_FORMAT(target_date, '%Y-%m-%d') 
          FROM Weight_Target wt
          JOIN Customer c ON wt.Customer_ID = c.ID 
          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?) as target_date
+         WHERE cp.Phone = ? AND wt.target_date IS NOT NULL) as target_date
     `;
     const result = await this.customerRepository.query(query, [
       phone,

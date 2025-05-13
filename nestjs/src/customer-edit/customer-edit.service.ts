@@ -93,196 +93,115 @@ export class CustomerEditService {
         values.push(customerId);
       }
 
-      console.log(updates, 'updates');
-      console.log(values, 'values');
+      if (height) {
+        // 在Physical_Exam_Record表中更新height和weight信息
+        const examRecord = await this.customerRepository.query(
+          `SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? ORDER BY exam_date DESC LIMIT 1`,
+          [customer[0].ID],
+        );
+        
+        if (examRecord && examRecord.length > 0) {
+          await this.customerRepository.query(
+            `UPDATE Physical_Exam_Record SET height = ? WHERE ID = ?`,
+            [height, examRecord[0].ID],
+          );
+        } else {
+          // 如果没有体检记录，创建一条新记录
+          // 同时查询当前体重，如果有的话一并保存
+          const currentWeight = await this.customerRepository.query(
+            `SELECT weight FROM Physical_Exam_Record WHERE Customer_ID = ? AND weight IS NOT NULL AND weight > 0 ORDER BY exam_date DESC LIMIT 1`,
+            [customer[0].ID],
+          );
+          
+          const weightValue = currentWeight && currentWeight.length > 0 ? currentWeight[0].weight : null;
+          
+          await this.customerRepository.query(
+            `INSERT INTO Physical_Exam_Record (Customer_ID, height, weight, exam_date) VALUES (?, ?, ?, NOW())`,
+            [customer[0].ID, height, weightValue],
+          );
+        }
+      }
+      
+      if (weight) {
+        // 在Physical_Exam_Record表中更新weight信息
+        const examRecord = await this.customerRepository.query(
+          `SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? ORDER BY exam_date DESC LIMIT 1`,
+          [customer[0].ID],
+        );
+        
+        if (examRecord && examRecord.length > 0) {
+          await this.customerRepository.query(
+            `UPDATE Physical_Exam_Record SET weight = ? WHERE ID = ?`,
+            [weight, examRecord[0].ID],
+          );
+        } else {
+          // 如果没有体检记录，创建一条新记录
+          // 同时查询当前身高，如果有的话一并保存
+          const currentHeight = await this.customerRepository.query(
+            `SELECT height FROM Physical_Exam_Record WHERE Customer_ID = ? AND height IS NOT NULL AND height > 0 ORDER BY exam_date DESC LIMIT 1`,
+            [customer[0].ID],
+          );
+          
+          const heightValue = currentHeight && currentHeight.length > 0 ? currentHeight[0].height : null;
+          
+          await this.customerRepository.query(
+            `INSERT INTO Physical_Exam_Record (Customer_ID, weight, height, exam_date) VALUES (?, ?, ?, NOW())`,
+            [customer[0].ID, weight, heightValue],
+          );
+        }
+      }
+
+      this.logger.debug(
+        `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE ID = ?`,
+      );
+      this.logger.debug('Update values:', [...values, customer[0].ID]);
 
       if (updates.length > 0) {
-        this.logger.debug(
-          `Executing update query: UPDATE Customer SET ${updates.join(', ')} WHERE ID = ?`,
-        );
-        this.logger.debug('Update values:', [...values, customer[0].ID]);
-
         await this.customerRepository.query(
           `UPDATE Customer 
            SET ${updates.join(', ')} 
            WHERE ID = ?`,
           [...values, customer[0].ID],
         );
-
-        const oldCustomerId = customer[0].Customer_Number;
-        const oldPhone = customer[0].Phone;
-        const newCustomerId = customerId || oldCustomerId;
-        const newPhone = phone || oldPhone;
-
-        if (phone && phone !== oldPhone) {
-          const phoneRecord = await this.customerRepository.query(
-            `SELECT ID FROM Customer_Phone WHERE Customer_ID = ?`,
-            [customer[0].ID]
-          );
-          
-          if (phoneRecord && phoneRecord.length > 0) {
-            await this.customerRepository.query(
-              `UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?`,
-              [newPhone, customer[0].ID]
-            );
-          } else {
-            await this.customerRepository.query(
-              `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
-              [customer[0].ID, newPhone]
-            );
-          }
-        }
-
-        if (
-          (customerId && oldCustomerId !== newCustomerId) ||
-          (phone && oldPhone !== newPhone)
-        ) {
-          if (customerId && oldCustomerId !== newCustomerId) {
-            await this.customerRepository.query(
-              `UPDATE Checkin_Goal SET customer_id = ? WHERE customer_id = ?`,
-              [newCustomerId, oldCustomerId],
-            );
-          }
-          if (phone && oldPhone !== newPhone) {
-            await this.customerRepository.query(
-              `UPDATE Checkin_Goal SET phone = ? WHERE phone = ?`,
-              [newPhone, oldPhone],
-            );
-          }
-
-          if (customerId && oldCustomerId !== newCustomerId) {
-            await this.customerRepository.query(
-              `UPDATE Checkin_Record SET customer_id = ? WHERE customer_id = ?`,
-              [newCustomerId, oldCustomerId],
-            );
-          }
-          if (phone && oldPhone !== newPhone) {
-            await this.customerRepository.query(
-              `UPDATE Checkin_Record SET phone = ? WHERE phone = ?`,
-              [newPhone, oldPhone],
-            );
-          }
-
-          if (phone && oldPhone !== newPhone) {
-            await this.customerRepository.query(
-              `UPDATE Diet_Record SET phone = ? WHERE phone = ?`,
-              [newPhone, oldPhone],
-            );
-          }
-
-          if (customerId && oldCustomerId !== newCustomerId) {
-            await this.customerRepository.query(
-              `UPDATE Orders SET Customer_ID = ? WHERE Customer_ID = ?`,
-              [newCustomerId, oldCustomerId],
-            );
-          }
-
-          if (customerId && oldCustomerId !== newCustomerId) {
-            await this.customerRepository.query(
-              `UPDATE Physical_Exam_Record SET customer_id = ? WHERE customer_id = ?`,
-              [newCustomerId, oldCustomerId],
-            );
-          }
-
-          if (customerId && oldCustomerId !== newCustomerId) {
-            await this.customerRepository.query(
-              `UPDATE Weight_Target SET customer_id = ? WHERE customer_id = ?`,
-              [newCustomerId, oldCustomerId],
-            );
-          }
-          if (phone && oldPhone !== newPhone) {
-            await this.customerRepository.query(
-              `UPDATE Weight_Target SET phone = ? WHERE phone = ?`,
-              [newPhone, oldPhone],
-            );
-          }
-        }
-
-        const updatedCustomer = await this.customerRepository.query(
-          `SELECT c.*, cp.Phone 
-           FROM Customer c
-           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-           WHERE c.ID = ?`,
-          [customer[0].ID],
-        );
-        this.logger.debug('Updated customer:', updatedCustomer);
-        
-        return { ...updatedCustomer[0] };
       }
 
-      const latestRecord = await this.customerRepository.query(
-        `SELECT ID FROM Physical_Exam_Record 
-           WHERE customer_id = ? 
-           ORDER BY exam_date DESC LIMIT 1`,
-        [customer[0].Customer_Number],
+      const oldCustomerId = customer[0].Customer_Number;
+      const oldPhone = customer[0].Phone;
+      const newCustomerId = customerId || oldCustomerId;
+      const newPhone = phone || oldPhone;
+
+      if (phone && phone !== oldPhone) {
+        const phoneRecord = await this.customerRepository.query(
+          `SELECT ID FROM Customer_Phone WHERE Customer_ID = ?`,
+          [customer[0].ID]
+        );
+        
+        if (phoneRecord && phoneRecord.length > 0) {
+          await this.customerRepository.query(
+            `UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?`,
+            [newPhone, customer[0].ID]
+          );
+        } else {
+          await this.customerRepository.query(
+            `INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)`,
+            [customer[0].ID, newPhone]
+          );
+        }
+      }
+
+      // 获取更新后的客户信息
+      const updatedCustomer = await this.customerRepository.query(
+        `SELECT c.ID, c.name, c.gender, c.Customer_Number, cp.Phone, 
+                (SELECT height FROM Physical_Exam_Record WHERE Customer_ID = c.ID ORDER BY exam_date DESC LIMIT 1) as height,
+                (SELECT weight FROM Physical_Exam_Record WHERE Customer_ID = c.ID ORDER BY exam_date DESC LIMIT 1) as weight,
+                c.birthday
+         FROM Customer c
+         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         WHERE c.ID = ?`,
+        [customer[0].ID],
       );
 
-      if (latestRecord && latestRecord.length > 0) {
-        const recordId = latestRecord[0].ID;
-        const physicalUpdates = [];
-        const physicalValues = [];
-
-        const heightData = height ? height : 0;
-        physicalUpdates.push('height = ?');
-        physicalValues.push(heightData);
-
-        const weightData = weight ? weight : 0;
-        physicalUpdates.push('weight = ?');
-        physicalValues.push(weightData);
-
-        if (heightData > 0 && weightData > 0) {
-          const heightInMeters = heightData / 100;
-          const bmi = Number(
-            (weightData / (heightInMeters * heightInMeters)).toFixed(1),
-          );
-          if (!isNaN(bmi) && isFinite(bmi)) {
-            physicalUpdates.push('bmi = ?');
-            physicalValues.push(bmi);
-          } else {
-            physicalUpdates.push('bmi = ?');
-            physicalValues.push(null);
-          }
-        } else {
-          physicalUpdates.push('bmi = ?');
-          physicalValues.push(null);
-        }
-
-        if (physicalUpdates.length > 0) {
-          physicalUpdates.push('update_time = NOW()');
-
-          await this.customerRepository.query(
-            `UPDATE Physical_Exam_Record 
-               SET ${physicalUpdates.join(', ')} 
-               WHERE ID = ?`,
-            [...physicalValues, recordId],
-          );
-        }
-      } else if (height || weight) {
-        const now = new Date();
-        now.setHours(now.getHours() + 8);
-        const examDate = now.toISOString().replace('T', ' ').slice(0, 19);
-
-        let bmi = null;
-        if (height && weight) {
-          const heightInMeters = height / 100;
-          bmi = Number((weight / (heightInMeters * heightInMeters)).toFixed(1));
-        }
-
-        await this.customerRepository.query(
-          `INSERT INTO Physical_Exam_Record 
-             (customer_id, exam_date, height, weight, bmi, update_time) 
-             VALUES (?, ?, ?, ?, ?, NOW())`,
-          [
-            customer[0].Customer_Number,
-            examDate,
-            height || null,
-            weight || null,
-            bmi,
-          ],
-        );
-      }
-
-      return { customerId: customer[0].Customer_Number };
+      return updatedCustomer[0];
     } catch (error) {
       this.logger.error(`Error updating customer: ${error.message}`);
       throw error;
