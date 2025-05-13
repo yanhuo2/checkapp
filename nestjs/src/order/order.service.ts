@@ -315,44 +315,11 @@ export class OrderService {
 
   async getOrdersByID(orderId: string): Promise<Order[]> {
     try {
+      // 首先判断参数是数字ID还是UUID
+      const isNumeric = /^\d+$/.test(orderId);
+      
+      // 构建更高效的查询
       const query = `
-          WITH LatestAdvice AS (
-            SELECT 
-              a.OrderID,
-              a.Advice_Module_ID,
-              a.Advice_User_ID,
-              a.Assign_User_ID,
-              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
-            FROM Advice a
-            JOIN Orders o ON a.OrderID = o.ID
-            WHERE o.OrderID = ? OR o.ID = ?
-          ),
-          LatestPhysicalExam AS (
-            SELECT 
-              per.customer_id,
-              per.height,
-              per.weight,
-              per.bmi,
-              per.waist,
-              per.hip,
-              per.systolic_pressure,
-              per.diastolic_pressure,
-              ROW_NUMBER() OVER (PARTITION BY per.customer_id ORDER BY per.exam_date DESC) as rn
-            FROM Physical_Exam_Record per
-            INNER JOIN (
-              SELECT Customer_ID FROM Orders WHERE OrderID = ? OR ID = ?
-            ) o ON per.customer_id = o.Customer_ID
-          ),
-          DiagnosisSummary AS (
-            SELECT 
-              o.ID,
-              GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
-            FROM Orders o
-            LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-            LEFT JOIN Summary s ON os.SummaryID = s.ID
-            WHERE (o.OrderID = ? OR o.ID = ?)
-            GROUP BY o.ID
-          )
           SELECT 
             o.ID,
             o.OrderID,
@@ -370,18 +337,61 @@ export class OrderService {
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
             r.ReviewID as ReviewID,
-            COALESCE(ds_summary.diagnosisNames, '-') as diagnosisNames,
-            la.Advice_Module_ID,
-            am.name AS AdviceModuleName,
-            COALESCE(u1.Name, '-') as managerName,
-            COALESCE(u2.Name, '-') as doctorName,
-            pe.height AS height,
-            pe.weight AS weight,
-            pe.bmi AS bmi,
-            pe.waist AS waist,
-            pe.hip AS hip,
-            pe.systolic_pressure AS systolic_pressure,
-            pe.diastolic_pressure AS diastolic_pressure
+            -- 诊断名称直接从关联表查询，避免子查询
+            (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
+             FROM Order_Summary os 
+             JOIN Summary s ON os.SummaryID = s.ID 
+             WHERE os.OrderID = o.ID) as diagnosisNames,
+            -- 最新的建议模块ID和相关信息
+            (SELECT a.Advice_Module_ID 
+             FROM Advice a 
+             WHERE a.OrderID = o.ID 
+             ORDER BY a.datetime DESC LIMIT 1) as Advice_Module_ID,
+            (SELECT am.name 
+             FROM Advice a 
+             JOIN Advice_Module am ON a.Advice_Module_ID = am.ID 
+             WHERE a.OrderID = o.ID 
+             ORDER BY a.datetime DESC LIMIT 1) as AdviceModuleName,
+            -- 管理者和医生信息
+            (SELECT u.Name 
+             FROM Advice a 
+             JOIN User u ON a.Assign_User_ID = u.ID 
+             WHERE a.OrderID = o.ID 
+             ORDER BY a.datetime DESC LIMIT 1) as managerName,
+            (SELECT u.Name 
+             FROM Advice a 
+             JOIN User u ON a.Advice_User_ID = u.ID 
+             WHERE a.OrderID = o.ID 
+             ORDER BY a.datetime DESC LIMIT 1) as doctorName,
+            -- 最新的体检记录
+            (SELECT per.height 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as height,
+            (SELECT per.weight 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as weight,
+            (SELECT per.bmi 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as bmi,
+            (SELECT per.waist 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as waist,
+            (SELECT per.hip 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as hip,
+            (SELECT per.systolic_pressure 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as systolic_pressure,
+            (SELECT per.diastolic_pressure 
+             FROM Physical_Exam_Record per 
+             WHERE per.customer_id = c.ID 
+             ORDER BY per.exam_date DESC LIMIT 1) as diastolic_pressure
           FROM Orders o
           JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -390,27 +400,26 @@ export class OrderService {
               AND or_r.system_id = o.system_id 
               AND (or_r.api_id = o.api_id OR (or_r.api_id IS NULL AND o.api_id IS NULL))
           LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
-          LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
-          LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
-          LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID AND la.Assign_User_ID IS NOT NULL
-          LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID AND la.Advice_User_ID IS NOT NULL
-          LEFT JOIN LatestPhysicalExam pe ON c.ID = pe.customer_id AND pe.rn = 1
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-          LEFT JOIN DiagnosisSummary ds_summary ON o.ID = ds_summary.ID
-          WHERE o.OrderID = ? OR o.ID = ?
+          WHERE ${isNumeric ? 'o.ID = ?' : 'o.OrderID = ?'}
+          LIMIT 1
       `;
 
-      const result = await this.orderRepository.query(query, [
-        orderId,
-        orderId,
-        orderId,
-        orderId,
-        orderId,
-        orderId,
-        orderId,
-        orderId,
-      ]);
-      return result;
+      const result = await this.orderRepository.query(query, [orderId]);
+      
+      if (result && result.length > 0) {
+        // 处理空值，确保字段有默认值
+        const order = result[0];
+        order.diagnosisNames = order.diagnosisNames || '-';
+        order.data_source_name = order.data_source_name || '-';
+        order.managerName = order.managerName || '-';
+        order.doctorName = order.doctorName || '-';
+        
+        // 将单条记录包装成数组返回以兼容现有接口
+        return [order] as Order[];
+      }
+      
+      return [] as Order[];
     } catch (error) {
       console.error('Error in getOrdersByID:', error);
       throw error;

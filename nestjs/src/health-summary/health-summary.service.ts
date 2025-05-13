@@ -75,13 +75,13 @@ export class HealthSummaryService {
     try {
       // 1. 首先尝试获取已有的卡路里消耗记录
       const caloriesQuery = `
-        SELECT COALESCE(SUM(cr.calories), 0) as total_calories
-        FROM Checkin_Record cr
-        JOIN Customer c ON cr.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
-        AND DATE(cr.Completion_Time) = ?
-      `;
+      SELECT COALESCE(SUM(cr.calories), 0) as total_calories
+      FROM Checkin_Record cr
+      JOIN Customer c ON cr.Customer_ID = c.ID
+      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      WHERE cp.Phone = ?
+      AND DATE(cr.Completion_Time) = ?
+    `;
       const caloriesResult = await this.checkinRecordRepository.query(caloriesQuery, [
         phone,
         date,
@@ -116,9 +116,9 @@ export class HealthSummaryService {
       `;
       
       const recordsResult = await this.checkinRecordRepository.query(recordsQuery, [
-        phone,
-        date,
-      ]);
+      phone,
+      date,
+    ]);
       
       let calculatedCalories = 0;
       

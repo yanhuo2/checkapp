@@ -191,13 +191,9 @@ export class OrderController {
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-
-      // 确保诊断名称字段始终有值
-      return orders.map((order) => ({
-        ...order,
-        diagnosisNames: order.diagnosisNames || '-',
-        data_source_name: order.data_source_name || '-',
-      }));
+      
+      // 服务层已经确保返回的是单一的、无重复的记录
+      return orders;
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

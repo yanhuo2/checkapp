@@ -91,28 +91,28 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<HospitalApiConfig[]>(
       'enabled_hospital_apis',
       async () => {
-        try {
-          const apiConfigs = await this.connection.query(`
-            SELECT 
-              ID as id,
-              hospital_id as hospitalId,
-              system_id as systemId,
-              tag,
-              name,
-              api_tenant_id as apiTenantId,
-              api_tenant_url as apiTenantUrl,
-              api_client_id as apiClientId,
-              api_client_secret as apiClientSecret
-            FROM Hospital_System_Api
-            WHERE is_enable = 1
-          `);
-          
-          this.logger.log(`找到 ${apiConfigs.length} 个启用的医院API配置`);
-          return apiConfigs;
-        } catch (error) {
-          this.logger.error(`获取医院API配置失败: ${error.message}`);
-          throw new Error(`获取医院API配置失败: ${error.message}`);
-        }
+    try {
+      const apiConfigs = await this.connection.query(`
+        SELECT 
+          ID as id,
+          hospital_id as hospitalId,
+          system_id as systemId,
+          tag,
+          name,
+          api_tenant_id as apiTenantId,
+          api_tenant_url as apiTenantUrl,
+          api_client_id as apiClientId,
+          api_client_secret as apiClientSecret
+        FROM Hospital_System_Api
+        WHERE is_enable = 1
+      `);
+      
+      this.logger.log(`找到 ${apiConfigs.length} 个启用的医院API配置`);
+      return apiConfigs;
+    } catch (error) {
+      this.logger.error(`获取医院API配置失败: ${error.message}`);
+      throw new Error(`获取医院API配置失败: ${error.message}`);
+    }
       },
       { ttl: 600000 } // 缓存10分钟
     );
@@ -1939,20 +1939,20 @@ export class MultiHospitalSyncService {
         // Promise.allSettled会等待所有promise完成，无论是否成功
         const results = await Promise.allSettled(
           batch.map(async ({examId, orderId, apiConfig}) => {
-            try {
-              await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
+          try {
+            await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
               this.logger.debug(`成功处理检查项目详情: ${examId}`);
-              
+            
               // 异步处理体检检查项目，不等待它完成
               this.processPhysicalExamIfNeeded(examId, orderId, apiConfig).catch(error => 
                 this.logger.error(`处理身高体重血压数据出错: ${error.message}`)
               );
               
               return { success: true, examId };
-            } catch (error) {
-              this.logger.error(`处理检查项目详情失败 (${examId}): ${error.message}`);
+          } catch (error) {
+            this.logger.error(`处理检查项目详情失败 (${examId}): ${error.message}`);
               return { success: false, examId, error: error.message };
-            }
+          }
           })
         );
         
@@ -2017,27 +2017,27 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<boolean>(
       cacheKey,
       async () => {
-        try {
-          // 首先查询Exam表中已存储的检查项目
-          const examRecord = await this.connection.query(
-            `SELECT Exam_Name FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
-            [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-          );
-          
-          if (examRecord && examRecord.length > 0) {
-            const examName = examRecord[0].Exam_Name || '';
-            return (
-              examName === '身高体重血压' || 
-              examName === '身高体重血压腰围臀围' || 
-              examName.includes('身高体重')
-            );
-          }
-          
-          return false;
-        } catch (error) {
-          this.logger.error(`检查项目类型判断失败: ${error.message}`);
-          return false;
-        }
+    try {
+      // 首先查询Exam表中已存储的检查项目
+      const examRecord = await this.connection.query(
+        `SELECT Exam_Name FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+        [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+      );
+      
+      if (examRecord && examRecord.length > 0) {
+        const examName = examRecord[0].Exam_Name || '';
+        return (
+          examName === '身高体重血压' || 
+          examName === '身高体重血压腰围臀围' || 
+          examName.includes('身高体重')
+        );
+      }
+      
+      return false;
+    } catch (error) {
+      this.logger.error(`检查项目类型判断失败: ${error.message}`);
+      return false;
+    }
       },
       { ttl: 3600000 } // 缓存1小时
     );
@@ -2052,37 +2052,37 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<string | null>(
       cacheKey,
       async () => {
-        try {
-          // 尝试从数据库中获取客户信息
-          const customerQuery = await this.connection.query(
-            `SELECT c.Customer_Number 
-             FROM Orders o 
-             JOIN Customer c ON o.Customer_ID = c.ID 
-             WHERE o.OrderID = ? LIMIT 1`,
-            [orderId]
-          );
-          
-          if (customerQuery && customerQuery.length > 0 && customerQuery[0].Customer_Number) {
-            return customerQuery[0].Customer_Number;
-          }
-          
-          // 如果数据库中没有，尝试从API获取
-          const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${orderId}`;
-          const headers = { 'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}` };
-          
-          const orderDetail = await axios.get(orderDetailUrl, { headers, timeout: 15000 });
-          const customerIdNumber = orderDetail.data?.customerIdentity?.idNumber;
-          
-          if (customerIdNumber) {
-            this.logger.debug(`从API获取到客户身份证号: ${customerIdNumber}`);
-            return customerIdNumber;
-          }
-          
-          return null;
-        } catch (error) {
-          this.logger.error(`获取客户身份证号失败: ${error.message}`);
-          return null;
-        }
+    try {
+      // 尝试从数据库中获取客户信息
+      const customerQuery = await this.connection.query(
+        `SELECT c.Customer_Number 
+         FROM Orders o 
+         JOIN Customer c ON o.Customer_ID = c.ID 
+         WHERE o.OrderID = ? LIMIT 1`,
+        [orderId]
+      );
+      
+      if (customerQuery && customerQuery.length > 0 && customerQuery[0].Customer_Number) {
+        return customerQuery[0].Customer_Number;
+      }
+      
+      // 如果数据库中没有，尝试从API获取
+      const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${orderId}`;
+      const headers = { 'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}` };
+      
+      const orderDetail = await axios.get(orderDetailUrl, { headers, timeout: 15000 });
+      const customerIdNumber = orderDetail.data?.customerIdentity?.idNumber;
+      
+      if (customerIdNumber) {
+        this.logger.debug(`从API获取到客户身份证号: ${customerIdNumber}`);
+        return customerIdNumber;
+      }
+      
+      return null;
+    } catch (error) {
+      this.logger.error(`获取客户身份证号失败: ${error.message}`);
+      return null;
+    }
       },
       { ttl: 3600000 } // 缓存1小时
     );
