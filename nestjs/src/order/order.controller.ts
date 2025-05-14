@@ -296,14 +296,17 @@ export class OrderController {
     try {
       console.log(`正在查询订单ID: ${id} 的报告URL`);
       
+      // 检查id是否为数字
+      const isNumeric = /^\d+$/.test(id);
+      
       // 首先获取订单的hospital_id、system_id和api_id
       const orderQuery = `
-        SELECT OrderID, hospital_id, system_id, api_id
+        SELECT ID, OrderID, hospital_id, system_id, api_id
         FROM Orders
-        WHERE OrderID = ? OR ID = ?
+        WHERE ${isNumeric ? 'ID = ?' : 'OrderID = ?'}
       `;
       
-      const orderInfo = await this.orderService.executeQuery(orderQuery, [id, id]);
+      const orderInfo = await this.orderService.executeQuery(orderQuery, [id]);
       console.log('查询到的订单信息:', orderInfo);
       
       if (!orderInfo || orderInfo.length === 0) {
@@ -313,7 +316,6 @@ export class OrderController {
       const order = orderInfo[0];
       
       // 获取报告URL，通过Order_Review关联表查询，加入hospital_id、system_id和api_id条件
-      // 修正查询：使用Review的ID字段而不是reviewId字段进行关联
       const query = `
         SELECT DISTINCT or_r.OrderID, rev.ReportURL 
         FROM Order_Review or_r
@@ -325,7 +327,7 @@ export class OrderController {
       `;
 
       const result = await this.orderService.executeQuery(query, [
-        order.OrderID,
+        order.ID, // 使用订单ID的数字形式，而不是UUID
         order.hospital_id,
         order.system_id,
         order.api_id,
@@ -346,7 +348,14 @@ export class OrderController {
       }
       
       return { 
-        reportUrl: reportUrl 
+        reportUrl: reportUrl,
+        orderInfo: {
+          id: order.ID,
+          orderId: order.OrderID,
+          hospital_id: order.hospital_id,
+          system_id: order.system_id,
+          api_id: order.api_id
+        }
       };
     } catch (error) {
       console.error('获取报告URL失败:', error);
