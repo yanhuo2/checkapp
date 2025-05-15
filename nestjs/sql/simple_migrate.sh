@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 简单数据迁移脚本：从check_in_app_test迁移到check_in_app_beta_c
+# 简单数据迁移脚本：从check_in_app_test迁移到check_in_app
 # 使用直接的导出和导入方式，避免复杂的表结构匹配问题
 
 # 数据库连接参数
@@ -9,7 +9,7 @@ PORT="58033"
 USER="root"
 PASSWORD="G3nt00567@"
 SOURCE_DB="check_in_app_test"
-TARGET_DB="check_in_app_beta_c"
+TARGET_DB="check_in_app"
 
 # 颜色输出
 RED='\033[0;31m'
