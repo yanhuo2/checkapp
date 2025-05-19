@@ -1,0 +1,487 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+    --primary-color: #1dd1a1;
+    --primary-light: #a8ebcf;
+    --primary-dark: #16a085;
+    --danger-color: #e74c3c;
+    --warning-color: #f39c12;
+    --success-color: #2ecc71;
+    --info-color: #3498db;
+    --text-dark: #333;
+    --text-medium: #555;
+    --text-light: #888;
+    --bg-light: #f9f9f9;
+    --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    --border-radius: 16px;
+}
+
+body {
+    background-color: var(--primary-light);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--text-dark);
+    background-image: linear-gradient(to bottom right, #a8ebcf, #cff4e6);
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    position: relative;
+}
+
+.back-button {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 36px;
+    height: 36px;
+    background-color: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    color: var(--text-dark);
+    cursor: pointer;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+}
+
+.back-button:hover {
+    transform: translateX(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.header h1 {
+    font-size: 20px;
+    color: var(--text-dark);
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+.card {
+    background-color: white;
+    border-radius: var(--border-radius);
+    padding: 25px;
+    box-shadow: var(--card-shadow);
+    width: 100%;
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+    border: none;
+}
+
+.progress-bar-container {
+    display: none;
+}
+
+.progress {
+    height: 8px;
+    background-color: #edf2f7;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background-color: var(--primary-color);
+    border-radius: 10px;
+}
+
+.title {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.subtitle {
+    color: var(--text-light);
+    font-size: 16px;
+}
+
+.bmi-inputs-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.input-card {
+    background-color: var(--bg-light);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+}
+
+.input-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.input-header {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.input-icon {
+    background-color: var(--primary-color);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-right: 15px;
+    font-size: 18px;
+}
+
+h2 {
+    font-size: 20px;
+    color: var(--text-dark);
+    text-align: left;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.description {
+    text-align: left;
+    color: var(--text-light);
+    font-size: 14px;
+    margin-bottom: 0;
+}
+
+/* 滑块容器 */
+.slider-container {
+    margin-bottom: 0;
+    padding-left: 10px;
+}
+
+/* 值显示 */
+.value-display-large {
+    font-size: 54px;
+    font-weight: bold;
+    color: var(--text-dark);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    margin-top: 10px;
+}
+
+.unit {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-left: 4px;
+    margin-bottom: 8px;
+}
+
+/* 自定义范围滑块 */
+.range-container {
+    padding: 0 10px;
+}
+
+.range-labels {
+    color: var(--text-light);
+    font-size: 12px;
+}
+
+/* Bootstrap 范围滑块自定义样式 */
+.form-range::-webkit-slider-thumb {
+    background-color: var(--primary-color);
+    box-shadow: 0 2px 5px rgba(29, 209, 161, 0.3);
+}
+
+.form-range::-moz-range-thumb {
+    background-color: var(--primary-color);
+    box-shadow: 0 2px 5px rgba(29, 209, 161, 0.3);
+}
+
+.form-range::-ms-thumb {
+    background-color: var(--primary-color);
+    box-shadow: 0 2px 5px rgba(29, 209, 161, 0.3);
+}
+
+.form-range::-webkit-slider-runnable-track {
+    background-color: #e9ecef;
+    border-radius: 10px;
+}
+
+.form-range::-moz-range-track {
+    background-color: #e9ecef;
+    border-radius: 10px;
+}
+
+.form-range::-ms-track {
+    background-color: #e9ecef;
+    border-radius: 10px;
+}
+
+/* BMI结果区域 */
+.bmi-result {
+    background-color: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border: 1px solid #f0f0f0;
+}
+
+.bmi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.bmi-title {
+    font-size: 16px;
+    color: var(--text-medium);
+    font-weight: 500;
+}
+
+.bmi-value-container {
+    display: flex;
+    align-items: baseline;
+}
+
+#bmi-value {
+    font-size: 56px;
+    font-weight: bold;
+    color: var(--text-dark);
+    margin-right: 10px;
+    line-height: 1;
+}
+
+.bmi-category {
+    font-size: 16px;
+    color: var(--danger-color);
+    font-weight: 500;
+    align-self: center;
+}
+
+.bmi-scale {
+    margin-bottom: 25px;
+    position: relative;
+    padding: 0 2px;
+}
+
+.bmi-scale-bar {
+    height: 10px !important;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: visible;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.bmi-indicator {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background-color: white;
+    border: 3px solid var(--danger-color);
+    border-radius: 50%;
+    top: -5px;
+    left: 92%;
+    transform: translateX(-50%);
+    z-index: 10;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: border-color 0.3s ease;
+}
+
+.bmi-categories {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-light);
+    padding: 0 2px;
+}
+
+.bmi-message-container {
+    margin-bottom: 20px;
+}
+
+.bmi-message {
+    background-color: #f9f9f9;
+    border-radius: 12px;
+    padding: 18px;
+    font-size: 14px;
+    color: var(--text-medium);
+    line-height: 1.6;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid #f2756b;
+    transition: border-left-color 0.3s ease;
+}
+
+.bmi-message.underweight {
+    border-left-color: #67b7dc;
+}
+
+.bmi-message.normal {
+    border-left-color: #6dd19e;
+}
+
+.bmi-message.overweight {
+    border-left-color: #f9c667;
+}
+
+.bmi-message.obese {
+    border-left-color: #f2756b;
+}
+
+.bmi-note {
+    font-size: 12px;
+    color: var(--text-light);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.main-button {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    padding: 12px;
+    font-weight: 500;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(29, 209, 161, 0.3);
+    transition: all 0.3s ease;
+}
+
+.main-button:hover, .main-button:focus {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(29, 209, 161, 0.4);
+}
+
+/* 响应式调整 */
+@media (max-width: 576px) {
+    .container {
+        padding: 15px;
+    }
+    
+    .card {
+        padding: 20px;
+        min-height: 500px;
+    }
+    
+    .value-display-large {
+        font-size: 46px;
+    }
+    
+    #bmi-value {
+        font-size: 48px;
+    }
+    
+    .bmi-title {
+        font-size: 14px;
+    }
+    
+    h2 {
+        font-size: 18px;
+    }
+    
+    .description {
+        margin-bottom: 15px;
+    }
+    
+    .input-card {
+        padding: 15px;
+    }
+    
+    .bmi-result {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 375px) {
+    .container {
+        padding: 10px;
+    }
+    
+    .card {
+        padding: 15px;
+    }
+    
+    .value-display-large {
+        font-size: 40px;
+    }
+    
+    #bmi-value {
+        font-size: 40px;
+    }
+    
+    .bmi-message {
+        padding: 12px;
+        font-size: 13px;
+    }
+    
+    .input-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+    }
+}
+
+/* BMI 颜色方案 */
+.bg-underweight {
+    background-color: #67b7dc; /* 柔和的蓝色 */
+}
+
+.bg-normal {
+    background-color: #6dd19e; /* 舒适的绿色 */
+}
+
+.bg-overweight {
+    background-color: #f9c667; /* 温暖的黄色 */
+}
+
+.bg-obese {
+    background-color: #f2756b; /* 柔和的红色 */
+}
+
+/* 更新BMI指示器颜色，与对应的分类颜色匹配 */
+.bmi-indicator.underweight {
+    border-color: #67b7dc;
+}
+
+.bmi-indicator.normal {
+    border-color: #6dd19e;
+}
+
+.bmi-indicator.overweight {
+    border-color: #f9c667;
+}
+
+.bmi-indicator.obese {
+    border-color: #f2756b;
+}
+
+/* 更新BMI分类文字颜色 */
+.bmi-category.underweight {
+    color: #67b7dc;
+}
+
+.bmi-category.normal {
+    color: #6dd19e;
+}
+
+.bmi-category.overweight {
+    color: #f9c667;
+}
+
+.bmi-category.obese {
+    color: #f2756b;
+} 

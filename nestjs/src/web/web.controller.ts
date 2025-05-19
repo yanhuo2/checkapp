@@ -183,6 +183,15 @@ export class WebController {
     };
   }
 
+  @Get('/bmi-calculator')
+  @Render('bmi-calculator')
+  bmiCalculator(@Req() req: Request) {
+    return {
+      title: 'BMI 计算器',
+      session: req.session || {},  // 确保即使没有登录也可以访问
+    };
+  }
+
   @Post('/wechat/motion')
   async wechatMotionPost(
     @Body() body: { sessionKey: string; encryptedData: string; iv: string },

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMI 计算器</title>
+    <!-- 引入Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-calculator text-success me-2"></i>BMI 计算器</h1>
+        </div>
+        <div class="card">
+            <div class="title">
+                <p class="subtitle">健康体重指数评估工具</p>
+            </div>
+            
+            <div class="bmi-inputs-section">
+                <!-- 身高输入 -->
+                <div class="mb-4 input-card">
+                    <div class="input-header">
+                        <div class="input-icon">
+                            <i class="fas fa-ruler-vertical"></i>
+                        </div>
+                        <div>
+                            <h2>你的身高是?</h2>
+                            <p class="description">精准身高数据将用于计算你的BMI</p>
+                        </div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="value-display-large text-center mb-3">
+                            <span id="height-value">173</span>
+                            <span class="unit">厘米</span>
+                        </div>
+                        <div class="range-container">
+                            <input type="range" class="form-range" id="height-slider" min="140" max="220" value="173" step="1">
+                            <div class="range-labels d-flex justify-content-between mt-2">
+                                <span>140</span>
+                                <span>160</span>
+                                <span>180</span>
+                                <span>200</span>
+                                <span>220</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 体重输入 -->
+                <div class="mb-4 input-card">
+                    <div class="input-header">
+                        <div class="input-icon">
+                            <i class="fas fa-weight"></i>
+                        </div>
+                        <div>
+                            <h2>你的体重是?</h2>
+                            <p class="description">精准体重数据将用于计算你的BMI</p>
+                        </div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <div class="value-display-large text-center mb-3">
+                            <span id="weight-value">90</span>
+                            <span class="unit">公斤</span>
+                        </div>
+                        <div class="range-container">
+                            <input type="range" class="form-range" id="weight-slider" min="30" max="150" value="90" step="1">
+                            <div class="range-labels d-flex justify-content-between mt-2">
+                                <span>30</span>
+                                <span>60</span>
+                                <span>90</span>
+                                <span>120</span>
+                                <span>150</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- BMI结果 -->
+                <div class="bmi-result mt-4" id="bmi-result">
+                    <div class="bmi-header">
+                        <div class="bmi-title">你的BMI指数</div>
+                        <div class="bmi-value-container">
+                            <span id="bmi-value">39</span>
+                            <span class="bmi-category" id="bmi-category">肥胖</span>
+                        </div>
+                    </div>
+                    <div class="bmi-scale">
+                        <div class="progress bmi-scale-bar">
+                            <div class="progress-bar bg-underweight" style="width: 25%;" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-normal" style="width: 25%;" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-overweight" style="width: 25%;" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-obese" style="width: 25%;" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="bmi-indicator" id="bmi-indicator"></div>
+                        </div>
+                        <div class="bmi-categories">
+                            <span>偏瘦</span>
+                            <span>理想</span>
+                            <span>偏胖</span>
+                            <span>肥胖</span>
+                        </div>
+                    </div>
+                    <div class="bmi-message-container">
+                        <div class="bmi-message" id="bmi-message">
+                            需要认真考虑减重计划，合理饮食和坚持运动是减重的关键。
+                        </div>
+                    </div>
+                    <div class="bmi-note">
+                        <i class="fas fa-info-circle me-1"></i>
+                        BMI 是目前诊断肥胖最广泛使用的方法和指标：
+                        BMI(kg/m²) = 体重(kg) / 身高²(m²)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入Bootstrap JS和其依赖 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/script.js"></script>
+</body>
+</html> 
