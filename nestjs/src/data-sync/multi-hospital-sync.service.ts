@@ -1183,7 +1183,13 @@ export class MultiHospitalSyncService {
       // 准备API请求参数
       const baseUrl = apiConfig.apiTenantUrl;
       const tenant = apiConfig.apiTenantId.toUpperCase();
-      const reportListUrl = `${baseUrl}/public/openapi/report/list`;
+      // 根据特殊条件拼接 reportListUrl
+      let reportListUrl: string;
+      if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
+        reportListUrl = `${baseUrl}/public/report/list`;
+      } else {
+        reportListUrl = `${baseUrl}/public/openapi/report/list`;
+      }
       
       // 设置请求头
       const headers = {
@@ -1212,7 +1218,12 @@ export class MultiHospitalSyncService {
         
         // 尝试使用GET请求作为备选方案
         try {
-          const getReportListUrl = `${baseUrl}/public/openapi/report/list?orderId=${orderId}`;
+          let getReportListUrl: string;
+          if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
+            getReportListUrl = `${baseUrl}/public/report/list?orderId=${orderId}`;
+          } else {
+            getReportListUrl = `${baseUrl}/public/openapi/report/list?orderId=${orderId}`;
+          }
           this.logger.debug(`尝试GET请求: ${getReportListUrl}`);
           reportResponse = await axios.get(getReportListUrl, { headers });
           this.logger.debug(`GET请求获取报告列表成功, 状态码: ${reportResponse.status}`);
@@ -1294,7 +1305,12 @@ export class MultiHospitalSyncService {
           }
           
           // 构建报告下载URL
-          const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+          let reportUrl: string;
+          if (apiConfig.id == 23 && apiConfig.hospitalId == 3 && apiConfig.systemId == 2) {
+            reportUrl = `${baseUrl}/public/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+          } else {
+            reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+          }
           
           // 使用更短的reviewId格式，防止超出数据库长度限制
           // 简化为订单ID的前8位 + 当前时间戳 + 随机数
