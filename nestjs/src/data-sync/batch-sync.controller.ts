@@ -296,6 +296,10 @@ export class BatchSyncController {
       // 重置强制停止标志
       global['batchSyncForceStop'] = false;
       
+      if (syncType === 'hospital') {
+        console.log('多医院同步模式已自动启用数据修复功能，将检查并补全缺失的OrderID和详情数据');
+      }
+      
       while (currentDate <= end && global['batchSyncRunning']) {
         // 如果检测到强制停止标志，立即终止
         if (global['batchSyncForceStop']) {
@@ -312,7 +316,12 @@ export class BatchSyncController {
           
           // 根据同步类型选择同步方法
           if (syncType === 'hospital') {
-            syncTask = this.multiHospitalSyncService.syncAllHospitalsData(dateString, dateString);
+            // 使用自动修复参数，确保检查和修复现有数据
+            syncTask = this.multiHospitalSyncService.syncAllHospitalsData(
+              dateString, 
+              dateString, 
+              { autoFix: true }
+            );
           } else {
             syncTask = this.dataSyncService.syncAllCustomerDataWithStats(dateString, dateString);
           }
