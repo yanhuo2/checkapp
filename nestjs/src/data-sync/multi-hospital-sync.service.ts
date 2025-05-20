@@ -1179,6 +1179,7 @@ export class MultiHospitalSyncService {
   async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig, options?: { orderInternalId?: number }): Promise<void> {
     try {
       this.logger.log(`开始获取订单报告信息: ${orderId}`);
+      this.logger.log(`当前医院配置: ${apiConfig}`);
       
       // 准备API请求参数
       const baseUrl = apiConfig.apiTenantUrl;
@@ -1186,7 +1187,7 @@ export class MultiHospitalSyncService {
       // 根据特殊条件拼接 reportListUrl
       let reportListUrl: string;
       if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
-        reportListUrl = `${baseUrl}/public/report/list`;
+        reportListUrl = `${baseUrl}/public/list`;
       } else {
         reportListUrl = `${baseUrl}/public/openapi/report/list`;
       }
@@ -1220,7 +1221,7 @@ export class MultiHospitalSyncService {
         try {
           let getReportListUrl: string;
           if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
-            getReportListUrl = `${baseUrl}/public/report/list?orderId=${orderId}`;
+            getReportListUrl = `${baseUrl}/public/list?orderId=${orderId}`;
           } else {
             getReportListUrl = `${baseUrl}/public/openapi/report/list?orderId=${orderId}`;
           }
@@ -1307,7 +1308,7 @@ export class MultiHospitalSyncService {
           // 构建报告下载URL
           let reportUrl: string;
           if (apiConfig.id == 23 && apiConfig.hospitalId == 3 && apiConfig.systemId == 2) {
-            reportUrl = `${baseUrl}/public/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+            reportUrl = `${baseUrl}/public/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
           } else {
             reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
           }
@@ -1464,7 +1465,13 @@ export class MultiHospitalSyncService {
       const baseUrl = apiConfig.apiTenantUrl;
       const tenant = apiConfig.apiTenantId.toUpperCase();
       const reportName = '健康体检报告';
-      const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+      let reportUrl: string;
+      if (apiConfig.id == 23 && apiConfig.hospitalId == 3 && apiConfig.systemId == 2) {
+        reportUrl = '';
+        // reportUrl = `${baseUrl}/public/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+      } else {
+        reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+      }
       
       // 生成唯一reviewId
       const shortOrderId = orderId.substring(0, 8);
