@@ -95,9 +95,9 @@ export class OrderService {
         params.push(`%${diagnosisName}%`);
       }
 
-      // 统计总记录数 - 使用o.ID而不是DISTINCT o.ID，因为ID本身就是唯一的
+      // 统计总记录数 - 使用DISTINCT o.ID，避免重复计数
       const countQuery = `
-        SELECT COUNT(o.ID) as total
+        SELECT COUNT(DISTINCT o.ID) as total
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -135,9 +135,9 @@ export class OrderService {
         };
       }
 
-      // 分页获取ID列表 - 修改为直接按ID排序，确保分页的稳定性
+      // 分页获取ID列表 - 使用DISTINCT避免重复ID，确保分页的稳定性
       const idsQuery = `
-        SELECT o.ID
+        SELECT DISTINCT o.ID, o.Order_Time
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -173,7 +173,7 @@ export class OrderService {
         };
       }
 
-      // 提取ID列表
+      // 提取ID列表 - 只取ID字段用于后续查询
       const ids = idsResult.map((row) => row.ID);
       this.logger.log(
         `当前页查询到 ${idsResult.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`,
