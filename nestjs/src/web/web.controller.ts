@@ -174,6 +174,14 @@ export class WebController {
     };
   }
 
+  @Get('/bmi-calculator')
+  @Render('bmi-calculator')
+  bmiCalculator() {
+    return {
+      title: 'BMI 计算器'
+    };
+  }
+
   @Get('/wechat/motion')
   @Render('wechat/motion')
   wechatMotionGet(@Req() req: Request) {
