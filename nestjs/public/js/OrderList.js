@@ -1331,11 +1331,7 @@ document.addEventListener('DOMContentLoaded', () => {
       searchArea.classList.toggle('collapsed');
       toggleSearchBtn.classList.toggle('collapsed');
       
-      // 保存当前收起状态到本地存储
-      localStorage.setItem(
-        'orderList_searchAreaCollapsed',
-        searchArea.classList.contains('collapsed')
-      );
+   
       
       // 切换状态时同步输入框值
       if (searchArea.classList.contains('collapsed')) {
@@ -1343,19 +1339,13 @@ document.addEventListener('DOMContentLoaded', () => {
         syncInputValues(false);
         tableBodyContainer.style.maxHeight = 'calc(100vh - 160px)';
         
-        // 确保所有非必要行都被隐藏
-        document.querySelectorAll('.search-area .search-row:not(.essential-row), .search-area .button-row:not(.essential-buttons)').forEach(row => {
-          row.style.display = 'none';
-        });
+      
       } else {
         // 从收起状态同步到展开状态
         syncInputValues(true);
         tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
         
-        // 恢复所有行的显示
-        document.querySelectorAll('.search-area .search-row:not(.essential-row), .search-area .button-row:not(.essential-buttons)').forEach(row => {
-          row.style.display = '';
-        });
+ 
       }
     });
   }

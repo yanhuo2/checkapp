@@ -429,35 +429,41 @@
       
       .search-area.collapsed .search-row,
       .search-area.collapsed .button-row {
-        display: none !important;
+        display: none;
       }
       
-      /* 收起状态时保留的元素 */
+      /* 收起状态时保留的元素 - 优先级更高 */
       .search-area.collapsed .search-row.essential-row {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
+        display: flex !important;
+        align-items: center;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
         margin-bottom: 0;
         gap: 15px;
       }
       
       .search-area.collapsed .search-item.essential-item {
-        display: block;
+        display: block !important;
         min-width: 180px;
         flex: 1;
       }
       
       .search-area.collapsed .date-range.essential-item {
-        display: flex;
+        display: flex !important;
         min-width: 360px;
+        flex: 2;
+        align-items: center;
       }
       
       .search-area.collapsed .button-row.essential-buttons {
-        display: flex;
-        justify-content: center;
+        display: flex !important;
+        justify-content: flex-end;
         margin-left: 10px;
+        margin-top: 0;
+        flex: 0 0 auto;
       }
-
+      
       .search-area.collapsed {
         padding: 15px 20px;
       }
@@ -515,20 +521,6 @@
                     <input type="date" id="search-start-date-collapsed" class="form-control" placeholder="开始日期">
                     <span>至</span>
                     <input type="date" id="search-end-date-collapsed" class="form-control" placeholder="结束日期">
-                </div>
-                <div class="search-item essential-item">
-                    <select id="search-gender-collapsed" class="form-select">
-                        <option value="">性别不限</option>
-                        <option value="男">男</option>
-                        <option value="女">女</option>
-                    </select>
-                </div>
-                <div class="search-item essential-item">
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="number" id="search-min-age-collapsed" class="form-control" placeholder="起始年龄" min="0" max="150">
-                        <span>至</span>
-                        <input type="number" id="search-max-age-collapsed" class="form-control" placeholder="截止年龄" min="0" max="150">
-                    </div>
                 </div>
                 <div class="button-row essential-buttons">
                     <button id="search-btn-collapsed" class="btn btn-primary">
