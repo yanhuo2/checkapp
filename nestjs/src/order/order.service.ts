@@ -120,8 +120,8 @@ export class OrderService {
       
       // 添加医院筛选条件
       if (hospitalName) {
-        whereConditions += ' AND hsa.name LIKE ?';
-        params.push(`%${hospitalName}%`);
+        whereConditions += ' AND hsa.name = ?';
+        params.push(hospitalName);
       }
 
       // 统计总记录数 - 修复：使用DISTINCT o.ID，避免重复计数
@@ -130,6 +130,7 @@ export class OrderService {
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         LEFT JOIN (
           SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
@@ -170,6 +171,7 @@ export class OrderService {
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         LEFT JOIN (
           SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
@@ -662,20 +664,18 @@ export class OrderService {
         return cachedData.data;
       }
 
-      const query = `
-        SELECT DISTINCT hsa.name 
-        FROM Orders o
-        JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-        WHERE hsa.name IS NOT NULL 
-        ORDER BY hsa.name
-      `;
-
-      const result = await this.orderRepository.query(query);
-      const hospitals = result.map((row) => row.name);
+      // 根据需求，返回指定的医院列表（修正名称）
+      const hospitals = [
+        "黄冈市中心医院（袋鼠）", 
+        "黄冈市中心医院（体软）", 
+        "黄冈市中医院（体软）", 
+        "余干县人民医院（体软）"
+      ];
 
       // 存入缓存
       this.cache.set(cacheKey, { data: hospitals, timestamp: Date.now() });
 
+      this.logger.log(`获取到 ${hospitals.length} 家医院`);
       return hospitals;
     } catch (error) {
       console.error('Error getting hospitals:', error);

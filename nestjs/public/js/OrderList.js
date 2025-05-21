@@ -1100,14 +1100,6 @@ document.addEventListener('DOMContentLoaded', () => {
         option.textContent = hospital;
         searchHospitalSelect.appendChild(option);
       });
-      
-      // 手动添加黄冈中心医院（体软）选项，如果列表中不存在的话
-      if (!hospitals.includes('黄冈中心医院（体软）')) {
-        const option = document.createElement('option');
-        option.value = '黄冈中心医院（体软）';
-        option.textContent = '黄冈中心医院（体软）';
-        searchHospitalSelect.appendChild(option);
-      }
 
       // 尝试从本地存储恢复选择
       const savedHospital = localStorage.getItem('orderList_hospital');
