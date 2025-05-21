@@ -36,6 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchCustomerPhoneInput = document.getElementById(
     'search-customer-phone',
   );
+  const searchGenderSelect = document.getElementById('search-gender');
+  const searchMinAgeInput = document.getElementById('search-min-age');
+  const searchMaxAgeInput = document.getElementById('search-max-age');
+  const searchHospitalSelect = document.getElementById('search-hospital');
   const adviceModuleSelect = document.getElementById('advice-module-select');
   const doctorSelect = document.getElementById('doctor-select');
   const searchButton = document.getElementById('search-btn');
@@ -57,6 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchEndDateCollapsed = document.getElementById(
     'search-end-date-collapsed',
   );
+  const searchGenderCollapsed = document.getElementById('search-gender-collapsed');
+  const searchMinAgeCollapsed = document.getElementById('search-min-age-collapsed');
+  const searchMaxAgeCollapsed = document.getElementById('search-max-age-collapsed');
   const searchBtnCollapsed = document.getElementById('search-btn-collapsed');
   const resetBtnCollapsed = document.getElementById('reset-btn-collapsed');
 
@@ -70,14 +77,24 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleSearchBtn.classList.add('collapsed');
   }
 
-  // 同步展开/收起状态的输入框值 - 只同步客户姓名
+  // 同步展开/收起状态的输入框值
   function syncInputValues(fromCollapsed = false) {
     if (fromCollapsed) {
       // 从收起状态同步到展开状态
       searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
+      searchGenderSelect.value = searchGenderCollapsed.value;
+      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+        searchMinAgeInput.value = searchMinAgeCollapsed.value;
+        searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
+      }
     } else {
       // 从展开状态同步到收起状态
       searchCustomerNameCollapsed.value = searchCustomerNameInput.value;
+      searchGenderCollapsed.value = searchGenderSelect.value;
+      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+        searchMinAgeCollapsed.value = searchMinAgeInput.value;
+        searchMaxAgeCollapsed.value = searchMaxAgeInput.value;
+      }
     }
     // 注意：日期选择器值现在由Flatpickr实例间相互同步
   }
@@ -236,14 +253,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const todayStr = today.toISOString().split('T')[0];
   const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
 
-  // 定义保存的日期变量
-  let savedStartDate = thirtyDaysAgoStr;
-  let savedEndDate = todayStr;
+  // 存储上次搜索的值
+  let savedStartDate = '';
+  let savedEndDate = '';
   let savedCustomerName = '';
   let savedCustomerPhone = '';
   let savedModule = '';
   let savedDoctor = '';
   let savedOrderType = '';
+  let savedGender = '';
+  let savedMinAge = '';
+  let savedMaxAge = '';
+  let savedHospital = '';
 
   // 直接设置初始值
   searchDiagnosisInput.value = '';
@@ -255,6 +276,9 @@ document.addEventListener('DOMContentLoaded', () => {
   searchGroupNameInput.value = '';
   searchCustomerNameInput.value = '';
   searchCustomerPhoneInput.value = '';
+  searchGenderSelect.value = '';
+  searchMinAgeInput.value = '';
+  searchMaxAgeInput.value = '';
 
   // 添加回车键触发搜索功能
   function handleEnterKeySearch(e) {
@@ -264,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 重置搜索条件 - 修改以使用单引号
+  // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = '';
     searchStartDateInput.value = thirtyDaysAgoStr;
@@ -275,6 +299,27 @@ document.addEventListener('DOMContentLoaded', () => {
     searchGroupNameInput.value = '';
     searchCustomerNameInput.value = '';
     searchCustomerPhoneInput.value = '';
+    searchGenderSelect.value = '';
+    searchMinAgeInput.value = '';
+    searchMaxAgeInput.value = '';
+    
+    // 重置医院选择器
+    if (searchHospitalSelect) {
+      searchHospitalSelect.value = '';
+      // 清除本地存储中的医院选择
+      localStorage.removeItem('orderList_hospital');
+    }
+    
+    // 同步收起状态的输入值
+    searchCustomerNameCollapsed.value = '';
+    searchStartDateCollapsed.value = thirtyDaysAgoStr;
+    searchEndDateCollapsed.value = todayStr;
+    searchGenderCollapsed.value = '';
+    if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
+      searchMinAgeCollapsed.value = '';
+      searchMaxAgeCollapsed.value = '';
+    }
+    
     currentPage = 1;
     pageSize = 10;
     pageSizeSelect.value = '10';
@@ -424,6 +469,14 @@ document.addEventListener('DOMContentLoaded', () => {
     savedModule = searchModuleSelect.value;
     savedDoctor = searchDoctorSelect.value;
     savedOrderType = searchOrderTypeSelect.value;
+    savedGender = searchGenderSelect.value;
+    savedMinAge = searchMinAgeInput.value;
+    savedMaxAge = searchMaxAgeInput.value;
+    
+    // 保存医院选择
+    if (searchHospitalSelect) {
+      savedHospital = searchHospitalSelect.value;
+    }
   }
 
   // 初始化管理模块选项
@@ -580,6 +633,40 @@ document.addEventListener('DOMContentLoaded', () => {
       const orderType = searchOrderTypeSelect.value;
       const groupName = searchGroupNameInput.value;
       const diagnosisName = searchDiagnosisInput.value;
+      const gender = searchGenderSelect.value;
+      const minAge = searchMinAgeInput.value;
+      const maxAge = searchMaxAgeInput.value;
+      const hospitalName = searchHospitalSelect ? searchHospitalSelect.value : '';
+
+      // 验证年龄输入
+      if ((minAge && !maxAge) || (!minAge && maxAge)) {
+        // 如果只填写了一个年龄，自动填充另一个为相同值
+        if (minAge && !maxAge) {
+          searchMaxAgeInput.value = minAge;
+          showMessage({
+            message: '已自动将截止年龄设置为与起始年龄相同',
+            type: 'info',
+          });
+        } else if (!minAge && maxAge) {
+          searchMinAgeInput.value = maxAge;
+          showMessage({
+            message: '已自动将起始年龄设置为与截止年龄相同',
+            type: 'info',
+          });
+        }
+      } else if (minAge && maxAge) {
+        // 如果都填写了，但是最小年龄大于最大年龄
+        if (parseInt(minAge) > parseInt(maxAge)) {
+          showMessage({
+            message: '年龄范围有误，起始年龄不能大于截止年龄',
+            type: 'warning',
+          });
+          // 交换两个值
+          searchMinAgeInput.value = maxAge;
+          searchMaxAgeInput.value = minAge;
+          return;
+        }
+      }
 
       // 诊断名称查询可能较慢，添加提示
 
@@ -626,6 +713,20 @@ document.addEventListener('DOMContentLoaded', () => {
       // 添加诊断名称参数
       if (diagnosisName) {
         url += `&diagnosisName=${encodeURIComponent(diagnosisName)}`;
+      }
+
+      // 添加性别和年龄参数
+      if (gender) {
+        url += `&gender=${encodeURIComponent(gender)}`;
+      }
+
+      if (minAge && maxAge) {
+        url += `&minAge=${encodeURIComponent(minAge)}&maxAge=${encodeURIComponent(maxAge)}`;
+      }
+
+      // 添加医院筛选参数
+      if (hospitalName) {
+        url += `&hospitalName=${encodeURIComponent(hospitalName)}`;
       }
 
       // 添加分页参数
@@ -978,6 +1079,50 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // 加载医院列表
+  async function initHospitals() {
+    try {
+      const response = await fetch('/api/orders/hospitals');
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const hospitals = await response.json();
+
+      // 清空现有选项，使用外部已定义的searchHospitalSelect变量
+      if (!searchHospitalSelect) return;
+
+      searchHospitalSelect.innerHTML = '<option value="">全部医院</option>';
+
+      // 添加选项
+      hospitals.forEach((hospital) => {
+        const option = document.createElement('option');
+        option.value = hospital;
+        option.textContent = hospital;
+        searchHospitalSelect.appendChild(option);
+      });
+      
+      // 手动添加黄冈中心医院（体软）选项，如果列表中不存在的话
+      if (!hospitals.includes('黄冈中心医院（体软）')) {
+        const option = document.createElement('option');
+        option.value = '黄冈中心医院（体软）';
+        option.textContent = '黄冈中心医院（体软）';
+        searchHospitalSelect.appendChild(option);
+      }
+
+      // 尝试从本地存储恢复选择
+      const savedHospital = localStorage.getItem('orderList_hospital');
+      if (savedHospital) {
+        searchHospitalSelect.value = savedHospital;
+      }
+    } catch (error) {
+      console.error('Failed to fetch hospitals:', error);
+      showMessage({
+        message: '获取医院列表失败，请刷新页面重试',
+        type: 'error',
+      });
+    }
+  }
+
   // 事件监听器
   searchButton.addEventListener('click', () => {
     currentPage = 1; // 搜索时重置为第一页
@@ -1020,12 +1165,32 @@ document.addEventListener('DOMContentLoaded', () => {
   searchGroupNameInput.addEventListener('input', saveSearchValues);
   searchCustomerNameInput.addEventListener('input', saveSearchValues);
   searchCustomerPhoneInput.addEventListener('input', saveSearchValues);
+  searchGenderSelect.addEventListener('change', saveSearchValues);
+  searchMinAgeInput.addEventListener('input', saveSearchValues);
+  searchMaxAgeInput.addEventListener('input', saveSearchValues);
+  
+  // 添加医院筛选器的变更事件监听
+  if (searchHospitalSelect) {
+    searchHospitalSelect.addEventListener('change', function() {
+      // 保存到本地存储
+      localStorage.setItem('orderList_hospital', this.value);
+      saveSearchValues();
+    });
+  }
 
   // 添加回车键触发搜索的事件监听器
   searchDiagnosisInput.addEventListener('keydown', handleEnterKeySearch);
   searchGroupNameInput.addEventListener('keydown', handleEnterKeySearch);
   searchCustomerNameInput.addEventListener('keydown', handleEnterKeySearch);
   searchCustomerPhoneInput.addEventListener('keydown', handleEnterKeySearch);
+  searchGenderSelect.addEventListener('keydown', handleEnterKeySearch);
+  searchMinAgeInput.addEventListener('keydown', handleEnterKeySearch);
+  searchMaxAgeInput.addEventListener('keydown', handleEnterKeySearch);
+  
+  // 为医院选择框添加回车键搜索事件
+  if (searchHospitalSelect) {
+    searchHospitalSelect.addEventListener('keydown', handleEnterKeySearch);
+  }
 
   // 全选复选框
   checkAllCheckbox.addEventListener('change', (event) => {
@@ -1258,6 +1423,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initModuleOptions(),
         initDoctorOptions(),
         initOrderTypes(),
+        initHospitals(),
         setupDiagnosisSearch()
       ]);
       
@@ -1274,4 +1440,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
+
+  // 收起状态下的操作
+  if (searchCustomerNameCollapsed) {
+    searchCustomerNameCollapsed.addEventListener('input', () => {
+      searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
+    });
+  }
+
+  if (searchGenderCollapsed) {
+    searchGenderCollapsed.addEventListener('change', () => {
+      searchGenderSelect.value = searchGenderCollapsed.value;
+    });
+  }
+  
+  if (searchMinAgeCollapsed) {
+    searchMinAgeCollapsed.addEventListener('input', () => {
+      searchMinAgeInput.value = searchMinAgeCollapsed.value;
+    });
+  }
+  
+  if (searchMaxAgeCollapsed) {
+    searchMaxAgeCollapsed.addEventListener('input', () => {
+      searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
+    });
+  }
 });

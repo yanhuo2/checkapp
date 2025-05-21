@@ -25,7 +25,6 @@ export interface HospitalApiConfig {
   apiTenantUrl: string;
   apiClientId: string;
   apiClientSecret: string;
-  apiReportUrl: string;
 }
 
 @Injectable()
@@ -92,29 +91,28 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<HospitalApiConfig[]>(
       'enabled_hospital_apis',
       async () => {
-    try {
-      const apiConfigs = await this.connection.query(`
-        SELECT 
-          ID as id,
-          hospital_id as hospitalId,
-          system_id as systemId,
-          tag,
-          name,
-          api_tenant_id as apiTenantId,
-          api_tenant_url as apiTenantUrl,
-          api_client_id as apiClientId,
-          api_client_secret as apiClientSecret,
-          api_report_url as apiReportUrl
-        FROM Hospital_System_Api
-        WHERE is_enable = 1
-      `);
-      
-      this.logger.log(`找到 ${apiConfigs.length} 个启用的医院API配置`);
-      return apiConfigs;
-    } catch (error) {
-      this.logger.error(`获取医院API配置失败: ${error.message}`);
-      throw new Error(`获取医院API配置失败: ${error.message}`);
-    }
+        try {
+          const apiConfigs = await this.connection.query(`
+            SELECT 
+              ID as id,
+              hospital_id as hospitalId,
+              system_id as systemId,
+              tag,
+              name,
+              api_tenant_id as apiTenantId,
+              api_tenant_url as apiTenantUrl,
+              api_client_id as apiClientId,
+              api_client_secret as apiClientSecret
+            FROM Hospital_System_Api
+            WHERE is_enable = 1
+          `);
+          
+          this.logger.log(`找到 ${apiConfigs.length} 个启用的医院API配置`);
+          return apiConfigs;
+        } catch (error) {
+          this.logger.error(`获取医院API配置失败: ${error.message}`);
+          throw new Error(`获取医院API配置失败: ${error.message}`);
+        }
       },
       { ttl: 600000 } // 缓存10分钟
     );
@@ -648,7 +646,7 @@ export class MultiHospitalSyncService {
    * @param orderId 订单ID
    * @param apiConfig 医院API配置
    */
-  async processOrderDetail(orderId: string, apiConfig: HospitalApiConfig, orderCode: string): Promise<void> {
+  async processOrderDetail(orderId: string, apiConfig: HospitalApiConfig): Promise<void> {
     try {
       // 获取订单详情
       const baseUrl = apiConfig.apiTenantUrl;
@@ -656,35 +654,50 @@ export class MultiHospitalSyncService {
         this.logger.error(`医院API配置中缺少API租户URL: ${apiConfig.name}`);
         return;
       }
+      
       const orderDetailUrl = `${baseUrl}/public/openapi/order/get?id=${orderId}`;
       const headers = {
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}`
       };
+      
       this.logger.debug(`请求订单详情: ${orderDetailUrl}`);
+      
       const orderDetailResponse = await axios.get(orderDetailUrl, { headers });
       const orderDetail = orderDetailResponse.data;
+      
       if (!orderDetail) {
         this.logger.warn(`未找到订单 ${orderId} 的详情`);
         return;
       }
+      
+      // 保存订单摘要（诊断信息等）
       await this.saveOrderSummaries(orderDetail, apiConfig);
+      
+      // 处理检查项目数据
       if (orderDetail.exams && orderDetail.exams.length > 0) {
-        const heightWeightExam = orderDetail.exams.find(exam =>
-          exam.name === '身高体重血压' ||
-          exam.name === '身高体重血压腰围臀围' ||
+        // 专门查找并处理身高体重血压数据
+        const heightWeightExam = orderDetail.exams.find(exam => 
+          exam.name === '身高体重血压' || 
+          exam.name === '身高体重血压腰围臀围' || 
           exam.name.includes('身高体重')
         );
+        
         if (heightWeightExam) {
           this.logger.log(`找到身高体重血压检查项目: ${heightWeightExam.name}, ID: ${heightWeightExam.id}`);
+          // 异步处理身高体重血压数据，不等待完成
           this.processPhysicalExamData(orderId, orderDetail.customerIdentity?.idNumber, heightWeightExam.id, apiConfig)
             .catch(error => this.logger.error(`处理身高体重血压数据出错: ${error.message}`));
         } else {
           this.logger.warn(`未找到身高体重血压检查项目，订单ID: ${orderId}`);
         }
+        
+        // 保存所有检查项目数据
         await this.saveExamData(orderDetail.exams, apiConfig);
       }
-      // 传递 orderCode
-      await this.saveOrderReportInfo(orderId, apiConfig, orderCode);
+      
+      // 处理报告信息
+      await this.saveOrderReportInfo(orderId, apiConfig);
+      
     } catch (error) {
       this.logger.error(`处理订单详情失败: ${error.message}`);
       if (error.response) {
@@ -962,7 +975,7 @@ export class MultiHospitalSyncService {
           await this.orderRepository.save(newOrder);
           
           // 获取并处理详细信息
-          await this.processOrderDetail(orderId, apiConfig, order.orderCode || order.code || '');
+          await this.processOrderDetail(orderId, apiConfig);
         } else {
           this.logger.log(`订单已存在: ${order.orderCode || 'unknown'} (ID: ${orderId})`);
         }
@@ -977,19 +990,13 @@ export class MultiHospitalSyncService {
    * 同步指定时间范围内的所有医院体检数据
    * @param startDate 开始日期（YYYY-MM-DD格式）
    * @param endDate 结束日期（YYYY-MM-DD格式）
-   * @param options 同步选项，可以指定是否自动修复现有数据
    */
-  async syncAllHospitalsData(startDate: string, endDate: string, options?: { autoFix?: boolean }): Promise<any> {
+  async syncAllHospitalsData(startDate: string, endDate: string): Promise<any> {
     const results = {
       totalHospitals: 0,
       successHospitals: 0,
       failedHospitals: 0,
       totalOrders: 0,
-      repairResults: {
-        checked: 0,
-        fixed: 0,
-        failed: 0
-      },
       details: []
     };
     
@@ -1055,143 +1062,6 @@ export class MultiHospitalSyncService {
       });
       
       this.logger.log(`同步完成，成功处理 ${results.successHospitals}/${results.totalHospitals} 个医院，共 ${results.totalOrders} 条订单`);
-      
-      // 检查是否需要自动修复现有数据
-      if (options?.autoFix) {
-        this.logger.log(`开始检查日期范围内现有数据的完整性: ${startDate} 至 ${endDate}`);
-        
-        // 按顺序处理每个医院的数据修复
-        for (const apiConfig of apiConfigs) {
-          try {
-            // 查询指定日期范围内已存在但缺少OrderID的检查记录
-            const examsWithoutOrderId = await this.connection.query(`
-              SELECT e.* FROM Exam e 
-              WHERE e.hospital_id = ? AND e.system_id = ? AND e.api_id = ?
-              AND (e.Order_ID IS NULL OR e.Order_ID = '')
-              AND (e.Report_Datetime BETWEEN ? AND ? OR e.Review_Datetime BETWEEN ? AND ?)
-            `, [
-              apiConfig.hospitalId, 
-              apiConfig.systemId, 
-              apiConfig.id, 
-              `${startDate} 00:00:00`, 
-              `${endDate} 23:59:59`,
-              `${startDate} 00:00:00`, 
-              `${endDate} 23:59:59`
-            ]);
-            
-            if (examsWithoutOrderId && examsWithoutOrderId.length > 0) {
-              this.logger.log(`找到${examsWithoutOrderId.length}条缺少OrderID的检查记录，医院：${apiConfig.name}`);
-              results.repairResults.checked += examsWithoutOrderId.length;
-              
-              // 针对每条记录尝试从API获取详情并补充OrderID
-              for (const exam of examsWithoutOrderId) {
-                try {
-                  const examDetail = await this.fetchExamDetailFromApi(exam.Exam_ID, apiConfig);
-                  if (examDetail && examDetail.orderId) {
-                    // 更新Exam表中的OrderID
-                    await this.connection.query(`
-                      UPDATE Exam SET Order_ID = ?, Updated_at = NOW() 
-                      WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?
-                    `, [examDetail.orderId, exam.Exam_ID, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]);
-                    
-                    // 获取并保存检查详情
-                    await this.fetchAndSaveExamDetails(exam.Exam_ID, examDetail.orderId, apiConfig);
-                    this.logger.log(`成功修复检查记录的OrderID: ${exam.Exam_ID} -> ${examDetail.orderId}`);
-                    results.repairResults.fixed++;
-                  } else {
-                    // 如果API返回结果中没有orderId，尝试从API返回的其他字段中获取
-                    const apiExamId = examDetail?.id;
-                    
-                    if (apiExamId) {
-                      // 查询订单表，尝试找到可能关联的订单
-                      const relatedOrders = await this.connection.query(`
-                        SELECT o.OrderID FROM Orders o
-                        JOIN Order_Exam oe ON o.ID = oe.OrderID
-                        JOIN Exam e ON oe.ExamID = e.ID
-                        WHERE e.Exam_Name = ? AND o.Hospital_ID = ? 
-                        AND o.created_at BETWEEN ? AND ?
-                        LIMIT 1
-                      `, [
-                        exam.Exam_Name,
-                        apiConfig.hospitalId,
-                        `${startDate} 00:00:00`,
-                        `${endDate} 23:59:59`
-                      ]);
-                      
-                      if (relatedOrders && relatedOrders.length > 0) {
-                        const relatedOrderId = relatedOrders[0].OrderID;
-                        await this.connection.query(`
-                          UPDATE Exam SET Order_ID = ?, Updated_at = NOW() 
-                          WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?
-                        `, [relatedOrderId, exam.Exam_ID, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]);
-                        
-                        await this.fetchAndSaveExamDetails(exam.Exam_ID, relatedOrderId, apiConfig);
-                        this.logger.log(`通过关联信息修复检查记录的OrderID: ${exam.Exam_ID} -> ${relatedOrderId}`);
-                        results.repairResults.fixed++;
-                      } else {
-                        this.logger.warn(`未能为检查记录找到关联的OrderID: ${exam.Exam_ID}`);
-                        results.repairResults.failed++;
-                      }
-                    } else {
-                      this.logger.warn(`API返回的检查详情中没有OrderID: ${exam.Exam_ID}`);
-                      results.repairResults.failed++;
-                    }
-                  }
-                } catch (examError) {
-                  this.logger.error(`修复检查记录OrderID失败: ${exam.Exam_ID}, 错误: ${examError.message}`);
-                  results.repairResults.failed++;
-                }
-              }
-            } else {
-              this.logger.log(`医院 ${apiConfig.name} 在指定日期范围内没有发现缺少OrderID的检查记录`);
-            }
-            
-            // 查询指定日期范围内已存在但缺少详情的检查记录
-            const examsWithoutDetails = await this.connection.query(`
-              SELECT e.* FROM Exam e 
-              WHERE e.hospital_id = ? AND e.system_id = ? AND e.api_id = ?
-              AND e.Order_ID IS NOT NULL AND e.Order_ID != ''
-              AND NOT EXISTS (
-                SELECT 1 FROM Exam_Details ed 
-                WHERE ed.Exam_Main_ID = e.ID
-              )
-              AND (e.Report_Datetime BETWEEN ? AND ? OR e.Review_Datetime BETWEEN ? AND ?)
-            `, [
-              apiConfig.hospitalId, 
-              apiConfig.systemId, 
-              apiConfig.id, 
-              `${startDate} 00:00:00`, 
-              `${endDate} 23:59:59`,
-              `${startDate} 00:00:00`, 
-              `${endDate} 23:59:59`
-            ]);
-            
-            if (examsWithoutDetails && examsWithoutDetails.length > 0) {
-              this.logger.log(`找到${examsWithoutDetails.length}条缺少详情的检查记录，医院：${apiConfig.name}`);
-              results.repairResults.checked += examsWithoutDetails.length;
-              
-              // 针对每条记录获取和保存详情
-              for (const exam of examsWithoutDetails) {
-                try {
-                  await this.fetchAndSaveExamDetails(exam.Exam_ID, exam.Order_ID, apiConfig);
-                  this.logger.log(`成功补充检查详情: ${exam.Exam_ID}, OrderID: ${exam.Order_ID}`);
-                  results.repairResults.fixed++;
-                } catch (examError) {
-                  this.logger.error(`补充检查详情失败: ${exam.Exam_ID}, 错误: ${examError.message}`);
-                  results.repairResults.failed++;
-                }
-              }
-            } else {
-              this.logger.log(`医院 ${apiConfig.name} 在指定日期范围内没有发现缺少详情的检查记录`);
-            }
-          } catch (error) {
-            this.logger.error(`检查医院${apiConfig.name}的现有数据时出错: ${error.message}`);
-          }
-        }
-        
-        this.logger.log(`数据修复完成: 检查=${results.repairResults.checked}, 修复=${results.repairResults.fixed}, 失败=${results.repairResults.failed}`);
-      }
-      
       return results;
     } catch (error) {
       this.logger.error(`同步过程中出错: ${error.message}`);
@@ -1306,132 +1176,59 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    * @param options 额外选项，可包含订单内部ID
    */
-  async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig, orderCode: string, options?: { orderInternalId?: number }): Promise<void> {
+  async saveOrderReportInfo(orderId: string, apiConfig: HospitalApiConfig, options?: { orderInternalId?: number }): Promise<void> {
     try {
-      // 23/3/2 特殊逻辑：直接插入一条报告
-      if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
-        const queryRunner = this.connection.createQueryRunner();
-        await queryRunner.connect();
-        await queryRunner.startTransaction();
-        try {
-          let orderInternalId = options?.orderInternalId;
-          if (!orderInternalId) {
-            const orderResult = await queryRunner.query(
-              `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
-              [orderId]
-            );
-            if (!orderResult || orderResult.length === 0) {
-              this.logger.error(`找不到订单记录: ${orderId}`);
-              await queryRunner.rollbackTransaction();
-              return;
-            }
-            orderInternalId = orderResult[0].ID;
-          }
-          const reportName = '健康体检报告';
-          const status = '已完成';
-          const version = '1';
-          const generateDateTime = new Date();
-          const reportUrl = `${apiConfig.apiReportUrl}/${orderCode}.pdf`;
-          const shortOrderId = orderId.substring(0, 8);
-          const timestamp = Date.now().toString().slice(-6);
-          const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-          const reviewId = `${shortOrderId}-${timestamp}-${randomNum}`;
-          await queryRunner.query(
-            `INSERT INTO Review (
-              reviewId, 
-              ReportName, 
-              ReportURL, 
-              Status, 
-              version, 
-              generateDateTime, 
-              hospital_id, 
-              system_id, 
-              api_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              reviewId,
-              reportName,
-              reportUrl,
-              status,
-              version,
-              generateDateTime,
-              apiConfig.hospitalId,
-              apiConfig.systemId,
-              apiConfig.id
-            ]
-          );
-          const insertedReviewResult = await queryRunner.query(
-            `SELECT ID FROM Review WHERE reviewId = ? ORDER BY ID DESC LIMIT 1`,
-            [reviewId]
-          );
-          if (!insertedReviewResult || insertedReviewResult.length === 0) {
-            throw new Error(`无法获取插入的Review记录ID`);
-          }
-          const reviewInternalId = insertedReviewResult[0].ID;
-          await queryRunner.query(
-            `INSERT INTO Order_Review (
-              OrderID, 
-              ReviewID, 
-              hospital_id, 
-              system_id, 
-              api_id
-            ) VALUES (?, ?, ?, ?, ?)`,
-            [
-              orderInternalId,
-              reviewInternalId,
-              apiConfig.hospitalId,
-              apiConfig.systemId,
-              apiConfig.id
-            ]
-          );
-          await queryRunner.commitTransaction();
-          this.logger.log(`23/3/2特殊医院，已直接插入一条报告: ${orderId}`);
-        } catch (error) {
-          this.logger.error(`23/3/2特殊医院插入报告失败: ${error.message}`);
-          if (queryRunner.isTransactionActive) {
-            await queryRunner.rollbackTransaction();
-          }
-        } finally {
-          await queryRunner.release();
-        }
-        return;
-      }
-      // 非 23/3/2 逻辑
       this.logger.log(`开始获取订单报告信息: ${orderId}`);
-      this.logger.log(`当前医院配置: ${apiConfig}`);
-      // 用 apiReportUrl 替换 baseUrl
-      const reportBaseUrl = apiConfig.apiReportUrl;
+      
+      // 准备API请求参数
+      const baseUrl = apiConfig.apiTenantUrl;
       const tenant = apiConfig.apiTenantId.toUpperCase();
-      // 只保留 else 分支
-      const reportListUrl = `${reportBaseUrl}/public/openapi/report/list`;
+      const reportListUrl = `${baseUrl}/public/openapi/report/list`;
+      
+      // 设置请求头
       const headers = {
         'Content-Type': 'application/json',
         '__tenant': tenant,
         'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId.toLowerCase()}`
       };
+      
       this.logger.debug(`报告列表请求URL: ${reportListUrl}`);
       this.logger.debug(`请求头: ${JSON.stringify(headers)}`);
-      const requestData = { orderId: orderId };
+      
+      // 设置请求体 - 必须使用POST请求
+      const requestData = {
+        orderId: orderId
+      };
       this.logger.debug(`请求体: ${JSON.stringify(requestData)}`);
+      
+      // 执行API请求获取报告列表
       let reportResponse;
       try {
+        // 使用POST请求获取报告列表
         reportResponse = await axios.post(reportListUrl, requestData, { headers });
         this.logger.debug(`POST请求获取报告列表成功, 状态码: ${reportResponse.status}`);
       } catch (postError) {
         this.logger.error(`POST请求获取报告列表失败: ${postError.message}`);
+        
+        // 尝试使用GET请求作为备选方案
         try {
-          const getReportListUrl = `${reportBaseUrl}/public/openapi/report/list?orderId=${orderId}`;
+          const getReportListUrl = `${baseUrl}/public/openapi/report/list?orderId=${orderId}`;
           this.logger.debug(`尝试GET请求: ${getReportListUrl}`);
           reportResponse = await axios.get(getReportListUrl, { headers });
           this.logger.debug(`GET请求获取报告列表成功, 状态码: ${reportResponse.status}`);
         } catch (getError) {
           this.logger.error(`GET请求获取报告列表也失败: ${getError.message}`);
+          
+          // 尝试创建默认报告记录
           this.logger.debug(`无法从API获取报告列表，创建默认健康报告记录`);
-          return await this.createDefaultReportRecord(orderId, apiConfig, orderCode, options);
+          return await this.createDefaultReportRecord(orderId, apiConfig, options);
         }
       }
+      
       const reportData = reportResponse.data;
       this.logger.debug(`报告列表响应数据类型: ${typeof reportData}, 是数组: ${Array.isArray(reportData)}`);
+      
+      // 判断响应格式并提取报告列表
       let reports = [];
       if (reportData && reportData.items && Array.isArray(reportData.items)) {
         reports = reportData.items;
@@ -1447,48 +1244,68 @@ export class MultiHospitalSyncService {
         this.logger.debug(`从响应中获取到 ${reports.length} 个报告 (data.items 格式)`);
       } else {
         this.logger.warn(`无法解析报告列表响应: ${JSON.stringify(reportData)}`);
-        return await this.createDefaultReportRecord(orderId, apiConfig, orderCode, options);
+        return await this.createDefaultReportRecord(orderId, apiConfig, options);
       }
+      
       if (!reports || reports.length === 0) {
         this.logger.warn(`未找到报告数据: ${orderId}, 创建默认健康报告记录`);
-        return await this.createDefaultReportRecord(orderId, apiConfig, orderCode, options);
+        return await this.createDefaultReportRecord(orderId, apiConfig, options);
       }
+      
+      // 使用事务处理所有报告
       const queryRunner = this.connection.createQueryRunner();
       await queryRunner.connect();
       await queryRunner.startTransaction();
+      
       try {
+        // 获取或使用传入的订单内部ID
         let orderInternalId = options?.orderInternalId;
+        
+        // 如果没有提供orderInternalId，则查询获取
         if (!orderInternalId) {
           const orderResult = await queryRunner.query(
             `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
             [orderId]
           );
+          
           if (!orderResult || orderResult.length === 0) {
             this.logger.error(`找不到订单记录: ${orderId}`);
             await queryRunner.rollbackTransaction();
             return;
           }
+          
           orderInternalId = orderResult[0].ID;
         }
+        
         this.logger.log(`订单 ${orderId} 的内部ID: ${orderInternalId}`);
+        
         for (const report of reports) {
+          // 提取报告信息
           const reportName = report.name || '健康体检报告';
           const status = report.status || '';
           const version = report.version || '1';
           let generateDateTime;
+          
           try {
             generateDateTime = report.generateDateTime ? new Date(report.generateDateTime) : new Date();
           } catch (dateError) {
             this.logger.warn(`日期格式转换错误，使用当前日期: ${dateError.message}`);
             generateDateTime = new Date();
           }
-          // 只保留 else 分支的 URL 拼接
-          const reportUrl = `${apiConfig.apiReportUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+          
+          // 构建报告下载URL
+          const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+          
+          // 使用更短的reviewId格式，防止超出数据库长度限制
+          // 简化为订单ID的前8位 + 当前时间戳 + 随机数
           const shortOrderId = orderId.substring(0, 8);
           const timestamp = Date.now().toString().slice(-6);
           const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
           const reviewId = `${shortOrderId}-${timestamp}-${randomNum}`;
+          
           this.logger.debug(`处理报告: ${reportName}, ReviewID: ${reviewId}`);
+          
+          // 创建新记录，让数据库自动分配ID
           try {
             await queryRunner.query(
               `INSERT INTO Review (
@@ -1514,15 +1331,21 @@ export class MultiHospitalSyncService {
                 apiConfig.id
               ]
             );
+            
+            // 获取刚插入的记录ID
             const insertedReviewResult = await queryRunner.query(
               `SELECT ID FROM Review WHERE reviewId = ? ORDER BY ID DESC LIMIT 1`,
               [reviewId]
             );
+            
             if (!insertedReviewResult || insertedReviewResult.length === 0) {
               throw new Error(`无法获取插入的Review记录ID`);
             }
+            
             const reviewInternalId = insertedReviewResult[0].ID;
             this.logger.debug(`报告记录创建成功: ID=${reviewInternalId}, reviewId=${reviewId}`);
+            
+            // 创建Order_Review关联
             await queryRunner.query(
               `INSERT INTO Order_Review (
                 OrderID, 
@@ -1539,13 +1362,18 @@ export class MultiHospitalSyncService {
                 apiConfig.id
               ]
             );
+            
             this.logger.debug(`订单-报告关联创建成功: OrderID=${orderInternalId}, ReviewID=${reviewInternalId}`);
           } catch (error) {
+            // 如果发生错误，记录详细信息但继续处理其他报告
             this.logger.error(`创建报告记录失败: ${error.message}`);
           }
         }
+        
         await queryRunner.commitTransaction();
         this.logger.log(`成功保存所有报告信息: ${orderId}`);
+        
+        // 事务完成后验证数据
         try {
           const savedReviews = await this.connection.query(
             `SELECT r.* FROM Review r
@@ -1554,6 +1382,7 @@ export class MultiHospitalSyncService {
              WHERE o.OrderID = ?`,
             [orderId]
           );
+          
           if (savedReviews && savedReviews.length > 0) {
             this.logger.log(`验证成功: 找到 ${savedReviews.length} 条与订单 ${orderId} 关联的报告记录`);
           } else {
@@ -1564,6 +1393,7 @@ export class MultiHospitalSyncService {
         }
       } catch (error) {
         this.logger.error(`保存报告信息时出错: ${error.message}`);
+        
         if (queryRunner.isTransactionActive) {
           await queryRunner.rollbackTransaction();
           this.logger.log(`事务已回滚`);
@@ -1585,37 +1415,53 @@ export class MultiHospitalSyncService {
    * @param apiConfig 医院API配置
    * @param options 额外选项，可包含订单内部ID
    */
-  private async createDefaultReportRecord(orderId: string, apiConfig: HospitalApiConfig, orderCode: string, options?: { orderInternalId?: number }): Promise<void> {
+  private async createDefaultReportRecord(orderId: string, apiConfig: HospitalApiConfig, options?: { orderInternalId?: number }): Promise<void> {
     this.logger.log(`为订单 ${orderId} 创建默认报告记录`);
+    
     const queryRunner = this.connection.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
+    
     try {
+      // 获取或使用传入的订单内部ID
       let orderInternalId = options?.orderInternalId;
+      
+      // 如果没有提供orderInternalId，则查询获取
       if (!orderInternalId) {
         const orderResult = await queryRunner.query(
           `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
           [orderId]
         );
+        
         if (!orderResult || orderResult.length === 0) {
           this.logger.error(`找不到订单记录: ${orderId}`);
           await queryRunner.rollbackTransaction();
           return;
         }
+        
         orderInternalId = orderResult[0].ID;
       }
+      
       this.logger.debug(`订单 ${orderId} 的内部ID: ${orderInternalId}`);
+      
+      // 构建报告下载URL
+      const baseUrl = apiConfig.apiTenantUrl;
+      const tenant = apiConfig.apiTenantId.toUpperCase();
       const reportName = '健康体检报告';
-      let reportUrl: string;
-      if (apiConfig.id === 23 && apiConfig.hospitalId === 3 && apiConfig.systemId === 2) {
-        reportUrl = `${apiConfig.apiReportUrl}/${orderCode}.pdf`;
-      } else {
-        reportUrl = `${apiConfig.apiReportUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${apiConfig.apiTenantId.toUpperCase()}&name=${encodeURIComponent(reportName)}`;
-      }
+      const reportUrl = `${baseUrl}/public/openapi/report/download?orderId=${orderId}&__tenant=${tenant}&name=${encodeURIComponent(reportName)}`;
+      
+      // 生成唯一reviewId
       const shortOrderId = orderId.substring(0, 8);
       const timestamp = Date.now().toString().slice(-6);
       const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
       const reviewId = `${shortOrderId}-${timestamp}-${randomNum}`;
+      
+      // 使用安全的方式获取下一个自增ID值
+      const maxIdResult = await queryRunner.query(
+        `SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'check_in_app' AND TABLE_NAME = 'Review'`
+      );
+      
+      // 没有指定ID，让数据库自动生成
       await queryRunner.query(
         `INSERT INTO Review (
           reviewId, 
@@ -1640,15 +1486,21 @@ export class MultiHospitalSyncService {
           apiConfig.id
         ]
       );
+      
+      // 获取刚插入的记录ID
       const insertedReviewResult = await queryRunner.query(
         `SELECT ID FROM Review WHERE reviewId = ? ORDER BY ID DESC LIMIT 1`,
         [reviewId]
       );
+      
       if (!insertedReviewResult || insertedReviewResult.length === 0) {
         throw new Error(`无法获取插入的Review记录ID`);
       }
+      
       const reviewInternalId = insertedReviewResult[0].ID;
       this.logger.debug(`默认报告记录创建成功: ID=${reviewInternalId}, reviewId=${reviewId}`);
+      
+      // 创建Order_Review关联
       await queryRunner.query(
         `INSERT INTO Order_Review (
           OrderID, 
@@ -1665,11 +1517,14 @@ export class MultiHospitalSyncService {
           apiConfig.id
         ]
       );
+      
       this.logger.debug(`默认订单-报告关联创建成功: OrderID=${orderInternalId}, ReviewID=${reviewInternalId}`);
+      
       await queryRunner.commitTransaction();
       this.logger.log(`成功保存默认报告信息: ${orderId}`);
     } catch (error) {
       this.logger.error(`保存默认报告记录时出错: ${error.message}`);
+      
       if (queryRunner.isTransactionActive) {
         await queryRunner.rollbackTransaction();
         this.logger.log(`事务已回滚`);
@@ -1820,63 +1675,25 @@ export class MultiHospitalSyncService {
       try {
         // 首先查询Exam表中该检查项目的记录，仅用于确认检查项目存在
         const examRecord = await queryRunner.query(
-          `SELECT ID, Order_ID FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+          `SELECT ID FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
           [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
         );
         
         if (!examRecord || examRecord.length === 0) {
           this.logger.warn(`找不到检查项目记录: ${examId}, 医院ID: ${apiConfig.hospitalId}, 系统ID: ${apiConfig.systemId}, API ID: ${apiConfig.id}`);
-          
-          // 检查是否能够通过API返回的ID找到匹配的记录
-          if (apiExamId && apiExamId !== examId) {
-            this.logger.log(`尝试使用API返回的ID查找记录: ${apiExamId}`);
-            const alternativeRecord = await queryRunner.query(
-              `SELECT ID, Order_ID FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
-              [apiExamId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-            );
-            
-            if (alternativeRecord && alternativeRecord.length > 0) {
-              this.logger.log(`找到匹配的检查项目记录: API返回ID=${apiExamId}, 数据库ID=${alternativeRecord[0].ID}`);
-              
-              // 如果找到记录且Order_ID为空，则更新Order_ID
-              if (!alternativeRecord[0].Order_ID) {
-                await queryRunner.query(
-                  `UPDATE Exam SET Order_ID = ?, Updated_at = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
-                  [orderId, apiExamId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-                );
-                this.logger.log(`已更新检查项目记录的Order_ID: ${apiExamId} -> ${orderId}`);
-              }
-              
-              // 使用找到的记录继续处理
-              examRecord[0] = alternativeRecord[0];
-            }
-          }
-          
-          // 如果仍然找不到记录，则回滚事务并退出
-          if (!examRecord || examRecord.length === 0) {
-            await queryRunner.rollbackTransaction();
-            await queryRunner.release();
-            return;
-          }
+          await queryRunner.rollbackTransaction();
+          await queryRunner.release();
+          return;
         }
         
         const examMainId = examRecord[0].ID;
         this.logger.log(`检查项目数据库记录ID: ${examMainId}`);
         
-        // 更新Exam表中的ReportURL字段和Order_ID字段（如果为空）
-        if (!examRecord[0].Order_ID) {
-          await queryRunner.query(
-            `UPDATE Exam SET Order_ID = ?, ReportURL = ?, Updated_at = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
-            [orderId, reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-          );
-          this.logger.log(`已更新检查项目记录的Order_ID和ReportURL: ${examId}`);
-        } else {
-          await queryRunner.query(
-            `UPDATE Exam SET ReportURL = ?, Updated_at = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
-            [reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-          );
-          this.logger.log(`已更新检查项目记录的ReportURL: ${examId}`);
-        }
+        // 更新Exam表中的ReportURL字段
+        await queryRunner.query(
+          `UPDATE Exam SET Order_ID = ?, ReportURL = ?, Updated_at = NOW() WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ?`,
+          [orderId, reportUrl, examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+        );
         
         let insertCount = 0;
         let updateCount = 0;
@@ -1890,16 +1707,16 @@ export class MultiHospitalSyncService {
             continue;
           }
           
-          // 先检查是否存在正确的Order_ID匹配的记录
-          const existingDetailWithOrderId = await queryRunner.query(
+          // 检查是否已存在相同结果项 - 添加order_id和Exam_Main_ID作为条件
+          const existingDetail = await queryRunner.query(
             `SELECT * FROM Exam_Details 
              WHERE Exam_Main_ID = ? AND Order_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
             [examMainId, orderInternalId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
           );
           
-          // 如果找到带有正确Order_ID的记录，则更新它
-          if (existingDetailWithOrderId && existingDetailWithOrderId.length > 0) {
-            this.logger.debug(`更新检查项目结果(正确的Order_ID): ${result.itemName}`);
+          if (existingDetail && existingDetail.length > 0) {
+            // 更新已存在的记录
+            this.logger.debug(`更新检查项目结果: ${result.itemName}`);
             await queryRunner.query(
               `UPDATE Exam_Details SET 
                 Text_Value = ?, 
@@ -1920,52 +1737,12 @@ export class MultiHospitalSyncService {
                 result.resultFlag,
                 result.isRisk ? 1 : 0,
                 result.sort !== undefined ? result.sort : i,
-                existingDetailWithOrderId[0].ID
-              ]
-            );
-            updateCount++;
-            continue;
-          }
-          
-          // 检查是否存在没有Order_ID或Order_ID不匹配的记录
-          const existingDetailWithoutOrderId = await queryRunner.query(
-            `SELECT * FROM Exam_Details 
-             WHERE Exam_Main_ID = ? AND Item_Name = ? AND hospital_id = ? AND system_id = ? AND api_id = ? 
-             AND (Order_ID IS NULL OR Order_ID = '' OR Order_ID != ?) LIMIT 1`,
-            [examMainId, result.itemName, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id, orderInternalId]
-          );
-          
-          if (existingDetailWithoutOrderId && existingDetailWithoutOrderId.length > 0) {
-            // 更新已存在的记录，包括Order_ID
-            this.logger.debug(`更新检查项目结果并补充Order_ID: ${result.itemName}`);
-            await queryRunner.query(
-              `UPDATE Exam_Details SET 
-                Order_ID = ?,
-                Text_Value = ?, 
-                Diagnosis = ?, 
-                Unit = ?, 
-                Ref_Range = ?, 
-                Hint = ?, 
-                Result_Flag = ?, 
-                Is_Risk = ?, 
-                Sort = ? 
-               WHERE ID = ?`,
-              [
-                orderInternalId,  // 更新Order_ID
-                result.textValue,
-                result.diagnosis,
-                result.unit,
-                result.refRange,
-                result.hint,
-                result.resultFlag,
-                result.isRisk ? 1 : 0,
-                result.sort !== undefined ? result.sort : i,
-                existingDetailWithoutOrderId[0].ID
+                existingDetail[0].ID
               ]
             );
             updateCount++;
           } else {
-            // 插入新记录
+            // 插入新记录 - 不再手动指定ID，由数据库自动生成
             this.logger.debug(`创建检查项目结果: ${result.itemName}, 检查项目ID: ${examMainId}, 订单内部ID: ${orderInternalId}`);
             try {
               await queryRunner.query(
@@ -2013,57 +1790,23 @@ export class MultiHospitalSyncService {
           }
         }
         
-        // 检查并创建Order_Exam关联（如果不存在）
-        const existingOrderExam = await queryRunner.query(
-          `SELECT * FROM Order_Exam 
-           WHERE OrderID = ? AND ExamID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
-          [orderInternalId, examMainId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-        );
-        
-        if (!existingOrderExam || existingOrderExam.length === 0) {
-          this.logger.log(`创建订单与检查项目的关联: OrderID=${orderInternalId}, ExamID=${examMainId}`);
-          try {
-            await queryRunner.query(
-              `INSERT INTO Order_Exam (
-                OrderID, ExamID, hospital_id, system_id, api_id
-              ) VALUES (?, ?, ?, ?, ?)`,
-              [
-                orderInternalId,
-                examMainId,
-                apiConfig.hospitalId,
-                apiConfig.systemId,
-                apiConfig.id
-              ]
-            );
-            this.logger.log(`成功创建订单与检查项目的关联`);
-          } catch (insertError) {
-            this.logger.error(`创建订单与检查项目的关联失败: ${insertError.message}`);
-          }
-        }
-        
-        // 更新Exam表，标记已经处理完成
-        await queryRunner.query(
-          `UPDATE Exam SET Updated_at = NOW() WHERE ID = ?`,
-          [examMainId]
-        );
-        
         // 提交事务
         await queryRunner.commitTransaction();
         this.logger.log(`检查项目 ${examId} 的详细结果保存成功，订单ID: ${orderId}，共插入 ${insertCount} 条，更新 ${updateCount} 条`);
       } catch (error) {
         // 回滚事务
-        if (queryRunner.isTransactionActive) {
-          await queryRunner.rollbackTransaction();
-        }
+        await queryRunner.rollbackTransaction();
         this.logger.error(`保存检查项目详细结果时发生错误: ${error.message}`);
         throw error;
       } finally {
-        // 释放查询运行器
+        // 释放连接
         await queryRunner.release();
       }
     } catch (error) {
       this.logger.error(`获取并保存检查项目详细结果失败: ${error.message}`);
-      throw error;
+      if (error.response) {
+        this.logger.error(`API响应错误: ${JSON.stringify(error.response.data)}`);
+      }
     }
   }
 
@@ -2196,20 +1939,20 @@ export class MultiHospitalSyncService {
         // Promise.allSettled会等待所有promise完成，无论是否成功
         const results = await Promise.allSettled(
           batch.map(async ({examId, orderId, apiConfig}) => {
-          try {
-            await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
+            try {
+              await this.fetchAndSaveExamDetails(examId, orderId, apiConfig);
               this.logger.debug(`成功处理检查项目详情: ${examId}`);
-            
+              
               // 异步处理体检检查项目，不等待它完成
               this.processPhysicalExamIfNeeded(examId, orderId, apiConfig).catch(error => 
                 this.logger.error(`处理身高体重血压数据出错: ${error.message}`)
               );
               
               return { success: true, examId };
-          } catch (error) {
-            this.logger.error(`处理检查项目详情失败 (${examId}): ${error.message}`);
+            } catch (error) {
+              this.logger.error(`处理检查项目详情失败 (${examId}): ${error.message}`);
               return { success: false, examId, error: error.message };
-          }
+            }
           })
         );
         
@@ -2274,27 +2017,27 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<boolean>(
       cacheKey,
       async () => {
-    try {
-      // 首先查询Exam表中已存储的检查项目
-      const examRecord = await this.connection.query(
-        `SELECT Exam_Name FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
-        [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
-      );
-      
-      if (examRecord && examRecord.length > 0) {
-        const examName = examRecord[0].Exam_Name || '';
-        return (
-          examName === '身高体重血压' || 
-          examName === '身高体重血压腰围臀围' || 
-          examName.includes('身高体重')
-        );
-      }
-      
-      return false;
-    } catch (error) {
-      this.logger.error(`检查项目类型判断失败: ${error.message}`);
-      return false;
-    }
+        try {
+          // 首先查询Exam表中已存储的检查项目
+          const examRecord = await this.connection.query(
+            `SELECT Exam_Name FROM Exam WHERE Exam_ID = ? AND hospital_id = ? AND system_id = ? AND api_id = ? LIMIT 1`,
+            [examId, apiConfig.hospitalId, apiConfig.systemId, apiConfig.id]
+          );
+          
+          if (examRecord && examRecord.length > 0) {
+            const examName = examRecord[0].Exam_Name || '';
+            return (
+              examName === '身高体重血压' || 
+              examName === '身高体重血压腰围臀围' || 
+              examName.includes('身高体重')
+            );
+          }
+          
+          return false;
+        } catch (error) {
+          this.logger.error(`检查项目类型判断失败: ${error.message}`);
+          return false;
+        }
       },
       { ttl: 3600000 } // 缓存1小时
     );
@@ -2309,37 +2052,37 @@ export class MultiHospitalSyncService {
     return this.cacheService.getOrCompute<string | null>(
       cacheKey,
       async () => {
-    try {
-      // 尝试从数据库中获取客户信息
-      const customerQuery = await this.connection.query(
-        `SELECT c.Customer_Number 
-         FROM Orders o 
-         JOIN Customer c ON o.Customer_ID = c.ID 
-         WHERE o.OrderID = ? LIMIT 1`,
-        [orderId]
-      );
-      
-      if (customerQuery && customerQuery.length > 0 && customerQuery[0].Customer_Number) {
-        return customerQuery[0].Customer_Number;
-      }
-      
-      // 如果数据库中没有，尝试从API获取
-      const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${orderId}`;
-      const headers = { 'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}` };
-      
-      const orderDetail = await axios.get(orderDetailUrl, { headers, timeout: 15000 });
-      const customerIdNumber = orderDetail.data?.customerIdentity?.idNumber;
-      
-      if (customerIdNumber) {
-        this.logger.debug(`从API获取到客户身份证号: ${customerIdNumber}`);
-        return customerIdNumber;
-      }
-      
-      return null;
-    } catch (error) {
-      this.logger.error(`获取客户身份证号失败: ${error.message}`);
-      return null;
-    }
+        try {
+          // 尝试从数据库中获取客户信息
+          const customerQuery = await this.connection.query(
+            `SELECT c.Customer_Number 
+             FROM Orders o 
+             JOIN Customer c ON o.Customer_ID = c.ID 
+             WHERE o.OrderID = ? LIMIT 1`,
+            [orderId]
+          );
+          
+          if (customerQuery && customerQuery.length > 0 && customerQuery[0].Customer_Number) {
+            return customerQuery[0].Customer_Number;
+          }
+          
+          // 如果数据库中没有，尝试从API获取
+          const orderDetailUrl = `${apiConfig.apiTenantUrl}/public/openapi/order/get?id=${orderId}`;
+          const headers = { 'Cookie': `.AspNetCore.Culture=c%3Dzh-Hans%7Cuic%3Dzh-Hans; __tenant=${apiConfig.apiTenantId}` };
+          
+          const orderDetail = await axios.get(orderDetailUrl, { headers, timeout: 15000 });
+          const customerIdNumber = orderDetail.data?.customerIdentity?.idNumber;
+          
+          if (customerIdNumber) {
+            this.logger.debug(`从API获取到客户身份证号: ${customerIdNumber}`);
+            return customerIdNumber;
+          }
+          
+          return null;
+        } catch (error) {
+          this.logger.error(`获取客户身份证号失败: ${error.message}`);
+          return null;
+        }
       },
       { ttl: 3600000 } // 缓存1小时
     );

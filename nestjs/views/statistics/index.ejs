@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>打卡统计报表 - 健康管理系统</title>
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" rel="stylesheet">
+    <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
     <style>
         .chart-container {
             position: relative;
@@ -98,6 +98,13 @@
             font-size: 1.1em;
             color: #6c757d;
         }
+        .svg-icon {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            vertical-align: -0.125em;
+            fill: currentColor;
+        }
     </style>
 </head>
 <body>
@@ -187,10 +194,14 @@
             </div>
         </div>
 
-        <!-- 导出按钮 -->
+        <!-- 导出按钮 - 使用内联SVG替代Bootstrap Icons -->
         <div class="text-end export-btn">
             <button id="exportBtn" class="btn btn-success" disabled>
-                <i class="bi bi-file-excel"></i> 导出Excel
+                <svg class="svg-icon" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10.5l-2.233 3.18a.5.5 0 0 0 .768.64L8 11.283l2.116 3.037a.5.5 0 0 0 .768-.64L8.651 10.5l2.233-3.18a.5.5 0 0 0-.768-.64L8 9.717 5.884 6.68z"/>
+                    <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
+                </svg>
+                导出Excel
             </button>
         </div>
 
@@ -226,9 +237,9 @@
 
     <script src="/static/js/jquery.min.js"></script>
     <script src="/static/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/moment/moment.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/js/libs/moment/moment.min.js"></script>
+    <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+    <script src="/static/js/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <script>
@@ -603,25 +614,14 @@
             let serverEndDate = '';
             let autoQuery = false;
             
-            <% if (typeof locals.phone !== 'undefined' && locals.phone) { %>
-                serverPhone = '<%= locals.phone %>';
-            <% } %>
-            
-            <% if (typeof locals.name !== 'undefined' && locals.name) { %>
-                serverName = '<%= locals.name %>';
-            <% } %>
-            
-            <% if (typeof locals.startDate !== 'undefined' && locals.startDate) { %>
-                serverStartDate = '<%= locals.startDate %>';
-            <% } %>
-            
-            <% if (typeof locals.endDate !== 'undefined' && locals.endDate) { %>
-                serverEndDate = '<%= locals.endDate %>';
-            <% } %>
-            
-            <% if (typeof locals.autoQuery !== 'undefined' && locals.autoQuery) { %>
-                autoQuery = true;
-            <% } %>
+            // 安全地检查并获取EJS变量
+            if (typeof locals !== 'undefined') {
+                if (locals.phone) serverPhone = locals.phone;
+                if (locals.name) serverName = locals.name;
+                if (locals.startDate) serverStartDate = locals.startDate;
+                if (locals.endDate) serverEndDate = locals.endDate;
+                if (locals.autoQuery) autoQuery = locals.autoQuery;
+            }
             
             // 如果有手机号但没有日期范围，设置为近30天
             if (serverPhone && (!serverStartDate || !serverEndDate)) {

@@ -1,7 +1,6 @@
 import { Controller, Post, Body, Logger, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { MultiHospitalSyncService } from './multi-hospital-sync.service';
-import type { HospitalApiConfig } from './multi-hospital-sync.service';
+import { MultiHospitalSyncService, HospitalApiConfig } from './multi-hospital-sync.service';
 import { createConnection } from 'typeorm';
 
 @ApiTags('多医院数据同步')
@@ -15,11 +14,7 @@ export class MultiHospitalSyncController {
 
   @Get('configs')
   @ApiOperation({ summary: '获取所有启用的医院API配置' })
-  async getEnabledConfigs(): Promise<{
-    success: boolean;
-    data?: HospitalApiConfig[];
-    message?: string;
-  }> {
+  async getEnabledConfigs(): Promise<{ success: boolean; data?: HospitalApiConfig[]; message?: string }> {
     try {
       const configs = await this.multiHospitalSyncService.getEnabledHospitalApis();
       return {
@@ -299,7 +294,7 @@ export class MultiHospitalSyncController {
       }
       
       // 保存报告信息
-      await this.multiHospitalSyncService.saveOrderReportInfo(orderId, apiConfig, '', undefined);
+      await this.multiHospitalSyncService.saveOrderReportInfo(orderId, apiConfig);
       
       return {
         success: true,
@@ -350,7 +345,7 @@ export class MultiHospitalSyncController {
       }
       
       // 处理订单详情
-      await this.multiHospitalSyncService.processOrderDetail(params.orderId, apiConfig, '');
+      await this.multiHospitalSyncService.processOrderDetail(params.orderId, apiConfig);
       
       return {
         success: true,
@@ -509,7 +504,7 @@ export class MultiHospitalSyncController {
           }
           
           // 保存报告信息，传入订单内部ID
-          await this.multiHospitalSyncService.saveOrderReportInfo(orderId, apiConfig, '', { orderInternalId });
+          await this.multiHospitalSyncService.saveOrderReportInfo(orderId, apiConfig, { orderInternalId });
           
           // 查询保存结果
           try {
