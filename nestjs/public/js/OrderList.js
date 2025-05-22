@@ -639,22 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const hospitalName = searchHospitalSelect ? searchHospitalSelect.value : '';
 
       // 验证年龄输入
-      if ((minAge && !maxAge) || (!minAge && maxAge)) {
-        // 如果只填写了一个年龄，自动填充另一个为相同值
-        if (minAge && !maxAge) {
-          searchMaxAgeInput.value = minAge;
-          showMessage({
-            message: '已自动将截止年龄设置为与起始年龄相同',
-            type: 'info',
-          });
-        } else if (!minAge && maxAge) {
-          searchMinAgeInput.value = maxAge;
-          showMessage({
-            message: '已自动将起始年龄设置为与截止年龄相同',
-            type: 'info',
-          });
-        }
-      } else if (minAge && maxAge) {
+      if (minAge && maxAge) {
         // 如果都填写了，但是最小年龄大于最大年龄
         if (parseInt(minAge) > parseInt(maxAge)) {
           showMessage({
@@ -666,7 +651,24 @@ document.addEventListener('DOMContentLoaded', () => {
           searchMaxAgeInput.value = minAge;
           return;
         }
+      } else if (minAge && minAge < 0) {
+        // 验证起始年龄不小于0
+        showMessage({
+          message: '起始年龄不能小于0',
+          type: 'warning',
+        });
+        searchMinAgeInput.value = '0';
+        return;
+      } else if (maxAge && maxAge < 0) {
+        // 验证截止年龄不小于0
+        showMessage({
+          message: '截止年龄不能小于0',
+          type: 'warning',
+        });
+        searchMaxAgeInput.value = '0';
+        return;
       }
+      // 不再自动填充年龄值，让每个输入框保持原有输入
 
       // 诊断名称查询可能较慢，添加提示
 
@@ -720,8 +722,19 @@ document.addEventListener('DOMContentLoaded', () => {
         url += `&gender=${encodeURIComponent(gender)}`;
       }
 
+      // 修改年龄参数逻辑
       if (minAge && maxAge) {
+        // 两个年龄都有，查询范围
         url += `&minAge=${encodeURIComponent(minAge)}&maxAge=${encodeURIComponent(maxAge)}`;
+      } else if (minAge) {
+        // 只有起始年龄，查询大于等于该年龄的数据
+        url += `&minAge=${encodeURIComponent(minAge)}`;
+        // 设置一个非常大的最大年龄值，确保包含所有大于等于最小年龄的数据
+        url += `&maxAge=200`;
+        console.log(`设置最小年龄过滤: ${minAge}, 最大年龄设为200`);
+      } else if (maxAge) {
+        // 只有截止年龄，查询0到该年龄的数据
+        url += `&minAge=0&maxAge=${encodeURIComponent(maxAge)}`;
       }
 
       // 添加医院筛选参数
