@@ -105,72 +105,77 @@
         font-size: 14px;
       }
 
-      /* 搜索区域布局 */
+      /* 搜索区域布局优化 */
       .search-area .search-row {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 12px;
         align-items: center;
         margin-bottom: 16px;
       }
-
-      .search-area .search-item {
+      /* 医院、年龄区间加宽 */
+      .search-area .search-item.hospital-item {
         flex: 1;
-        min-width: 180px;
+        min-width: 120px;
       }
-
-      .search-area .search-item.doctor-select {
-        flex: 0.7;
-        min-width: 140px;
+      .search-area .search-item.age-range {
+        flex: 2.2;
+        min-width: 220px;
       }
-
+      /* 订单类型、管理模块、医生、客户姓名等缩小 */
+      .search-area .search-item.order-type-item,
+      .search-area .search-item.module-item,
+      .search-area .search-item.doctor-select,
+      .search-area .search-item.customer-name-item,
+      .search-area .search-item.customer-phone-item,
+      .search-area .search-item.gender-item,
+      .search-area .search-item.group-name-item {
+        flex: 1;
+        min-width: 100px;
+      }
       .search-area .date-range {
         display: flex;
         align-items: center;
         gap: 8px;
-        flex: 2;
-        min-width: 360px;
+        flex: 2.2;
+        min-width: 220px;
       }
-
-      .search-area .date-range span {
-        color: var(--text-color);
-        white-space: nowrap;
-      }
-
+      /* 保证按钮单独一行 */
       .search-area .button-row {
         display: flex;
-        justify-content: center;
+        justify-content: flex-end;
         gap: 12px;
-        margin-top: 20px;
-        padding-top: 15px;
+        align-items: center;
+        height: 38px;
+        padding: 0;
+        margin-left: auto;
       }
-
-      /* 美化按钮样式 */
-      .search-area .button-row .btn {
-        min-width: 120px;
-        font-weight: 500;
-      }
-
-      /* 内容区域布局 */
+      /* 内容区域自适应剩余高度 */
       .content-container {
-        flex: 1;
+        flex: 1 1 0%;
         display: flex;
         flex-direction: column;
         min-height: 0;
         overflow: hidden;
+        height: 100%;
       }
-
-      /* 表格容器样式 */
       .table-container {
         background: white;
         border-radius: 8px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         padding: 0;
-        flex: 1;
+        flex: 1 1 0%;
         display: flex;
         flex-direction: column;
         min-height: 0;
         overflow: hidden;
+        width: 100%;
+      }
+      .table-body-container {
+        overflow-y: auto;
+        overflow-x: hidden;
+        flex: 1 1 0%;
+        min-height: 0;
         width: 100%;
       }
 
@@ -180,15 +185,6 @@
         table-layout: fixed;
         width: 100%;
         font-size: 0.875rem; /* 减小字体大小 */
-      }
-
-      /* 表格内容区域可滚动 */
-      .table-body-container {
-        overflow-y: auto;
-        overflow-x: hidden; /* 禁止横向滚动 */
-        flex: 1;
-        min-height: 0;
-        width: 100%;
       }
 
       /* 使表头固定 */
@@ -432,7 +428,7 @@
         display: none;
       }
       
-      /* 收起状态时保留的元素 - 优先级更高 */
+      /* 解决收起状态下的对齐问题 */
       .search-area.collapsed .search-row.essential-row {
         display: flex !important;
         align-items: center;
@@ -451,8 +447,8 @@
       
       .search-area.collapsed .date-range.essential-item {
         display: flex !important;
-        min-width: 360px;
-        flex: 2;
+        min-width: 320px;
+        flex: 1.5;
         align-items: center;
       }
       
@@ -462,10 +458,15 @@
         margin-left: 10px;
         margin-top: 0;
         flex: 0 0 auto;
+        padding-top: 0;
+        /* 修复对齐问题 */
+        align-items: center;
+        height: 38px;
       }
       
+      /* 折叠状态下优化padding */
       .search-area.collapsed {
-        padding: 15px 20px;
+        padding: 10px 20px;
       }
 
       @media (max-width: 768px) {
@@ -501,7 +502,7 @@
       
       /* 搜索按钮容器单独一行 */
       .button-row {
-        margin-top: 16px;
+        /* margin-top: 16px; */
       }
     </style>
   </head>
@@ -536,7 +537,7 @@
             
             <!-- 展开状态下的完整搜索行 -->
             <div class="search-row">
-                <div class="search-item">
+                <div class="search-item order-type-item">
                     <input type="text" id="search-diagnosis" class="form-control" placeholder="诊断名称">
                 </div>
                 <div class="date-range">
@@ -544,22 +545,35 @@
                     <span>至</span>
                     <input type="date" id="search-end-date" class="form-control" placeholder="结束日期">
                 </div>
-                <div class="search-item">
+                <div class="search-item order-type-item">
                     <select id="search-order-type" class="form-select">
                         <option value="">全部订单类型</option>
                     </select>
                 </div>
-            </div>
-            <div class="search-row">
-                <div class="search-item">
+                <div class="search-item group-name-item">
                     <input type="text" id="search-group-name" class="form-control" placeholder="团检组织名称">
                 </div>
-                <div class="search-item">
+                <div class="search-item hospital-item">
                     <select id="search-hospital" class="form-select">
                         <option value="">全部医院</option>
                     </select>
                 </div>
-                <div class="search-item">
+            </div>
+            <div class="search-row">
+                <div class="search-item customer-name-item">
+                    <input type="text" id="search-customer-name" class="form-control" placeholder="客户姓名">
+                </div>
+                <div class="search-item customer-phone-item">
+                    <input type="text" id="search-customer-phone" class="form-control" placeholder="客户手机号">
+                </div>
+                <div class="search-item gender-item">
+                    <select id="search-gender" class="form-select">
+                        <option value="">性别不限</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="search-item module-item">
                     <select id="search-module" class="form-select">
                         <option value="">全部管理模块</option>
                     </select>
@@ -569,21 +583,6 @@
                         <option value="">全部医生</option>
                     </select>
                 </div>
-            </div>
-            <div class="search-row">
-                <div class="search-item">
-                    <input type="text" id="search-customer-name" class="form-control" placeholder="客户姓名">
-                </div>
-                <div class="search-item">
-                    <input type="text" id="search-customer-phone" class="form-control" placeholder="客户手机号">
-                </div>
-                <div class="search-item">
-                    <select id="search-gender" class="form-select">
-                        <option value="">性别不限</option>
-                        <option value="男">男</option>
-                        <option value="女">女</option>
-                    </select>
-                </div>
                 <div class="search-item age-range">
                     <div class="d-flex align-items-center gap-2">
                         <input type="number" id="search-min-age" class="form-control" placeholder="起始年龄" min="0" max="150">
@@ -591,16 +590,16 @@
                         <input type="number" id="search-max-age" class="form-control" placeholder="截止年龄" min="0" max="150">
                     </div>
                 </div>
-            </div>
-            <div class="button-row">
-                <button id="search-btn" class="btn btn-primary">
-                    <i class="fas fa-search"></i>
-                    <span>搜索</span>
-                </button>
-                <button id="reset-btn" class="btn btn-outline-secondary">
-                    <i class="fas fa-undo"></i>
-                    <span>重置</span>
-                </button>
+                <div class="button-row" style="margin-left:auto;display:flex;gap:12px;align-items:center;">
+                    <button id="search-btn" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                        <span>搜索</span>
+                    </button>
+                    <button id="reset-btn" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo"></i>
+                        <span>重置</span>
+                    </button>
+                </div>
             </div>
             <!-- 添加收起/展开按钮 -->
             <div class="toggle-search-container">

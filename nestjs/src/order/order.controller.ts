@@ -341,7 +341,7 @@ export class OrderController {
         const orderReviewInfo = await this.orderService.executeQuery(orderReviewQuery, [id]);
         
         if (!orderReviewInfo || orderReviewInfo.length === 0) {
-          throw new HttpException('订单不存在', HttpStatus.NOT_FOUND);
+        throw new HttpException('订单不存在', HttpStatus.NOT_FOUND);
         }
         
         // 使用Order_Review表中的信息

@@ -100,7 +100,7 @@ export class OrderService {
         whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.ID WHERE os.OrderID = o.ID AND s.diagnosisName LIKE ?)";
         params.push(`%${diagnosisName}%`);
       }
-      
+
       // 添加性别筛选条件
       if (gender) {
         whereConditions += ' AND c.gender = ?';

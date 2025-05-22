@@ -81,20 +81,16 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncInputValues(fromCollapsed = false) {
     if (fromCollapsed) {
       // 从收起状态同步到展开状态
-      searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
-      searchGenderSelect.value = searchGenderCollapsed.value;
-      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
-        searchMinAgeInput.value = searchMinAgeCollapsed.value;
-        searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
-      }
+      if (searchCustomerNameInput && searchCustomerNameCollapsed) searchCustomerNameInput.value = searchCustomerNameCollapsed.value;
+      if (searchGenderSelect && searchGenderCollapsed) searchGenderSelect.value = searchGenderCollapsed.value;
+      if (searchMinAgeCollapsed && searchMinAgeInput) searchMinAgeInput.value = searchMinAgeCollapsed.value;
+      if (searchMaxAgeCollapsed && searchMaxAgeInput) searchMaxAgeInput.value = searchMaxAgeCollapsed.value;
     } else {
       // 从展开状态同步到收起状态
-      searchCustomerNameCollapsed.value = searchCustomerNameInput.value;
-      searchGenderCollapsed.value = searchGenderSelect.value;
-      if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
-        searchMinAgeCollapsed.value = searchMinAgeInput.value;
-        searchMaxAgeCollapsed.value = searchMaxAgeInput.value;
-      }
+      if (searchCustomerNameInput && searchCustomerNameCollapsed) searchCustomerNameCollapsed.value = searchCustomerNameInput.value;
+      if (searchGenderSelect && searchGenderCollapsed) searchGenderCollapsed.value = searchGenderSelect.value;
+      if (searchMinAgeCollapsed && searchMinAgeInput) searchMinAgeCollapsed.value = searchMinAgeInput.value;
+      if (searchMaxAgeCollapsed && searchMaxAgeInput) searchMaxAgeCollapsed.value = searchMaxAgeInput.value;
     }
     // 注意：日期选择器值现在由Flatpickr实例间相互同步
   }
@@ -1141,7 +1137,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (searchBtnCollapsed) {
     searchBtnCollapsed.addEventListener('click', () => {
       syncInputValues(true); // 从收起状态同步到展开状态
-      searchButton.click(); // 触发主搜索按钮的点击事件
+      // 直接调用fetchOrders，保证接口一定被调用
+      currentPage = 1;
+      saveSearchValues();
+      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
     });
   }
 
@@ -1344,22 +1343,26 @@ document.addEventListener('DOMContentLoaded', () => {
       searchArea.classList.toggle('collapsed');
       toggleSearchBtn.classList.toggle('collapsed');
       
-   
-      
       // 切换状态时同步输入框值
       if (searchArea.classList.contains('collapsed')) {
         // 从展开状态同步到收起状态
         syncInputValues(false);
-        tableBodyContainer.style.maxHeight = 'calc(100vh - 160px)';
-        
-      
+        // 优化折叠状态下的表格高度
+        tableBodyContainer.style.maxHeight = 'calc(100vh - 140px)';
       } else {
         // 从收起状态同步到展开状态
         syncInputValues(true);
-        tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
-        
- 
+        // 优化展开状态下的表格高度，考虑到我们已经将搜索行从三行减少到两行
+        tableBodyContainer.style.maxHeight = 'calc(100vh - 280px)';
       }
+      
+      // 添加延迟以确保DOM更新后滚动到最上方（可选）
+      setTimeout(() => {
+        tableBodyContainer.scrollTo({
+          top: 0,
+          behavior: 'auto'
+        });
+      }, 50);
     });
   }
 
@@ -1378,9 +1381,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 如果搜索区域已收起，调整表格高度
   if (isSearchAreaCollapsed && tableBodyContainer) {
-    tableBodyContainer.style.maxHeight = 'calc(100vh - 160px)';
+    tableBodyContainer.style.maxHeight = 'calc(100vh - 140px)';
   } else if (tableBodyContainer) {
-    tableBodyContainer.style.maxHeight = 'calc(100vh - 380px)';
+    tableBodyContainer.style.maxHeight = 'calc(100vh - 280px)';
   }
 
   // 返回顶部
