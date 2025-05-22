@@ -109,13 +109,12 @@ export class OrderService {
       
       // 添加年龄范围筛选条件
       if (minAge && maxAge) {
-        const currentYear = new Date().getFullYear();
-        const minBirthYear = currentYear - parseInt(maxAge);
-        const maxBirthYear = currentYear - parseInt(minAge);
+        // 使用MySQL的TIMESTAMPDIFF函数计算精确的年龄
+        whereConditions += ' AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= ? AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= ?';
+        params.push(minAge, maxAge);
         
-        // 使用YEAR函数提取生日的年份部分进行比较
-        whereConditions += ' AND YEAR(c.birthday) BETWEEN ? AND ?';
-        params.push(minBirthYear.toString(), maxBirthYear.toString());
+        // 添加调试日志
+        this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
       }
       
       // 添加医院筛选条件
