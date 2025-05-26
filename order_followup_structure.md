@@ -1,5 +1,10 @@
 # 订单-随访业务结构与表结构设计
 
+<!-- 根据客户查询随访记录 -->
+<!-- position 去除这个表 -->
+<!-- 补充一个创建时间 -->
+<!-- 下次随访时间不必填 -->
+
 ## 一、业务说明
 
 - 一个订单（Orders）代表一次体检或服务。
@@ -10,14 +15,13 @@
 
 ### 1. Followup（随访记录表）
 - `ID` int 主键
-- `order_id` int 订单ID（外键，关联Orders.ID）
 - `customer_id` int 客户ID（外键，关联Customer.ID）
-- `followup_type` varchar(50) 随访类型（如电话、企业微信、门诊、上门等）
+- `followup_type` varchar(50) 随访类型（如电话、企业微信、门诊、上门等） ==》 使用字典查询
 - `followup_role` varchar(50) 随访角色（如医生、健管师等）
 - `followup_date` date 随访日期
-- `content` text 随访内容
+- `content` text 随访内容 ==》 更换长字符类型
 - `next_followup_date` date 下次随访日期
-- `status` varchar(20) 随访状态（待随访、已随访、已完成、已取消、拒绝参与等）
+- `status` varchar(20) 随访状态（待随访、已随访、已完成、已取消、拒绝参与等） ==》 使用字典查询
 - `created_at` datetime 创建时间
 - `updated_at` datetime 更新时间
 
