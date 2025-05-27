@@ -88,19 +88,40 @@ ALTER TABLE Customer ADD COLUMN Hospital_ID INT NULL;
 ALTER TABLE Customer ADD CONSTRAINT FK_Customer_Hospital FOREIGN KEY (Hospital_ID) REFERENCES Hospital(ID);
 ```
 
-**1.2 创建用户-客户分配关系表**
+**1.2 创建用户-客户分配关系表和通用字典表**
 
 ```sql
+-- 创建通用字典表
+CREATE TABLE Dictionary (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  category VARCHAR(50) NOT NULL COMMENT '类别:ASSIGNMENT_TYPE-分配类型',
+  code VARCHAR(50) NOT NULL COMMENT '类型编码',
+  name VARCHAR(100) NOT NULL COMMENT '类型名称',
+  description TEXT COMMENT '类型描述',
+  sort_order INT DEFAULT 0 COMMENT '排序顺序',
+  is_active TINYINT DEFAULT 1 COMMENT '是否启用',
+  create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_category_code (category, code)
+);
+
+-- 插入分配类型数据
+INSERT INTO Dictionary (category, code, name, sort_order) VALUES 
+('ASSIGNMENT_TYPE', 'PRIMARY_DOCTOR', '主责医生', 1),
+('ASSIGNMENT_TYPE', 'PRIMARY_SERVICE', '主责客服', 2),
+('ASSIGNMENT_TYPE', 'TEMPORARY', '临时分配', 3);
+
 -- 创建用户客户分配关系表
 CREATE TABLE User_Customer_Assignment (
   ID INT PRIMARY KEY AUTO_INCREMENT,
   User_ID INT NOT NULL,
   Customer_ID INT NOT NULL,
   Assignment_Time DATETIME DEFAULT CURRENT_TIMESTAMP,
-  Assignment_Type TINYINT COMMENT '1-主责医生, 2-主责客服, 3-临时分配',
+  dict_id BIGINT NOT NULL COMMENT '分配类型ID（关联Dictionary表）',
   Expiry_Time DATETIME NULL COMMENT '临时分配的过期时间',
   FOREIGN KEY (User_ID) REFERENCES User(ID),
   FOREIGN KEY (Customer_ID) REFERENCES Customer(ID),
+  FOREIGN KEY (dict_id) REFERENCES Dictionary(id),
   UNIQUE KEY UQ_User_Customer (User_ID, Customer_ID)
 );
 ```

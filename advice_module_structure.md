@@ -22,7 +22,6 @@
 
 ### 4. Advice（建议内容表）
 - `ID` int 主键，自增
-- `OrderID` int 关联订单（Orders.ID）
 - `Customer_ID` int 关联客户（Customer.ID）
 - `Advice_Module_ID` int 关联 Advice_Module.ID
 - `Advice_Type_ID` int 关联 Advice_Type.ID
