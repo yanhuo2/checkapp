@@ -34,16 +34,26 @@ document.addEventListener("DOMContentLoaded", () => {
     .then((data) => {
       console.log(data);
       // 填充客户信息
-      document.getElementById("customer-name").textContent = data.customer_name;
-      document.getElementById("customer-phone").textContent =
-        data.customer_phone;
-      // 假设性别字段对应年龄（如果需要年龄，可能需要从数据库中获取更详细的信息）
-      document.getElementById("customer-age").textContent =
-        data.customer_gender;
-      document.getElementById("customer-orderid").textContent = data.Order_Code;
+      document.getElementById("customer-name").textContent = data.customer_name || "-";
+      document.getElementById("customer-phone").textContent = data.customer_phone || "-";
+      
+      // 新增字段绑定
+      document.getElementById("customer-gender").textContent = data.customer_gender || "-";
+      document.getElementById("customer-age").textContent = calculateAge(data.customer_birthday) || "-";
+      document.getElementById("customer-birthday").textContent = formatDate(data.customer_birthday) || "-";
+      document.getElementById("customer-number").textContent = data.customerNumber || "-";
+      document.getElementById("customer-height").textContent = data.height || "-";
+      document.getElementById("customer-weight").textContent = data.weight || "-";
+      
+      // 从Customer表中获取其他信息
+      document.getElementById("customer-email").textContent = data.email || "-";
+      document.getElementById("customer-address").textContent = data.address || "-";
+      document.getElementById("customer-marital").textContent = getMaritalStatusText(data.marital_status) || "-";
+      
+      document.getElementById("customer-orderid").textContent = data.Order_Code || "-";
 
       // 填充订单信息
-      document.getElementById("order-time").textContent = data.Order_Time;
+      document.getElementById("order-time").textContent = formatDate(data.Order_Time) || "-";
 
       // 获取建议内容并填充到表单中
       fetch(`/api/advice/byOrderID/${orderId}`)
@@ -218,3 +228,40 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 });
+
+// 辅助函数：根据出生日期计算年龄
+function calculateAge(birthday) {
+  if (!birthday) return "";
+  
+  const birthDate = new Date(birthday);
+  const today = new Date();
+  
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  
+  return age;
+}
+
+// 辅助函数：格式化日期
+function formatDate(dateString) {
+  if (!dateString) return "";
+  
+  const date = new Date(dateString);
+  return date.toISOString().split('T')[0];
+}
+
+// 辅助函数：获取婚姻状况文本
+function getMaritalStatusText(status) {
+  const statusMap = {
+    0: "未婚",
+    1: "已婚",
+    2: "离异",
+    3: "丧偶"
+  };
+  
+  return statusMap[status] || "未知";
+}

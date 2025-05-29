@@ -366,6 +366,13 @@ export class OrderService {
             c.Customer_Number AS customerNumber,
             c.gender AS customer_gender,
             c.birthday AS customer_birthday,
+            c.email,
+            c.address,
+            c.marital_status,
+            c.occupation,
+            c.blood_type,
+            c.emergency_contact,
+            c.emergency_phone,
             r.ReviewID as ReviewID,
             -- 诊断名称直接从关联表查询，避免子查询
             (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
@@ -444,6 +451,9 @@ export class OrderService {
         order.data_source_name = order.data_source_name || '-';
         order.managerName = order.managerName || '-';
         order.doctorName = order.doctorName || '-';
+        order.email = order.email || '-';
+        order.address = order.address || '-';
+        order.marital_status = order.marital_status !== null ? order.marital_status : '-';
         
         // 将单条记录包装成数组返回以兼容现有接口
         return [order] as Order[];

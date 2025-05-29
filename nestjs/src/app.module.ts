@@ -46,6 +46,10 @@ import { StatisticsModule } from './statistics/statistics.module';
 import { DataSourceModule } from './data-source/data-source.module';
 import { HospitalModule } from './hospital/hospital.module';
 import { DbTriggersService } from './config/db-triggers.service';
+import { DictionaryModule } from './dictionary/dictionary.module';
+import { MedicalHistoryModule } from './medical-history/medical-history.module';
+import { MedicationModule } from './medication/medication.module';
+import { LifestyleModule } from './lifestyle/lifestyle.module';
 
 @Module({
   imports: [
@@ -111,6 +115,10 @@ import { DbTriggersService } from './config/db-triggers.service';
     StatisticsModule,
     DataSourceModule,
     HospitalModule,
+    DictionaryModule,
+    MedicalHistoryModule,
+    MedicationModule,
+    LifestyleModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService, DbTriggersService],

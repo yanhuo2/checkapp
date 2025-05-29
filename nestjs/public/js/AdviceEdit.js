@@ -160,9 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
       
       // 修复身份证号显示，使用customerNumber字段或customer_number字段
       const idCard =
+        orderData.idCard ||
         orderData.customerNumber ||
         orderData.customer_number ||
-        orderData.idCard ||
         '-';
       document.getElementById('customer-id').textContent = idCard;
 
@@ -173,6 +173,14 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('customer-weight').textContent = orderData.weight
         ? `${orderData.weight} kg`
         : '-';
+      
+      // 添加婚姻状况、电子邮箱和联系地址信息
+      document.getElementById('customer-marital-status').textContent = 
+        orderData.marital_status || '-';
+      document.getElementById('customer-email').textContent = 
+        orderData.email || '-';
+      document.getElementById('customer-address').textContent = 
+        orderData.address || '-';
 
       // 设置页面标题
       updatePageTitle(customerName);
@@ -1235,17 +1243,18 @@ document.addEventListener('DOMContentLoaded', () => {
       // 获取其他需要提交的客户信息
       const formData = {
         id: parseInt(document.getElementById('edit-customer-primary-id').value), // 添加主键ID
-        customerId: document.getElementById('edit-customer-id-hidden').value,
+        customerId: document.getElementById('edit-customer-idcard-input').value,
         name: newCustomerName,
         gender: document.getElementById('edit-customer-gender-input').value,
-        birthday: document.getElementById('edit-customer-birthday-input')
-          .value,
+        birthday: document.getElementById('edit-customer-birthday-input').value,
         phone: document.getElementById('edit-customer-phone-input').value,
-        idCard: document.getElementById('edit-customer-idcard-input').value,
         height: document.getElementById('edit-customer-height-input').value ? 
                 parseFloat(document.getElementById('edit-customer-height-input').value) : null,
         weight: document.getElementById('edit-customer-weight-input').value ? 
                 parseFloat(document.getElementById('edit-customer-weight-input').value) : null,
+        marital_status: document.getElementById('edit-customer-marital-status-input').value,
+        email: document.getElementById('edit-customer-email-input').value,
+        address: document.getElementById('edit-customer-address-input').value
       };
 
       // 发送更新请求
@@ -1278,13 +1287,21 @@ document.addEventListener('DOMContentLoaded', () => {
           document.getElementById('customer-phone').textContent =
             formData.phone;
           document.getElementById('customer-id').textContent =
-            formData.idCard;
+            formData.customerId;
           document.getElementById('customer-birthday').textContent =
             formData.birthday;
           document.getElementById('customer-height').textContent =
             formData.height ? `${formData.height} cm` : '-';
           document.getElementById('customer-weight').textContent =
             formData.weight ? `${formData.weight} kg` : '-';
+          
+          // 更新婚姻状况、电子邮箱和联系地址
+          document.getElementById('customer-marital-status').textContent =
+            formData.marital_status || '-';
+          document.getElementById('customer-email').textContent =
+            formData.email || '-';
+          document.getElementById('customer-address').textContent =
+            formData.address || '-';
 
           // 关闭模态框
           const modal = bootstrap.Modal.getInstance(
@@ -1348,6 +1365,22 @@ document.addEventListener('DOMContentLoaded', () => {
       if (weight && weight !== '-') {
         document.getElementById('edit-customer-weight-input').value =
           weight.replace(' kg', '');
+      }
+      
+      // 填充婚姻状况、电子邮箱和联系地址
+      const maritalStatus = document.getElementById('customer-marital-status').textContent;
+      if (maritalStatus && maritalStatus !== '-') {
+        document.getElementById('edit-customer-marital-status-input').value = maritalStatus;
+      }
+      
+      const email = document.getElementById('customer-email').textContent;
+      if (email && email !== '-') {
+        document.getElementById('edit-customer-email-input').value = email;
+      }
+      
+      const address = document.getElementById('customer-address').textContent;
+      if (address && address !== '-') {
+        document.getElementById('edit-customer-address-input').value = address;
       }
     });
   }

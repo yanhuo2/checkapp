@@ -1,0 +1,34 @@
+import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { LifestyleService } from './lifestyle.service';
+import { CustomerLifestyleDetail } from './entities/lifestyle.entity';
+import { CreateLifestyleDto } from './dto/create-lifestyle.dto';
+import { UpdateLifestyleDto } from './dto/update-lifestyle.dto';
+
+@Controller('api/lifestyle')
+export class LifestyleController {
+  constructor(private readonly lifestyleService: LifestyleService) {}
+
+  // 创建生活质量记录
+  @Post()
+  async create(@Body() createDto: CreateLifestyleDto): Promise<CustomerLifestyleDetail> {
+    return this.lifestyleService.create(createDto);
+  }
+
+  // 更新生活质量记录
+  @Put()
+  async update(@Body() updateDto: UpdateLifestyleDto): Promise<CustomerLifestyleDetail> {
+    return this.lifestyleService.update(updateDto);
+  }
+
+  // 删除生活质量记录
+  @Delete(':id')
+  async remove(@Param('id') id: number): Promise<void> {
+    return this.lifestyleService.remove(id);
+  }
+
+  // 获取客户的所有生活质量记录
+  @Get(':customerId')
+  async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerLifestyleDetail[]> {
+    return this.lifestyleService.findByCustomerId(customerId);
+  }
+} 

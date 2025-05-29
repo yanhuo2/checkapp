@@ -133,3 +133,117 @@
     color: #1a73e8 !important;
     font-weight: 600 !important;
 }
+
+/* 添加内容区域的滚动样式 */
+.scrollable-content {
+    max-height: 180px;
+    overflow-y: auto;
+    padding-right: 5px;
+    padding-bottom: 15px;
+    margin-bottom: 10px;
+}
+
+/* 强制显示滚动条的样式 */
+.main-scrollable-content {
+    height: 400px !important;
+    max-height: 400px !important;
+    overflow-y: scroll !important;
+    border: 1px solid #ddd !important;
+    padding: 15px !important;
+    margin-bottom: 20px !important;
+    background-color: #fcfcfc;
+}
+
+/* 滚动条样式 */
+.main-scrollable-content::-webkit-scrollbar {
+    width: 10px !important;
+    height: 10px !important;
+    display: block !important;
+}
+
+.main-scrollable-content::-webkit-scrollbar-track {
+    background: #f1f1f1 !important;
+    border-radius: 10px !important;
+}
+
+.main-scrollable-content::-webkit-scrollbar-thumb {
+    background: #888 !important;
+    border-radius: 10px !important;
+}
+
+.main-scrollable-content::-webkit-scrollbar-thumb:hover {
+    background: #555 !important;
+}
+
+/* 内部内容样式 */
+.main-scrollable-content .row {
+    margin-bottom: 20px !important;
+}
+
+.main-scrollable-content .row:last-child {
+    margin-bottom: 10px !important;
+}
+
+/* 历史记录项样式 */
+.history-section {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: #f0f7ff;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid #eaeaea;
+    border-bottom: none;
+    z-index: 2;
+}
+
+.section-content {
+    background-color: #f9f9f9;
+    border-radius: 0 0 8px 8px;
+    padding: 10px;
+    border: 1px solid #eaeaea;
+    min-height: 60px;
+}
+
+/* 按钮样式 */
+.btn-add {
+    z-index: 3;
+    position: relative;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #1a73e8;
+    color: white;
+    border: none;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+/* 折叠状态 */
+.collapsed {
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+}
+
+/* 优化卡片样式 */
+.info-card {
+    margin-bottom: 30px;
+    position: relative;
+    overflow: visible;
+}
+
+/* 增加每行的间距 */
+.row {
+    margin-bottom: 15px;
+}

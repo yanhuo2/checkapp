@@ -9,32 +9,113 @@ START TRANSACTION;
 SET time_zone = "+00:00";
 
 -- --------------------------------------------------------
--- 1. 确保通用字典表存在
+-- 1. 创建或修改建议模块表
 -- --------------------------------------------------------
 
--- 检查字典表是否存在
+-- 检查建议模块表是否存在
 SET @table_exists = 0;
 SELECT COUNT(*) INTO @table_exists FROM information_schema.tables 
-WHERE table_schema = DATABASE() AND table_name = 'Dictionary';
+WHERE table_schema = DATABASE() AND table_name = 'Advice_Module';
 
--- 如果不存在则创建
+-- 如果表不存在，则创建
 IF @table_exists = 0 THEN
-    CREATE TABLE Dictionary (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
-      category VARCHAR(50) NOT NULL COMMENT '类别:ADVICE_MODULE-建议模块,ADVICE_TYPE-建议类型',
-      code VARCHAR(50) NOT NULL COMMENT '类型编码',
-      name VARCHAR(100) NOT NULL COMMENT '类型名称',
-      description TEXT COMMENT '类型描述',
-      sort_order INT DEFAULT 0 COMMENT '排序顺序',
-      is_active TINYINT DEFAULT 1 COMMENT '是否启用',
-      create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-      update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uk_category_code (category, code)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通用字典表';
+    CREATE TABLE Advice_Module (
+        ID INT PRIMARY KEY AUTO_INCREMENT,
+        Name VARCHAR(100) NOT NULL COMMENT '模块名称',
+        Description TEXT COMMENT '模块描述',
+        sort_order INT DEFAULT 0 COMMENT '排序顺序',
+        is_active TINYINT DEFAULT 1 COMMENT '是否启用',
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='建议模块表';
+ELSE
+    -- 检查表是否需要更新
+    SET @column_exists = 0;
+    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
+    WHERE table_schema = DATABASE() AND table_name = 'Advice_Module' AND column_name = 'sort_order';
+    
+    -- 如果sort_order字段不存在，则添加新字段
+    IF @column_exists = 0 THEN
+        ALTER TABLE Advice_Module 
+        ADD COLUMN sort_order INT DEFAULT 0 COMMENT '排序顺序',
+        ADD COLUMN is_active TINYINT DEFAULT 1 COMMENT '是否启用',
+        ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+    END IF;
 END IF;
 
 -- --------------------------------------------------------
--- 2. 创建或修改建议内容表
+-- 2. 创建或修改建议类型表
+-- --------------------------------------------------------
+
+-- 检查建议类型表是否存在
+SET @table_exists = 0;
+SELECT COUNT(*) INTO @table_exists FROM information_schema.tables 
+WHERE table_schema = DATABASE() AND table_name = 'Advice_Type';
+
+-- 如果表不存在，则创建
+IF @table_exists = 0 THEN
+    CREATE TABLE Advice_Type (
+        ID INT PRIMARY KEY AUTO_INCREMENT,
+        Name VARCHAR(100) NOT NULL COMMENT '类型名称',
+        Description TEXT COMMENT '类型描述',
+        sort_order INT DEFAULT 0 COMMENT '排序顺序',
+        is_active TINYINT DEFAULT 1 COMMENT '是否启用',
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='建议类型表';
+ELSE
+    -- 检查表是否需要更新
+    SET @column_exists = 0;
+    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
+    WHERE table_schema = DATABASE() AND table_name = 'Advice_Type' AND column_name = 'sort_order';
+    
+    -- 如果sort_order字段不存在，则添加新字段
+    IF @column_exists = 0 THEN
+        ALTER TABLE Advice_Type 
+        ADD COLUMN sort_order INT DEFAULT 0 COMMENT '排序顺序',
+        ADD COLUMN is_active TINYINT DEFAULT 1 COMMENT '是否启用',
+        ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+    END IF;
+END IF;
+
+-- --------------------------------------------------------
+-- 3. 创建或修改模块-类型多对多关系表
+-- --------------------------------------------------------
+
+-- 检查模块-类型多对多关系表是否存在
+SET @table_exists = 0;
+SELECT COUNT(*) INTO @table_exists FROM information_schema.tables 
+WHERE table_schema = DATABASE() AND table_name = 'Advice_Module_Advice_Type';
+
+-- 如果表不存在，则创建
+IF @table_exists = 0 THEN
+    CREATE TABLE Advice_Module_Advice_Type (
+        Advice_Module_ID INT NOT NULL,
+        Advice_Type_ID INT NOT NULL,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (Advice_Module_ID, Advice_Type_ID),
+        CONSTRAINT FK_Advice_Module_Rel FOREIGN KEY (Advice_Module_ID) REFERENCES Advice_Module(ID),
+        CONSTRAINT FK_Advice_Type_Rel FOREIGN KEY (Advice_Type_ID) REFERENCES Advice_Type(ID)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='模块-类型多对多关系表';
+ELSE
+    -- 检查表是否需要更新
+    SET @column_exists = 0;
+    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
+    WHERE table_schema = DATABASE() AND table_name = 'Advice_Module_Advice_Type' AND column_name = 'create_time';
+    
+    -- 如果create_time字段不存在，则添加
+    IF @column_exists = 0 THEN
+        ALTER TABLE Advice_Module_Advice_Type 
+        ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+    END IF;
+END IF;
+
+-- --------------------------------------------------------
+-- 4. 创建或修改建议内容表
 -- --------------------------------------------------------
 
 -- 检查建议内容表是否存在
@@ -47,10 +128,9 @@ IF @table_exists = 0 THEN
     CREATE TABLE Advice (
         ID INT PRIMARY KEY AUTO_INCREMENT,
         Customer_ID INT NOT NULL COMMENT '关联客户ID',
-        Advice_Module_ID INT NULL COMMENT '关联建议模块ID（已废弃，使用dict_id代替）',
-        Advice_Type_ID INT NULL COMMENT '关联建议类型ID（已废弃，使用type_dict_id代替）',
-        dict_id BIGINT NOT NULL COMMENT '建议模块ID（关联Dictionary表）',
-        type_dict_id BIGINT NOT NULL COMMENT '建议类型ID（关联Dictionary表）',
+        OrderID INT COMMENT '关联订单ID',
+        Advice_Module_ID INT NOT NULL COMMENT '关联建议模块ID',
+        Advice_Type_ID INT NOT NULL COMMENT '关联建议类型ID',
         Advice_Text TEXT NOT NULL COMMENT '建议内容',
         Assign_User_ID INT COMMENT '分配人ID',
         Advice_User_ID INT COMMENT '建议人ID',
@@ -63,40 +143,15 @@ IF @table_exists = 0 THEN
         create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
         update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_customer_id (Customer_ID),
-        INDEX idx_dict_id (dict_id),
-        INDEX idx_type_dict_id (type_dict_id),
+        INDEX idx_order_id (OrderID),
+        INDEX idx_module_id (Advice_Module_ID),
+        INDEX idx_type_id (Advice_Type_ID),
         CONSTRAINT FK_Advice_Customer FOREIGN KEY (Customer_ID) REFERENCES Customer(ID),
-        CONSTRAINT FK_Advice_Module_Dict FOREIGN KEY (dict_id) REFERENCES Dictionary(id),
-        CONSTRAINT FK_Advice_Type_Dict FOREIGN KEY (type_dict_id) REFERENCES Dictionary(id)
+        CONSTRAINT FK_Advice_Order FOREIGN KEY (OrderID) REFERENCES Orders(ID),
+        CONSTRAINT FK_Advice_Module FOREIGN KEY (Advice_Module_ID) REFERENCES Advice_Module(ID),
+        CONSTRAINT FK_Advice_Type FOREIGN KEY (Advice_Type_ID) REFERENCES Advice_Type(ID)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='建议内容表';
 ELSE
-    -- 检查表是否需要更新
-    SET @column_exists = 0;
-    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
-    WHERE table_schema = DATABASE() AND table_name = 'Advice' AND column_name = 'dict_id';
-    
-    -- 如果dict_id字段不存在，则添加新字段
-    IF @column_exists = 0 THEN
-        ALTER TABLE Advice 
-        ADD COLUMN dict_id BIGINT COMMENT '建议模块ID（关联Dictionary表）',
-        ADD COLUMN type_dict_id BIGINT COMMENT '建议类型ID（关联Dictionary表）',
-        ADD COLUMN Audit_User_ID INT NULL COMMENT '审核人ID',
-        ADD COLUMN Audit_Time TIMESTAMP NULL COMMENT '审核时间',
-        ADD COLUMN Audit_Remark TEXT NULL COMMENT '审核备注',
-        ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-        ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
-        
-        -- 创建外键关联
-        ALTER TABLE Advice
-        ADD CONSTRAINT FK_Advice_Module_Dict FOREIGN KEY (dict_id) REFERENCES Dictionary(id),
-        ADD CONSTRAINT FK_Advice_Type_Dict FOREIGN KEY (type_dict_id) REFERENCES Dictionary(id);
-        
-        -- 添加索引
-        ALTER TABLE Advice
-        ADD INDEX idx_dict_id (dict_id),
-        ADD INDEX idx_type_dict_id (type_dict_id);
-    END IF;
-    
     -- 检查Customer_ID字段是否存在
     SET @column_exists = 0;
     SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
@@ -121,10 +176,35 @@ ELSE
         SET a.Customer_ID = o.Customer_ID
         WHERE a.Customer_ID IS NULL OR a.Customer_ID = 0;
     END IF;
+    
+    -- 检查审核相关字段是否存在
+    SET @column_exists = 0;
+    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
+    WHERE table_schema = DATABASE() AND table_name = 'Advice' AND column_name = 'Audit_User_ID';
+    
+    -- 如果Audit_User_ID字段不存在，则添加审核相关字段
+    IF @column_exists = 0 THEN
+        ALTER TABLE Advice 
+        ADD COLUMN Audit_User_ID INT NULL COMMENT '审核人ID',
+        ADD COLUMN Audit_Time TIMESTAMP NULL COMMENT '审核时间',
+        ADD COLUMN Audit_Remark TEXT NULL COMMENT '审核备注';
+    END IF;
+    
+    -- 检查create_time字段是否存在
+    SET @column_exists = 0;
+    SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
+    WHERE table_schema = DATABASE() AND table_name = 'Advice' AND column_name = 'create_time';
+    
+    -- 如果create_time字段不存在，则添加
+    IF @column_exists = 0 THEN
+        ALTER TABLE Advice 
+        ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+    END IF;
 END IF;
 
 -- --------------------------------------------------------
--- 3. 创建或修改建议编辑日志表
+-- 5. 创建或修改建议编辑日志表
 -- --------------------------------------------------------
 
 -- 检查建议编辑日志表是否存在
@@ -138,175 +218,244 @@ IF @table_exists = 0 THEN
         ID INT PRIMARY KEY AUTO_INCREMENT,
         Advice_ID INT NOT NULL COMMENT '关联建议ID',
         Advice_Text TEXT NOT NULL COMMENT '编辑内容',
-        Advice_Type_ID INT NULL COMMENT '关联建议类型ID（已废弃，使用type_dict_id代替）',
-        type_dict_id BIGINT NOT NULL COMMENT '建议类型ID（关联Dictionary表）',
+        Advice_Type_ID INT NOT NULL COMMENT '关联建议类型ID',
         Submit_User_ID INT COMMENT '编辑人ID',
         Submit_Time TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '编辑时间',
         Is_AI_Generated TINYINT DEFAULT 0 COMMENT '是否AI生成',
         create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
         update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_advice_id (Advice_ID),
-        INDEX idx_type_dict_id (type_dict_id),
+        INDEX idx_type_id (Advice_Type_ID),
         CONSTRAINT FK_Edit_Log_Advice FOREIGN KEY (Advice_ID) REFERENCES Advice(ID),
-        CONSTRAINT FK_Edit_Log_Type_Dict FOREIGN KEY (type_dict_id) REFERENCES Dictionary(id)
+        CONSTRAINT FK_Edit_Log_Type FOREIGN KEY (Advice_Type_ID) REFERENCES Advice_Type(ID)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='建议编辑日志表';
 ELSE
-    -- 检查表是否需要更新
+    -- 检查create_time字段是否存在
     SET @column_exists = 0;
     SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
-    WHERE table_schema = DATABASE() AND table_name = 'Advice_Edit_Log' AND column_name = 'type_dict_id';
+    WHERE table_schema = DATABASE() AND table_name = 'Advice_Edit_Log' AND column_name = 'create_time';
     
-    -- 如果type_dict_id字段不存在，则添加
+    -- 如果create_time字段不存在，则添加
     IF @column_exists = 0 THEN
         ALTER TABLE Advice_Edit_Log 
-        ADD COLUMN type_dict_id BIGINT COMMENT '建议类型ID（关联Dictionary表）',
         ADD COLUMN create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
         ADD COLUMN update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
-        
-        -- 创建外键关联
-        ALTER TABLE Advice_Edit_Log
-        ADD CONSTRAINT FK_Edit_Log_Type_Dict FOREIGN KEY (type_dict_id) REFERENCES Dictionary(id);
-        
-        -- 添加索引
-        ALTER TABLE Advice_Edit_Log
-        ADD INDEX idx_type_dict_id (type_dict_id);
     END IF;
 END IF;
 
 -- --------------------------------------------------------
--- 4. 插入建议模块和建议类型字典数据（如果不存在）
+-- 6. 插入建议模块数据（如果不存在）
 -- --------------------------------------------------------
 
 -- 建议模块数据
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_MODULE', 'BMI', 'BMI管理', 1
+INSERT INTO Advice_Module (Name, sort_order) 
+SELECT 'BMI管理', 1
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_MODULE' AND code = 'BMI'
+    SELECT 1 FROM Advice_Module 
+    WHERE Name = 'BMI管理'
 );
 
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_MODULE', 'BLOOD_LIPID', '血脂管理', 2
+INSERT INTO Advice_Module (Name, sort_order) 
+SELECT '血脂管理', 2
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_MODULE' AND code = 'BLOOD_LIPID'
+    SELECT 1 FROM Advice_Module 
+    WHERE Name = '血脂管理'
 );
 
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_MODULE', 'PERIMENOPAUSE', '围绝经期管理', 3
+INSERT INTO Advice_Module (Name, sort_order) 
+SELECT '围绝经期管理', 3
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_MODULE' AND code = 'PERIMENOPAUSE'
+    SELECT 1 FROM Advice_Module 
+    WHERE Name = '围绝经期管理'
 );
 
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_MODULE', 'OVARY', '卵巢管理', 4
+INSERT INTO Advice_Module (Name, sort_order) 
+SELECT '卵巢管理', 4
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_MODULE' AND code = 'OVARY'
+    SELECT 1 FROM Advice_Module 
+    WHERE Name = '卵巢管理'
 );
+
+-- --------------------------------------------------------
+-- 7. 插入建议类型数据（如果不存在）
+-- --------------------------------------------------------
 
 -- 建议类型数据
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_TYPE', 'HEALTH', '健康建议', 1
+INSERT INTO Advice_Type (Name, sort_order) 
+SELECT '健康建议', 1
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_TYPE' AND code = 'HEALTH'
+    SELECT 1 FROM Advice_Type 
+    WHERE Name = '健康建议'
 );
 
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_TYPE', 'DIET', '饮食建议', 2
+INSERT INTO Advice_Type (Name, sort_order) 
+SELECT '饮食建议', 2
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_TYPE' AND code = 'DIET'
+    SELECT 1 FROM Advice_Type 
+    WHERE Name = '饮食建议'
 );
 
-INSERT INTO Dictionary (category, code, name, sort_order) 
-SELECT 'ADVICE_TYPE', 'EXERCISE', '运动建议', 3
+INSERT INTO Advice_Type (Name, sort_order) 
+SELECT '运动建议', 3
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM Dictionary 
-    WHERE category = 'ADVICE_TYPE' AND code = 'EXERCISE'
+    SELECT 1 FROM Advice_Type 
+    WHERE Name = '运动建议'
 );
 
 -- --------------------------------------------------------
--- 5. 如果存在旧数据，进行数据迁移
+-- 8. 插入模块-类型关联数据（如果不存在）
 -- --------------------------------------------------------
 
--- 检查Advice_Module_ID字段是否存在且有数据
-SET @column_exists = 0;
-SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
-WHERE table_schema = DATABASE() AND table_name = 'Advice' AND column_name = 'Advice_Module_ID';
+-- 获取模块ID
+SET @bmi_id = NULL;
+SET @blood_lipid_id = NULL;
+SET @perimenopause_id = NULL;
+SET @ovary_id = NULL;
 
--- 如果存在旧字段且dict_id已添加，则进行数据迁移
-IF @column_exists > 0 THEN
-    -- 检查dict_id字段是否存在
-    SET @dict_exists = 0;
-    SELECT COUNT(*) INTO @dict_exists FROM information_schema.columns 
-    WHERE table_schema = DATABASE() AND table_name = 'Advice' AND column_name = 'dict_id';
-    
-    IF @dict_exists > 0 THEN
-        -- 迁移建议模块数据
-        UPDATE Advice a
-        JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-        JOIN Dictionary d ON d.category = 'ADVICE_MODULE' AND 
-            CASE 
-                WHEN am.Name = 'BMI管理' THEN d.code = 'BMI'
-                WHEN am.Name = '血脂管理' THEN d.code = 'BLOOD_LIPID'
-                WHEN am.Name = '围绝经期管理' THEN d.code = 'PERIMENOPAUSE'
-                WHEN am.Name = '卵巢管理' THEN d.code = 'OVARY'
-                ELSE d.code = 'BMI' -- 默认为BMI管理
-            END
-        SET a.dict_id = d.id
-        WHERE a.dict_id IS NULL AND a.Advice_Module_ID IS NOT NULL;
-        
-        -- 迁移建议类型数据
-        UPDATE Advice a
-        JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
-        JOIN Dictionary d ON d.category = 'ADVICE_TYPE' AND 
-            CASE 
-                WHEN at.Name = '健康建议' THEN d.code = 'HEALTH'
-                WHEN at.Name = '饮食建议' THEN d.code = 'DIET'
-                WHEN at.Name = '运动建议' THEN d.code = 'EXERCISE'
-                ELSE d.code = 'HEALTH' -- 默认为健康建议
-            END
-        SET a.type_dict_id = d.id
-        WHERE a.type_dict_id IS NULL AND a.Advice_Type_ID IS NOT NULL;
-    END IF;
+SELECT ID INTO @bmi_id FROM Advice_Module WHERE Name = 'BMI管理' LIMIT 1;
+SELECT ID INTO @blood_lipid_id FROM Advice_Module WHERE Name = '血脂管理' LIMIT 1;
+SELECT ID INTO @perimenopause_id FROM Advice_Module WHERE Name = '围绝经期管理' LIMIT 1;
+SELECT ID INTO @ovary_id FROM Advice_Module WHERE Name = '卵巢管理' LIMIT 1;
+
+-- 获取类型ID
+SET @health_id = NULL;
+SET @diet_id = NULL;
+SET @exercise_id = NULL;
+
+SELECT ID INTO @health_id FROM Advice_Type WHERE Name = '健康建议' LIMIT 1;
+SELECT ID INTO @diet_id FROM Advice_Type WHERE Name = '饮食建议' LIMIT 1;
+SELECT ID INTO @exercise_id FROM Advice_Type WHERE Name = '运动建议' LIMIT 1;
+
+-- 插入关联数据
+-- BMI管理 - 所有类型
+IF @bmi_id IS NOT NULL AND @health_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @bmi_id, @health_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @bmi_id AND Advice_Type_ID = @health_id
+    );
 END IF;
 
--- 检查Advice_Edit_Log表中的Advice_Type_ID字段是否存在且有数据
-SET @column_exists = 0;
-SELECT COUNT(*) INTO @column_exists FROM information_schema.columns 
-WHERE table_schema = DATABASE() AND table_name = 'Advice_Edit_Log' AND column_name = 'Advice_Type_ID';
+IF @bmi_id IS NOT NULL AND @diet_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @bmi_id, @diet_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @bmi_id AND Advice_Type_ID = @diet_id
+    );
+END IF;
 
--- 如果存在旧字段且type_dict_id已添加，则进行数据迁移
-IF @column_exists > 0 THEN
-    -- 检查type_dict_id字段是否存在
-    SET @dict_exists = 0;
-    SELECT COUNT(*) INTO @dict_exists FROM information_schema.columns 
-    WHERE table_schema = DATABASE() AND table_name = 'Advice_Edit_Log' AND column_name = 'type_dict_id';
-    
-    IF @dict_exists > 0 THEN
-        -- 迁移建议类型数据
-        UPDATE Advice_Edit_Log ael
-        JOIN Advice_Type at ON ael.Advice_Type_ID = at.ID
-        JOIN Dictionary d ON d.category = 'ADVICE_TYPE' AND 
-            CASE 
-                WHEN at.Name = '健康建议' THEN d.code = 'HEALTH'
-                WHEN at.Name = '饮食建议' THEN d.code = 'DIET'
-                WHEN at.Name = '运动建议' THEN d.code = 'EXERCISE'
-                ELSE d.code = 'HEALTH' -- 默认为健康建议
-            END
-        SET ael.type_dict_id = d.id
-        WHERE ael.type_dict_id IS NULL AND ael.Advice_Type_ID IS NOT NULL;
-    END IF;
+IF @bmi_id IS NOT NULL AND @exercise_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @bmi_id, @exercise_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @bmi_id AND Advice_Type_ID = @exercise_id
+    );
+END IF;
+
+-- 血脂管理 - 所有类型
+IF @blood_lipid_id IS NOT NULL AND @health_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @blood_lipid_id, @health_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @blood_lipid_id AND Advice_Type_ID = @health_id
+    );
+END IF;
+
+IF @blood_lipid_id IS NOT NULL AND @diet_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @blood_lipid_id, @diet_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @blood_lipid_id AND Advice_Type_ID = @diet_id
+    );
+END IF;
+
+IF @blood_lipid_id IS NOT NULL AND @exercise_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @blood_lipid_id, @exercise_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @blood_lipid_id AND Advice_Type_ID = @exercise_id
+    );
+END IF;
+
+-- 围绝经期管理 - 所有类型
+IF @perimenopause_id IS NOT NULL AND @health_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @perimenopause_id, @health_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @perimenopause_id AND Advice_Type_ID = @health_id
+    );
+END IF;
+
+IF @perimenopause_id IS NOT NULL AND @diet_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @perimenopause_id, @diet_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @perimenopause_id AND Advice_Type_ID = @diet_id
+    );
+END IF;
+
+IF @perimenopause_id IS NOT NULL AND @exercise_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @perimenopause_id, @exercise_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @perimenopause_id AND Advice_Type_ID = @exercise_id
+    );
+END IF;
+
+-- 卵巢管理 - 所有类型
+IF @ovary_id IS NOT NULL AND @health_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @ovary_id, @health_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @ovary_id AND Advice_Type_ID = @health_id
+    );
+END IF;
+
+IF @ovary_id IS NOT NULL AND @diet_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @ovary_id, @diet_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @ovary_id AND Advice_Type_ID = @diet_id
+    );
+END IF;
+
+IF @ovary_id IS NOT NULL AND @exercise_id IS NOT NULL THEN
+    INSERT INTO Advice_Module_Advice_Type (Advice_Module_ID, Advice_Type_ID)
+    SELECT @ovary_id, @exercise_id
+    FROM DUAL
+    WHERE NOT EXISTS (
+        SELECT 1 FROM Advice_Module_Advice_Type 
+        WHERE Advice_Module_ID = @ovary_id AND Advice_Type_ID = @exercise_id
+    );
 END IF;
 
 COMMIT;

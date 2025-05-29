@@ -25,6 +25,9 @@ export class CustomerEditService {
       birthday,
       oldCustomerPhone,
       oldCustomeId,
+      marital_status,
+      email,
+      address,
     } = updateCustomerDto;
 
     try {
@@ -77,6 +80,19 @@ export class CustomerEditService {
         const today = new Date();
         if (isNaN(birthdayDate.getTime()) || birthdayDate > today) {
           throw new Error('生日日期无效或大于当前日期');
+        }
+      }
+      
+      // 验证婚姻状况（如果提供）
+      if (marital_status && !['未婚', '已婚', '离异', '丧偶'].includes(marital_status)) {
+        throw new Error('婚姻状况必须为"未婚"、"已婚"、"离异"或"丧偶"');
+      }
+      
+      // 验证电子邮箱（如果提供）
+      if (email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+          throw new Error('电子邮箱格式不正确');
         }
       }
       
@@ -145,6 +161,22 @@ export class CustomerEditService {
       if (customerId && customer[0].Customer_Number !== customerId) {
         updates.push('Customer_Number = ?');
         values.push(customerId);
+      }
+      
+      // 添加新字段的更新
+      if (marital_status) {
+        updates.push('marital_status = ?');
+        values.push(marital_status);
+      }
+      
+      if (email) {
+        updates.push('email = ?');
+        values.push(email);
+      }
+      
+      if (address) {
+        updates.push('address = ?');
+        values.push(address);
       }
 
       if (height) {
@@ -248,7 +280,7 @@ export class CustomerEditService {
         `SELECT c.ID, c.name, c.gender, c.Customer_Number, cp.Phone, 
                 (SELECT height FROM Physical_Exam_Record WHERE Customer_ID = c.ID ORDER BY exam_date DESC LIMIT 1) as height,
                 (SELECT weight FROM Physical_Exam_Record WHERE Customer_ID = c.ID ORDER BY exam_date DESC LIMIT 1) as weight,
-                c.birthday
+                c.birthday, c.marital_status, c.email, c.address
          FROM Customer c
          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
          WHERE c.ID = ?`,
