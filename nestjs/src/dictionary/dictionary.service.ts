@@ -33,6 +33,17 @@ export class DictionaryService {
     });
   }
 
+  // 根据编码和类别查找字典项
+  async findByCodeAndCategory(code: string, category: string): Promise<Dictionary> {
+    return this.dictionaryRepository.findOne({
+      where: {
+        code,
+        category,
+        isActive: true,
+      },
+    });
+  }
+
   // 创建字典项
   async create(dictionary: Partial<Dictionary>): Promise<Dictionary> {
     const newDictionary = this.dictionaryRepository.create(dictionary);

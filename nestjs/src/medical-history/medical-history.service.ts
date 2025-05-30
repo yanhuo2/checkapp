@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CustomerMedicalHistory } from './entities/medical-history.entity';
@@ -8,6 +8,12 @@ import { DictionaryService } from '../dictionary/dictionary.service';
 @Injectable()
 export class MedicalHistoryService {
   private readonly logger = new Logger(MedicalHistoryService.name);
+  private readonly VALID_HISTORY_TYPES = [
+    'SURGERY',
+    'ALLERGY',
+    'CHRONIC',
+    'GENETIC',
+  ];
 
   constructor(
     @InjectRepository(CustomerMedicalHistory)
@@ -15,31 +21,64 @@ export class MedicalHistoryService {
     private readonly dictionaryService: DictionaryService,
   ) {}
 
+  // 将数字类型映射到标准字符串编码，如果不是有效类型则抛出异常
+  private mapHistoryTypeToCode(historyType: number | string): string {
+    if (
+      typeof historyType === 'string' &&
+      this.VALID_HISTORY_TYPES.includes(historyType)
+    ) {
+      return historyType;
+    }
+
+    const type = Number(historyType);
+    switch (type) {
+      case 1:
+        return 'SURGERY';
+      case 2:
+        return 'ALLERGY';
+      case 3:
+        return 'CHRONIC';
+      case 4:
+        return 'GENETIC';
+      default:
+        throw new BadRequestException(
+          `无效的病史类型: ${historyType}，请使用有效的类型: ${this.VALID_HISTORY_TYPES.join(', ')} 或数字 1-4`,
+        );
+    }
+  }
+
   // 创建既往病史记录
   async create(createDto: any): Promise<CustomerMedicalHistory> {
     // 处理从前端传入的数据
     // 如果收到的是旧格式数据（包含historyType和name字段）
     if (createDto.historyType !== undefined && createDto.dictId === undefined) {
-      // 根据historyType查找或创建对应的字典记录
-      const historyTypeStr = createDto.historyType.toString();
-      const historyName = createDto.name || '未指定病史名称';
-      
-      const dictionaryItem = await this.dictionaryService.findOrCreate({
-        type: 'MEDICAL_HISTORY',
-        key: historyTypeStr,
-        value: historyName,
-      });
-      
-      // 创建兼容新格式的DTO
-      const newRecord = this.medicalHistoryRepository.create({
-        customerId: createDto.customerId,
-        dictId: dictionaryItem.id,
-        // 优先使用name字段作为content的值，而不是remark
-        content: createDto.name || '未指定病史名称',
-        operator: createDto.operator || '系统',
-      });
+      try {
+        // 将historyType映射到标准字符串编码，如果不是有效类型则会抛出异常
+        const standardCode = this.mapHistoryTypeToCode(createDto.historyType);
+        
+        // 查找标准字典记录
+        const dictionaryItem = await this.dictionaryService.findByCodeAndCategory(
+          standardCode,
+          'MEDICAL_HISTORY'
+        );
+        
+        if (!dictionaryItem) {
+          throw new NotFoundException(`未找到字典记录: 类别=MEDICAL_HISTORY, 编码=${standardCode}`);
+        }
+        
+        // 创建兼容新格式的DTO
+        const newRecord = this.medicalHistoryRepository.create({
+          customerId: createDto.customerId,
+          dictId: dictionaryItem.id,
+          content: createDto.name || '未指定病史名称',
+          operator: createDto.operator || '系统',
+        });
 
-      return this.medicalHistoryRepository.save(newRecord);
+        return this.medicalHistoryRepository.save(newRecord);
+      } catch (error) {
+        this.logger.error(`创建医疗历史记录失败: ${error.message}`, error.stack);
+        throw error;
+      }
     }
     
     // 如果是新格式数据，直接处理
@@ -47,6 +86,11 @@ export class MedicalHistoryService {
     const dictionary = await this.dictionaryService.findById(createDto.dictId);
     if (!dictionary) {
       throw new NotFoundException(`字典ID ${createDto.dictId} 不存在`);
+    }
+
+    // 确保字典项是医疗历史类别
+    if (dictionary.category !== 'MEDICAL_HISTORY') {
+      throw new BadRequestException(`字典项 ${createDto.dictId} 不属于MEDICAL_HISTORY类别`);
     }
 
     const newRecord = this.medicalHistoryRepository.create({
@@ -73,26 +117,41 @@ export class MedicalHistoryService {
 
     // 处理旧格式数据
     if (updateDto.historyType !== undefined && updateDto.dictId === undefined) {
-      // 根据historyType查找或创建对应的字典记录
-      const historyTypeStr = updateDto.historyType.toString();
-      const historyName = updateDto.name || existingRecord.content || '未指定病史名称';
-      
-      const dictionaryItem = await this.dictionaryService.findOrCreate({
-        type: 'MEDICAL_HISTORY',
-        key: historyTypeStr,
-        value: historyName,
-      });
-      
-      // 更新记录
-      existingRecord.dictId = dictionaryItem.id;
-      existingRecord.content = updateDto.name || updateDto.content || existingRecord.content;
+      try {
+        // 将historyType映射到标准字符串编码，如果不是有效类型则会抛出异常
+        const standardCode = this.mapHistoryTypeToCode(updateDto.historyType);
+        
+        // 查找标准字典记录
+        const dictionaryItem = await this.dictionaryService.findByCodeAndCategory(
+          standardCode,
+          'MEDICAL_HISTORY'
+        );
+        
+        if (!dictionaryItem) {
+          throw new NotFoundException(`未找到字典记录: 类别=MEDICAL_HISTORY, 编码=${standardCode}`);
+        }
+        
+        // 更新记录
+        existingRecord.dictId = dictionaryItem.id;
+        existingRecord.content = updateDto.name || updateDto.content || existingRecord.content;
+      } catch (error) {
+        this.logger.error(`更新医疗历史记录失败: ${error.message}`, error.stack);
+        throw error;
+      }
     } 
     // 处理新格式数据
     else if (updateDto.dictId !== undefined) {
       // 验证字典ID是否存在
-      const dictionary = await this.dictionaryService.findById(updateDto.dictId);
+      const dictionary = await this.dictionaryService.findById(
+        updateDto.dictId,
+      );
       if (!dictionary) {
         throw new NotFoundException(`字典ID ${updateDto.dictId} 不存在`);
+      }
+      
+      // 确保字典项是医疗历史类别
+      if (dictionary.category !== 'MEDICAL_HISTORY') {
+        throw new BadRequestException(`字典项 ${updateDto.dictId} 不属于MEDICAL_HISTORY类别`);
       }
       
       // 更新记录
