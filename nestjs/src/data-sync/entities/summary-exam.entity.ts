@@ -7,7 +7,7 @@ export class SummaryExamEntity {
   @Column({ primary: true })
   summaryID: string;
 
-  @Column({ primary: true })
+  @Column({ primary: true, name: 'examId' })
   examId: string;
 
   @ManyToOne(() => SummaryEntity)
@@ -15,6 +15,6 @@ export class SummaryExamEntity {
   summary: SummaryEntity;
 
   @ManyToOne(() => ExamEntity)
-  @JoinColumn({ name: 'examId' })
+  @JoinColumn({ name: 'examId', referencedColumnName: 'Exam_ID' })
   exam: ExamEntity;
 }

@@ -359,6 +359,7 @@ export class OrderService {
             o.api_id,
             o.hospital_id,
             o.system_id,
+            o.pkg_name,
             COALESCE(hsa.name, '-') as data_source_name,
             c.name AS customer_name,
             cp.Phone AS customer_phone,
@@ -690,5 +691,14 @@ export class OrderService {
       console.error('Error getting hospitals:', error);
       throw new Error(`Failed to get hospitals: ${error.message}`);
     }
+  }
+
+  // 通过客户ID获取订单信息
+  async findByCustomerId(customerId: string): Promise<any[]> {
+    return this.orderRepository
+      .createQueryBuilder('order')
+      .where('order.Customer_ID = :customerId', { customerId: parseInt(customerId) })
+      .orderBy('order.Order_Time', 'DESC')
+      .getMany();
   }
 }

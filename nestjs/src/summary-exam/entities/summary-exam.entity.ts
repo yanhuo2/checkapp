@@ -15,6 +15,6 @@ export class SummaryExam {
   summary: Summary;
 
   @ManyToOne(() => Exam)
-  @JoinColumn({ name: 'examId', referencedColumnName: 'examId' })
+  @JoinColumn({ name: 'examId', referencedColumnName: 'Exam_ID' })
   exam: Exam;
 }

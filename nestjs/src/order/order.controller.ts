@@ -439,4 +439,9 @@ export class OrderController {
       };
     }
   }
+
+  @Get('by-customer/:customerId')
+  async getOrdersByCustomerId(@Param('customerId') customerId: string) {
+    return this.orderService.findByCustomerId(customerId);
+  }
 }

@@ -50,6 +50,8 @@ import { DictionaryModule } from './dictionary/dictionary.module';
 import { MedicalHistoryModule } from './medical-history/medical-history.module';
 import { MedicationModule } from './medication/medication.module';
 import { LifestyleModule } from './lifestyle/lifestyle.module';
+import { PhysicalExamModule } from './physical-exam/physical-exam.module';
+import { ExamModule } from './exam/exam.module';
 
 @Module({
   imports: [
@@ -119,6 +121,8 @@ import { LifestyleModule } from './lifestyle/lifestyle.module';
     MedicalHistoryModule,
     MedicationModule,
     LifestyleModule,
+    PhysicalExamModule,
+    ExamModule,
   ],
   controllers: [AppController, WebController],
   providers: [AppService, DbTriggersService],
