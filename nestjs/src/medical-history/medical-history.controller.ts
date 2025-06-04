@@ -29,6 +29,12 @@ export class MedicalHistoryController {
   // 获取客户的所有既往病史记录
   @Get(':customerId')
   async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerMedicalHistory[]> {
-    return this.medicalHistoryService.findByCustomerId(customerId);
+    try {
+      return await this.medicalHistoryService.findByCustomerId(customerId);
+    } catch (error) {
+      console.error(`获取客户病史记录失败: ${error.message}`, error.stack);
+      // 返回空数组而不是抛出异常
+      return [];
+    }
   }
 } 

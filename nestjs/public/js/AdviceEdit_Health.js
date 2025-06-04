@@ -640,17 +640,16 @@ document.addEventListener('DOMContentLoaded', () => {
             requestData = {
               historyId: parseInt(formData.id),
               customerId: formData.customerId,
-              name: formData.content, // 使用content作为name字段的值
-              content: formData.content,
               dictId: dictId,
-              remark: '通过Web系统修改'
+              content: formData.content,
+              operator: '通过Web系统修改'
             };
           } else {
             requestData = {
               customerId: formData.customerId,
-              historyType: getDictTypeNumber(formData.type),
-              name: formData.content,
-              remark: '通过Web系统添加'
+              dictId: dictId,
+              content: formData.content,
+              operator: '通过Web系统添加'
             };
           }
           break;

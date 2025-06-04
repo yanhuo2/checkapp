@@ -29,6 +29,12 @@ export class MedicationController {
   // 获取客户的所有用药信息记录
   @Get(':customerId')
   async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerMedication[]> {
-    return this.medicationService.findByCustomerId(customerId);
+    try {
+      return await this.medicationService.findByCustomerId(customerId);
+    } catch (error) {
+      console.error(`获取客户用药记录失败: ${error.message}`, error.stack);
+      // 返回空数组而不是抛出异常
+      return [];
+    }
   }
 } 

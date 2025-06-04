@@ -25,7 +25,9 @@ export class MedicationService {
     }
 
     const newRecord = this.medicationRepository.create({
-      ...createDto,
+      customerId: createDto.customerId,
+      dictId: createDto.dictId,
+      content: createDto.content,
       operator: createDto.operator || '系统',
     });
 
