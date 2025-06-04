@@ -20,19 +20,19 @@ export class SummaryService {
     return this.summaryRepository.find();
   }
 
-  async findOne(summaryId: string): Promise<Summary | null> {
-    return this.summaryRepository.findOneBy({ summaryId });
+  async findOne(id: number): Promise<Summary | null> {
+    return this.summaryRepository.findOneBy({ ID: id });
   }
 
   async update(
-    summaryId: string,
+    id: number,
     updateData: Partial<CreateSummaryDto>,
   ): Promise<Summary> {
-    await this.summaryRepository.update({ summaryId }, updateData);
-    return this.findOne(summaryId);
+    await this.summaryRepository.update({ ID: id }, updateData);
+    return this.findOne(id);
   }
 
-  async remove(summaryId: string): Promise<void> {
-    await this.summaryRepository.delete({ summaryId });
+  async remove(id: number): Promise<void> {
+    await this.summaryRepository.delete({ ID: id });
   }
 }

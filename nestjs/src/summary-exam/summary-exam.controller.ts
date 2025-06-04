@@ -87,8 +87,8 @@ export class SummaryExamController {
   ): Promise<SummaryExam> {
     try {
       const summaryExam = await this.summaryExamService.findOne(
-        summaryId,
-        examId,
+        parseInt(summaryId, 10),
+        parseInt(examId, 10),
       );
       if (!summaryExam) {
         throw new HttpException('Summary exam not found', HttpStatus.NOT_FOUND);
@@ -126,7 +126,7 @@ export class SummaryExamController {
     @Body() summaryExam: Partial<SummaryExam>,
   ): Promise<SummaryExam> {
     try {
-      return this.summaryExamService.update(summaryId, examId, summaryExam);
+      return this.summaryExamService.update(parseInt(summaryId, 10), parseInt(examId, 10), summaryExam);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -146,7 +146,7 @@ export class SummaryExamController {
     @Param('examId') examId: string,
   ): Promise<void> {
     try {
-      await this.summaryExamService.remove(summaryId, examId);
+      await this.summaryExamService.remove(parseInt(summaryId, 10), parseInt(examId, 10));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

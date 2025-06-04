@@ -52,6 +52,14 @@ import { MedicationModule } from './medication/medication.module';
 import { LifestyleModule } from './lifestyle/lifestyle.module';
 import { PhysicalExamModule } from './physical-exam/physical-exam.module';
 import { ExamModule } from './exam/exam.module';
+import { ExamController, ExamDetailsController, OrderExamController } from './exam/exam.controller';
+import { ExamService } from './exam/exam.service';
+import { Exam } from './exam/entities/exam.entity';
+import { ExamDetails } from './exam/entities/exam-details.entity';
+import { OrderExam } from './exam/entities/order-exam.entity';
+import { ConsultationController } from './consultation/consultation.controller';
+import { ConsultationService } from './consultation/consultation.service';
+import { HospitalController, HospitalApiController } from './hospital/hospital.controller';
 
 @Module({
   imports: [
@@ -77,6 +85,7 @@ import { ExamModule } from './exam/exam.module';
         },
       }),
     }),
+    TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'static'),
       serveRoot: '/static/',
@@ -124,8 +133,22 @@ import { ExamModule } from './exam/exam.module';
     PhysicalExamModule,
     ExamModule,
   ],
-  controllers: [AppController, WebController],
-  providers: [AppService, DbTriggersService],
+  controllers: [
+    AppController,
+    WebController,
+    ExamController, 
+    ExamDetailsController, 
+    OrderExamController,
+    ConsultationController,
+    HospitalController,
+    HospitalApiController
+  ],
+  providers: [
+    AppService,
+    DbTriggersService,
+    ExamService,
+    ConsultationService
+  ],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {

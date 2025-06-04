@@ -349,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'SLEEP': document.getElementById('sleep-status'),
       'MENTAL': document.getElementById('mental-status'),
       'SMOKING': document.getElementById('smoking-status'),
-      'ALCOHOL': document.getElementById('alcohol-status')
+      'DRINKING': document.getElementById('drinking-status')
     };
     
     console.log('生活质量容器元素:', containers);
@@ -397,8 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
               break;
             case '6': 
             case 6: 
-            case 'DRINKING': // 兼容旧代码中可能使用的DRINKING
-              containerKey = 'ALCOHOL'; 
+              containerKey = 'DRINKING'; 
               break;
             default: 
               containerKey = dictCode;
@@ -431,8 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 break;
               case '6': 
               case 6: 
-              case 'DRINKING': // 兼容旧代码中可能使用的DRINKING
-                containerKey = 'ALCOHOL'; 
+                containerKey = 'DRINKING'; 
                 break;
               default: 
                 containerKey = dictItem.code;
@@ -494,6 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function getDictId(category, type) {
     try {
       const dictionary = await fetchDictionary();
+      
       const dictItem = dictionary.find(item => item.category === category && item.code === type);
       return dictItem ? dictItem.id : null;
     } catch (error) {

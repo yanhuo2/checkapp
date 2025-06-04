@@ -6,9 +6,6 @@ export class SummaryEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'summaryID' })
-  summaryId: string;
-
   @Column({ name: 'diagnosisCode', nullable: true })
   diagnosisCode: string;
 

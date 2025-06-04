@@ -33,7 +33,6 @@ export class SummaryController {
     examples: {
       'Example 1': {
         value: {
-          summaryId: 'SUM123456',
           diagnosisCode: 'DX001',
           diagnosisName: '高血压',
           summaryAdvise: '建议定期监测血压，保持良好的生活习惯',
@@ -42,7 +41,6 @@ export class SummaryController {
       },
       'Example 2': {
         value: {
-          summaryId: 'SUM789012',
           diagnosisCode: 'DX002',
           diagnosisName: '糖尿病',
           summaryAdvise: '控制饮食，规律运动，定期监测血糖',
@@ -79,14 +77,14 @@ export class SummaryController {
     name: 'summaryId',
     description: '摘要ID',
     required: true,
-    example: 'SUM123456',
+    example: '123',
   })
   @ApiResponse({ status: 200, description: '返回单个摘要', type: Summary })
   @ApiResponse({ status: 404, description: '摘要未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })
   async findOne(@Param('summaryId') summaryId: string): Promise<Summary> {
     try {
-      const summary = await this.summaryService.findOne(summaryId);
+      const summary = await this.summaryService.findOne(parseInt(summaryId, 10));
       if (!summary) {
         throw new HttpException('摘要未找到', HttpStatus.NOT_FOUND);
       }
@@ -102,7 +100,7 @@ export class SummaryController {
     name: 'summaryId',
     description: '摘要ID',
     required: true,
-    example: 'SUM123456',
+    example: '123',
   })
   @ApiBody({
     description: '更新摘要对象',
@@ -126,7 +124,7 @@ export class SummaryController {
     @Body() summary: Partial<CreateSummaryDto>,
   ): Promise<Summary> {
     try {
-      return this.summaryService.update(summaryId, summary);
+      return this.summaryService.update(parseInt(summaryId, 10), summary);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -138,14 +136,14 @@ export class SummaryController {
     name: 'summaryId',
     description: '摘要ID',
     required: true,
-    example: 'SUM123456',
+    example: '123',
   })
   @ApiResponse({ status: 200, description: '摘要删除成功' })
   @ApiResponse({ status: 404, description: '摘要未找到' })
   @ApiResponse({ status: 500, description: '服务器内部错误' })
   async remove(@Param('summaryId') summaryId: string): Promise<void> {
     try {
-      await this.summaryService.remove(summaryId);
+      await this.summaryService.remove(parseInt(summaryId, 10));
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

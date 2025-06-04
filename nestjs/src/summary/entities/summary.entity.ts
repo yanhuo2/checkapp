@@ -1,11 +1,11 @@
-import { Entity, Column, OneToMany } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
 import { ReviewSummary } from '../../review-summary/entities/review-summary.entity';
 import { SummaryExam } from '../../summary-exam/entities/summary-exam.entity';
 
 @Entity('Summary')
 export class Summary {
-  @Column({ primary: true, name: 'summaryID' })
-  summaryId: string;
+  @PrimaryGeneratedColumn()
+  ID: number;
 
   @Column({ name: 'diagnosisCode' })
   diagnosisCode: string;

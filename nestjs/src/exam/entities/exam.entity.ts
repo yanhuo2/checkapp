@@ -5,12 +5,6 @@ export class Exam {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'Order_ID' })
-  Order_ID: string;
-
-  @Column({ name: 'Exam_ID' })
-  Exam_ID: string;
-
   @Column({ name: 'Exam_Name' })
   Exam_Name: string;
 

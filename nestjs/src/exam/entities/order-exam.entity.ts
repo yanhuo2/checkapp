@@ -11,10 +11,10 @@ export class OrderExam {
   @Column({ name: 'ExamID' })
   ExamID: number;
 
-  @Column({ name: 'hospital_id', default: 1 })
+  @Column({ name: 'hospital_id' })
   hospital_id: number;
 
-  @Column({ name: 'system_id', default: 1 })
+  @Column({ name: 'system_id' })
   system_id: number;
 
   @Column({ name: 'api_id', nullable: true })

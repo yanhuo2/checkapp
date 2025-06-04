@@ -14,7 +14,7 @@ export class ReviewSummaryController {
     status: 201,
     description: 'Review summary created successfully',
   })
-  async save(@Body() body: { reviewId: string; summaryID: string }) {
+  async save(@Body() body: { reviewId: number; summaryID: number }) {
     return this.reviewSummaryService.save(body.reviewId, body.summaryID);
   }
 
@@ -26,8 +26,8 @@ export class ReviewSummaryController {
     @Param('summaryId') summaryId: string,
   ): Promise<ReviewSummary | null> {
     return this.reviewSummaryService.getReviewSummaryByReviewAndSummary(
-      reviewId,
-      summaryId,
+      parseInt(reviewId, 10),
+      parseInt(summaryId, 10),
     );
   }
 }

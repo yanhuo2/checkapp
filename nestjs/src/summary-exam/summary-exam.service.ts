@@ -19,20 +19,20 @@ export class SummaryExamService {
     return this.summaryExamRepository.find();
   }
 
-  findOne(summaryId: string, examId: string) {
-    return this.summaryExamRepository.findOneBy({ summaryId, examId });
+  findOne(summaryID: number, examId: number) {
+    return this.summaryExamRepository.findOneBy({ summaryID, examId });
   }
 
   async update(
-    summaryId: string,
-    examId: string,
+    summaryID: number,
+    examId: number,
     summaryExam: Partial<SummaryExam>,
   ): Promise<SummaryExam> {
-    await this.summaryExamRepository.update({ summaryId, examId }, summaryExam);
-    return this.findOne(summaryId, examId);
+    await this.summaryExamRepository.update({ summaryID, examId }, summaryExam);
+    return this.findOne(summaryID, examId);
   }
 
-  async remove(summaryId: string, examId: string): Promise<void> {
-    await this.summaryExamRepository.delete({ summaryId, examId });
+  async remove(summaryID: number, examId: number): Promise<void> {
+    await this.summaryExamRepository.delete({ summaryID, examId });
   }
 }

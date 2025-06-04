@@ -6,12 +6,9 @@ export class Review {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ unique: true, name: 'reviewId' })
-  reviewId: string;
-
   @Column({ name: 'ReportURL', type: 'text' })
   reportUrl: string;
 
-  @OneToMany(() => ReviewSummary, reviewSummary => reviewSummary.review)
+  @OneToMany(() => ReviewSummary, (reviewSummary) => reviewSummary.review)
   reviewSummaries: ReviewSummary[];
 }

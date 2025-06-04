@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, NotFoundException } from '@nestjs/common';
 import { HospitalService } from './hospital.service';
 import { Hospital } from './entities/hospital.entity';
 import { HospitalSystem } from './entities/hospital-system.entity';
@@ -39,5 +39,28 @@ export class HospitalController {
   @Get('api/tag/:tag')
   async findApiByTag(@Param('tag') tag: string): Promise<HospitalSystemApi> {
     return this.hospitalService.findApiByTag(tag);
+  }
+}
+
+// 添加新的控制器处理/api/hospital/api/:id路径
+@Controller('api/hospital')
+export class HospitalApiController {
+  constructor(private readonly hospitalService: HospitalService) {}
+
+  @Get('api/:id')
+  async findApiById(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const api = await this.hospitalService.findApiById(id);
+      if (!api) {
+        throw new NotFoundException(`API配置ID ${id} 不存在`);
+      }
+      return api;
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      // 返回空对象而不是抛出异常
+      return {};
+    }
   }
 } 

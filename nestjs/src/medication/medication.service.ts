@@ -70,11 +70,16 @@ export class MedicationService {
 
   // 获取客户的所有用药信息记录
   async findByCustomerId(customerId: number): Promise<CustomerMedication[]> {
-    return this.medicationRepository.find({
-      where: { customerId },
-      relations: ['dictionary'],
-      order: { createTime: 'DESC' },
-    });
+    try {
+      return this.medicationRepository.find({
+        where: { customerId },
+        relations: ['dictionary'],
+        order: { createTime: 'DESC' },
+      });
+    } catch (error) {
+      this.logger.error(`获取客户用药记录失败: ${error.message}`, error.stack);
+      return []; // 返回空数组而不是抛出异常
+    }
   }
 
   // 根据ID查找用药信息记录

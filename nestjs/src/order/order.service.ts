@@ -236,7 +236,7 @@ export class OrderService {
           )
           SELECT 
             o.ID,
-            o.OrderID,
+            o.ID as OrderID,
             o.Customer_ID,
             o.Order_Code,
             o.Order_Time,
@@ -352,7 +352,7 @@ export class OrderService {
       const query = `
           SELECT 
             o.ID,
-            o.OrderID,
+            o.ID as OrderID,
             o.Customer_ID,
             o.Order_Code,
             o.Order_Time,
@@ -374,7 +374,12 @@ export class OrderService {
             c.blood_type,
             c.emergency_contact,
             c.emergency_phone,
-            r.ReviewID as ReviewID,
+            -- 通过Order_Review表关联Review表
+            (SELECT r.ID 
+             FROM Order_Review or_r 
+             JOIN Review r ON or_r.ReviewID = r.ID 
+             WHERE or_r.OrderID = o.ID 
+             LIMIT 1) as ReviewID,
             -- 诊断名称直接从关联表查询，避免子查询
             (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
              FROM Order_Summary os 
@@ -401,68 +406,27 @@ export class OrderService {
              JOIN User u ON a.Advice_User_ID = u.ID 
              WHERE a.OrderID = o.ID 
              ORDER BY a.datetime DESC LIMIT 1) as doctorName,
-            -- 最新的体检记录
-            (SELECT per.height 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as height,
-            (SELECT per.weight 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as weight,
-            (SELECT per.bmi 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as bmi,
-            (SELECT per.waist 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as waist,
-            (SELECT per.hip 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as hip,
-            (SELECT per.systolic_pressure 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as systolic_pressure,
-            (SELECT per.diastolic_pressure 
-             FROM Physical_Exam_Record per 
-             WHERE per.customer_id = c.ID 
-             ORDER BY per.exam_date DESC LIMIT 1) as diastolic_pressure
+            -- 获取最新的建议是否由AI创建
+            (SELECT a.AI_Created 
+             FROM Advice a 
+             WHERE a.OrderID = o.ID 
+             ORDER BY a.datetime DESC LIMIT 1) as ai_created
           FROM Orders o
-          JOIN Customer c ON o.Customer_ID = c.ID
+          LEFT JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          LEFT JOIN Order_Review or_r ON o.OrderID = or_r.OrderID 
-              AND or_r.hospital_id = o.hospital_id 
-              AND or_r.system_id = o.system_id 
-              AND (or_r.api_id = o.api_id OR (or_r.api_id IS NULL AND o.api_id IS NULL))
-          LEFT JOIN Review r ON or_r.ReviewID = r.reviewId
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-          WHERE ${isNumeric ? 'o.ID = ?' : 'o.OrderID = ?'}
-          LIMIT 1
+          WHERE ${isNumeric ? 'o.ID = ?' : 'o.Order_Code = ?'}
       `;
-
+      
       const result = await this.orderRepository.query(query, [orderId]);
       
-      if (result && result.length > 0) {
-        // 处理空值，确保字段有默认值
-        const order = result[0];
-        order.diagnosisNames = order.diagnosisNames || '-';
-        order.data_source_name = order.data_source_name || '-';
-        order.managerName = order.managerName || '-';
-        order.doctorName = order.doctorName || '-';
-        order.email = order.email || '-';
-        order.address = order.address || '-';
-        order.marital_status = order.marital_status !== null ? order.marital_status : '-';
-        
-        // 将单条记录包装成数组返回以兼容现有接口
-        return [order] as Order[];
+      if (!result || result.length === 0) {
+        throw new Error(`未找到ID为 ${orderId} 的订单`);
       }
       
-      return [] as Order[];
+      return result;
     } catch (error) {
-      console.error('Error in getOrdersByID:', error);
+      this.logger.error(`订单查询失败: ${error.message}`);
       throw error;
     }
   }
@@ -479,9 +443,9 @@ export class OrderService {
       }
 
       const query = `
-        SELECT DISTINCT diagnosisName
-        FROM Summary
-        WHERE diagnosisName IS NOT NULL
+        SELECT DISTINCT diagnosisName 
+        FROM Summary 
+        WHERE diagnosisName IS NOT NULL 
         ORDER BY diagnosisName
       `;
 
@@ -529,6 +493,36 @@ export class OrderService {
     }
   }
 
+  async getHospitals(): Promise<string[]> {
+    try {
+      // 使用缓存键
+      const cacheKey = 'hospitals';
+
+      // 检查缓存
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
+        return cachedData.data;
+      }
+
+      // 根据需求，返回指定的医院列表（修正名称）
+      const hospitals = [
+        "黄冈市中心医院（袋鼠）", 
+        "黄冈市中心医院（体软）", 
+        "黄冈市中医院（体软）", 
+        "余干县人民医院（体软）"
+      ];
+
+      // 存入缓存
+      this.cache.set(cacheKey, { data: hospitals, timestamp: Date.now() });
+
+      this.logger.log(`获取到 ${hospitals.length} 家医院`);
+      return hospitals;
+    } catch (error) {
+      console.error('Error getting hospitals:', error);
+      throw new Error(`Failed to get hospitals: ${error.message}`);
+    }
+  }
+
   async cancelAssignment(orderIds: string[]): Promise<void> {
     try {
       // 开始事务
@@ -537,7 +531,7 @@ export class OrderService {
           // 首先获取UUID对应的数字ID
           const getIdsQuery = `
             SELECT ID FROM Orders
-            WHERE OrderID IN (?)
+            WHERE ID IN (?)
           `;
           
           const idsResult = await transactionalEntityManager.query(getIdsQuery, [orderIds]);
@@ -588,66 +582,12 @@ export class OrderService {
     }
   }
 
-  // 通过OrderID直接获取所有相关的诊断摘要信息
-  async getDiagnosisByOrderId(orderId: string) {
-    try {
-      // 首先获取订单的hospital_id、system_id和api_id
-      const orderQuery = `
-        SELECT OrderID, hospital_id, system_id, api_id
-        FROM Orders
-        WHERE OrderID = ? OR ID = ?
-      `;
-      
-      const orderInfo = await this.connection.query(orderQuery, [orderId, orderId]);
-      
-      if (!orderInfo || orderInfo.length === 0) {
-        return {
-          success: false,
-          message: `未找到ID为 ${orderId} 的订单`
-        };
-      }
-      
-      const order = orderInfo[0];
-      
-      // 使用新建立的Order_Summary关系表直接查询，加入hospital_id、system_id和api_id条件
-      const diagnosisQuery = `
-        SELECT s.diagnosisCode, s.diagnosisName, s.summaryAdvise, s.consultAdvise
-        FROM Summary s
-        JOIN Order_Summary os ON s.summaryID = os.SummaryID
-        WHERE os.OrderID = ?
-          AND os.hospital_id = ?
-          AND os.system_id = ?
-          AND (os.api_id = ? OR (os.api_id IS NULL AND ? IS NULL))
-        ORDER BY s.diagnosisName
-      `;
-      
-      const diagnosisResults = await this.connection.query(diagnosisQuery, [
-        order.OrderID, 
-        order.hospital_id, 
-        order.system_id, 
-        order.api_id,
-        order.api_id
-      ]);
-
-      return {
-        success: true,
-        data: diagnosisResults
-      };
-    } catch (error) {
-      this.logger.error(`通过OrderID获取诊断摘要失败: ${error.message}`, error.stack);
-      return {
-        success: false,
-        message: `获取诊断摘要失败: ${error.message}`
-      };
-    }
-  }
-
   async getOrderByUUID(uuid: string): Promise<any> {
     try {
       const query = `
         SELECT *
         FROM Orders
-        WHERE OrderID = ?
+        WHERE Order_Code = ?
       `;
       
       const result = await this.orderRepository.query(query, [uuid]);
@@ -660,36 +600,6 @@ export class OrderService {
     } catch (error) {
       this.logger.error(`通过UUID获取订单失败: ${error.message}`, error.stack);
       throw error;
-    }
-  }
-
-  async getHospitals(): Promise<string[]> {
-    try {
-      // 使用缓存键
-      const cacheKey = 'hospitals';
-
-      // 检查缓存
-      const cachedData = this.cache.get(cacheKey);
-      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
-        return cachedData.data;
-      }
-
-      // 根据需求，返回指定的医院列表（修正名称）
-      const hospitals = [
-        "黄冈市中心医院（袋鼠）", 
-        "黄冈市中心医院（体软）", 
-        "黄冈市中医院（体软）", 
-        "余干县人民医院（体软）"
-      ];
-
-      // 存入缓存
-      this.cache.set(cacheKey, { data: hospitals, timestamp: Date.now() });
-
-      this.logger.log(`获取到 ${hospitals.length} 家医院`);
-      return hospitals;
-    } catch (error) {
-      console.error('Error getting hospitals:', error);
-      throw new Error(`Failed to get hospitals: ${error.message}`);
     }
   }
 

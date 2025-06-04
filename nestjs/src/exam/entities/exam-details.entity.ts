@@ -5,9 +5,6 @@ export class ExamDetails {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'Order_ID' })
-  Order_ID: number;
-
   @Column({ name: 'Exam_Main_ID', nullable: true })
   Exam_Main_ID: number;
 

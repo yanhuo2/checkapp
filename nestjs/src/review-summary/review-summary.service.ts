@@ -10,7 +10,7 @@ export class ReviewSummaryService {
     private reviewSummaryRepository: Repository<ReviewSummary>,
   ) {}
 
-  async save(reviewId: string, summaryId: string): Promise<number | void> {
+  async save(reviewId: number, summaryId: number): Promise<number | void> {
     const existingRecord = await this.reviewSummaryRepository.findOne({
       where: { ReviewID: reviewId, SummaryID: summaryId },
     });
@@ -29,8 +29,8 @@ export class ReviewSummaryService {
   }
 
   async getReviewSummaryByReviewAndSummary(
-    reviewId: string,
-    summaryId: string,
+    reviewId: number,
+    summaryId: number,
   ): Promise<ReviewSummary | null> {
     return this.reviewSummaryRepository.findOne({
       where: { ReviewID: reviewId, SummaryID: summaryId },

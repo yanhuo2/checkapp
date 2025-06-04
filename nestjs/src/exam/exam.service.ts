@@ -55,8 +55,21 @@ export class ExamService {
   
   // 根据订单ID查询检查项目详情
   async findDetailsByOrderId(orderId: string): Promise<any[]> {
+    // 首先查询Order_Exam表获取与该订单关联的所有检查项目ID
+    const orderExams = await this.orderExamRepository.find({
+      where: { OrderID: parseInt(orderId) },
+    });
+    
+    if (!orderExams || orderExams.length === 0) {
+      return [];
+    }
+    
+    // 获取所有检查项目ID
+    const examIds = orderExams.map((oe) => oe.ExamID);
+    
+    // 查询检查项目详情
     return this.examDetailsRepository.find({
-      where: { Order_ID: parseInt(orderId) },
+      where: { Exam_Main_ID: In(examIds) },
       order: { ID: 'ASC' },
     });
   }

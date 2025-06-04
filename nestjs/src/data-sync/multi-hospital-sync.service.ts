@@ -348,9 +348,13 @@ export class MultiHospitalSyncService {
         }
         
         // 查询是否已存在
-        const existingSummary = await this.summaryRepository.findOne({
-          where: { summaryId: summaryId }
-        });
+        let existingSummary = null;
+        if (summaryId) {
+          // 先尝试通过外部 ID 查找
+          existingSummary = await this.summaryRepository.findOne({
+            where: { ID: summaryId }
+          });
+        }
         
         if (!existingSummary) {
           this.logger.log(`创建新的摘要记录: ${summaryId}`);
@@ -372,7 +376,6 @@ export class MultiHospitalSyncService {
           try {
             // 创建新的summary记录
             const newSummary = this.summaryRepository.create({
-              summaryId: summaryId,
               diagnosisCode: diagnosisCode,
               diagnosisName: diagnosisName,
               summaryAdvise: summaryAdvise,

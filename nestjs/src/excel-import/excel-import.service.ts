@@ -1678,7 +1678,7 @@ export class ExcelImportService {
               if (reviewIds && reviewIds.length > 0) {
                 // 如果找到了关联记录，根据ReviewID获取评审详情
                 existingReview = await transactionalEntityManager.findOne(ReviewEntity, {
-                  where: { reviewId: reviewIds[0].ReviewID }
+                  where: { ID: reviewIds[0].ReviewID }
                 });
               }
               
@@ -1694,7 +1694,6 @@ export class ExcelImportService {
             } else {
               // 创建评审
               const review = new ReviewEntity();
-              review.reviewId = uuidv4();
               review.reportUrl = '';
               
               // 保存评审
@@ -1707,7 +1706,7 @@ export class ExcelImportService {
                  VALUES (?, ?, ?, ?, ?)`,
                 [
                   String(savedOrder.orderId), 
-                  savedReview.reviewId, 
+                  savedReview.ID, 
                   savedOrder.hospitalId || 1,
                   savedOrder.systemId || 1,
                   savedOrder.apiId || null
@@ -1785,7 +1784,6 @@ export class ExcelImportService {
                 } else {
                   // 创建新诊断
                   const summary = new SummaryEntity();
-                  summary.summaryId = uuidv4();
                   summary.diagnosisCode = diagnosisCode || '';
                   summary.diagnosisName = diagnosisName;
                   summary.summaryAdvise = data.summary_advise || '';
@@ -1797,12 +1795,12 @@ export class ExcelImportService {
                 
                 // 创建关联关系
                 if (savedSummary && savedSummary.diagnosisName) {
-                  this.logger.debug('创建OrderSummary关联, OrderID:', savedOrder.orderId, 'SummaryID:', savedSummary.summaryId);
+                  this.logger.debug('创建OrderSummary关联, OrderID:', savedOrder.orderId, 'SummaryID:', savedSummary.ID);
                   try {
                     // 直接SQL插入到Order_Summary表
                     await transactionalEntityManager.query(
                       `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
-                      [savedOrder.orderId, savedSummary.summaryId]
+                      [savedOrder.orderId, savedSummary.ID]
                     );
                     this.logger.debug('成功创建Order_Summary关联');
                   } catch (sqlError) {
@@ -2167,7 +2165,7 @@ export class ExcelImportService {
   /**
    * 创建或更新Order和Summary的关联
    */
-  async createOrUpdateOrderSummary(orderId: string, summaryId: string): Promise<OrderSummaryEntity> {
+  async createOrUpdateOrderSummary(orderId: string, summaryId: number): Promise<OrderSummaryEntity> {
     try {
       // 先查找是否已存在关联
       let orderSummary = await this.orderSummaryRepository.findOne({

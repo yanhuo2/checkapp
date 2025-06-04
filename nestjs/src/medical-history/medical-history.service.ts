@@ -180,11 +180,16 @@ export class MedicalHistoryService {
   async findByCustomerId(
     customerId: number,
   ): Promise<CustomerMedicalHistory[]> {
-    return this.medicalHistoryRepository.find({
-      where: { customerId },
-      relations: ['dictionary'],
-      order: { createTime: 'DESC' },
-    });
+    try {
+      return this.medicalHistoryRepository.find({
+        where: { customerId },
+        relations: ['dictionary'],
+        order: { createTime: 'DESC' },
+      });
+    } catch (error) {
+      this.logger.error(`获取客户病史记录失败: ${error.message}`, error.stack);
+      return []; // 返回空数组而不是抛出异常
+    }
   }
 
   // 根据ID查找既往病史记录

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Hospital } from './entities/hospital.entity';
@@ -56,5 +56,16 @@ export class HospitalService {
     return this.hospitalSystemApiRepository.findOne({
       where: { tag }
     });
+  }
+  
+  // 根据ID获取API配置
+  async findApiById(id: number): Promise<HospitalSystemApi> {
+    try {
+      return await this.hospitalSystemApiRepository.findOne({
+        where: { ID: id }
+      });
+    } catch (error) {
+      return null;
+    }
   }
 } 

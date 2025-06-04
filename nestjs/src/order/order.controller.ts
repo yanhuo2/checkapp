@@ -323,7 +323,7 @@ export class OrderController {
     try {
       // 首先获取订单的hospital_id、system_id和api_id，只匹配ID
       const orderQuery = `
-        SELECT ID, OrderID, hospital_id, system_id, api_id
+        SELECT ID, ID as OrderID, hospital_id, system_id, api_id
         FROM Orders
         WHERE ID = ?
       `;

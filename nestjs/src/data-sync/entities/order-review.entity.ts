@@ -12,7 +12,7 @@ export class OrderReviewEntity {
   orderId: string;
 
   @Column({ name: 'ReviewID' })
-  reviewId: string;
+  reviewId: number;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
@@ -27,8 +27,8 @@ export class OrderReviewEntity {
   @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
   order: OrderEntity;
 
-  @ManyToOne(() => ReviewEntity, review => review.orderReviews)
-  @JoinColumn({ name: 'ReviewID', referencedColumnName: 'reviewId' })
+  @ManyToOne(() => ReviewEntity, (review) => review.orderReviews)
+  @JoinColumn({ name: 'ReviewID', referencedColumnName: 'ID' })
   review: ReviewEntity;
   
   @ManyToOne(() => DataSourceEntity)

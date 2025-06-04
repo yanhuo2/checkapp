@@ -14,16 +14,16 @@ export class ReviewSummary {
   ID: number;
 
   @Column({ name: 'ReviewID' })
-  ReviewID: string;
+  ReviewID: number;
 
   @Column({ name: 'SummaryID' })
-  SummaryID: string;
+  SummaryID: number;
 
   @ManyToOne(() => Review)
-  @JoinColumn({ name: 'ReviewID', referencedColumnName: 'reviewId' })
+  @JoinColumn({ name: 'ReviewID', referencedColumnName: 'ID' })
   review: Review;
 
   @ManyToOne(() => Summary)
-  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryId' })
+  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'ID' })
   summary: Summary;
 }

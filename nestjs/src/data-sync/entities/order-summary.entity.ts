@@ -12,7 +12,7 @@ export class OrderSummaryEntity {
   orderId: string;
 
   @Column({ name: 'SummaryID' })
-  summaryId: string;
+  summaryId: number;
   
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
@@ -28,7 +28,7 @@ export class OrderSummaryEntity {
   order: OrderEntity;
 
   @ManyToOne(() => SummaryEntity)
-  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'summaryId' })
+  @JoinColumn({ name: 'SummaryID', referencedColumnName: 'ID' })
   summary: SummaryEntity;
   
   @ManyToOne(() => DataSourceEntity)

@@ -7,9 +7,6 @@ export class ReviewEntity {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'reviewId', unique: true })
-  reviewId: string;
-
   @Column({ name: 'ReportName', nullable: true })
   reportName: string;
 

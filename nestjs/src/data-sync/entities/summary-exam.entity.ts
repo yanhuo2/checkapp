@@ -1,20 +1,20 @@
-import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { SummaryEntity } from './summary.entity';
 import { ExamEntity } from './exam.entity';
 
 @Entity('Summary_Exam')
 export class SummaryExamEntity {
-  @Column({ primary: true })
-  summaryID: string;
+  @PrimaryColumn({ name: 'summaryID' })
+  summaryID: number;
 
-  @Column({ primary: true, name: 'examId' })
-  examId: string;
+  @PrimaryColumn({ name: 'examId' })
+  examId: number;
 
   @ManyToOne(() => SummaryEntity)
-  @JoinColumn({ name: 'summaryID' })
+  @JoinColumn({ name: 'summaryID', referencedColumnName: 'ID' })
   summary: SummaryEntity;
 
   @ManyToOne(() => ExamEntity)
-  @JoinColumn({ name: 'examId', referencedColumnName: 'Exam_ID' })
+  @JoinColumn({ name: 'examId', referencedColumnName: 'ID' })
   exam: ExamEntity;
 }
