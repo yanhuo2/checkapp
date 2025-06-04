@@ -270,29 +270,29 @@
         .info-card {
             background: #ffffff;
             border-radius: 12px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
             border: 1px solid #e9ecef;
         }
 
         .info-card h2 {
             color: #333;
-            font-size: 1.25rem;
+            font-size: 1.1rem;
             font-weight: 600;
-            margin-bottom: 1.2rem;
-            padding-bottom: 0.8rem;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.5rem;
             border-bottom: 1px solid #f0f0f0;
         }
 
         .info-card .row {
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.3rem;
         }
 
         .info-card .row p {
-            margin-bottom: 0.8rem;
-            font-size: 0.95rem;
-            line-height: 1.5;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            line-height: 1.4;
         }
 
         .info-card .row strong {
@@ -308,8 +308,8 @@
         /* 编辑按钮样式 */
         .info-card .btn-outline-primary {
             border-radius: 6px;
-            font-size: 0.85rem;
-            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+            padding: 0.25rem 0.6rem;
             border-color: #1a73e8;
             color: #1a73e8;
         }
@@ -407,7 +407,6 @@
 
         /* 容器样式优化 */
         .container {
-            max-width: 1140px;
             padding: 0 1rem;
         }
 
@@ -747,10 +746,9 @@
         
         /* 健康档案模块样式 */
         .history-section {
-            margin-bottom: 1.5rem;
+            margin-bottom: 0.8rem;
             background-color: #f8fbff;
             border-radius: 8px;
-            padding: 1rem;
             border: 1px solid #e9ecef;
         }
         
@@ -762,13 +760,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 0.75rem;
-            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.3rem;
             border-bottom: 1px solid #e9ecef;
         }
         
         .section-header h3 {
-            font-size: 1.1rem;
+            font-size: 0.95rem;
             font-weight: 500;
             color: #1a73e8;
             margin: 0;
@@ -778,8 +776,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 32px;
-            height: 32px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             background-color: #1a73e8;
             color: white;
@@ -793,17 +791,17 @@
         }
         
         .section-content {
-            padding: 0.5rem 0;
+            padding: 0.3rem 0;
         }
         
         .history-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.75rem;
+            padding: 0.5rem;
             background-color: white;
             border-radius: 6px;
-            margin-bottom: 0.75rem;
+            margin-bottom: 0.5rem;
             border: 1px solid #e9ecef;
             transition: all 0.2s ease;
         }
@@ -824,20 +822,20 @@
         .history-actions {
             display: none;
             flex-shrink: 0;
-            margin-left: 0.75rem;
+            margin-left: 0.5rem;
         }
         
         .history-item:hover .history-actions {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.3rem;
         }
         
         .btn-action {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 28px;
-            height: 28px;
+            width: 24px;
+            height: 24px;
             border-radius: 4px;
             color: white;
             border: none;
@@ -965,14 +963,14 @@
     <!-- 引入公共头部文件 -->
     <%- include('header.ejs'); %>
 
-    <div class="container mt-5">
+    <div class="container mt-4">
         <!-- Toast container -->
         <div id="toastContainer" aria-live="polite" aria-atomic="true" class="position-absolute top-50 start-50 translate-middle p-3" style="z-index: 11">
             <div id="liveToast" class="toast hide" role="alert" aria-live="assertive" aria-atomic="true">
                 <div class="toast-header">
                     <strong class="me-auto">提示</strong>
                     <small>现在</small>
-                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="toast-body">
                     提交成功
@@ -980,8 +978,8 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="mb-0">编辑建议</h1>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="mb-0" style="font-size: 1.5rem; padding-bottom: 0.5rem;">编辑建议</h1>
             <!-- <a href="/OrderList" class="btn btn-outline-primary back-btn">
                 <i class="fas fa-arrow-left me-2"></i>返回订单列表
             </a> -->
@@ -994,172 +992,156 @@
                 </button>
             </h2>
             <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <p><strong>姓名:</strong> <span id="customer-name"></span></p>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <p><strong>性别:</strong> <span id="customer-gender"></span></p>
                 </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>身份证号:</strong> <span id="customer-id"></span></p>
-                </div>
-                <div class="col-md-6">
-                    <p><strong>手机号码:</strong> <span id="customer-phone"></span></p>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>出生日期:</strong> <span id="customer-birthday"></span></p>
-                </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <p><strong>年龄:</strong> <span id="customer-age"></span></p>
                 </div>
             </div>
             <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-4">
+                    <p><strong>身份证号:</strong> <span id="customer-id"></span></p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>手机号码:</strong> <span id="customer-phone"></span></p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>出生日期:</strong> <span id="customer-birthday"></span></p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4">
                     <p><strong>身高:</strong> <span id="customer-height"></span></p>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <p><strong>体重:</strong> <span id="customer-weight"></span></p>
                 </div>
-            </div>
-            <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <p><strong>婚姻状况:</strong> <span id="customer-marital-status"></span></p>
                 </div>
-                <div class="col-md-6">
-                    <p><strong>电子邮箱:</strong> <span id="customer-email"></span></p>
-                </div>
             </div>
             <div class="row">
-                <div class="col-md-12">
+                <div class="col-md-4">
+                    <p><strong>电子邮箱:</strong> <span id="customer-email"></span></p>
+                </div>
+                <div class="col-md-8">
                     <p><strong>联系地址:</strong> <span id="customer-address"></span></p>
                 </div>
             </div>
         </div>
 
         <!-- 健康档案模块 - 既往病史 -->
-        <div class="row">
-            <div class="col-md-12">
-                <div id="medical-history" class="info-card">
-                    <h2>
-                        既往病史
-                        <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medical-history">
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                    </h2>
-                    <div id="medical-history-content" class="main-scrollable-content">
-                        <div class="row">
-                            <!-- 手术史 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>手术史</h3>
-                                        <button class="btn btn-sm btn-add" data-type="SURGERY" data-category="MEDICAL_HISTORY">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="surgery-history">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+        <div class="medical-records-row">
+            <div id="medical-history" class="info-card">
+                <h2>
+                    既往病史
+                    <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medical-history">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </h2>
+                <div id="medical-history-content" class="main-scrollable-content">
+                    <div class="row">
+                        <!-- 手术史 -->
+                        <div class="col-md-6">
+                            <div class="history-section">
+                                <div class="section-header">
+                                    <h3>手术史</h3>
+                                    <button class="btn btn-sm btn-add" data-type="SURGERY" data-category="MEDICAL_HISTORY">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
                                 </div>
-                            </div>
-
-                            <!-- 过敏史 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>过敏史</h3>
-                                        <button class="btn btn-sm btn-add" data-type="ALLERGY" data-category="MEDICAL_HISTORY">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="allergy-history">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                                <div class="section-content" id="surgery-history">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="row mt-4">
-                            <!-- 慢性病 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>慢性病</h3>
-                                        <button class="btn btn-sm btn-add" data-type="CHRONIC" data-category="MEDICAL_HISTORY">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="chronic-history">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                        <!-- 过敏史 -->
+                        <div class="col-md-6">
+                            <div class="history-section">
+                                <div class="section-header">
+                                    <h3>过敏史</h3>
+                                    <button class="btn btn-sm btn-add" data-type="ALLERGY" data-category="MEDICAL_HISTORY">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="section-content" id="allergy-history">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
+                        </div>
+                    </div>
 
-                            <!-- 遗传疾病 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>遗传疾病</h3>
-                                        <button class="btn btn-sm btn-add" data-type="GENETIC" data-category="MEDICAL_HISTORY">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="genetic-history">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                    <div class="row mt-4" style="margin-top: 10px !important;">
+                        <!-- 慢性病 -->
+                        <div class="col-md-6">
+                            <div class="history-section">
+                                <div class="section-header">
+                                    <h3>慢性病</h3>
+                                    <button class="btn btn-sm btn-add" data-type="CHRONIC" data-category="MEDICAL_HISTORY">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="section-content" id="chronic-history">
+                                    <p class="no-records">暂无记录</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 遗传疾病 -->
+                        <div class="col-md-6">
+                            <div class="history-section">
+                                <div class="section-header">
+                                    <h3>遗传疾病</h3>
+                                    <button class="btn btn-sm btn-add" data-type="GENETIC" data-category="MEDICAL_HISTORY">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="section-content" id="genetic-history">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 健康档案模块 - 用药信息 -->
-        <div class="row mt-3">
-            <div class="col-md-12">
-                <div id="medication-info" class="info-card">
-                    <h2>
-                        用药信息
-                        <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medication-info">
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                    </h2>
-                    <div id="medication-info-content" class="main-scrollable-content">
-                        <div class="row">
-                            <!-- 长期用药 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>长期用药</h3>
-                                        <button class="btn btn-sm btn-add" data-type="LONG_TERM" data-category="MEDICATION">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="long-term-medication">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
-                                </div>
-                            </div>
+            <!-- 健康档案模块 - 用药信息 -->
+            <div id="medication-info" class="info-card">
+                <h2>
+                    用药信息
+                    <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medication-info">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </h2>
+                <div id="medication-info-content" class="main-scrollable-content">
+                    <!-- 长期用药 -->
+                    <div class="history-section" style="margin-bottom: 10px;">
+                        <div class="section-header">
+                            <h3>长期用药</h3>
+                            <button class="btn btn-sm btn-add" data-type="LONG_TERM" data-category="MEDICATION">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <div class="section-content" id="long-term-medication">
+                            <p class="no-records">暂无记录</p>
+                        </div>
+                    </div>
 
-                            <!-- 疫苗接种记录 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>疫苗接种记录</h3>
-                                        <button class="btn btn-sm btn-add" data-type="VACCINE" data-category="MEDICATION">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="vaccine-record">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
-                                </div>
-                            </div>
+                    <!-- 疫苗接种记录 -->
+                    <div class="history-section">
+                        <div class="section-header">
+                            <h3>疫苗接种记录</h3>
+                            <button class="btn btn-sm btn-add" data-type="VACCINE" data-category="MEDICATION">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <div class="section-content" id="vaccine-record">
+                            <p class="no-records">暂无记录</p>
                         </div>
                     </div>
                 </div>
@@ -1167,7 +1149,7 @@
         </div>
 
         <!-- 健康档案模块 - 生活质量 -->
-        <div class="row mt-3">
+        <div class="row">
             <div class="col-md-12">
                 <div id="lifestyle-info" class="info-card">
                     <h2>
@@ -1177,7 +1159,7 @@
                         </button>
                     </h2>
                     <div id="lifestyle-info-content" class="main-scrollable-content">
-                        <div class="row">
+                        <div class="row clearfix">
                             <!-- 运动情况 -->
                             <div class="col-md-6">
                                 <div class="history-section">
@@ -1207,9 +1189,7 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="row mt-4">
+                        
                             <!-- 睡眠情况 -->
                             <div class="col-md-6">
                                 <div class="history-section">
@@ -1239,9 +1219,7 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="row mt-4">
+                        
                             <!-- 吸烟情况 -->
                             <div class="col-md-6">
                                 <div class="history-section">
@@ -1262,11 +1240,11 @@
                                 <div class="history-section">
                                     <div class="section-header">
                                         <h3>饮酒情况</h3>
-                                        <button class="btn btn-sm btn-add" data-type="DRINKING" data-category="LIFESTYLE">
+                                        <button class="btn btn-sm btn-add" data-type="ALCOHOL" data-category="LIFESTYLE">
                                             <i class="fas fa-plus"></i>
                                         </button>
                                     </div>
-                                    <div class="section-content" id="drinking-status">
+                                    <div class="section-content" id="alcohol-status">
                                         <p class="no-records">暂无记录</p>
                                     </div>
                                 </div>
@@ -1608,7 +1586,7 @@
                         
                         <div class="row g-3">
                             <!-- 第一列 -->
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <!-- 添加名字字段 -->
                                 <div class="mb-3">
                                     <label for="edit-customer-name-input" class="form-label">姓名</label>
@@ -1650,7 +1628,7 @@
                             </div>
                             
                             <!-- 第二列 -->
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <!-- 添加身份证号字段 -->
                                 <div class="mb-3">
                                     <label for="edit-customer-idcard-input" class="form-label">身份证号</label>

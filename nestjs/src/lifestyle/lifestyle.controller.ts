@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { LifestyleService } from './lifestyle.service';
 import { CustomerLifestyleDetail } from './entities/lifestyle.entity';
 import { CreateLifestyleDto } from './dto/create-lifestyle.dto';
@@ -26,9 +26,12 @@ export class LifestyleController {
     return this.lifestyleService.remove(id);
   }
 
-  // 获取客户的所有生活质量记录
+  // 获取客户的所有生活质量记录，可选按类型过滤
   @Get(':customerId')
-  async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerLifestyleDetail[]> {
-    return this.lifestyleService.findByCustomerId(customerId);
+  async findByCustomerId(
+    @Param('customerId') customerId: number,
+    @Query('type') type?: string
+  ): Promise<CustomerLifestyleDetail[]> {
+    return this.lifestyleService.findByCustomerId(customerId, type);
   }
 } 

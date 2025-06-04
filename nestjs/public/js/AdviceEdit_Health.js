@@ -140,6 +140,9 @@ document.addEventListener('DOMContentLoaded', () => {
     recordElement.dataset.id = record.id || record.historyId || record.medicationId || record.detailId;
     recordElement.dataset.dictId = record.dictId;
     
+    // 设置固定高度以避免鼠标悬停时高度变化
+    recordElement.style.minHeight = '36px';
+    
     recordElement.innerHTML = `
       <div class="history-content">${content}</div>
       <div class="history-actions">
@@ -337,6 +340,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 渲染生活质量数据
   function displayLifestyle(records, dictionary) {
+    console.log('生活质量记录:', records);
+    
     // 清空容器
     const containers = {
       'EXERCISE': document.getElementById('exercise-status'),
@@ -344,24 +349,29 @@ document.addEventListener('DOMContentLoaded', () => {
       'SLEEP': document.getElementById('sleep-status'),
       'MENTAL': document.getElementById('mental-status'),
       'SMOKING': document.getElementById('smoking-status'),
-      'DRINKING': document.getElementById('drinking-status')
+      'ALCOHOL': document.getElementById('alcohol-status')
     };
     
-    // 重置为"暂无记录"
+    console.log('生活质量容器元素:', containers);
+    
+    // 重置所有容器为"暂无记录"
     for (const key in containers) {
       if (containers[key]) {
         containers[key].innerHTML = '<p class="no-records">暂无记录</p>';
+      } else {
+        console.error(`容器 ${key} 不存在`);
       }
     }
     
     // 渲染记录
     if (records && records.length > 0) {
       records.forEach(record => {
-        // 检查是否有关联的字典数据
+        // 确保record.dictionary存在，这是通过关联查询返回的字典数据
+        let containerKey = null;
+        
         if (record.dictionary) {
           // 获取字典编码，并处理数字编码的情况
           const dictCode = record.dictionary.code;
-          let containerKey;
           
           // 处理数字编码情况，将数字编码映射到字符串编码
           switch(dictCode) {
@@ -387,21 +397,17 @@ document.addEventListener('DOMContentLoaded', () => {
               break;
             case '6': 
             case 6: 
-              containerKey = 'DRINKING'; 
+            case 'DRINKING': // 兼容旧代码中可能使用的DRINKING
+              containerKey = 'ALCOHOL'; 
               break;
             default: 
-              containerKey = dictCode; // 如果已经是字符串编码，直接使用
-          }
-          
-          if (containers[containerKey]) {
-            renderRecordItem(record, containers[containerKey], dictionary);
+              containerKey = dictCode;
           }
         } else {
           // 如果没有关联的字典数据，尝试通过dictId查找
           const dictItem = getDictItemById(dictionary, record.dictId);
           if (dictItem) {
             // 处理字典项的编码
-            let containerKey;
             switch(dictItem.code) {
               case '1': 
               case 1: 
@@ -425,16 +431,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 break;
               case '6': 
               case 6: 
-                containerKey = 'DRINKING'; 
+              case 'DRINKING': // 兼容旧代码中可能使用的DRINKING
+                containerKey = 'ALCOHOL'; 
                 break;
               default: 
                 containerKey = dictItem.code;
             }
-            
-            if (containers[containerKey]) {
-              renderRecordItem(record, containers[containerKey], dictionary);
-            }
           }
+        }
+        
+        if (containerKey && containers[containerKey]) {
+          // 清除"暂无记录"
+          const noRecords = containers[containerKey].querySelector('.no-records');
+          if (noRecords) {
+            containers[containerKey].innerHTML = '';
+          }
+          
+          renderRecordItem(record, containers[containerKey], dictionary);
+        } else {
+          console.warn('找不到对应容器:', containerKey, record);
         }
       });
     }
@@ -744,11 +759,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
       deleteModal.hide();
       
-      // 刷新数据
-      initializeData();
-      
       // 显示成功提示
       showToast('删除记录成功');
+      
+      // 完全重新加载数据，而不是尝试局部更新
+      await initializeData();
+      
     } catch (error) {
       console.error('删除记录出错:', error);
       showToast('删除记录失败，请重试', 'danger');

@@ -68,13 +68,21 @@ export class LifestyleService {
     }
   }
 
-  // 获取客户的所有生活质量记录
-  async findByCustomerId(customerId: number): Promise<CustomerLifestyleDetail[]> {
-    return this.lifestyleRepository.find({
-      where: { customerId },
-      relations: ['dictionary'],
-      order: { createTime: 'DESC' },
-    });
+  // 获取客户的所有生活质量记录，可选按类型过滤
+  async findByCustomerId(customerId: number, type?: string): Promise<CustomerLifestyleDetail[]> {
+    // 基本查询
+    const query = this.lifestyleRepository
+      .createQueryBuilder('lifestyle')
+      .leftJoinAndSelect('lifestyle.dictionary', 'dictionary')
+      .where('lifestyle.customerId = :customerId', { customerId })
+      .orderBy('lifestyle.createTime', 'DESC');
+    
+    // 如果提供了类型，添加类型过滤
+    if (type) {
+      query.andWhere('dictionary.code = :type', { type });
+    }
+    
+    return query.getMany();
   }
 
   // 根据ID查找生活质量记录
