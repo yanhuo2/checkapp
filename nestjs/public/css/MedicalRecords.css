@@ -58,6 +58,84 @@
   border: 1px solid #e9ecef;
 }
 
+/* 体检记录块样式 */
+.exam-record-block {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 2px dashed #e9ecef;
+  position: relative;
+  overflow: visible;
+}
+
+.exam-record-block:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.exam-record-block::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 5px;
+  background-color: #f8f9fa;
+  border-radius: 3px;
+}
+
+.exam-record-block h2 {
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  color: #343a40;
+  font-weight: 600;
+}
+
+/* 记录标题和内容样式 */
+.exam-record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.2rem;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin-bottom: 2px;
+}
+
+.exam-record-header:hover {
+  background-color: #e9ecef;
+}
+
+.exam-record-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #343a40;
+}
+
+.exam-record-date {
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.exam-record-content {
+  background-color: #fff;
+  border-radius: 0 0 8px 8px;
+  transition: all 0.3s ease;
+  overflow: visible;
+  max-height: 10000px;
+  padding: 20px;
+}
+
+.exam-record-content.collapsed {
+  max-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
 /* 套餐信息样式 */
 .package-info-container {
   margin-bottom: 2rem;
@@ -138,13 +216,12 @@
 }
 
 .measurement-item {
-  padding: 1.5rem;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  text-align: center;
+  padding: 1.2rem;
   height: 100%;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
-  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 .measurement-item:hover {
@@ -153,21 +230,12 @@
 }
 
 .measurement-label {
-  font-size: 1rem;
-  color: #6c757d;
-  margin-bottom: 0.75rem;
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
 }
 
 .measurement-value {
-  font-size: 1.5rem;
-  color: #212529;
-  font-weight: 600;
-}
-
-.measurement-value .unit {
-  font-size: 0.9rem;
-  color: #6c757d;
-  font-weight: normal;
+  font-size: 1.3rem;
 }
 
 /* 检查项目样式 */
@@ -177,82 +245,323 @@
 
 .exam-items-container h3 {
   margin-bottom: 1.5rem;
+}
+
+.exam-item {
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 15px;
+  overflow: visible;
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+
+.exam-item:hover {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.exam-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  background-color: #f8f9fa;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  border-radius: 6px;
+  border: 1px solid #e9ecef;
+  position: relative;
+  margin-bottom: 1px;
+  z-index: 1;
+}
+
+.exam-item-header:hover {
+  background-color: #e9ecef;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+.exam-item-header:active {
+  background-color: #dee2e6;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+  transform: translateY(0);
+}
+
+.exam-item-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: 0 0 0 2px transparent;
+  transition: box-shadow 0.2s;
+}
+
+.exam-item-header:focus::after,
+.exam-item-header:focus-within::after {
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.4);
+}
+
+.exam-item-title {
+  font-weight: 500;
+  color: #212529;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.toggle-icon {
+  color: #6c757d;
+  transition: transform 0.3s ease;
+  font-size: 14px;
+}
+
+.exam-item-header:hover .toggle-icon {
+  color: #495057;
+}
+
+.toggle-icon.fa-chevron-up,
+.toggle-icon.up {
+  transform: rotate(180deg);
+}
+
+.exam-item-content {
+  padding: 15px;
+  border-top: 1px solid #e9ecef;
+  background-color: #fff;
+  transition: all 0.3s ease;
+  overflow: visible;
+  z-index: 2;
+  max-height: 5000px;
+  opacity: 1;
+}
+
+.exam-item-content.collapsed {
+  max-height: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  border: none;
+  margin: 0;
+  display: none;
+}
+
+/* 影像类型检查样式 */
+.imaging-text {
+  white-space: pre-line;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #212529;
+}
+
+/* 常规检查表格样式 */
+.exam-detail-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin-bottom: 1rem;
+}
+
+.exam-detail-table th,
+.exam-detail-table td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid #e9ecef;
+  font-size: 0.9rem;
+  overflow: visible;
+  text-overflow: ellipsis;
+  white-space: normal;
+  word-wrap: break-word;
+  max-width: 300px;
+}
+
+.exam-detail-table th {
+  font-weight: 500;
+  color: #495057;
+  background-color: #f8f9fa;
+  white-space: nowrap;
+}
+
+.exam-detail-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* 状态标签样式 */
+.status-normal {
+  color: #28a745;
+  font-weight: 500;
+}
+
+.status-abnormal {
+  color: #dc3545;
+  font-weight: 500;
+}
+
+.status-warning {
+  color: #dc3545;
+  font-weight: 500;
+}
+
+.status-high {
+  color: #ff8f00;
+  font-weight: 500;
+}
+
+.status-low {
+  color: #0288d1;
+  font-weight: 500;
+}
+
+/* 状态徽章样式 */
+.status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 15px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.status-normal {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+.status-high {
+  background-color: #fff8e1;
+  color: #ff8f00;
+}
+
+.status-low {
+  background-color: #e1f5fe;
+  color: #0288d1;
+}
+
+.status-abnormal {
+  background-color: #ffebee;
+  color: #c62828;
+}
+
+.status-warning {
+  background-color: #ffebee;
+  color: #c62828;
+}
+
+/* 诊断结论容器 */
+.diagnosis-container {
+  margin-top: 1.5rem;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 1rem;
+  border-left: 3px solid #c62828;
+}
+
+.diagnosis-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #c62828;
+  margin-bottom: 0.75rem;
+}
+
+/* 诊断情况容器 */
+.diagnosis-info-container {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background-color: #f8f9fa;
+  border-radius: 10px;
+  border: 1px solid #e9ecef;
+}
+
+.diagnosis-info-container h3 {
+  margin-bottom: 1.5rem;
   font-size: 1.25rem;
   color: #343a40;
   font-weight: 600;
 }
 
-.exam-item {
-  margin-bottom: 2rem;
-  padding: 1.5rem;
-  background-color: #fff;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  border: 1px solid #e9ecef;
+#physical-exam-diagnosis .badge {
+  font-size: 0.95rem;
+  padding: 0.6rem 1.2rem;
+  margin-right: 0.8rem;
+  margin-bottom: 0.8rem;
+  background-color: #f0f7ff;
+  color: #0d6efd;
+  border: 1px solid #cfe2ff;
+  border-radius: 25px;
+  display: inline-block;
+  transition: all 0.2s ease;
 }
 
-.exam-name {
-  font-size: 1.2rem;
-  color: #1a73e8;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid #e9ecef;
+#physical-exam-diagnosis .badge:hover {
+  background-color: #e3f2ff;
+  transform: translateY(-1px);
 }
 
-.exam-content {
+#physical-exam-diagnosis .text-muted {
+  font-size: 0.95rem;
+  color: #6c757d;
   padding: 0.5rem 0;
+  display: inline-block;
 }
 
-/* 影像类型检查样式 */
-.imaging-result {
-  padding: 1rem;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .medical-tabs {
+    flex-direction: column;
+  }
+  
+  .medical-tab-link {
+    border-bottom: none;
+    border-left: 3px solid transparent;
+  }
+  
+  .medical-tab-link.active {
+    border-bottom: none;
+    border-left-color: #1a73e8;
+  }
+  
+  .package-item,
+  .measurement-item {
+    margin-bottom: 1rem;
+  }
 }
 
-.result-text {
-  font-size: 1rem;
-  line-height: 1.6;
-  color: #212529;
-  white-space: pre-line;
+/* 检查项目在体检记录中的样式 */
+.exam-items-in-physical-container {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #e9ecef;
+  overflow: visible;
 }
 
-.diagnosis-text {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed #dee2e6;
-  font-size: 1rem;
-  color: #1a73e8;
-  font-weight: 500;
-}
-
-/* 常规检查表格样式 */
-.regular-exam table {
-  width: 100%;
-  margin-bottom: 0;
-}
-
-.regular-exam th {
-  background-color: #f8f9fa;
-  color: #495057;
+.exam-items-in-physical-container h3 {
+  font-size: 1.25rem;
   font-weight: 600;
-  font-size: 0.95rem;
-  padding: 0.75rem;
+  margin-bottom: 20px;
+  color: #333;
 }
 
-.regular-exam td {
-  padding: 0.75rem;
-  vertical-align: middle;
-  font-size: 0.95rem;
-}
-
-.regular-exam .abnormal-row {
-  background-color: #fff8f8;
-}
-
-.regular-exam .abnormal-row td {
+/* 诊断徽章样式 */
+.diagnosis-badge {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  margin-right: 0.8rem;
+  margin-bottom: 0.8rem;
+  background-color: #fff;
   color: #dc3545;
+  border: 1px solid #dc3545;
+  border-radius: 5px;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.diagnosis-badge:hover {
+  background-color: #ffebee;
+  transform: translateY(-1px);
 }
 
 /* 咨询信息样式 */
@@ -310,214 +619,93 @@
   font-style: italic;
 }
 
-/* 响应式调整 */
-@media (max-width: 768px) {
-  .medical-tabs {
-    flex-direction: column;
-  }
-  
-  .medical-tab-link {
-    border-bottom: none;
-    border-left: 3px solid transparent;
-  }
-  
-  .medical-tab-link.active {
-    border-bottom: none;
-    border-left-color: #1a73e8;
-  }
-  
-  .package-item,
-  .measurement-item {
-    margin-bottom: 1rem;
-  }
+/* 点击时的按下效果 */
+.exam-item:active .exam-item-header {
+  background-color: #e2e6ea;
 }
 
-/* 按日期分组的检查项目样式 */
-.exam-date-group {
-  margin-bottom: 2.5rem;
-  border-left: 3px solid #1a73e8;
-  padding-left: 1rem;
-}
-
-.exam-date-title {
-  font-size: 1.2rem;
-  color: #1a73e8;
-  margin-bottom: 1.5rem;
-  font-weight: 600;
-  position: relative;
-}
-
-.exam-date-title:before {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  background-color: #1a73e8;
-  border-radius: 50%;
-  left: -2.1rem;
-  top: 5px;
-}
-
-.exam-date-content {
-  padding-left: 0.5rem;
-}
-
-/* 状态徽章样式 */
-.status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 15px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  text-align: center;
-}
-
-.status-normal {
-  background-color: #e8f5e9;
-  color: #2e7d32;
-}
-
-.status-high {
-  background-color: #fff8e1;
-  color: #ff8f00;
-}
-
-.status-low {
-  background-color: #e1f5fe;
-  color: #0288d1;
-}
-
-.status-abnormal {
-  background-color: #ffebee;
-  color: #c62828;
-}
-
-/* 诊断结论容器 */
-.diagnosis-container {
-  margin-top: 1.5rem;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  padding: 1rem;
-  border-left: 3px solid #c62828;
-}
-
-.diagnosis-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #c62828;
-  margin-bottom: 0.75rem;
-}
-
-/* 检查项目在体检记录中的样式 */
-.exam-items-in-physical-container {
-  margin-top: 30px;
-  padding-top: 20px;
-  border-top: 1px solid #e9ecef;
-}
-
-.exam-items-in-physical-container h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 20px;
-  color: #333;
-}
-
-.exam-date-group {
-  margin-bottom: 25px;
-}
-
-.exam-date-title {
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: #495057;
-  margin-bottom: 15px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.exam-item {
+/* 体检记录独立块样式 */
+.exam-record-block-standalone {
+  margin-bottom: 2rem;
   background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  margin-bottom: 15px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e9ecef;
   overflow: hidden;
 }
 
-.exam-item-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 15px;
+.exam-record-header-standalone {
+  padding: 18px 20px;
   background-color: #f8f9fa;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.3s;
+  border-bottom: 1px solid #e9ecef;
 }
 
-.exam-item-header:hover {
+.exam-record-header-standalone:hover {
   background-color: #e9ecef;
 }
 
-.exam-item-title {
-  font-weight: 500;
-  color: #212529;
+.exam-record-header-standalone h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
   margin: 0;
-  font-size: 1rem;
+  color: #343a40;
 }
 
-.toggle-icon {
-  color: #6c757d;
-  transition: transform 0.2s;
+.exam-record-content-standalone {
+  padding: 20px;
+  background-color: #fff;
+  transition: all 0.3s ease;
+  overflow: visible;
 }
 
-.exam-item-content {
-  padding: 15px;
-  border-top: 1px solid #e9ecef;
+.exam-record-content-standalone.collapsed {
+  padding: 0;
+  height: 0;
+  overflow: hidden;
 }
 
-/* 影像类型检查样式 */
-.imaging-text {
-  white-space: pre-line;
+.exam-record-date {
   font-size: 0.95rem;
-  line-height: 1.6;
-  color: #212529;
+  color: #6c757d;
 }
 
-/* 常规检查样式 */
-.exam-detail-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.exam-detail-table th,
-.exam-detail-table td {
+/* 确保文字不被遮挡 */
+.exam-detail-table td, 
+.exam-detail-table th {
   padding: 10px;
   text-align: left;
   border-bottom: 1px solid #e9ecef;
   font-size: 0.9rem;
+  overflow: visible;
+  text-overflow: ellipsis;
+  white-space: normal;
+  word-wrap: break-word;
+  max-width: 300px;
 }
 
-.exam-detail-table th {
-  font-weight: 500;
-  color: #495057;
-  background-color: #f8f9fa;
+.exam-detail-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin-bottom: 1rem;
 }
 
-.exam-detail-table tr:last-child td {
-  border-bottom: none;
+/* 确保检查项目内容不被遮挡 */
+.exam-item-content {
+  padding: 15px;
+  border-top: 1px solid #e9ecef;
+  background-color: #fff;
+  transition: max-height 0.3s ease, opacity 0.2s ease;
+  overflow: visible;
+  z-index: 2;
 }
 
-/* 状态标签样式 */
-.status-normal {
-  color: #28a745;
-  font-weight: 500;
-}
-
-.status-abnormal {
-  color: #dc3545;
-  font-weight: 500;
-}
-
-.status-warning {
-  color: #ffc107;
-  font-weight: 500;
+/* 确保测量项值正常显示 */
+.measurement-value {
+  font-size: 1.3rem;
+  word-break: break-word;
+  overflow: visible;
 } 

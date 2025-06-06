@@ -415,10 +415,21 @@ export class OrderService {
           LEFT JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-          WHERE ${isNumeric ? 'o.ID = ?' : 'o.Order_Code = ?'}
+          WHERE 
       `;
       
-      const result = await this.orderRepository.query(query, [orderId]);
+      let finalQuery = '';
+      let queryParams = [];
+      
+      if (isNumeric) {
+        finalQuery = query + 'o.ID = ?';
+        queryParams = [orderId];
+      } else {
+        finalQuery = query + 'o.Order_Code = ?';
+        queryParams = [orderId];
+      }
+      
+      const result = await this.orderRepository.query(finalQuery, queryParams);
       
       if (!result || result.length === 0) {
         throw new Error(`未找到ID为 ${orderId} 的订单`);
@@ -605,10 +616,41 @@ export class OrderService {
 
   // 通过客户ID获取订单信息
   async findByCustomerId(customerId: string): Promise<any[]> {
-    return this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Customer_ID = :customerId', { customerId: parseInt(customerId) })
-      .orderBy('order.Order_Time', 'DESC')
-      .getMany();
+    try {
+      const query = `
+        SELECT 
+          o.ID,
+          o.Customer_ID,
+          o.Order_Code,
+          o.Order_Time,
+          o.Order_Type,
+          o.Check_Group_Name,
+          o.pkg_name,
+          o.hospital_id,
+          o.system_id,
+          o.api_id,
+          c.name AS customer_name,
+          c.gender AS customer_gender,
+          c.birthday AS customer_birthday,
+          c.Customer_Number AS customer_number,
+          cp.Phone AS customer_phone,
+          COALESCE(hsa.name, '-') AS data_source_name,
+          (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
+           FROM Order_Summary os 
+           JOIN Summary s ON os.SummaryID = s.ID 
+           WHERE os.OrderID = o.ID) AS diagnosisNames
+        FROM Orders o
+        LEFT JOIN Customer c ON o.Customer_ID = c.ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
+        WHERE o.Customer_ID = ?
+        ORDER BY o.Order_Time DESC
+      `;
+      
+      return this.orderRepository.query(query, [parseInt(customerId)]);
+    } catch (error) {
+      this.logger.error(`通过客户ID获取订单失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }

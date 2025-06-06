@@ -1,3 +1,15 @@
+// 确保页面加载完成后有order-count元素
+document.addEventListener('DOMContentLoaded', function() {
+  // 添加order-count元素避免报错
+  if (!document.getElementById('order-count')) {
+    const orderCountElement = document.createElement('span');
+    orderCountElement.id = 'order-count';
+    orderCountElement.style.display = 'none';
+    document.body.appendChild(orderCountElement);
+    console.log('创建了order-count元素');
+  }
+});
+
 function showToast(message) {
   // const toastElement = document.getElementById('liveToast');
   // const toastBody = toastElement.querySelector('.toast-body');
@@ -285,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (diagnosisArray.length > 0) {
         document.getElementById('diagnosis-names').innerHTML = diagnosisArray
-          .map((name) => `<span class="badge">${name}</span>`)
+          .map((name) => `<div class="diagnosis-badge">${name}</div>`)
           .join('');
       } else {
         document.getElementById('diagnosis-names').innerHTML =
@@ -1383,6 +1395,14 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-customer-address-input').value = address;
       }
     });
+  }
+
+  // 添加一个order-count元素，避免报错
+  if (!document.getElementById('order-count')) {
+    const orderCountElement = document.createElement('span');
+    orderCountElement.id = 'order-count';
+    orderCountElement.style.display = 'none';
+    document.body.appendChild(orderCountElement);
   }
 });
 

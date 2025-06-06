@@ -442,6 +442,19 @@ export class OrderController {
 
   @Get('by-customer/:customerId')
   async getOrdersByCustomerId(@Param('customerId') customerId: string) {
-    return this.orderService.findByCustomerId(customerId);
+    try {
+      const orders = await this.orderService.findByCustomerId(customerId);
+      return {
+        code: 200,
+        message: '获取订单信息成功',
+        data: orders
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取订单信息失败',
+        data: null
+      };
+    }
   }
 }

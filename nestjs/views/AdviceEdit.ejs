@@ -1272,54 +1272,22 @@
                             随访
                         </a>
                     </div>
+                    <!-- 添加一个隐藏的订单数量标记 -->
+                    <span id="order-count" style="display: none;"></span>
                 </div>
 
                 <!-- 体检记录内容 -->
                 <div id="physical-exam-content" class="medical-tab-content">
-                    <!-- 套餐信息 -->
-                    <div class="package-info-container mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h3>套餐信息</h3>
-                        </div>
-                        <div id="package-info">
-                            <!-- 套餐信息将通过JavaScript动态插入 -->
-                            <div class="text-center py-3">
-                                <div class="spinner-border text-primary" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                                <p class="mt-2">加载中...</p>
+                    <!-- 多体检记录容器 -->
+                    <div id="multi-exam-records" class="multi-exam-record-container">
+                        <!-- 体检记录将通过JavaScript动态插入 -->
+                        <div class="text-center py-3">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
                             </div>
+                            <p class="mt-2">加载中...</p>
                         </div>
                     </div>
-
-                    <!-- 体检记录标题和电子报告按钮 -->
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h3>体格测量</h3>
-                        <div id="report-url-container">
-                            <!-- 报告链接将通过JavaScript动态插入 -->
-                            <div class="text-center">
-                                <div class="spinner-border text-primary spinner-border-sm" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                                <span class="ms-2">加载中...</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 体格测量 -->
-                    <div class="physical-measurements-container">
-                        <div id="physical-measurements">
-                            <!-- 体格测量数据将通过JavaScript动态插入 -->
-                            <div class="text-center py-3">
-                                <div class="spinner-border text-primary" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                                <p class="mt-2">加载中...</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- 检查项目将通过JavaScript动态插入到这里 -->
                 </div>
 
                 <!-- 咨询记录内容 -->

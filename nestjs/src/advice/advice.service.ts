@@ -187,7 +187,7 @@ export class AdviceService {
       LEFT JOIN (
         SELECT DISTINCT or_r.OrderID, rev.ReportURL 
         FROM Order_Review or_r
-        JOIN Review rev ON or_r.ReviewID = rev.reviewId
+        JOIN Review rev ON or_r.ReviewID = rev.ID
         WHERE or_r.OrderID = ?
       ) r ON a.OrderID = r.OrderID
       WHERE a.OrderID = ?
@@ -201,13 +201,13 @@ export class AdviceService {
         
         // 查询数据库中是否存在这个订单的记录
         const orderExists = await this.connection.query(`
-          SELECT ID, OrderID FROM Orders WHERE ID = ? OR OrderID = ?
-        `, [orderIdStr, orderIdStr]);
+          SELECT ID FROM Orders WHERE ID = ?
+        `, [orderIdStr]);
         
         this.logger.log(`订单查询结果: ${JSON.stringify(orderExists)}`);
         
         if (orderExists && orderExists.length > 0) {
-          this.logger.log(`订单存在，ID: ${orderExists[0].ID}, OrderID: ${orderExists[0].OrderID}`);
+          this.logger.log(`订单存在，ID: ${orderExists[0].ID}`);
           
           // 查询Advice表中是否存在该订单ID的记录
           const adviceExists = await this.connection.query(`
@@ -221,7 +221,7 @@ export class AdviceService {
             this.logger.warn(`订单 ${orderExists[0].ID} 没有关联的建议记录`);
           }
         } else {
-          this.logger.warn(`未找到ID或OrderID为 ${orderIdStr} 的订单`);
+          this.logger.warn(`未找到ID为 ${orderIdStr} 的订单`);
         }
       }
 
@@ -847,7 +847,7 @@ export class AdviceService {
       const orderQuery = `
         SELECT ID
         FROM Orders
-        WHERE OrderID = ?
+        WHERE Order_Code = ?
       `;
       const orderResult = await this.connection.query(orderQuery, [orderUUID]);
       

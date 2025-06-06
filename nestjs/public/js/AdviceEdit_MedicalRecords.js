@@ -1,17 +1,65 @@
 document.addEventListener('DOMContentLoaded', () => {
   const orderId = document.getElementById('order-id').value;
   
+  // 添加样式以确保内容不被遮挡
+  addCustomStyles();
+  
   // 初始化tab切换功能
   initTabSwitcher();
   
   // 默认加载体检记录
-  loadPhysicalExamRecord(orderId);
+  loadAllPhysicalExamRecords(orderId);
+  
+  // 移除所有可能存在的事件监听器
+  if (window.clickListenerAdded) {
+    document.removeEventListener('click', handleExamItemClick);
+    window.clickListenerAdded = false;
+  }
+  
+  // 使用jQuery绑定点击事件（一次性绑定，适用于所有检查项目）
+  if (window.jQuery) {
+    console.log('使用jQuery绑定全局点击事件 - 事件委托方式');
+    
+    // 确保先解绑，避免重复绑定
+    $(document).off('click', '.exam-item-header');
+    
+    // 使用jQuery事件委托，绑定点击事件
+    $(document).on('click', '.exam-item-header', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      console.log('jQuery点击事件触发:', this);
+      
+      const $header = $(this);
+      const $content = $header.next('.exam-item-content');
+      const $icon = $header.find('.toggle-icon');
+      
+      console.log('将要操作的元素:', {
+        header: $header.get(0),
+        content: $content.get(0),
+        icon: $icon.get(0)
+      });
+      
+      // 切换内容显示/隐藏
+      $content.toggleClass('collapsed');
+      
+      // 切换图标
+      if ($icon.hasClass('fa-chevron-down')) {
+        $icon.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+      } else {
+        $icon.removeClass('fa-chevron-up').addClass('fa-chevron-down');
+      }
+    });
+    
+    window.jQueryEventsBound = true;
+    console.log('jQuery事件绑定完成');
+  }
   
   // 在DOM加载完成后预加载其他选项卡的内容
   setTimeout(() => {
     // 预加载咨询记录
     loadConsultation(orderId);
-  }, 1000);  // 延迟1秒加载，确保主要内容优先显示
+  }, 1500);  // 延迟1.5秒加载，确保主要内容优先显示
 
   function initTabSwitcher() {
     const tabLinks = document.querySelectorAll('.medical-tab-link');
@@ -41,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tabType = this.getAttribute('data-type');
         switch(tabType) {
           case 'physical-exam':
-            loadPhysicalExamRecord(orderId);
+            loadAllPhysicalExamRecords(orderId);
             break;
           case 'consultation':
             loadConsultation(orderId);
@@ -54,7 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  async function loadPhysicalExamRecord(orderId) {
+  // 加载客户的所有体检记录
+  async function loadAllPhysicalExamRecords(orderId) {
     try {
       console.log('开始加载体检记录，订单ID:', orderId);
       
@@ -64,92 +113,738 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       
-      // 先尝试直接通过订单ID查询体检记录
-      console.log(`请求体检记录API: /api/physical-exam-record/by-order/${orderId}`);
-      let response = await fetch(`/api/physical-exam-record/by-order/${orderId}`);
-      let data = [];
+      // 首先获取当前客户的所有订单
+      console.log(`请求客户订单API: /api/orders/${orderId}`);
+      let orderResponse = await fetch(`/api/orders/${orderId}`);
       
-      if (response.ok) {
-        data = await response.json();
-        console.log('通过订单ID获取的体检记录数据:', data);
+      if (!orderResponse.ok) {
+        throw new Error(`获取订单信息失败: ${orderResponse.status} ${orderResponse.statusText}`);
+      }
+      
+      let orderData = await orderResponse.json();
+      console.log('获取的订单数据:', orderData);
+      
+      // 检查返回的数据格式，适配新的API格式
+      let orderDetails;
+      if (Array.isArray(orderData)) {
+        orderDetails = orderData[0]; // 如果是数组，取第一个元素
+      } else if (orderData.data && Array.isArray(orderData.data)) {
+        orderDetails = orderData.data[0]; // 如果是新格式，取data数组的第一个元素
       } else {
-        console.log('通过订单ID未找到体检记录，尝试通过客户ID查询');
+        orderDetails = orderData; // 如果是单个对象
+      }
+      
+      const customerId = orderDetails?.Customer_ID || orderDetails?.customer_id;
+      
+      if (!customerId) {
+        throw new Error('未能从订单数据中获取客户ID');
+      }
+      
+      console.log('提取的客户ID:', customerId);
+      
+      // 获取客户的所有订单
+      console.log(`请求客户所有订单API: /api/orders/by-customer/${customerId}`);
+      const allOrdersResponse = await fetch(`/api/orders/by-customer/${customerId}`);
+      
+      if (!allOrdersResponse.ok) {
+        throw new Error(`获取客户所有订单失败: ${allOrdersResponse.status} ${allOrdersResponse.statusText}`);
+      }
+      
+      // 解析订单数据，适配新格式
+      const allOrdersData = await allOrdersResponse.json();
+      let allOrders = [];
+      
+      // 正确处理不同格式的返回数据
+      if (Array.isArray(allOrdersData)) {
+        allOrders = allOrdersData;
+      } else if (allOrdersData.data && Array.isArray(allOrdersData.data)) {
+        allOrders = allOrdersData.data;
+      } else if (allOrdersData.code === 200 && allOrdersData.data && Array.isArray(allOrdersData.data)) {
+        // 处理带有code和message的新格式API响应
+        allOrders = allOrdersData.data;
+      }
+      
+      // 过滤掉可能混入的客户数据（有些API会将客户ID作为订单返回）
+      allOrders = allOrders.filter(order => {
+        // 确保它是订单而不是客户ID
+        return order.Order_Code || order.Order_Time || order.pkg_name;
+      });
+      
+      console.log('客户所有订单 (过滤后):', allOrders);
+      
+      // 更新订单数量
+      if (allOrders.length > 0) {
+        document.getElementById('order-count').textContent = allOrders.length || '';
+      }
+      
+      // 请求当前订单的体检记录
+      console.log(`请求体检记录API: /api/physical-exam-record/by-customer/${customerId}`);
+      const response = await fetch(`/api/physical-exam-record/by-customer/${customerId}`);
+      
+      if (!response.ok) {
+        throw new Error(`获取体检记录失败: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('通过客户ID获取的体检记录数据:', data);
+      
+      // 如果没有体检记录，尝试为每个订单创建虚拟记录
+      if (!data || data.length === 0) {
+        const virtualRecords = allOrders.map(order => ({
+          ID: order.ID,
+          userId: order.Customer_ID,
+          orderId: order.ID,
+          exam_date: order.Order_Time,
+          pkg_name: order.pkg_name,
+          // 其他字段设为默认值
+          height: null,
+          weight: null,
+          bmi: null
+        }));
         
-        // 如果通过订单ID没有找到，再尝试通过客户ID查询
-        // 先从订单获取客户ID
-        console.log('请求订单信息API:', `/api/orders/${orderId}`);
-        const orderResponse = await fetch(`/api/orders/${orderId}`);
-        if (!orderResponse.ok) {
-          throw new Error('获取订单信息失败');
-        }
+        console.log('创建虚拟体检记录:', virtualRecords);
         
-        const orderData = await orderResponse.json();
-        console.log('订单数据:', orderData);
-        
-        if (!orderData || orderData.length === 0) {
-          throw new Error('未找到订单数据');
-        }
-        
-        const customerId = orderData[0].Customer_ID;
-        console.log('从订单获取的客户ID:', customerId);
-        
-        if (!customerId) {
-          console.error('订单中未找到客户ID');
-          document.getElementById('physical-exam-content').innerHTML = '<div class="alert alert-danger">订单中未找到客户ID，无法加载体检记录</div>';
+        if (virtualRecords.length > 0) {
+          // 渲染虚拟记录
+          renderMultiPhysicalExamRecords(virtualRecords, allOrders, orderId);
           return;
         }
         
-        // 获取客户的所有体检记录
-        console.log(`请求体检记录API: /api/physical-exam-record/by-customer/${customerId}`);
-        response = await fetch(`/api/physical-exam-record/by-customer/${customerId}`);
-        
-        if (!response.ok) {
-          throw new Error(`获取体检记录失败: ${response.status} ${response.statusText}`);
-        }
-        
-        data = await response.json();
-        console.log('通过客户ID获取的体检记录数据:', data);
+        // 如果没有记录，显示空数据提示
+        document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
+        return;
       }
       
       if (data && data.length > 0) {
         // 更新体检记录数量
         document.getElementById('physical-exam-count').textContent = data.length || '';
         
-        // 找到最新的体检记录进行渲染
-        const latestRecord = data.sort((a, b) => 
-          new Date(b.exam_date).getTime() - new Date(a.exam_date).getTime()
-        )[0];
+        // 按照日期排序，最新的在前面
+        const sortedRecords = data.sort((a, b) => 
+          new Date(b.exam_date || '2000-01-01').getTime() - new Date(a.exam_date || '2000-01-01').getTime()
+        );
         
-        console.log('最新体检记录:', latestRecord);
-        renderPhysicalExamRecord(latestRecord);
+        console.log('排序后的体检记录:', sortedRecords);
         
-        // 加载检查项目并显示在体检记录中
-        console.log('调用loadExamItemsInPhysicalExam，参数:', orderId, latestRecord.userId || latestRecord.Customer_ID);
-        await loadExamItemsInPhysicalExam(orderId, latestRecord.userId || latestRecord.Customer_ID);
+        // 检查是否有订单没有对应的体检记录
+        const recordOrderIds = new Set(sortedRecords.map(record => record.orderId));
+        const missingRecordOrders = allOrders.filter(order => !recordOrderIds.has(order.ID));
+        
+        console.log('没有体检记录的订单:', missingRecordOrders);
+        
+        // 为没有体检记录的订单创建虚拟记录
+        const virtualRecords = missingRecordOrders.map(order => ({
+          ID: order.ID,
+          userId: order.Customer_ID,
+          orderId: order.ID,
+          exam_date: order.Order_Time,
+          pkg_name: order.pkg_name,
+          // 其他字段设为默认值
+          height: null,
+          weight: null,
+          bmi: null
+        }));
+        
+        // 合并实际记录和虚拟记录
+        const allRecords = [...sortedRecords, ...virtualRecords];
+        console.log('合并后的所有记录:', allRecords);
+        
+        // 渲染多个体检记录
+        renderMultiPhysicalExamRecords(allRecords, allOrders, orderId);
+        
+        // 加载当前订单的检查项目
+        console.log('开始加载当前订单的检查项目');
+        loadExamItemsInPhysicalExam(orderId, customerId);
       } else {
-        // 没有找到体检记录，显示空数据提示并创建一个空的体格测量容器
-        console.log('未找到体检记录数据，创建空的体格测量容器');
-        document.getElementById('physical-measurements').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
-        
-        // 创建一个容器用于后续添加检查项目
-        const container = document.createElement('div');
-        container.className = 'physical-measurements-container';
-        const physicalMeasurements = document.getElementById('physical-measurements');
-        if (physicalMeasurements && physicalMeasurements.parentNode) {
-          physicalMeasurements.parentNode.appendChild(container);
-        }
-        
-        // 即使没有体检记录，也尝试加载检查项目
-        console.log('尝试加载检查项目，订单ID:', orderId);
-        await loadExamItemsInPhysicalExam(orderId);
+        // 没有找到体检记录，显示空数据提示
+        document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
       }
-      
-      // 加载套餐信息
-      loadPackageInfo(orderId);
     } catch (error) {
       console.error('加载体检记录出错:', error);
       document.getElementById('physical-exam-content').innerHTML = `<div class="alert alert-danger">加载体检记录失败: ${error.message}</div>`;
     }
+  }
+
+  // 渲染多个体检记录
+  async function renderMultiPhysicalExamRecords(records, orders, currentOrderId) {
+    const container = document.getElementById('multi-exam-records');
+    
+    if (!container) return;
+    
+    // 清空容器
+    container.innerHTML = '';
+    
+    // 创建一个主标题
+    const mainTitle = document.createElement('h2');
+    mainTitle.className = 'mb-4';
+    mainTitle.textContent = '体检记录';
+    container.appendChild(mainTitle);
+    
+    // 按照订单分组体检记录
+    const recordsByOrder = {};
+    
+    // 先将记录按订单ID分组
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
+      
+      // 优先使用orderId直接匹配
+      if (record.orderId) {
+        const matchedOrder = orders.find(order => order.ID === record.orderId);
+        if (matchedOrder) {
+          const orderId = matchedOrder.ID;
+          if (!recordsByOrder[orderId]) {
+            recordsByOrder[orderId] = {
+              order: matchedOrder,
+              records: []
+            };
+          }
+          recordsByOrder[orderId].records.push(record);
+          continue; // 已找到匹配，继续下一条记录
+        }
+      }
+      
+      // 如果没有直接匹配，尝试其他方式匹配
+      let matchedOrder = null;
+      
+      // 1. 通过Customer_ID匹配
+      matchedOrder = orders.find(order => 
+        order.Customer_ID === (record.userId || record.Customer_ID)
+      );
+      
+      // 2. 如果没找到，尝试通过order_id匹配
+      if (!matchedOrder && record.order_id) {
+        matchedOrder = orders.find(order => order.ID === record.order_id);
+      }
+      
+      // 3. 如果仍然没找到，尝试通过日期匹配（不太精确，但可以作为备选）
+      if (!matchedOrder && record.exam_date) {
+        const examDate = new Date(record.exam_date).toDateString();
+        matchedOrder = orders.find(order => {
+          if (!order.Order_Time) return false;
+          return new Date(order.Order_Time).toDateString() === examDate;
+        });
+      }
+      
+      if (matchedOrder) {
+        const orderId = matchedOrder.ID;
+        if (!recordsByOrder[orderId]) {
+          recordsByOrder[orderId] = {
+            order: matchedOrder,
+            records: []
+          };
+        }
+        recordsByOrder[orderId].records.push(record);
+      } else {
+        // 如果没有匹配的订单，创建一个虚拟订单ID
+        const virtualOrderId = `virtual-${i}`;
+        if (!recordsByOrder[virtualOrderId]) {
+          recordsByOrder[virtualOrderId] = {
+            order: {
+              ID: virtualOrderId,
+              pkg_name: record.pkg_name || '未知套餐',
+              Order_Time: record.exam_date
+            },
+            records: []
+          };
+        }
+        recordsByOrder[virtualOrderId].records.push(record);
+      }
+    }
+    
+    console.log('按订单分组后的记录:', recordsByOrder);
+    
+    // 确保所有订单都被包含，即使没有对应的体检记录
+    orders.forEach(order => {
+      const orderId = order.ID;
+      if (!recordsByOrder[orderId]) {
+        recordsByOrder[orderId] = {
+          order: order,
+          records: [{
+            // 创建一个空的记录，确保每个订单都能显示
+            ID: order.ID,
+            userId: order.Customer_ID,
+            orderId: order.ID,
+            exam_date: order.Order_Time,
+            pkg_name: order.pkg_name,
+            // 其他字段设为默认值
+            height: null,
+            weight: null,
+            bmi: null
+          }]
+        };
+      }
+    });
+    
+    // 按照订单渲染记录
+    let orderIndex = 0;
+    for (const orderId in recordsByOrder) {
+      const orderData = recordsByOrder[orderId];
+      const matchedOrder = orderData.order;
+      const orderRecords = orderData.records;
+      
+      if (orderRecords.length === 0) continue;
+      
+      // 使用最新的记录
+      const record = orderRecords[0];
+      
+      // 获取记录日期
+      let recordDate = '未知日期';
+      if (record.exam_date) {
+        recordDate = new Date(record.exam_date).toLocaleDateString('zh-CN');
+      } else if (matchedOrder.Order_Time) {
+        recordDate = new Date(matchedOrder.Order_Time).toLocaleDateString('zh-CN');
+      }
+      
+      // 创建独立的记录块容器（每个订单一个独立的容器）
+      const recordBlockContainer = document.createElement('div');
+      recordBlockContainer.className = 'exam-record-block mb-5';
+      recordBlockContainer.id = `exam-record-block-${orderId}`;
+      
+      // 创建记录容器
+      const recordItem = document.createElement('div');
+      recordItem.className = 'exam-record-item';
+      
+      // 获取套餐名称
+      const packageName = matchedOrder.pkg_name || record.pkg_name || '未知套餐';
+      
+      // 创建记录标题
+      const recordHeader = document.createElement('div');
+      recordHeader.className = 'exam-record-header';
+      recordHeader.innerHTML = `
+        <h3>${packageName}</h3>
+        <div class="d-flex align-items-center">
+          <span class="exam-record-date me-3">${recordDate}</span>
+          <i class="fas fa-chevron-down toggle-icon ${orderIndex === 0 ? 'up' : ''}"></i>
+        </div>
+      `;
+      
+      // 创建记录内容容器
+      const recordContent = document.createElement('div');
+      recordContent.className = `exam-record-content ${orderIndex === 0 ? '' : 'collapsed'}`;
+      
+      // 设置内容容器的唯一ID
+      const recordId = `exam-record-${orderId}`;
+      recordContent.id = recordId;
+      
+      // 先添加加载中提示
+      recordContent.innerHTML = `
+        <div class="text-center py-3">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p class="mt-2">加载中...</p>
+        </div>
+      `;
+      
+      // 添加到记录容器
+      recordItem.appendChild(recordHeader);
+      recordItem.appendChild(recordContent);
+      
+      // 添加到记录块容器
+      recordBlockContainer.appendChild(recordItem);
+      
+      // 添加到主容器
+      container.appendChild(recordBlockContainer);
+      
+      // 绑定点击事件
+      recordHeader.addEventListener('click', function() {
+        const toggleIcon = this.querySelector('.toggle-icon');
+        toggleIcon.classList.toggle('up');
+        
+        const content = this.nextElementSibling;
+        if (content.classList.contains('collapsed')) {
+          content.classList.remove('collapsed');
+        } else {
+          content.classList.add('collapsed');
+        }
+      });
+      
+      // 构建记录内容
+      try {
+        // 使用订单ID和记录构建内容
+        const contentHTML = await buildExamRecordContent(record, String(matchedOrder.ID));
+        const contentElement = document.getElementById(recordId);
+        if (contentElement) {
+          contentElement.innerHTML = contentHTML;
+        } else {
+          console.error(`找不到内容元素: ${recordId}`);
+        }
+      } catch (error) {
+        console.error(`构建记录内容出错 (orderId: ${orderId}):`, error);
+        const contentElement = document.getElementById(recordId);
+        if (contentElement) {
+          contentElement.innerHTML = `<div class="alert alert-danger">加载体检记录详情失败: ${error.message}</div>`;
+        }
+      }
+      
+      orderIndex++;
+    }
+    
+    // 如果没有找到任何记录，显示提示信息
+    if (orderIndex === 0) {
+      container.innerHTML += '<div class="alert alert-info">暂无体检记录数据</div>';
+    }
+  }
+
+  // 构建单个体检记录的内容
+  async function buildExamRecordContent(record, orderId) {
+    try {
+      console.log(`开始构建体检记录内容，订单ID: ${orderId}，记录:`, record);
+      
+      // 获取套餐信息
+      console.log(`请求订单API: /api/orders/${orderId}`);
+      const orderResponse = await fetch(`/api/orders/${orderId}`);
+      if (!orderResponse.ok) {
+        console.error(`获取订单信息失败: ${orderResponse.status} ${orderResponse.statusText}`);
+        // 使用记录中的数据构建基本内容
+        return buildBasicContentFromRecord(record);
+      }
+      
+      const orderData = await orderResponse.json();
+      console.log(`订单 ${orderId} 数据:`, orderData);
+      
+      // 适配不同格式的API返回
+      const orderInfo = Array.isArray(orderData) ? (orderData[0] || {}) : 
+                       (orderData.data && Array.isArray(orderData.data)) ? (orderData.data[0] || {}) : 
+                       orderData;
+      
+      // 获取诊断情况
+      const diagnosisNames =
+        orderInfo.diagnosis_names ||
+        orderInfo.diagnosisNames ||
+        orderInfo.DiagnosisNames ||
+        orderInfo.diagnosis_name ||
+        '';
+      
+      const normalizedDiagnosisNames = diagnosisNames ? diagnosisNames.replace(/,/g, '，') : '';
+      const diagnosisArray = normalizedDiagnosisNames
+        ? normalizedDiagnosisNames
+            .split(/，|\|\|\|/)
+            .map((name) => name.trim())
+            .filter(Boolean)
+        : [];
+      
+      // 获取电子报告URL
+      let reportUrl = orderInfo.reportUrl || '';
+      if (!reportUrl) {
+        try {
+          const reportResponse = await fetch(`/api/orders/report/${orderId}`);
+          if (reportResponse.ok) {
+            const reportData = await reportResponse.json();
+            reportUrl = reportData.reportUrl || '';
+          }
+        } catch (error) {
+          console.error('获取报告URL失败:', error);
+        }
+      }
+      
+      // 获取检查项目
+      let exams = [];
+      let details = [];
+      
+      try {
+        const examsResponse = await fetch(`/api/exam/by-order/${orderId}`);
+        if (examsResponse.ok) {
+          exams = await examsResponse.json();
+          console.log(`订单${orderId}的检查项目数据:`, exams);
+        }
+        
+        const detailsResponse = await fetch(`/api/exam-details/by-order/${orderId}`);
+        if (detailsResponse.ok) {
+          details = await detailsResponse.json();
+          console.log(`订单${orderId}的检查项目详情数据:`, details);
+        }
+      } catch (error) {
+        console.error(`获取检查项目数据出错 (orderId: ${orderId}):`, error);
+      }
+      
+      // 检查项目是否存在
+      const hasExams = exams && exams.length > 0;
+      console.log(`订单${orderId}的检查项目数量:`, exams.length);
+      
+      // 保存检查项目和详情数据，供后续使用
+      if (hasExams) {
+        window.examData = window.examData || {};
+        window.examData[orderId] = {
+          exams: exams,
+          details: details
+        };
+      }
+      
+      // 构建HTML
+      let html = `
+        <!-- 套餐信息 -->
+        <div class="package-info-container mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>套餐信息</h3>
+            ${reportUrl ? `
+              <a href="${reportUrl}" target="_blank" class="btn btn-primary">
+                <i class="fas fa-file-pdf me-1"></i>电子报告
+              </a>
+            ` : '<span class="text-muted">暂无电子报告</span>'}
+          </div>
+          <div class="row">
+            <div class="col-md-4">
+              <div class="package-item">
+                <div class="package-label">套餐名称</div>
+                <div class="package-value">${orderInfo.pkg_name || record.pkg_name || '未知套餐'}</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="package-item">
+                <div class="package-label">体检日期</div>
+                <div class="package-value">${orderInfo.Order_Time ? new Date(orderInfo.Order_Time).toLocaleDateString('zh-CN') : (record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知')}</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="package-item">
+                <div class="package-label">体检医院</div>
+                <div class="package-value">
+                  ${orderInfo.data_source_name || '未知医院'} 
+                  <span class="hospital-code">${orderInfo.Order_Code || ''}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 诊断情况 -->
+        <div class="diagnosis-info-container mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>诊断情况</h3>
+          </div>
+          <div>
+            ${diagnosisArray.length > 0 
+              ? diagnosisArray.map(name => `<div class="diagnosis-badge">${name}</div>`).join('') 
+              : '<span class="text-muted">暂无诊断信息</span>'}
+          </div>
+        </div>
+        
+        <!-- 体格测量 -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4>体格测量</h4>
+        </div>
+        
+        <div class="physical-measurements-container">
+          <div class="row">
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">身高</div>
+                <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">体重</div>
+                <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">BMI</div>
+                <div class="measurement-value">${record.bmi || '--'}</div>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-4">
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">腰围</div>
+                <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">臀围</div>
+                <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">胸围</div>
+                <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-4">
+            <div class="col-md-4">
+              <div class="measurement-item">
+                <div class="measurement-label">血压</div>
+                <div class="measurement-value">
+                  ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // 添加检查项目，确保每个订单都有自己独立的容器
+      if (hasExams) {
+        // 添加检查项目容器，使用唯一的orderId作为标识
+        html += `
+          <!-- 检查项目 -->
+          <div class="exam-items-in-physical-container mt-5" id="exam-container-${orderId}">
+            <h3>检查项目</h3>
+            <div id="exam-items-in-physical-${orderId}" class="exam-items-container order-exams-${orderId}">
+        `;
+        
+        // 按照项目分组详情数据
+        const detailsByExam = {};
+        if (details && details.length > 0) {
+          details.forEach((detail) => {
+            const examId = detail.Exam_Main_ID;
+            if (!detailsByExam[examId]) {
+              detailsByExam[examId] = [];
+            }
+            detailsByExam[examId].push(detail);
+          });
+        }
+        
+        // 渲染每个检查项目
+        exams.forEach((exam) => {
+          const examId = exam.ID;
+          const examDetails = detailsByExam[examId] || [];
+          
+          // 判断检查类型
+          const isImagingExam = isImagingType(examDetails);
+          
+          if (isImagingExam) {
+            // 渲染影像类型检查（如肝胆脾检查）
+            html += renderImagingExam(exam, examDetails);
+          } else {
+            // 渲染常规检查（如血常规）
+            html += renderRegularExam(exam, examDetails);
+          }
+        });
+        
+        html += `
+            </div>
+          </div>
+        `;
+      } else {
+        // 如果没有检查项目，显示提示信息
+        html += `
+          <!-- 检查项目 -->
+          <div class="exam-items-in-physical-container mt-5">
+            <h3>检查项目</h3>
+            <div class="alert alert-info">暂无检查项目数据</div>
+          </div>
+        `;
+      }
+      
+      return html;
+    } catch (error) {
+      console.error('构建体检记录内容出错:', error);
+      return `<div class="alert alert-danger">加载体检记录详情失败: ${error.message}</div>`;
+    }
+  }
+  
+  // 从记录中构建基本内容（当无法获取订单信息时使用）
+  function buildBasicContentFromRecord(record) {
+    return `
+      <!-- 套餐信息 -->
+      <div class="package-info-container mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3>套餐信息</h3>
+          <span class="text-muted">暂无电子报告</span>
+        </div>
+        <div class="row">
+          <div class="col-md-4">
+            <div class="package-item">
+              <div class="package-label">套餐名称</div>
+              <div class="package-value">${record.pkg_name || '未知套餐'}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="package-item">
+              <div class="package-label">体检日期</div>
+              <div class="package-value">${record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知'}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="package-item">
+              <div class="package-label">体检医院</div>
+              <div class="package-value">未知医院</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 诊断情况 -->
+      <div class="diagnosis-info-container mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3>诊断情况</h3>
+        </div>
+        <div>
+          <span class="text-muted">暂无诊断信息</span>
+        </div>
+      </div>
+      
+      <!-- 体格测量 -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>体格测量</h4>
+      </div>
+      
+      <div class="physical-measurements-container">
+        <div class="row">
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">身高</div>
+              <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">体重</div>
+              <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">BMI</div>
+              <div class="measurement-value">${record.bmi || '--'}</div>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-4">
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">腰围</div>
+              <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">臀围</div>
+              <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">胸围</div>
+              <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-4">
+          <div class="col-md-4">
+            <div class="measurement-item">
+              <div class="measurement-label">血压</div>
+              <div class="measurement-value">
+                ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 检查项目 -->
+      <div class="exam-items-in-physical-container mt-5">
+        <h3>检查项目</h3>
+        <div class="alert alert-info">暂无检查项目数据</div>
+      </div>
+    `;
   }
 
   function renderPhysicalExamRecord(record) {
@@ -207,14 +902,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">检查日期</div>
-            <div class="measurement-value">
-              ${record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '--'}
-            </div>
-          </div>
-        </div>
       </div>
     `;
     
@@ -255,8 +942,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // 加载电子报告
         if (orderData.reportUrl) {
           document.getElementById('report-url-container').innerHTML = `
-            <a href="${orderData.reportUrl}" target="_blank" class="btn btn-primary btn-sm">
-              <i class="fas fa-file-pdf me-1"></i>查看电子报告
+            <a href="${orderData.reportUrl}" target="_blank" class="btn btn-primary">
+              <i class="fas fa-file-pdf me-1"></i>电子报告
             </a>
           `;
         } else {
@@ -345,8 +1032,8 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (data && data.reportUrl) {
         document.getElementById('report-url-container').innerHTML = `
-          <a href="${data.reportUrl}" target="_blank" class="btn btn-primary btn-sm">
-            <i class="fas fa-file-pdf me-1"></i>查看电子报告
+          <a href="${data.reportUrl}" target="_blank" class="btn btn-primary">
+            <i class="fas fa-file-pdf me-1"></i>电子报告
           </a>
         `;
       } else {
@@ -527,11 +1214,11 @@ document.addEventListener('DOMContentLoaded', () => {
     
     return `
       <div class="exam-item">
-        <div class="exam-item-header">
+        <div class="exam-item-header" style="cursor:pointer">
           <h5 class="exam-item-title">${exam.Exam_Name || '未知检查项目'}</h5>
           <i class="fas fa-chevron-down toggle-icon"></i>
         </div>
-        <div class="exam-item-content" style="display: none;">
+        <div class="exam-item-content collapsed">
           <div class="imaging-text">${formatImagingText(text)}</div>
         </div>
       </div>
@@ -553,39 +1240,47 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!details || details.length === 0) {
       return `
         <div class="exam-item">
-          <div class="exam-item-header">
+          <div class="exam-item-header" style="cursor:pointer">
             <h5 class="exam-item-title">${exam.Exam_Name || '未知检查项目'}</h5>
             <i class="fas fa-chevron-down toggle-icon"></i>
           </div>
-          <div class="exam-item-content" style="display: none;">
+          <div class="exam-item-content collapsed">
             <div class="alert alert-info">暂无详细数据</div>
           </div>
         </div>
       `;
     }
     
+    // 按照Sort字段排序详情，如果没有Sort字段则保持原顺序
+    const sortedDetails = [...details].sort((a, b) => {
+      const sortA = a.Sort !== undefined ? a.Sort : 999;
+      const sortB = b.Sort !== undefined ? b.Sort : 999;
+      return sortA - sortB;
+    });
+    
     // 构建表格HTML
     let tableHtml = `
       <table class="exam-detail-table">
         <thead>
           <tr>
-            <th>检查项目</th>
-            <th>检测结果</th>
-            <th>单位</th>
-            <th>参考范围</th>
-            <th>状态</th>
+            <th style="width: 20%">检查项目</th>
+            <th style="width: 40%">检测结果</th>
+            <th style="width: 10%">单位</th>
+            <th style="width: 20%">参考范围</th>
+            <th style="width: 10%">状态</th>
           </tr>
         </thead>
         <tbody>
     `;
     
     // 添加表格行
-    details.forEach((detail) => {
+    sortedDetails.forEach((detail) => {
       const itemName = detail.Item_Name || '';
       const textValue = detail.Text_Value || '';
       const unit = detail.Unit || '';
       const refRange = detail.Ref_Range || '';
       const resultFlag = detail.Result_Flag || '';
+      const isRisk = detail.Is_Risk || false;
       
       tableHtml += `
         <tr>
@@ -593,7 +1288,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td>${textValue}</td>
           <td>${unit}</td>
           <td>${refRange}</td>
-          <td class="${getStatusClass(resultFlag)}">${getStatusText(resultFlag)}</td>
+          <td class="${getStatusClass(resultFlag, isRisk)}">${getStatusText(resultFlag)}</td>
         </tr>
       `;
     });
@@ -605,11 +1300,11 @@ document.addEventListener('DOMContentLoaded', () => {
     
     return `
       <div class="exam-item">
-        <div class="exam-item-header">
+        <div class="exam-item-header" style="cursor:pointer">
           <h5 class="exam-item-title">${exam.Exam_Name || '未知检查项目'}</h5>
           <i class="fas fa-chevron-down toggle-icon"></i>
         </div>
-        <div class="exam-item-content" style="display: none;">
+        <div class="exam-item-content collapsed">
           ${tableHtml}
         </div>
       </div>
@@ -633,7 +1328,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function getStatusClass(resultFlag) {
+  function getStatusClass(resultFlag, isRisk) {
+    // 如果Is_Risk为true，则返回警告色
+    if (isRisk === true) return 'status-warning';
+    
     if (!resultFlag || resultFlag === 'N') return 'status-normal';
     
     switch(resultFlag) {
@@ -756,12 +1454,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       
-      // 在体检记录中渲染检查项目
-      if (exams && exams.length > 0) {
-        console.log('开始渲染检查项目，数量:', exams.length);
-        renderExamItemsInPhysicalExam(exams, details);
-      } else {
-        console.log('没有找到检查项目，尝试在页面上显示提示信息');
+      console.log('检查项目数据已加载，但不再直接渲染，而是等待HTML渲染后通过事件委托处理点击事件');
+      
+      // 不再调用renderExamItemsInPhysicalExam函数，避免重复渲染
+      // 我们已经在buildExamRecordContent函数中处理了检查项目的渲染
+      
+      // 如果没有检查项目数据，显示提示信息
+      if (!exams || exams.length === 0) {
+        console.log('没有找到检查项目，显示提示信息');
         
         // 创建一个检查项目容器来显示提示信息
         const container = document.createElement('div');
@@ -788,139 +1488,228 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 在体检记录中渲染检查项目
-  function renderExamItemsInPhysicalExam(exams, details) {
-    console.log('渲染检查项目，项目数量:', exams.length, '详情数量:', details.length);
-    
-    // 创建检查项目容器
-    const container = document.createElement('div');
-    container.className = 'exam-items-in-physical-container mt-5';
-    
-    // 添加标题
-    const title = document.createElement('h3');
-    title.textContent = '检查项目';
-    container.appendChild(title);
-    
-    // 检查项目内容容器
-    const content = document.createElement('div');
-    content.id = 'exam-items-in-physical';
-    container.appendChild(content);
-    
-    // 按照项目分组详情数据
-    const detailsByExam = {};
-    if (details && details.length > 0) {
-      details.forEach((detail) => {
-        const examId = detail.Exam_Main_ID;
-        if (!detailsByExam[examId]) {
-          detailsByExam[examId] = [];
-        }
-        detailsByExam[examId].push(detail);
-      });
-    }
-    console.log('渲染前按项目分组的详情:', detailsByExam);
-    
-    // 按照检查日期分组
-    const examsByDate = {};
-    exams.forEach((exam) => {
-      const dateKey = exam.Report_Datetime 
-        ? new Date(exam.Report_Datetime).toLocaleDateString('zh-CN') 
-        : '未知日期';
-      
-      if (!examsByDate[dateKey]) {
-        examsByDate[dateKey] = [];
-      }
-      examsByDate[dateKey].push(exam);
-    });
-    
-    // 按日期渲染检查项目
-    let html = '';
-    Object.keys(examsByDate)
-      .sort((a, b) => {
-        // 时间降序排列，最新的在前面
-        if (a === '未知日期') return 1;
-        if (b === '未知日期') return -1;
-        return new Date(b) - new Date(a);
-      })
-      .forEach((dateKey) => {
-        const dateExams = examsByDate[dateKey];
-        console.log(`渲染日期 ${dateKey} 的检查项目，数量:`, dateExams.length);
-        
-        // 添加日期分组标题
-        html += `
-          <div class="exam-date-group">
-            <h4 class="exam-date-title">${dateKey}</h4>
-            <div class="exam-date-content">
-        `;
-        
-        // 渲染该日期下的所有检查项目
-        dateExams.forEach((exam) => {
-          const examId = exam.ID;
-          const examDetails = detailsByExam[examId] || [];
-          console.log(`检查项目 ${exam.Exam_Name || exam.ID} 的详情数量:`, examDetails.length);
-          
-          // 判断检查类型
-          const isImagingExam = isImagingType(examDetails);
-          
-          if (isImagingExam) {
-            // 渲染影像类型检查（如肝胆脾检查）
-            html += renderImagingExam(exam, examDetails);
-          } else {
-            // 渲染常规检查（如血常规）
-            html += renderRegularExam(exam, examDetails);
-          }
-        });
-        
-        html += `
-            </div>
-          </div>
-        `;
-      });
-    
-    content.innerHTML = html;
-    console.log('检查项目HTML生成完成');
-    
-    // 将检查项目容器添加到体检记录中
-    const physicalMeasurementsContainer = document.querySelector('.physical-measurements-container');
-    if (physicalMeasurementsContainer) {
-      console.log('找到体格测量容器，添加检查项目');
-      physicalMeasurementsContainer.parentNode.insertBefore(
-        container,
-        physicalMeasurementsContainer.nextSibling
-      );
-    } else {
-      console.error('未找到体格测量容器');
-      // 尝试添加到体检记录内容的末尾
-      const physicalExamContent = document.getElementById('physical-exam-content');
-      if (physicalExamContent) {
-        console.log('添加到体检记录内容末尾');
-        physicalExamContent.appendChild(container);
-      }
-    }
-    
-    // 添加展开/收缩功能
-    addToggleFunction();
-    console.log('检查项目渲染完成');
-  }
-
   // 添加展开/收缩功能
   function addToggleFunction() {
+    console.log('开始添加检查项目点击事件...');
     const examHeaders = document.querySelectorAll('.exam-item-header');
-    examHeaders.forEach(header => {
-      header.addEventListener('click', function() {
-        const content = this.nextElementSibling;
-        const icon = this.querySelector('.toggle-icon');
+    console.log('找到检查项目标题元素数量:', examHeaders.length);
+    
+    // 移除所有旧的事件监听器，并使用事件委托
+    document.removeEventListener('click', handleExamItemClick);
+    document.addEventListener('click', handleExamItemClick);
+    
+    console.log('检查项目点击事件绑定完成 - 使用事件委托方式');
+  }
+  
+  // 检查项目点击事件处理函数
+  function handleExamItemClick(event) {
+    // 查找最近的.exam-item-header元素
+    const header = event.target.closest('.exam-item-header');
+    if (!header) return; // 如果点击的不是检查项目标题，则不处理
+    
+    console.log('原生点击事件处理函数触发');
+    
+    // 阻止事件进一步传播
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const content = header.nextElementSibling;
+    const icon = header.querySelector('.toggle-icon');
+    
+    if (!content || !icon) {
+      console.error('未找到内容或图标元素');
+      return;
+    }
+    
+    // 切换内容显示/隐藏
+    content.classList.toggle('collapsed');
+    
+    // 切换图标
+    if (icon.classList.contains('fa-chevron-down')) {
+      icon.classList.remove('fa-chevron-down');
+      icon.classList.add('fa-chevron-up');
+    } else {
+      icon.classList.remove('fa-chevron-up');
+      icon.classList.add('fa-chevron-down');
+    }
+  }
+
+  // 加载诊断情况
+  async function loadDiagnosisInfo(orderId) {
+    try {
+      console.log('加载诊断情况，订单ID:', orderId);
+      const response = await fetch(`/api/orders/${orderId}`);
+      
+      if (!response.ok) {
+        throw new Error('获取订单信息失败');
+      }
+      
+      const data = await response.json();
+      console.log('订单数据:', data);
+      
+      if (data && data.length > 0) {
+        const orderData = data[0];
         
-        // 切换内容显示/隐藏
-        if (content.style.display === 'none' || !content.style.display) {
-          content.style.display = 'block';
-          icon.classList.remove('fa-chevron-down');
-          icon.classList.add('fa-chevron-up');
+        // 填充诊断名称 - 检查多个可能的字段名
+        const diagnosisNames =
+          orderData.diagnosis_names ||
+          orderData.diagnosisNames ||
+          orderData.DiagnosisNames ||
+          orderData.diagnosis_name ||
+          '';
+        
+        // 首先将英文逗号统一转换为中文逗号
+        const normalizedDiagnosisNames = diagnosisNames.replace(/,/g, '，');
+        
+        // 然后按中文逗号分割，同时支持旧的|||分隔符
+        const diagnosisArray = normalizedDiagnosisNames
+          ? normalizedDiagnosisNames
+              .split(/，|\|\|\|/)  // 同时支持中文逗号和|||分隔符
+              .map((name) => name.trim())
+              .filter(Boolean)
+          : [];
+
+        console.log('Diagnosis names data:', {
+          original: diagnosisNames,
+          normalized: normalizedDiagnosisNames,
+          processed: diagnosisArray,
+          orderData: orderData,
+        });
+
+        const diagnosisContainer = document.getElementById('physical-exam-diagnosis');
+        
+        if (diagnosisArray.length > 0) {
+          diagnosisContainer.innerHTML = diagnosisArray
+            .map((name) => `<div class="diagnosis-badge">${name}</div>`)
+            .join('');
         } else {
-          content.style.display = 'none';
-          icon.classList.remove('fa-chevron-up');
-          icon.classList.add('fa-chevron-down');
+          diagnosisContainer.innerHTML =
+            '<span class="text-muted">暂无诊断信息</span>';
         }
-      });
-    });
+      } else {
+        document.getElementById('physical-exam-diagnosis').innerHTML = '<span class="text-muted">暂无诊断信息</span>';
+      }
+    } catch (error) {
+      console.error('加载诊断情况出错:', error);
+      document.getElementById('physical-exam-diagnosis').innerHTML = '<div class="alert alert-danger">加载诊断情况失败</div>';
+    }
+  }
+
+  // 添加自定义样式，确保内容不被遮挡
+  function addCustomStyles() {
+    // 检查是否已经添加了样式
+    if (document.getElementById('medical-records-custom-styles')) {
+      return;
+    }
+    
+    // 创建样式元素
+    const styleElement = document.createElement('style');
+    styleElement.id = 'medical-records-custom-styles';
+    styleElement.textContent = `
+      /* 确保展开的内容完全显示 */
+      .exam-record-content {
+        transition: all 0.3s ease;
+        overflow: hidden;
+        max-height: 0;
+      }
+      
+      .exam-record-content.collapsed {
+        max-height: 0 !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+      }
+      
+      .exam-record-content:not(.collapsed) {
+        max-height: 10000px !important; /* 使用足够大的高度确保内容完全显示 */
+        overflow: visible !important;
+        padding: 20px !important;
+      }
+      
+      /* 改进检查项目的显示样式 */
+      .exam-item-content {
+        padding: 15px;
+        border-radius: 0 0 5px 5px;
+        transition: all 0.3s ease;
+        overflow: hidden;
+      }
+      
+      /* 检查项目内容的显示/隐藏 - 使用!important确保优先级 */
+      .exam-item-content.collapsed {
+        display: none !important;
+        height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+      }
+      
+      .exam-item-content:not(.collapsed) {
+        display: block !important;
+        height: auto !important;
+      }
+      
+      /* 表格样式优化，确保内容不被截断 */
+      .exam-detail-table {
+        width: 100%;
+        table-layout: fixed;
+        word-wrap: break-word;
+        margin-bottom: 20px;
+      }
+      
+      .exam-detail-table th,
+      .exam-detail-table td {
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid #e9ecef;
+        word-break: break-word;
+      }
+      
+      /* 诊断标签样式优化 */
+      .diagnosis-badge {
+        display: inline-block;
+        margin-right: 10px;
+        margin-bottom: 10px;
+      }
+      
+      /* 优化影像检查文本显示 */
+      .imaging-text {
+        white-space: pre-line;
+        line-height: 1.6;
+      }
+      
+      /* 确保记录块之间有足够的间距 */
+      .exam-record-block {
+        margin-bottom: 30px !important;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 20px;
+      }
+      
+      /* 确保记录标题样式正确 */
+      .exam-record-header {
+        cursor: pointer;
+        padding: 15px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      /* 图标样式 */
+      .toggle-icon {
+        transition: transform 0.3s ease;
+      }
+      
+      .toggle-icon.up {
+        transform: rotate(180deg);
+      }
+    `;
+    
+    // 添加到文档头部
+    document.head.appendChild(styleElement);
+    
+    console.log('添加了自定义样式以确保内容完全显示');
   }
 }); 
