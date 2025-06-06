@@ -131,7 +131,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   document.getElementById('order-id').value = orderId;
-  document.getElementById('order-id-display').textContent = orderId;
+  // 安全检查：order-id-display元素可能已被移除
+  const orderIdDisplay = document.getElementById('order-id-display');
+  if (orderIdDisplay) {
+    orderIdDisplay.textContent = orderId;
+  }
   
   // 设置页面标题的函数
   function updatePageTitle(customerName) {
@@ -265,9 +269,16 @@ document.addEventListener('DOMContentLoaded', () => {
         String(orderTime.getMinutes()).padStart(2, '0') +
         ':' +
         String(orderTime.getSeconds()).padStart(2, '0');
-      document.getElementById('order-time').textContent = formattedTime;
-      document.getElementById('order-id-display').textContent =
-        orderData.Order_Code || '-';
+      // 安全检查：order-time和order-id-display元素可能已被移除
+      const orderTimeElement = document.getElementById('order-time');
+      if (orderTimeElement) {
+        orderTimeElement.textContent = formattedTime;
+      }
+      
+      const orderIdDisplayElement = document.getElementById('order-id-display');
+      if (orderIdDisplayElement) {
+        orderIdDisplayElement.textContent = orderData.Order_Code || '-';
+      }
 
       // 填充诊断名称 - 检查多个可能的字段名
       const diagnosisNames =
@@ -295,13 +306,17 @@ document.addEventListener('DOMContentLoaded', () => {
         orderData: orderData,
       });
 
-      if (diagnosisArray.length > 0) {
-        document.getElementById('diagnosis-names').innerHTML = diagnosisArray
-          .map((name) => `<div class="diagnosis-badge">${name}</div>`)
-          .join('');
-      } else {
-        document.getElementById('diagnosis-names').innerHTML =
-          '<span class="text-muted">暂无诊断信息</span>';
+      // 安全检查：diagnosis-names元素可能已被移除
+      const diagnosisNamesElement = document.getElementById('diagnosis-names');
+      if (diagnosisNamesElement) {
+        if (diagnosisArray.length > 0) {
+          diagnosisNamesElement.innerHTML = diagnosisArray
+            .map((name) => `<div class="diagnosis-badge">${name}</div>`)
+            .join('');
+        } else {
+          diagnosisNamesElement.innerHTML =
+            '<span class="text-muted">暂无诊断信息</span>';
+        }
       }
 
       // 设置打卡记录链接
@@ -347,50 +362,52 @@ document.addEventListener('DOMContentLoaded', () => {
           `;
           adviceContainer.appendChild(headerDiv);
 
-          // 处理电子报告链接
+          // 处理电子报告链接 - 安全检查：报告容器可能已被移除
           const reportLinkContainer = document.getElementById(
             'report-link-container',
           );
 
-          // 检查是否有电子报告链接 - 从Review数据中获取
-          const hasReport = data && data.length > 0 && data[0] && data[0].reportUrl;
-          if (hasReport) {
-            reportLinkContainer.innerHTML = `
-                  <div class="alert alert-info">
-                      <i class="fas fa-file-pdf"></i>
-                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                  </div>
-              `;
-          } else {
-            // 从订单信息中获取报告URL
-            fetch(`/api/orders/report/${orderId}`)
-              .then((response) => response.json())
-              .then((reportData) => {
-                if (reportData && reportData.reportUrl) {
-                  reportLinkContainer.innerHTML = `
-                        <div class="alert alert-info">
-                            <i class="fas fa-file-pdf"></i>
-                            <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                        </div>
-                    `;
-                } else {
+          if (reportLinkContainer) {
+            // 检查是否有电子报告链接 - 从Review数据中获取
+            const hasReport = data && data.length > 0 && data[0] && data[0].reportUrl;
+            if (hasReport) {
+              reportLinkContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-file-pdf"></i>
+                        <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                    </div>
+                `;
+            } else {
+              // 从订单信息中获取报告URL
+              fetch(`/api/orders/report/${orderId}`)
+                .then((response) => response.json())
+                .then((reportData) => {
+                  if (reportData && reportData.reportUrl) {
+                    reportLinkContainer.innerHTML = `
+                          <div class="alert alert-info">
+                              <i class="fas fa-file-pdf"></i>
+                              <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                          </div>
+                      `;
+                  } else {
+                    reportLinkContainer.innerHTML = `
+                          <div class="alert alert-warning">
+                              <i class="fas fa-exclamation-triangle"></i>
+                              <span class="ms-2">暂无电子报告</span>
+                          </div>
+                      `;
+                  }
+                })
+                .catch((err) => {
+                  console.error('Error fetching report URL:', err);
                   reportLinkContainer.innerHTML = `
                         <div class="alert alert-warning">
                             <i class="fas fa-exclamation-triangle"></i>
                             <span class="ms-2">暂无电子报告</span>
                         </div>
                     `;
-                }
-              })
-              .catch((err) => {
-                console.error('Error fetching report URL:', err);
-                reportLinkContainer.innerHTML = `
-                      <div class="alert alert-warning">
-                          <i class="fas fa-exclamation-triangle"></i>
-                          <span class="ms-2">暂无电子报告</span>
-                      </div>
-                  `;
-              });
+                });
+            }
           }
 
           // 检查是否有建议数据
@@ -467,38 +484,40 @@ document.addEventListener('DOMContentLoaded', () => {
           // 添加提示信息
           adviceContainer.appendChild(createNoAdviceMessage());
 
-          // 处理电子报告链接 - 尝试从订单信息获取
+          // 处理电子报告链接 - 安全检查：报告容器可能已被移除
           const reportLinkContainer = document.getElementById(
             'report-link-container',
           );
-          fetch(`/api/orders/report/${orderId}`)
-            .then((response) => response.json())
-            .then((reportData) => {
-              if (reportData && reportData.reportUrl) {
-                reportLinkContainer.innerHTML = `
-                    <div class="alert alert-info">
-                        <i class="fas fa-file-pdf"></i>
-                        <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                    </div>
-                `;
-              } else {
+          if (reportLinkContainer) {
+            fetch(`/api/orders/report/${orderId}`)
+              .then((response) => response.json())
+              .then((reportData) => {
+                if (reportData && reportData.reportUrl) {
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-info">
+                          <i class="fas fa-file-pdf"></i>
+                          <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                      </div>
+                  `;
+                } else {
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-warning">
+                          <i class="fas fa-exclamation-triangle"></i>
+                          <span class="ms-2">暂无电子报告</span>
+                      </div>
+                  `;
+                }
+              })
+              .catch((err) => {
+                console.error('Error fetching report URL:', err);
                 reportLinkContainer.innerHTML = `
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle"></i>
                         <span class="ms-2">暂无电子报告</span>
                     </div>
                 `;
-              }
-            })
-            .catch((err) => {
-              console.error('Error fetching report URL:', err);
-              reportLinkContainer.innerHTML = `
-                  <div class="alert alert-warning">
-                      <i class="fas fa-exclamation-triangle"></i>
-                      <span class="ms-2">暂无电子报告</span>
-                  </div>
-              `;
-            });
+              });
+          }
         });
     })
     .catch((error) => {
@@ -1438,17 +1457,19 @@ async function fetchAdviceData() {
     }
     const adviceData = await response.json();
 
-    // 处理电子报告链接
+    // 处理电子报告链接 - 安全检查：报告容器可能已被移除
     const reportLinkContainer = document.getElementById('reportLink');
-    if (adviceData[0] && adviceData[0].reportUrl) {
-      reportLinkContainer.innerHTML = `
-                <a href="${adviceData[0].reportUrl}" target="_blank" class="btn btn-primary">
-                    <i class="fas fa-file-pdf me-2"></i>查看电子报告
-                </a>
-            `;
-    } else {
-      reportLinkContainer.innerHTML =
-        '<p class="text-muted mb-0">暂无电子报告</p>';
+    if (reportLinkContainer) {
+      if (adviceData[0] && adviceData[0].reportUrl) {
+        reportLinkContainer.innerHTML = `
+                  <a href="${adviceData[0].reportUrl}" target="_blank" class="btn btn-primary">
+                      <i class="fas fa-file-pdf me-2"></i>查看电子报告
+                  </a>
+              `;
+      } else {
+        reportLinkContainer.innerHTML =
+          '<p class="text-muted mb-0">暂无电子报告</p>';
+      }
     }
 
     // ... existing code for handling other data ...

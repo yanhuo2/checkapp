@@ -106,6 +106,9 @@ document.addEventListener('DOMContentLoaded', () => {
           case 'consultation':
             loadConsultation(orderId);
             break;
+          case 'health-service':
+            loadHealthService(orderId);
+            break;
           case 'follow-up':
             // 随访暂不实现
             break;
@@ -1479,6 +1482,18 @@ document.addEventListener('DOMContentLoaded', () => {
     html += '</div>';
     
     container.innerHTML = html;
+  }
+
+  // 加载健康管理服务数据
+  async function loadHealthService(orderId) {
+    try {
+      // 健康管理服务选项卡包含打卡目标和建议内容
+      // 这些功能已经通过现有的JavaScript文件处理
+      // 不需要额外的加载逻辑，因为内容已经在HTML中了
+      console.log('健康管理服务选项卡已激活，包含打卡目标和建议内容');
+    } catch (error) {
+      console.error('加载健康管理服务时出错:', error);
+    }
   }
 
   // 在体检记录中加载检查项目

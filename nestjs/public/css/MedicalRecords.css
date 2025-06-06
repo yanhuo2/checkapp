@@ -38,9 +38,8 @@
 }
 
 .medical-tab-link .badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  display: inline-block;
+  margin-left: 0.5rem;
   background-color: #1a73e8;
   color: white;
   font-size: 0.75rem;
