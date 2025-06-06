@@ -333,7 +333,7 @@ export class OrderController {
       if (!orderInfo || orderInfo.length === 0) {
         // 如果没有找到订单记录，再尝试查询Order_Review表
         const orderReviewQuery = `
-          SELECT OrderID, ReviewID, hospital_id, system_id, api_id
+          SELECT OrderID, ReviewID
           FROM Order_Review
           WHERE OrderID = ?
         `;
@@ -341,7 +341,7 @@ export class OrderController {
         const orderReviewInfo = await this.orderService.executeQuery(orderReviewQuery, [id]);
         
         if (!orderReviewInfo || orderReviewInfo.length === 0) {
-        throw new HttpException('订单不存在', HttpStatus.NOT_FOUND);
+          throw new HttpException(`订单不存在: ${id}`, HttpStatus.NOT_FOUND);
         }
         
         // 使用Order_Review表中的信息
@@ -350,27 +350,21 @@ export class OrderController {
         
         // 获取报告URL
         const query = `
-          SELECT ID, reviewId, ReportURL 
+          SELECT ID, ReviewID, ReportURL 
           FROM Review
           WHERE ID = ?
         `;
 
         const result = await this.orderService.executeQuery(query, [orderReview.ReviewID]);
         
-        const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-        
-        let reportUrl = null;
-        if (result && result.length > 0 && result[0].ReportURL) {
-          if (result[0].ReportURL.startsWith('http://') || result[0].ReportURL.startsWith('https://')) {
-            reportUrl = result[0].ReportURL;
-          } else {
-            reportUrl = `${baseUrl}${result[0].ReportURL}`;
-          }
+        if (!result || result.length === 0 || !result[0].ReportURL) {
+          throw new HttpException(`报告不存在: OrderID=${id}, ReviewID=${orderReview.ReviewID}`, HttpStatus.NOT_FOUND);
         }
         
+        const reportUrl = result[0].ReportURL;
+        
         // 添加调试日志，帮助排查问题
-        console.log('Query result:', result);
-        console.log('Report URL:', reportUrl);
+        console.log(`订单ID: ${id} 的报告URL:`, reportUrl);
         
         return { reportUrl };
       }
@@ -378,39 +372,39 @@ export class OrderController {
       const order = orderInfo[0];
       console.log('Order info:', order);
       
-      // 获取报告URL，通过Order_Review关联表查询，加入hospital_id、system_id和api_id条件
+      // 简化查询，只通过OrderID查询，不附加其他条件
       const query = `
         SELECT DISTINCT or_r.OrderID, rev.ReportURL 
         FROM Order_Review or_r
         JOIN Review rev ON or_r.ReviewID = rev.ID
         WHERE or_r.OrderID = ?
-          AND or_r.hospital_id = ?
-          AND or_r.system_id = ?
-          AND (or_r.api_id = ? OR (or_r.api_id IS NULL AND ? IS NULL))
       `;
 
-      const result = await this.orderService.executeQuery(query, [
-        order.ID,
-        order.hospital_id,
-        order.system_id,
-        order.api_id,
-        order.api_id
-      ]);
+      const result = await this.orderService.executeQuery(query, [order.ID]);
       
-      const baseUrl = process.env.REPORT_BASE_URL || 'https://wx-agent.medicheck.com.cn/ygxrmyy/data/';
-      
-      let reportUrl = null;
-      if (result && result.length > 0 && result[0].ReportURL) {
-        if (result[0].ReportURL.startsWith('http://') || result[0].ReportURL.startsWith('https://')) {
-          reportUrl = result[0].ReportURL;
-        } else {
-          reportUrl = `${baseUrl}${result[0].ReportURL}`;
+      if (!result || result.length === 0 || !result[0].ReportURL) {
+        // 如果没有找到报告，尝试直接从Review表查询
+        const directQuery = `
+          SELECT ID, ReportURL 
+          FROM Review
+          WHERE OrderID = ?
+        `;
+        
+        const directResult = await this.orderService.executeQuery(directQuery, [order.ID]);
+        
+        if (!directResult || directResult.length === 0 || !directResult[0].ReportURL) {
+          throw new HttpException(`订单 ${id} 没有关联的报告`, HttpStatus.NOT_FOUND);
         }
+        
+        const reportUrl = directResult[0].ReportURL;
+        console.log(`订单ID: ${id} 的报告URL (直接查询):`, reportUrl);
+        return { reportUrl };
       }
       
+      const reportUrl = result[0].ReportURL;
+      
       // 添加调试日志，帮助排查问题
-      console.log('Query result:', result);
-      console.log('Report URL:', reportUrl);
+      console.log(`订单ID: ${id} 的报告URL:`, reportUrl);
       
       return { reportUrl };
     } catch (error) {

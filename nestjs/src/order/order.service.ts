@@ -586,9 +586,15 @@ export class OrderService {
   // 执行任意SQL查询的通用方法
   async executeQuery(query: string, params: any[] = []): Promise<any[]> {
     try {
-      return await this.connection.query(query, params);
+      this.logger.log(`执行SQL查询: ${query.replace(/\s+/g, ' ')}`);
+      this.logger.log(`查询参数: ${JSON.stringify(params)}`);
+      
+      const result = await this.connection.query(query, params);
+      
+      this.logger.log(`查询结果: ${JSON.stringify(result).substring(0, 200)}${result && result.length > 0 ? '...' : ''}`);
+      return result;
     } catch (error) {
-      this.logger.error(`执行查询失败: ${error.message}`, error.stack);
+      this.logger.error(`查询执行失败: ${error.message}`);
       throw error;
     }
   }
