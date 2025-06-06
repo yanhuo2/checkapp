@@ -180,10 +180,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 添加身高和体重信息
       document.getElementById('customer-height').textContent = orderData.height
-        ? `${orderData.height} cm`
+        ? `${orderData.height}`
         : '-';
       document.getElementById('customer-weight').textContent = orderData.weight
-        ? `${orderData.weight} kg`
+        ? `${orderData.weight}`
         : '-';
       
       // 添加婚姻状况、电子邮箱和联系地址信息
@@ -1238,14 +1238,32 @@ document.addEventListener('DOMContentLoaded', () => {
       return isValid;
     }
     
+    // 添加防重复提交标志
+    let isSubmitting = false;
+    
     editCustomerForm.addEventListener('submit', function (event) {
       event.preventDefault();
+      
+      // 如果已经在提交中，则忽略此次提交
+      if (isSubmitting) {
+        console.log('表单正在提交中，请勿重复提交');
+        return;
+      }
       
       // 验证表单
       if (!validateForm()) {
         showToast('请修正表单中的错误后再提交');
         return;
       }
+
+      // 设置提交中状态
+      isSubmitting = true;
+      
+      // 禁用提交按钮
+      const submitButton = editCustomerForm.querySelector('button[type="submit"]');
+      const originalButtonText = submitButton.innerHTML;
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>提交中...';
 
       // 获取表单中的姓名值
       const newCustomerName = document.getElementById(
@@ -1327,6 +1345,12 @@ document.addEventListener('DOMContentLoaded', () => {
         .catch((error) => {
           console.error('Error updating customer info:', error);
           showToast(error.message || '更新客户信息失败');
+        })
+        .finally(() => {
+          // 恢复提交状态和按钮
+          isSubmitting = false;
+          submitButton.disabled = false;
+          submitButton.innerHTML = originalButtonText;
         });
     });
   }

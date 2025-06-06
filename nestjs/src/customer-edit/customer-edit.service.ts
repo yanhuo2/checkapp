@@ -84,7 +84,10 @@ export class CustomerEditService {
       }
       
       // 验证婚姻状况（如果提供）
-      if (marital_status && !['未婚', '已婚', '离异', '丧偶'].includes(marital_status)) {
+      if (
+        marital_status &&
+        !['未婚', '已婚', '离异', '丧偶'].includes(marital_status)
+      ) {
         throw new Error('婚姻状况必须为"未婚"、"已婚"、"离异"或"丧偶"');
       }
       
@@ -179,61 +182,55 @@ export class CustomerEditService {
         values.push(address);
       }
 
-      if (height) {
-        // 在Physical_Exam_Record表中更新height和weight信息
+      // 优化身高和体重的更新逻辑
+      if (height !== undefined || weight !== undefined) {
+        // 获取最新的体检记录
         const examRecord = await this.customerRepository.query(
-          `SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? ORDER BY exam_date DESC LIMIT 1`,
+          `SELECT ID, height, weight, Order_ID FROM Physical_Exam_Record WHERE Customer_ID = ? ORDER BY exam_date DESC LIMIT 1`,
           [customer[0].ID],
         );
         
+        this.logger.debug(`查询体检记录结果: ${JSON.stringify(examRecord)}`);
+        
         if (examRecord && examRecord.length > 0) {
+          // 如果有现有记录，更新它
+          const heightValue = height !== undefined ? height : examRecord[0].height;
+          const weightValue = weight !== undefined ? weight : examRecord[0].weight;
+          
+          this.logger.debug(`更新体检记录: ID=${examRecord[0].ID}, 身高=${heightValue}, 体重=${weightValue}`);
+          
           await this.customerRepository.query(
-            `UPDATE Physical_Exam_Record SET height = ? WHERE ID = ?`,
-            [height, examRecord[0].ID],
+            `UPDATE Physical_Exam_Record SET height = ?, weight = ? WHERE ID = ?`,
+            [heightValue, weightValue, examRecord[0].ID],
           );
+          
+          // 验证更新是否成功
+          const updatedRecord = await this.customerRepository.query(
+            `SELECT ID, height, weight FROM Physical_Exam_Record WHERE ID = ?`,
+            [examRecord[0].ID],
+          );
+          this.logger.debug(`更新后的体检记录: ${JSON.stringify(updatedRecord)}`);
         } else {
-          // 如果没有体检记录，创建一条新记录
-          // 同时查询当前体重，如果有的话一并保存
-          const currentWeight = await this.customerRepository.query(
-            `SELECT weight FROM Physical_Exam_Record WHERE Customer_ID = ? AND weight IS NOT NULL AND weight > 0 ORDER BY exam_date DESC LIMIT 1`,
-            [customer[0].ID],
-          );
+          // 如果没有记录，创建一条新记录
+          this.logger.debug(`创建新体检记录: 客户ID=${customer[0].ID}, 身高=${height || null}, 体重=${weight || null}`);
           
-          const weightValue = currentWeight && currentWeight.length > 0 ? currentWeight[0].weight : null;
-          
-          await this.customerRepository.query(
+          // 创建新记录时不需要Order_ID
+          const result = await this.customerRepository.query(
             `INSERT INTO Physical_Exam_Record (Customer_ID, height, weight, exam_date) VALUES (?, ?, ?, NOW())`,
-            [customer[0].ID, height, weightValue],
-          );
-        }
-      }
-      
-      if (weight) {
-        // 在Physical_Exam_Record表中更新weight信息
-        const examRecord = await this.customerRepository.query(
-          `SELECT ID FROM Physical_Exam_Record WHERE Customer_ID = ? ORDER BY exam_date DESC LIMIT 1`,
-          [customer[0].ID],
-        );
-        
-        if (examRecord && examRecord.length > 0) {
-          await this.customerRepository.query(
-            `UPDATE Physical_Exam_Record SET weight = ? WHERE ID = ?`,
-            [weight, examRecord[0].ID],
-          );
-        } else {
-          // 如果没有体检记录，创建一条新记录
-          // 同时查询当前身高，如果有的话一并保存
-          const currentHeight = await this.customerRepository.query(
-            `SELECT height FROM Physical_Exam_Record WHERE Customer_ID = ? AND height IS NOT NULL AND height > 0 ORDER BY exam_date DESC LIMIT 1`,
-            [customer[0].ID],
+            [customer[0].ID, height || null, weight || null],
           );
           
-          const heightValue = currentHeight && currentHeight.length > 0 ? currentHeight[0].height : null;
+          // 验证插入是否成功
+          const insertedId = result.insertId;
+          this.logger.debug(`新插入的记录ID: ${insertedId}`);
           
-          await this.customerRepository.query(
-            `INSERT INTO Physical_Exam_Record (Customer_ID, weight, height, exam_date) VALUES (?, ?, ?, NOW())`,
-            [customer[0].ID, weight, heightValue],
-          );
+          if (insertedId) {
+            const newRecord = await this.customerRepository.query(
+              `SELECT ID, height, weight FROM Physical_Exam_Record WHERE ID = ?`,
+              [insertedId],
+            );
+            this.logger.debug(`新创建的体检记录: ${JSON.stringify(newRecord)}`);
+          }
         }
       }
 

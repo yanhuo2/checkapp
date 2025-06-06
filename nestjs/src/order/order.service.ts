@@ -374,6 +374,13 @@ export class OrderService {
             c.blood_type,
             c.emergency_contact,
             c.emergency_phone,
+            -- 获取最新的身高体重信息
+            (SELECT height FROM Physical_Exam_Record 
+             WHERE Customer_ID = c.ID 
+             ORDER BY exam_date DESC LIMIT 1) as height,
+            (SELECT weight FROM Physical_Exam_Record 
+             WHERE Customer_ID = c.ID 
+             ORDER BY exam_date DESC LIMIT 1) as weight,
             -- 通过Order_Review表关联Review表
             (SELECT r.ID 
              FROM Order_Review or_r 
