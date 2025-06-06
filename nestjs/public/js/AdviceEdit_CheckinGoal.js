@@ -364,7 +364,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('order-id').value = orderId;
-    document.getElementById('order-id-display').textContent = orderId;
+    // 安全检查：order-id-display元素可能已被移除
+    const orderIdDisplay = document.getElementById('order-id-display');
+    if (orderIdDisplay) {
+        orderIdDisplay.textContent = orderId;
+    }
 
     // 移除已有的事件监听器
     const editForm = document.getElementById('edit-checkin-goal-form');
