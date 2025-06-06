@@ -497,6 +497,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const contentElement = document.getElementById(recordId);
         if (contentElement) {
           contentElement.innerHTML = contentHTML;
+          
+          // 获取电子报告URL
+          let reportUrl = '';
+          try {
+            const reportResponse = await fetch(`/api/orders/report/${matchedOrder.ID}`);
+            if (reportResponse.ok) {
+              const reportData = await reportResponse.json();
+              reportUrl = reportData.reportUrl || '';
+            }
+          } catch (error) {
+            console.error('获取报告URL失败:', error);
+          }
+          
+          // 更新记录标题，添加电子报告按钮
+          if (reportUrl) {
+            const recordHeaderElement = recordBlockContainer.querySelector('.exam-record-header');
+            if (recordHeaderElement) {
+              recordHeaderElement.innerHTML = `
+                <h3>${packageName}</h3>
+                <div class="d-flex align-items-center">
+                  <a href="${reportUrl}" target="_blank" class="btn btn-sm btn-primary report-btn me-3">
+                    <i class="fas fa-file-pdf me-1"></i>电子报告
+                  </a>
+                  <span class="exam-record-date me-3">${recordDate}</span>
+                  <i class="fas fa-chevron-down toggle-icon ${index === 0 ? 'up' : ''}"></i>
+                </div>
+              `;
+            }
+          }
         } else {
           console.error(`找不到内容元素: ${recordId}`);
         }
@@ -604,17 +633,6 @@ document.addEventListener('DOMContentLoaded', () => {
       let html = `
         <!-- 套餐信息 -->
         <div class="package-info-container mb-4">
-          <div class="section-header d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0">套餐信息</h3>
-            <div class="d-flex align-items-center">
-              ${reportUrl ? `
-                <a href="${reportUrl}" target="_blank" class="btn btn-sm btn-primary report-btn me-2">
-                  <i class="fas fa-file-pdf me-1"></i>电子报告
-                </a>
-              ` : '<span class="text-muted me-2">暂无电子报告</span>'}
-              <i class="fas fa-chevron-up toggle-section-icon" data-target="package-info-content-${orderId}"></i>
-            </div>
-          </div>
           <div id="package-info-content-${orderId}" class="section-content">
             <div class="row">
               <div class="col-md-4">
@@ -793,10 +811,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return `
       <!-- 套餐信息 -->
       <div class="package-info-container mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h3>套餐信息</h3>
-          <span class="text-muted">暂无电子报告</span>
-        </div>
         <div class="row">
           <div class="col-md-4">
             <div class="package-item">
