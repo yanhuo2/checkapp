@@ -124,12 +124,10 @@
   border-radius: 0 0 8px 8px;
   transition: all 0.3s ease;
   overflow: visible;
-  max-height: 10000px;
   padding: 20px;
 }
 
 .exam-record-content.collapsed {
-  max-height: 0 !important;
   overflow: hidden !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -340,7 +338,6 @@
 }
 
 .exam-item-content.collapsed {
-  max-height: 0;
   padding: 0;
   opacity: 0;
   overflow: hidden;

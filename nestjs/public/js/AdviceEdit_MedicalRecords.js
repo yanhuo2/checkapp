@@ -1718,11 +1718,9 @@ document.addEventListener('DOMContentLoaded', () => {
       .exam-record-content {
         transition: all 0.3s ease;
         overflow: hidden;
-        max-height: 0;
       }
       
       .exam-record-content.collapsed {
-        max-height: 0 !important;
         overflow: hidden !important;
         padding: 0 !important;
         margin: 0 !important;
@@ -1730,7 +1728,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       
       .exam-record-content:not(.collapsed) {
-        max-height: 10000px !important; /* 使用足够大的高度确保内容完全显示 */
         overflow: visible !important;
         padding: 20px !important;
       }
