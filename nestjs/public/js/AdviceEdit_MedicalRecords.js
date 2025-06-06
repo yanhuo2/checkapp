@@ -1393,20 +1393,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function getStatusText(resultFlag) {
-    if (!resultFlag) return '正常';
-    
-    switch(resultFlag) {
-      case 'H':
-        return '偏高';
-      case 'L':
-        return '偏低';
-      case 'A':
-        return '异常';
-      case 'N':
-        return '正常';
-      default:
-        return resultFlag;
-    }
+    return resultFlag;
   }
 
   function getStatusClass(resultFlag, isRisk) {
