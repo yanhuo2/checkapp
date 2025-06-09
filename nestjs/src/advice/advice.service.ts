@@ -144,7 +144,7 @@ export class AdviceService {
     try {
       return await this.adviceRepository.find({
         where: { customerId },
-        relations: ['customer', 'user', 'assignUser', 'adviceModule', 'adviceType'],
+        relations: ['assignUser', 'adviceUser', 'adviceModule', 'adviceType'],
         order: { datetime: 'DESC' }
       });
     } catch (error) {

@@ -124,6 +124,9 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('Users.js: UserID: ', userId);
   console.log('Users.js: positionId: ', positionId);
   
+  // 全局变量存储客户ID
+  let currentCustomerId = null;
+  
   if (!orderId || isNaN(orderId)) {
     alert('无效的订单ID');
     window.location.href = '/OrderList';
@@ -160,6 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 获取并存储客户ID
       const customerId = orderData.Customer_ID || orderData.customer_ID || orderData.ID || '-';
+      
+      // 存储客户ID到全局变量
+      currentCustomerId = customerId;
       
       // 存储客户主键ID到隐藏字段，以便后续编辑操作使用
       if (document.getElementById('edit-customer-primary-id')) {
@@ -325,8 +331,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
-      // 获取建议内容并填充到表单中
-      fetch(`/api/advice/by-order-id/${orderId}`)
+      // 获取建议内容并填充到表单中 - 使用客户ID而不是订单ID
+      fetch(`/api/advice/by-order-id/${customerId}`)
         .then((response) => {
           if (!response.ok) {
             throw new Error('Network response was not ok');
@@ -338,6 +344,12 @@ document.addEventListener('DOMContentLoaded', () => {
           
           // 处理API返回的数据格式
           const data = result.data || result;  // 兼容两种返回格式
+          
+          // 调试：打印第一个建议的数据结构
+          if (data && data.length > 0) {
+            console.log('First advice structure:', data[0]);
+            console.log('AdviceType:', data[0].adviceType);
+          }
           
           const adviceContainer = document.getElementById(
             'advice-inputs-container',
@@ -413,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
           // 检查是否有建议数据
           if (!data || data.length === 0) {
             // 如果没有建议数据，显示提示信息
-            adviceContainer.appendChild(createNoAdviceMessage());
+            adviceContainer.appendChild(createNoAdviceMessage(customerId));
             return;
           }
 
@@ -421,15 +433,16 @@ document.addEventListener('DOMContentLoaded', () => {
           data.forEach((advice) => {
             const adviceDiv = document.createElement('div');
             adviceDiv.className = 'mb-3 position-relative';
+            const adviceId = advice.ID || advice.id; // 兼容大小写字段名
             adviceDiv.innerHTML = `
-                <label for="advice-text-${advice.id}" class="form-label">
-                    <span>${advice.adviceTypeName}</span>
+                <label for="advice-text-${adviceId}" class="form-label">
+                    <span>${advice.adviceType?.name || advice.adviceTypeName || '建议类型'}</span>
                 </label>
                 <div class="editor-container">
                     <textarea
                         class="form-control tinymce-editor"
-                        id="advice-text-${advice.id}"
-                        name="advice-text-${advice.id}"
+                        id="advice-text-${adviceId}"
+                        name="advice-text-${adviceId}"
                         rows="10"
                     >${advice.adviceText || ""}</textarea>
                 </div>
@@ -437,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adviceContainer.appendChild(adviceDiv);
             // 初始化TinyMCE
             tinymce.init({
-              selector: `#advice-text-${advice.id}`,
+              selector: `#advice-text-${adviceId}`,
               language: 'zh_CN',
               height: 400,
               plugins: 'lists link image table code help wordcount',
@@ -461,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
               setup: function(editor) {
                 // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
-                  document.getElementById(`advice-text-${advice.id}`).removeAttribute('required');
+                  document.getElementById(`advice-text-${adviceId}`).removeAttribute('required');
                 });
               }
             });
@@ -482,7 +495,7 @@ document.addEventListener('DOMContentLoaded', () => {
           adviceContainer.appendChild(headerDiv);
 
           // 添加提示信息
-          adviceContainer.appendChild(createNoAdviceMessage());
+          adviceContainer.appendChild(createNoAdviceMessage(orderId));
 
           // 处理电子报告链接 - 安全检查：报告容器可能已被移除
           const reportLinkContainer = document.getElementById(
@@ -526,18 +539,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
   // 创建无建议提示信息
-  function createNoAdviceMessage() {
+  function createNoAdviceMessage(customerIdOrOrderId) {
     // 首先查询是否存在Advice记录
-    fetch(`/api/advice/byOrderID/${orderId}`)
+    fetch(`/api/advice/byOrderID/${customerIdOrOrderId}`)
       .then(response => response.json())
       .then(data => {
-        // 如果是空数组且orderId有效，说明订单存在但没有关联的建议
+        // 如果是空数组且ID有效，说明客户存在但没有关联的建议
         if (data && data.data && data.data.length === 0) {
           const messageDiv = document.createElement('div');
           messageDiv.className = 'alert alert-warning';
           messageDiv.innerHTML = `
             <i class="fas fa-exclamation-triangle"></i>
-            <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+            <span class="ms-2">该客户尚未分配管理模块，请先分配管理模块</span>
             <div class="mt-3">
               <a href="/OrderList" class="btn btn-primary btn-sm">
                 <i class="fas fa-arrow-left me-1"></i>返回订单列表
@@ -1095,8 +1108,8 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('没有找到任何建议内容');
       }
       console.log('Saving advice data:', adviceData);
-      // 提交建议数据
-      const response = await fetch(`/api/advice/UpdateByOrderID/${orderId}`, {
+      // 提交建议数据 - 使用客户ID而不是订单ID
+      const response = await fetch(`/api/advice/update-by-order/${currentCustomerId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

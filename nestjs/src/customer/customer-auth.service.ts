@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection } from 'typeorm';
 import { Customer } from './entities/customer.entity';
 
 export enum AuthResultCode {
@@ -26,14 +26,17 @@ export class CustomerAuthService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
+    private readonly connection: Connection,
   ) {}
 
   async verifyCustomer(phone: string, password: string): Promise<AuthResult> {
     try {
-      // 查找所有匹配phone的客户
-      const customers = await this.customerRepository.find({
-        where: { phone },
-      });
+      // 查找所有匹配phone的客户 - 通过Customer_Phone表关联查询
+      const customers = await this.connection.query(`
+        SELECT c.* FROM Customer c 
+        INNER JOIN Customer_Phone cp ON c.ID = cp.Customer_ID 
+        WHERE cp.Phone = ?
+      `, [phone]);
 
       if (!customers || customers.length === 0) {
         return {
@@ -44,7 +47,8 @@ export class CustomerAuthService {
 
       // 检查是否有任何一个customerId的后六位匹配password
       const matchedCustomer = customers.find((customer) => {
-        const lastSixDigits = customer.customerId.slice(-6);
+        const customerNumber = customer.Customer_Number || customer.customerId;
+        const lastSixDigits = customerNumber.slice(-6);
         return lastSixDigits === password;
       });
 
@@ -56,7 +60,7 @@ export class CustomerAuthService {
       }
 
       // 返回客户信息，但不包含敏感数据
-      const { customerId, ...safeCustomerData } = matchedCustomer;
+      const { Customer_Number, ...safeCustomerData } = matchedCustomer;
       return {
         code: AuthResultCode.SUCCESS,
         message: '认证成功',
@@ -71,17 +75,23 @@ export class CustomerAuthService {
     }
   }
 
-  async validateCustomer(phone: string, code: string): Promise<Customer> {
-    const customer = await this.customerRepository.findOne({
-      where: { phone },
-    });
+  async validateCustomer(phone: string, code: string): Promise<any> {
+    // 通过Customer_Phone表关联查询客户
+    const customerResult = await this.connection.query(`
+      SELECT c.* FROM Customer c 
+      INNER JOIN Customer_Phone cp ON c.ID = cp.Customer_ID 
+      WHERE cp.Phone = ? LIMIT 1
+    `, [phone]);
 
-    if (!customer) {
+    if (!customerResult || customerResult.length === 0) {
       throw new UnauthorizedException('Customer not found');
     }
 
+    const customer = customerResult[0];
+
     // 使用客户ID的后6位作为验证码
-    const lastSixDigits = customer.customerId.slice(-6);
+    const customerNumber = customer.Customer_Number || customer.customerId;
+    const lastSixDigits = customerNumber.slice(-6);
     if (code !== lastSixDigits) {
       throw new UnauthorizedException('Invalid code');
     }
@@ -89,13 +99,13 @@ export class CustomerAuthService {
     return customer;
   }
 
-  async login(phone: string, code: string): Promise<Partial<Customer>> {
+  async login(phone: string, code: string): Promise<any> {
     const matchedCustomer = await this.validateCustomer(phone, code);
     if (!matchedCustomer) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const { customerId, ...safeCustomerData } = matchedCustomer;
+    const { Customer_Number, ...safeCustomerData } = matchedCustomer;
     return safeCustomerData;
   }
 }

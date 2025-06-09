@@ -284,13 +284,13 @@ export class AdviceController {
 
   @Put('update-by-order/:orderID')
   @ApiOperation({ summary: '根据订单ID批量更新建议（兼容接口）' })
-  @ApiParam({ name: 'orderID', description: '订单ID（兼容参数）', required: true })
+  @ApiParam({ name: 'orderID', description: '客户ID（兼容参数名）', required: true })
   async updateByOrderID(
     @Param('orderID') orderID: string,
     @Body() updateAdvices: UpdateAdviceDto[],
   ) {
     try {
-      await this.adviceService.updateByCustomerID(orderID, updateAdvices);
+      await this.adviceService.updateMultiple(updateAdvices);
       return {
         code: 200,
         message: '建议更新成功',
