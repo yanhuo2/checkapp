@@ -15,9 +15,6 @@ export class Customer {
   @Column({ length: 100 })
   name: string;
 
-  @Column({ length: 20 })
-  phone: string;
-
   @Column({ length: 10 })
   gender: string;
 
