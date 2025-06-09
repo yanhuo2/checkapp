@@ -116,6 +116,9 @@ window.showHistory = function () {
     });
 };
 
+// 全局变量存储客户ID
+let currentCustomerId = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   const url = new URL(window.location.href);
   const orderId = Number(url.pathname.split('/').pop());
@@ -123,9 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const userId = $('#session-data').data('user-id');
   console.log('Users.js: UserID: ', userId);
   console.log('Users.js: positionId: ', positionId);
-  
-  // 全局变量存储客户ID
-  let currentCustomerId = null;
   
   if (!orderId || isNaN(orderId)) {
     alert('无效的订单ID');
@@ -331,8 +331,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
-      // 获取建议内容并填充到表单中 - 使用客户ID而不是订单ID
-      fetch(`/api/advice/by-order-id/${customerId}`)
+      // 获取建议内容并填充到表单中 - 使用客户ID
+      console.log('Fetching advice data for customer ID:', customerId);
+      fetch(`/api/advice/by-customer/${customerId}`)
         .then((response) => {
           if (!response.ok) {
             throw new Error('Network response was not ok');
@@ -340,6 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return response.json();
         })
         .then((result) => {
+          console.log('Advice API response:', result);
           console.log('Advice data:', result);
           
           // 处理API返回的数据格式
@@ -1464,11 +1466,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchAdviceData() {
   try {
-    const response = await fetch(`/api/advice/order/${orderId}`);
+    // 首先通过订单ID获取客户ID
+    if (!currentCustomerId) {
+      console.log('客户ID未设置，跳过获取建议数据');
+      return;
+    }
+    
+    // 使用客户ID获取建议数据
+    const response = await fetch(`/api/advice/by-customer/${currentCustomerId}`);
     if (!response.ok) {
       throw new Error('Failed to fetch advice data');
     }
-    const adviceData = await response.json();
+    const result = await response.json();
+    const adviceData = result.data || [];
 
     // 处理电子报告链接 - 安全检查：报告容器可能已被移除
     const reportLinkContainer = document.getElementById('reportLink');
