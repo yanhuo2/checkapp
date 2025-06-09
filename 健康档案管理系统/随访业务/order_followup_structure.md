@@ -1,14 +1,5 @@
 # 订单-随访业务结构与表结构设计
 
-<!-- position 去除这个表 -->
-<!-- 根据客户id关联随访记录 -->
-<!-- 补充一个创建时间 更新时间 -->
-<!-- 下次随访时间不必填 -->
-
-<!-- 字典表不要混在一起 -->
-  
-<!-- 字典 -->
-
 ## 一、业务说明
 
 - 一个订单（Orders）代表一次体检或服务。
@@ -21,23 +12,23 @@
 ### 1. Followup（随访记录表）
 - `ID` int 主键
 - `customer_id` int 客户ID（外键，关联Customer.ID）**主要关联字段**
-- `dict_id` bigint 字典类型ID（外键，关联Dictionary表，存储随访类型）
+- `dict_id` bigint 字典类型ID（外键，关联Followup_Dictionary表，存储随访类型）
 - `followup_role` varchar(50) 随访角色（如医生、健管师等）
 - `followup_date` date 随访日期
-- `content` text 随访内容 ==》 更换长字符类型
+- `content` longtext 随访内容
 - `next_followup_date` date 下次随访日期（可选，非必填）
-- `status_dict_id` bigint 字典类型ID（外键，关联Dictionary表，存储随访状态）
+- `status_dict_id` bigint 字典类型ID（外键，关联Followup_Dictionary表，存储随访状态）
 - `operator_at` datetime 操作时间（自动记录操作随访记录的时间）
 - `operator_by` varchar(50) 操作人（记录操作随访记录的操作人）
 - `create_time` datetime 创建时间
 - `update_time` datetime 更新时间
 
-### 2. 通用字典表（Dictionary）
+### 2. 随访字典表（Followup_Dictionary）
 
 通过category字段区分不同业务类型的字典数据：
 
 ```sql
-CREATE TABLE Dictionary (
+CREATE TABLE Followup_Dictionary (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   category VARCHAR(50) NOT NULL COMMENT '类别:FOLLOWUP_TYPE-随访类型,FOLLOWUP_STATUS-随访状态',
   code VARCHAR(50) NOT NULL COMMENT '类型编码',
@@ -51,14 +42,14 @@ CREATE TABLE Dictionary (
 );
 
 -- 插入随访类型数据
-INSERT INTO Dictionary (category, code, name, sort_order) VALUES 
+INSERT INTO Followup_Dictionary (category, code, name, sort_order) VALUES 
 ('FOLLOWUP_TYPE', 'PHONE', '电话随访', 1),
 ('FOLLOWUP_TYPE', 'WECHAT', '企业微信随访', 2),
 ('FOLLOWUP_TYPE', 'VISIT', '门诊随访', 3),
 ('FOLLOWUP_TYPE', 'HOME', '上门随访', 4);
 
 -- 插入随访状态数据
-INSERT INTO Dictionary (category, code, name, sort_order) VALUES 
+INSERT INTO Followup_Dictionary (category, code, name, sort_order) VALUES 
 ('FOLLOWUP_STATUS', 'PENDING', '待随访', 1),
 ('FOLLOWUP_STATUS', 'DONE', '已随访', 2),
 ('FOLLOWUP_STATUS', 'COMPLETED', '已完成', 3),
@@ -77,8 +68,8 @@ INSERT INTO Dictionary (category, code, name, sort_order) VALUES
 
 ```
 Customer --(1:N)--> Followup --(N:1)--> Orders (可选关联)
-Followup --(N:1)--> Dictionary (随访类型)
-Followup --(N:1)--> Dictionary (随访状态)
+Followup --(N:1)--> Followup_Dictionary (随访类型)
+Followup --(N:1)--> Followup_Dictionary (随访状态)
 ```
 
 ## 五、举例说明
@@ -103,6 +94,6 @@ Followup --(N:1)--> Dictionary (随访状态)
    - 可增加提醒功能，基于下次随访时间自动提醒相关人员 
 
 4. **字典表使用**：
-   - 使用统一的字典表管理随访类型和状态
+   - 使用统一的随访字典表管理随访类型和状态
    - 通过category字段区分不同业务类型的字典数据
    - 便于前端展示和后端查询 

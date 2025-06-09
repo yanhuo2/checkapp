@@ -60,6 +60,7 @@ import { OrderExam } from './exam/entities/order-exam.entity';
 import { ConsultationController } from './consultation/consultation.controller';
 import { ConsultationService } from './consultation/consultation.service';
 import { HospitalController, HospitalApiController } from './hospital/hospital.controller';
+import { FollowupModule } from './followup/followup.module';
 
 @Module({
   imports: [
@@ -132,6 +133,7 @@ import { HospitalController, HospitalApiController } from './hospital/hospital.c
     LifestyleModule,
     PhysicalExamModule,
     ExamModule,
+    FollowupModule,
   ],
   controllers: [
     AppController,
