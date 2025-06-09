@@ -2,9 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateAdviceDto {
-  @ApiProperty({ description: '订单ID' })
+  @ApiProperty({ description: '客户ID' })
   @IsNumber()
-  orderId: number;
+  customerId: number;
 
   @ApiProperty({ description: '管理模块ID' })
   @IsNumber()
@@ -37,4 +37,9 @@ export class CreateAdviceDto {
   @IsBoolean()
   @IsOptional()
   aiCreated?: boolean;
+
+  @ApiProperty({ description: '服务备注', required: false })
+  @IsString()
+  @IsOptional()
+  serviceNotes?: string;
 }

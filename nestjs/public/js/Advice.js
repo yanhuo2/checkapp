@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 class Advice {
-  constructor(orderID, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId) {
-    this.orderID = orderID;
+  constructor(customerId, adviceModuleId, adviceTypeId, promptId, adviceText, assignUserId, adviceUserId) {
+    this.customerId = customerId;
     this.adviceModuleId = adviceModuleId;
     this.adviceTypeId = adviceTypeId;
     this.promptId = promptId;
@@ -59,6 +59,26 @@ class Advice {
       throw error;
     }
   }
+
+  static async getByCustomerId(customerId) {
+    try {
+      const response = await axios.get(`/api/advice/by-customer/${customerId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching advice by customer ID:', error);
+      throw error;
+    }
+  }
+
+  static async getByCustomerNumber(customerNumber) {
+    try {
+      const response = await axios.get(`/api/advice/by-customer-number/${customerNumber}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching advice by customer number:', error);
+      throw error;
+    }
+  }
 }
 
 export default Advice;
@@ -69,6 +89,8 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const advices = await Advice.getAll();
       const adviceDetailsDiv = document.getElementById('advice-details');
+      if (!adviceDetailsDiv) return;
+      
       adviceDetailsDiv.innerHTML = '';
 
       advices.forEach(advice => {
@@ -76,7 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
         card.className = 'bg-white p-4 rounded-lg shadow-md mb-4';
         card.innerHTML = `
           <h4 class="text-lg font-bold">${advice.adviceText}</h4>
-          <p>Order ID: ${advice.orderID}</p>
+          <p>Customer ID: ${advice.customerId}</p>
           <p>Assigned User ID: ${advice.assignUserId}</p>
           <p>Advice User ID: ${advice.adviceUserId}</p>
         `;

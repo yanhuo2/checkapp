@@ -907,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const html = `
             <tr class="table-row">
-                <td><input type="checkbox" class="order-checkbox" rowKey="${order.OrderID}"></td>
+                <td><input type="checkbox" class="order-checkbox" rowKey="${order.ID}" customerId="${order.Customer_ID}"></td>
                 <td>${rowNumber}</td>
                 <td>${order.name || '-'}</td>
                 <td>${order.phone || '-'}</td>
@@ -1237,11 +1237,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 获取选中的订单
     document.querySelectorAll('.order-checkbox').forEach((checkbox) => {
       if (checkbox.checked) {
-        const orderId = checkbox.getAttribute('rowKey');
-        const orderInfo = orders.find((item) => item.OrderID === orderId);
-        if (orderInfo) {
-          selectedOrders.push(orderInfo);
-        }
+        const customerId = checkbox.getAttribute('customerId');
+        // 从当前页面的数据中查找订单信息
+        const row = checkbox.closest('tr');
+        const cells = row.cells;
+        const orderInfo = {
+          Customer_ID: customerId,
+          name: cells[2].textContent,
+          phone: cells[3].textContent,
+        };
+        selectedOrders.push(orderInfo);
       }
     });
 
@@ -1279,7 +1284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 为每个订单的每个建议类型创建建议记录
         return adviceTypeIds.map((adviceTypeId) => {
           const adviceData = {
-            orderId: order.OrderID,
+            customerId: parseInt(order.Customer_ID), // 使用customerId而不是orderId
             adviceModuleId: parseInt(selectedAdviceModuleId),
             adviceTypeId: adviceTypeId,
             promptId: null,
@@ -1298,7 +1303,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }).then(async (response) => {
             const data = await response.json();
             if (!response.ok) {
-              throw new Error(data.message || `提交订单 ${order.OrderID} 失败`);
+              throw new Error(data.message || `提交订单 ${order.Customer_ID} 失败`);
             }
             return data;
           });
@@ -1307,22 +1312,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       await Promise.all(advicePromises);
 
-      // 更新本地数据
-      selectedOrders.forEach((order) => {
-        const orderInList = orders.find((o) => o.OrderID === order.OrderID);
-        if (orderInList) {
-          orderInList.Advice_Module_ID = selectedAdviceModuleId;
-          orderInList.AdviceModuleName = selectedAdviceModuleName;
-        }
-      });
-
       showMessage({
         message: '建议已成功提交',
         type: 'success',
       });
 
       // 重新获取最新数据
-      await fetchOrders(savedStartDate, savedEndDate);
+      await fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
     } catch (error) {
       console.error('Failed to submit advice:', error);
       showMessage({
