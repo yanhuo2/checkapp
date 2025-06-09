@@ -68,9 +68,6 @@ export class Customer {
   @OneToMany(() => CheckinRecord, (checkinRecord) => checkinRecord.customer)
   checkinRecords: CheckinRecord[];
 
-  @OneToMany(() => Advice, (advice) => advice.assignUser)
-  assignedAdvices: Advice[];
-
-  @OneToMany(() => Advice, (advice) => advice.adviceUser)
-  givenAdvices: Advice[];
+  @OneToMany(() => Advice, (advice) => advice.customer)
+  advices: Advice[];
 }

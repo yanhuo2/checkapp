@@ -6,7 +6,7 @@ import { Advice } from './entities/advice.entity';
 import { User } from '../user/entities/user.entity';
 import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
-import { Order } from '../order/entities/order.entity';
+import { Customer } from '../customer/entities/customer.entity';
 import { Review } from '../review/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
@@ -18,7 +18,7 @@ import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
       User,
       AdviceModuleEntity,
       AdviceType,
-      Order,
+      Customer,
       Review,
       SummaryEntity,
       OrderSummaryEntity

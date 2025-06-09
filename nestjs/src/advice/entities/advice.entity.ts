@@ -6,7 +6,7 @@ import {
   OneToMany,
   JoinColumn,
 } from 'typeorm';
-import { Order } from '../../order/entities/order.entity';
+import { Customer } from '../../customer/entities/customer.entity';
 import { AdviceModule } from '../../advice-module/entities/advice-module.entity';
 import { AdviceType } from '../../advice-type/entities/advice-type.entity';
 import { User } from '../../user/entities/user.entity';
@@ -17,8 +17,8 @@ export class Advice {
   @PrimaryGeneratedColumn()
   ID: number;
 
-  @Column({ name: 'OrderID' })
-  orderId: number;
+  @Column({ name: 'Customer_ID' })
+  customerId: number;
 
   @Column({ name: 'Advice_Module_ID' })
   adviceModuleId: number;
@@ -48,9 +48,12 @@ export class Advice {
   @Column({ name: 'AI_Created', type: 'tinyint', default: 0 })
   aiCreated: boolean;
 
-  @ManyToOne(() => Order)
-  @JoinColumn({ name: 'OrderID', referencedColumnName: 'ID' })
-  order: Order;
+  @Column({ name: 'service_notes', type: 'text', nullable: true })
+  serviceNotes: string;
+
+  @ManyToOne(() => Customer)
+  @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
+  customer: Customer;
 
   @ManyToOne(() => AdviceModule)
   @JoinColumn({ name: 'Advice_Module_ID' })
