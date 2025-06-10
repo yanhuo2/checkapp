@@ -1,4 +1,4 @@
-# survey-response 模块说明
+# survey-response 后端接口模块说明
 
 ## 模块用途
 本模块用于提供"经期健康管理系统"中，用户问卷信息的后端只读接口。前端在用户详情页点击"问卷"标签时，通过本接口获取并展示该用户的问卷填写内容。
@@ -71,4 +71,5 @@
 - 接口使用客户ID作为参数，而不是问卷用户ID
 - 数据映射路径：Customer.id -> Customer.phone -> survey_users.phone -> survey_responses
 - 问卷题目结构由后端固定提供，前端根据题目结构和用户回答进行展示
-- 如需调整问卷题目结构，请修改service中的getQuestionsTemplate方法 
+- 如需调整问卷题目结构，请修改service中的getQuestionsTemplate方法
+- 布尔值字段在数据库中存储为0/1，接口直接返回原始值，由前端负责展示为"是"/"否" 
