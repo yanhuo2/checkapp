@@ -1,6 +1,7 @@
--- 随访业务表结构和数据初始化脚本（修复版）
+-- 随访业务表结构和数据初始化脚本（修改版）
 -- 作者：系统管理员
 -- 说明：本脚本用于创建随访业务相关的表结构和初始化数据
+-- 修改日期：2023-07-15
 
 -- 设置SQL模式，避免某些错误
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
@@ -48,18 +49,22 @@ CREATE TABLE IF NOT EXISTS Followup (
     ID INT PRIMARY KEY AUTO_INCREMENT,
     customer_id INT NOT NULL COMMENT '客户ID（外键，关联Customer.ID）',
     dict_id BIGINT NOT NULL COMMENT '字典类型ID（外键，关联Followup_Dictionary表，存储随访类型）',
-    followup_role VARCHAR(50) COMMENT '随访角色（如医生、健管师等）',
+    followup_role VARCHAR(50) COMMENT '随访角色（如医生、健管师等）【已弃用，保留向后兼容】',
+    role_id INT COMMENT '角色ID（关联系统角色表）',
+    staff_id INT COMMENT '人员ID（关联系统用户表）',
     followup_date DATE NOT NULL COMMENT '随访日期',
     content LONGTEXT COMMENT '随访内容',
     next_followup_date DATE COMMENT '下次随访日期（可选，非必填）',
     status_dict_id BIGINT NOT NULL COMMENT '字典类型ID（外键，关联Followup_Dictionary表，存储随访状态）',
     operator_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
-    operator_by VARCHAR(50) COMMENT '操作人',
+    operator_by INT COMMENT '操作人ID（关联系统用户表，不再存储用户名）',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX idx_customer_id (customer_id),
     INDEX idx_dict_id (dict_id),
-    INDEX idx_status_dict_id (status_dict_id)
+    INDEX idx_status_dict_id (status_dict_id),
+    INDEX idx_role_id (role_id),
+    INDEX idx_staff_id (staff_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户随访记录表';
 
 -- 添加外键约束（如果不存在）
@@ -171,15 +176,18 @@ WHERE category = 'FOLLOWUP_STATUS' AND code = 'DONE' LIMIT 1;
 -- 检查是否已有随访记录，如果没有则插入测试数据
 SELECT IF(
     COUNT(*) = 0,
-    CONCAT('INSERT INTO Followup (customer_id, dict_id, followup_role, followup_date, content, status_dict_id, operator_by)
+    CONCAT('INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, status_dict_id, operator_by)
     SELECT 
         (SELECT ID FROM Customer LIMIT 1),
         ', @followup_phone_id, ',
         "测试医生",
+        1, -- 默认角色ID
+        1, -- 默认人员ID
         CURDATE(),
         "这是一条测试随访记录内容",
         ', @followup_status_done_id, ',
-        "系统管理员"'),
+        1  -- 默认操作人ID为1（系统管理员）
+        '),
     'SELECT 1'
 ) INTO @insert_sql
 FROM Followup;
@@ -187,6 +195,40 @@ FROM Followup;
 PREPARE stmt FROM @insert_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- --------------------------------------------------------
+-- 7. 数据迁移：将operator_by从用户名转为用户ID
+-- --------------------------------------------------------
+
+-- 创建临时表存储用户名到ID的映射
+CREATE TEMPORARY TABLE IF NOT EXISTS temp_user_mapping (
+    username VARCHAR(50),
+    user_id INT
+);
+
+-- 插入系统中已知的用户名和ID映射
+-- 注意：实际使用时，应该从系统用户表中获取真实数据
+INSERT INTO temp_user_mapping (username, user_id) VALUES 
+('管理员', 1),
+('系统管理员', 1);
+
+-- 更新随访记录的operator_by字段
+-- 1. 将已知用户名转为对应的用户ID
+UPDATE Followup f
+JOIN temp_user_mapping m ON f.operator_by = m.username
+SET f.operator_by = m.user_id
+WHERE f.operator_by IS NOT NULL AND f.operator_by REGEXP '^[0-9]+$' = 0;
+
+-- 2. 将未知用户名或空值设为NULL
+UPDATE Followup
+SET operator_by = NULL
+WHERE operator_by IS NOT NULL AND operator_by REGEXP '^[0-9]+$' = 0;
+
+-- 3. 修改operator_by列类型为INT
+ALTER TABLE Followup MODIFY COLUMN operator_by INT COMMENT '操作人ID（关联系统用户表）';
+
+-- 删除临时表
+DROP TEMPORARY TABLE IF EXISTS temp_user_mapping;
 
 COMMIT;
 

@@ -49,7 +49,7 @@ export class Followup {
   operatorAt: Date;
 
   @Column({ name: 'operator_by', nullable: true })
-  operatorBy: string;
+  operatorBy: number;
 
   @CreateDateColumn({ name: 'create_time' })
   createTime: Date;

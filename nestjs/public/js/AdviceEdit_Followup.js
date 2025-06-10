@@ -390,7 +390,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     <select class="form-select" id="followup-role-id" name="followup-role-id" required>
                       <option value="">请选择随访角色</option>
                     </select>
-                    <input type="hidden" id="followup-role" name="followup-role">
                   </div>
                   <div class="col-md-6">
                     <label for="followup-staff-id" class="form-label">随访人员 <span class="text-danger">*</span></label>
@@ -438,9 +437,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('followup-role-id').addEventListener('change', function() {
       const roleId = this.value;
       const roleText = this.options[this.selectedIndex]?.text || '';
-      
-      // 更新隐藏的角色文本字段
-      document.getElementById('followup-role').value = roleText;
       
       // 加载该角色下的人员
       if (roleId) {
@@ -717,9 +713,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // 设置默认日期为今天
     document.getElementById('followup-date').value = formatDateForInput(new Date());
     
-    // 设置操作人为当前登录用户
-    const userName = $('#session-data').data('user-name') || '';
-    document.getElementById('followup-operator').value = userName;
+    // 设置操作人为当前登录用户ID
+    const userId = $('#session-data').data('user-id');
+    document.getElementById('followup-operator').value = userId;
     
     // 更新模态框标题
     document.getElementById('followupModalLabel').textContent = '添加随访记录';
@@ -750,17 +746,6 @@ document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('followup-customer-id').value = followup.customerId;
       document.getElementById('followup-type').value = followup.dictId;
       
-      // 设置角色ID和文本
-      if (followup.roleId) {
-        document.getElementById('followup-role-id').value = followup.roleId;
-        // 触发角色选择变化事件，加载对应人员
-        const roleSelect = document.getElementById('followup-role-id');
-        const event = new Event('change');
-        roleSelect.dispatchEvent(event);
-      } else {
-        document.getElementById('followup-role').value = followup.followupRole || '';
-      }
-      
       // 设置人员ID
       if (followup.staffId) {
         // 延迟设置人员ID，确保人员列表已加载
@@ -773,8 +758,8 @@ document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('followup-status').value = followup.statusDictId;
       document.getElementById('followup-next-date').value = followup.nextFollowupDate ? formatDateForInput(followup.nextFollowupDate) : '';
       
-      // 设置操作人（如果有）或使用当前登录用户
-      document.getElementById('followup-operator').value = followup.operatorBy || $('#session-data').data('user-name') || '';
+      // 设置操作人（如果有）或使用当前登录用户ID
+      document.getElementById('followup-operator').value = followup.operatorBy || $('#session-data').data('user-id');
       
       document.getElementById('followup-content').value = followup.content || '';
       
@@ -813,7 +798,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const dictId = document.getElementById('followup-type').value;
       const roleId = document.getElementById('followup-role-id').value;
       const staffId = document.getElementById('followup-staff-id').value;
-      const followupRole = document.getElementById('followup-role').value;
       const followupDate = document.getElementById('followup-date').value;
       const statusDictId = document.getElementById('followup-status').value;
       const nextFollowupDate = document.getElementById('followup-next-date').value;
@@ -844,8 +828,8 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
       
-      // 获取当前登录用户作为操作人
-      const operatorBy = document.getElementById('followup-operator').value || $('#session-data').data('user-name') || '';
+      // 获取当前登录用户ID作为操作人
+      const operatorBy = document.getElementById('followup-operator').value || $('#session-data').data('user-id');
       
       const content = document.getElementById('followup-content').value;
       
@@ -855,7 +839,6 @@ document.addEventListener('DOMContentLoaded', function() {
         dictId: parseInt(dictId),
         roleId: roleId ? parseInt(roleId) : null,
         staffId: staffId ? parseInt(staffId) : null,
-        followupRole,
         followupDate,
         statusDictId: parseInt(statusDictId),
         nextFollowupDate: nextFollowupDate || null,
