@@ -23,6 +23,12 @@ export class Followup {
   @Column({ name: 'followup_role', nullable: true })
   followupRole: string;
 
+  @Column({ name: 'role_id', nullable: true })
+  roleId: number;
+
+  @Column({ name: 'staff_id', nullable: true })
+  staffId: number;
+
   @Column({ name: 'followup_date', type: 'date' })
   followupDate: Date;
 

@@ -16,6 +16,16 @@ export class CreateFollowupDto {
   @IsString({ message: '随访角色必须是字符串' })
   followupRole: string;
 
+  @IsOptional()
+  @IsNumber({}, { message: '随访角色ID必须是数字' })
+  @Type(() => Number)
+  roleId: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: '随访人员ID必须是数字' })
+  @Type(() => Number)
+  staffId: number;
+
   @IsNotEmpty({ message: '随访日期不能为空' })
   @IsDateString({}, { message: '随访日期格式不正确' })
   followupDate: string;
