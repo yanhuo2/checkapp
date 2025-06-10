@@ -5,12 +5,20 @@ import { SurveyResponseService } from './survey-response.service';
 export class SurveyResponseController {
   constructor(private readonly surveyResponseService: SurveyResponseService) {}
 
-  @Get(':userId')
-  async getSurveyResponse(@Param('userId') userId: number) {
-    const response = await this.surveyResponseService.findByUserId(userId);
-    if (!response) {
-      throw new NotFoundException('未找到该用户的问卷信息');
+  /**
+   * 根据客户ID获取问卷详情
+   * @param customerId 客户ID（从customer表）
+   * @returns 包含问卷题目和用户回答的完整数据
+   */
+  @Get(':customerId')
+  async getSurveyResponse(@Param('customerId') customerId: number) {
+    try {
+      return await this.surveyResponseService.findByCustomerId(customerId);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new NotFoundException('获取问卷数据失败');
     }
-    return response;
   }
 } 

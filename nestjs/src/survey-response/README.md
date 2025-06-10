@@ -6,32 +6,56 @@
 ## 接口说明
 
 ### 获取指定用户的问卷信息
-- 路由：`GET /survey-response/:userId`
+- 路由：`GET /survey-response/:customerId`
 - 参数：
-  - `userId`：用户ID（数字，必填）
-- 返回：该用户的问卷填写详情（survey_responses 表的所有字段）
+  - `customerId`：客户ID（数字，必填，来自customer表）
+- 返回：包含问卷题目和用户回答的完整数据
 - 只读，无需鉴权（如有权限需求请补充）
 
+#### 数据查询流程
+1. 根据customerId查询customer表获取手机号
+2. 通过手机号在survey_users表中查找对应用户
+3. 根据survey_users.id查询survey_responses表获取问卷答案
+4. 获取问卷题目模板
+5. 合并问卷题目和用户回答，返回完整数据
+
 #### 返回示例
-```
+```json
 {
-  "id": 1,
-  "user_id": 123,
-  "birth_date": "1976-11-13",
-  "height": 163,
-  "weight": 60,
-  "waist": 80,
-  "is_menopause": 0,
-  "last_period_date": "2024-05-01",
-  ... // 其余所有问卷字段
+  "userInfo": {
+    "name": "张三",
+    "phone": "13800138000"
+  },
+  "questions": {
+    "basicInfo": [
+      { "id": "birth_date", "title": "出生日期", "type": "date" },
+      { "id": "height", "title": "身高(cm)", "type": "number" },
+      // 更多题目...
+    ],
+    "menstrualInfo": [
+      // 月经相关题目...
+    ],
+    "kuppermanScore": [
+      // Kupperman评分题目...
+    ],
+    // 更多题目分类...
+  },
+  "answers": {
+    "id": 1,
+    "user_id": 123,
+    "birth_date": "1976-11-13",
+    "height": 163,
+    "weight": 60,
+    // 更多回答...
+  }
 }
 ```
 
-#### 未找到数据时
-```
+#### 错误返回示例
+```json
 {
   "statusCode": 404,
-  "message": "未找到该用户的问卷信息",
+  "message": "未找到客户信息",
   "error": "Not Found"
 }
 ```
@@ -44,5 +68,7 @@
 
 ## 注意事项
 - 本接口只读，不支持编辑、删除等操作
-- 仅返回 survey_responses 表内容，如需扩展请联系开发者
-- 如需联表查询用户基本信息，可在 service 层扩展 
+- 接口使用客户ID作为参数，而不是问卷用户ID
+- 数据映射路径：customer.id -> customer.phone -> survey_users.phone -> survey_responses
+- 问卷题目结构由后端固定提供，前端根据题目结构和用户回答进行展示
+- 如需调整问卷题目结构，请修改service中的getQuestionsTemplate方法 
