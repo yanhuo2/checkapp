@@ -108,12 +108,13 @@ document.addEventListener('DOMContentLoaded', function() {
       
       .date-input-container label {
         position: absolute;
+        background-color: #fff;
         pointer-events: none;
         left: 12px;
         top: 9px;
         transition: all 0.2s ease;
-        color: #6c757d;
-        z-index: 1;
+        color: #212529;
+        z-index: 2;
         margin: 0;
         font-size: 1rem;
         font-weight: 400;
