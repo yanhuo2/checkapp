@@ -27,6 +27,7 @@ export class UpdateFollowupDto extends PartialType(CreateFollowupDto) {
   nextFollowupDate?: string;
 
   @IsOptional()
-  @IsString({ message: '操作人必须是字符串' })
-  operatorBy?: string;
-} 
+  @IsNumber({}, { message: '操作人ID必须是数字' })
+  @Type(() => Number)
+  operatorBy?: number;
+}
