@@ -3,14 +3,18 @@ export class FollowupResponseDto {
   customerId: number;
   dictId: number;
   followupRole: string;
-  followupDate: string;
+  roleId?: number;
+  roleName?: string;
+  staffId?: number;
+  staffName?: string;
+  followupDate: Date;
   content: string;
-  nextFollowupDate: string;
+  nextFollowupDate: Date;
   statusDictId: number;
-  operatorAt: string;
+  operatorAt: Date;
   operatorBy: string;
-  createTime: string;
-  updateTime: string;
+  createTime: Date;
+  updateTime: Date;
   
   // 扩展字段，用于前端展示
   customerName?: string;
