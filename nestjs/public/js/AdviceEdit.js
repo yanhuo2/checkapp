@@ -157,6 +157,24 @@ document.addEventListener('DOMContentLoaded', () => {
       // 获取并存储客户ID
       const customerId = orderData.Customer_ID || orderData.customer_ID || orderData.ID || '-';
       
+      // 添加一个隐藏字段来存储客户ID，供问卷功能使用
+      if (!document.getElementById('customer-id-hidden')) {
+        const customerIdField = document.createElement('input');
+        customerIdField.type = 'hidden';
+        customerIdField.id = 'customer-id-hidden';
+        customerIdField.value = customerId;
+        document.body.appendChild(customerIdField);
+      } else {
+        document.getElementById('customer-id-hidden').value = customerId;
+      }
+      
+      // 更新URL参数中的customerID，供问卷JS使用
+      if (customerId && customerId !== '-') {
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set('customerID', customerId);
+        window.history.replaceState({}, '', currentUrl.toString());
+      }
+      
       // 存储客户主键ID到隐藏字段，以便后续编辑操作使用
       if (document.getElementById('edit-customer-primary-id')) {
         document.getElementById('edit-customer-primary-id').value = customerId;

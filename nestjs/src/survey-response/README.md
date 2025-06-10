@@ -69,6 +69,6 @@
 ## 注意事项
 - 本接口只读，不支持编辑、删除等操作
 - 接口使用客户ID作为参数，而不是问卷用户ID
-- 数据映射路径：customer.id -> customer.phone -> survey_users.phone -> survey_responses
+- 数据映射路径：Customer.id -> Customer.phone -> survey_users.phone -> survey_responses
 - 问卷题目结构由后端固定提供，前端根据题目结构和用户回答进行展示
 - 如需调整问卷题目结构，请修改service中的getQuestionsTemplate方法 

@@ -16,56 +16,110 @@ export class SurveyResponseService {
   /**
    * 根据客户ID查询问卷响应
    * 查询路径: customer_id -> 获取customer手机号 -> 查找survey_users表中相同手机号用户 -> 查询问卷
-   * @param customerId 客户ID
+   * @param customerId 客户ID或身份证号
    * @returns 包含问卷题目和回答的完整问卷数据
    */
-  async findByCustomerId(customerId: number): Promise<any> {
-    // 1. 根据customer_id查询用户手机号
-    const customer = await this.userRepository.findOne({ where: { ID: customerId } });
-    if (!customer) {
-      throw new NotFoundException('未找到客户信息');
+  async findByCustomerId(customerId: string | number): Promise<any> {
+    try {
+      // 1. 根据customer_id从Customer表中查询用户手机号
+      let customerQuery;
+      
+      if (typeof customerId === 'number') {
+        // 如果是数字ID，按ID查询
+        console.log(`尝试通过ID=${customerId}查询客户信息`);
+        customerQuery = await this.userRepository.query(
+          `SELECT * FROM \`Customer\` WHERE \`ID\` = ?`,
+          [customerId]
+        );
+      } else {
+        // 如果是字符串，可能是身份证号，尝试按Customer_Number查询
+        console.log(`尝试通过Customer_Number=${customerId}查询客户信息`);
+        customerQuery = await this.userRepository.query(
+          `SELECT * FROM \`Customer\` WHERE \`Customer_Number\` = ?`,
+          [customerId]
+        );
+        
+        // 如果没找到，尝试使用ID字段查询（以防传入的是字符串形式的数字）
+        if (!customerQuery || customerQuery.length === 0) {
+          console.log(`未通过Customer_Number找到客户，尝试通过ID=${customerId}查询`);
+          customerQuery = await this.userRepository.query(
+            `SELECT * FROM \`Customer\` WHERE \`ID\` = ?`,
+            [customerId]
+          );
+        }
+      }
+      
+      if (!customerQuery || customerQuery.length === 0) {
+        console.log(`未找到客户信息，查询参数=${customerId}`);
+        throw new NotFoundException(`未找到客户信息，查询参数=${customerId}`);
+      }
+      
+      const customer = customerQuery[0];
+      console.log(`找到客户: ID=${customer.ID}, 姓名=${customer.name || customer.Name}`);
+      
+      // 2. 检查Customer是否有phone字段，如果没有，尝试从Customer_Phone表获取
+      let customerPhone = customer.Phone || customer.phone;
+      
+      // 如果Customer表没有电话字段，则尝试从Customer_Phone表获取
+      if (!customerPhone) {
+        const phoneQuery = await this.userRepository.query(
+          `SELECT Phone FROM \`Customer_Phone\` WHERE \`Customer_ID\` = ? LIMIT 1`,
+          [customerId]
+        );
+        
+        if (!phoneQuery || phoneQuery.length === 0) {
+          throw new NotFoundException(`未找到客户电话信息，Customer_ID=${customerId}`);
+        }
+        
+        customerPhone = phoneQuery[0].Phone;
+      }
+      
+      console.log(`客户 ${customer.name || '未知'} (ID=${customerId}) 的电话: ${customerPhone}`);
+      
+      // 3. 根据手机号查询survey_users表获取相应的user_id
+      const surveyUserQuery = await this.userRepository.query(
+        `SELECT id FROM \`survey_users\` WHERE \`phone\` = ? LIMIT 1`,
+        [customerPhone]
+      );
+      
+      if (!surveyUserQuery || surveyUserQuery.length === 0) {
+        throw new NotFoundException(`未找到对应的问卷用户，电话=${customerPhone}`);
+      }
+      
+      const surveyUserId = surveyUserQuery[0].id;
+      console.log(`找到对应的survey_users记录, ID=${surveyUserId}`);
+      
+      // 4. 根据survey_user_id查询问卷回答
+      const surveyResponse = await this.surveyResponseRepository.findOne({ 
+        where: { user_id: surveyUserId } 
+      });
+      
+      if (!surveyResponse) {
+        throw new NotFoundException(`未找到该用户的问卷信息，survey_users_id=${surveyUserId}`);
+      }
+      
+      // 5. 获取问卷题目内容
+      const questions = await this.getQuestionsTemplate();
+      
+      // 6. 查询survey_users表获取用户信息
+      const surveyUserInfo = await this.userRepository.query(
+        `SELECT * FROM \`survey_users\` WHERE \`id\` = ?`,
+        [surveyUserId]
+      );
+      
+      // 7. 合并问卷题目和用户回答
+      return {
+        userInfo: {
+          name: surveyUserInfo[0]?.name || customer.name || customer.Name || '未知',
+          phone: surveyUserInfo[0]?.phone || customerPhone || '未知',
+        },
+        questions: questions,
+        answers: surveyResponse,
+      };
+    } catch (error) {
+      console.error('获取问卷数据失败:', error);
+      throw error;
     }
-
-    // 2. 根据手机号在survey_users表中查找对应记录
-    // 注意：实际环境中应该调用专门的survey_users服务或使用TypeORM查询
-    // 这里简化处理，直接使用customer信息模拟
-    const surveyUserId = await this.getSurveyUserIdByPhone(customer.phone);
-    if (!surveyUserId) {
-      throw new NotFoundException('未找到对应的问卷用户');
-    }
-
-    // 3. 根据survey_user_id查询问卷回答
-    const response = await this.surveyResponseRepository.findOne({ where: { user_id: surveyUserId } });
-    if (!response) {
-      throw new NotFoundException('未找到该用户的问卷信息');
-    }
-
-    // 4. 获取问卷题目内容
-    const questions = await this.getQuestionsTemplate();
-
-    // 5. 合并问卷题目和用户回答
-    return {
-      userInfo: {
-        name: customer.name,
-        phone: customer.phone,
-      },
-      questions: questions,
-      answers: response,
-    };
-  }
-
-  /**
-   * 根据手机号获取survey_users表中的用户ID
-   * 注意：实际环境中应该查询真实的survey_users表
-   * @param phone 手机号
-   * @returns survey_users表中的用户ID
-   */
-  private async getSurveyUserIdByPhone(phone: string): Promise<number | null> {
-    // 实际环境中，这里应该查询survey_users表
-    // 这里简化处理，假设存在survey_users表中有对应phone的用户
-    // 并假设其ID与Customer表中的ID相同(仅用于演示)
-    return this.userRepository.findOne({ where: { phone } })
-      .then(user => user?.ID || null);
   }
 
   /**
