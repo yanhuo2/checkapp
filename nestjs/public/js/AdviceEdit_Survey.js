@@ -58,9 +58,8 @@ function initSurveyTab() {
                 <div id="survey-data" class="d-none">
                     <!-- 问卷数据将在这里显示 -->
                 </div>
-                <div id="survey-empty" class="alert alert-info d-none">
-                    <i class="fas fa-info-circle me-2"></i>
-                    该用户未填写问卷
+                <div id="survey-empty" class="d-none bg-light-blue p-3">
+                    该用户尚未填写问卷
                 </div>
             </div>
         </div>
@@ -74,12 +73,9 @@ function initSurveyTab() {
         const styleElement = document.createElement('style');
         styleElement.id = 'survey-styles';
         styleElement.textContent = `
-            #survey-tab .question-answer-pair {
-                border-bottom: 1px dashed #e0e0e0;
-                padding-bottom: 0.5rem;
-            }
-            #survey-tab .form-control-plaintext {
-                font-weight: 500;
+            .bg-light-blue {
+                background-color: #d9edf7;
+                border-radius: 0.25rem;
             }
             #survey-tab .card-header {
                 font-weight: 600;
@@ -91,24 +87,61 @@ function initSurveyTab() {
                 font-size: 0.875rem;
                 padding: 0.35em 0.65em;
             }
-            #survey-tab .list-group-item .badge {
-                font-size: 0.75rem;
+            #survey-tab .text-pre-wrap {
+                white-space: pre-wrap;
+                word-break: break-word;
             }
-            .score-badge {
-                transition: background-color 0.2s ease;
-                cursor: default;
+            #survey-tab .fw-medium {
+                font-weight: 500;
             }
-            .score-badge.bg-secondary.bg-opacity-10:hover {
-                background-color: rgba(108, 117, 125, 0.25) !important;
+            #survey-tab .survey-form {
+                max-width: 800px;
+                margin: 0 auto;
             }
-            .score-badge.bg-success.bg-opacity-25:hover {
-                background-color: rgba(25, 135, 84, 0.35) !important;
+            #survey-tab .survey-question {
+                border-bottom: 1px solid #e9ecef;
+                padding-bottom: 1.5rem;
             }
-            .score-badge.bg-warning.bg-opacity-25:hover {
-                background-color: rgba(255, 193, 7, 0.4) !important;
+            #survey-tab .survey-question:last-child {
+                border-bottom: none;
             }
-            .score-badge.bg-danger.bg-opacity-25:hover {
-                background-color: rgba(220, 53, 69, 0.35) !important;
+            #survey-tab .form-check {
+                margin-bottom: 0.5rem;
+            }
+            #survey-tab .form-option {
+                margin-right: 0.5rem;
+                margin-bottom: 0.5rem;
+            }
+            #survey-tab .btn-check:checked + .btn-outline-secondary {
+                background-color: rgba(108, 117, 125, 0.2);
+                color: #212529;
+            }
+            #survey-tab .btn-check:checked + .btn-outline-success {
+                background-color: rgba(25, 135, 84, 0.2);
+                color: #198754;
+            }
+            #survey-tab .btn-check:checked + .btn-outline-warning {
+                background-color: rgba(255, 193, 7, 0.2);
+                color: #212529;
+            }
+            #survey-tab .btn-check:checked + .btn-outline-danger {
+                background-color: rgba(220, 53, 69, 0.2);
+                color: #dc3545;
+            }
+            #survey-tab .form-control:disabled {
+                background-color: #f8f9fa;
+                opacity: 1;
+            }
+            #survey-tab textarea:disabled {
+                resize: none;
+            }
+            #survey-tab .empty-input {
+                color: #6c757d;
+                font-style: italic;
+            }
+            #survey-tab .empty-input::placeholder {
+                color: #adb5bd;
+                font-style: italic;
             }
         `;
         document.head.appendChild(styleElement);
@@ -158,12 +191,7 @@ function loadSurveyData() {
         console.error('无法获取customerID，请确保URL中包含customerID参数、页面中有customer-id-hidden隐藏字段或customer-id元素');
         
         // 更新错误消息
-        $('#survey-empty').html(`
-            <div class="alert alert-warning">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                未能获取客户ID，无法加载问卷数据。请联系管理员或刷新页面重试。
-            </div>
-        `);
+        $('#survey-empty').html(`该用户尚未填写问卷`);
         
         showEmptyState();
         return;
@@ -205,14 +233,8 @@ function loadSurveyData() {
         .catch(error => {
             console.error('获取问卷数据错误:', error);
             
-            // 更新错误提示信息，显示更友好的提示
-            $('#survey-empty').html(`
-                <div class="alert alert-warning">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    ${error.message || '获取问卷数据失败'}
-                    <div class="mt-2 text-muted small">您可以刷新页面重试，或联系管理员。</div>
-                </div>
-            `);
+            // 更新错误提示信息，显示简单的提示
+            $('#survey-empty').html(`该用户尚未填写问卷`);
             
             showEmptyState();
         });
@@ -250,28 +272,25 @@ function renderSurveyData(data) {
     
     // 创建问卷内容HTML
     let surveyHtml = `
-        <div class="row mb-3">
-            <div class="col-12">
-                <h4>问卷提交人: ${userInfo.name || '未知'}</h4>
-                <p class="text-muted">联系电话: ${userInfo.phone || '未知'}</p>
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">问卷基本信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>提交人：</strong>${userInfo.name || '未知'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>联系电话：</strong>${userInfo.phone || '未知'}</p>
+                    </div>
+                </div>
             </div>
         </div>
     `;
     
     // 检查并渲染各部分
     try {
-        // 渲染所有问卷部分
-        const sections = [
-            { id: 'basicInfo', title: '基本信息' },
-            { id: 'menstrualInfo', title: '月经情况' },
-            { id: 'kuppermanScore', title: 'Kupperman评分' },
-            { id: 'diseaseInfo', title: '疾病情况' },
-            { id: 'otherInfo', title: '其他信息' },
-            // 添加其他可能存在的部分
-            { id: 'lifestyleInfo', title: '生活方式' },
-            { id: 'medicationInfo', title: '用药情况' }
-        ];
-        
         // 计算Kupperman总分，如果有这部分数据
         if (questions.kuppermanScore && questions.kuppermanScore.length > 0) {
             let totalScore = 0;
@@ -295,61 +314,62 @@ function renderSurveyData(data) {
                 totalScore += score * weight;
             });
             
-            // 添加总分信息卡
-            let severityClass = 'success';
+            // 添加Kupperman总分信息（简化版）
             let severityText = '无';
-            let textClass = 'text-secondary';
             
             if (totalScore >= 15 && totalScore <= 20) {
-                severityClass = 'info';
                 severityText = '轻度';
-                textClass = 'text-success';
             } else if (totalScore >= 21 && totalScore <= 35) {
-                severityClass = 'warning';
                 severityText = '中度';
-                textClass = 'text-warning';
             } else if (totalScore > 35) {
-                severityClass = 'danger';
                 severityText = '重度';
-                textClass = 'text-danger';
             }
             
+            // 添加到问卷基本信息后面
             surveyHtml += `
                 <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0">Kupperman总评分</h5>
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Kupperman评分结果</h5>
                     </div>
                     <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-md-6">
-                                <h2 class="${textClass}">${totalScore} 分</h2>
-                                <p class="lead">评估结果: ${severityText}更年期症状</p>
+                        <form class="survey-form">
+                            <div class="row align-items-center">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">总分</label>
+                                    <input type="text" class="form-control form-control-lg" value="${totalScore} 分" disabled>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">评估结果</label>
+                                    <input type="text" class="form-control form-control-lg" value="${severityText}更年期症状" disabled>
+                                </div>
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0">
+                                        <small>
+                                            <strong>评分标准：</strong>
+                                            0-14分：无症状， 
+                                            15-20分：轻度， 
+                                            21-35分：中度， 
+                                            >35分：重度
+                                        </small>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <ul class="list-group">
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        无症状
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill score-badge">0-14分</span>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        轻度
-                                        <span class="badge bg-success bg-opacity-25 text-success rounded-pill score-badge">15-20分</span>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        中度
-                                        <span class="badge bg-warning bg-opacity-25 text-dark rounded-pill score-badge">21-35分</span>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        重度
-                                        <span class="badge bg-danger bg-opacity-25 text-danger rounded-pill score-badge">>35分</span>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
+                        </form>
                     </div>
                 </div>
             `;
         }
+        
+        // 渲染所有问卷部分
+        const sections = [
+            { id: 'basicInfo', title: '基本信息' },
+            { id: 'menstrualInfo', title: '月经情况' },
+            { id: 'kuppermanScore', title: 'Kupperman评分' },
+            { id: 'diseaseInfo', title: '疾病情况' },
+            { id: 'otherInfo', title: '其他信息' },
+            { id: 'lifestyleInfo', title: '生活方式' },
+            { id: 'medicationInfo', title: '用药情况' }
+        ];
         
         // 循环渲染各部分
         sections.forEach(section => {
@@ -399,102 +419,249 @@ function renderQuestionSection(sectionTitle, questions, answers) {
                 <h5 class="mb-0">${sectionTitle}</h5>
             </div>
             <div class="card-body">
-                <div class="row">
+                <form class="survey-form">
     `;
     
     // 生成每个问题和答案
-    questions.forEach(question => {
+    questions.forEach((question, index) => {
         try {
             if (!question || !question.id) {
                 console.warn('跳过无效问题:', question);
                 return;
             }
             
-            const { id, title, type } = question;
+            const { id, title, type, options } = question;
             const answer = answers[id];
+            const questionNumber = String(index + 1).padStart(2, '0');
             
-            // 格式化答案显示
-            let displayValue = '';
-            let displayClass = '';
+            // 创建问题标题
+            sectionHtml += `
+                <div class="mb-4 survey-question">
+                    <label class="form-label fw-bold">
+                        <span class="text-primary">${questionNumber}</span> ${title || id}
+                    </label>
+            `;
             
-            if (answer === undefined || answer === null) {
-                displayValue = '<span class="text-muted">未填写</span>';
-            } else if (type === 'boolean') {
-                // 布尔值显示为是/否，使用普通黑色文本
-                displayValue = answer ? '是' : '否';
-            } else if (type === 'date' && answer) {
-                // 日期格式化
-                try {
-                    const date = new Date(answer);
-                    if (!isNaN(date.getTime())) {
-                        // 有效日期，格式化为 YYYY-MM-DD
-                        displayValue = date.toISOString().split('T')[0];
-                    } else {
-                        displayValue = answer; // 保留原始值
+            // 根据问题类型生成不同的表单控件
+            if (type === 'boolean') {
+                // 布尔值展示为单选按钮
+                const hasAnswer = answer !== undefined && answer !== null;
+                sectionHtml += `
+                    <div class="mt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="1" ${answer == 1 ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_yes">是</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="0" ${answer == 0 ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_no">否</label>
+                        </div>
+                        ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+                    </div>
+                `;
+            } else if (type === 'radio' || type === 'select') {
+                // 单选题
+                const hasAnswer = answer !== undefined && answer !== null;
+                sectionHtml += `<div class="mt-2">`;
+                
+                if (options && Array.isArray(options)) {
+                    options.forEach(option => {
+                        const isChecked = option.value == answer;
+                        sectionHtml += `
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_${option.value}" 
+                                    value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_${option.value}">
+                                    ${option.label}
+                                </label>
+                            </div>
+                        `;
+                    });
+                    
+                    if (!hasAnswer) {
+                        sectionHtml += `<span class="text-muted">(未选择)</span>`;
                     }
-                } catch (e) {
-                    displayValue = answer; // 解析出错时保留原始值
+                } else if (answer !== undefined) {
+                    // 如果没有提供选项但有答案
+                    sectionHtml += `
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" checked disabled>
+                            <label class="form-check-label">${answer}</label>
+                        </div>
+                    `;
+                } else {
+                    sectionHtml += `<span class="text-muted">(未选择)</span>`;
                 }
+                
+                sectionHtml += `</div>`;
+            } else if (type === 'checkbox' && Array.isArray(answer)) {
+                // 多选题
+                const hasAnswer = answer && answer.length > 0;
+                sectionHtml += `<div class="mt-2">`;
+                
+                if (options && Array.isArray(options)) {
+                    options.forEach(option => {
+                        const isChecked = answer && answer.includes(option.value);
+                        sectionHtml += `
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="${id}" id="${id}_${option.value}" 
+                                    value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_${option.value}">
+                                    ${option.label}
+                                </label>
+                            </div>
+                        `;
+                    });
+                    
+                    if (!hasAnswer) {
+                        sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                    }
+                } else if (hasAnswer) {
+                    // 如果没有提供选项但有答案
+                    answer.forEach((val, i) => {
+                        sectionHtml += `
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" checked disabled>
+                                <label class="form-check-label">${val}</label>
+                            </div>
+                        `;
+                    });
+                } else {
+                    sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                }
+                
+                sectionHtml += `</div>`;
+            } else if (type === 'date') {
+                // 日期输入框
+                let dateValue = '';
+                if (answer) {
+                    try {
+                        const date = new Date(answer);
+                        if (!isNaN(date.getTime())) {
+                            dateValue = date.toISOString().split('T')[0];
+                        } else {
+                            dateValue = answer;
+                        }
+                    } catch (e) {
+                        dateValue = answer;
+                    }
+                }
+                
+                sectionHtml += `
+                    <div class="mt-2">
+                        <input type="date" class="form-control ${!dateValue ? 'empty-input' : ''}" 
+                            value="${dateValue}" ${!dateValue ? 'placeholder="未填写"' : ''} disabled>
+                    </div>
+                `;
             } else if (type === 'score') {
-                // 评分类型展示
+                // 评分展示为单选按钮组
                 const scoreValue = parseInt(answer) || 0;
-                let badgeClass = 'bg-secondary bg-opacity-10 text-secondary score-badge';
+                const hasAnswer = answer !== undefined && answer !== null;
                 
-                if (scoreValue === 1) {
-                    badgeClass = 'bg-success bg-opacity-25 text-success score-badge';
-                } else if (scoreValue === 2) {
-                    badgeClass = 'bg-warning bg-opacity-25 text-dark score-badge';
-                } else if (scoreValue >= 3) {
-                    badgeClass = 'bg-danger bg-opacity-25 text-danger score-badge';
+                sectionHtml += `
+                    <div class="mt-2 d-flex flex-wrap gap-3">
+                `;
+                
+                // 根据评分题类型添加不同的选项标签
+                const scoreLabels = [];
+                if (id === 'hot_flash_sweating') {
+                    scoreLabels.push({value: 0, text: '无'});
+                    scoreLabels.push({value: 1, text: '<3次/日'});
+                    scoreLabels.push({value: 2, text: '3-9次/日'});
+                    scoreLabels.push({value: 3, text: '>10次/日'});
+                } else {
+                    scoreLabels.push({value: 0, text: '无症状'});
+                    scoreLabels.push({value: 1, text: '轻度'});
+                    scoreLabels.push({value: 2, text: '中度'});
+                    scoreLabels.push({value: 3, text: '重度'});
                 }
                 
-                displayValue = `<span class="badge ${badgeClass}">${scoreValue}</span>`;
-                if (scoreValue === 0) displayValue += ' <small class="text-muted">无症状</small>';
-                if (scoreValue === 1) displayValue += ' <small class="text-muted">轻度</small>';
-                if (scoreValue === 2) displayValue += ' <small class="text-muted">中度</small>';
-                if (scoreValue === 3) displayValue += ' <small class="text-muted">重度</small>';
+                scoreLabels.forEach(label => {
+                    const isChecked = scoreValue === label.value;
+                    let optionClass = '';
+                    
+                    if (isChecked) {
+                        if (label.value === 0) optionClass = 'btn-outline-secondary';
+                        else if (label.value === 1) optionClass = 'btn-outline-success';
+                        else if (label.value === 2) optionClass = 'btn-outline-warning';
+                        else if (label.value >= 3) optionClass = 'btn-outline-danger';
+                    } else {
+                        optionClass = 'btn-outline-light text-dark';
+                    }
+                    
+                    sectionHtml += `
+                        <div class="form-check form-option">
+                            <input type="radio" class="btn-check" name="${id}" id="${id}_${label.value}" 
+                                ${isChecked ? 'checked' : ''} disabled autocomplete="off">
+                            <label class="btn ${optionClass}" for="${id}_${label.value}">
+                                ${label.text}
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                if (!hasAnswer) {
+                    sectionHtml += `<span class="text-muted align-self-center ms-2">(未选择)</span>`;
+                }
+                
+                sectionHtml += `</div>`;
             } else if (type === 'number') {
-                // 数字类型可能需要单位
-                displayValue = answer;
+                // 数字输入框
+                let displayValue = answer || '';
+                let placeholder = '';
                 
                 // 根据ID添加适当的单位
-                if (id.includes('height')) displayValue += ' cm';
-                else if (id.includes('weight')) displayValue += ' kg';
-                else if (id.includes('waist')) displayValue += ' cm';
-            } else {
-                // 其他类型直接显示
-                displayValue = String(answer);
-            }
-            
-            // 根据部分问题特殊处理列宽
-            let colClass = 'col-md-6'; // 默认两列
-            if (type === 'long_text' || id.includes('_description')) {
-                colClass = 'col-md-12'; // 长文本占据整行
-            }
-            
-            sectionHtml += `
-                <div class="${colClass} mb-3">
-                    <div class="question-answer-pair">
-                        <label class="form-label">${title || id}</label>
-                        <div class="form-control-plaintext">${displayValue}</div>
+                if (id.includes('height')) placeholder = '身高(cm)';
+                else if (id.includes('weight')) placeholder = '体重(kg)';
+                else if (id.includes('waist')) placeholder = '腰围(cm)';
+                
+                sectionHtml += `
+                    <div class="mt-2">
+                        <input type="number" class="form-control ${!displayValue ? 'empty-input' : ''}" 
+                            value="${displayValue}" placeholder="${displayValue ? placeholder : '未填写'}" disabled>
                     </div>
-                </div>
-            `;
+                `;
+            } else if (type === 'textarea' || type === 'long_text') {
+                // 文本域
+                const hasAnswer = answer && answer.trim() !== '';
+                sectionHtml += `
+                    <div class="mt-2">
+                        <textarea class="form-control ${!hasAnswer ? 'empty-input' : ''}" 
+                            rows="3" placeholder="${!hasAnswer ? '未填写' : ''}" disabled>${answer || ''}</textarea>
+                    </div>
+                `;
+            } else if (type === 'text') {
+                // 单行文本输入框
+                const hasAnswer = answer && answer.trim() !== '';
+                sectionHtml += `
+                    <div class="mt-2">
+                        <input type="text" class="form-control ${!hasAnswer ? 'empty-input' : ''}" 
+                            value="${answer || ''}" placeholder="${!hasAnswer ? '未填写' : ''}" disabled>
+                    </div>
+                `;
+            } else {
+                // 其他类型
+                sectionHtml += `
+                    <div class="mt-2">
+                        <p class="form-control-plaintext">${answer || '<span class="text-muted">未填写</span>'}</p>
+                    </div>
+                `;
+            }
+            
+            sectionHtml += `</div>`;
         } catch (error) {
             console.error('处理问题时出错:', error, question);
             sectionHtml += `
-                <div class="col-md-6 mb-3">
-                    <div class="question-answer-pair text-danger">
-                        <label class="form-label">错误</label>
-                        <div class="form-control-plaintext">显示问题时发生错误</div>
-                    </div>
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    显示问题时发生错误: ${error.message}
                 </div>
             `;
         }
     });
     
     sectionHtml += `
-                </div>
+                </form>
             </div>
         </div>
     `;
