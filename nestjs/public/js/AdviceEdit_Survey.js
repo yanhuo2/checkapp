@@ -143,6 +143,12 @@ function initSurveyTab() {
                 color: #adb5bd;
                 font-style: italic;
             }
+            #survey-tab .toggle-survey-content {
+                transition: all 0.3s ease;
+            }
+            #survey-tab .survey-content-wrapper {
+                transition: all 0.5s ease;
+            }
         `;
         document.head.appendChild(styleElement);
     }
@@ -273,8 +279,11 @@ function renderSurveyData(data) {
     // 创建问卷内容HTML
     let surveyHtml = `
         <div class="card mb-4">
-            <div class="card-header bg-light">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">问卷基本信息</h5>
+                <button class="btn btn-sm btn-outline-secondary toggle-survey-content" type="button">
+                    <i class="fas fa-chevron-up"></i> 折叠
+                </button>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -285,8 +294,17 @@ function renderSurveyData(data) {
                         <p><strong>联系电话：</strong>${userInfo.phone || '未知'}</p>
                     </div>
                 </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>问卷名称：</strong>围绝经期健康管理：症状评估与干预需求调查</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>问卷提交日期：</strong>${formatDate(answers.created_at) || '未知'}</p>
+                    </div>
+                </div>
             </div>
         </div>
+        <div class="survey-content-wrapper">
     `;
     
     // 检查并渲染各部分
@@ -329,8 +347,27 @@ function renderSurveyData(data) {
         `;
     }
     
+    // 结束问卷内容包装器
+    surveyHtml += `</div>`;
+    
     // 将HTML插入到页面
     $('#survey-data').html(surveyHtml);
+    
+    // 添加折叠/展开功能
+    $('.toggle-survey-content').on('click', function() {
+        const $button = $(this);
+        const $contentWrapper = $('.survey-content-wrapper');
+        
+        if ($contentWrapper.is(':visible')) {
+            // 折叠内容
+            $contentWrapper.slideUp();
+            $button.html('<i class="fas fa-chevron-down"></i> 展开');
+        } else {
+            // 展开内容
+            $contentWrapper.slideDown();
+            $button.html('<i class="fas fa-chevron-up"></i> 折叠');
+        }
+    });
 }
 
 // 渲染问卷部分
@@ -614,4 +651,25 @@ function renderQuestionSection(sectionTitle, questions, answers) {
     `;
     
     return sectionHtml;
+}
+
+// 格式化日期显示
+function formatDate(dateString) {
+    if (!dateString) return '';
+    
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return dateString;
+        
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
+    } catch (e) {
+        console.error('日期格式化错误:', e);
+        return dateString;
+    }
 } 
