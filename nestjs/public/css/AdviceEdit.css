@@ -323,14 +323,16 @@
     padding: 0 5px !important; /* 减少内边距 */
 }
 
-/* 生活质量中的子元素布局 - 每行4个 */
+/* 生活质量中的子元素布局 - 每行2个 */
 #lifestyle-info-content .row .col-md-6 {
-    width: 25% !important; /* 稍微调整宽度以适应更多空间 */
-    flex: 0 0 25% !important;
-    max-width: 25% !important;
+    width: 50% !important; /* 修改为50%宽度，每行2个 */
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
     margin-bottom: 10px; /* 减少底部外边距 */
     padding: 0 5px !important; /* 减少内边距 */
-    float: left; /* 从左到右排列 */
+    float: none !important; /* 移除浮动 */
+    display: inline-block; /* 使用inline-block替代浮动 */
+    vertical-align: top; /* 顶部对齐 */
     position: relative; /* 添加定位上下文 */
     min-height: 120px; /* 添加最小高度，避免内容变化导致高度变化 */
 }
@@ -345,12 +347,12 @@
     margin: 0 -5px !important; /* 抵消子元素的内边距 */
 }
 
-/* 生活质量内容区域强制使用从左到右的流式布局 */
+/* 生活质量内容区域使用flex布局 */
 #lifestyle-info-content .row {
-    display: block !important; /* 取消flex布局 */
+    display: flex !important; /* 使用flex布局 */
+    flex-wrap: wrap !important; /* 允许换行 */
     width: 100%;
     margin: 0 -5px !important;
-    overflow: hidden; /* 清除浮动 */
     position: relative; /* 添加定位上下文 */
 }
 
@@ -368,9 +370,9 @@
     }
     
     #lifestyle-info-content .row .col-md-6 {
-        width: 48% !important;
-        flex: 0 0 48% !important;
-        max-width: 48% !important;
+        width: 50% !important;
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
     }
 }
 
@@ -435,6 +437,13 @@
     flex-direction: column;
 }
 
+/* 确保生活质量区块中的元素正确排列 */
+#lifestyle-info-content::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
 /* 用药信息中的子元素布局 - 修改为每行1个 */
 #medication-info-content .row .col-md-6 {
     width: 100% !important;
@@ -454,4 +463,27 @@
 /* 添加空间确保内容不被操作按钮覆盖 */
 .section-content {
     padding-bottom: 15px; /* 增加底部内边距，确保底部内容不会被遮挡 */
+}
+
+/* 生活质量中的子元素布局 - 每行2个 */
+#lifestyle-info-content .row .col-md-6 {
+    width: 50% !important; /* 修改为50%宽度，每行2个 */
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+    margin-bottom: 10px; /* 减少底部外边距 */
+    padding: 0 5px !important; /* 减少内边距 */
+    float: none !important; /* 移除浮动 */
+    display: inline-block; /* 使用inline-block替代浮动 */
+    vertical-align: top; /* 顶部对齐 */
+    position: relative; /* 添加定位上下文 */
+    min-height: 120px; /* 添加最小高度，避免内容变化导致高度变化 */
+}
+
+/* 生活质量内容区域使用flex布局 */
+#lifestyle-info-content .row {
+    display: flex !important; /* 使用flex布局 */
+    flex-wrap: wrap !important; /* 允许换行 */
+    width: 100%;
+    margin: 0 -5px !important;
+    position: relative; /* 添加定位上下文 */
 }
