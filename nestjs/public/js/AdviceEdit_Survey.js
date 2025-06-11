@@ -90,10 +90,13 @@ function initSurveyTab() {
             }
             #survey-tab .survey-question {
                 border-bottom: 1px solid #e9ecef;
-                padding-bottom: 1.5rem;
+                padding-bottom: 0.4rem;
+                margin-bottom: 0.4rem;
             }
             #survey-tab .survey-question:last-child {
                 border-bottom: none;
+                padding-bottom: 0;
+                margin-bottom: 0;
             }
             #survey-tab .form-check {
                 margin-bottom: 0.5rem;
@@ -446,6 +449,18 @@ function renderSurveyData(data) {
             .basic-info-value .form-control {
                 background-color: #f8f9fa;
             }
+            
+            .survey-content-wrapper {
+                border-top: 1px solid #e9ecef;
+                padding-top: 20px;
+                padding-left: 15px;
+                padding-right: 15px;
+            }
+
+            .survey-section-card {
+                margin-left: 15px;
+                margin-right: 15px;
+            }
 
             .toggle-survey-content {
                 display: flex;
@@ -460,6 +475,18 @@ function renderSurveyData(data) {
             .toggle-survey-content i {
                 font-size: 14px;
             }
+            
+            .survey-question {
+                border-bottom: 1px solid #e9ecef;
+                padding-bottom: 0.4rem;
+                margin-bottom: 0.4rem;
+            }
+            
+            .survey-question:last-child {
+                border-bottom: none;
+                padding-bottom: 0;
+                margin-bottom: 0;
+            }
         `;
         document.head.appendChild(styleElement);
     }
@@ -468,14 +495,17 @@ function renderSurveyData(data) {
     $('.toggle-survey-content').on('click', function() {
         const $button = $(this);
         const $contentWrapper = $('.survey-content-wrapper');
+        const $cardBody = $(this).closest('.card').find('.card-body');
         
         if ($contentWrapper.is(':visible')) {
             // 折叠内容
             $contentWrapper.slideUp();
+            $cardBody.slideUp();
             $button.html('<i class="fas fa-chevron-down"></i>');
         } else {
             // 展开内容
             $contentWrapper.slideDown();
+            $cardBody.slideDown();
             $button.html('<i class="fas fa-chevron-up"></i>');
         }
     });
@@ -494,11 +524,11 @@ function renderQuestionSection(sectionTitle, questions, answers) {
     }
     
     let sectionHtml = `
-        <div class="card mb-4">
+        <div class="card mb-3 mt-3 survey-section-card">
             <div class="card-header bg-light">
                 <h5 class="mb-0">${sectionTitle}</h5>
             </div>
-            <div class="card-body">
+            <div class="card-body py-2">
                 <form class="survey-form">
     `;
     
@@ -516,7 +546,7 @@ function renderQuestionSection(sectionTitle, questions, answers) {
             
             // 创建问题标题
             sectionHtml += `
-                <div class="mb-4 survey-question">
+                <div class="mb-3 survey-question">
                     <label class="form-label fw-bold">
                         <span class="text-primary">${questionNumber}</span> ${title || id}
                     </label>
