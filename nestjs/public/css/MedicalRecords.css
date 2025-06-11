@@ -202,23 +202,28 @@
 
 /* 体格测量样式 */
 .physical-measurements-container {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .physical-measurements-container h3 {
-  margin-bottom: 1.5rem;
-  font-size: 1.25rem;
-  color: #343a40;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  color: #495057;
   font-weight: 600;
+  border-bottom: 1px solid #e9ecef;
+  padding-bottom: 0.5rem;
 }
 
 .measurement-item {
-  padding: 1.2rem;
+  padding: 0.8rem;
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  border: 1px solid #e9ecef;
 }
 
 .measurement-item:hover {
@@ -227,12 +232,16 @@
 }
 
 .measurement-label {
-  font-size: 0.95rem;
-  margin-bottom: 0.5rem;
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  font-weight: 500;
 }
 
 .measurement-value {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #495057;
 }
 
 /* 检查项目样式 */
@@ -246,42 +255,39 @@
 
 .exam-item {
   background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  margin-bottom: 15px;
-  overflow: visible;
-  transition: box-shadow 0.3s, transform 0.3s;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e9ecef;
+  margin-bottom: 20px;
+  overflow: hidden;
+  transition: all 0.3s ease;
 }
 
 .exam-item:hover {
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-color: #dee2e6;
+  transform: translateY(-2px);
 }
 
 .exam-item-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 20px;
-  background-color: #f8f9fa;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #f1f3f4 100%);
   cursor: pointer;
-  transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
-  border-radius: 6px;
-  border: 1px solid #e9ecef;
+  transition: all 0.3s ease;
+  border-bottom: 1px solid #e9ecef;
   position: relative;
-  margin-bottom: 1px;
   z-index: 1;
 }
 
 .exam-item-header:hover {
-  background-color: #e9ecef;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
-  transform: translateY(-1px);
+  background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
 }
 
 .exam-item-header:active {
-  background-color: #dee2e6;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
-  transform: translateY(0);
+  background: linear-gradient(135deg, #dee2e6 0%, #d1ecf1 100%);
 }
 
 .exam-item-header::after {
@@ -304,20 +310,22 @@
 }
 
 .exam-item-title {
-  font-weight: 500;
-  color: #212529;
+  font-weight: 600;
+  color: #495057;
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.3px;
 }
 
 .toggle-icon {
   color: #6c757d;
-  transition: transform 0.3s ease;
+  transition: all 0.3s ease;
   font-size: 14px;
 }
 
 .exam-item-header:hover .toggle-icon {
   color: #495057;
+  transform: scale(1.1);
 }
 
 .toggle-icon.fa-chevron-up,
@@ -326,8 +334,7 @@
 }
 
 .exam-item-content {
-  padding: 15px;
-  border-top: 1px solid #e9ecef;
+  padding: 20px;
   background-color: #fff;
   transition: all 0.3s ease;
   overflow: visible;
@@ -373,6 +380,28 @@
   white-space: normal;
   word-wrap: break-word;
   max-width: 300px;
+  transition: background-color 0.2s ease;
+}
+
+.exam-detail-table tbody tr:hover td {
+  background-color: #f8f9fa;
+}
+
+.exam-detail-table tbody tr:hover td.status-normal {
+  background-color: #d4edda;
+}
+
+.exam-detail-table tbody tr:hover td.status-high {
+  background-color: #fff3cd;
+}
+
+.exam-detail-table tbody tr:hover td.status-low {
+  background-color: #d1ecf1;
+}
+
+.exam-detail-table tbody tr:hover td.status-abnormal,
+.exam-detail-table tbody tr:hover td.status-warning {
+  background-color: #f8d7da;
 }
 
 .exam-detail-table th {
@@ -467,34 +496,36 @@
 .diagnosis-info-container {
   margin-bottom: 2rem;
   padding: 1.5rem;
-  background-color: #f8f9fa;
-  border-radius: 10px;
-  border: 1px solid #e9ecef;
+  background-color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
 }
 
 .diagnosis-info-container h3 {
   margin-bottom: 1.5rem;
   font-size: 1.25rem;
-  color: #343a40;
+  color: #495057;
   font-weight: 600;
+  border-bottom: 2px solid #e9ecef;
+  padding-bottom: 0.5rem;
 }
 
 #physical-exam-diagnosis .badge {
-  font-size: 0.95rem;
-  padding: 0.6rem 1.2rem;
-  margin-right: 0.8rem;
-  margin-bottom: 0.8rem;
-  background-color: #f0f7ff;
-  color: #0d6efd;
-  border: 1px solid #cfe2ff;
-  border-radius: 25px;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.8rem;
+  margin-right: 0.6rem;
+  margin-bottom: 0.6rem;
+  background-color: transparent;
+  color: #495057;
+  border: 1px solid #6c757d;
+  border-radius: 2px;
   display: inline-block;
-  transition: all 0.2s ease;
+  font-weight: 600;
 }
 
 #physical-exam-diagnosis .badge:hover {
-  background-color: #e3f2ff;
-  transform: translateY(-1px);
+  background-color: #f8f9fa;
+  border-color: #495057;
 }
 
 #physical-exam-diagnosis .text-muted {
@@ -544,20 +575,20 @@
 /* 诊断徽章样式 */
 .diagnosis-badge {
   display: inline-block;
-  padding: 0.5rem 1rem;
-  margin-right: 0.8rem;
-  margin-bottom: 0.8rem;
-  background-color: #fff;
-  color: #dc3545;
-  border: 1px solid #dc3545;
-  border-radius: 5px;
-  font-size: 0.95rem;
-  transition: all 0.2s ease;
+  padding: 0.4rem 0.8rem;
+  margin-right: 0.6rem;
+  margin-bottom: 0.6rem;
+  background-color: transparent;
+  color: #495057;
+  border: 1px solid #6c757d;
+  border-radius: 2px;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .diagnosis-badge:hover {
-  background-color: #ffebee;
-  transform: translateY(-1px);
+  background-color: #f8f9fa;
+  border-color: #495057;
 }
 
 /* 咨询信息样式 */

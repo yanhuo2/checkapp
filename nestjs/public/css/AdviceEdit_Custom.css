@@ -58,7 +58,7 @@
 /* 体检记录标题样式 - 美化标题 */
 .exam-record-header-standalone {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 12px 15px;
+  padding: 15px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -70,11 +70,137 @@
   background: linear-gradient(135deg, #5a6eea 0%, #6a40a2 100%);
 }
 
-.exam-record-header-standalone h3 {
-  margin: 0;
-  font-size: 1rem;
+/* 左侧内容 - 套餐名称和医院 */
+.exam-header-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exam-package-name {
+  font-size: 1.1rem;
   font-weight: 600;
   color: white;
+  margin: 0;
+}
+
+.exam-hospital-info {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.exam-hospital-name {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+}
+
+.exam-order-code {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 300;
+}
+
+/* 右侧内容 - 日期和报告 */
+.exam-header-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-shrink: 0;
+}
+
+.exam-date {
+  font-size: 0.95rem;
+  color: white;
+  font-weight: 500;
+}
+
+.exam-report-btn .report-btn {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  background-color: rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.exam-report-btn .report-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: white;
+}
+
+.exam-no-report {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 400;
+}
+
+.exam-toggle-icon {
+  color: white;
+  font-size: 1rem;
+}
+
+.exam-toggle-icon .toggle-icon {
+  color: white !important;
+}
+
+/* 响应式设计 - 移动端 */
+@media (max-width: 768px) {
+  .exam-record-header-standalone {
+    padding: 12px 15px;
+  }
+  
+  .exam-header-right {
+    gap: 10px;
+  }
+  
+  .exam-package-name {
+    font-size: 1rem;
+  }
+  
+  .exam-hospital-name {
+    font-size: 0.85rem;
+  }
+  
+  .exam-order-code {
+    font-size: 0.8rem;
+  }
+  
+  .exam-date {
+    font-size: 0.9rem;
+  }
+  
+  .exam-report-btn .report-btn {
+    padding: 3px 8px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .exam-header-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  
+  .exam-package-name {
+    font-size: 0.95rem;
+  }
+  
+  .exam-hospital-name {
+    font-size: 0.8rem;
+  }
+  
+  .exam-order-code {
+    font-size: 0.75rem;
+  }
+  
+  .exam-hospital-info {
+    flex-wrap: wrap;
+  }
 }
 
 /* 体检记录内容区域 - 减少内边距 */

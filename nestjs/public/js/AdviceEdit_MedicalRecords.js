@@ -418,6 +418,50 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // 获取医院名称
+  async function getHospitalName(order) {
+    try {
+      if (order.data_source_name) {
+        return order.data_source_name;
+      }
+      
+      // 如果订单中没有医院信息，尝试从API获取
+      const orderResponse = await fetch(`/api/orders/${order.ID}`);
+      if (orderResponse.ok) {
+        const orderData = await orderResponse.json();
+        const orderInfo = Array.isArray(orderData) ? (orderData[0] || {}) : 
+                         (orderData.data && Array.isArray(orderData.data)) ? (orderData.data[0] || {}) : 
+                         orderData;
+        return orderInfo.data_source_name || '未知医院';
+      }
+    } catch (error) {
+      console.error('获取医院信息失败:', error);
+    }
+    return '未知医院';
+  }
+
+  // 获取电子报告信息
+  async function getReportInfo(orderId) {
+    try {
+      const reportResponse = await fetch(`/api/orders/report/${orderId}`);
+      if (reportResponse.ok) {
+        const reportData = await reportResponse.json();
+        if (reportData && reportData.reportUrl) {
+          return {
+            hasReport: true,
+            url: reportData.reportUrl
+          };
+        }
+      }
+    } catch (error) {
+      console.error('获取报告信息失败:', error);
+    }
+    return {
+      hasReport: false,
+      url: ''
+    };
+  }
+
   // 渲染多个体检记录
   async function renderMultiPhysicalExamRecords(records, orders, currentOrderId) {
     const container = document.getElementById('multi-exam-records');
@@ -552,14 +596,33 @@ document.addEventListener('DOMContentLoaded', () => {
       recordBlock.className = 'exam-record-block-standalone';
       recordBlock.id = `order-record-${order.ID}`;
       
+      // 获取医院信息
+      const hospitalName = await getHospitalName(order);
+      
+      // 获取电子报告信息
+      const reportInfo = await getReportInfo(order.ID);
+      
       // 创建记录标题
       const recordHeader = document.createElement('div');
       recordHeader.className = 'exam-record-header-standalone';
       recordHeader.innerHTML = `
-        <h3>${order.pkg_name || '未知套餐'}</h3>
-        <div class="d-flex align-items-center">
-          <span class="exam-record-date me-3">${orderDate}</span>
-          <i class="fas fa-chevron-down toggle-icon"></i>
+        <div class="exam-header-left">
+          <div class="exam-package-name">${order.pkg_name || '未知套餐'}</div>
+          <div class="exam-hospital-info">
+            <span class="exam-hospital-name">${hospitalName}</span>
+            <span class="exam-order-code">${order.Order_Code ? `订单号：${order.Order_Code}` : ''}</span>
+          </div>
+        </div>
+        <div class="exam-header-right">
+          <div class="exam-date">${orderDate}</div>
+          ${reportInfo.hasReport ? `<div class="exam-report-btn">
+            <a href="${reportInfo.url}" target="_blank" class="btn btn-sm btn-outline-light report-btn" onclick="event.stopPropagation();">
+              <i class="fas fa-file-alt me-1"></i>电子报告
+            </a>
+          </div>` : '<div class="exam-no-report">暂无报告</div>'}
+          <div class="exam-toggle-icon">
+            <i class="fas fa-chevron-down toggle-icon"></i>
+          </div>
         </div>
       `;
       
@@ -699,38 +762,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
       }
       
-      // 构建HTML - 减少嵌套层级，使用体重管理目标样式
+      // 构建HTML - 减少嵌套层级
       let html = `
-        <!-- 套餐信息 - 使用体重管理目标样式 -->
-        <div class="package-info-container">
-          <h3>套餐信息</h3>
-          <div class="row">
-            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-              <div class="package-item">
-                <div class="package-label">套餐名称</div>
-                <div class="package-value">${orderInfo.pkg_name || record.pkg_name || '未知套餐'}</div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-              <div class="package-item">
-                <div class="package-label">体检日期</div>
-                <div class="package-value">${orderInfo.Order_Time ? new Date(orderInfo.Order_Time).toLocaleDateString('zh-CN') : (record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知')}</div>
-              </div>
-            </div>
-            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-              <div class="package-item">
-                <div class="package-label">体检医院</div>
-                <div class="package-value">
-                  ${orderInfo.data_source_name || '未知医院'} 
-                  <small class="hospital-code">${orderInfo.Order_Code || ''}</small>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- 诊断情况 - 美化诊断徽章 -->
-        <div class="exam-items-in-physical-container">
+        <!-- 诊断情况 -->
+        <div class="diagnosis-info-container">
           <h3>诊断情况</h3>
           <div>
             ${diagnosisArray.length > 0 
@@ -846,26 +881,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 从记录中构建基本内容（当无法获取订单信息时使用）
   function buildBasicContentFromRecord(record) {
     return `
-      <!-- 套餐信息 - 使用体重管理目标样式 -->
-      <div class="package-info-container">
-        <h3>套餐信息</h3>
-        <div class="row">
-          <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-            <div class="package-item">
-              <div class="package-label">套餐名称</div>
-              <div class="package-value">${record.pkg_name || '未知套餐'}</div>
-            </div>
-          </div>
-          <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
-            <div class="package-item">
-              <div class="package-label">体检日期</div>
-              <div class="package-value">${record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知'}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- 体格测量 - 增加外边距 -->
+      <!-- 体格测量 -->
       <div class="physical-measurements-container">
         <h3>体格测量</h3>
         <div class="row">
@@ -1289,10 +1305,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const detail = details[0] || {};
     const text = detail.Text_Value || '';
     
-    // 添加分科电子报告按钮，如果有URL的话
+    // 添加电子报告按钮，如果有URL的话
     const reportButton = exam.ReportURL ? 
       `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-        <i class="fas fa-file-pdf me-1"></i>分科电子报告
+        <i class="fas fa-file-pdf me-1"></i>电子报告
       </a>` : '';
     
     return `
@@ -1326,10 +1342,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderRegularExam(exam, details) {
     if (!details || details.length === 0) {
-      // 添加分科电子报告按钮，如果有URL的话
+      // 添加电子报告按钮，如果有URL的话
       const reportButton = exam.ReportURL ? 
         `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-          <i class="fas fa-file-pdf me-1"></i>分科电子报告
+          <i class="fas fa-file-pdf me-1"></i>电子报告
         </a>` : '';
       
       return `
@@ -1397,10 +1413,10 @@ document.addEventListener('DOMContentLoaded', () => {
       </table>
     `;
     
-    // 添加分科电子报告按钮，如果有URL的话
+    // 添加电子报告按钮，如果有URL的话
     const reportButton = exam.ReportURL ? 
       `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-        <i class="fas fa-file-pdf me-1"></i>分科电子报告
+        <i class="fas fa-file-pdf me-1"></i>电子报告
       </a>` : '';
     
     return `
