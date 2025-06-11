@@ -103,12 +103,54 @@ export class AdviceController {
     }
   }
 
-  @Get('by-order/:orderId')
-  @ApiOperation({ summary: '根据订单ID获取建议' })
+  @Get('by-customer/:customerId')
+  @ApiOperation({ summary: '根据客户ID获取建议' })
+  @ApiParam({ name: 'customerId', description: '客户ID', required: true })
+  async getByCustomerId(@Param('customerId') customerId: string) {
+    try {
+      const advices = await this.adviceService.getByCustomerID(Number(customerId));
+      
+      return {
+        code: 200,
+        message: '获取建议成功',
+        data: advices || [],
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取建议失败',
+        data: [],
+      };
+    }
+  }
+
+  @Get('by-customer-number/:customerNumber')
+  @ApiOperation({ summary: '根据客户编号获取建议' })
+  @ApiParam({ name: 'customerNumber', description: '客户编号', required: true })
+  async getByCustomerNumber(@Param('customerNumber') customerNumber: string) {
+    try {
+      const advices = await this.adviceService.getByCustomerNumber(customerNumber);
+      
+      return {
+        code: 200,
+        message: '获取建议成功',
+        data: advices || [],
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取建议失败',
+        data: [],
+      };
+    }
+  }
+
+  @Get('byOrderId/:orderId')
+  @ApiOperation({ summary: '根据订单ID获取建议（兼容接口，实际使用customerId）' })
+  @ApiParam({ name: 'orderId', description: '客户ID（兼容参数名）', required: true })
   async getByOrderId(@Param('orderId') orderId: string) {
     try {
-      // 先根据UUID格式的OrderID查询对应的Orders表ID
-      const advices = await this.adviceService.getByOrderUUID(orderId);
+      const advices = await this.adviceService.getByCustomerID(Number(orderId));
       
       return {
         code: 200,
@@ -125,11 +167,11 @@ export class AdviceController {
   }
 
   @Get('byOrderID/:orderId')
-  @ApiOperation({ summary: '根据订单ID获取建议（兼容旧接口）' })
+  @ApiOperation({ summary: '根据订单ID获取建议（兼容旧接口，实际使用customerId）' })
+  @ApiParam({ name: 'orderId', description: '客户ID（兼容参数名）', required: true })
   async getByOrderID(@Param('orderId') orderId: string) {
     try {
-      // 先根据UUID格式的OrderID查询对应的Orders表ID
-      const advices = await this.adviceService.getByOrderUUID(orderId);
+      const advices = await this.adviceService.getByCustomerID(Number(orderId));
       
       return {
         code: 200,
@@ -146,12 +188,11 @@ export class AdviceController {
   }
 
   @Get('by-order-id/:orderId')
-  @ApiOperation({ summary: '根据订单数字ID获取建议' })
-  @ApiParam({ name: 'orderId', description: '订单数字ID', required: true })
+  @ApiOperation({ summary: '根据订单数字ID获取建议（兼容接口，实际使用customerId）' })
+  @ApiParam({ name: 'orderId', description: '客户ID（兼容参数名）', required: true })
   async getByOrderNumericID(@Param('orderId') orderId: string) {
     try {
-      // 直接使用数字ID查询建议
-      const advices = await this.adviceService.getByOrderID(orderId);
+      const advices = await this.adviceService.getByCustomerID(Number(orderId));
       
       return {
         code: 200,
@@ -218,26 +259,21 @@ export class AdviceController {
     }
   }
 
-  @Put('UpdateByOrderID/:orderID')
-  @ApiOperation({ summary: '根据订单ID批量更新建议' })
-  @ApiParam({ name: 'orderID', description: '订单ID（数字ID）', required: true })
-  @ApiBody({
-    description: '建议更新数组',
-    type: [UpdateAdviceDto],
-  })
-  async updateByOrderID(
-    @Param('orderID') orderID: string,
+  @Put('update-by-customer/:customerID')
+  @ApiOperation({ summary: '根据客户ID批量更新建议' })
+  @ApiParam({ name: 'customerID', description: '客户ID', required: true })
+  async updateByCustomerID(
+    @Param('customerID') customerID: string,
     @Body() updateAdvices: UpdateAdviceDto[],
   ) {
     try {
-      await this.adviceService.updateByOrderID(orderID, updateAdvices);
+      await this.adviceService.updateByCustomerID(customerID, updateAdvices);
       return {
         code: 200,
         message: '建议更新成功',
         data: null,
       };
     } catch (error) {
-      console.error('Error in updateByOrderID:', error);
       return {
         code: 500,
         message: error.message || '建议更新失败',
@@ -246,111 +282,124 @@ export class AdviceController {
     }
   }
 
-  @Get('generate/pending')
-  @ApiOperation({ summary: 'Generate AI advice for all pending orders' })
-  @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async generateAllPendingAdvice() {
+  @Put('update-by-order/:orderID')
+  @ApiOperation({ summary: '根据订单ID批量更新建议（兼容接口）' })
+  @ApiParam({ name: 'orderID', description: '客户ID（兼容参数名）', required: true })
+  async updateByOrderID(
+    @Param('orderID') orderID: string,
+    @Body() updateAdvices: UpdateAdviceDto[],
+  ) {
     try {
-      const result = await this.adviceService.generateAllPendingAdvice();
-      return result;
+      await this.adviceService.updateMultiple(updateAdvices);
+      return {
+        code: 200,
+        message: '建议更新成功',
+        data: null,
+      };
     } catch (error) {
-      if (error.message.includes('not found')) {
-        throw new HttpException(error.message, HttpStatus.NOT_FOUND);
-      }
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      return {
+        code: 500,
+        message: error.message || '建议更新失败',
+        data: null,
+      };
     }
   }
 
-  @Get('generate/:orderID')
-  @ApiOperation({ summary: 'Generate AI advice for an order' })
-  @ApiParam({
-    name: 'orderID',
-    description: 'Order ID to generate advice for',
-    required: true,
-  })
-  @ApiResponse({ status: 200, description: 'AI advice generated successfully' })
-  @ApiResponse({
-    status: 404,
-    description: 'Order not found or no prompts available',
-  })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async generateAIAdvice(@Param('orderID') orderID: string) {
+  @Post('generate-all-pending')
+  @ApiOperation({ summary: '生成所有待处理的AI建议' })
+  async generateAllPendingAdvice() {
     try {
-      const result = await this.adviceService.generateAIAdvice(orderID);
-      return result;
+      const result = await this.adviceService.generateAllPendingAdvice();
+      return {
+        code: 200,
+        message: '批量生成AI建议完成',
+        data: result,
+      };
     } catch (error) {
-      if (error.message.includes('not found')) {
-        throw new HttpException(error.message, HttpStatus.NOT_FOUND);
-      }
-      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+      return {
+        code: 500,
+        message: error.message || '批量生成AI建议失败',
+        data: null,
+      };
+    }
+  }
+
+  @Post('generate-ai/:customerID')
+  @ApiOperation({ summary: '为特定客户生成AI建议' })
+  @ApiParam({ name: 'customerID', description: '客户ID', required: true })
+  async generateAIAdvice(@Param('customerID') customerID: string) {
+    try {
+      const result = await this.adviceService.generateAIAdvice(customerID);
+      return {
+        code: 200,
+        message: 'AI建议生成成功',
+        data: result,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || 'AI建议生成失败',
+        data: null,
+      };
     }
   }
 
   @Get('history/:id')
-  @ApiOperation({ summary: '获取建议内容修改历史' })
-  @ApiParam({ name: 'id', description: '建议ID' })
-  @ApiResponse({ status: 200, description: '成功获取历史记录' })
+  @ApiOperation({ summary: '获取建议的修改历史' })
+  @ApiParam({ name: 'id', description: '建议ID', required: true })
   async getAdviceHistory(@Param('id') id: string, @Req() req: Request) {
     try {
-      // 检查用户是否登录
-      if (!req.session?.userId) {
-        throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
-      }
-
       const history = await this.adviceService.getAdviceHistory(id);
-      return history;
-    } catch (error) {
-      throw new HttpException(
-        error.message || '获取历史记录失败',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('history/all')
-  @ApiOperation({ summary: '获取所有建议内容修改历史' })
-  @ApiResponse({ status: 200, description: '成功获取历史记录' })
-  async getAllAdviceHistory(@Req() req: Request) {
-    try {
-      // 检查用户是否登录
-      if (!req.session?.userId) {
-        throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const history = await this.adviceService.getAllAdviceHistory();
-      return history;
-    } catch (error) {
-      throw new HttpException(
-        error.message || '获取历史记录失败',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('latest-log/:orderId')
-  @ApiOperation({ summary: '获取订单最新的建议日志' })
-  @ApiParam({ name: 'orderId', description: '订单ID' })
-  @ApiResponse({ status: 200, description: '成功获取最新日志' })
-  async getLatestAdviceLog(@Param('orderId') orderId: string) {
-    try {
-      console.log('Getting latest log for order:', orderId);
-      const latestLog = await this.adviceService.getLatestAdviceLog(orderId);
       return {
         code: 200,
-        data: latestLog || null,
-        message: latestLog ? '获取成功' : '未找到日志',
+        message: '获取历史记录成功',
+        data: history,
       };
     } catch (error) {
-      console.error('Error in getLatestAdviceLog:', error);
-      throw new HttpException(
-        {
-          code: 500,
-          message: error.message || '获取最新日志失败',
-          data: null,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+      return {
+        code: 500,
+        message: error.message || '获取历史记录失败',
+        data: [],
+      };
+    }
+  }
+
+  @Get('history/all/list')
+  @ApiOperation({ summary: '获取所有建议的修改历史' })
+  async getAllAdviceHistory(@Req() req: Request) {
+    try {
+      const history = await this.adviceService.getAllAdviceHistory();
+      return {
+        code: 200,
+        message: '获取历史记录成功',
+        data: history,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取历史记录失败',
+        data: [],
+      };
+    }
+  }
+
+  @Get('latest-log/:customerId')
+  @ApiOperation({ summary: '获取客户的最新建议日志' })
+  @ApiParam({ name: 'customerId', description: '客户ID', required: true })
+  async getLatestAdviceLog(@Param('customerId') customerId: string) {
+    try {
+      const log = await this.adviceService.getLatestAdviceLog(customerId);
+      return {
+        code: 200,
+        message: '获取最新日志成功',
+        data: log,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取最新日志失败',
+        data: null,
+      };
     }
   }
 }

@@ -61,6 +61,7 @@ import { ConsultationController } from './consultation/consultation.controller';
 import { ConsultationService } from './consultation/consultation.service';
 import { HospitalController, HospitalApiController } from './hospital/hospital.controller';
 import { SurveyResponseModule } from './survey-response/survey-response.module';
+import { FollowupModule } from './followup/followup.module';
 
 @Module({
   imports: [
@@ -134,6 +135,7 @@ import { SurveyResponseModule } from './survey-response/survey-response.module';
     PhysicalExamModule,
     ExamModule,
     SurveyResponseModule,
+    FollowupModule,
   ],
   controllers: [
     AppController,

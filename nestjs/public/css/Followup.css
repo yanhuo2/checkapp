@@ -1,0 +1,137 @@
+/* 随访功能样式 */
+
+/* 随访容器 */
+.followup-container {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* 随访筛选区域 */
+.followup-filter {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+/* 表格样式 */
+.followup-container .table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.followup-container .table thead th {
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #dee2e6;
+  color: #495057;
+  font-weight: 600;
+  padding: 12px 15px;
+  vertical-align: middle;
+}
+
+.followup-container .table tbody td {
+  padding: 12px 15px;
+  vertical-align: middle;
+  border-top: 1px solid #e9ecef;
+}
+
+.followup-container .table tbody tr:hover {
+  background-color: rgba(0, 123, 255, 0.03);
+}
+
+/* 随访内容列限制宽度和省略号 */
+.followup-container .table td:nth-child(5) {
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 按钮样式 */
+.followup-container .btn-primary {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+.followup-container .btn-primary:hover {
+  background-color: #0b5ed7;
+  border-color: #0a58ca;
+}
+
+.followup-container .btn-outline-primary {
+  color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+.followup-container .btn-outline-primary:hover {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+  color: white;
+}
+
+.followup-container .btn-outline-danger {
+  color: #dc3545;
+  border-color: #dc3545;
+}
+
+.followup-container .btn-outline-danger:hover {
+  background-color: #dc3545;
+  border-color: #dc3545;
+  color: white;
+}
+
+/* 状态标签样式 */
+.followup-container .badge {
+  padding: 6px 10px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+/* 模态框样式 */
+#followup-modal .modal-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+}
+
+#followup-modal .modal-footer {
+  background-color: #f8f9fa;
+  border-top: 1px solid #dee2e6;
+}
+
+#followup-modal .form-label {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+#followup-modal .form-control,
+#followup-modal .form-select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+}
+
+#followup-modal .form-control:focus,
+#followup-modal .form-select:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .followup-container {
+    padding: 15px;
+  }
+  
+  .followup-filter {
+    padding: 10px;
+  }
+  
+  .followup-container .table td:nth-child(5) {
+    max-width: 100px;
+  }
+} 

@@ -47,7 +47,7 @@ export class CustomerService {
         `SELECT
           c.ID,
           c.Customer_Number,
-          cp.Phone AS Customer_Phone,
+          c.phone AS Customer_Phone,
           am.Name AS Advice_Module_Name,
           at.Name AS Advice_Type_Name,
           a.Advice_Text,
@@ -56,15 +56,11 @@ export class CustomerService {
           ct.Name AS Checkin_Type_Name,
           ct.ID AS Checkin_Type_ID
          FROM Customer c
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         JOIN Orders o ON c.ID = o.Customer_ID
-         JOIN Order_Review or_rev ON o.ID = or_rev.OrderID
-         JOIN Review r ON or_rev.ReviewID = r.ID
-         JOIN Advice a ON o.ID = a.OrderID
-         JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-         JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+         LEFT JOIN Advice a ON c.ID = a.Customer_ID
+         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+         LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
          LEFT JOIN Checkin_Type ct ON at.ID = ct.ID
-         WHERE cp.Phone = ?`,
+         WHERE c.phone = ?`,
         [phone],
       );
 
@@ -91,7 +87,7 @@ export class CustomerService {
           Checkin_Type_ID,
         } = row;
 
-        if (!advicesMap.has(Advice_Text)) {
+        if (Advice_Text && !advicesMap.has(Advice_Text)) {
           advicesMap.set(Advice_Text, {
             Advice_Module_Name,
             Advice_Type_Name,
@@ -115,11 +111,10 @@ export class CustomerService {
           ci.ID AS Interval_ID
          FROM Checkin_Goal cg
          JOIN Customer c ON cg.Customer_ID = c.ID
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
          JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
-         WHERE cp.Phone = ?`,
+         WHERE c.phone = ?`,
         [phone],
       );
 
@@ -148,12 +143,11 @@ export class CustomerService {
 
   async verifyCustomer(phone: string, password: string): Promise<any> {
     try {
-      // 使用Customer_Phone表关联查询客户信息
+      // 直接查询客户信息
       const customerQuery = `
-        SELECT c.ID, c.name, c.gender, c.status, c.Customer_Number as customerId, cp.Phone as phone
+        SELECT c.ID, c.name, c.gender, c.status, c.Customer_Number as customerId, c.phone as phone
         FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE c.phone = ?
       `;
       const customers = await this.customerRepository.query(customerQuery, [phone]);
       

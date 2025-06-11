@@ -66,7 +66,7 @@ export class OrderService {
       // 修复：确保moduleId的筛选条件与时间范围同时满足
       if (moduleId) {
         // 只选择最新版本的建议记录
-        whereConditions += ' AND EXISTS (SELECT 1 FROM Advice a1 WHERE a1.OrderID = o.ID AND a1.Advice_Module_ID = ? AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID))';
+        whereConditions += ' AND EXISTS (SELECT 1 FROM Advice a1 WHERE a1.Customer_ID = o.Customer_ID AND a1.Advice_Module_ID = ? AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID))';
         params.push(moduleId);
       }
 
@@ -131,12 +131,12 @@ export class OrderService {
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         LEFT JOIN (
-          SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+          SELECT Customer_ID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
           WHERE a1.datetime = (
-            SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID
           )
-        ) a ON o.ID = a.OrderID
+        ) a ON o.Customer_ID = a.Customer_ID
         WHERE ${whereConditions}
       `;
 
@@ -172,12 +172,12 @@ export class OrderService {
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         LEFT JOIN (
-          SELECT OrderID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
+          SELECT Customer_ID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
           FROM Advice a1
           WHERE a1.datetime = (
-            SELECT MAX(datetime) FROM Advice a2 WHERE a2.OrderID = a1.OrderID
+            SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID
           )
-        ) a ON o.ID = a.OrderID
+        ) a ON o.Customer_ID = a.Customer_ID
         WHERE ${whereConditions}
         ORDER BY o.Order_Time DESC, o.ID DESC
         LIMIT ? OFFSET ?
@@ -213,15 +213,15 @@ export class OrderService {
       const query = `
           WITH LatestAdvice AS (
             SELECT 
-              a.OrderID,
+              a.Customer_ID,
               a.Advice_Module_ID,
               a.Advice_User_ID,
               a.Assign_User_ID,
               a.AI_Created,
               a.datetime,
-              ROW_NUMBER() OVER (PARTITION BY a.OrderID ORDER BY a.datetime DESC) as rn
+              ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
             FROM Advice a
-            JOIN Orders o ON a.OrderID = o.ID
+            JOIN Orders o ON a.Customer_ID = o.Customer_ID
             WHERE o.ID IN (${ids.join(',')})
           ),
           DiagnosisSummary AS (
@@ -279,7 +279,7 @@ export class OrderService {
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           LEFT JOIN DiagnosisSummary ds2 ON o.ID = ds2.ID
-          LEFT JOIN LatestAdvice la ON o.ID = la.OrderID AND la.rn = 1
+          LEFT JOIN LatestAdvice la ON o.Customer_ID = la.Customer_ID AND la.rn = 1
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID AND la.Assign_User_ID IS NOT NULL
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID AND la.Advice_User_ID IS NOT NULL
@@ -395,28 +395,28 @@ export class OrderService {
             -- 最新的建议模块ID和相关信息
             (SELECT a.Advice_Module_ID 
              FROM Advice a 
-             WHERE a.OrderID = o.ID 
+             WHERE a.Customer_ID = o.Customer_ID 
              ORDER BY a.datetime DESC LIMIT 1) as Advice_Module_ID,
             (SELECT am.name 
              FROM Advice a 
              JOIN Advice_Module am ON a.Advice_Module_ID = am.ID 
-             WHERE a.OrderID = o.ID 
+             WHERE a.Customer_ID = o.Customer_ID 
              ORDER BY a.datetime DESC LIMIT 1) as AdviceModuleName,
             -- 管理者和医生信息
             (SELECT u.Name 
              FROM Advice a 
              JOIN User u ON a.Assign_User_ID = u.ID 
-             WHERE a.OrderID = o.ID 
+             WHERE a.Customer_ID = o.Customer_ID 
              ORDER BY a.datetime DESC LIMIT 1) as managerName,
             (SELECT u.Name 
              FROM Advice a 
              JOIN User u ON a.Advice_User_ID = u.ID 
-             WHERE a.OrderID = o.ID 
+             WHERE a.Customer_ID = o.Customer_ID 
              ORDER BY a.datetime DESC LIMIT 1) as doctorName,
             -- 获取最新的建议是否由AI创建
             (SELECT a.AI_Created 
              FROM Advice a 
-             WHERE a.OrderID = o.ID 
+             WHERE a.Customer_ID = o.Customer_ID 
              ORDER BY a.datetime DESC LIMIT 1) as ai_created
           FROM Orders o
           LEFT JOIN Customer c ON o.Customer_ID = c.ID
@@ -562,21 +562,22 @@ export class OrderService {
           
           this.logger.log(`找到的订单数字ID: ${numericIds.join(', ')}`);
           
-          // 1. 删除 Advice_Edit_Log 表中的相关记录
-          const deleteLogsQuery = `
-          DELETE ael FROM Advice_Edit_Log ael
-          INNER JOIN Advice a ON ael.Advice_ID = a.ID
-          WHERE a.OrderID IN (?)
-        `;
+          // 先删除建议编辑历史
+          const deleteAdviceEditLogQuery = `
+            DELETE ael FROM Advice_Edit_Log ael
+            INNER JOIN Advice a ON ael.Advice_ID = a.ID
+            INNER JOIN Orders o ON a.Customer_ID = o.Customer_ID
+            WHERE o.ID IN (?)
+          `;
 
-          await transactionalEntityManager.query(deleteLogsQuery, [numericIds]);
-
-          // 2. 删除 Advice 表中的相关记录
+          // 然后删除建议
           const deleteAdviceQuery = `
-          DELETE FROM Advice
-          WHERE OrderID IN (?)
-        `;
+            DELETE a FROM Advice a
+            INNER JOIN Orders o ON a.Customer_ID = o.Customer_ID
+            WHERE o.ID IN (?)
+          `;
 
+          await transactionalEntityManager.query(deleteAdviceEditLogQuery, [numericIds]);
           await transactionalEntityManager.query(deleteAdviceQuery, [numericIds]);
         },
       );

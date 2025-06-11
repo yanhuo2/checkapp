@@ -674,7 +674,7 @@ export class StatisticsService {
           JOIN Review rev ON or_r.ReviewID = rev.reviewId
         ) r ON o.OrderID = r.OrderID
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
 
@@ -748,7 +748,7 @@ export class StatisticsService {
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE DATE(cr.Completion_Time) BETWEEN ? AND ?
         GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
@@ -793,7 +793,7 @@ export class StatisticsService {
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+          LEFT JOIN Summary s ON os.SummaryID = s.ID
           WHERE DATE(cr.Completion_Time) BETWEEN ? AND ?
           AND la.Advice_Module_ID = ?
           GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
@@ -865,7 +865,7 @@ export class StatisticsService {
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE DATE(cr.Completion_Time) = ?
         GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
       `;
@@ -910,7 +910,7 @@ export class StatisticsService {
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
           LEFT JOIN Review r ON o.OrderID = r.OrderID
           LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-          LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+          LEFT JOIN Summary s ON os.SummaryID = s.ID
           WHERE DATE(cr.Completion_Time) = ?
           AND la.Advice_Module_ID = ?
           GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
@@ -984,7 +984,7 @@ export class StatisticsService {
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
         LEFT JOIN Review r ON o.OrderID = r.OrderID
         LEFT JOIN Order_Summary os ON o.OrderID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.summaryID
+        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE la.Advice_User_ID IS NOT NULL
         AND c.gender = ?
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}

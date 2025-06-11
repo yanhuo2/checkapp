@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/static/css/bootstrap.min.css">
     <link rel="stylesheet" href="/public/css/AdviceEdit.css">
     <link rel="stylesheet" href="/public/css/MedicalRecords.css">
+    <link rel="stylesheet" href="/public/css/Followup.css">
     <link rel="stylesheet" href="/static/css/libs/font-awesome/all.min.css">
     <script src="/static/js/jquery.min.js"></script>
     <script src="/static/js/bootstrap.bundle.min.js"></script>
@@ -1307,15 +1308,18 @@
             <div class="col-md-12">
                 <div class="medical-tabs-container">
                     <div class="medical-tabs">
-                        <a href="#" class="medical-tab-link active" data-target="physical-exam-content" data-type="physical-exam">
+                        <a href="javascript:void(0)" class="medical-tab-link active" data-target="physical-exam-content" data-type="physical-exam">
                             体检记录
                             <span class="badge" id="physical-exam-count"></span>
                         </a>
-                        <a href="#" class="medical-tab-link" data-target="consultation-content" data-type="consultation">
-                            咨询记录
+                        <a href="javascript:void(0)" class="medical-tab-link" data-target="consultation-content" data-type="consultation">
+                            问卷
                             <span class="badge" id="consultation-count"></span>
                         </a>
-                        <a href="#" class="medical-tab-link" data-target="follow-up-content" data-type="follow-up">
+                        <a href="javascript:void(0)" class="medical-tab-link" data-target="health-service-content" data-type="health-service">
+                            健康管理服务
+                        </a>
+                        <a href="javascript:void(0)" class="medical-tab-link" data-target="follow-up-content" data-type="follow-up">
                             随访
                         </a>
                     </div>
@@ -1353,152 +1357,138 @@
                     </div>
                 </div>
 
+                <!-- 健康管理服务内容 -->
+                <div id="health-service-content" class="medical-tab-content d-none">
+                    <div class="health-service-container">
+                        <!-- 打卡目标部分 -->
+                        <div id="checkin-goals-container" class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h3 class="mb-0">打卡目标</h3>
+                                <a id="checkin-link" href="javascript:void(0)" target="_blank" class="btn btn-outline-primary">
+                                    <i class="fas fa-external-link-alt me-2"></i>打卡记录
+                                </a>
+                            </div>
+                            <div class="checkin-input-group">
+                                <div class="row g-3">
+                                    <div class="col-auto" style="width: 22%;">
+                                        <select id="checkin-type-select" class="form-select" required>
+                                            <option value="">选择打卡类型</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-auto" style="width: 10%;">
+                                        <select id="comparison-operator-select" class="form-select" required>
+                                            <option value="=">=</option>
+                                            <option value=">=">≥</option>
+                                            <option value=">">></option>
+                                            <option value="<"><</option>
+                                            <option value="<=">≤</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-auto" style="width: 12%;">
+                                        <input type="number" id="quantity-input" class="form-control" placeholder="数量" required>
+                                    </div>
+                                    <div class="col-auto" style="width: 18%;">
+                                        <select id="is-quantity-required" class="form-select" required>
+                                            <option value="true">数量必填</option>
+                                            <option value="false">数量非必填</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-auto" style="width: 18%;">
+                                        <select id="unit-select" class="form-select" required>
+                                            <option value="">选择单位</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-auto" style="width: 18%;">
+                                        <select id="interval-select" class="form-select" required>
+                                            <option value="">选择间隔</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-auto">
+                                        <button class="btn btn-primary" id="add-checkin-goal-button">
+                                            <i class="fas fa-plus me-1"></i>
+                                            <span>添加目标</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>打卡类型</th>
+                                            <th>比较运算符</th>
+                                            <th>数量</th>
+                                            <th>数量是否必填</th>
+                                            <th>单位</th>
+                                            <th>间隔</th>
+                                            <th class="text-end" style="min-width: 150px;">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="checkin-goals-table-body">
+                                        <!-- 动态生成的行模板 -->
+                                        <template id="goal-row-template">
+                                            <tr>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td class="goal-actions">
+                                                    <button class="btn btn-action btn-edit-goal">
+                                                        <i class="fas fa-edit"></i>
+                                                        <span>编辑</span>
+                                                    </button>
+                                                    <button class="btn btn-action btn-delete-goal">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                        <span>删除</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 建议内容部分 -->
+                        <form id="edit-advice-form">
+                            <input type="hidden" id="order-id" name="order-id" value="<%= orderID %>">
+                            <div id="advice-inputs-container" class="mb-3"></div>
+                            <div class="text-center mt-4 mb-5">
+                                <button type="button" id="save-advice-btn" class="btn btn-primary px-5 py-2">
+                                    <i class="fas fa-save me-2"></i>保存更改
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
                 <!-- 随访内容 -->
                 <div id="follow-up-content" class="medical-tab-content d-none">
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        随访功能正在开发中，敬请期待...
-                    </div>
+                    <!-- 随访功能内容将由AdviceEdit_Followup.js动态生成 -->
                 </div>
             </div>
         </div>
 
-        <div id="order-info" class="info-card">
-            <h2>订单信息</h2>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>订单号:</strong> <span id="order-id-display"></span></p>
-                </div>
-                <div class="col-md-6">
-                    <p><strong>订单时间:</strong> <span id="order-time"></span></p>
-                </div>
-            </div>
-        </div>
 
-        <div id="diagnosis-info" class="info-card">
-            <h2>诊断情况</h2>
-            <div id="diagnosis-names">
-                <!-- 诊断情况将通过JavaScript动态插入 -->
-            </div>
-        </div>
 
-        <div id="report-link-container" class="mb-4">
-            <h3>电子报告</h3>
-            <div id="reportLink" class="mt-2">
-                <!-- 报告链接将通过JavaScript动态插入 -->
-            </div>
-        </div>
 
-        <div id="checkin-goals-container" class="mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="mb-0">打卡目标</h3>
-                <a id="checkin-link" href="#" target="_blank" class="btn btn-outline-primary">
-                    <i class="fas fa-external-link-alt me-2"></i>打卡记录
-                </a>
-            </div>
-            <div class="checkin-input-group">
-                <div class="row g-3">
-                    <div class="col-auto" style="width: 22%;">
-                        <select id="checkin-type-select" class="form-select" required>
-                            <option value="">选择打卡类型</option>
-                        </select>
-                    </div>
-                    <div class="col-auto" style="width: 10%;">
-                        <select id="comparison-operator-select" class="form-select" required>
-                            <option value="=">=</option>
-                            <option value=">=">≥</option>
-                            <option value=">">></option>
-                            <option value="<"><</option>
-                            <option value="<=">≤</option>
-                        </select>
-                    </div>
-                    <div class="col-auto" style="width: 12%;">
-                        <input type="number" id="quantity-input" class="form-control" placeholder="数量" required>
-                    </div>
-                    <div class="col-auto" style="width: 18%;">
-                        <select id="is-quantity-required" class="form-select" required>
-                            <option value="true">数量必填</option>
-                            <option value="false">数量非必填</option>
-                        </select>
-                    </div>
-                    <div class="col-auto" style="width: 18%;">
-                        <select id="unit-select" class="form-select" required>
-                            <option value="">选择单位</option>
-                        </select>
-                    </div>
-                    <div class="col-auto" style="width: 18%;">
-                        <select id="interval-select" class="form-select" required>
-                            <option value="">选择间隔</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-auto">
-                        <button class="btn btn-primary" id="add-checkin-goal-button">
-                            <i class="fas fa-plus me-1"></i>
-                            <span>添加目标</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>打卡类型</th>
-                            <th>比较运算符</th>
-                            <th>数量</th>
-                            <th>数量是否必填</th>
-                            <th>单位</th>
-                            <th>间隔</th>
-                            <th class="text-end" style="min-width: 150px;">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="checkin-goals-table-body">
-                        <!-- 动态生成的行模板 -->
-                        <template id="goal-row-template">
-                            <tr>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td class="goal-actions">
-                                    <button class="btn btn-action btn-edit-goal">
-                                        <i class="fas fa-edit"></i>
-                                        <span>编辑</span>
-                                    </button>
-                                    <button class="btn btn-action btn-delete-goal">
-                                        <i class="fas fa-trash-alt"></i>
-                                        <span>删除</span>
-                                    </button>
-                                </td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <form id="edit-advice-form">
-            <input type="hidden" id="order-id" name="order-id" value="<%= orderID %>">
-            <div id="advice-inputs-container" class="mb-3"></div>
-            <div class="text-center mt-4 mb-5">
-                <button type="button" id="save-advice-btn" class="btn btn-primary px-5 py-2">
-                    <i class="fas fa-save me-2"></i>保存更改
-                </button>
-            </div>
-        </form>
     </div>
     <script src="/public/common/message.js"></script>
     <script src="/public/js/AdviceEdit.js"></script>
     <script src="/public/js/AdviceEdit_CheckinGoal.js"></script>
     <script src="/public/js/AdviceEdit_Health.js"></script>
     <script src="/public/js/AdviceEdit_MedicalRecords.js"></script>
+<<<<<<< HEAD
     <script src="/public/js/AdviceEdit_Survey.js"></script>
+=======
+    <script src="/public/js/AdviceEdit_Followup.js"></script>
+>>>>>>> 新业务文档
     <!-- 编辑打卡目标模态框 -->
     <div class="modal fade" id="editCheckinGoalModal" tabindex="-1" role="dialog" aria-labelledby="editCheckinGoalModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">

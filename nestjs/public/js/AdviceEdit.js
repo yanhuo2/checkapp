@@ -116,6 +116,9 @@ window.showHistory = function () {
     });
 };
 
+// 全局变量存储客户ID
+window.currentCustomerId = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   const url = new URL(window.location.href);
   const orderId = Number(url.pathname.split('/').pop());
@@ -131,7 +134,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   document.getElementById('order-id').value = orderId;
-  document.getElementById('order-id-display').textContent = orderId;
+  // 安全检查：order-id-display元素可能已被移除
+  const orderIdDisplay = document.getElementById('order-id-display');
+  if (orderIdDisplay) {
+    orderIdDisplay.textContent = orderId;
+  }
   
   // 设置页面标题的函数
   function updatePageTitle(customerName) {
@@ -156,6 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 获取并存储客户ID
       const customerId = orderData.Customer_ID || orderData.customer_ID || orderData.ID || '-';
+      
+      // 存储客户ID到全局变量
+      window.currentCustomerId = customerId;
       
       // 添加一个隐藏字段来存储客户ID，供问卷功能使用
       if (!document.getElementById('customer-id-hidden')) {
@@ -283,9 +293,16 @@ document.addEventListener('DOMContentLoaded', () => {
         String(orderTime.getMinutes()).padStart(2, '0') +
         ':' +
         String(orderTime.getSeconds()).padStart(2, '0');
-      document.getElementById('order-time').textContent = formattedTime;
-      document.getElementById('order-id-display').textContent =
-        orderData.Order_Code || '-';
+      // 安全检查：order-time和order-id-display元素可能已被移除
+      const orderTimeElement = document.getElementById('order-time');
+      if (orderTimeElement) {
+        orderTimeElement.textContent = formattedTime;
+      }
+      
+      const orderIdDisplayElement = document.getElementById('order-id-display');
+      if (orderIdDisplayElement) {
+        orderIdDisplayElement.textContent = orderData.Order_Code || '-';
+      }
 
       // 填充诊断名称 - 检查多个可能的字段名
       const diagnosisNames =
@@ -313,13 +330,17 @@ document.addEventListener('DOMContentLoaded', () => {
         orderData: orderData,
       });
 
-      if (diagnosisArray.length > 0) {
-        document.getElementById('diagnosis-names').innerHTML = diagnosisArray
-          .map((name) => `<div class="diagnosis-badge">${name}</div>`)
-          .join('');
-      } else {
-        document.getElementById('diagnosis-names').innerHTML =
-          '<span class="text-muted">暂无诊断信息</span>';
+      // 安全检查：diagnosis-names元素可能已被移除
+      const diagnosisNamesElement = document.getElementById('diagnosis-names');
+      if (diagnosisNamesElement) {
+        if (diagnosisArray.length > 0) {
+          diagnosisNamesElement.innerHTML = diagnosisArray
+            .map((name) => `<div class="diagnosis-badge">${name}</div>`)
+            .join('');
+        } else {
+          diagnosisNamesElement.innerHTML =
+            '<span class="text-muted">暂无诊断信息</span>';
+        }
       }
 
       // 设置打卡记录链接
@@ -328,8 +349,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       fetchCheckinGoalsByPhone(orderData.customer_phone);
 
-      // 获取建议内容并填充到表单中
-      fetch(`/api/advice/by-order-id/${orderId}`)
+      // 获取建议内容并填充到表单中 - 使用客户ID
+      console.log('Fetching advice data for customer ID:', customerId);
+      fetch(`/api/advice/by-customer/${customerId}`)
         .then((response) => {
           if (!response.ok) {
             throw new Error('Network response was not ok');
@@ -337,10 +359,17 @@ document.addEventListener('DOMContentLoaded', () => {
           return response.json();
         })
         .then((result) => {
+          console.log('Advice API response:', result);
           console.log('Advice data:', result);
           
           // 处理API返回的数据格式
           const data = result.data || result;  // 兼容两种返回格式
+          
+          // 调试：打印第一个建议的数据结构
+          if (data && data.length > 0) {
+            console.log('First advice structure:', data[0]);
+            console.log('AdviceType:', data[0].adviceType);
+          }
           
           const adviceContainer = document.getElementById(
             'advice-inputs-container',
@@ -365,56 +394,58 @@ document.addEventListener('DOMContentLoaded', () => {
           `;
           adviceContainer.appendChild(headerDiv);
 
-          // 处理电子报告链接
+          // 处理电子报告链接 - 安全检查：报告容器可能已被移除
           const reportLinkContainer = document.getElementById(
             'report-link-container',
           );
 
-          // 检查是否有电子报告链接 - 从Review数据中获取
-          const hasReport = data && data.length > 0 && data[0] && data[0].reportUrl;
-          if (hasReport) {
-            reportLinkContainer.innerHTML = `
-                  <div class="alert alert-info">
-                      <i class="fas fa-file-pdf"></i>
-                      <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                  </div>
-              `;
-          } else {
-            // 从订单信息中获取报告URL
-            fetch(`/api/orders/report/${orderId}`)
-              .then((response) => response.json())
-              .then((reportData) => {
-                if (reportData && reportData.reportUrl) {
-                  reportLinkContainer.innerHTML = `
-                        <div class="alert alert-info">
-                            <i class="fas fa-file-pdf"></i>
-                            <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                        </div>
-                    `;
-                } else {
+          if (reportLinkContainer) {
+            // 检查是否有电子报告链接 - 从Review数据中获取
+            const hasReport = data && data.length > 0 && data[0] && data[0].reportUrl;
+            if (hasReport) {
+              reportLinkContainer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-file-pdf"></i>
+                        <a href="${data[0].reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                    </div>
+                `;
+            } else {
+              // 从订单信息中获取报告URL
+              fetch(`/api/orders/report/${orderId}`)
+                .then((response) => response.json())
+                .then((reportData) => {
+                  if (reportData && reportData.reportUrl) {
+                    reportLinkContainer.innerHTML = `
+                          <div class="alert alert-info">
+                              <i class="fas fa-file-pdf"></i>
+                              <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                          </div>
+                      `;
+                  } else {
+                    reportLinkContainer.innerHTML = `
+                          <div class="alert alert-warning">
+                              <i class="fas fa-exclamation-triangle"></i>
+                              <span class="ms-2">暂无电子报告</span>
+                          </div>
+                      `;
+                  }
+                })
+                .catch((err) => {
+                  console.error('Error fetching report URL:', err);
                   reportLinkContainer.innerHTML = `
                         <div class="alert alert-warning">
                             <i class="fas fa-exclamation-triangle"></i>
                             <span class="ms-2">暂无电子报告</span>
                         </div>
                     `;
-                }
-              })
-              .catch((err) => {
-                console.error('Error fetching report URL:', err);
-                reportLinkContainer.innerHTML = `
-                      <div class="alert alert-warning">
-                          <i class="fas fa-exclamation-triangle"></i>
-                          <span class="ms-2">暂无电子报告</span>
-                      </div>
-                  `;
-              });
+                });
+            }
           }
 
           // 检查是否有建议数据
           if (!data || data.length === 0) {
             // 如果没有建议数据，显示提示信息
-            adviceContainer.appendChild(createNoAdviceMessage());
+            adviceContainer.appendChild(createNoAdviceMessage(customerId));
             return;
           }
 
@@ -422,15 +453,16 @@ document.addEventListener('DOMContentLoaded', () => {
           data.forEach((advice) => {
             const adviceDiv = document.createElement('div');
             adviceDiv.className = 'mb-3 position-relative';
+            const adviceId = advice.ID || advice.id; // 兼容大小写字段名
             adviceDiv.innerHTML = `
-                <label for="advice-text-${advice.id}" class="form-label">
-                    <span>${advice.adviceTypeName}</span>
+                <label for="advice-text-${adviceId}" class="form-label">
+                    <span>${advice.adviceType?.name || advice.adviceTypeName || '建议类型'}</span>
                 </label>
                 <div class="editor-container">
                     <textarea
                         class="form-control tinymce-editor"
-                        id="advice-text-${advice.id}"
-                        name="advice-text-${advice.id}"
+                        id="advice-text-${adviceId}"
+                        name="advice-text-${adviceId}"
                         rows="10"
                     >${advice.adviceText || ""}</textarea>
                 </div>
@@ -438,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adviceContainer.appendChild(adviceDiv);
             // 初始化TinyMCE
             tinymce.init({
-              selector: `#advice-text-${advice.id}`,
+              selector: `#advice-text-${adviceId}`,
               language: 'zh_CN',
               height: 400,
               plugins: 'lists link image table code help wordcount',
@@ -462,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
               setup: function(editor) {
                 // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
-                  document.getElementById(`advice-text-${advice.id}`).removeAttribute('required');
+                  document.getElementById(`advice-text-${adviceId}`).removeAttribute('required');
                 });
               }
             });
@@ -483,40 +515,42 @@ document.addEventListener('DOMContentLoaded', () => {
           adviceContainer.appendChild(headerDiv);
 
           // 添加提示信息
-          adviceContainer.appendChild(createNoAdviceMessage());
+          adviceContainer.appendChild(createNoAdviceMessage(orderId));
 
-          // 处理电子报告链接 - 尝试从订单信息获取
+          // 处理电子报告链接 - 安全检查：报告容器可能已被移除
           const reportLinkContainer = document.getElementById(
             'report-link-container',
           );
-          fetch(`/api/orders/report/${orderId}`)
-            .then((response) => response.json())
-            .then((reportData) => {
-              if (reportData && reportData.reportUrl) {
-                reportLinkContainer.innerHTML = `
-                    <div class="alert alert-info">
-                        <i class="fas fa-file-pdf"></i>
-                        <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
-                    </div>
-                `;
-              } else {
+          if (reportLinkContainer) {
+            fetch(`/api/orders/report/${orderId}`)
+              .then((response) => response.json())
+              .then((reportData) => {
+                if (reportData && reportData.reportUrl) {
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-info">
+                          <i class="fas fa-file-pdf"></i>
+                          <a href="${reportData.reportUrl}" target="_blank" class="ms-2">查看电子报告</a>
+                      </div>
+                  `;
+                } else {
+                  reportLinkContainer.innerHTML = `
+                      <div class="alert alert-warning">
+                          <i class="fas fa-exclamation-triangle"></i>
+                          <span class="ms-2">暂无电子报告</span>
+                      </div>
+                  `;
+                }
+              })
+              .catch((err) => {
+                console.error('Error fetching report URL:', err);
                 reportLinkContainer.innerHTML = `
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle"></i>
                         <span class="ms-2">暂无电子报告</span>
                     </div>
                 `;
-              }
-            })
-            .catch((err) => {
-              console.error('Error fetching report URL:', err);
-              reportLinkContainer.innerHTML = `
-                  <div class="alert alert-warning">
-                      <i class="fas fa-exclamation-triangle"></i>
-                      <span class="ms-2">暂无电子报告</span>
-                  </div>
-              `;
-            });
+              });
+          }
         });
     })
     .catch((error) => {
@@ -525,18 +559,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
   // 创建无建议提示信息
-  function createNoAdviceMessage() {
+  function createNoAdviceMessage(customerIdOrOrderId) {
     // 首先查询是否存在Advice记录
-    fetch(`/api/advice/byOrderID/${orderId}`)
+    fetch(`/api/advice/byOrderID/${customerIdOrOrderId}`)
       .then(response => response.json())
       .then(data => {
-        // 如果是空数组且orderId有效，说明订单存在但没有关联的建议
+        // 如果是空数组且ID有效，说明客户存在但没有关联的建议
         if (data && data.data && data.data.length === 0) {
           const messageDiv = document.createElement('div');
           messageDiv.className = 'alert alert-warning';
           messageDiv.innerHTML = `
             <i class="fas fa-exclamation-triangle"></i>
-            <span class="ms-2">该订单尚未分配管理模块，请先分配管理模块</span>
+            <span class="ms-2">该客户尚未分配管理模块，请先分配管理模块</span>
             <div class="mt-3">
               <a href="/OrderList" class="btn btn-primary btn-sm">
                 <i class="fas fa-arrow-left me-1"></i>返回订单列表
@@ -1094,8 +1128,8 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('没有找到任何建议内容');
       }
       console.log('Saving advice data:', adviceData);
-      // 提交建议数据
-      const response = await fetch(`/api/advice/UpdateByOrderID/${orderId}`, {
+      // 提交建议数据 - 使用客户ID而不是订单ID
+      const response = await fetch(`/api/advice/update-by-order/${window.currentCustomerId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1450,23 +1484,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchAdviceData() {
   try {
-    const response = await fetch(`/api/advice/order/${orderId}`);
+    // 首先通过订单ID获取客户ID
+    if (!window.currentCustomerId) {
+      console.log('客户ID未设置，跳过获取建议数据');
+      return;
+    }
+    
+    // 使用客户ID获取建议数据
+    const response = await fetch(`/api/advice/by-customer/${window.currentCustomerId}`);
     if (!response.ok) {
       throw new Error('Failed to fetch advice data');
     }
-    const adviceData = await response.json();
+    const result = await response.json();
+    const adviceData = result.data || [];
 
-    // 处理电子报告链接
+    // 处理电子报告链接 - 安全检查：报告容器可能已被移除
     const reportLinkContainer = document.getElementById('reportLink');
-    if (adviceData[0] && adviceData[0].reportUrl) {
-      reportLinkContainer.innerHTML = `
-                <a href="${adviceData[0].reportUrl}" target="_blank" class="btn btn-primary">
-                    <i class="fas fa-file-pdf me-2"></i>查看电子报告
-                </a>
-            `;
-    } else {
-      reportLinkContainer.innerHTML =
-        '<p class="text-muted mb-0">暂无电子报告</p>';
+    if (reportLinkContainer) {
+      if (adviceData[0] && adviceData[0].reportUrl) {
+        reportLinkContainer.innerHTML = `
+                  <a href="${adviceData[0].reportUrl}" target="_blank" class="btn btn-primary">
+                      <i class="fas fa-file-pdf me-2"></i>查看电子报告
+                  </a>
+              `;
+      } else {
+        reportLinkContainer.innerHTML =
+          '<p class="text-muted mb-0">暂无电子报告</p>';
+      }
     }
 
     // ... existing code for handling other data ...

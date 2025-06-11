@@ -55,7 +55,23 @@ export class AdviceGeneratorService {
       const currentUserId = this.request?.session ? this.request.session['userId'] : null;
       console.log('Current user ID:', currentUserId);
 
-      // Get advice prompts from the database
+      // 首先根据订单ID获取客户ID
+      const orderInfo = await this.connection.query(
+        `SELECT Customer_ID FROM Orders WHERE ID = ?`,
+        [orderID],
+      );
+
+      if (!orderInfo || orderInfo.length === 0) {
+        return {
+          code: 200,
+          message: 'Order not found',
+          data: [],
+        };
+      }
+
+      const customerId = orderInfo[0].Customer_ID;
+
+      // Get advice prompts from the database using Customer_ID
       const advicePrompts = await this.connection.query(
         `
         SELECT
@@ -67,13 +83,13 @@ export class AdviceGeneratorService {
           a.datetime,
           a.Enable,
           a.AI_Created,
-          a.OrderID,
+          a.Customer_ID,
           a.Prompt_ID,
           a.Assign_User_ID
         FROM Advice a
-        WHERE a.OrderID = ?
+        WHERE a.Customer_ID = ?
       `,
-        [orderID],
+        [customerId],
       );
 
       console.log('Found advice records:', advicePrompts);
@@ -93,7 +109,7 @@ export class AdviceGeneratorService {
           GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
           GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
         FROM Order_Summary os
-        JOIN Summary s ON os.SummaryID = s.summaryID
+        JOIN Summary s ON os.SummaryID = s.ID
         WHERE os.OrderID = ?
       `, [orderID]);
 
@@ -236,10 +252,10 @@ export class AdviceGeneratorService {
       const currentUserId = this.request?.session ? this.request.session['userId'] : null;
       console.log('Current user ID:', currentUserId);
 
-      // 获取所有未生成建议的订单ID，添加更多调试信息
-      const pendingOrders = await this.connection.query(`
+      // 获取所有未生成建议的客户ID，添加更多调试信息
+      const pendingCustomers = await this.connection.query(`
         SELECT 
-          a.OrderID, 
+          a.Customer_ID, 
           COUNT(*) as advice_count,
           GROUP_CONCAT(a.ID) as advice_ids,
           GROUP_CONCAT(a.AI_Created) as ai_created_status,
@@ -251,12 +267,12 @@ export class AdviceGeneratorService {
           GROUP_CONCAT(a.Advice_User_ID) as advice_user_ids
         FROM Advice a
         WHERE (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
-        GROUP BY a.OrderID
+        GROUP BY a.Customer_ID
       `);
 
-      console.log('SQL Query completed. Found pending orders:', pendingOrders);
+      console.log('SQL Query completed. Found pending customers:', pendingCustomers);
 
-      if (!pendingOrders || pendingOrders.length === 0) {
+      if (!pendingCustomers || pendingCustomers.length === 0) {
         // 添加更详细的诊断查询
         console.log('No pending orders found, running diagnostic queries...');
 
@@ -299,27 +315,37 @@ export class AdviceGeneratorService {
       let successCount = 0;
       let failureCount = 0;
 
-      // 为每个订单生成建议
-      for (const order of pendingOrders) {
+      // 为每个客户生成建议
+      for (const customer of pendingCustomers) {
         try {
-          console.log(`Processing order ${order.OrderID}:`, {
-            adviceCount: order.advice_count,
-            adviceIds: order.advice_ids,
-            aiCreatedStatus: order.ai_created_status,
-            textStatus: order.text_status,
-            adviceUserIds: order.advice_user_ids,
+          console.log(`Processing customer ${customer.Customer_ID}:`, {
+            adviceCount: customer.advice_count,
+            adviceIds: customer.advice_ids,
+            aiCreatedStatus: customer.ai_created_status,
+            textStatus: customer.text_status,
+            adviceUserIds: customer.advice_user_ids,
           });
 
-          // 获取该订单的Review和Summary数据
-          const summaryData = await this.connection.query(`
-            SELECT DISTINCT 
-              GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
-              GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
-              GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
-            FROM Order_Summary os
-            JOIN Summary s ON os.SummaryID = s.summaryID
-            WHERE os.OrderID = ?
-          `, [order.OrderID]);
+          // 获取该客户最新的订单ID以获取Summary数据
+          const customerOrderInfo = await this.connection.query(
+            `SELECT ID FROM Orders WHERE Customer_ID = ? ORDER BY ID DESC LIMIT 1`,
+            [customer.Customer_ID],
+          );
+
+          let summaryData = [];
+          if (customerOrderInfo && customerOrderInfo.length > 0) {
+            const latestOrderId = customerOrderInfo[0].ID;
+            // 获取该订单的Review和Summary数据
+            summaryData = await this.connection.query(`
+              SELECT DISTINCT 
+                GROUP_CONCAT(s.diagnosisName SEPARATOR ', ') as diagnosisNames,
+                GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
+                GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
+              FROM Order_Summary os
+              JOIN Summary s ON os.SummaryID = s.ID
+              WHERE os.OrderID = ?
+            `, [latestOrderId]);
+          }
 
           // 即使没有摘要数据也继续处理，不要跳过
           const shouldProceed = true;
@@ -342,7 +368,7 @@ export class AdviceGeneratorService {
             };
           } else {
             console.log(
-              `缺少摘要数据 for order ${order.OrderID}, 将使用默认值继续处理`,
+              `缺少摘要数据 for customer ${customer.Customer_ID}, 将使用默认值继续处理`,
             );
           }
 
@@ -355,12 +381,12 @@ export class AdviceGeneratorService {
               a.Advice_Type_ID,
               a.Advice_User_ID,
               a.AI_Created,
-              a.OrderID
+              a.Customer_ID
             FROM Advice a
-            WHERE a.OrderID = ?
+            WHERE a.Customer_ID = ?
               AND (a.AI_Created = 0 OR a.Advice_Text = '' OR a.Advice_Text IS NULL)
           `,
-            [order.OrderID],
+            [customer.Customer_ID],
           );
 
           const openai = new OpenAI({
@@ -460,19 +486,19 @@ export class AdviceGeneratorService {
           }
 
           results.push({
-            orderID: order.OrderID,
+            customerID: customer.Customer_ID,
             status: 'success',
-            processedAdviceIds: order.advice_ids,
+            processedAdviceIds: customer.advice_ids,
           });
         } catch (error) {
-          console.error(`Error processing order ${order.OrderID}:`, error);
+          console.error(`Error processing customer ${customer.Customer_ID}:`, error);
           failureCount++;
           results.push({
-            orderID: order.OrderID,
+            customerID: customer.Customer_ID,
             status: 'failed',
             error: error.message,
-            adviceCount: order.advice_count,
-            adviceIds: order.advice_ids,
+            adviceCount: customer.advice_count,
+            adviceIds: customer.advice_ids,
           });
         }
       }
@@ -500,11 +526,11 @@ export class AdviceGeneratorService {
       // 获取订单信息
       const orderInfo = await this.connection.query(
         `
-        SELECT o.ID, o.OrderID, o.Customer_ID, o.Order_Code
+        SELECT o.ID, o.Customer_ID, o.Order_Code
         FROM Orders o
-        WHERE o.ID = ? OR o.OrderID = ?
+        WHERE o.ID = ?
       `,
-        [orderID, orderID],
+        [orderID],
       );
 
       console.log(`订单查询结果:`, orderInfo);
@@ -699,11 +725,11 @@ export class AdviceGeneratorService {
       // 从数据库中获取订单ID和建议ID映射关系
       const ordersQuery = await this.connection.query(
         `
-        SELECT ID, OrderID 
+        SELECT ID, Customer_ID 
         FROM Orders 
-        WHERE ID = ? OR OrderID = ?
+        WHERE ID = ?
         `,
-        [orderID, orderID]
+        [orderID]
       );
       
       console.log('订单ID查询结果:', ordersQuery);
@@ -713,8 +739,10 @@ export class AdviceGeneratorService {
       }
       
       const numericOrderId = ordersQuery[0].ID;
+      const customerId = ordersQuery[0].Customer_ID;
       console.log('获取到订单ID:', numericOrderId);
-      
+      console.log('获取到客户ID:', customerId);
+
       // 获取建议信息
       const adviceInfo = await this.connection.query(
         `
@@ -724,11 +752,11 @@ export class AdviceGeneratorService {
           a.Advice_Type_ID,
           a.Advice_User_ID,
           a.Advice_Text,
-          a.OrderID
+          a.Customer_ID
         FROM Advice a
-        WHERE a.ID = ? AND a.OrderID = ?
+        WHERE a.ID = ? AND a.Customer_ID = ?
       `,
-        [adviceID, numericOrderId],
+        [adviceID, customerId],
       );
       
       console.log('建议信息查询结果:', adviceInfo);
@@ -791,7 +819,7 @@ export class AdviceGeneratorService {
           GROUP_CONCAT(s.summaryAdvise SEPARATOR ', ') as summaryAdvises,
           GROUP_CONCAT(s.consultAdvise SEPARATOR ', ') as consultAdvises
         FROM Order_Summary os
-        JOIN Summary s ON os.SummaryID = s.summaryID
+        JOIN Summary s ON os.SummaryID = s.ID
         WHERE os.OrderID = ?
         GROUP BY os.OrderID
       `,

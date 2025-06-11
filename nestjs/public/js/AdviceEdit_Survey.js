@@ -176,28 +176,20 @@ function loadSurveyData() {
         console.log('从隐藏字段获取的customerID:', customerId);
     }
     
-    // 如果仍然没有找到，尝试从页面上的客户ID元素获取
-    if (!customerId) {
-        // 尝试从页面中找到客户ID
-        const customerIdElement = document.getElementById('customer-id');
-        if (customerIdElement) {
-            // 获取页面上显示的客户ID (如身份证号)
-            customerId = customerIdElement.textContent.trim();
-            console.log('从页面customer-id元素获取的值:', customerId);
-            
-            // 如果获取到的是身份证号码，尝试通过API获取对应的主键ID
-            if (customerId && customerId !== '-') {
-                // 首先尝试直接使用身份证号作为ID查询问卷
-                console.log('尝试使用身份证号码作为customerID:', customerId);
-            }
-        }
+    // 如果仍然没有找到，尝试从全局变量获取
+    if (!customerId && window.currentCustomerId) {
+        customerId = window.currentCustomerId;
+        console.log('从全局变量获取的customerID:', customerId);
     }
     
+    // 不再使用身份证号作为查询参数
+    // 移除从customer-id元素获取身份证号的逻辑
+    
     if (!customerId) {
-        console.error('无法获取customerID，请确保URL中包含customerID参数、页面中有customer-id-hidden隐藏字段或customer-id元素');
+        console.error('无法获取customerID，请确保URL中包含customerID参数或页面中有customer-id-hidden隐藏字段');
         
         // 更新错误消息
-        $('#survey-empty').html(`该用户尚未填写问卷`);
+        $('#survey-empty').html(`无法获取客户ID，请刷新页面重试`);
         
         showEmptyState();
         return;
@@ -205,7 +197,7 @@ function loadSurveyData() {
     
     console.log('正在加载问卷数据，客户ID:', customerId);
     
-    // 调用后端接口获取问卷数据，直接使用客户ID
+    // 调用后端接口获取问卷数据，使用客户ID
     fetch(`/survey-response/${customerId}`)
         .then(response => {
             console.log('问卷数据API响应状态:', response.status);

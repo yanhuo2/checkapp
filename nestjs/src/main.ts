@@ -5,7 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import * as express from 'express';
 import session from 'express-session';
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -16,6 +16,18 @@ async function bootstrap() {
 
   const logger = new Logger('Bootstrap');
   logger.log('Application starting...');
+
+  // 全局管道，启用类型转换
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true, // 启用自动类型转换
+      whitelist: true, // 只接受DTO中定义的属性
+      forbidNonWhitelisted: true, // 拒绝未在DTO中定义的属性
+      transformOptions: {
+        enableImplicitConversion: true, // 启用隐式类型转换
+      },
+    }),
+  );
 
   // 配置ejs模板引擎
   app.setBaseViewsDir(join(__dirname, '..', 'views'));

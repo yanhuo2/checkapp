@@ -15,9 +15,6 @@ export class Customer {
   @Column({ length: 100 })
   name: string;
 
-  @Column({ length: 20 })
-  phone: string;
-
   @Column({ length: 10 })
   gender: string;
 
@@ -68,9 +65,6 @@ export class Customer {
   @OneToMany(() => CheckinRecord, (checkinRecord) => checkinRecord.customer)
   checkinRecords: CheckinRecord[];
 
-  @OneToMany(() => Advice, (advice) => advice.assignUser)
-  assignedAdvices: Advice[];
-
-  @OneToMany(() => Advice, (advice) => advice.adviceUser)
-  givenAdvices: Advice[];
+  @OneToMany(() => Advice, (advice) => advice.customer)
+  advices: Advice[];
 }
