@@ -458,6 +458,8 @@ document.addEventListener('DOMContentLoaded', () => {
               plugins: 'lists link image table code help wordcount',
               toolbar: 'undo redo | formatselect | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | table | removeformat',
               menubar: 'file edit view insert format tools table help',
+              // 引入health-management-plan.css样式表到编辑器内容区域
+              content_css: '/css/health-management-plan.css',
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
               branding: false,
