@@ -145,10 +145,15 @@ document.addEventListener('DOMContentLoaded', () => {
   
   // 设置页面标题的函数
   function updatePageTitle(customerName) {
-    if (customerName) {
-      document.title = `编辑 ${customerName} 的建议`;
+    if (customerName && customerName !== '-') {
+      document.title = `${customerName} 客户健康管理`;
+      // 同时更新页面上的标题
+      const pageTitle = document.getElementById('page-title');
+      if (pageTitle) {
+        pageTitle.textContent = `${customerName} 客户健康管理`;
+      }
     } else {
-      document.title = '编辑建议';
+      document.title = '客户健康管理';
     }
   }
   

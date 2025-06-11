@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>编辑建议</title>
+    <title>客户健康管理</title>
     <link rel="stylesheet" href="/static/css/bootstrap.min.css">
     <link rel="stylesheet" href="/public/css/AdviceEdit.css">
     <link rel="stylesheet" href="/public/css/MedicalRecords.css">
@@ -320,6 +320,36 @@
             background-color: #1a73e8;
             color: white;
             box-shadow: 0 2px 6px rgba(26, 115, 232, 0.2);
+        }
+
+        /* 客户信息区域标题样式 - 确保编辑按钮垂直居中 */
+        #customer-info h2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f8f9fa;
+            min-height: 2.5rem;
+        }
+
+        /* 折叠菜单图标样式 - 删除边框 */
+        #toggle-medical-history,
+        #toggle-medication-info,
+        #toggle-lifestyle-info {
+            border: none !important;
+            background: transparent !important;
+            color: #6c757d !important;
+            padding: 0.25rem 0.5rem !important;
+            font-size: 1rem !important;
+        }
+
+        #toggle-medical-history:hover,
+        #toggle-medication-info:hover,
+        #toggle-lifestyle-info:hover {
+            background: rgba(108, 117, 125, 0.1) !important;
+            color: #495057 !important;
+            border: none !important;
         }
 
         /* 编辑模态框样式优化 */
@@ -1028,15 +1058,16 @@
         </div>
 
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h1 class="mb-0" style="font-size: 1.5rem; padding-bottom: 0.5rem;">编辑建议</h1>
+            <h1 class="mb-0" style="font-size: 1.5rem; padding-bottom: 0.5rem;" id="page-title">客户健康管理</h1>
             <!-- <a href="/OrderList" class="btn btn-outline-primary back-btn">
                 <i class="fas fa-arrow-left me-2"></i>返回订单列表
             </a> -->
         </div>
         
         <div id="customer-info" class="info-card">
-            <h2>客户信息
-                <button class="btn btn-sm btn-outline-primary float-end" data-bs-toggle="modal" data-bs-target="#editCustomerModal">
+            <h2>
+                <span>客户信息</span>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCustomerModal">
                     <i class="fas fa-edit me-1"></i>编辑信息
                 </button>
             </h2>
