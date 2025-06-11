@@ -26,21 +26,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // 为每个模块添加折叠/展开功能
   toggleElements.forEach(({ toggleBtn, content }) => {
     if (toggleBtn && content) {
-      // 设置初始高度
-      content.style.maxHeight = content.scrollHeight + 'px';
+      // 设置初始状态为展开，不限制高度
+      content.style.maxHeight = 'none';
 
       toggleBtn.addEventListener('click', () => {
         const isCollapsed = content.classList.contains('collapsed');
         
         // 切换图标
         toggleBtn.innerHTML = isCollapsed 
-          ? '<i class="fas fa-chevron-up"></i>' 
-          : '<i class="fas fa-chevron-down"></i>';
+          ? '<i class="fas fa-chevron-down"></i>' 
+          : '<i class="fas fa-chevron-up"></i>';
         
         // 切换内容区域
         if (isCollapsed) {
           content.classList.remove('collapsed');
-          content.style.maxHeight = content.scrollHeight + 'px';
+          content.style.maxHeight = 'none';
         } else {
           content.classList.add('collapsed');
           content.style.maxHeight = '0';
@@ -166,6 +166,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     container.appendChild(recordElement);
+    
+    // 更新父容器的高度
+    updateContainerHeight(container);
+  }
+
+  // 更新容器高度的函数
+  function updateContainerHeight(container) {
+    // 找到最外层的module-content容器
+    const moduleContent = container.closest('.module-content');
+    if (moduleContent && !moduleContent.classList.contains('collapsed')) {
+      // 重置为auto以重新计算高度
+      moduleContent.style.maxHeight = 'none';
+    }
   }
 
   // 渲染既往病史数据
@@ -480,12 +493,25 @@ document.addEventListener('DOMContentLoaded', () => {
           // 获取并显示生活质量数据
           const lifestyle = await fetchCustomerRecords('lifestyle', customerId);
           displayLifestyle(lifestyle, dictionary);
+          
+          // 确保所有容器高度正确设置
+          updateAllContainerHeights();
         }
       }
     } catch (error) {
       console.error('初始化数据出错:', error);
       showToast('初始化数据失败，请刷新页面重试', 'danger');
     }
+  }
+
+  // 更新所有容器高度的函数
+  function updateAllContainerHeights() {
+    const moduleContents = document.querySelectorAll('.module-content');
+    moduleContents.forEach(content => {
+      if (!content.classList.contains('collapsed')) {
+        content.style.maxHeight = 'none';
+      }
+    });
   }
 
   // 获取字典ID的函数

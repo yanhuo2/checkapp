@@ -1596,7 +1596,10 @@ function applyCustomStyleAdjustments() {
       // 减少模块内的留白
       const contentArea = module.querySelector('.module-content');
       if (contentArea) {
-        contentArea.style.padding = '0.2rem';
+        contentArea.style.paddingTop = '0.2rem';
+        contentArea.style.paddingBottom = '0.2rem';
+        contentArea.style.paddingLeft = '0.2rem';
+        contentArea.style.paddingRight = '0.2rem';
       }
       
       // 减少标题区域留白
@@ -1623,7 +1626,7 @@ function applyCustomStyleAdjustments() {
     // 调整图标大小
     const icon = button.querySelector('i');
     if (icon) {
-      icon.style.fontSize = '0.7rem';
+      icon.style.fontSize = '1rem';
     }
   });
   
