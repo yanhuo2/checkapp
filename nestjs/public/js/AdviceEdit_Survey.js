@@ -286,110 +286,78 @@ function renderSurveyData(data) {
             </div>
             <div class="card-body">
                 <div class="basic-info-container">
-                    <div class="basic-info-item mb-3">
-                        <div class="basic-info-title text-primary">联系电话</div>
-                        <div class="basic-info-value">
-                            <p class="form-control-plaintext">${userInfo.phone || '<span class="text-muted">未填写</span>'}</p>
-                        </div>
-                    </div>
-                </div>
     `;
     
     // 将基础信息问题直接放在顶部卡片中
     if (questions.basicInfo && questions.basicInfo.length > 0) {
-        // 遍历基础信息所有问题并添加到顶部卡片
+        // 准备所有问题，将联系电话作为第一个问题
+        const allQuestions = [
+            {
+                id: 'contact_phone',
+                title: '联系电话',
+                type: 'text',
+                answer: userInfo.phone || '',
+                questionNumber: '01'  // 从01开始编号
+            }
+        ];
+        
+        // 添加其他基础信息问题
         questions.basicInfo.forEach((question, index) => {
-            try {
-                if (!question || !question.id) {
-                    console.warn('跳过无效问题:', question);
-                    return;
-                }
-                
-                const { id, title, type, options } = question;
-                const answer = answers[id];
-                const questionNumber = String(index + 1).padStart(2, '0');
-                
-                // 创建问题标题和内容，使用原始样式
+            if (!question || !question.id) {
+                console.warn('跳过无效问题:', question);
+                return;
+            }
+            
+            allQuestions.push({
+                ...question,
+                answer: answers[question.id],
+                questionNumber: String(index + 2).padStart(2, '0')  // 从02开始编号
+            });
+        });
+        
+        // 两两一组渲染问题
+        for (let i = 0; i < allQuestions.length; i += 2) {
+            surveyHtml += '<div class="basic-info-row d-flex w-100">';
+            
+            // 渲染第一个问题
+            const q1 = allQuestions[i];
+            surveyHtml += `
+                <div class="basic-info-item mb-3 pe-2" style="width: 50%">
+                    <div class="basic-info-title text-primary">${q1.questionNumber} ${q1.title || q1.id}</div>
+                    <div class="basic-info-value">
+            `;
+            
+            // 根据问题类型渲染第一个问题的内容
+            surveyHtml += renderQuestionInput(q1);
+            
+            surveyHtml += `
+                    </div>
+                </div>
+            `;
+            
+            // 如果有第二个问题，渲染它
+            if (i + 1 < allQuestions.length) {
+                const q2 = allQuestions[i + 1];
                 surveyHtml += `
-                    <div class="basic-info-item mb-3">
-                        <div class="basic-info-title text-primary">${questionNumber} ${title || id}</div>
+                    <div class="basic-info-item mb-3 ps-2" style="width: 50%">
+                        <div class="basic-info-title text-primary">${q2.questionNumber} ${q2.title || q2.id}</div>
                         <div class="basic-info-value">
                 `;
                 
-                // 根据问题类型渲染不同的内容
-                if (type === 'boolean' || id === 'is_moon_ring') {
-                    // 布尔值展示为"是"或"否"的单选按钮
-                    const hasAnswer = answer !== undefined && answer !== null;
-                    surveyHtml += `
-                        <div class="mt-2">
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="1" ${answer == 1 ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_yes">是</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="0" ${answer == 0 ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_no">否</label>
-                            </div>
-                            ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
-                        </div>
-                    `;
-                } else if (id === 'has_mirena') {
-                    // 是否放置曼月乐环特殊处理
-                    const hasAnswer = answer !== undefined && answer !== null;
-                    surveyHtml += `
-                        <div class="mt-2">
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="A" ${answer === 'A' ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_yes">是</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="B" ${answer === 'B' ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_no">否</label>
-                            </div>
-                            ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
-                        </div>
-                    `;
-                } else if (type === 'date') {
-                    // 日期
-                    let dateValue = '';
-                    if (answer) {
-                        try {
-                            const date = new Date(answer);
-                            if (!isNaN(date.getTime())) {
-                                dateValue = date.toISOString().split('T')[0];
-                            } else {
-                                dateValue = answer;
-                            }
-                        } catch (e) {
-                            dateValue = answer;
-                        }
-                    }
-                    
-                    surveyHtml += `<input type="date" class="form-control ${!dateValue ? 'empty-input' : ''}" value="${dateValue}" disabled>`;
-                } else if (type === 'number') {
-                    // 数字
-                    let displayValue = answer || '';
-                    let placeholder = '';
-                    
-                    // 根据ID添加适当的单位
-                    if (id.includes('height')) placeholder = '身高(cm)';
-                    else if (id.includes('weight')) placeholder = '体重(kg)';
-                    else if (id.includes('waist')) placeholder = '腰围(cm)';
-                    
-                    surveyHtml += `<input type="number" class="form-control ${!displayValue ? 'empty-input' : ''}" value="${displayValue}" placeholder="${displayValue ? placeholder : '未填写'}" disabled>`;
-                } else {
-                    // 其他类型
-                    surveyHtml += `<p class="form-control-plaintext">${answer || '<span class="text-muted">未填写</span>'}</p>`;
-                }
+                // 根据问题类型渲染第二个问题的内容
+                surveyHtml += renderQuestionInput(q2);
                 
                 surveyHtml += `
                         </div>
                     </div>
                 `;
-            } catch (error) {
-                console.error('处理问题时出错:', error, question);
+            } else {
+                // 如果没有第二个问题，添加一个空的占位符，保持布局一致
+                surveyHtml += `<div class="basic-info-item mb-3 ps-2" style="width: 50%"></div>`;
             }
-        });
+            
+            surveyHtml += '</div>';
+        }
     }
     
     // 结束卡片内容
@@ -451,7 +419,7 @@ function renderSurveyData(data) {
         styleElement.textContent = `
             .basic-info-container {
                 display: grid;
-                grid-template-columns: repeat(1, 1fr);
+                grid-template-columns: repeat(2, 1fr);
                 gap: 15px;
             }
             
@@ -829,6 +797,83 @@ function renderQuestionSection(sectionTitle, questions, answers) {
     `;
     
     return sectionHtml;
+}
+
+// 添加一个辅助函数来渲染问题的输入控件
+function renderQuestionInput(question) {
+    const { id, type, answer } = question;
+    let html = '';
+    
+    if (type === 'boolean' || id === 'is_moon_ring') {
+        // 布尔值展示为"是"或"否"的单选按钮
+        const hasAnswer = answer !== undefined && answer !== null;
+        html += `
+            <div class="mt-2">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="1" ${answer == 1 ? 'checked' : ''} disabled>
+                    <label class="form-check-label" for="${id}_yes">是</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="0" ${answer == 0 ? 'checked' : ''} disabled>
+                    <label class="form-check-label" for="${id}_no">否</label>
+                </div>
+                ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+            </div>
+        `;
+    } else if (id === 'has_mirena') {
+        // 是否放置曼月乐环特殊处理
+        const hasAnswer = answer !== undefined && answer !== null;
+        html += `
+            <div class="mt-2">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="A" ${answer === 'A' ? 'checked' : ''} disabled>
+                    <label class="form-check-label" for="${id}_yes">是</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="B" ${answer === 'B' ? 'checked' : ''} disabled>
+                    <label class="form-check-label" for="${id}_no">否</label>
+                </div>
+                ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+            </div>
+        `;
+    } else if (type === 'date') {
+        // 日期
+        let dateValue = '';
+        if (answer) {
+            try {
+                const date = new Date(answer);
+                if (!isNaN(date.getTime())) {
+                    dateValue = date.toISOString().split('T')[0];
+                } else {
+                    dateValue = answer;
+                }
+            } catch (e) {
+                dateValue = answer;
+            }
+        }
+        
+        html += `<input type="date" class="form-control ${!dateValue ? 'empty-input' : ''}" value="${dateValue}" disabled>`;
+    } else if (type === 'number') {
+        // 数字
+        let displayValue = answer || '';
+        let placeholder = '';
+        
+        // 根据ID添加适当的单位
+        if (id.includes('height')) placeholder = '身高(cm)';
+        else if (id.includes('weight')) placeholder = '体重(kg)';
+        else if (id.includes('waist')) placeholder = '腰围(cm)';
+        
+        html += `<input type="number" class="form-control ${!displayValue ? 'empty-input' : ''}" value="${displayValue}" placeholder="${displayValue ? placeholder : '未填写'}" disabled>`;
+    } else if (type === 'text' || id === 'contact_phone') {
+        // 文本或联系电话
+        const hasAnswer = answer && answer.trim !== '';
+        html += `<input type="text" class="form-control ${!hasAnswer ? 'empty-input' : ''}" value="${answer || ''}" placeholder="${!hasAnswer ? '未填写' : ''}" disabled>`;
+    } else {
+        // 其他类型
+        html += `<p class="form-control-plaintext">${answer || '<span class="text-muted">未填写</span>'}</p>`;
+    }
+    
+    return html;
 }
 
 // 格式化日期显示
