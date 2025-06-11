@@ -850,7 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 修改现有的 renderOrders 函数，添加状态图标
+  // 修改现有的 renderOrders 函数，添加随访信息列
   async function renderOrders(data) {
     // 确保在渲染新数据前清空表格
     orderTableBody.innerHTML = '';
@@ -859,7 +859,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!data || data.length === 0) {
       const row = document.createElement('tr');
       row.innerHTML =
-        '<td colspan="15" class="text-center">没有找到相关订单</td>';
+        '<td colspan="16" class="text-center">没有找到相关订单</td>';
       orderTableBody.appendChild(row);
       return;
     }
@@ -904,6 +904,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 计算序号，考虑分页
       const rowNumber = (currentPage - 1) * pageSize + index + 1;
+      
+      // 处理随访信息
+      let followupInfoHtml = '-';
+      
+      // 解析随访信息
+      try {
+        if (order.followup_info) {
+          // 如果是字符串格式，解析为JSON
+          let followupInfo = null;
+          
+          if (typeof order.followup_info === 'string') {
+            // 避免解析空字符串或"null"字符串
+            if (order.followup_info !== '' && order.followup_info !== 'null') {
+              followupInfo = JSON.parse(order.followup_info);
+            }
+          } else {
+            followupInfo = order.followup_info;
+          }
+          
+          if (followupInfo && Array.isArray(followupInfo) && followupInfo.length > 0) {
+            followupInfoHtml = '';
+            followupInfo.forEach(info => {
+              // 如果是超时的随访，添加警告样式
+              const followupClass = info.isOverdue ? 'text-danger' : '';
+              followupInfoHtml += `<div class="${followupClass}">${info.displayText}</div>`;
+            });
+          }
+        }
+      } catch (e) {
+        console.error('解析随访信息失败:', e, order.followup_info);
+      }
 
       const html = `
             <tr class="table-row">
@@ -921,6 +952,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
                 <td>${order.managerName || '-'}</td>
                 <td>${order.doctorName || '-'}</td>
+                <td>${followupInfoHtml}</td>
                 <td style="text-align: center">${robotIcon}${humanIcon}</td>
                 <td>
                     <button type="button" class="btn btn-primary btn-sm btn-edit text-xs">
@@ -1287,7 +1319,6 @@ document.addEventListener('DOMContentLoaded', () => {
             customerId: parseInt(order.Customer_ID), // 使用customerId而不是orderId
             adviceModuleId: parseInt(selectedAdviceModuleId),
             adviceTypeId: adviceTypeId,
-            promptId: null,
             adviceText: '',
             assignUserId: currentUser.ID,
             adviceUserId: parseInt(selectedDoctorId),

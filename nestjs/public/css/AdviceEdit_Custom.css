@@ -1,0 +1,339 @@
+/* 自定义CSS修改，减少既往病史、用药信息、生活质量区域的留白，改变添加按钮为正圆形 */
+
+/* 减少历史记录区域的留白 */
+.history-section {
+  margin-bottom: 0.3rem !important;
+  background-color: #f8fbff;
+  border-radius: 6px;
+  border: 1px solid #e9ecef;
+  padding: 0.1rem;
+}
+
+/* 减少区域内容的留白 */
+.section-content {
+  padding: 0.1rem !important;
+}
+
+/* 减少区域标题的留白 */
+.section-header {
+  margin-bottom: 0.1rem !important;
+  padding-bottom: 0.1rem !important;
+  padding: 0.2rem 0.5rem !important;
+}
+
+/* 减少历史项的留白 */
+.history-item {
+  padding: 0.2rem 0.3rem !important;
+  margin-bottom: 0.2rem !important;
+}
+
+/* 修改添加按钮为正圆形 */
+.btn-add {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 调整按钮中的图标位置 */
+.btn-add i {
+  font-size: 0.7rem !important;
+}
+
+/* 体检记录新样式 - 参考 report_summary.html */
+
+/* 体检记录卡片样式 - 减少嵌套层级 */
+.exam-record-block-standalone {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  margin-bottom: 15px;
+  overflow: hidden;
+  border: 1px solid #e9ecef;
+}
+
+/* 体检记录标题样式 - 美化标题 */
+.exam-record-header-standalone {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.exam-record-header-standalone:hover {
+  background: linear-gradient(135deg, #5a6eea 0%, #6a40a2 100%);
+}
+
+.exam-record-header-standalone h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+}
+
+/* 体检记录内容区域 - 减少内边距 */
+.exam-record-content-standalone {
+  padding: 15px;
+  transition: all 0.3s ease;
+}
+
+.exam-record-content-standalone.collapsed {
+  max-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 体格测量卡片样式 - 增加外边距 */
+.physical-measurements-container {
+  background-color: #f8f9fa;
+  border-radius: 12px;
+  padding: 15px;
+  margin: 20px 0;
+  border: 1px solid #e9ecef;
+}
+
+/* 体格测量标题 - 美化标题 */
+.physical-measurements-container h3 {
+  color: #495057;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  border-left: 4px solid #667eea;
+  padding-left: 15px;
+}
+
+/* 体格测量项目卡片 - 使用体重管理目标样式 */
+.measurement-item {
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  padding: 15px;
+  border-radius: 8px;
+  margin: 10px 0;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.measurement-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 体格测量标签 */
+.measurement-label {
+  color: #6c757d;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+/* 体格测量值 */
+.measurement-value {
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #495057;
+}
+
+.unit {
+  font-size: 0.9rem;
+  color: #6c757d;
+  font-weight: normal;
+}
+
+/* 检查项目样式 - 减少嵌套层级和边距 */
+.exam-items-container,
+.exam-items-in-physical-container {
+  background-color: #f8f9fa;
+  border-radius: 12px;
+  padding: 15px;
+  margin: 20px 0;
+  border: 1px solid #e9ecef;
+}
+
+.exam-items-container h3,
+.exam-items-in-physical-container h3 {
+  color: #495057;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  border-left: 4px solid #667eea;
+  padding-left: 15px;
+}
+
+/* 套餐信息样式 - 使用体重管理目标样式 */
+.package-info-container {
+  background-color: #f8f9fa;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 20px;
+  border: 1px solid #e9ecef;
+}
+
+.package-info-container h3 {
+  color: #495057;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 15px;
+  border-left: 4px solid #667eea;
+  padding-left: 15px;
+}
+
+/* 套餐信息项 - 使用体重管理目标卡片样式 */
+.package-item {
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  padding: 15px;
+  border-radius: 8px;
+  margin: 10px 0;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.package-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.package-label {
+  color: #6c757d;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.package-value {
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #495057;
+}
+
+/* 诊断情况样式 - 美化诊断徽章 */
+.diagnosis-badge {
+  display: inline-block;
+  padding: 8px 15px;
+  margin: 5px;
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  border-radius: 20px;
+  font-size: 0.9rem;
+  color: #495057;
+  font-weight: 500;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.diagnosis-badge:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 检查项目表格样式 - 减少嵌套和边距 */
+.exam-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.exam-detail-table th {
+  background-color: #f8f9fa;
+  color: #495057;
+  font-weight: 600;
+  padding: 10px;
+  text-align: left;
+  border: none;
+}
+
+.exam-detail-table td {
+  padding: 10px;
+  border-top: 1px solid #e9ecef;
+  vertical-align: middle;
+}
+
+/* 检查项目标题和内容 - 减少嵌套层级 */
+.exam-item-header {
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.exam-item-header h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: #495057;
+}
+
+.exam-item-content {
+  padding: 0 5px;
+  margin-bottom: 15px;
+}
+
+.exam-item-content.collapsed {
+  display: none;
+}
+
+/* 状态标签样式 */
+.status-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.status-normal {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status-high {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.status-low {
+  background-color: #d1ecf1;
+  color: #0c5460;
+}
+
+.status-abnormal {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .exam-record-header-standalone {
+    padding: 10px 12px;
+  }
+  
+  .exam-record-header-standalone h3 {
+    font-size: 0.95rem;
+  }
+  
+  .measurement-value {
+    font-size: 1.2rem;
+  }
+  
+  .physical-measurements-container,
+  .package-info-container,
+  .exam-items-container,
+  .exam-items-in-physical-container {
+    padding: 12px;
+    margin: 15px 0;
+  }
+  
+  .package-item,
+  .measurement-item {
+    padding: 12px;
+  }
+} 

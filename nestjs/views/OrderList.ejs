@@ -158,6 +158,7 @@
         min-height: 0;
         overflow: hidden;
         height: 100%;
+        min-width: 1450px;
       }
       .table-container {
         background: white;
@@ -324,6 +325,25 @@
       }
       .status-icon.inactive {
         color: #ccc;
+      }
+      
+      /* 超时警告样式增强 */
+      .text-danger {
+        color: #dc3545 !important;
+        font-weight: 500 !important;
+      }
+      
+      /* 随访信息样式 */
+      td div.text-danger {
+        font-weight: 600 !important;
+        padding: 5px;
+        border-radius: 4px;
+      }
+      
+      td div + div {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px dashed #e0e0e0;
       }
 
       /* 分页组件样式 */
@@ -504,6 +524,18 @@
       .button-row {
         /* margin-top: 16px; */
       }
+
+      /* 确保操作按钮的可见性 */
+      .btn-edit {
+        padding: 4px 8px !important;
+        font-size: 0.7rem !important;
+        background-color: #1a73e8 !important;
+        border-color: #1a73e8 !important;
+        color: white !important;
+        display: inline-block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
     </style>
   </head>
   <body class="bg-light">
@@ -626,10 +658,11 @@
                             <th width="75px">订单类型</th>
                             <th width="90px">团检组织</th>
                             <th width="90px">数据来源</th>
-                            <th width="170px">诊断名称</th>
+                            <th width="150px">诊断名称</th>
                             <th width="90px">管理模块</th>
-                            <th width="70px">客户经理</th>
+                            <th width="60px">健管师</th>
                             <th width="70px">医生</th>
+                            <th width="150px">随访信息</th>
                             <th width="80px">完成状态</th>
                             <th width="80px">操作</th>
                         </tr>
