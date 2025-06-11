@@ -1594,7 +1594,7 @@ function applyCustomStyleAdjustments() {
     const module = document.getElementById(id);
     if (module) {
       // 减少模块内的留白
-      const contentArea = module.querySelector('.main-scrollable-content');
+      const contentArea = module.querySelector('.module-content');
       if (contentArea) {
         contentArea.style.padding = '0.2rem';
       }
@@ -1610,7 +1610,7 @@ function applyCustomStyleAdjustments() {
   });
   
   // 确保添加按钮是正圆形
-  const addButtons = document.querySelectorAll('.btn-add');
+      const addButtons = document.querySelectorAll('.add-btn');
   addButtons.forEach(button => {
     button.style.borderRadius = '50%';
     button.style.width = '24px';

@@ -136,16 +136,16 @@
         }
 
         .table thead th {
-            background: #f8f9fa;
-            border-bottom: 2px solid #e9ecef;
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
             color: #495057;
             font-weight: 600;
             font-size: 0.95rem;
-            padding: 12px;
+            padding: 12px 16px;
         }
 
         .table tbody td {
-            padding: 12px;
+            padding: 12px 16px;
             vertical-align: middle;
             color: #495057;
             font-size: 0.95rem;
@@ -153,7 +153,7 @@
         }
 
         .table tbody tr:hover {
-            background-color: #f8f9fa;
+            background-color: rgba(0, 0, 0, 0.02);
         }
 
         .btn-edit-goal,
@@ -171,23 +171,40 @@
 
         /* 按钮基础样式 */
         .btn-action {
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 0.875rem;
-            font-weight: 500;
+            border: none;
+            cursor: pointer;
             transition: all 0.2s ease;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+        }
+
+        /* 大按钮样式（用于目标管理等） */
+        .btn-action.btn-large {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
             gap: 6px;
         }
 
-        .btn-action:hover {
+        .btn-action.btn-large:hover {
             transform: translateY(-1px);
         }
 
-        .btn-action i {
+        .btn-action.btn-large i {
             font-size: 0.875rem;
+        }
+
+        /* 小按钮样式（用于健康档案等） */
+        .btn-action.btn-small {
+            background: transparent;
+            color: #6b7280;
+            padding: 0.25rem;
+            font-size: 0.75rem;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
         }
 
         /* 添加目标按钮 */
@@ -241,23 +258,7 @@
             gap: 8px;
         }
 
-        /* 表格样式优化 */
-        .table thead th {
-            background-color: #f8f9fa;
-            border-bottom: 2px solid #dee2e6;
-            color: #495057;
-            font-weight: 600;
-            padding: 12px 16px;
-        }
 
-        .table tbody td {
-            padding: 12px 16px;
-            vertical-align: middle;
-        }
-
-        .table tbody tr:hover {
-            background-color: rgba(0, 0, 0, 0.02);
-        }
 
         /* 输入组样式优化 */
         .checkin-input-group {
@@ -333,23 +334,218 @@
             min-height: 2.5rem;
         }
 
-        /* 折叠菜单图标样式 - 删除边框 */
-        #toggle-medical-history,
-        #toggle-medication-info,
-        #toggle-lifestyle-info {
-            border: none !important;
-            background: transparent !important;
-            color: #6c757d !important;
-            padding: 0.25rem 0.5rem !important;
-            font-size: 1rem !important;
+        /* 医疗记录区域基础样式 */
+        .medical-records-row {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
         }
 
-        #toggle-medical-history:hover,
-        #toggle-medication-info:hover,
-        #toggle-lifestyle-info:hover {
-            background: rgba(108, 117, 125, 0.1) !important;
-            color: #495057 !important;
-            border: none !important;
+        .medical-records-row > .info-card {
+            flex: 1;
+        }
+
+        /* 折叠按钮样式 - 简洁设计 */
+        .toggle-btn {
+            background: transparent;
+            border: none;
+            color: #6b7280;
+            padding: 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn:hover {
+            color: #374151;
+        }
+
+        .toggle-btn i {
+            font-size: 0.875rem;
+            transition: transform 0.2s ease;
+        }
+
+        /* 模块内容样式 */
+        .module-content {
+            padding: 1.5rem;
+            background: #ffffff;
+        }
+
+        /* 医疗网格布局 */
+        .medical-section-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .medication-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .lifestyle-grid {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        /* 医疗项目样式 */
+        .medical-item {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .medical-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 项目头部样式 */
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .item-header h3 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        /* 添加按钮样式 */
+        .add-btn {
+            background: transparent;
+            border: none;
+            color: #3b82f6;
+            padding: 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+        }
+
+        .add-btn:hover {
+            color: #1d4ed8;
+            transform: scale(1.1);
+        }
+
+        /* 项目内容样式 */
+        .item-content {
+            padding: 0.5rem;
+            min-height: 60px;
+            border: none;
+            background: transparent;
+        }
+
+        .no-records {
+            color: #9ca3af;
+            font-style: italic;
+            margin: 0;
+            text-align: center;
+            font-size: 0.875rem;
+        }
+
+        /* 历史记录项样式 - 蓝色无序列表样式 */
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: none;
+            background: transparent;
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-content {
+            flex: 1;
+            padding-left: 1.25rem;
+            position: relative;
+            color: #374151;
+            font-size: 0.875rem;
+            word-break: break-word;
+        }
+
+        .history-content::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #3b82f6;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            flex-shrink: 0;
+            margin-left: 0.5rem;
+        }
+
+        .history-item:hover .history-actions {
+            opacity: 1;
+        }
+
+        /* 编辑和删除按钮悬停效果 */
+        .btn-action.btn-small.btn-edit:hover {
+            color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-action.btn-small.btn-delete:hover {
+            color: #dc2626;
+            background-color: rgba(220, 38, 38, 0.1);
+        }
+
+        /* 移除重要性标识颜色 */
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .medical-records-row {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .medical-section-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .medication-grid,
+            .lifestyle-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .module-content {
+                padding: 1rem;
+            }
+        }
+
+        /* 折叠动画 */
+        .module-content {
+            transition: all 0.3s ease;
+        }
+
+        .module-content.collapsed {
+            display: none;
+        }
+
+        .toggle-btn.collapsed i {
+            transform: rotate(-90deg);
         }
 
         /* 编辑模态框样式优化 */
@@ -371,16 +567,25 @@
 
         #editCustomerModal .form-control,
         #editCustomerModal .form-select {
-            border: 1px solid #ced4da;
+            border: 1px solid #e0e0e0;
             border-radius: 6px;
             padding: 0.6rem 0.8rem;
             font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background-color: #f9f9f9;
+        }
+
+        #editCustomerModal .form-control:hover,
+        #editCustomerModal .form-select:hover {
+            background-color: #ffffff;
+            border-color: #c0c0c0;
         }
 
         #editCustomerModal .form-control:focus,
         #editCustomerModal .form-select:focus {
             border-color: #1a73e8;
             box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.25);
+            background-color: #ffffff;
         }
 
         /* 提交按钮样式 */
@@ -416,24 +621,6 @@
         
         #editCustomerModal .modal-body {
             padding: 1.5rem 2rem;
-        }
-        
-        #editCustomerModal .form-control,
-        #editCustomerModal .form-select {
-            transition: all 0.2s ease;
-            background-color: #f9f9f9;
-            border: 1px solid #e0e0e0;
-        }
-        
-        #editCustomerModal .form-control:hover,
-        #editCustomerModal .form-select:hover {
-            background-color: #ffffff;
-            border-color: #c0c0c0;
-        }
-        
-        #editCustomerModal .form-control:focus,
-        #editCustomerModal .form-select:focus {
-            background-color: #ffffff;
         }
         
         #editCustomerModal .row {
@@ -614,12 +801,6 @@
             overflow-y: auto;
         }
         
-        .history-item {
-            padding: 15px;
-            border-bottom: 1px solid #e8f0fe;
-            position: relative;
-        }
-        
         .history-item:last-child {
             border-bottom: none;
         }
@@ -633,15 +814,6 @@
             gap: 12px;
         }
         
-        .history-content {
-            background-color: #f8f9fa;
-            padding: 12px;
-            border-radius: 8px;
-            white-space: pre-wrap;
-            font-size: 0.95rem;
-            line-height: 1.6;
-            color: #202124;
-        }
         
         .history-content .advice-type {
             color: #1a73e8;
@@ -873,70 +1045,7 @@
             padding: 0.3rem 0;
         }
         
-        .history-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.5rem;
-            background-color: white;
-            border-radius: 6px;
-            margin-bottom: 0.5rem;
-            border: 1px solid #e9ecef;
-            transition: all 0.2s ease;
-        }
-        
-        .history-item:hover {
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        }
-        
-        .history-item:last-child {
-            margin-bottom: 0;
-        }
-        
-        .history-content {
-            flex-grow: 1;
-            word-break: break-word;
-        }
-        
-        .history-actions {
-            display: none;
-            flex-shrink: 0;
-            margin-left: 0.5rem;
-        }
-        
-        .history-item:hover .history-actions {
-            display: flex;
-            gap: 0.3rem;
-        }
-        
-        .btn-action {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 4px;
-            color: white;
-            border: none;
-            transition: all 0.2s ease;
-            padding: 0;
-        }
-        
-        .btn-edit {
-            background-color: #4285f4;
-        }
-        
-        .btn-edit:hover {
-            background-color: #1558b7;
-        }
-        
-        .btn-delete {
-            background-color: #ea4335;
-        }
-        
-        .btn-delete:hover {
-            background-color: #c62828;
-        }
+
         
         .no-records {
             color: #757575;
@@ -1119,71 +1228,61 @@
             <div id="medical-history" class="info-card">
                 <h2>
                     既往病史
-                    <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medical-history">
+                    <button class="toggle-btn" id="toggle-medical-history">
                         <i class="fas fa-chevron-down"></i>
                     </button>
                 </h2>
-                <div id="medical-history-content" class="main-scrollable-content">
-                    <div class="row">
+                <div id="medical-history-content" class="module-content">
+                    <div class="medical-section-grid">
                         <!-- 手术史 -->
-                        <div class="col-md-6">
-                            <div class="history-section">
-                                <div class="section-header">
-                                    <h3>手术史</h3>
-                                    <button class="btn btn-sm btn-add" data-type="SURGERY" data-category="MEDICAL_HISTORY">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                </div>
-                                <div class="section-content" id="surgery-history">
-                                    <p class="no-records">暂无记录</p>
-                                </div>
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>手术史</h3>
+                                <button class="add-btn" data-type="SURGERY" data-category="MEDICAL_HISTORY">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="surgery-history">
+                                <p class="no-records">暂无记录</p>
                             </div>
                         </div>
 
                         <!-- 过敏史 -->
-                        <div class="col-md-6">
-                            <div class="history-section">
-                                <div class="section-header">
-                                    <h3>过敏史</h3>
-                                    <button class="btn btn-sm btn-add" data-type="ALLERGY" data-category="MEDICAL_HISTORY">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                </div>
-                                <div class="section-content" id="allergy-history">
-                                    <p class="no-records">暂无记录</p>
-                                </div>
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>过敏史</h3>
+                                <button class="add-btn" data-type="ALLERGY" data-category="MEDICAL_HISTORY">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="allergy-history">
+                                <p class="no-records">暂无记录</p>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="row mt-4" style="margin-top: 10px !important;">
                         <!-- 慢性病 -->
-                        <div class="col-md-6">
-                            <div class="history-section">
-                                <div class="section-header">
-                                    <h3>慢性病</h3>
-                                    <button class="btn btn-sm btn-add" data-type="CHRONIC" data-category="MEDICAL_HISTORY">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                </div>
-                                <div class="section-content" id="chronic-history">
-                                    <p class="no-records">暂无记录</p>
-                                </div>
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>慢性病</h3>
+                                <button class="add-btn" data-type="CHRONIC" data-category="MEDICAL_HISTORY">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="chronic-history">
+                                <p class="no-records">暂无记录</p>
                             </div>
                         </div>
 
                         <!-- 遗传疾病 -->
-                        <div class="col-md-6">
-                            <div class="history-section">
-                                <div class="section-header">
-                                    <h3>遗传疾病</h3>
-                                    <button class="btn btn-sm btn-add" data-type="GENETIC" data-category="MEDICAL_HISTORY">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                </div>
-                                <div class="section-content" id="genetic-history">
-                                    <p class="no-records">暂无记录</p>
-                                </div>
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>遗传疾病</h3>
+                                <button class="add-btn" data-type="GENETIC" data-category="MEDICAL_HISTORY">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="genetic-history">
+                                <p class="no-records">暂无记录</p>
                             </div>
                         </div>
                     </div>
@@ -1194,34 +1293,36 @@
             <div id="medication-info" class="info-card">
                 <h2>
                     用药信息
-                    <button class="btn btn-sm btn-outline-primary float-end" id="toggle-medication-info">
+                    <button class="toggle-btn" id="toggle-medication-info">
                         <i class="fas fa-chevron-down"></i>
                     </button>
                 </h2>
-                <div id="medication-info-content" class="main-scrollable-content">
-                    <!-- 长期用药 -->
-                    <div class="history-section" style="margin-bottom: 10px;">
-                        <div class="section-header">
-                            <h3>长期用药</h3>
-                            <button class="btn btn-sm btn-add" data-type="LONG_TERM" data-category="MEDICATION">
-                                <i class="fas fa-plus"></i>
-                            </button>
+                <div id="medication-info-content" class="module-content">
+                    <div class="medical-section-grid medication-grid">
+                        <!-- 长期用药 -->
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>长期用药</h3>
+                                <button class="add-btn" data-type="LONG_TERM" data-category="MEDICATION">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="long-term-medication">
+                                <p class="no-records">暂无记录</p>
+                            </div>
                         </div>
-                        <div class="section-content" id="long-term-medication">
-                            <p class="no-records">暂无记录</p>
-                        </div>
-                    </div>
 
-                    <!-- 疫苗接种记录 -->
-                    <div class="history-section">
-                        <div class="section-header">
-                            <h3>疫苗接种记录</h3>
-                            <button class="btn btn-sm btn-add" data-type="VACCINE" data-category="MEDICATION">
-                                <i class="fas fa-plus"></i>
-                            </button>
-                        </div>
-                        <div class="section-content" id="vaccine-record">
-                            <p class="no-records">暂无记录</p>
+                        <!-- 疫苗接种记录 -->
+                        <div class="medical-item">
+                            <div class="item-header">
+                                <h3>疫苗接种记录</h3>
+                                <button class="add-btn" data-type="VACCINE" data-category="MEDICATION">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="item-content" id="vaccine-record">
+                                <p class="no-records">暂无记录</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1234,99 +1335,87 @@
                 <div id="lifestyle-info" class="info-card">
                     <h2>
                         生活质量
-                        <button class="btn btn-sm btn-outline-primary float-end" id="toggle-lifestyle-info">
+                        <button class="toggle-btn" id="toggle-lifestyle-info">
                             <i class="fas fa-chevron-down"></i>
                         </button>
                     </h2>
-                    <div id="lifestyle-info-content" class="main-scrollable-content">
-                        <div class="row clearfix" style="display: flex; flex-wrap: wrap;">
+                    <div id="lifestyle-info-content" class="module-content">
+                        <div class="medical-section-grid lifestyle-grid">
                             <!-- 运动情况 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>运动情况</h3>
-                                        <button class="btn btn-sm btn-add" data-type="EXERCISE" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="exercise-status">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>运动情况</h3>
+                                    <button class="add-btn" data-type="EXERCISE" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="exercise-status">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
 
                             <!-- 饮食习惯 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>饮食习惯</h3>
-                                        <button class="btn btn-sm btn-add" data-type="DIET" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="diet-habits">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>饮食习惯</h3>
+                                    <button class="add-btn" data-type="DIET" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="diet-habits">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
-                        
+
                             <!-- 睡眠情况 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>睡眠情况</h3>
-                                        <button class="btn btn-sm btn-add" data-type="SLEEP" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="sleep-status">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>睡眠情况</h3>
+                                    <button class="add-btn" data-type="SLEEP" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="sleep-status">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
 
                             <!-- 心理状态 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>心理状态</h3>
-                                        <button class="btn btn-sm btn-add" data-type="MENTAL" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="mental-status">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>心理状态</h3>
+                                    <button class="add-btn" data-type="MENTAL" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="mental-status">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
-                        
+
                             <!-- 吸烟情况 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>吸烟情况</h3>
-                                        <button class="btn btn-sm btn-add" data-type="SMOKING" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="smoking-status">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>吸烟情况</h3>
+                                    <button class="add-btn" data-type="SMOKING" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="smoking-status">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
 
                             <!-- 饮酒情况 -->
-                            <div class="col-md-6">
-                                <div class="history-section">
-                                    <div class="section-header">
-                                        <h3>饮酒情况</h3>
-                                        <button class="btn btn-sm btn-add" data-type="DRINKING" data-category="LIFESTYLE">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div class="section-content" id="drinking-status">
-                                        <p class="no-records">暂无记录</p>
-                                    </div>
+                            <div class="medical-item">
+                                <div class="item-header">
+                                    <h3>饮酒情况</h3>
+                                    <button class="add-btn" data-type="DRINKING" data-category="LIFESTYLE">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="item-content" id="drinking-status">
+                                    <p class="no-records">暂无记录</p>
                                 </div>
                             </div>
                         </div>

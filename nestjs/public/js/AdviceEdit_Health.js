@@ -593,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 添加按钮点击事件
-  document.querySelectorAll('.btn-add').forEach(button => {
+  document.querySelectorAll('.add-btn').forEach(button => {
     button.addEventListener('click', () => {
       const category = button.dataset.category;
       const type = button.dataset.type;
