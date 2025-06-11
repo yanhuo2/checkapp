@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>围绝经期健康管理报告</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; background-color: #f8f9fa; }
+        .report-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .section-card { background: white; border-radius: 12px; box-shadow: 0 2px 20px rgba(0,0,0,0.08); margin-bottom: 30px; overflow: hidden; }
+        .section-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; font-size: 1.3rem; font-weight: 600; }
+        .section-content { padding: 25px; }
+        .subsection-title { color: #495057; font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; border-left: 4px solid #667eea; padding-left: 15px; }
+        .table-responsive { border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .table { margin-bottom: 0; font-size: 0.9rem; }
+        .table th { background-color: #f8f9fa; color: #495057; font-weight: 600; border: none; padding: 12px; }
+        .table td { padding: 12px; border-color: #e9ecef; vertical-align: middle; }
+        .badge { font-size: 0.8rem; padding: 6px 12px; }
+        .status-normal { background-color: #d4edda; color: #155724; }
+        .status-high { background-color: #f8d7da; color: #721c24; }
+        .status-abnormal { background-color: #fff3cd; color: #856404; }
+        .recommendation-card { background: #f8f9fa; border-left: 4px solid #28a745; padding: 15px; margin: 10px 0; border-radius: 0 8px 8px 0; }
+        .goal-card { background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%); padding: 15px; border-radius: 8px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="report-container">
+        <!-- 标题 -->
+        <div class="text-center mb-4">
+            <h1 style="color: #495057; font-weight: 700; margin-bottom: 10px;">围绝经期健康管理报告</h1>
+            <p style="color: #6c757d; font-size: 1.1rem;">患者：余海燕 | 生成日期：2024年</p>
+        </div>
+
+        <!-- 1. 报告汇总 -->
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-chart-line me-2"></i>报告汇总
+            </div>
+            <div class="section-content">
+                
+                <!-- 基础信息 -->
+                <div class="subsection-title">基础信息</div>
+                <div class="row">
+                    <div class="col-lg-4 col-md-6 col-12 mb-3">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <tr><th style="width: 40%;">姓名</th><td>余海燕</td></tr>
+                                <tr><th>出生日期</th><td>1979-09-12</td></tr>
+                                <tr><th>身高</th><td>166 cm</td></tr>
+                                <tr><th>体重</th><td>62 kg</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-12 mb-3">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <tr><th style="width: 40%;">BMI指数</th><td><span class="badge status-normal">22.5</span></td></tr>
+                                <tr><th>腰围</th><td><span class="badge status-high">95 cm</span></td></tr>
+                                <tr><th>初潮年龄</th><td>12 岁</td></tr>
+                                <tr><th>生产次数</th><td>1</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 col-md-6 col-12 mb-3">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <tr><th style="width: 40%;">体重状况</th><td><span class="badge status-normal">正常体重</span></td></tr>
+                                <tr><th>月经状况</th><td><span class="badge status-abnormal">绝经过渡期</span></td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 月经状况 -->
+                <div class="subsection-title mt-4">月经状况</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>项目</th>
+                                <th>内容</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>月经周期间隔</td>
+                                <td>21-35天（与以前无变化）</td>
+                                <td><span class="badge status-normal">正常</span></td>
+                            </tr>
+                            <tr>
+                                <td>月经期时长</td>
+                                <td>2-3天（时间变短）</td>
+                                <td><span class="badge status-abnormal">变化</span></td>
+                            </tr>
+                            <tr>
+                                <td>月经量状况</td>
+                                <td>和以前相比无变化</td>
+                                <td><span class="badge status-normal">正常</span></td>
+                            </tr>
+                            <tr>
+                                <td>月经状况综述</td>
+                                <td>绝经过渡期（周期紊乱≥2次）</td>
+                                <td><span class="badge status-abnormal">过渡期</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 症状状况 -->
+                <div class="subsection-title mt-4">症状状况 - 改良Kupperman评分</div>
+                <div class="row">
+                    <div class="col-lg-8 col-12 mb-3">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>序号</th>
+                                        <th>症状</th>
+                                        <th>程度</th>
+                                        <th>症状描述</th>
+                                        <th>得分</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>3</td>
+                                        <td>失眠</td>
+                                        <td><span class="badge status-abnormal">轻度</span></td>
+                                        <td>偶尔</td>
+                                        <td>2</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4</td>
+                                        <td>易激动</td>
+                                        <td><span class="badge status-abnormal">轻度</span></td>
+                                        <td>偶尔</td>
+                                        <td>2</td>
+                                    </tr>
+                                    <tr>
+                                        <td>7</td>
+                                        <td>疲乏</td>
+                                        <td><span class="badge status-abnormal">轻度</span></td>
+                                        <td>偶尔</td>
+                                        <td>1</td>
+                                    </tr>
+                                    <tr>
+                                        <td>10</td>
+                                        <td>心悸</td>
+                                        <td><span class="badge status-abnormal">轻度</span></td>
+                                        <td>偶尔</td>
+                                        <td>1</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 col-12 mb-3">
+                        <div class="goal-card text-center">
+                            <h5 style="color: #495057; margin-bottom: 10px;">总评分</h5>
+                            <h2 style="color: #28a745; margin-bottom: 5px;">6分</h2>
+                            <span class="badge status-normal">正常范围</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 检查结果 -->
+                <div class="subsection-title mt-4">主要检查结果</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>检查项目</th>
+                                <th>检查结果</th>
+                                <th>正常值范围</th>
+                                <th>临床意义</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>碳14呼气试验</td>
+                                <td><strong>151</strong></td>
+                                <td>&lt;50</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                            <tr>
+                                <td>血小板</td>
+                                <td><strong>387×10⁹/L</strong></td>
+                                <td>100-300×10⁹/L</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                            <tr>
+                                <td>血清总胆固醇</td>
+                                <td><strong>6.58 mmol/L</strong></td>
+                                <td>3.1-5.2 mmol/L</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                            <tr>
+                                <td>血清甘油三酯</td>
+                                <td><strong>2.85 mmol/L</strong></td>
+                                <td>0.4-1.7 mmol/L</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                            <tr>
+                                <td>血清低密度脂蛋白胆固醇</td>
+                                <td><strong>4.14 mmol/L</strong></td>
+                                <td>0-3.12 mmol/L</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                            <tr>
+                                <td>γ-谷氨酰基转移酶</td>
+                                <td><strong>50.6 U/L</strong></td>
+                                <td>7-45 U/L</td>
+                                <td><span class="badge status-high">偏高</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 干预建议 -->
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-medical-kit me-2"></i>干预建议
+            </div>
+            <div class="section-content">
+                
+                <!-- 适应症评估 -->
+                <div class="subsection-title">适应症评估</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>项目</th>
+                                <th>描述</th>
+                                <th>推荐度</th>
+                                <th>推荐依据</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>绝经相关症状</td>
+                                <td>轻度失眠、轻度易激动、轻度疲乏</td>
+                                <td><span class="badge" style="background-color: #e74c3c; color: white;">1类推荐</span></td>
+                                <td>《中国绝经管理与绝经激素治疗指南2023版》</td>
+                            </tr>
+                            <tr>
+                                <td>绝经相关症状</td>
+                                <td>轻度心悸</td>
+                                <td><span class="badge" style="background-color: #f39c12; color: white;">2A类推荐</span></td>
+                                <td>《中国绝经管理与绝经激素治疗指南2023版》</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="recommendation-card">
+                    <strong>结论：</strong>改良Kupperman评分为6分（轻度），存在潮热出汗以外的1类推荐症状及2A类推荐症状。建议启动绝经激素治疗（MHT）评估流程。
+                </div>
+
+                <!-- MHT干预建议 -->
+                <div class="subsection-title mt-4">MHT干预建议</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>治疗方案</th>
+                                <th>药品名称</th>
+                                <th>用法用量</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td rowspan="2">单孕激素方案</td>
+                                <td><strong>地屈孕酮</strong></td>
+                                <td>10-20 mg/日，月经周期第11-25天口服，连续3个月经周期</td>
+                                <td>适用于绝经过渡期异常子宫出血，需足疗程保护子宫内膜。注意乳腺结节3级需密切随访</td>
+                            </tr>
+                            <tr>
+                                <td><strong>微粒化黄体酮</strong></td>
+                                <td>200 mg/日，睡前口服，月经周期第11-25天用药，连续3个月经周期</td>
+                                <td>对肝脏代谢影响较小，优先选择。需监测血脂及肝功能变化</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 非MHT干预建议 -->
+                <div class="subsection-title mt-4">非MHT干预建议</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>药物名称</th>
+                                <th>干预建议</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>坤泰胶囊</strong></td>
+                                <td>推荐使用，每次3粒，每日3次</td>
+                                <td>适用于围绝经期轻度潮热、失眠症状，需监测肝功能（患者γ-GT偏高）</td>
+                            </tr>
+                            <tr>
+                                <td><strong>香芍颗粒</strong></td>
+                                <td>推荐使用，每次1袋，每日3次</td>
+                                <td>适用于月经紊乱伴轻度焦虑症状</td>
+                            </tr>
+                            <tr>
+                                <td><strong>SSRI</strong></td>
+                                <td>暂不推荐使用</td>
+                                <td>患者Kupperman总评分6分属轻度，未达到推荐阈值</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 运动营养建议 -->
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-dumbbell me-2"></i>运动营养建议
+            </div>
+            <div class="section-content">
+                
+                <!-- 体重目标 -->
+                <div class="subsection-title">体重管理目标</div>
+                <div class="row">
+                    <div class="col-lg-3 col-md-6 col-12 mb-3">
+                        <div class="goal-card text-center">
+                            <h6 style="color: #6c757d;">现阶段</h6>
+                            <h4 style="color: #495057;">62.0 kg</h4>
+                            <small>BMI: 24.8</small>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-12 mb-3">
+                        <div class="goal-card text-center">
+                            <h6 style="color: #6c757d;">第1个月</h6>
+                            <h4 style="color: #28a745;">60.7 kg</h4>
+                            <small>BMI: 24.3</small>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-12 mb-3">
+                        <div class="goal-card text-center">
+                            <h6 style="color: #6c757d;">第3个月</h6>
+                            <h4 style="color: #28a745;">59.3 kg</h4>
+                            <small>BMI: 23.7</small>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 col-12 mb-3">
+                        <div class="goal-card text-center">
+                            <h6 style="color: #6c757d;">第6个月</h6>
+                            <h4 style="color: #17a2b8;">57.5 kg</h4>
+                            <small>BMI: 23.0</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 运动计划 -->
+                <div class="subsection-title mt-4">运动计划</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>项目</th>
+                                <th>运动方式示例</th>
+                                <th>运动频率（周）</th>
+                                <th>运动强度</th>
+                                <th>时间/推荐量</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge" style="background-color: #e74c3c; color: white;">有氧运动</span></td>
+                                <td>快走、游泳、骑自行车、椭圆机</td>
+                                <td>4-5次</td>
+                                <td>中等强度（心率105-122次/分）</td>
+                                <td>40-60分钟/次</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background-color: #f39c12; color: white;">抗阻运动</span></td>
+                                <td>深蹲、弹力带训练、俯卧撑、哑铃训练</td>
+                                <td>2-3次</td>
+                                <td>60-70%最大力量</td>
+                                <td>20-30分钟/次</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge" style="background-color: #27ae60; color: white;">柔韧性训练</span></td>
+                                <td>瑜伽、静态拉伸、太极、普拉提</td>
+                                <td>3-5次</td>
+                                <td>拉伸至肌肉轻度紧张</td>
+                                <td>15-30分钟/次</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 营养建议 -->
+                <div class="subsection-title mt-4">营养干预建议</div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>当前问题</th>
+                                <th>干预目标</th>
+                                <th>具体建议</th>
+                                <th>推荐餐单</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>血脂异常</td>
+                                <td>降低总胆固醇和甘油三酯</td>
+                                <td>
+                                    1. 减少饱和脂肪摄入<br>
+                                    2. 增加膳食纤维<br>
+                                    3. 每周深海鱼2-3次
+                                </td>
+                                <td>
+                                    <strong>早餐：</strong>燕麦+水煮蛋+低脂牛奶<br>
+                                    <strong>午餐：</strong>杂粮饭+清蒸鱼+凉拌木耳<br>
+                                    <strong>晚餐：</strong>小米粥+鸡胸肉+蒜蓉菠菜
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>轻度脂肪肝</td>
+                                <td>改善肝脏代谢</td>
+                                <td>
+                                    1. 严格戒酒<br>
+                                    2. 控制精制糖摄入<br>
+                                    3. 增加维生素E食物
+                                </td>
+                                <td>
+                                    <strong>加餐：</strong>希腊酸奶+蓝莓<br>
+                                    <strong>烹饪：</strong>选择蒸/煮/炖
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 复查复检 -->
+        <div class="section-card">
+            <div class="section-header">
+                <i class="fas fa-calendar-check me-2"></i>复查复检计划
+            </div>
+            <div class="section-content">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>检查项目</th>
+                                <th>3个月复查</th>
+                                <th>6个月复查</th>
+                                <th>检查意义</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>血脂四项</td>
+                                <td><span class="badge status-high">是</span></td>
+                                <td><span class="badge status-high">是</span></td>
+                                <td>监测高胆固醇、高甘油三酯控制情况，评估心血管风险</td>
+                            </tr>
+                            <tr>
+                                <td>血常规(血小板)</td>
+                                <td><span class="badge status-high">是</span></td>
+                                <td>-</td>
+                                <td>观察血小板增高趋势，排除反应性增高或潜在血液系统疾病</td>
+                            </tr>
+                            <tr>
+                                <td>肝功能(γ-谷氨酰转移酶)</td>
+                                <td><span class="badge status-high">是</span></td>
+                                <td>-</td>
+                                <td>监测脂肪肝及肝功能异常恢复情况</td>
+                            </tr>
+                            <tr>
+                                <td>碳14呼气试验</td>
+                                <td><span class="badge status-high">是</span></td>
+                                <td>-</td>
+                                <td>确认幽门螺杆菌根除治疗效果</td>
+                            </tr>
+                            <tr>
+                                <td>双侧乳腺超声</td>
+                                <td>-</td>
+                                <td><span class="badge status-abnormal">是</span></td>
+                                <td>随访BI-RADS 3级实性结节稳定性（恶性风险&lt;2%）</td>
+                            </tr>
+                            <tr>
+                                <td>甲状腺超声</td>
+                                <td>-</td>
+                                <td><span class="badge status-abnormal">是</span></td>
+                                <td>监测TI-RADS 3级结节变化（恶性风险&lt;5%）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="text-center mt-4" style="color: #6c757d; font-size: 0.9rem;">
+            <p>本报告由AI健康管理系统生成，仅供参考，具体治疗方案请咨询专业医师</p>
+            <p>生成时间：2024年 | 报告编号：PMT-2024-001</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

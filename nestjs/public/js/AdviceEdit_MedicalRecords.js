@@ -71,7 +71,145 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
     // 预加载咨询记录
     loadConsultation(orderId);
+    
+    // 为套餐信息、诊断情况、体格测量、检查项目添加折叠功能
+    initSectionCollapse();
   }, 1500);  // 延迟1.5秒加载，确保主要内容优先显示
+
+  // 初始化区块折叠功能
+  function initSectionCollapse() {
+    console.log('初始化区块折叠功能');
+    const sectionSelectors = [
+      '.package-info-container',      // 套餐信息
+      '.exam-items-in-physical-container', // 诊断情况和检查项目
+      '.physical-measurements-container'   // 体格测量
+    ];
+    
+    sectionSelectors.forEach(selector => {
+      const sections = document.querySelectorAll(selector);
+      console.log(`找到 ${sections.length} 个 ${selector} 区块`);
+      
+      sections.forEach((section, index) => {
+        makeSectionCollapsible(section, `${selector.replace('.', '')}-${index}`);
+      });
+    });
+    
+    // 监听DOM变化，为新添加的区块添加折叠功能
+    const observer = new MutationObserver(mutations => {
+      let needsRefresh = false;
+      
+      mutations.forEach(mutation => {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          mutation.addedNodes.forEach(node => {
+            if (node.nodeType === 1) { // 元素节点
+              // 检查是否添加了相关区块
+              const hasTargetClass = node.classList && 
+                (node.classList.contains('package-info-container') || 
+                 node.classList.contains('exam-items-in-physical-container') || 
+                 node.classList.contains('physical-measurements-container'));
+                 
+              const hasChildWithTargetClass = node.querySelector && 
+                node.querySelector('.package-info-container, .exam-items-in-physical-container, .physical-measurements-container');
+                
+              if (hasTargetClass || hasChildWithTargetClass) {
+                needsRefresh = true;
+              }
+            }
+          });
+        }
+      });
+      
+      if (needsRefresh) {
+        console.log('检测到DOM变化，重新应用折叠功能');
+        setTimeout(() => {
+          initSectionCollapse();
+        }, 200);
+      }
+    });
+    
+    // 观察整个文档的变化
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
+  
+  // 使区块可折叠
+  function makeSectionCollapsible(section, id) {
+    // 如果已处理过，跳过
+    if (section.dataset.collapsible === 'true') {
+      return;
+    }
+    
+    // 标记为已处理
+    section.dataset.collapsible = 'true';
+    
+    // 获取标题元素
+    const title = section.querySelector('h3');
+    if (!title) {
+      return;
+    }
+    
+    // 创建折叠图标
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-chevron-down toggle-section-icon';
+    icon.style.marginLeft = '10px';
+    
+    // 保留原有标题，只添加折叠图标
+    title.style.display = 'flex';
+    title.style.justifyContent = 'space-between';
+    title.style.alignItems = 'center';
+    title.style.cursor = 'pointer';
+    title.appendChild(icon);
+    
+    // 创建内容容器
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'section-content';
+    contentDiv.id = `section-content-${id}`;
+    contentDiv.style.transition = 'max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease';
+    contentDiv.style.overflow = 'hidden';
+    contentDiv.style.maxHeight = '200000000000000px';
+    
+    // 收集所有非标题元素
+    const nonTitleElements = [];
+    section.childNodes.forEach(node => {
+      if (node !== title && node.nodeType === 1) {
+        nonTitleElements.push(node);
+      }
+    });
+    
+    // 移动内容到新容器
+    nonTitleElements.forEach(element => {
+      contentDiv.appendChild(element);
+    });
+    
+    // 将内容容器添加到区块
+    section.appendChild(contentDiv);
+    
+    // 添加点击事件
+    title.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      // 切换折叠状态
+      contentDiv.classList.toggle('collapsed');
+      
+      if (contentDiv.classList.contains('collapsed')) {
+        // 折叠状态
+        contentDiv.style.maxHeight = '0';
+        contentDiv.style.padding = '0';
+        contentDiv.style.opacity = '0';
+        contentDiv.style.border = 'none';
+        icon.className = 'fas fa-chevron-right toggle-section-icon';
+      } else {
+        // 展开状态
+        contentDiv.style.maxHeight = '200000000000000px';
+        contentDiv.style.padding = '';
+        contentDiv.style.opacity = '1';
+        icon.className = 'fas fa-chevron-down toggle-section-icon';
+      }
+    });
+  }
 
   function initTabSwitcher() {
     const tabLinks = document.querySelectorAll('.medical-tab-link');
@@ -390,154 +528,83 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     
-    // 将记录转换为数组并按日期排序（最新的在前面）
-    const recordsArray = Object.entries(recordsByOrder).map(([orderId, data]) => {
-      // 确保有日期，如果没有则使用默认日期
-      const examDate = data.records[0]?.exam_date || data.order.Order_Time || '1970-01-01';
-      return {
-        orderId,
-        data,
-        examDate
-      };
-    });
+    // 渲染每个订单的体检记录
+    const recordsArray = Object.values(recordsByOrder);
+    console.log('按订单分组后的记录:', recordsArray);
     
-    // 按日期降序排序（最新的在前面）
+    // 按日期排序，最新的在前面
     recordsArray.sort((a, b) => {
-      const dateA = new Date(a.examDate || '1970-01-01');
-      const dateB = new Date(b.examDate || '1970-01-01');
-      return dateB - dateA; // 降序排序，最新的在前面
+      const dateA = a.order.Order_Time ? new Date(a.order.Order_Time) : new Date(0);
+      const dateB = b.order.Order_Time ? new Date(b.order.Order_Time) : new Date(0);
+      return dateB - dateA;
     });
     
-    // 按照排序后的顺序渲染记录
-    for (let index = 0; index < recordsArray.length; index++) {
-      const item = recordsArray[index];
-      const orderId = item.orderId;
-      const orderData = item.data;
-      const matchedOrder = orderData.order;
-      const orderRecords = orderData.records;
+    // 渲染每个订单的体检记录
+    for (let i = 0; i < recordsArray.length; i++) {
+      const orderRecord = recordsArray[i];
+      const { order, records } = orderRecord;
       
-      if (orderRecords.length === 0) continue;
+      const orderDate = order.Order_Time
+        ? new Date(order.Order_Time).toLocaleDateString('zh-CN')
+        : '未知日期';
       
-      // 使用最新的记录
-      const record = orderRecords[0];
-      
-      // 获取记录日期
-      let recordDate = '未知日期';
-      if (record.exam_date) {
-        recordDate = new Date(record.exam_date).toLocaleDateString('zh-CN');
-      } else if (matchedOrder.Order_Time) {
-        recordDate = new Date(matchedOrder.Order_Time).toLocaleDateString('zh-CN');
-      }
-      
-      // 创建独立的记录块容器（每个订单一个独立的容器）
-      const recordBlockContainer = document.createElement('div');
-      recordBlockContainer.className = 'exam-record-block mb-5';
-      recordBlockContainer.id = `exam-record-block-${orderId}`;
-      
-      // 创建记录容器
-      const recordItem = document.createElement('div');
-      recordItem.className = 'exam-record-item';
-      
-      // 获取套餐名称
-      const packageName = matchedOrder.pkg_name || record.pkg_name || '未知套餐';
+      const recordBlock = document.createElement('div');
+      recordBlock.className = 'exam-record-block-standalone';
+      recordBlock.id = `order-record-${order.ID}`;
       
       // 创建记录标题
       const recordHeader = document.createElement('div');
-      recordHeader.className = 'exam-record-header';
+      recordHeader.className = 'exam-record-header-standalone';
       recordHeader.innerHTML = `
-        <h3>${packageName}</h3>
+        <h3>${order.pkg_name || '未知套餐'}</h3>
         <div class="d-flex align-items-center">
-          <span class="exam-record-date me-3">${recordDate}</span>
-          <i class="fas fa-chevron-down toggle-icon ${index === 0 ? 'up' : ''}"></i>
+          <span class="exam-record-date me-3">${orderDate}</span>
+          <i class="fas fa-chevron-down toggle-icon"></i>
         </div>
       `;
       
-      // 创建记录内容容器
-      const recordContent = document.createElement('div');
-      recordContent.className = `exam-record-content ${index === 0 ? '' : 'collapsed'}`;
-      
-      // 设置内容容器的唯一ID
-      const recordId = `exam-record-${orderId}`;
-      recordContent.id = recordId;
-      
-      // 先添加加载中提示
-      recordContent.innerHTML = `
-        <div class="text-center py-3">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-          <p class="mt-2">加载中...</p>
-        </div>
-      `;
-      
-      // 添加到记录容器
-      recordItem.appendChild(recordHeader);
-      recordItem.appendChild(recordContent);
-      
-      // 添加到记录块容器
-      recordBlockContainer.appendChild(recordItem);
-      
-      // 添加到主容器
-      container.appendChild(recordBlockContainer);
-      
-      // 绑定点击事件
+      // 添加点击事件
       recordHeader.addEventListener('click', function() {
-        const toggleIcon = this.querySelector('.toggle-icon');
-        toggleIcon.classList.toggle('up');
-        
         const content = this.nextElementSibling;
-        if (content.classList.contains('collapsed')) {
-          content.classList.remove('collapsed');
+        content.classList.toggle('collapsed');
+        
+        // 切换图标
+        const icon = this.querySelector('.toggle-icon');
+        if (icon.classList.contains('fa-chevron-down')) {
+          icon.classList.remove('fa-chevron-down');
+          icon.classList.add('fa-chevron-up');
         } else {
-          content.classList.add('collapsed');
+          icon.classList.remove('fa-chevron-up');
+          icon.classList.add('fa-chevron-down');
         }
       });
       
-      // 构建记录内容
+      // 创建记录内容区域
+      const recordContent = document.createElement('div');
+      recordContent.className = 'exam-record-content-standalone';
+      recordContent.id = `record-content-${order.ID}`;
+      
+      // 构建内容
+      let contentHTML = '<div class="text-center py-3"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">加载中...</p></div>';
+      recordContent.innerHTML = contentHTML;
+      
+      // 添加到记录块
+      recordBlock.appendChild(recordHeader);
+      recordBlock.appendChild(recordContent);
+      
+      // 添加到容器
+      container.appendChild(recordBlock);
+      
+      // 异步加载详细内容
       try {
-        // 使用订单ID和记录构建内容
-        const contentHTML = await buildExamRecordContent(record, String(matchedOrder.ID));
-        const contentElement = document.getElementById(recordId);
-        if (contentElement) {
-          contentElement.innerHTML = contentHTML;
-          
-          // 获取电子报告URL
-          let reportUrl = '';
-          try {
-            const reportResponse = await fetch(`/api/orders/report/${matchedOrder.ID}`);
-            if (reportResponse.ok) {
-              const reportData = await reportResponse.json();
-              reportUrl = reportData.reportUrl || '';
-            }
-          } catch (error) {
-            console.error('获取报告URL失败:', error);
-          }
-          
-          // 更新记录标题，添加电子报告按钮
-          if (reportUrl) {
-            const recordHeaderElement = recordBlockContainer.querySelector('.exam-record-header');
-            if (recordHeaderElement) {
-              recordHeaderElement.innerHTML = `
-                <h3>${packageName}</h3>
-                <div class="d-flex align-items-center">
-                  <a href="${reportUrl}" target="_blank" class="btn btn-sm btn-primary report-btn me-3">
-                    <i class="fas fa-file-pdf me-1"></i>电子报告
-                  </a>
-                  <span class="exam-record-date me-3">${recordDate}</span>
-                  <i class="fas fa-chevron-down toggle-icon ${index === 0 ? 'up' : ''}"></i>
-                </div>
-              `;
-            }
-          }
-        } else {
-          console.error(`找不到内容元素: ${recordId}`);
-        }
+        console.log(`开始加载订单${order.ID}的详细内容`);
+        contentHTML = await buildExamRecordContent(records[0], order.ID);
+        
+        // 更新内容
+        recordContent.innerHTML = contentHTML;
       } catch (error) {
-        console.error(`构建记录内容出错 (orderId: ${orderId}):`, error);
-        const contentElement = document.getElementById(recordId);
-        if (contentElement) {
-          contentElement.innerHTML = `<div class="alert alert-danger">加载体检记录详情失败: ${error.message}</div>`;
-        }
+        console.error(`构建体检记录内容出错, 订单ID: ${order.ID}`, error);
+        recordContent.innerHTML = `<div class="alert alert-danger">加载详情失败: ${error.message}</div>`;
       }
     }
     
@@ -632,125 +699,107 @@ document.addEventListener('DOMContentLoaded', () => {
         };
       }
       
-      // 构建HTML
+      // 构建HTML - 减少嵌套层级，使用体重管理目标样式
       let html = `
-        <!-- 套餐信息 -->
-        <div class="package-info-container mb-4">
-          <div id="package-info-content-${orderId}" class="section-content">
-            <div class="row">
-              <div class="col-md-4">
-                <div class="package-item">
-                  <div class="package-label">套餐名称</div>
-                  <div class="package-value">${orderInfo.pkg_name || record.pkg_name || '未知套餐'}</div>
-                </div>
+        <!-- 套餐信息 - 使用体重管理目标样式 -->
+        <div class="package-info-container">
+          <h3>套餐信息</h3>
+          <div class="row">
+            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+              <div class="package-item">
+                <div class="package-label">套餐名称</div>
+                <div class="package-value">${orderInfo.pkg_name || record.pkg_name || '未知套餐'}</div>
               </div>
-              <div class="col-md-4">
-                <div class="package-item">
-                  <div class="package-label">体检日期</div>
-                  <div class="package-value">${orderInfo.Order_Time ? new Date(orderInfo.Order_Time).toLocaleDateString('zh-CN') : (record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知')}</div>
-                </div>
+            </div>
+            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+              <div class="package-item">
+                <div class="package-label">体检日期</div>
+                <div class="package-value">${orderInfo.Order_Time ? new Date(orderInfo.Order_Time).toLocaleDateString('zh-CN') : (record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知')}</div>
               </div>
-              <div class="col-md-4">
-                <div class="package-item">
-                  <div class="package-label">体检医院</div>
-                  <div class="package-value">
-                    ${orderInfo.data_source_name || '未知医院'} 
-                    <span class="hospital-code">${orderInfo.Order_Code || ''}</span>
-                  </div>
+            </div>
+            <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
+              <div class="package-item">
+                <div class="package-label">体检医院</div>
+                <div class="package-value">
+                  ${orderInfo.data_source_name || '未知医院'} 
+                  <small class="hospital-code">${orderInfo.Order_Code || ''}</small>
                 </div>
               </div>
             </div>
           </div>
         </div>
         
-        <!-- 诊断情况 -->
-        <div class="diagnosis-info-container mb-4">
-          <div class="section-header d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0">诊断情况</h3>
-            <i class="fas fa-chevron-up toggle-section-icon" data-target="diagnosis-info-content-${orderId}"></i>
-          </div>
-          <div id="diagnosis-info-content-${orderId}" class="section-content">
-            <div>
-              ${diagnosisArray.length > 0 
-                ? diagnosisArray.map(name => `<div class="diagnosis-badge">${name}</div>`).join('') 
-                : '<span class="text-muted">暂无诊断信息</span>'}
-            </div>
+        <!-- 诊断情况 - 美化诊断徽章 -->
+        <div class="exam-items-in-physical-container">
+          <h3>诊断情况</h3>
+          <div>
+            ${diagnosisArray.length > 0 
+              ? diagnosisArray.map(name => `<div class="diagnosis-badge">${name}</div>`).join('') 
+              : '<span class="text-muted">暂无诊断信息</span>'}
           </div>
         </div>
         
-        <!-- 体格测量 -->
-        <div class="physical-measurements-container mb-4">
-          <div class="section-header d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0">体格测量</h3>
-            <i class="fas fa-chevron-up toggle-section-icon" data-target="physical-measurements-content-${orderId}"></i>
+        <!-- 体格测量 - 增加外边距 -->
+        <div class="physical-measurements-container">
+          <h3>体格测量</h3>
+          <div class="row">
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">身高</div>
+                <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">体重</div>
+                <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">BMI</div>
+                <div class="measurement-value">${record.bmi || '--'}</div>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">血压</div>
+                <div class="measurement-value">
+                  ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
+                </div>
+              </div>
+            </div>
           </div>
-          
-          <div id="physical-measurements-content-${orderId}" class="section-content">
-            <div class="row">
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">身高</div>
-                  <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">体重</div>
-                  <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">BMI</div>
-                  <div class="measurement-value">${record.bmi || '--'}</div>
-                </div>
+          <div class="row">
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">腰围</div>
+                <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
               </div>
             </div>
-            <div class="row mt-4">
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">腰围</div>
-                  <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">臀围</div>
-                  <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">胸围</div>
-                  <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
-                </div>
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">臀围</div>
+                <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
               </div>
             </div>
-            <div class="row mt-4">
-              <div class="col-md-4">
-                <div class="measurement-item">
-                  <div class="measurement-label">血压</div>
-                  <div class="measurement-value">
-                    ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
-                  </div>
-                </div>
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+              <div class="measurement-item">
+                <div class="measurement-label">胸围</div>
+                <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
               </div>
             </div>
           </div>
         </div>
       `;
       
-      // 添加检查项目，确保每个订单都有自己独立的容器
+      // 添加检查项目，减少嵌套层级
       if (hasExams) {
         // 添加检查项目容器，使用唯一的orderId作为标识
         html += `
-          <!-- 检查项目 -->
-          <div class="exam-items-in-physical-container mt-5" id="exam-container-${orderId}">
-            <div class="section-header d-flex justify-content-between align-items-center mb-3">
-              <h3 class="mb-0">检查项目</h3>
-              <i class="fas fa-chevron-up toggle-section-icon" data-target="exam-items-in-physical-${orderId}"></i>
-            </div>
-            <div id="exam-items-in-physical-${orderId}" class="section-content exam-items-container order-exams-${orderId}">
+          <!-- 检查项目 - 减少嵌套层级 -->
+          <div class="exam-items-in-physical-container">
+            <h3>检查项目</h3>
         `;
         
         // 按照项目分组详情数据
@@ -783,21 +832,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         
         html += `
-            </div>
-          </div>
-        `;
-      } else {
-        // 如果没有检查项目，显示提示信息
-        html += `
-          <!-- 检查项目 -->
-          <div class="exam-items-in-physical-container mt-5">
-            <div class="section-header d-flex justify-content-between align-items-center mb-3">
-              <h3 class="mb-0">检查项目</h3>
-              <i class="fas fa-chevron-up toggle-section-icon" data-target="no-exam-items-${orderId}"></i>
-            </div>
-            <div id="no-exam-items-${orderId}" class="section-content">
-              <div class="alert alert-info">暂无检查项目数据</div>
-            </div>
           </div>
         `;
       }
@@ -812,165 +846,143 @@ document.addEventListener('DOMContentLoaded', () => {
   // 从记录中构建基本内容（当无法获取订单信息时使用）
   function buildBasicContentFromRecord(record) {
     return `
-      <!-- 套餐信息 -->
-      <div class="package-info-container mb-4">
+      <!-- 套餐信息 - 使用体重管理目标样式 -->
+      <div class="package-info-container">
+        <h3>套餐信息</h3>
         <div class="row">
-          <div class="col-md-4">
+          <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
             <div class="package-item">
               <div class="package-label">套餐名称</div>
               <div class="package-value">${record.pkg_name || '未知套餐'}</div>
             </div>
           </div>
-          <div class="col-md-4">
+          <div class="col-lg-4 col-md-4 col-sm-6 col-12 mb-3">
             <div class="package-item">
               <div class="package-label">体检日期</div>
               <div class="package-value">${record.exam_date ? new Date(record.exam_date).toLocaleDateString('zh-CN') : '未知'}</div>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="package-item">
-              <div class="package-label">体检医院</div>
-              <div class="package-value">未知医院</div>
-            </div>
-          </div>
         </div>
       </div>
       
-      <!-- 诊断情况 -->
-      <div class="diagnosis-info-container mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h3>诊断情况</h3>
-        </div>
-        <div>
-          <span class="text-muted">暂无诊断信息</span>
-        </div>
-      </div>
-      
-      <!-- 体格测量 -->
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4>体格测量</h4>
-      </div>
-      
+      <!-- 体格测量 - 增加外边距 -->
       <div class="physical-measurements-container">
+        <h3>体格测量</h3>
         <div class="row">
-          <div class="col-md-4">
+          <div class="col-lg-3 col-md-4 col-6 mb-3">
             <div class="measurement-item">
               <div class="measurement-label">身高</div>
               <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
             </div>
           </div>
-          <div class="col-md-4">
+          <div class="col-lg-3 col-md-4 col-6 mb-3">
             <div class="measurement-item">
               <div class="measurement-label">体重</div>
               <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
             </div>
           </div>
-          <div class="col-md-4">
+          <div class="col-lg-3 col-md-4 col-6 mb-3">
             <div class="measurement-item">
               <div class="measurement-label">BMI</div>
               <div class="measurement-value">${record.bmi || '--'}</div>
             </div>
           </div>
         </div>
-        <div class="row mt-4">
-          <div class="col-md-4">
-            <div class="measurement-item">
-              <div class="measurement-label">腰围</div>
-              <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="measurement-item">
-              <div class="measurement-label">臀围</div>
-              <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
-            </div>
-          </div>
-          <div class="col-md-4">
-            <div class="measurement-item">
-              <div class="measurement-label">胸围</div>
-              <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="row mt-4">
-          <div class="col-md-4">
-            <div class="measurement-item">
-              <div class="measurement-label">血压</div>
-              <div class="measurement-value">
-                ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- 检查项目 -->
-      <div class="exam-items-in-physical-container mt-5">
-        <h3>检查项目</h3>
-        <div class="alert alert-info">暂无检查项目数据</div>
       </div>
     `;
   }
 
   function renderPhysicalExamRecord(record) {
-    const container = document.getElementById('physical-measurements');
+    // 创建记录容器
+    const recordBlock = document.createElement('div');
+    recordBlock.className = 'exam-record-block-standalone mb-4';
+    recordBlock.id = `exam-record-${record.ID || record.id || Math.random().toString(36).substring(2, 10)}`;
     
-    if (!container) return;
+    // 创建记录头部
+    const recordHeader = document.createElement('div');
+    recordHeader.className = 'exam-record-header-standalone';
     
-    let html = `
-      <div class="row">
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">身高</div>
-            <div class="measurement-value">${record.height || '--'} <span class="unit">cm</span></div>
-          </div>
+    // 创建标题
+    const title = document.createElement('h3');
+    
+    // 获取日期显示
+    let dateDisplay = '未知日期';
+    if (record.exam_date) {
+      const date = new Date(record.exam_date);
+      dateDisplay = date.toLocaleDateString('zh-CN');
+    }
+    
+    // 设置标题内容
+    title.textContent = `${record.pkg_name || '体检记录'} (${dateDisplay})`;
+    
+    // 创建展开/收起按钮
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'btn btn-sm btn-link text-decoration-none p-0';
+    toggleBtn.innerHTML = '<i class="fas fa-chevron-down toggle-icon"></i>';
+    
+    // 添加标题和按钮到头部
+    recordHeader.appendChild(title);
+    recordHeader.appendChild(toggleBtn);
+    
+    // 创建内容区域
+    const recordContent = document.createElement('div');
+    recordContent.className = 'exam-record-content-standalone';
+    recordContent.id = `exam-record-content-${record.ID || record.id || Math.random().toString(36).substring(2, 10)}`;
+    
+    // 添加加载中提示
+    recordContent.innerHTML = `
+      <div class="text-center py-3">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
         </div>
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">体重</div>
-            <div class="measurement-value">${record.weight || '--'} <span class="unit">kg</span></div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">BMI</div>
-            <div class="measurement-value">${record.bmi || '--'}</div>
-          </div>
-        </div>
-      </div>
-      <div class="row mt-4">
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">腰围</div>
-            <div class="measurement-value">${record.waist || '--'} <span class="unit">cm</span></div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">臀围</div>
-            <div class="measurement-value">${record.hip || '--'} <span class="unit">cm</span></div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">胸围</div>
-            <div class="measurement-value">${record.bust || '--'} <span class="unit">cm</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="row mt-4">
-        <div class="col-md-4">
-          <div class="measurement-item">
-            <div class="measurement-label">血压</div>
-            <div class="measurement-value">
-              ${record.systolic_pressure || '--'}/${record.diastolic_pressure || '--'} <span class="unit">mmHg</span>
-            </div>
-          </div>
-        </div>
+        <p class="mt-2">加载中...</p>
       </div>
     `;
     
-    container.innerHTML = html;
+    // 添加头部和内容区域到记录容器
+    recordBlock.appendChild(recordHeader);
+    recordBlock.appendChild(recordContent);
+    
+    // 添加点击事件 - 展开/收起内容
+    recordHeader.addEventListener('click', function() {
+      recordContent.classList.toggle('collapsed');
+      const icon = toggleBtn.querySelector('.toggle-icon');
+      if (icon.classList.contains('fa-chevron-down')) {
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+      } else {
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+      }
+      
+      // 如果展开且内容为加载中，则加载内容
+      if (!recordContent.classList.contains('collapsed') && 
+          recordContent.innerHTML.includes('加载中')) {
+        loadRecordContent(record, recordContent);
+      }
+    });
+    
+    return recordBlock;
+  }
+  
+  // 加载记录内容
+  async function loadRecordContent(record, contentElement) {
+    try {
+      const orderId = record.orderId || record.ID;
+      if (!orderId) {
+        contentElement.innerHTML = '<div class="alert alert-warning">无法获取订单ID，无法加载详细内容</div>';
+        return;
+      }
+      
+      const content = await buildExamRecordContent(record, orderId);
+      contentElement.innerHTML = content;
+      
+      // 添加折叠功能
+      addToggleFunction();
+    } catch (error) {
+      console.error('加载记录内容出错:', error);
+      contentElement.innerHTML = `<div class="alert alert-danger">加载内容失败: ${error.message}</div>`;
+    }
   }
 
   async function loadPackageInfo(orderId) {
@@ -1851,17 +1863,34 @@ document.addEventListener('DOMContentLoaded', () => {
       
       /* 区块内容样式 */
       .section-content {
-        padding: 15px;
-        transition: all 0.3s ease;
+        transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
         overflow: hidden;
       }
       
       .section-content.collapsed {
-        display: none !important;
-        height: 0 !important;
+        max-height: 0 !important;
         padding: 0 !important;
         margin: 0 !important;
-        border: none !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+      }
+      
+      /* 折叠图标样式 */
+      .toggle-section-icon {
+        transition: transform 0.3s ease;
+        font-size: 16px;
+        color: #6c757d;
+        margin-left: 10px;
+      }
+      
+      /* 标题样式增强 */
+      .package-info-container h3,
+      .exam-items-in-physical-container h3,
+      .physical-measurements-container h3 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
       }
     `;
     

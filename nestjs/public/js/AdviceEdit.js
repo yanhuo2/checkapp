@@ -127,6 +127,9 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('Users.js: UserID: ', userId);
   console.log('Users.js: positionId: ', positionId);
   
+  // 添加自定义调整
+  applyCustomStyleAdjustments();
+  
   if (!orderId || isNaN(orderId)) {
     alert('无效的订单ID');
     window.location.href = '/OrderList';
@@ -1557,3 +1560,74 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// 自定义调整函数
+function applyCustomStyleAdjustments() {
+  // 确保三大模块区域留白减少
+  const historyModules = ['medical-history', 'medication-info', 'lifestyle-info'];
+  historyModules.forEach(id => {
+    const module = document.getElementById(id);
+    if (module) {
+      // 减少模块内的留白
+      const contentArea = module.querySelector('.main-scrollable-content');
+      if (contentArea) {
+        contentArea.style.padding = '0.2rem';
+      }
+      
+      // 减少标题区域留白
+      const title = module.querySelector('h2');
+      if (title) {
+        title.style.marginBottom = '0.3rem';
+        title.style.paddingBottom = '0.2rem';
+        title.style.fontSize = '1rem';
+      }
+    }
+  });
+  
+  // 确保添加按钮是正圆形
+  const addButtons = document.querySelectorAll('.btn-add');
+  addButtons.forEach(button => {
+    button.style.borderRadius = '50%';
+    button.style.width = '24px';
+    button.style.height = '24px';
+    button.style.padding = '0';
+    button.style.display = 'flex';
+    button.style.alignItems = 'center';
+    button.style.justifyContent = 'center';
+    
+    // 调整图标大小
+    const icon = button.querySelector('i');
+    if (icon) {
+      icon.style.fontSize = '0.7rem';
+    }
+  });
+  
+  // 检查体检记录的样式是否应用
+  const checkPhysicalExamStyles = () => {
+    const examRecords = document.querySelectorAll('.exam-record-block');
+    if (examRecords.length > 0) {
+      examRecords.forEach(record => {
+        record.classList.remove('exam-record-block');
+        record.classList.add('exam-record-block-standalone');
+        
+        const header = record.querySelector('.exam-record-header');
+        if (header) {
+          header.classList.remove('exam-record-header');
+          header.classList.add('exam-record-header-standalone');
+        }
+        
+        const content = record.querySelector('.exam-record-content');
+        if (content) {
+          content.classList.remove('exam-record-content');
+          content.classList.add('exam-record-content-standalone');
+        }
+      });
+    } else {
+      // 如果还没有加载完成，稍后再检查
+      setTimeout(checkPhysicalExamStyles, 1000);
+    }
+  };
+  
+  // 页面加载完成后检查体检记录样式
+  setTimeout(checkPhysicalExamStyles, 1000);
+}

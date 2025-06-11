@@ -1319,7 +1319,6 @@ document.addEventListener('DOMContentLoaded', () => {
             customerId: parseInt(order.Customer_ID), // 使用customerId而不是orderId
             adviceModuleId: parseInt(selectedAdviceModuleId),
             adviceTypeId: adviceTypeId,
-            promptId: null,
             adviceText: '',
             assignUserId: currentUser.ID,
             adviceUserId: parseInt(selectedDoctorId),
