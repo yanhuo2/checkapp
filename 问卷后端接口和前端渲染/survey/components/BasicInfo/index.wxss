@@ -1,0 +1,92 @@
+/* miniapp/components/BasicInfo/index.wxss */
+.basic-info {
+  padding: 20rpx;
+}
+
+.basic-info h6 {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 30rpx;
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.form-item label {
+  flex: 0 0 240rpx;
+  font-size: 28rpx;
+  color: #333;
+  margin-right: 20rpx;
+  text-align: right;
+}
+
+.form-item input,
+.form-item picker {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  box-sizing: border-box;
+}
+
+.picker {
+  height: 80rpx;
+  line-height: 80rpx;
+  color: #888;
+}
+
+/* Error styling */
+.form-item.error .form-item-input,
+.form-item.error picker {
+  border-color: #ff4444;
+}
+
+.form-item.error .form-item-label {
+  color: #ff4444;
+}
+
+/* Date picker specific styling */
+.date-picker {
+  background-color: #fff;
+  padding: 20rpx;
+  border-radius: 8rpx;
+}
+
+.date-picker .picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  border-bottom: 1rpx solid #eee;
+}
+
+.date-picker .picker-body {
+  padding: 20rpx;
+}
+
+/* Radio group styling */
+.radio-group {
+  display: flex;
+  margin-top: 10rpx;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  margin-right: 30rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+
+/* Responsive adjustments */
+@media (min-width: 750rpx) {
+  .basic-info {
+    max-width: 750rpx;
+    margin: 0 auto;
+  }
+}

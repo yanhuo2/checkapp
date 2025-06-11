@@ -1,0 +1,22 @@
+<!--pages/survey/survey.wxml-->
+<view class="app">
+  <basic-info id="basicInfo" bind:userInfoUpdate="handleUserInfoUpdate" bind:checkUser="onCheckUser" />
+  <menstrual-survey id="menstrualSurvey" />
+  <kupperman-score id="kuppermanScore" />
+  <other-diseases id="otherDiseases" />
+
+  <view class="form-actions">
+    <button
+      type="primary"
+      size="default"
+      bindtap="handleSubmit"
+      loading="{{isLoading}}"
+      disabled="{{isLoading}}"
+    >
+      {{isLoading ? '提交中...' : '提交'}}
+    </button>
+    <view class="spacer"></view>
+    <view class="spacer"></view>
+    <view class="spacer"></view>
+  </view>
+</view>

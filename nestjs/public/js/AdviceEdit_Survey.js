@@ -291,84 +291,16 @@ function renderSurveyData(data) {
     
     // 检查并渲染各部分
     try {
-        // 计算Kupperman总分，如果有这部分数据
-        if (questions.kuppermanScore && questions.kuppermanScore.length > 0) {
-            let totalScore = 0;
-            const weightMap = {
-                'hot_flash_sweating': 4, // 潮热出汗权重4
-                'sensory_disturbance': 2, // 感觉异常权重2
-                'insomnia': 2, // 失眠权重2
-                'irritability': 2, // 易怒权重2
-                'depression_suspicion': 1, // 抑郁权重1
-                'vertigo': 1, // 头晕权重1
-                'fatigue': 1, // 疲劳权重1
-                'bone_joint_pain': 1, // 关节疼痛权重1
-                'headache': 1, // 头痛权重1
-                'palpitation': 1, // 心悸权重1
-                'skin_tingling': 1, // 皮肤刺痛权重1
-            };
-            
-            questions.kuppermanScore.forEach(q => {
-                const score = parseInt(answers[q.id]) || 0;
-                const weight = weightMap[q.id] || 1;
-                totalScore += score * weight;
-            });
-            
-            // 添加Kupperman总分信息（简化版）
-            let severityText = '无';
-            
-            if (totalScore >= 15 && totalScore <= 20) {
-                severityText = '轻度';
-            } else if (totalScore >= 21 && totalScore <= 35) {
-                severityText = '中度';
-            } else if (totalScore > 35) {
-                severityText = '重度';
-            }
-            
-            // 添加到问卷基本信息后面
-            surveyHtml += `
-                <div class="card mb-4">
-                    <div class="card-header bg-light">
-                        <h5 class="mb-0">Kupperman评分结果</h5>
-                    </div>
-                    <div class="card-body">
-                        <form class="survey-form">
-                            <div class="row align-items-center">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">总分</label>
-                                    <input type="text" class="form-control form-control-lg" value="${totalScore} 分" disabled>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">评估结果</label>
-                                    <input type="text" class="form-control form-control-lg" value="${severityText}更年期症状" disabled>
-                                </div>
-                                <div class="col-12">
-                                    <div class="alert alert-info mb-0">
-                                        <small>
-                                            <strong>评分标准：</strong>
-                                            0-14分：无症状， 
-                                            15-20分：轻度， 
-                                            21-35分：中度， 
-                                            >35分：重度
-                                        </small>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            `;
-        }
-        
         // 渲染所有问卷部分
         const sections = [
-            { id: 'basicInfo', title: '基本信息' },
-            { id: 'menstrualInfo', title: '月经情况' },
-            { id: 'kuppermanScore', title: 'Kupperman评分' },
-            { id: 'diseaseInfo', title: '疾病情况' },
-            { id: 'otherInfo', title: '其他信息' },
-            { id: 'lifestyleInfo', title: '生活方式' },
-            { id: 'medicationInfo', title: '用药情况' }
+            { id: 'basicInfo', title: '基础信息' },
+            { id: 'menstrualInfo', title: '月经状况调查表' },
+            { id: 'kuppermanScore', title: '改良Kupperman评分表' },
+            { id: 'uterusInfo', title: '子宫状况' },
+            { id: 'ovaryInfo', title: '卵巢状况' },
+            { id: 'breastInfo', title: '乳腺状况' },
+            { id: 'otherDisease', title: '其他疾病史' },
+            { id: 'urogenitalSymptoms', title: '泌尿生殖症状' }
         ];
         
         // 循环渲染各部分
@@ -444,7 +376,7 @@ function renderQuestionSection(sectionTitle, questions, answers) {
             
             // 根据问题类型生成不同的表单控件
             if (type === 'boolean') {
-                // 布尔值展示为单选按钮
+                // 布尔值展示为单选按钮，始终显示"是"和"否"两个选项
                 const hasAnswer = answer !== undefined && answer !== null;
                 sectionHtml += `
                     <div class="mt-2">
@@ -494,40 +426,50 @@ function renderQuestionSection(sectionTitle, questions, answers) {
                 }
                 
                 sectionHtml += `</div>`;
-            } else if (type === 'checkbox' && Array.isArray(answer)) {
-                // 多选题
-                const hasAnswer = answer && answer.length > 0;
+            } else if (type === 'checkbox') {
+                // 单个复选框，展示为"是"和"否"的选择
+                const isChecked = answer == 1;
+                sectionHtml += `
+                    <div class="mt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="1" ${isChecked ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_yes">是</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="0" ${!isChecked ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_no">否</label>
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'multicheckbox' && Array.isArray(options)) {
+                // 多个复选框群组
                 sectionHtml += `<div class="mt-2">`;
                 
-                if (options && Array.isArray(options)) {
-                    options.forEach(option => {
-                        const isChecked = answer && answer.includes(option.value);
-                        sectionHtml += `
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="${id}" id="${id}_${option.value}" 
-                                    value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_${option.value}">
-                                    ${option.label}
-                                </label>
-                            </div>
-                        `;
-                    });
-                    
-                    if (!hasAnswer) {
-                        sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                // 处理答案，可能是数组或逗号分隔的字符串
+                let selectedValues = [];
+                if (answer) {
+                    if (Array.isArray(answer)) {
+                        selectedValues = answer;
+                    } else if (typeof answer === 'string') {
+                        selectedValues = answer.split(',').map(item => item.trim());
                     }
-                } else if (hasAnswer) {
-                    // 如果没有提供选项但有答案
-                    answer.forEach((val, i) => {
-                        sectionHtml += `
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked disabled>
-                                <label class="form-check-label">${val}</label>
-                            </div>
-                        `;
-                    });
-                } else {
-                    sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                }
+                
+                options.forEach(option => {
+                    const isChecked = selectedValues.includes(option.value);
+                    sectionHtml += `
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" id="${id}_${option.value}" 
+                                value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_${option.value}">
+                                ${option.label}
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                if (selectedValues.length === 0) {
+                    sectionHtml += `<span class="text-muted ms-2">(未选择)</span>`;
                 }
                 
                 sectionHtml += `</div>`;
@@ -562,39 +504,44 @@ function renderQuestionSection(sectionTitle, questions, answers) {
                     <div class="mt-2 d-flex flex-wrap gap-3">
                 `;
                 
-                // 根据评分题类型添加不同的选项标签
-                const scoreLabels = [];
-                if (id === 'hot_flash_sweating') {
-                    scoreLabels.push({value: 0, text: '无'});
-                    scoreLabels.push({value: 1, text: '<3次/日'});
-                    scoreLabels.push({value: 2, text: '3-9次/日'});
-                    scoreLabels.push({value: 3, text: '>10次/日'});
-                } else {
-                    scoreLabels.push({value: 0, text: '无症状'});
-                    scoreLabels.push({value: 1, text: '轻度'});
-                    scoreLabels.push({value: 2, text: '中度'});
-                    scoreLabels.push({value: 3, text: '重度'});
+                // 使用题目中提供的选项，如果有的话
+                const scoreOptions = question.options || [];
+                
+                // 如果题目中没有提供选项，则使用默认选项
+                if (scoreOptions.length === 0) {
+                    // 根据评分题类型添加不同的选项标签
+                    if (id === 'hot_flash_sweating') {
+                        scoreOptions.push({value: 0, text: '无'});
+                        scoreOptions.push({value: 1, text: '<3次/日'});
+                        scoreOptions.push({value: 2, text: '3-9次/日'});
+                        scoreOptions.push({value: 3, text: '>10次/日'});
+                    } else {
+                        scoreOptions.push({value: 0, text: '无症状'});
+                        scoreOptions.push({value: 1, text: '轻度'});
+                        scoreOptions.push({value: 2, text: '中度'});
+                        scoreOptions.push({value: 3, text: '重度'});
+                    }
                 }
                 
-                scoreLabels.forEach(label => {
-                    const isChecked = scoreValue === label.value;
+                scoreOptions.forEach(option => {
+                    const isChecked = scoreValue === option.value;
                     let optionClass = '';
                     
                     if (isChecked) {
-                        if (label.value === 0) optionClass = 'btn-outline-secondary';
-                        else if (label.value === 1) optionClass = 'btn-outline-success';
-                        else if (label.value === 2) optionClass = 'btn-outline-warning';
-                        else if (label.value >= 3) optionClass = 'btn-outline-danger';
+                        if (option.value === 0) optionClass = 'btn-outline-secondary';
+                        else if (option.value === 1) optionClass = 'btn-outline-success';
+                        else if (option.value === 2) optionClass = 'btn-outline-warning';
+                        else if (option.value >= 3) optionClass = 'btn-outline-danger';
                     } else {
                         optionClass = 'btn-outline-light text-dark';
                     }
                     
                     sectionHtml += `
                         <div class="form-check form-option">
-                            <input type="radio" class="btn-check" name="${id}" id="${id}_${label.value}" 
+                            <input type="radio" class="btn-check" name="${id}" id="${id}_${option.value}" 
                                 ${isChecked ? 'checked' : ''} disabled autocomplete="off">
-                            <label class="btn ${optionClass}" for="${id}_${label.value}">
-                                ${label.text}
+                            <label class="btn ${optionClass}" for="${id}_${option.value}">
+                                ${option.text}
                             </label>
                         </div>
                     `;

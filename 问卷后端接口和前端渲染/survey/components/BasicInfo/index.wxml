@@ -1,0 +1,126 @@
+<!-- miniapp/components/BasicInfo/index.wxml -->
+<view class="basic-info">
+  <h6>基础信息</h6>
+  
+  <view class="form-item" hidden="{{!showBasicInfo}}">
+    <label class="form-item-label">姓名</label>
+    <input class="form-item-input"
+      value="{{formData.name}}"
+      bindinput="handleInputChange"
+      data-field="name"
+      placeholder="请输入姓名"
+    />
+  </view>
+
+  <view class="form-item" hidden="{{!showBasicInfo}}">
+    <label class="form-item-label">手机号码</label>
+    <input class="form-item-input"
+      type="number"
+      value="{{formData.phone}}"
+      bindinput="handleInputChange"
+      data-field="phone"
+      placeholder="请输入手机号码"
+    />
+  </view>
+
+  <view class="form-item">
+    <label class="form-item-label">出生日期</label>
+    <picker
+      mode="date"
+      value="{{formData.birth_date}}"
+      start="1900-01-01"
+      end="{{today}}"
+      fields="day"
+      bindchange="handleDateChange"
+    >
+      <view class="picker">
+        {{formData.birth_date || '请选择出生日期'}}
+      </view>
+    </picker>
+  </view>
+
+  <view class="form-item">
+    <label class="form-item-label">身高(cm)</label>
+    <input class="form-item-input"
+      type="digit"
+      value="{{formData.height}}"
+      bindinput="handleInputChange"
+      data-field="height"
+      placeholder="请输入身高"
+    />
+  </view>
+
+
+
+  <view class="form-item">
+    <label class="form-item-label">体重(kg)</label>
+    <input class="form-item-input"
+      type="digit"
+      value="{{formData.weight}}"
+      bindinput="handleInputChange"
+      data-field="weight"
+      placeholder="请输入体重"
+    />
+  </view>
+
+  <view class="form-item">
+    <label class="form-item-label">腰围(cm)</label>
+    <input class="form-item-input"
+      type="digit"
+      value="{{formData.waist}}"
+      bindinput="handleInputChange"
+      data-field="waist"
+      placeholder="请输入腰围"
+    />
+  </view>
+
+    <view class="form-item">
+    <label class="form-item-label">初潮年龄</label>
+    <input class="form-item-input"
+      type="number"
+      value="{{formData.menarche_age}}"
+      bindinput="handleInputChange"
+      data-field="menarche_age"
+      placeholder="请输入初潮年龄"
+    />
+  </view>
+
+  <view class="form-item">
+    <label class="form-item-label">生产次数</label>
+    <input class="form-item-input"
+      type="number"
+      value="{{formData.parity}}"
+      bindinput="handleInputChange"
+      data-field="parity"
+      placeholder="请输入生产次数"
+    />
+  </view>
+
+  <view class="form-item">
+    <label class="form-item-label">是否放置曼月乐环</label>
+    <radio-group class="radio-group" bindchange="handleMirenaChange">
+      <label class="radio-label">
+        <radio value="A" checked="{{formData.has_mirena == 'A'}}"/>是
+      </label>
+      <label class="radio-label">
+        <radio value="B" checked="{{formData.has_mirena == 'B'}}"/>否
+      </label>
+    </radio-group>
+  </view>
+
+  <view class="form-item" hidden="{{formData.has_mirena != 'A'}}">
+    <label class="form-item-label">曼月乐环放置日期</label>
+    <picker
+      mode="date"
+      value="{{formData.mirena_placement_date}}"
+      start="1900-01-01"
+      end="{{today}}"
+      fields="day"
+      bindchange="handleMirenaDateChange"
+    >
+      <view class="picker">
+        {{formData.mirena_placement_date || '请选择放置日期'}}
+      </view>
+    </picker>
+  </view>
+</view>

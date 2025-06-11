@@ -1,0 +1,47 @@
+/* miniapp/components/OtherDiseases/index.wxss */
+.other-diseases {
+  padding: 20rpx;
+}
+
+.section {
+  margin-bottom: 60rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 40rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 2rpx solid #eee;
+}
+
+.disease-item {
+  margin-bottom: 40rpx;
+  display: flex;
+  align-items: center;
+}
+
+.disease-item-label {
+  margin-left: 20rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+.other-cancer {
+  margin-top: 40rpx;
+}
+.other-cancer-label {
+  display: block;
+  font-size: 28rpx;
+  color: #333;
+  margin-bottom: 10rpx;
+}
+.other-cancer-input {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  box-sizing: border-box;
+  margin-top: 20rpx;
+}

@@ -1,0 +1,330 @@
+<!-- miniapp/components/KuppermanScore/index.wxml -->
+<view class="kupperman-score">
+  <view class="divider"></view>
+  <h6>改良Kupperman评分表</h6>
+  
+  <!-- 1. 潮热及出汗 -->
+  <view class="form-item">
+    <label>潮热及出汗</label>
+    <radio-group data-symptom="hot_flash_sweating" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.hot_flash_sweating === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.hot_flash_sweating === '1'}}" />
+          1分：{{labels.less_then}} 3次/日
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.hot_flash_sweating === '2'}}" />
+          2分：3-9次/日
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.hot_flash_sweating === '3'}}" />
+          3分：≥10次/日
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 2. 感觉障碍 -->
+  <view class="form-item">
+    <label>感觉障碍 (如麻木、刺痛)</label>
+    <radio-group data-symptom="sensory_disturbance" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.sensory_disturbance === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.sensory_disturbance === '1'}}" />
+          1分：与天气有关
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.sensory_disturbance === '2'}}" />
+          2分：平常有冷、热、痛感
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.sensory_disturbance === '3'}}" />
+          3分：冷、热、痛感丧失
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 3. 失眠 -->
+  <view class="form-item">
+    <label>失眠</label>
+    <radio-group data-symptom="insomnia" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.insomnia === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.insomnia === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.insomnia === '2'}}" />
+          2分：经常，服药有效
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.insomnia === '3'}}" />
+          3分：严重，影响工作。
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <view class="form-item">
+    <label>心悸</label>
+    <radio-group data-symptom="palpitation" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.palpitation === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.palpitation === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.palpitation === '2'}}" />
+          2分：经常，不影响生活
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.palpitation === '3'}}" />
+          3分：需治疗
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 5. 抑郁及疑心 -->
+  <view class="form-item">
+    <label>抑郁及疑心</label>
+    <radio-group data-symptom="depression_suspicion" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.depression_suspicion === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.depression_suspicion === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.depression_suspicion === '2'}}" />
+          2分：经常，能控制
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.depression_suspicion === '3'}}" />
+          3分：失去生活信念
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- Removed: 紧张 (tension) -->
+
+  <!-- 4. 易激动 -->
+  <view class="form-item">
+    <label>易激动</label>
+    <radio-group data-symptom="irritability" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.irritability === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.irritability === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.irritability === '2'}}" />
+          2分：经常，能克制
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.irritability === '3'}}" />
+          3分：经常，不能克制
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <view class="form-item">
+    <label>头痛</label>
+    <radio-group data-symptom="headache" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.headache === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.headache === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.headache === '2'}}" />
+          2分：经常、能忍受
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.headache === '3'}}" />
+          3分：需治疗
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 6. 眩晕 -->
+  <view class="form-item">
+    <label>眩晕</label>
+    <radio-group data-symptom="vertigo" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.vertigo === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.vertigo === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.vertigo === '2'}}" />
+          2分：经常，不影响生活
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.vertigo === '3'}}" />
+          3分：影响日常生活
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 7. 疲乏 -->
+  <view class="form-item">
+    <label>疲乏</label>
+    <radio-group data-symptom="fatigue" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.fatigue === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.fatigue === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.fatigue === '2'}}" />
+          2分：上四楼困难
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.fatigue === '3'}}" />
+          3分：日常活动受限
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 8. 骨关节痛 -->
+  <view class="form-item">
+    <label>骨关节痛</label>
+    <radio-group data-symptom="bone_joint_pain" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.bone_joint_pain === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.bone_joint_pain === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.bone_joint_pain === '2'}}" />
+          2分：经常，不影响功能
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.bone_joint_pain === '3'}}" />
+          3分：功能障碍
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 11. 皮肤蚁走感 -->
+  <view class="form-item">
+    <label>皮肤蚁走感</label>
+    <radio-group data-symptom="formication" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.formication === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.formication === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.formication === '2'}}" />
+          2分：经常，能忍受
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.formication === '3'}}" />
+          3分：需治疗
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 12. 泌尿系感染 -->
+  <view class="form-item">
+    <label>泌尿系感染 (如尿频、尿急、尿痛)</label>
+    <radio-group data-symptom="urinary_tract_infection" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.urinary_tract_infection === '0'}}" />
+          0分：无
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.urinary_tract_infection === '1'}}" />
+          1分：偶尔
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.urinary_tract_infection === '2'}}" />
+          2分：> 3次/年，能自愈
+        </label>
+         <label class="radio-label">
+          <radio value="3" checked="{{formData.urinary_tract_infection === '3'}}" />
+          3分：> 1次/月，需服药
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <!-- 13. 性生活质量改变 -->
+  <view class="form-item">
+    <label>性生活质量改变</label>
+    <radio-group data-symptom="sexual_quality_change" bind:change="handleScoreChange">
+      <view>
+        <label class="radio-label">
+          <radio value="0" checked="{{formData.sexual_quality_change === '0'}}" />
+          0分：无改变/满意
+        </label>
+        <label class="radio-label">
+          <radio value="1" checked="{{formData.sexual_quality_change === '1'}}" />
+          1分：性欲下降
+        </label>
+        <label class="radio-label">
+          <radio value="2" checked="{{formData.sexual_quality_change === '2'}}" />
+          2分：性交痛
+        </label>
+        <label class="radio-label">
+          <radio value="3" checked="{{formData.sexual_quality_change === '3'}}" />
+          3分：性欲丧失
+        </label>
+      </view>
+    </radio-group>
+  </view>
+</view>

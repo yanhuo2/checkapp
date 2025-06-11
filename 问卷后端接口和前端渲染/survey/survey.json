@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "basic-info": "./components/BasicInfo/index",
+    "menstrual-survey": "./components/MenstrualSurvey/index",
+    "kupperman-score": "./components/KuppermanScore/index",
+    "other-diseases": "./components/OtherDiseases/index"
+  }
+}

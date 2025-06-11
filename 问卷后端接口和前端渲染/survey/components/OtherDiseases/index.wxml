@@ -1,0 +1,283 @@
+<view class="other-diseases">
+  <view class="section">
+    <view class="section-title">子宫状况</view>
+    <view class="disease-item">
+      <checkbox-group data-disease="uterus_removed" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.uterus_removed}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫切除</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="endometrial_cancer" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.endometrial_cancer}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫内膜癌</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="uterine_sarcoma" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.uterine_sarcoma}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫肉瘤</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="uterine_fibroids" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.uterine_fibroids}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫肌瘤</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="endometriosis" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.endometriosis}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫内膜异位症及子宫腺肌病</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="endometrial_hyperplasia" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.endometrial_hyperplasia}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">子宫内膜增生</label>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">卵巢状况</view>
+    <view class="disease-item">
+      <checkbox-group data-disease="ovarian_removed" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.ovarian_removed}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">卵巢切除</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="ovarian_cancer" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.ovarian_cancer}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">卵巢癌</label>
+    </view>
+  <view class="section">
+    <view class="section-title">乳腺状况</view>
+    <view class="disease-item">
+      <checkbox-group data-disease="breast_cancer" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.breast_cancer}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">乳腺癌</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="breast_benign_lesions" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.breast_benign_lesions}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">乳腺结节/囊肿</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="breast_cancer_family_history" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.breast_cancer_family_history}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">乳腺癌家族史</label>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">其它疾病史</view>
+    <view class="disease-item">
+      <checkbox-group data-disease="gallstones" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.gallstones}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">胆结石</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="lupus" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.lupus}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">免疫系统疾病（如系统性红斑狼疮）</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="rheumatoid_arthritis" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.rheumatoid_arthritis}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">类风湿性关节炎</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="epilepsy" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.epilepsy}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">癫痫</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="migraine" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.migraine}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">偏头痛</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="asthma" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.asthma}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">哮喘</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="porphyria" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.porphyria}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">血卟啉症</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="otosclerosis" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.otosclerosis}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">耳硬化症</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="meningioma" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.meningioma}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">脑膜瘤</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="thrombosis" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.thrombosis}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">血栓（如心梗/脑梗/动静脉血栓）</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="hypertension" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.hypertension}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">高血压</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="hyperlipidemia" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.hyperlipidemia}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">高血脂</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="diabetes" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.diabetes}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">糖尿病</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="fragility_fracture" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.fragility_fracture}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">脆性骨折（轻微外力导致的骨折）</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="unexplained_vaginal_bleeding" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.unexplained_vaginal_bleeding}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">不明原因的阴道出血</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="other_disease" bindchange="handleCheckboxChange">
+        <checkbox checked="{{formData.other_disease}}"/>
+      </checkbox-group>
+      <label class="disease-item-label">其他已经确诊或正在治疗的疾病</label>
+    </view>
+    <view class="disease-item">
+      <input class="other-cancer-input"
+       value="{{formData.other_disease_value}}"
+       bindinput="handleInputChange"
+       data-field="other_disease_value"
+       placeholder="请注明具体疾病"
+     />
+    </view>
+    <view class="disease-item">
+      <label class="disease-item-label">现在正在服用的药物名称</label>
+      <input class="other-cancer-input"
+       value="{{formData.current_medication}}"
+       bindinput="handleInputChange"
+       data-field="current_medication"
+       placeholder="请输入药物名称"
+     />
+    </view>
+  </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">泌尿生殖症状</view>
+
+    <view class="disease-item">
+      <view class="disease-subsection">
+        <view class="subsection-title">生殖道:</view>
+        <checkbox-group bindchange="handleCheckboxChange">
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_genital_dryness" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_genital_dryness}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">干燥</label>
+          </view>
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_genital_burning" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_genital_burning}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">烧灼</label>
+          </view>
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_genital_irritation" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_genital_irritation}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">刺激</label>
+          </view>
+
+        </checkbox-group>
+      </view>
+    </view>
+
+    <view class="disease-item">
+      <view class="disease-subsection">
+        <view class="subsection-title">泌尿:</view>
+        <checkbox-group bindchange="handleCheckboxChange">
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_urinary_frequency" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_urinary_frequency}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">尿频</label>
+          </view>
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_urinary_urgency" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_urinary_urgency}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">尿急</label>
+          </view>
+          <view class="disease-item">
+              <checkbox-group data-disease="menopause_urinary_pain" bindchange="handleCheckboxChange">
+                <checkbox
+                  checked="{{formData.menopause_urinary_pain}}"
+                />
+              </checkbox-group>
+              <label class="disease-item-label">尿痛</label>
+          </view>
+        </checkbox-group>
+      </view>
+    </view>
+  </view>
+  <view class="section"  hidden="true">
+    <view class="section-title">家族史</view>
+    <view class="disease-item">
+      <checkbox-group data-disease="thrombosis_family_history" bindchange="handleCheckboxChange">
+        <checkbox
+          checked="{{formData.thrombosis_family_history}}"
+        />
+      </checkbox-group>
+      <label class="disease-item-label">血栓（如心梗/脑梗/静脉血栓） 家族史</label>
+    </view>
+    <view class="disease-item">
+      <checkbox-group data-disease="breast_cancer_family_history" bindchange="handleCheckboxChange">
+        <checkbox
+          checked="{{formData.breast_cancer_family_history}}"
+        />
+      </checkbox-group>
+      <label class="disease-item-label">乳腺癌家族史</label>
+    </view>
+  </view>
+</view>

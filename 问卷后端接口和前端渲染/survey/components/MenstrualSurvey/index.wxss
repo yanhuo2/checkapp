@@ -1,0 +1,71 @@
+/* miniapp/components/MenstrualSurvey/index.wxss */
+.menstrual-survey h6 {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 240rpx;
+}
+
+.menstrual-survey {
+  padding: 20rpx;
+}
+
+.form-item {
+  margin-bottom: 40rpx;
+}
+
+.form-item label {
+  display: block;
+  font-size: 28rpx;
+  color: #333;
+  margin-bottom: 10rpx;
+}
+
+.radio-label {
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.radio-label radio {
+  margin-right: 10rpx;
+}
+
+.form-item input,
+.form-item picker {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  box-sizing: border-box;
+}
+
+.picker {
+  height: 80rpx;
+  line-height: 80rpx;
+  color: #888;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  box-sizing: border-box;
+  padding: 0 20rpx;
+  background-color: #fff;
+}
+
+/* Date picker specific styling */
+.date-picker {
+  background-color: #fff;
+  padding: 20rpx;
+  border-radius: 8rpx;
+}
+
+.date-picker .picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  border-bottom: 1rpx solid #eee;
+}
+
+.date-picker .picker-body {
+  padding: 20rpx;
+}

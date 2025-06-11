@@ -1,0 +1,193 @@
+<!-- miniapp/components/MenstrualSurvey/index.wxml -->
+<view class="menstrual-survey">
+  <h6>月经状况调查表</h6>
+  
+  <view class="form-item">
+    <label>月经情况</label>
+    <view>
+      <radio-group data-field="isMenopause" bind:change="toggleQuestions">
+        <label class="radio-label">
+          <radio value="A" checked="{{radioValue === 'A'}}" />
+          A: 已经停经。
+        </label>
+        <label class="radio-label">
+          <radio value="B" checked="{{radioValue === 'B'}}" />
+          B: 还有月经。
+        </label>
+      </radio-group>
+    </view>
+  </view>
+
+  <view class="form-item" wx:if="{{isMenopause}}">
+    <label>选择最后一次月经日期</label>
+    <picker
+      mode="date"
+      value="{{lastPeriodDate}}"
+      start="1900-01-01"
+      end="{{today}}"
+      bindchange="handleConfirm"
+    >
+      <view class="picker">
+        {{lastPeriodDate || '请选择日期'}}
+      </view>
+    </picker>
+  </view>
+
+  <view class="form-item"  wx:if="{{false}}">
+    <label>停经时间</label>
+    <radio-group data-field="menopauseDuration" bind:change="handleRadioChange">
+      <view>
+        <label class="radio-label">
+          <radio value="A" checked="{{formData.menopauseDuration === 'A'}}" />
+          A: 停经≥12个月
+        </label>
+        <label class="radio-label">
+          <radio value="B" checked="{{formData.menopauseDuration === 'B'}}" />
+          B: 6个月≤停经＜12个月
+        </label>
+        <label class="radio-label">
+          <radio value="C" checked="{{formData.menopauseDuration === 'C'}}" />
+          C: 3个月≤停经＜6个月
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <view class="form-item" wx:if="{{isMenopause}}">
+    <label>在经过治疗后，你是否希望恢复月经：</label>
+    <radio-group data-field="wantResumeMenstruation" bind:change="handleRadioChange">
+      <view>
+        <label class="radio-label">
+          <radio value="A" checked="{{formData.wantResumeMenstruation === 'A'}}" />
+          A: 接受
+        </label>
+        <label class="radio-label">
+          <radio value="B" checked="{{formData.wantResumeMenstruation === 'B'}}" />
+          B: 不接受
+        </label>
+      </view>
+    </radio-group>
+  </view>
+
+  <view wx:if="{{showQuestions}}">
+    <!-- cycleDisorder -->
+    <view class="form-item">
+      <label>在最近的10个月之内，是否发生两次相邻月经提早或推迟≥ 7 天的情况：</label>
+      <radio-group data-field="cycleDisorder" bind:change="handleRadioChange">
+        <view>
+          <label class="radio-label">
+            <radio value="A"  checked="{{formData.cycleDisorder === 'A'}}" />
+            A: 只有一次
+          </label>
+          <label class="radio-label">
+            <radio value="B"  checked="{{formData.cycleDisorder === 'B'}}" />
+            B: 两次或两次以上
+          </label>
+          <label class="radio-label">
+            <radio value="C"  checked="{{formData.cycleDisorder === 'C'}}" />
+            C: 没有发生过 
+          </label>
+        </view>
+      </radio-group>
+    </view>
+
+    <!-- disorderFrequency -->
+    <view class="form-item" wx:if="{{false}}">
+      <label>在过去的一年中，您的月经紊乱情况是：</label>
+      <radio-group data-field="disorderFrequency" bind:change="handleRadioChange">
+        <view>
+          <label class="radio-label">
+            <radio value="A" checked="{{formData.disorderFrequency === 'A'}}" />
+            A: {{labels.less_then}} 8次
+          </label>
+          <label class="radio-label">
+            <radio value="B" checked="{{formData.disorderFrequency === 'B'}}" />
+            B: ≥ 8次
+          </label>
+        </view>
+      </radio-group>
+    </view>
+
+    <!-- cycleLength -->
+    <view class="form-item">
+      <label>在最近6个月，您的月经周期（月经间隔的时间）与以下哪种情况更为接近？</label>
+      <radio-group data-field="cycleLength" bind:change="handleRadioChange">
+        <view>
+          <label class="radio-label">
+            <radio value="A" checked="{{formData.cycleLength === 'A'}}" />
+            A: 间隔变短，周期 {{labels.less_then}} 21天
+          </label>
+          <label class="radio-label">
+            <radio value="B" checked="{{formData.cycleLength === 'B'}}" />
+            B: 间隔变长，周期 > 35天
+          </label>
+          <label class="radio-label">
+            <radio value="C" checked="{{formData.cycleLength === 'C'}}" />
+            C: 和以前相比没有变化，还是在21天到35天之间。 
+          </label>
+          <label class="radio-label">
+            <radio value="D" checked="{{formData.cycleLength === 'D'}}" />
+            D: 无规律。 
+          </label>
+          </view>
+      </radio-group>
+    </view>
+
+    <!-- periodLength -->
+    <view class="form-item">
+      <label>在最近6个月，您的月经期（每次月经持续的时间）与以下哪种情况更为接近？</label>
+      <radio-group data-field="periodLength" bind:change="handleRadioChange">
+        <view>
+          <label class="radio-label">
+            <radio value="A" checked="{{formData.periodLength === 'A'}}" />
+            A: 时间变短，2-3天内就结束
+          </label>
+          <label class="radio-label">
+            <radio value="B" checked="{{formData.periodLength === 'B'}}" />
+            B: 时间变长，需要7天甚至更长时间才能结束
+          </label>
+          <label class="radio-label">
+            <radio value="C" checked="{{formData.periodLength === 'C'}}" />
+            C: 和以前相比没有变化
+          </label>
+        </view>
+      </radio-group>
+    </view>
+
+    <!-- menstrualVolume -->
+    <view class="form-item">
+      <label>在最近6个月，您的月经量（月经出血的量）与以下哪种情况更为接近？</label>
+      <radio-group data-field="menstrualVolume" bind:change="handleRadioChange">
+        <view>
+          <label class="radio-label">
+            <radio value="A" checked="{{formData.menstrualVolume === 'A'}}" />
+            A: 经量明显减少（例如点滴出血/仅需护垫）。
+          </label>
+          <label class="radio-label">
+            <radio value="B" checked="{{formData.menstrualVolume === 'B'}}" />
+            B: 经量明显增加（例如每1-2小时需更换卫生巾或出现大量血块）。 
+          </label>
+          <label class="radio-label">
+            <radio value="C" checked="{{formData.menstrualVolume === 'C'}}" />
+            C: 和以前相比没有变化。   
+          </label>
+        </view>
+      </radio-group>
+    </view>
+
+    
+  <view class="form-item">
+    <label>其它需要描述的月经状况</label>
+    <input
+      type="text"
+      placeholder="请描述您的月经状况"
+      value="{{formData.menstrualNotes}}"
+      bindinput="handleTextInput"
+      data-field="menstrualNotes"
+      maxlength="100"
+      class="notes-input"
+    />
+  </view>
+  </view>
+
+</view>
