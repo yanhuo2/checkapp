@@ -1312,9 +1312,8 @@
                             体检记录
                             <span class="badge" id="physical-exam-count"></span>
                         </a>
-                        <a href="javascript:void(0)" class="medical-tab-link" data-target="consultation-content" data-type="consultation">
+                        <a href="javascript:void(0)" class="medical-tab-link" data-target="survey-content" data-type="survey">
                             问卷
-                            <span class="badge" id="consultation-count"></span>
                         </a>
                         <a href="javascript:void(0)" class="medical-tab-link" data-target="health-service-content" data-type="health-service">
                             健康管理服务
@@ -1337,22 +1336,6 @@
                                 <span class="visually-hidden">Loading...</span>
                             </div>
                             <p class="mt-2">加载中...</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 咨询记录内容 -->
-                <div id="consultation-content" class="medical-tab-content d-none">
-                    <div class="consultation-container">
-                        <h3>咨询记录列表</h3>
-                        <div id="consultation-list">
-                            <!-- 咨询记录数据将通过JavaScript动态插入 -->
-                            <div class="text-center py-3">
-                                <div class="spinner-border text-primary" role="status">
-                                    <span class="visually-hidden">Loading...</span>
-                                </div>
-                                <p class="mt-2">加载中...</p>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -1484,11 +1467,8 @@
     <script src="/public/js/AdviceEdit_CheckinGoal.js"></script>
     <script src="/public/js/AdviceEdit_Health.js"></script>
     <script src="/public/js/AdviceEdit_MedicalRecords.js"></script>
-<<<<<<< HEAD
     <script src="/public/js/AdviceEdit_Survey.js"></script>
-=======
     <script src="/public/js/AdviceEdit_Followup.js"></script>
->>>>>>> 新业务文档
     <!-- 编辑打卡目标模态框 -->
     <div class="modal fade" id="editCheckinGoalModal" tabindex="-1" role="dialog" aria-labelledby="editCheckinGoalModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">

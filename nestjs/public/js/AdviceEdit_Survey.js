@@ -1,6 +1,6 @@
 // 问卷数据查询和展示功能
 $(document).ready(function() {
-    // 初始化，添加问卷标签
+    // 初始化问卷内容区域
     initSurveyTab();
 
     // 绑定问卷标签点击事件
@@ -30,17 +30,7 @@ $(document).ready(function() {
 function initSurveyTab() {
     console.log('初始化问卷标签');
     
-    // 创建问卷标签，插入到体检记录后面
-    const surveyTab = `
-        <a href="#" class="medical-tab-link" data-target="survey-content" data-type="survey">
-            问卷
-        </a>
-    `;
-    
-    // 将标签添加到标签栏
-    $('.medical-tab-link[data-type="follow-up"]').before(surveyTab);
-    
-    // 创建问卷内容区域
+    // 创建问卷内容区域（不再创建多余的问卷标签）
     const surveyContent = `
         <div id="survey-content" class="medical-tab-content d-none">
             <div class="survey-container" id="survey-tab">
@@ -148,6 +138,17 @@ function initSurveyTab() {
             }
             #survey-tab .survey-content-wrapper {
                 transition: all 0.5s ease;
+            }
+            #survey-tab .card-header .d-flex.align-items-center {
+                gap: 10px;
+            }
+            #survey-tab .fw-medium {
+                font-weight: 500;
+                color: #4a5568;
+            }
+            #survey-tab .card-header h5 {
+                color: #2d3748;
+                font-size: 1.1rem;
             }
         `;
         document.head.appendChild(styleElement);
@@ -268,42 +269,140 @@ function renderSurveyData(data) {
     
     const { questions, answers, userInfo } = data;
     
-    // 创建问卷内容HTML
+    // 创建问卷内容HTML，将基本信息和用户信息全部放到顶部区域
     let surveyHtml = `
         <div class="card mb-4">
             <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">问卷基本信息</h5>
-                <button class="btn btn-sm btn-outline-secondary toggle-survey-content" type="button">
-                    <i class="fas fa-chevron-up"></i> 折叠
-                </button>
+                <h5 class="mb-0">围绝经期健康管理：症状评估与干预需求调查</h5>
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <span>提交人：${userInfo.name || '未知'}</span>
+                        <span class="ms-3">提交日期：${formatDate(answers.created_at) || '未知'}</span>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary toggle-survey-content" type="button">
+                        <i class="fas fa-chevron-up"></i>
+                    </button>
+                </div>
             </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <p><strong>提交人：</strong>${userInfo.name || '未知'}</p>
-                    </div>
-                    <div class="col-md-6">
-                        <p><strong>联系电话：</strong>${userInfo.phone || '未知'}</p>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <p><strong>问卷名称：</strong>围绝经期健康管理：症状评估与干预需求调查</p>
-                    </div>
-                    <div class="col-md-6">
-                        <p><strong>问卷提交日期：</strong>${formatDate(answers.created_at) || '未知'}</p>
+                <div class="basic-info-container">
+                    <div class="basic-info-item mb-3">
+                        <div class="basic-info-title text-primary">联系电话</div>
+                        <div class="basic-info-value">
+                            <p class="form-control-plaintext">${userInfo.phone || '<span class="text-muted">未填写</span>'}</p>
+                        </div>
                     </div>
                 </div>
+    `;
+    
+    // 将基础信息问题直接放在顶部卡片中
+    if (questions.basicInfo && questions.basicInfo.length > 0) {
+        // 遍历基础信息所有问题并添加到顶部卡片
+        questions.basicInfo.forEach((question, index) => {
+            try {
+                if (!question || !question.id) {
+                    console.warn('跳过无效问题:', question);
+                    return;
+                }
+                
+                const { id, title, type, options } = question;
+                const answer = answers[id];
+                const questionNumber = String(index + 1).padStart(2, '0');
+                
+                // 创建问题标题和内容，使用原始样式
+                surveyHtml += `
+                    <div class="basic-info-item mb-3">
+                        <div class="basic-info-title text-primary">${questionNumber} ${title || id}</div>
+                        <div class="basic-info-value">
+                `;
+                
+                // 根据问题类型渲染不同的内容
+                if (type === 'boolean' || id === 'is_moon_ring') {
+                    // 布尔值展示为"是"或"否"的单选按钮
+                    const hasAnswer = answer !== undefined && answer !== null;
+                    surveyHtml += `
+                        <div class="mt-2">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="1" ${answer == 1 ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_yes">是</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="0" ${answer == 0 ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_no">否</label>
+                            </div>
+                            ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+                        </div>
+                    `;
+                } else if (id === 'has_mirena') {
+                    // 是否放置曼月乐环特殊处理
+                    const hasAnswer = answer !== undefined && answer !== null;
+                    surveyHtml += `
+                        <div class="mt-2">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="A" ${answer === 'A' ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_yes">是</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="B" ${answer === 'B' ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_no">否</label>
+                            </div>
+                            ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+                        </div>
+                    `;
+                } else if (type === 'date') {
+                    // 日期
+                    let dateValue = '';
+                    if (answer) {
+                        try {
+                            const date = new Date(answer);
+                            if (!isNaN(date.getTime())) {
+                                dateValue = date.toISOString().split('T')[0];
+                            } else {
+                                dateValue = answer;
+                            }
+                        } catch (e) {
+                            dateValue = answer;
+                        }
+                    }
+                    
+                    surveyHtml += `<input type="date" class="form-control ${!dateValue ? 'empty-input' : ''}" value="${dateValue}" disabled>`;
+                } else if (type === 'number') {
+                    // 数字
+                    let displayValue = answer || '';
+                    let placeholder = '';
+                    
+                    // 根据ID添加适当的单位
+                    if (id.includes('height')) placeholder = '身高(cm)';
+                    else if (id.includes('weight')) placeholder = '体重(kg)';
+                    else if (id.includes('waist')) placeholder = '腰围(cm)';
+                    
+                    surveyHtml += `<input type="number" class="form-control ${!displayValue ? 'empty-input' : ''}" value="${displayValue}" placeholder="${displayValue ? placeholder : '未填写'}" disabled>`;
+                } else {
+                    // 其他类型
+                    surveyHtml += `<p class="form-control-plaintext">${answer || '<span class="text-muted">未填写</span>'}</p>`;
+                }
+                
+                surveyHtml += `
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('处理问题时出错:', error, question);
+            }
+        });
+    }
+    
+    // 结束卡片内容
+    surveyHtml += `
             </div>
         </div>
         <div class="survey-content-wrapper">
     `;
     
-    // 检查并渲染各部分
+    // 检查并渲染其他部分（除了基础信息外的所有部分）
     try {
-        // 渲染所有问卷部分
+        // 定义需要渲染的部分（不包括基础信息）
         const sections = [
-            { id: 'basicInfo', title: '基础信息' },
             { id: 'menstrualInfo', title: '月经状况调查表' },
             { id: 'kuppermanScore', title: '改良Kupperman评分表' },
             { id: 'uterusInfo', title: '子宫状况' },
@@ -321,11 +420,11 @@ function renderSurveyData(data) {
         });
         
         // 如果没有任何问卷部分被渲染，显示提示
-        if (!Object.keys(questions).some(key => questions[key] && questions[key].length > 0)) {
+        if (!sections.some(section => questions[section.id] && questions[section.id].length > 0)) {
             surveyHtml += `
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle me-2"></i>
-                    此问卷没有任何问题数据。
+                    此问卷没有基础信息外的其他内容数据。
                 </div>
             `;
         }
@@ -345,6 +444,58 @@ function renderSurveyData(data) {
     // 将HTML插入到页面
     $('#survey-data').html(surveyHtml);
     
+    // 添加基础信息样式
+    if (!document.getElementById('basic-info-styles')) {
+        const styleElement = document.createElement('style');
+        styleElement.id = 'basic-info-styles';
+        styleElement.textContent = `
+            .basic-info-container {
+                display: grid;
+                grid-template-columns: repeat(1, 1fr);
+                gap: 15px;
+            }
+            
+            @media (min-width: 768px) {
+                .basic-info-container {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+            
+            .basic-info-item {
+                display: flex;
+                flex-direction: column;
+            }
+            
+            .basic-info-title {
+                font-weight: 500;
+                margin-bottom: 5px;
+            }
+            
+            .basic-info-value {
+                margin-top: 5px;
+            }
+            
+            .basic-info-value .form-control {
+                background-color: #f8f9fa;
+            }
+
+            .toggle-survey-content {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                border-radius: 4px;
+            }
+            
+            .toggle-survey-content i {
+                font-size: 14px;
+            }
+        `;
+        document.head.appendChild(styleElement);
+    }
+    
     // 添加折叠/展开功能
     $('.toggle-survey-content').on('click', function() {
         const $button = $(this);
@@ -353,11 +504,11 @@ function renderSurveyData(data) {
         if ($contentWrapper.is(':visible')) {
             // 折叠内容
             $contentWrapper.slideUp();
-            $button.html('<i class="fas fa-chevron-down"></i> 展开');
+            $button.html('<i class="fas fa-chevron-down"></i>');
         } else {
             // 展开内容
             $contentWrapper.slideDown();
-            $button.html('<i class="fas fa-chevron-up"></i> 折叠');
+            $button.html('<i class="fas fa-chevron-up"></i>');
         }
     });
 }
@@ -404,7 +555,7 @@ function renderQuestionSection(sectionTitle, questions, answers) {
             `;
             
             // 根据问题类型生成不同的表单控件
-            if (type === 'boolean') {
+            if (type === 'boolean' || id === 'is_moon_ring') {
                 // 布尔值展示为单选按钮，始终显示"是"和"否"两个选项
                 const hasAnswer = answer !== undefined && answer !== null;
                 sectionHtml += `
@@ -420,41 +571,76 @@ function renderQuestionSection(sectionTitle, questions, answers) {
                         ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
                     </div>
                 `;
-            } else if (type === 'radio' || type === 'select') {
-                // 单选题
+            } else if (id === 'has_mirena') {
+                // 是否放置曼月乐环特殊处理
                 const hasAnswer = answer !== undefined && answer !== null;
-                sectionHtml += `<div class="mt-2">`;
-                
-                if (options && Array.isArray(options)) {
-                    options.forEach(option => {
-                        const isChecked = option.value == answer;
-                        sectionHtml += `
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="${id}" id="${id}_${option.value}" 
-                                    value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
-                                <label class="form-check-label" for="${id}_${option.value}">
-                                    ${option.label}
-                                </label>
-                            </div>
-                        `;
-                    });
-                    
-                    if (!hasAnswer) {
-                        sectionHtml += `<span class="text-muted">(未选择)</span>`;
-                    }
-                } else if (answer !== undefined) {
-                    // 如果没有提供选项但有答案
+                sectionHtml += `
+                    <div class="mt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="A" ${answer === 'A' ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_yes">是</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="B" ${answer === 'B' ? 'checked' : ''} disabled>
+                            <label class="form-check-label" for="${id}_no">否</label>
+                        </div>
+                        ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
+                    </div>
+                `;
+            } else if (type === 'radio' || type === 'select') {
+                // 其他单选题处理
+                if (id === 'has_mirena') {
+                    // 这是一个备用处理，确保has_mirena能得到正确处理
+                    const hasAnswer = answer !== undefined && answer !== null;
                     sectionHtml += `
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" checked disabled>
-                            <label class="form-check-label">${answer}</label>
+                        <div class="mt-2">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_yes" value="A" ${answer === 'A' ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_yes">是</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="${id}" id="${id}_no" value="B" ${answer === 'B' ? 'checked' : ''} disabled>
+                                <label class="form-check-label" for="${id}_no">否</label>
+                            </div>
+                            ${!hasAnswer ? '<span class="text-muted ms-3">(未选择)</span>' : ''}
                         </div>
                     `;
                 } else {
-                    sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                    // 常规单选题处理
+                    const hasAnswer = answer !== undefined && answer !== null;
+                    sectionHtml += `<div class="mt-2">`;
+                    
+                    if (options && Array.isArray(options)) {
+                        options.forEach(option => {
+                            const isChecked = option.value == answer;
+                            sectionHtml += `
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="${id}" id="${id}_${option.value}" 
+                                        value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
+                                    <label class="form-check-label" for="${id}_${option.value}">
+                                        ${option.label}
+                                    </label>
+                                </div>
+                            `;
+                        });
+                        
+                        if (!hasAnswer) {
+                            sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                        }
+                    } else if (answer !== undefined) {
+                        // 如果没有提供选项但有答案
+                        sectionHtml += `
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" checked disabled>
+                                <label class="form-check-label">${answer}</label>
+                            </div>
+                        `;
+                    } else {
+                        sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                    }
+                    
+                    sectionHtml += `</div>`;
                 }
-                
-                sectionHtml += `</div>`;
             } else if (type === 'checkbox') {
                 // 单个复选框，展示为"是"和"否"的选择
                 const isChecked = answer == 1;
