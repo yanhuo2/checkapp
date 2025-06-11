@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Connection } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { PaginatedResponseDto } from './dto/pagination.dto';
+import { FollowupService } from '../followup/followup.service';
+import { OrderCustomPrompt } from './entities/order-custom-prompt.entity';
 
 @Injectable()
 export class OrderService {
@@ -13,7 +15,10 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
+    @InjectRepository(OrderCustomPrompt)
+    private readonly orderCustomPromptRepository: Repository<OrderCustomPrompt>,
     private readonly connection: Connection,
+    private readonly followupService: FollowupService,
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -273,7 +278,42 @@ export class OrderService {
               'phone', COALESCE(u2.Phone, '未知'),
               'role', 'doctor',
               'advice_user_id', COALESCE(la.Advice_User_ID, 0)
-            ) as doctor_debug
+            ) as doctor_debug,
+            (
+              SELECT JSON_ARRAYAGG(
+                JSON_OBJECT(
+                  'ID', f.ID,
+                  'customerId', f.customer_id,
+                  'followupRole', f.followup_role,
+                  'roleId', f.role_id,
+                  'roleName', sp.Name,
+                  'staffId', f.staff_id,
+                  'staffName', staff.Name,
+                  'followupDate', f.followup_date,
+                  'nextFollowupDate', f.next_followup_date,
+                  'statusDictId', f.status_dict_id,
+                  'statusName', fd.name,
+                  'isOverdue', CASE WHEN f.next_followup_date < CURDATE() THEN true ELSE false END,
+                  'displayText', CONCAT(
+                    COALESCE(sp.Name, f.followup_role), 
+                    '下次随访时间：', 
+                    DATE_FORMAT(f.next_followup_date, '%Y-%m-%d'),
+                    CASE WHEN f.next_followup_date < CURDATE() THEN '（时间超时）' ELSE '' END
+                  )
+                )
+              )
+              FROM Followup f
+              LEFT JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
+              LEFT JOIN Staff_Position sp ON f.role_id = sp.ID
+              LEFT JOIN User staff ON f.staff_id = staff.ID
+              WHERE f.customer_id = o.Customer_ID 
+                AND f.status_dict_id IN (
+                  SELECT id FROM Followup_Dictionary 
+                  WHERE category = 'FOLLOWUP_STATUS' 
+                  AND (code = 'PENDING' OR name = '待随访')
+                )
+                AND f.next_followup_date IS NOT NULL
+            ) as followup_info
           FROM Orders o
           JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -667,4 +707,6 @@ export class OrderService {
       throw error;
     }
   }
+
+
 }
