@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchMinAgeInput = document.getElementById('search-min-age');
   const searchMaxAgeInput = document.getElementById('search-max-age');
   const searchHospitalSelect = document.getElementById('search-hospital');
+  const searchFollowupStatusSelect = document.getElementById('search-followup-status');
   const adviceModuleSelect = document.getElementById('advice-module-select');
   const doctorSelect = document.getElementById('doctor-select');
   const searchButton = document.getElementById('search-btn');
@@ -261,6 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let savedMinAge = '';
   let savedMaxAge = '';
   let savedHospital = '';
+  let savedFollowupStatus = '';
 
   // 直接设置初始值
   searchDiagnosisInput.value = '';
@@ -304,6 +306,11 @@ document.addEventListener('DOMContentLoaded', () => {
       searchHospitalSelect.value = '';
       // 清除本地存储中的医院选择
       localStorage.removeItem('orderList_hospital');
+    }
+    
+    // 重置随访状态选择器
+    if (searchFollowupStatusSelect) {
+      searchFollowupStatusSelect.value = '';
     }
     
     // 同步收起状态的输入值
@@ -473,6 +480,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchHospitalSelect) {
       savedHospital = searchHospitalSelect.value;
     }
+
+    // 保存随访状态
+    savedFollowupStatus = searchFollowupStatusSelect.value;
   }
 
   // 初始化管理模块选项
@@ -633,6 +643,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const minAge = searchMinAgeInput.value;
       const maxAge = searchMaxAgeInput.value;
       const hospitalName = searchHospitalSelect ? searchHospitalSelect.value : '';
+      
+      // 获取随访状态筛选条件
+      const followupStatus = searchFollowupStatusSelect ? searchFollowupStatusSelect.value : '';
 
       // 验证年龄输入
       if (minAge && maxAge) {
@@ -736,6 +749,11 @@ document.addEventListener('DOMContentLoaded', () => {
       // 添加医院筛选参数
       if (hospitalName) {
         url += `&hospitalName=${encodeURIComponent(hospitalName)}`;
+      }
+
+      // 添加随访状态筛选参数
+      if (followupStatus) {
+        url += `&followupStatus=${encodeURIComponent(followupStatus)}`;
       }
 
       // 添加分页参数
@@ -1212,6 +1230,11 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem('orderList_hospital', this.value);
       saveSearchValues();
     });
+  }
+
+  // 添加随访状态筛选器的变更事件监听
+  if (searchFollowupStatusSelect) {
+    searchFollowupStatusSelect.addEventListener('change', saveSearchValues);
   }
 
   // 添加回车键触发搜索的事件监听器

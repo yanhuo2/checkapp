@@ -71,13 +71,11 @@ export class OrderController {
   }
 
   @Get('past-day')
-  @ApiOperation({ summary: 'Retrieve orders by date range' })
+  @ApiOperation({ summary: 'Get orders by date range with pagination' })
   @ApiResponse({
     status: 200,
-    description: 'Return orders for the specified date range',
-    type: PaginatedResponseDto,
+    description: 'Return paginated orders for date range',
   })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
   async getOrdersByDate(
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
@@ -92,6 +90,7 @@ export class OrderController {
     @Query('minAge') minAge?: string,
     @Query('maxAge') maxAge?: string,
     @Query('hospitalName') hospitalName?: string,
+    @Query('followupStatus') followupStatus?: string,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -137,6 +136,7 @@ export class OrderController {
         minAge,
         maxAge,
         hospitalName,
+        followupStatus,
         page,
         limit,
       );

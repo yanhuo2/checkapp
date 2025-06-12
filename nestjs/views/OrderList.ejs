@@ -133,6 +133,15 @@
         flex: 1;
         min-width: 100px;
       }
+      /* 修改第一行布局，减小部分元素宽度 */
+      .search-area .search-row:first-child .search-item.order-type-item {
+        flex: 0.9;
+        min-width: 90px;
+      }
+      .search-area .search-row:first-child .search-item.group-name-item {
+        flex: 0.9;
+        min-width: 90px;
+      }
       .search-area .date-range {
         display: flex;
         align-items: center;
@@ -588,6 +597,13 @@
                 <div class="search-item hospital-item">
                     <select id="search-hospital" class="form-select">
                         <option value="">全部医院</option>
+                    </select>
+                </div>
+                <div class="search-item order-type-item">
+                    <select id="search-followup-status" class="form-select">
+                        <option value="">全部随访状态</option>
+                        <option value="pending">待随访</option>
+                        <option value="today">今日随访</option>
                     </select>
                 </div>
             </div>

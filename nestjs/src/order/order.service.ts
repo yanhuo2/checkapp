@@ -57,6 +57,7 @@ export class OrderService {
     minAge?: string,
     maxAge?: string,
     hospitalName?: string,
+    followupStatus?: string,
     page: number = 1,
     limit: number = 10,
   ): Promise<PaginatedResponseDto<Order>> {
@@ -126,6 +127,31 @@ export class OrderService {
       if (hospitalName) {
         whereConditions += ' AND hsa.name = ?';
         params.push(hospitalName);
+      }
+      
+      // 添加随访状态筛选条件
+      if (followupStatus) {
+        if (followupStatus === 'pending') {
+          // 待随访：查找有待随访记录的客户
+          whereConditions += ` AND EXISTS (
+            SELECT 1 FROM Followup f 
+            JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
+            WHERE f.customer_id = o.Customer_ID 
+            AND fd.category = 'FOLLOWUP_STATUS' 
+            AND (fd.code = 'PENDING' OR fd.name = '待随访')
+            AND f.followup_date IS NOT NULL
+          )`;
+        } else if (followupStatus === 'today') {
+          // 今日随访：查找今天需要随访的客户
+          whereConditions += ` AND EXISTS (
+            SELECT 1 FROM Followup f 
+            JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
+            WHERE f.customer_id = o.Customer_ID 
+            AND fd.category = 'FOLLOWUP_STATUS' 
+            AND (fd.code = 'PENDING' OR fd.name = '待随访')
+            AND f.followup_date = CURDATE()
+          )`;
+        }
       }
 
       // 统计总记录数 - 修复：使用DISTINCT o.ID，避免重复计数
