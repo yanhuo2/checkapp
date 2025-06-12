@@ -480,29 +480,22 @@ document.addEventListener('DOMContentLoaded', () => {
             tinymce.init({
               selector: `#advice-text-${adviceId}`,
               language: 'zh_CN',
-              height: 400,
-              plugins: 'lists link image table code help wordcount',
+              plugins: 'lists link image table code help wordcount autoresize',
+              autoresize_min_height: 200,
+              autoresize_max_height: 800,
               toolbar: 'undo redo | formatselect | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | table | removeformat',
               menubar: 'file edit view insert format tools table help',
-              // 引入health-management-plan.css样式表到编辑器内容区域
               content_css: '/css/health-management-plan.css',
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
               branding: false,
-              // 允许所有 HTML 标签和属性
               valid_elements: '*[*]',
-              // 特别指定允许 CSS 和 JavaScript 标签
               extended_valid_elements: 'link[*],style[*],script[*]',
-              // 允许脚本 URL
               allow_script_urls: true,
-              // 允许命名锚点中的 HTML
               allow_html_in_named_anchor: true,
-              // 禁用 HTML 验证
               verify_html: false,
-              // 防止 URL 转换
               convert_urls: false,
               setup: function(editor) {
-                // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
                   document.getElementById(`advice-text-${adviceId}`).removeAttribute('required');
                 });
