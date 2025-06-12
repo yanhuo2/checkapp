@@ -225,6 +225,22 @@ function loadSurveyData() {
         .then(data => {
             console.log('获取到的问卷数据:', data);
             
+            // 添加调试日志，特别关注月经状况相关字段
+            if (data.answers) {
+                console.log('月经状况(is_menopause)值:', data.answers.is_menopause, 
+                          '类型:', typeof data.answers.is_menopause);
+                console.log('最后一次月经日期:', data.answers.last_period_date);
+            }
+            
+            // 查看问卷模板中月经状况的选项定义
+            if (data.questions && data.questions.menstrualInfo) {
+                const menstrualQuestion = data.questions.menstrualInfo.find(q => q.id === 'is_menopause');
+                if (menstrualQuestion) {
+                    console.log('月经状况问题定义:', menstrualQuestion);
+                    console.log('月经状况选项:', menstrualQuestion.options);
+                }
+            }
+            
             // 隐藏加载中
             $('#survey-loading').addClass('d-none');
             
@@ -586,8 +602,39 @@ function renderQuestionSection(sectionTitle, questions, answers) {
                     </div>
                 `;
             } else if (type === 'radio' || type === 'select') {
-                // 其他单选题处理
-                if (id === 'has_mirena') {
+                // 特殊处理is_menopause字段，将数值0/1转换为A/B
+                if (id === 'is_menopause') {
+                    console.log('处理月经状况字段:', id, '值:', answer);
+                    const hasAnswer = answer !== undefined && answer !== null;
+                    // 将数值转换为字母：1->A(已经停经)，0->B(还有月经)
+                    const letterValue = answer == 1 ? 'A' : 'B';
+                    
+                    sectionHtml += `<div class="mt-2">`;
+                    
+                    if (options && Array.isArray(options)) {
+                        options.forEach(option => {
+                            // 使用转换后的字母值进行比较
+                            const isChecked = option.value === letterValue;
+                            sectionHtml += `
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="${id}" id="${id}_${option.value}" 
+                                        value="${option.value}" ${isChecked ? 'checked' : ''} disabled>
+                                    <label class="form-check-label" for="${id}_${option.value}">
+                                        ${option.label}
+                                    </label>
+                                </div>
+                            `;
+                        });
+                        
+                        if (!hasAnswer) {
+                            sectionHtml += `<span class="text-muted">(未选择)</span>`;
+                        }
+                    } else {
+                        sectionHtml += `<span class="text-muted">(未提供选项)</span>`;
+                    }
+                    
+                    sectionHtml += `</div>`;
+                } else if (id === 'has_mirena') {
                     // 这是一个备用处理，确保has_mirena能得到正确处理
                     const hasAnswer = answer !== undefined && answer !== null;
                     sectionHtml += `
