@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <th>随访日期</th>
                 <th>随访类型</th>
                 <th>随访角色</th>
-                <th>随访内容</th>
+                <th >随访内容</th>
                 <th>下次随访</th>
                 <th>状态</th>
                 <th>创建时间</th>
@@ -659,7 +659,7 @@ document.addEventListener('DOMContentLoaded', function() {
           <td>${formatDate(item.followupDate)}</td>
           <td>${item.followupTypeName || '-'}</td>
           <td>${roleDisplay} ${item.staffName ? `(${item.staffName})` : ''}</td>
-          <td title="${item.content || ''}">${contentPreview || '-'}</td>
+          <td  title="${item.content || ''}" style="word-wrap: break-word; white-space: normal; min-width: 350px;">${item.content || '-'}</td>
           <td>${item.nextFollowupDate ? formatDate(item.nextFollowupDate) : '-'}</td>
           <td>
             <span class="badge bg-${getStatusColor(item.statusName)}">${item.statusName || '-'}</span>
