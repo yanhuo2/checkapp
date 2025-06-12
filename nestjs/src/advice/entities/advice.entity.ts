@@ -29,6 +29,9 @@ export class Advice {
   @Column({ name: 'Advice_Text', type: 'text' })
   adviceText: string;
 
+  @Column({ name: 'service_notes', type: 'text', nullable: true })
+  serviceNotes: string;
+
   @Column({ name: 'Assign_User_ID' })
   assignUserId: number;
 

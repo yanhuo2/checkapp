@@ -20,6 +20,11 @@ export class CreateAdviceDto {
   @IsOptional()
   adviceText?: string;
 
+  @ApiProperty({ description: '服务备注', required: false })
+  @IsString()
+  @IsOptional()
+  serviceNotes?: string;
+
   @ApiProperty({ description: '分配用户ID' })
   @IsNumber()
   assignUserId: number;

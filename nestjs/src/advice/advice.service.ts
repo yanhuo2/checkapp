@@ -46,13 +46,14 @@ export class AdviceService {
       const result = await this.connection.query(`
         INSERT INTO Advice 
         (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
-         Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         createAdviceDto.customerId,
         createAdviceDto.adviceModuleId,
         createAdviceDto.adviceTypeId,
         createAdviceDto.adviceText || '',
+        createAdviceDto.serviceNotes || null,
         createAdviceDto.assignUserId,
         createAdviceDto.adviceUserId,
         createAdviceDto.enable ? 1 : 0,
@@ -107,6 +108,7 @@ export class AdviceService {
           UPDATE Advice 
           SET 
             Advice_Text = ?,
+            service_notes = ?,
             Assign_User_ID = ?,
             Advice_User_ID = ?,
             Enable = ?,
@@ -114,6 +116,7 @@ export class AdviceService {
           WHERE ID = ?
         `, [
           createAdviceDto.adviceText || '',
+          createAdviceDto.serviceNotes || null,
           createAdviceDto.assignUserId,
           createAdviceDto.adviceUserId,
           createAdviceDto.enable ? 1 : 0,
@@ -196,6 +199,7 @@ export class AdviceService {
         SELECT 
           a.ID, a.Customer_ID as customerId, a.Advice_Module_ID as adviceModuleId, 
           a.Advice_Type_ID as adviceTypeId, a.Advice_Text as adviceText,
+          a.service_notes as serviceNotes,
           a.Assign_User_ID as assignUserId, a.Advice_User_ID as adviceUserId,
           a.datetime, a.Enable as enable, a.AI_Created as aiCreated,
           au.Name as assignUserName, adu.Name as adviceUserName,
@@ -448,6 +452,7 @@ export class AdviceService {
             UPDATE Advice 
             SET 
               Advice_Text = ?,
+              service_notes = ?,
               Assign_User_ID = ?,
               Advice_User_ID = ?,
               Enable = ?,
@@ -455,6 +460,7 @@ export class AdviceService {
             WHERE ID = ?
           `, [
             advice.adviceText || '',
+            advice.serviceNotes || null,
             advice.assignUserId,
             advice.adviceUserId,
             advice.enable ? 1 : 0,
@@ -466,13 +472,14 @@ export class AdviceService {
           await this.connection.query(`
             INSERT INTO Advice 
             (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
-             Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+             service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           `, [
             Number(customerId),
             advice.adviceModuleId,
             advice.adviceTypeId,
             advice.adviceText || '',
+            advice.serviceNotes || null,
             advice.assignUserId,
             advice.adviceUserId,
             advice.enable ? 1 : 0,
