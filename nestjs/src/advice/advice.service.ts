@@ -42,7 +42,23 @@ export class AdviceService {
 
   async create(createAdviceDto: CreateAdviceDto): Promise<Advice> {
     try {
-      const advice = this.adviceRepository.create(createAdviceDto);
+      // 直接使用原生SQL插入数据
+      const result = await this.connection.query(`
+        INSERT INTO Advice 
+        (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
+         service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [
+        createAdviceDto.customerId,
+        createAdviceDto.adviceModuleId,
+        createAdviceDto.adviceTypeId,
+        createAdviceDto.adviceText || '',
+        createAdviceDto.serviceNotes || null,
+        createAdviceDto.assignUserId,
+        createAdviceDto.adviceUserId,
+        createAdviceDto.enable ? 1 : 0,
+        createAdviceDto.aiCreated ? 1 : 0
+      ]);
 
       // 更新客户状态为已邀请
       if (createAdviceDto.customerId) {
@@ -51,10 +67,19 @@ export class AdviceService {
           SET status = 1
           WHERE ID = ?
         `;
-        await this.adviceRepository.query(updateQuery, [createAdviceDto.customerId]);
+        await this.connection.query(updateQuery, [createAdviceDto.customerId]);
       }
 
-      return await this.adviceRepository.save(advice);
+      // 获取新创建的记录
+      if (result && result.insertId) {
+        const newAdvice = await this.connection.query(`
+          SELECT * FROM Advice WHERE ID = ?
+        `, [result.insertId]);
+        
+        return newAdvice[0];
+      }
+      
+      throw new Error('Failed to create advice');
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to create advice',
@@ -66,18 +91,45 @@ export class AdviceService {
   async createOrUpdate(createAdviceDto: CreateAdviceDto): Promise<Advice> {
     try {
       // 检查是否已存在相同的建议记录
-      const existingAdvice = await this.adviceRepository.findOne({
-        where: {
-          customerId: createAdviceDto.customerId,
-          adviceModuleId: createAdviceDto.adviceModuleId,
-          adviceTypeId: createAdviceDto.adviceTypeId,
-        },
-      });
+      const existingAdvice = await this.connection.query(`
+        SELECT * FROM Advice 
+        WHERE Customer_ID = ? 
+        AND Advice_Module_ID = ? 
+        AND Advice_Type_ID = ?
+      `, [
+        createAdviceDto.customerId,
+        createAdviceDto.adviceModuleId,
+        createAdviceDto.adviceTypeId
+      ]);
 
-      if (existingAdvice) {
+      if (existingAdvice && existingAdvice.length > 0) {
         // 如果存在，则更新记录
-        Object.assign(existingAdvice, createAdviceDto);
-        return await this.adviceRepository.save(existingAdvice);
+        await this.connection.query(`
+          UPDATE Advice 
+          SET 
+            Advice_Text = ?,
+            service_notes = ?,
+            Assign_User_ID = ?,
+            Advice_User_ID = ?,
+            Enable = ?,
+            AI_Created = ?
+          WHERE ID = ?
+        `, [
+          createAdviceDto.adviceText || '',
+          createAdviceDto.serviceNotes || null,
+          createAdviceDto.assignUserId,
+          createAdviceDto.adviceUserId,
+          createAdviceDto.enable ? 1 : 0,
+          createAdviceDto.aiCreated ? 1 : 0,
+          existingAdvice[0].ID
+        ]);
+        
+        // 获取更新后的记录
+        const updated = await this.connection.query(`
+          SELECT * FROM Advice WHERE ID = ?
+        `, [existingAdvice[0].ID]);
+        
+        return updated[0];
       } else {
         // 如果不存在，则创建新记录
         return await this.create(createAdviceDto);
@@ -142,11 +194,32 @@ export class AdviceService {
    */
   async getByCustomerID(customerId: number): Promise<Advice[]> {
     try {
-      return await this.adviceRepository.find({
-        where: { customerId },
-        relations: ['assignUser', 'adviceUser', 'adviceModule', 'adviceType'],
-        order: { datetime: 'DESC' }
-      });
+      // 使用原始SQL查询，避免实体类与数据库表结构不一致的问题
+      const advices = await this.connection.query(`
+        SELECT 
+          a.ID, a.Customer_ID as customerId, a.Advice_Module_ID as adviceModuleId, 
+          a.Advice_Type_ID as adviceTypeId, a.Advice_Text as adviceText,
+          a.service_notes as serviceNotes,
+          a.Assign_User_ID as assignUserId, a.Advice_User_ID as adviceUserId,
+          a.datetime, a.Enable as enable, a.AI_Created as aiCreated,
+          au.Name as assignUserName, adu.Name as adviceUserName,
+          am.Name as adviceModuleName, at.Name as adviceTypeName
+        FROM Advice a
+        LEFT JOIN User au ON a.Assign_User_ID = au.ID
+        LEFT JOIN User adu ON a.Advice_User_ID = adu.ID
+        LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+        LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+        WHERE a.Customer_ID = ?
+        ORDER BY a.datetime DESC
+      `, [customerId]);
+      
+      return advices.map(a => ({
+        ...a,
+        assignUser: { ID: a.assignUserId, Name: a.assignUserName },
+        adviceUser: { ID: a.adviceUserId, Name: a.adviceUserName },
+        adviceModule: { ID: a.adviceModuleId, Name: a.adviceModuleName },
+        adviceType: { ID: a.adviceTypeId, Name: a.adviceTypeName }
+      }));
     } catch (error) {
       this.logger.error(`Error getting advice by customer ID: ${error.message}`, error.stack);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -361,38 +434,57 @@ export class AdviceService {
       this.logger.log(`开始更新客户 ${customerId} 的建议数据`);
       
       for (const advice of adviceData) {
-        const existing = await this.adviceRepository.findOne({
-          where: {
-            customerId: Number(customerId),
-            adviceModuleId: advice.adviceModuleId,
-            adviceTypeId: advice.adviceTypeId
-          }
-        });
+        // 使用原生SQL查询检查是否存在记录
+        const existing = await this.connection.query(`
+          SELECT * FROM Advice 
+          WHERE Customer_ID = ? 
+          AND Advice_Module_ID = ? 
+          AND Advice_Type_ID = ?
+        `, [
+          Number(customerId),
+          advice.adviceModuleId,
+          advice.adviceTypeId
+        ]);
 
-        if (existing) {
-          await this.adviceRepository.update(
-            { ID: existing.ID },
-            {
-              adviceText: advice.adviceText,
-              assignUserId: advice.assignUserId,
-              adviceUserId: advice.adviceUserId,
-              enable: advice.enable || false,
-              aiCreated: advice.aiCreated || false,
-              serviceNotes: advice.serviceNotes
-            }
-          );
+        if (existing && existing.length > 0) {
+          // 使用原生SQL更新记录
+          await this.connection.query(`
+            UPDATE Advice 
+            SET 
+              Advice_Text = ?,
+              service_notes = ?,
+              Assign_User_ID = ?,
+              Advice_User_ID = ?,
+              Enable = ?,
+              AI_Created = ?
+            WHERE ID = ?
+          `, [
+            advice.adviceText || '',
+            advice.serviceNotes || null,
+            advice.assignUserId,
+            advice.adviceUserId,
+            advice.enable ? 1 : 0,
+            advice.aiCreated ? 1 : 0,
+            existing[0].ID
+          ]);
         } else {
-          await this.adviceRepository.save({
-            customerId: Number(customerId),
-            adviceModuleId: advice.adviceModuleId,
-            adviceTypeId: advice.adviceTypeId,
-            adviceText: advice.adviceText,
-            assignUserId: advice.assignUserId,
-            adviceUserId: advice.adviceUserId,
-            enable: advice.enable || false,
-            aiCreated: advice.aiCreated || false,
-            serviceNotes: advice.serviceNotes
-          });
+          // 使用原生SQL插入记录
+          await this.connection.query(`
+            INSERT INTO Advice 
+            (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
+             service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `, [
+            Number(customerId),
+            advice.adviceModuleId,
+            advice.adviceTypeId,
+            advice.adviceText || '',
+            advice.serviceNotes || null,
+            advice.assignUserId,
+            advice.adviceUserId,
+            advice.enable ? 1 : 0,
+            advice.aiCreated ? 1 : 0
+          ]);
         }
       }
 
