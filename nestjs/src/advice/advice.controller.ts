@@ -58,11 +58,14 @@ export class AdviceController {
         data: advices,
       };
     } catch (error) {
-      return {
-        code: 500,
-        message: error.message || '建议创建或更新失败',
-        data: null,
-      };
+      throw new HttpException(
+        {
+          code: 500,
+          message: error.message || '建议创建或更新失败',
+          data: null,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 

@@ -37,9 +37,4 @@ export class CreateAdviceDto {
   @IsBoolean()
   @IsOptional()
   aiCreated?: boolean;
-
-  @ApiProperty({ description: '服务备注', required: false })
-  @IsString()
-  @IsOptional()
-  serviceNotes?: string;
 }

@@ -48,9 +48,6 @@ export class Advice {
   @Column({ name: 'AI_Created', type: 'tinyint', default: 0 })
   aiCreated: boolean;
 
-  @Column({ name: 'service_notes', type: 'text', nullable: true })
-  serviceNotes: string;
-
   @ManyToOne(() => Customer)
   @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
   customer: Customer;
