@@ -745,23 +745,28 @@ document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('followup-id').value = followup.ID;
       document.getElementById('followup-customer-id').value = followup.customerId;
       document.getElementById('followup-type').value = followup.dictId;
-      
-      // 设置人员ID
-      if (followup.staffId) {
-        // 延迟设置人员ID，确保人员列表已加载
-        setTimeout(() => {
-          document.getElementById('followup-staff-id').value = followup.staffId;
-        }, 500);
-      }
-      
       document.getElementById('followup-date').value = formatDateForInput(followup.followupDate);
       document.getElementById('followup-status').value = followup.statusDictId;
       document.getElementById('followup-next-date').value = followup.nextFollowupDate ? formatDateForInput(followup.nextFollowupDate) : '';
+      document.getElementById('followup-content').value = followup.content || '';
       
       // 设置操作人（如果有）或使用当前登录用户ID
       document.getElementById('followup-operator').value = followup.operatorBy || $('#session-data').data('user-id');
       
-      document.getElementById('followup-content').value = followup.content || '';
+      // 先设置角色ID
+      if (followup.roleId) {
+        document.getElementById('followup-role-id').value = followup.roleId;
+        
+        // 手动触发角色变化事件，加载对应的人员列表
+        await loadStaffByRoleId(followup.roleId);
+        
+        // 延迟设置人员ID，确保人员列表已加载
+        setTimeout(() => {
+          if (followup.staffId) {
+            document.getElementById('followup-staff-id').value = followup.staffId;
+          }
+        }, 500);
+      }
       
       // 更新模态框标题
       document.getElementById('followupModalLabel').textContent = '编辑随访记录';
