@@ -802,6 +802,71 @@
             border: 1px solid #edf2f7;
         }
 
+        /* 审核状态样式 */
+        #approval-status .badge {
+            border-radius: 25px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        #approval-status .badge.bg-warning {
+            background-color: #ffc107 !important;
+            color: #000;
+        }
+
+        #approval-status .badge.bg-success {
+            background-color: #198754 !important;
+            color: #fff;
+        }
+
+        #approval-status .badge.bg-secondary {
+            background-color: #6c757d !important;
+            color: #fff;
+        }
+
+        /* 审核按钮样式 */
+        #approve-advice-btn:hover {
+            background-color: #157347;
+            border-color: #146c43;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(21, 135, 71, 0.2);
+        }
+
+        #reject-advice-btn:hover {
+            background-color: #e0a800;
+            border-color: #d39e00;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.2);
+        }
+
+        /* 建议内容项审核状态指示器 */
+        .advice-status-indicator {
+            display: flex;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .advice-status-indicator .badge {
+            font-size: 0.75rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 15px;
+            white-space: nowrap;
+        }
+
+        /* 确保form-label使用flexbox布局 */
+        #advice-inputs-container .form-label {
+            color: #1a73e8;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: flex !important;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid #e8f0fe;
+            letter-spacing: 0.3px;
+        }
+
         #advice-inputs-container .mb-3 {
             background: #ffffff;
             border-radius: 12px;
@@ -818,16 +883,7 @@
             transform: translateY(-2px);
         }
 
-        #advice-inputs-container .form-label {
-            color: #1a73e8;
-            font-size: 1.25rem;
-            font-weight: 600;
-            margin-bottom: 1.2rem;
-            display: block;
-            padding-bottom: 0.8rem;
-            border-bottom: 2px solid #e8f0fe;
-            letter-spacing: 0.3px;
-        }
+
 
         #advice-inputs-container textarea.form-control {
             border: 2px solid #e8f0fe;
@@ -1650,9 +1706,22 @@
                             <input type="hidden" id="order-id" name="order-id" value="<%= orderID %>">
                             <div id="advice-inputs-container" class="mb-3"></div>
                             <div class="text-center mt-4 mb-5">
-                                <button type="button" id="save-advice-btn" class="btn btn-primary px-5 py-2">
-                                    <i class="fas fa-save me-2"></i>保存更改
-                                </button>
+                                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                                    <button type="button" id="save-advice-btn" class="btn btn-primary px-5 py-2">
+                                        <i class="fas fa-save me-2"></i>保存更改
+                                    </button>
+                                    <button type="button" id="approve-advice-btn" class="btn btn-success px-4 py-2" style="display: none;">
+                                        <i class="fas fa-check me-2"></i>审核通过
+                                    </button>
+                                    <button type="button" id="reject-advice-btn" class="btn btn-warning px-4 py-2" style="display: none;">
+                                        <i class="fas fa-times me-2"></i>退回修改
+                                    </button>
+                                </div>
+                                <div id="approval-status" class="mt-3" style="display: none;">
+                                    <span class="badge fs-6 px-3 py-2">
+                                        <i class="fas fa-clock me-1"></i>待审核
+                                    </span>
+                                </div>
                             </div>
                         </form>
                     </div>

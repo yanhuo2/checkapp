@@ -271,17 +271,21 @@ export class AdviceService {
   ): Promise<any[]> {
     try {
       const updatePromises = updateAdvices.map(async ({ adviceId, adviceText }) => {
-        const result = await this.adviceRepository.update(
-          { ID: Number(adviceId) },
-          { adviceText, aiCreated: false }
-        );
-        return { adviceId, affected: result.affected };
+        // 使用原生SQL更新，确保Enable字段重置为0（待审核状态）
+        await this.connection.query(`
+          UPDATE Advice 
+          SET Advice_Text = ?, AI_Created = 0, Enable = 0
+          WHERE ID = ?
+        `, [adviceText, Number(adviceId)]);
+        
+        return { adviceId, affected: 1 };
       });
 
       const results = await Promise.all(updatePromises);
+      this.logger.log(`批量更新了 ${results.length} 条建议，状态重置为待审核`);
       return results;
     } catch (error) {
-      console.error('批量更新建议时出错:', error);
+      this.logger.error('批量更新建议时出错:', error);
       throw error;
     }
   }
@@ -533,6 +537,112 @@ export class AdviceService {
       return await this.getByCustomerID(customer.ID);
     } catch (error) {
       this.logger.error(`Error getting advice by customer number: ${error.message}`, error.stack);
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  // 审核通过建议
+  async approveAdvice(adviceId: number, userId: number): Promise<void> {
+    try {
+      this.logger.log(`用户 ${userId} 审核通过建议 ${adviceId}`);
+      
+      // 检查建议是否存在
+      const advice = await this.connection.query(`
+        SELECT * FROM Advice WHERE ID = ?
+      `, [adviceId]);
+
+      if (!advice || advice.length === 0) {
+        throw new HttpException('建议不存在', HttpStatus.NOT_FOUND);
+      }
+
+      // 检查当前用户是否是该建议的负责医生
+      if (advice[0].Advice_User_ID !== userId) {
+        throw new HttpException('只有负责医生可以审核该建议', HttpStatus.FORBIDDEN);
+      }
+
+      // 更新建议状态为已审核
+      await this.connection.query(`
+        UPDATE Advice 
+        SET Enable = 1
+        WHERE ID = ?
+      `, [adviceId]);
+
+      this.logger.log(`建议 ${adviceId} 审核通过`);
+    } catch (error) {
+      this.logger.error(`审核建议失败: ${error.message}`, error.stack);
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  // 退回建议修改
+  async rejectAdvice(adviceId: number, userId: number, reason?: string): Promise<void> {
+    try {
+      this.logger.log(`用户 ${userId} 退回建议 ${adviceId} 修改，原因: ${reason || '无'}`);
+      
+      // 检查建议是否存在
+      const advice = await this.connection.query(`
+        SELECT * FROM Advice WHERE ID = ?
+      `, [adviceId]);
+
+      if (!advice || advice.length === 0) {
+        throw new HttpException('建议不存在', HttpStatus.NOT_FOUND);
+      }
+
+      // 检查当前用户是否是该建议的负责医生
+      if (advice[0].Advice_User_ID !== userId) {
+        throw new HttpException('只有负责医生可以退回该建议', HttpStatus.FORBIDDEN);
+      }
+
+      // 更新建议状态为待审核（保持Enable=0）
+      await this.connection.query(`
+        UPDATE Advice 
+        SET Enable = 0
+        WHERE ID = ?
+      `, [adviceId]);
+
+      // 可以在这里添加退回原因的记录逻辑
+      if (reason) {
+        // 记录退回原因到日志表或其他地方
+        this.logger.log(`建议 ${adviceId} 退回原因: ${reason}`);
+      }
+
+      this.logger.log(`建议 ${adviceId} 已退回修改`);
+    } catch (error) {
+      this.logger.error(`退回建议失败: ${error.message}`, error.stack);
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  // 获取客户建议的审核状态
+  async getApprovalStatus(customerId: number): Promise<any> {
+    try {
+      const advices = await this.connection.query(`
+        SELECT 
+          a.ID,
+          a.Advice_Type_ID as adviceTypeId,
+          a.Enable as enable,
+          at.Name as adviceTypeName,
+          au.Name as adviceUserName,
+          a.Advice_User_ID as adviceUserId
+        FROM Advice a
+        LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+        LEFT JOIN User au ON a.Advice_User_ID = au.ID
+        WHERE a.Customer_ID = ?
+        ORDER BY a.Advice_Type_ID
+      `, [customerId]);
+
+      return advices.map(advice => ({
+        adviceId: advice.ID,
+        adviceTypeId: advice.adviceTypeId,
+        adviceTypeName: advice.adviceTypeName,
+        enable: advice.enable,
+        status: advice.enable ? 'approved' : 'pending',
+        statusText: advice.enable ? '已审核' : '待审核',
+        adviceUserId: advice.adviceUserId,
+        adviceUserName: advice.adviceUserName
+      }));
+    } catch (error) {
+      this.logger.error(`获取审核状态失败: ${error.message}`, error.stack);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }

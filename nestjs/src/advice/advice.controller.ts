@@ -85,6 +85,93 @@ export class AdviceController {
     }
   }
 
+  @Get('approval-status/:customerId')
+  @ApiOperation({ summary: '获取客户建议的审核状态' })
+  @ApiParam({ name: 'customerId', description: '客户ID', required: true })
+  async getApprovalStatus(@Param('customerId') customerId: string) {
+    try {
+      const status = await this.adviceService.getApprovalStatus(Number(customerId));
+      return {
+        code: 200,
+        message: '获取审核状态成功',
+        data: status,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '获取审核状态失败',
+        data: null,
+      };
+    }
+  }
+
+  @Put('approve/:adviceId')
+  @ApiOperation({ summary: '审核通过建议' })
+  @ApiParam({ name: 'adviceId', description: '建议ID', required: true })
+  @ApiBody({
+    description: '审核信息',
+    schema: {
+      type: 'object',
+      properties: {
+        userId: { type: 'number', description: '审核用户ID' },
+      },
+      required: ['userId'],
+    },
+  })
+  async approveAdvice(
+    @Param('adviceId') adviceId: string,
+    @Body() body: { userId: number },
+  ) {
+    try {
+      await this.adviceService.approveAdvice(Number(adviceId), body.userId);
+      return {
+        code: 200,
+        message: '建议审核通过',
+        data: null,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '审核失败',
+        data: null,
+      };
+    }
+  }
+
+  @Put('reject/:adviceId')
+  @ApiOperation({ summary: '退回建议修改' })
+  @ApiParam({ name: 'adviceId', description: '建议ID', required: true })
+  @ApiBody({
+    description: '退回信息',
+    schema: {
+      type: 'object',
+      properties: {
+        userId: { type: 'number', description: '操作用户ID' },
+        reason: { type: 'string', description: '退回原因' },
+      },
+      required: ['userId'],
+    },
+  })
+  async rejectAdvice(
+    @Param('adviceId') adviceId: string,
+    @Body() body: { userId: number; reason?: string },
+  ) {
+    try {
+      await this.adviceService.rejectAdvice(Number(adviceId), body.userId, body.reason);
+      return {
+        code: 200,
+        message: '建议已退回修改',
+        data: null,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || '退回失败',
+        data: null,
+      };
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get advice by ID' })
   @ApiParam({ name: 'id', description: 'Advice ID', required: true })
@@ -405,4 +492,5 @@ export class AdviceController {
       };
     }
   }
+
 }
