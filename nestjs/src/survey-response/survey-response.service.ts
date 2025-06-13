@@ -129,7 +129,7 @@ export class SurveyResponseService {
    */
   private async getQuestionsTemplate(): Promise<any> {
     // 实际环境中，这里应该从数据库或配置文件中获取问卷题目
-    // 这里提供一个模拟的问卷题目结构，完全按照小程序内容
+    // 这里提供一个完全按照小程序内容编写的问题结构
     return {
       basicInfo: [
         { id: 'birth_date', title: '出生日期', type: 'date' },
