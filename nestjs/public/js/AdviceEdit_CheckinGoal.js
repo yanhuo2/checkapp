@@ -359,7 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!orderId) {
         alert('无效的 OrderID');
-        window.location.href = '/AdviceList.html';
+        window.location.href = '/OrderList';
         return;
     }
 

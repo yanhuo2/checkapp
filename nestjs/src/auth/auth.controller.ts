@@ -100,7 +100,7 @@ export class AuthController {
           redirectUrl = '/Setup';
           break;
         case 2:
-          redirectUrl = `/AdviceList`;
+          redirectUrl = '/OrderList';
           break;
         case 3:
           redirectUrl = '/OrderList';

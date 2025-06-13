@@ -72,14 +72,7 @@ export class WebController {
     };
   }
 
-  @Get('/AdviceList')
-  @Render('AdviceList')
-  adviceList(@Req() req: Request) {
-    return {
-      title: 'Advice List',
-      session: req.session,
-    };
-  }
+
 
   @Get('/AdviceEdit/:orderID')
   @Render('AdviceEdit')
