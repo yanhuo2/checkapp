@@ -1981,6 +1981,15 @@ function initTabStatePersistence() {
         if (savedTabLink) {
           // 模拟点击事件来激活选项卡
           savedTabLink.click();
+          
+          // 特殊处理随访标签，确保数据加载
+          if (savedTab === 'follow-up' && typeof window.loadFollowupData === 'function') {
+            // 短暂延迟确保DOM已完全更新
+            setTimeout(() => {
+              console.log('通过标签状态恢复加载随访数据');
+              window.loadFollowupData();
+            }, 200);
+          }
         }
       }, 500);
     }
