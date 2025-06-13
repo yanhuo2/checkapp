@@ -130,6 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 添加自定义调整
   applyCustomStyleAdjustments();
   
+  // 初始化选项卡状态保存功能
+  initTabStatePersistence();
+  
   if (!orderId || isNaN(orderId)) {
     alert('无效的订单ID');
     window.location.href = '/OrderList';
@@ -1942,3 +1945,42 @@ document.addEventListener('DOMContentLoaded', function() {
     loadApprovalStatus();
   }, 1000);
 });
+
+// 选项卡状态保存功能
+function initTabStatePersistence() {
+  const TAB_STATE_KEY = 'adviceEdit_activeTab';
+  
+  // 恢复上次选择的选项卡
+  function restoreActiveTab() {
+    const savedTab = localStorage.getItem(TAB_STATE_KEY);
+    if (savedTab) {
+      // 等待DOM完全加载后再恢复状态
+      setTimeout(() => {
+        const savedTabLink = document.querySelector(`.medical-tab-link[data-type="${savedTab}"]`);
+        if (savedTabLink) {
+          // 模拟点击事件来激活选项卡
+          savedTabLink.click();
+        }
+      }, 500);
+    }
+  }
+  
+  // 保存选项卡状态
+  function saveActiveTab(tabType) {
+    localStorage.setItem(TAB_STATE_KEY, tabType);
+  }
+  
+  // 监听选项卡点击事件
+  document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('medical-tab-link') || e.target.closest('.medical-tab-link')) {
+      const tabLink = e.target.classList.contains('medical-tab-link') ? e.target : e.target.closest('.medical-tab-link');
+      const tabType = tabLink.getAttribute('data-type');
+      if (tabType) {
+        saveActiveTab(tabType);
+      }
+    }
+  });
+  
+  // 页面加载时恢复选项卡状态
+  restoreActiveTab();
+}
