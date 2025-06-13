@@ -248,7 +248,10 @@ document.addEventListener('DOMContentLoaded', () => {
             loadHealthService(orderId);
             break;
           case 'follow-up':
-            // 随访暂不实现
+            // 调用随访功能的数据加载函数
+            if (typeof window.loadFollowupData === 'function') {
+              window.loadFollowupData();
+            }
             break;
         }
       });

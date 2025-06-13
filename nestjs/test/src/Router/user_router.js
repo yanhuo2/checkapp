@@ -46,11 +46,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    if (user.PositionID === 2) {
-      res.render('AdviceList', { userID: user.ID, req });
-    } else {
-      res.json(user);
-    }
+    res.json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

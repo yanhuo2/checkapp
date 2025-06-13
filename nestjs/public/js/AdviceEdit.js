@@ -130,6 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 添加自定义调整
   applyCustomStyleAdjustments();
   
+  // 初始化选项卡状态保存功能
+  initTabStatePersistence();
+  
   if (!orderId || isNaN(orderId)) {
     alert('无效的订单ID');
     window.location.href = '/OrderList';
@@ -462,9 +465,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const adviceDiv = document.createElement('div');
             adviceDiv.className = 'mb-3 position-relative';
             const adviceId = advice.ID || advice.id; // 兼容大小写字段名
+            const isApproved = advice.enable || advice.Enable; // 兼容大小写字段名
+            const statusBadge = isApproved 
+              ? '<span class="badge bg-success">已审核</span>'
+              : '<span class="badge bg-warning text-dark">待审核</span>';
+            
             adviceDiv.innerHTML = `
-                <label for="advice-text-${adviceId}" class="form-label">
+                <label for="advice-text-${adviceId}" class="form-label d-flex justify-content-between align-items-center">
                     <span>${advice.adviceType?.name || advice.adviceTypeName || '建议类型'}</span>
+                    <div class="advice-status-indicator">
+                        ${statusBadge}
+                    </div>
                 </label>
                 <div class="editor-container">
                     <textarea
@@ -472,6 +483,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         id="advice-text-${adviceId}"
                         name="advice-text-${adviceId}"
                         rows="10"
+                        data-advice-id="${adviceId}"
+                        data-approved="${isApproved ? 'true' : 'false'}"
                     >${advice.adviceText || ""}</textarea>
                 </div>
             `;
@@ -480,29 +493,22 @@ document.addEventListener('DOMContentLoaded', () => {
             tinymce.init({
               selector: `#advice-text-${adviceId}`,
               language: 'zh_CN',
-              height: 400,
-              plugins: 'lists link image table code help wordcount',
+              plugins: 'lists link image table code help wordcount autoresize',
+              autoresize_min_height: 200,
+              autoresize_max_height: 800,
               toolbar: 'undo redo | formatselect | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | table | removeformat',
               menubar: 'file edit view insert format tools table help',
-              // 引入health-management-plan.css样式表到编辑器内容区域
               content_css: '/css/health-management-plan.css',
               content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:16px }',
               placeholder: '请输入建议内容...',
               branding: false,
-              // 允许所有 HTML 标签和属性
               valid_elements: '*[*]',
-              // 特别指定允许 CSS 和 JavaScript 标签
               extended_valid_elements: 'link[*],style[*],script[*]',
-              // 允许脚本 URL
               allow_script_urls: true,
-              // 允许命名锚点中的 HTML
               allow_html_in_named_anchor: true,
-              // 禁用 HTML 验证
               verify_html: false,
-              // 防止 URL 转换
               convert_urls: false,
               setup: function(editor) {
-                // 在编辑器初始化后移除textarea的required属性
                 editor.on('init', function() {
                   document.getElementById(`advice-text-${adviceId}`).removeAttribute('required');
                 });
@@ -1151,6 +1157,29 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(result.message || '保存失败');
       }
       showToast('保存成功');
+      
+      // 添加成功动画效果
+      const saveBtn = document.getElementById('save-advice-btn');
+      if (saveBtn) {
+        saveBtn.classList.add('btn-success-pulse');
+        setTimeout(() => {
+          saveBtn.classList.remove('btn-success-pulse');
+        }, 600);
+      }
+      
+      // 保存成功后，重置所有建议状态为待审核
+      document.querySelectorAll('textarea[data-advice-id]').forEach(textarea => {
+        textarea.setAttribute('data-approved', 'false');
+        const statusIndicator = textarea.closest('.mb-3').querySelector('.advice-status-indicator');
+        if (statusIndicator) {
+          statusIndicator.innerHTML = '<span class="badge bg-warning text-dark">待审核</span>';
+        }
+      });
+      
+      // 重新加载审核状态
+      setTimeout(() => {
+        loadApprovalStatus();
+      }, 500);
     } catch (error) {
       console.error('Error saving advice:', error);
       showToast(`保存失败: ${error.message}`);
@@ -1658,4 +1687,330 @@ function applyCustomStyleAdjustments() {
   
   // 页面加载完成后检查体检记录样式
   setTimeout(checkPhysicalExamStyles, 1000);
+  
+  // 加载审核状态
+  setTimeout(() => {
+    loadApprovalStatus();
+  }, 1500);
+}
+
+// 审核功能相关代码
+// 加载审核状态
+async function loadApprovalStatus() {
+  try {
+    console.log('开始加载审核状态, 客户ID:', window.currentCustomerId);
+    
+    if (!window.currentCustomerId) {
+      console.log('没有客户ID，跳过审核状态加载');
+      return;
+    }
+
+    const url = `/api/advice/approval-status/${window.currentCustomerId}`;
+    console.log('请求URL:', url);
+    
+    const response = await fetch(url);
+    console.log('响应状态:', response.status);
+    
+    if (!response.ok) {
+      throw new Error('获取审核状态失败');
+    }
+
+    const result = await response.json();
+    console.log('API响应结果:', result);
+    
+    const approvalData = result.data || [];
+    console.log('审核数据:', approvalData);
+    
+    // 更新页面显示
+    updateApprovalUI(approvalData);
+  } catch (error) {
+    console.error('Error loading approval status:', error);
+  }
+}
+
+// 更新审核UI
+function updateApprovalUI(approvalData) {
+  const userId = $('#session-data').data('user-id');
+  const approveBtn = document.getElementById('approve-advice-btn');
+  const rejectBtn = document.getElementById('reject-advice-btn');
+  const statusDiv = document.getElementById('approval-status');
+  
+  console.log('审核UI更新 - 当前用户ID:', userId, '类型:', typeof userId);
+  console.log('审核数据:', approvalData);
+  console.log('session-data元素:', $('#session-data')[0]);
+  
+  if (!approvalData || approvalData.length === 0) {
+    console.log('没有审核数据');
+    return;
+  }
+
+  // 检查当前用户是否是负责医生
+  const isResponsibleDoctor = approvalData.some(advice => {
+    console.log(`检查建议 ${advice.adviceId}: adviceUserId=${advice.adviceUserId}, 当前用户=${userId}`);
+    return advice.adviceUserId === userId;
+  });
+  
+  console.log('是否为负责医生:', isResponsibleDoctor);
+  
+  if (isResponsibleDoctor) {
+    // 检查是否有待审核的建议
+    const hasPendingAdvice = approvalData.some(advice => advice.status === 'pending');
+    const hasApprovedAdvice = approvalData.some(advice => advice.status === 'approved');
+    
+    console.log('有待审核建议:', hasPendingAdvice);
+    console.log('有已审核建议:', hasApprovedAdvice);
+    
+    if (hasPendingAdvice) {
+      console.log('显示审核按钮');
+      if (approveBtn) approveBtn.style.display = 'inline-block';
+      if (rejectBtn) rejectBtn.style.display = 'inline-block';
+      if (statusDiv) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = '<span class="badge bg-warning text-dark fs-6 px-3 py-2"><i class="fas fa-clock me-1"></i>待审核</span>';
+      }
+    } else if (hasApprovedAdvice) {
+      console.log('显示已审核状态');
+      if (approveBtn) approveBtn.style.display = 'none';
+      if (rejectBtn) rejectBtn.style.display = 'inline-block';
+      if (statusDiv) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = '<span class="badge bg-success fs-6 px-3 py-2"><i class="fas fa-check me-1"></i>已审核</span>';
+      }
+    }
+  } else {
+    console.log('当前用户不是负责医生，隐藏审核按钮');
+  }
+}
+
+// 审核通过处理函数
+async function approveAdviceHandler() {
+  try {
+    const userId = $('#session-data').data('user-id');
+    if (!userId) {
+      showToast('无法获取用户信息', 'error');
+      return;
+    }
+
+    // 获取所有待审核的建议
+    const pendingAdvices = [];
+    document.querySelectorAll('textarea[data-approved="false"]').forEach(textarea => {
+      const adviceId = textarea.getAttribute('data-advice-id');
+      if (adviceId) {
+        pendingAdvices.push(adviceId);
+      }
+    });
+
+    if (pendingAdvices.length === 0) {
+      showToast('没有待审核的建议', 'warning');
+      return;
+    }
+
+    // 确认对话框
+    if (!confirm(`确定要审核通过 ${pendingAdvices.length} 条建议吗？`)) {
+      return;
+    }
+
+    // 显示加载状态
+    const approveBtn = document.getElementById('approve-advice-btn');
+    const originalText = approveBtn.innerHTML;
+    approveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>审核中...';
+    approveBtn.disabled = true;
+
+    // 批量审核
+    const approvePromises = pendingAdvices.map(adviceId => 
+      fetch(`/api/advice/approve/${adviceId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId }),
+      })
+    );
+
+    await Promise.all(approvePromises);
+    
+    showToast('建议审核通过', 'success');
+    
+    // 添加成功动画效果
+    approveBtn.classList.add('btn-success-pulse');
+    setTimeout(() => {
+      approveBtn.classList.remove('btn-success-pulse');
+    }, 600);
+    
+    // 重新加载审核状态
+    await loadApprovalStatus();
+    
+          // 更新建议状态显示
+      pendingAdvices.forEach(adviceId => {
+        const textarea = document.querySelector(`textarea[data-advice-id="${adviceId}"]`);
+        if (textarea) {
+          textarea.setAttribute('data-approved', 'true');
+          const statusIndicator = textarea.closest('.mb-3').querySelector('.advice-status-indicator');
+          if (statusIndicator) {
+            statusIndicator.innerHTML = '<span class="badge bg-success">已审核</span>';
+          }
+        }
+      });
+
+  } catch (error) {
+    console.error('Error approving advice:', error);
+    showToast('审核失败: ' + error.message, 'error');
+  } finally {
+    // 恢复按钮状态
+    const approveBtn = document.getElementById('approve-advice-btn');
+    approveBtn.innerHTML = '<i class="fas fa-check me-2"></i>审核通过';
+    approveBtn.disabled = false;
+  }
+}
+
+// 退回修改处理函数
+async function rejectAdviceHandler() {
+  try {
+    const userId = $('#session-data').data('user-id');
+    if (!userId) {
+      showToast('无法获取用户信息', 'error');
+      return;
+    }
+
+    // 获取所有建议
+    const allAdvices = [];
+    document.querySelectorAll('textarea[data-advice-id]').forEach(textarea => {
+      const adviceId = textarea.getAttribute('data-advice-id');
+      if (adviceId) {
+        allAdvices.push(adviceId);
+      }
+    });
+
+    if (allAdvices.length === 0) {
+      showToast('没有可退回的建议', 'warning');
+      return;
+    }
+
+    // 询问退回原因
+    const reason = prompt('请输入退回原因（可选）：');
+    
+    // 确认对话框
+    if (!confirm(`确定要退回 ${allAdvices.length} 条建议进行修改吗？`)) {
+      return;
+    }
+
+    // 显示加载状态
+    const rejectBtn = document.getElementById('reject-advice-btn');
+    const originalText = rejectBtn.innerHTML;
+    rejectBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>退回中...';
+    rejectBtn.disabled = true;
+
+    // 批量退回
+    const rejectPromises = allAdvices.map(adviceId => 
+      fetch(`/api/advice/reject/${adviceId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId, reason }),
+      })
+    );
+
+    await Promise.all(rejectPromises);
+    
+    showToast('建议已退回修改', 'success');
+    
+    // 添加成功动画效果
+    rejectBtn.classList.add('btn-success-pulse');
+    setTimeout(() => {
+      rejectBtn.classList.remove('btn-success-pulse');
+    }, 600);
+    
+    // 重新加载审核状态
+    await loadApprovalStatus();
+    
+          // 更新建议状态显示
+      allAdvices.forEach(adviceId => {
+        const textarea = document.querySelector(`textarea[data-advice-id="${adviceId}"]`);
+        if (textarea) {
+          textarea.setAttribute('data-approved', 'false');
+          const statusIndicator = textarea.closest('.mb-3').querySelector('.advice-status-indicator');
+          if (statusIndicator) {
+            statusIndicator.innerHTML = '<span class="badge bg-warning text-dark">待审核</span>';
+          }
+        }
+      });
+
+  } catch (error) {
+    console.error('Error rejecting advice:', error);
+    showToast('退回失败: ' + error.message, 'error');
+  } finally {
+    // 恢复按钮状态
+    const rejectBtn = document.getElementById('reject-advice-btn');
+    rejectBtn.innerHTML = '<i class="fas fa-times me-2"></i>退回修改';
+    rejectBtn.disabled = false;
+  }
+}
+
+// 绑定审核按钮事件（在DOM加载完成后）
+document.addEventListener('DOMContentLoaded', function() {
+  // 等待一段时间确保其他初始化完成
+  setTimeout(() => {
+    const approveBtn = document.getElementById('approve-advice-btn');
+    const rejectBtn = document.getElementById('reject-advice-btn');
+    
+    if (approveBtn) {
+      approveBtn.addEventListener('click', approveAdviceHandler);
+    }
+    
+    if (rejectBtn) {
+      rejectBtn.addEventListener('click', rejectAdviceHandler);
+    }
+    
+    // 加载审核状态
+    loadApprovalStatus();
+  }, 1000);
+});
+
+// 选项卡状态保存功能
+function initTabStatePersistence() {
+  const TAB_STATE_KEY = 'adviceEdit_activeTab';
+  
+  // 恢复上次选择的选项卡
+  function restoreActiveTab() {
+    const savedTab = localStorage.getItem(TAB_STATE_KEY);
+    if (savedTab) {
+      // 等待DOM完全加载后再恢复状态
+      setTimeout(() => {
+        const savedTabLink = document.querySelector(`.medical-tab-link[data-type="${savedTab}"]`);
+        if (savedTabLink) {
+          // 模拟点击事件来激活选项卡
+          savedTabLink.click();
+          
+          // 特殊处理随访标签，确保数据加载
+          if (savedTab === 'follow-up' && typeof window.loadFollowupData === 'function') {
+            // 短暂延迟确保DOM已完全更新
+            setTimeout(() => {
+              console.log('通过标签状态恢复加载随访数据');
+              window.loadFollowupData();
+            }, 200);
+          }
+        }
+      }, 500);
+    }
+  }
+  
+  // 保存选项卡状态
+  function saveActiveTab(tabType) {
+    localStorage.setItem(TAB_STATE_KEY, tabType);
+  }
+  
+  // 监听选项卡点击事件
+  document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('medical-tab-link') || e.target.closest('.medical-tab-link')) {
+      const tabLink = e.target.classList.contains('medical-tab-link') ? e.target : e.target.closest('.medical-tab-link');
+      const tabType = tabLink.getAttribute('data-type');
+      if (tabType) {
+        saveActiveTab(tabType);
+      }
+    }
+  });
+  
+  // 页面加载时恢复选项卡状态
+  restoreActiveTab();
 }

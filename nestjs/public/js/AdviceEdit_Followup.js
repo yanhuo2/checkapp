@@ -1,9 +1,11 @@
 // 随访功能JavaScript
 document.addEventListener('DOMContentLoaded', function() {
   const orderId = document.getElementById('order-id')?.value;
-  const userId = $('#session-data').data('user-id');
+  // 不使用userId，但保留以备后续使用
+  // const userId = $('#session-data').data('user-id');
   let customerId = document.getElementById('edit-customer-primary-id')?.value;
-  const customerPhone = document.getElementById('customer-phone')?.textContent;
+  // 不使用customerPhone，但保留以备后续使用
+  // const customerPhone = document.getElementById('customer-phone')?.textContent;
   
   // 如果没有直接获取到customerId，尝试从其他地方获取
   if (!customerId) {
@@ -29,12 +31,15 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('从订单API获取到客户ID:', customerId);
             // 初始化随访功能
             initFollowupFeature();
+            
+            // 检查当前是否在随访标签页，如果是则加载数据
+            checkAndLoadFollowupData();
           } else {
             console.error('无法从订单中获取客户ID');
             showNoDataTip('无法获取客户ID');
           }
         })
-        .catch(error => {
+        .catch((error) => {
           console.error('获取订单数据失败:', error);
           showNoDataTip('获取订单数据失败');
         });
@@ -45,6 +50,30 @@ document.addEventListener('DOMContentLoaded', function() {
   } else {
     // 已经有customerId，直接初始化
     initFollowupFeature();
+    
+    // 检查当前是否在随访标签页，如果是则加载数据
+    checkAndLoadFollowupData();
+  }
+  
+  // 检查当前是否在随访标签页，如果是则加载数据
+  function checkAndLoadFollowupData() {
+    // 获取当前激活的标签
+    const activeTab = document.querySelector('.medical-tab-link.active');
+    if (activeTab && activeTab.getAttribute('data-type') === 'follow-up') {
+      console.log('当前在随访标签页，自动加载数据');
+      // 确保随访内容区域可见
+      const followupContent = document.getElementById('follow-up-content');
+      if (followupContent) {
+        followupContent.classList.remove('d-none');
+      }
+      
+      // 如果已经初始化了loadFollowupData函数，调用它加载数据
+      if (typeof window.loadFollowupData === 'function') {
+        setTimeout(() => {
+          window.loadFollowupData();
+        }, 100); // 短暂延迟确保DOM已完全准备好
+      }
+    }
   }
   
   // 随访功能初始化
@@ -530,7 +559,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 根据角色ID加载人员
-  async function loadStaffByRoleId(roleId) {
+  window.loadStaffByRoleId = async function(roleId) {
     try {
       const staffSelect = document.getElementById('followup-staff-id');
       staffSelect.innerHTML = '<option value="">加载中...</option>';
@@ -560,16 +589,23 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 加载随访数据
-  async function loadFollowupData() {
+  window.loadFollowupData = async function() {
     try {
+      console.log('开始加载随访数据，客户ID:', customerId);
+      
       if (!customerId) {
         console.error('无法获取客户ID');
-        showNoDataTip('无法获取客户ID');
+        showNoDataTip('无法获取客户ID，请刷新页面重试');
         return;
       }
       
       // 显示加载状态
       const followupList = document.getElementById('followup-list');
+      if (!followupList) {
+        console.error('无法找到随访列表元素');
+        return;
+      }
+      
       followupList.innerHTML = `
         <tr>
           <td colspan="9" class="text-center py-4">
@@ -582,11 +618,11 @@ document.addEventListener('DOMContentLoaded', function() {
       `;
       
       // 获取筛选条件
-      const typeFilter = document.getElementById('followup-type-filter').value;
-      const statusFilter = document.getElementById('followup-status-filter').value;
-      const roleFilter = document.getElementById('followup-role-filter').value;
-      const dateStart = document.getElementById('followup-date-start').value;
-      const dateEnd = document.getElementById('followup-date-end').value;
+      const typeFilter = document.getElementById('followup-type-filter')?.value || '';
+      const statusFilter = document.getElementById('followup-status-filter')?.value || '';
+      const roleFilter = document.getElementById('followup-role-filter')?.value || '';
+      const dateStart = document.getElementById('followup-date-start')?.value || '';
+      const dateEnd = document.getElementById('followup-date-end')?.value || '';
       
       // 构建查询参数
       let url = `/api/followup/customer/${customerId}/details`;
@@ -602,16 +638,21 @@ document.addEventListener('DOMContentLoaded', function() {
         url += '?' + queryParams.join('&');
       }
       
+      console.log('请求随访数据URL:', url);
+      
       // 请求数据
       const response = await fetch(url);
       if (!response.ok) {
-        throw new Error('获取随访记录失败');
+        const errorText = await response.text();
+        console.error('获取随访记录失败:', response.status, errorText);
+        throw new Error(`获取随访记录失败: ${response.status}`);
       }
       
       const data = await response.json();
+      console.log('获取到随访数据:', data);
       
       // 渲染数据
-      renderFollowupList(data.data || []);
+      window.renderFollowupList(data.data || []);
     } catch (error) {
       console.error('加载随访数据失败:', error);
       showNoDataTip('加载随访数据失败: ' + error.message);
@@ -619,82 +660,106 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 渲染随访列表
-  function renderFollowupList(followups) {
-    const followupList = document.getElementById('followup-list');
-    const noDataTip = document.getElementById('no-followup-tip');
-    
-    if (!followups || followups.length === 0) {
-      followupList.innerHTML = '';
-      noDataTip.classList.remove('d-none');
-      return;
+  window.renderFollowupList = function(followups) {
+    try {
+      console.log('开始渲染随访列表，数据条数:', followups?.length || 0);
+      
+      const followupList = document.getElementById('followup-list');
+      const noDataTip = document.getElementById('no-followup-tip');
+      
+      if (!followupList || !noDataTip) {
+        console.error('无法找到随访列表或提示元素');
+        return;
+      }
+      
+      if (!followups || followups.length === 0) {
+        followupList.innerHTML = '';
+        noDataTip.classList.remove('d-none');
+        return;
+      }
+      
+      // 隐藏无数据提示
+      noDataTip.classList.add('d-none');
+      
+      // 按照时间倒序排序
+      followups.sort((a, b) => {
+        const dateA = new Date(a.followupDate || 0);
+        const dateB = new Date(b.followupDate || 0);
+        return dateB - dateA; // 降序，最新的在前面
+      });
+      
+      // 生成表格行
+      let html = '';
+      followups.forEach((item, index) => {
+        // 处理内容显示，截取前50个字符
+        const contentPreview = item.content 
+          ? (item.content.length > 50 ? item.content.substring(0, 50) + '...' : item.content)
+          : '';
+        
+        // 优先使用角色名称，如果没有则使用角色文本
+        const roleDisplay = item.roleName || item.followupRole || '-';
+        
+        // 计算倒序序号
+        const reverseIndex = followups.length - index;
+        
+        html += `
+          <tr>
+            <td>${reverseIndex}</td>
+            <td>${window.formatDate(item.followupDate)}</td>
+            <td>${item.followupTypeName || '-'}</td>
+            <td>${roleDisplay} ${item.staffName ? `(${item.staffName})` : ''}</td>
+            <td title="${item.content || ''}" style="word-wrap: break-word; white-space: normal; min-width: 350px;">${item.content || '-'}</td>
+            <td>${item.nextFollowupDate ? window.formatDate(item.nextFollowupDate) : '-'}</td>
+            <td>
+              <span class="badge bg-${window.getStatusColor(item.statusName)}">${item.statusName || '-'}</span>
+            </td>
+            <td>${window.formatDate(item.createTime)}</td>
+            <td>
+              <div class="d-flex justify-content-end">
+                <button class="btn btn-sm btn-outline-primary me-2 edit-followup-btn" data-id="${item.ID}">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger delete-followup-btn" data-id="${item.ID}">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+      
+      followupList.innerHTML = html;
+      
+      // 添加编辑和删除事件
+      document.querySelectorAll('.edit-followup-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = this.getAttribute('data-id');
+          window.editFollowup(id);
+        });
+      });
+      
+      document.querySelectorAll('.delete-followup-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = this.getAttribute('data-id');
+          window.deleteFollowup(id);
+        });
+      });
+      
+      console.log('随访列表渲染完成');
+    } catch (error) {
+      console.error('渲染随访列表失败:', error);
+      const followupList = document.getElementById('followup-list');
+      if (followupList) {
+        followupList.innerHTML = `
+          <tr>
+            <td colspan="9" class="text-center py-4 text-danger">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              渲染随访列表失败: ${error.message}
+            </td>
+          </tr>
+        `;
+      }
     }
-    
-    // 隐藏无数据提示
-    noDataTip.classList.add('d-none');
-    
-    // 按照时间倒序排序
-    followups.sort((a, b) => {
-      const dateA = new Date(a.followupDate);
-      const dateB = new Date(b.followupDate);
-      return dateB - dateA; // 降序，最新的在前面
-    });
-    
-    // 生成表格行
-    let html = '';
-    followups.forEach((item, index) => {
-      // 处理内容显示，截取前50个字符
-      const contentPreview = item.content 
-        ? (item.content.length > 50 ? item.content.substring(0, 50) + '...' : item.content)
-        : '';
-      
-      // 优先使用角色名称，如果没有则使用角色文本
-      const roleDisplay = item.roleName || item.followupRole || '-';
-      
-      // 计算倒序序号
-      const reverseIndex = followups.length - index;
-      
-      html += `
-        <tr>
-          <td>${reverseIndex}</td>
-          <td>${formatDate(item.followupDate)}</td>
-          <td>${item.followupTypeName || '-'}</td>
-          <td>${roleDisplay} ${item.staffName ? `(${item.staffName})` : ''}</td>
-          <td  title="${item.content || ''}" style="word-wrap: break-word; white-space: normal; min-width: 350px;">${item.content || '-'}</td>
-          <td>${item.nextFollowupDate ? formatDate(item.nextFollowupDate) : '-'}</td>
-          <td>
-            <span class="badge bg-${getStatusColor(item.statusName)}">${item.statusName || '-'}</span>
-          </td>
-          <td>${formatDate(item.createTime)}</td>
-          <td>
-            <div class="d-flex justify-content-end">
-              <button class="btn btn-sm btn-outline-primary me-2 edit-followup-btn" data-id="${item.ID}">
-                <i class="fas fa-edit"></i>
-              </button>
-              <button class="btn btn-sm btn-outline-danger delete-followup-btn" data-id="${item.ID}">
-                <i class="fas fa-trash"></i>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
-    });
-    
-    followupList.innerHTML = html;
-    
-    // 添加编辑和删除事件
-    document.querySelectorAll('.edit-followup-btn').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const id = this.getAttribute('data-id');
-        editFollowup(id);
-      });
-    });
-    
-    document.querySelectorAll('.delete-followup-btn').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const id = this.getAttribute('data-id');
-        deleteFollowup(id);
-      });
-    });
   }
   
   // 显示添加随访模态框
@@ -726,7 +791,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 编辑随访记录
-  async function editFollowup(id) {
+  window.editFollowup = async function(id) {
     try {
       // 请求随访记录数据
       const response = await fetch(`/api/followup/${id}`);
@@ -896,7 +961,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 删除随访记录
-  async function deleteFollowup(id) {
+  window.deleteFollowup = async function(id) {
     try {
       // 确认删除
       if (!confirm('确定要删除这条随访记录吗？')) {
@@ -924,31 +989,31 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 显示无数据提示
-  function showNoDataTip(message) {
+  window.showNoDataTip = function(message = '暂无随访记录') {
     const followupList = document.getElementById('followup-list');
     const noDataTip = document.getElementById('no-followup-tip');
     
     followupList.innerHTML = '';
     noDataTip.classList.remove('d-none');
-    noDataTip.textContent = message || '暂无随访记录';
+    noDataTip.textContent = message;
   }
   
   // 格式化日期显示
-  function formatDate(dateString) {
+  window.formatDate = function(dateString) {
     if (!dateString) return '-';
     const date = new Date(dateString);
     return date.toLocaleDateString('zh-CN');
   }
   
   // 格式化日期为input格式
-  function formatDateForInput(dateString) {
+  window.formatDateForInput = function(dateString) {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toISOString().split('T')[0];
   }
   
   // 获取状态颜色
-  function getStatusColor(status) {
+  window.getStatusColor = function(status) {
     if (!status) return 'secondary';
     
     switch (status) {
@@ -968,14 +1033,16 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // 显示消息提示
-  function showMessage(options) {
-    // 检查是否有全局showMessage函数
-    if (typeof window.showMessage === 'function') {
-      window.showMessage(options);
-    } else {
-      // 如果没有，使用alert
-      const prefix = options.type === 'error' ? '错误: ' : '';
-      alert(prefix + options.message);
+  window.showMessage = function(options) {
+    const { type = 'info', message = '', duration = 3000 } = options;
+    
+    // 检查是否已经有message.js提供的showMessage函数
+    if (typeof window.showMessage === 'function' && window.showMessage !== arguments.callee) {
+      // 如果已经有全局showMessage函数，使用它
+      return window.showMessage(options);
     }
+    
+    // 否则使用简单的alert
+    alert(message);
   }
 }); 

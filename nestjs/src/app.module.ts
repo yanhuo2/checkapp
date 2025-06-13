@@ -85,6 +85,7 @@ import { FollowupModule } from './followup/followup.module';
         extra: {
           charset: 'utf8mb4_unicode_ci',
         },
+        connectorPackage: 'mysql2',
       }),
     }),
     TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
