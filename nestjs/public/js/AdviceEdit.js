@@ -1158,6 +1158,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       showToast('保存成功');
       
+      // 添加成功动画效果
+      const saveBtn = document.getElementById('save-advice-btn');
+      if (saveBtn) {
+        saveBtn.classList.add('btn-success-pulse');
+        setTimeout(() => {
+          saveBtn.classList.remove('btn-success-pulse');
+        }, 600);
+      }
+      
       // 保存成功后，重置所有建议状态为待审核
       document.querySelectorAll('textarea[data-advice-id]').forEach(textarea => {
         textarea.setAttribute('data-approved', 'false');
@@ -1822,6 +1831,12 @@ async function approveAdviceHandler() {
     
     showToast('建议审核通过', 'success');
     
+    // 添加成功动画效果
+    approveBtn.classList.add('btn-success-pulse');
+    setTimeout(() => {
+      approveBtn.classList.remove('btn-success-pulse');
+    }, 600);
+    
     // 重新加载审核状态
     await loadApprovalStatus();
     
@@ -1899,6 +1914,12 @@ async function rejectAdviceHandler() {
     await Promise.all(rejectPromises);
     
     showToast('建议已退回修改', 'success');
+    
+    // 添加成功动画效果
+    rejectBtn.classList.add('btn-success-pulse');
+    setTimeout(() => {
+      rejectBtn.classList.remove('btn-success-pulse');
+    }, 600);
     
     // 重新加载审核状态
     await loadApprovalStatus();
