@@ -17,3 +17,50 @@
   display: flex;
   gap: 10px;
 }
+
+/* 表格样式 */
+.table-container {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  padding: 1px;
+}
+
+/* 表格基础样式 */
+.table {
+  margin-bottom: 0;
+}
+
+.table td {
+  vertical-align: middle !important;
+  padding: 12px !important;
+}
+
+/* 表格行悬停和选中样式 */
+.table-hover tbody tr:hover {
+  background-color: #e8f0fe !important;
+  cursor: pointer;
+}
+
+.table tbody tr.table-active {
+  background-color: #cfe2ff !important;
+  color: #0a58ca !important;
+}
+
+.table-hover tbody tr.table-active:hover {
+  background-color: #bacbe6 !important;
+}
+
+/* 诊断名称列样式 */
+.table td:nth-child(8) {
+  max-width: 300px;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+/* 复选框样式 */
+.order-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
