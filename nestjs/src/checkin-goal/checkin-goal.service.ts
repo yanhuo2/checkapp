@@ -28,24 +28,67 @@ export class CheckinGoalService {
     createCheckinGoalDto: CreateCheckinGoalDto,
   ): Promise<CheckinGoal> {
     try {
-      // 首先根据手机号查找客户
-      const customerQuery = `
-        SELECT c.ID 
-        FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
-        LIMIT 1
-      `;
+      let customerId;
       
-      const customerResult = await this.customerRepository.query(customerQuery, [createCheckinGoalDto.phone]);
+      // 如果直接提供了customerId，优先使用
+      if (createCheckinGoalDto.customerId) {
+        console.log('使用提供的客户ID:', createCheckinGoalDto.customerId);
+        
+        // 检查customerId是否为纯数字
+        const isNumeric = /^\d+$/.test(createCheckinGoalDto.customerId);
+        
+        // 根据customerId的格式选择不同的查询方式
+        let customerCheck;
+        if (isNumeric) {
+          // 如果是纯数字，优先按ID查询
+          const customerIdQuery = `
+            SELECT ID FROM Customer WHERE ID = ? LIMIT 1
+          `;
+          customerCheck = await this.customerRepository.query(customerIdQuery, [createCheckinGoalDto.customerId]);
+          
+          // 如果按ID查询不到，再尝试按Customer_Number查询
+          if (!customerCheck || customerCheck.length === 0) {
+            const customerNumberQuery = `
+              SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1
+            `;
+            customerCheck = await this.customerRepository.query(customerNumberQuery, [createCheckinGoalDto.customerId]);
+          }
+        } else {
+          // 如果不是纯数字，按Customer_Number查询
+          const customerNumberQuery = `
+            SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1
+          `;
+          customerCheck = await this.customerRepository.query(customerNumberQuery, [createCheckinGoalDto.customerId]);
+        }
+        
+        if (!customerCheck || customerCheck.length === 0) {
+          throw new NotFoundException(
+            `Customer with ID ${createCheckinGoalDto.customerId} not found`,
+          );
+        }
+        
+        customerId = customerCheck[0].ID;
+        console.log('找到客户记录，ID:', customerId);
+      } else {
+        // 没有提供customerId，通过手机号查找客户
+        const customerQuery = `
+          SELECT c.ID 
+          FROM Customer c
+          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          WHERE cp.Phone = ?
+          LIMIT 1
+        `;
+        
+        const customerResult = await this.customerRepository.query(customerQuery, [createCheckinGoalDto.phone]);
 
-      if (!customerResult || customerResult.length === 0) {
-        throw new NotFoundException(
-          `Customer with phone ${createCheckinGoalDto.phone} not found`,
-        );
+        if (!customerResult || customerResult.length === 0) {
+          throw new NotFoundException(
+            `Customer with phone ${createCheckinGoalDto.phone} not found`,
+          );
+        }
+        
+        customerId = customerResult[0].ID;
       }
-      
-      const customerId = customerResult[0].ID;
 
       // 验证 CheckinType 是否存在
       const checkinType = await this.checkinTypeRepository.findOne({

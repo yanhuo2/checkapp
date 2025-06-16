@@ -550,11 +550,49 @@ document.addEventListener('DOMContentLoaded', () => {
         const unitId = document.getElementById('unit-select').value;
         const intervalId = document.getElementById('interval-select').value;
         const isQuantityRequired = document.getElementById('is-quantity-required').value === 'true';
+        
+        // 获取客户ID的多种方式
+        let customerId;
+        
+        // 方法1: 从URL查询参数中获取
+        const url = new URL(window.location.href);
+        const customerIdFromParam = url.searchParams.get('customerID');
+        
+        // 方法2: 从URL路径中提取
+        const urlPath = url.pathname;
+        const pathMatch = urlPath.match(/\/adviceEdit\/(\d+)/);
+        const customerIdFromPath = pathMatch ? pathMatch[1] : null;
+        
+        // 方法3: 从隐藏字段中获取
+        const customerIdHidden = document.getElementById('customer-id-hidden');
+        const customerIdFromHidden = customerIdHidden ? customerIdHidden.value : null;
+        
+        // 方法4: 从全局变量中获取
+        const customerIdFromGlobal = window.currentCustomerId;
+        
+        // 按优先级选择客户ID
+        customerId = customerIdFromParam || customerIdFromPath || customerIdFromHidden || customerIdFromGlobal;
+        
+        console.log('获取到的客户ID:', customerId);
+        console.log('获取方式:', {
+            fromParam: customerIdFromParam,
+            fromPath: customerIdFromPath,
+            fromHidden: customerIdFromHidden,
+            fromGlobal: customerIdFromGlobal
+        });
 
         // 表单验证
         if (!phone) {
             showMessage({
                 message: '无法获取用户手机号',
+                type: 'error'
+            });
+            return;
+        }
+        
+        if (!customerId) {
+            showMessage({
+                message: '无法获取客户ID',
                 type: 'error'
             });
             return;
@@ -600,6 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             body: JSON.stringify({ 
                 phone, 
+                customerId, // 添加客户ID到请求中
                 checkinTypeId: parseInt(checkinTypeId, 10), 
                 comparisonOperator: comparisonOperator || '>=',
                 quantity: parseFloat(quantity), 
