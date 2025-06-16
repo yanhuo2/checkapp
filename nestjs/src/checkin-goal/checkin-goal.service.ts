@@ -244,10 +244,52 @@ export class CheckinGoalService {
       JSON.stringify(checkinGoal, null, 2),
     );
 
+    // 如果提供了customerId，验证它是否存在
+    let customerId = checkinGoal.customerId; // 默认使用原来的customerId
+    if (updateCheckinGoalDto.customerId) {
+      console.log('4. Validating customerId:', updateCheckinGoalDto.customerId);
+      
+      // 检查customerId是否为纯数字
+      const isNumeric = /^\d+$/.test(updateCheckinGoalDto.customerId);
+      
+      // 根据customerId的格式选择不同的查询方式
+      let customerCheck;
+      if (isNumeric) {
+        // 如果是纯数字，优先按ID查询
+        const customerIdQuery = `
+          SELECT ID FROM Customer WHERE ID = ? LIMIT 1
+        `;
+        customerCheck = await this.customerRepository.query(customerIdQuery, [updateCheckinGoalDto.customerId]);
+        
+        // 如果按ID查询不到，再尝试按Customer_Number查询
+        if (!customerCheck || customerCheck.length === 0) {
+          const customerNumberQuery = `
+            SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1
+          `;
+          customerCheck = await this.customerRepository.query(customerNumberQuery, [updateCheckinGoalDto.customerId]);
+        }
+      } else {
+        // 如果不是纯数字，按Customer_Number查询
+        const customerNumberQuery = `
+          SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1
+        `;
+        customerCheck = await this.customerRepository.query(customerNumberQuery, [updateCheckinGoalDto.customerId]);
+      }
+      
+      if (!customerCheck || customerCheck.length === 0) {
+        throw new NotFoundException(
+          `Customer with ID ${updateCheckinGoalDto.customerId} not found`,
+        );
+      }
+      
+      customerId = customerCheck[0].ID;
+      console.log('5. Found valid customer, ID:', customerId);
+    }
+
     // 验证 CheckinType 是否存在
     if (updateCheckinGoalDto.checkinTypeId) {
       console.log(
-        '4. Validating checkinTypeId:',
+        '6. Validating checkinTypeId:',
         updateCheckinGoalDto.checkinTypeId,
       );
       const checkinType = await this.checkinTypeRepository.findOne({
@@ -259,14 +301,14 @@ export class CheckinGoalService {
         );
       }
       console.log(
-        '5. Found valid checkinType:',
+        '7. Found valid checkinType:',
         JSON.stringify(checkinType, null, 2),
       );
     }
 
     // 验证 CheckinUnit 是否存在
     if (updateCheckinGoalDto.unitId) {
-      console.log('7. Validating unitId:', updateCheckinGoalDto.unitId);
+      console.log('8. Validating unitId:', updateCheckinGoalDto.unitId);
       const checkinUnit = await this.checkinUnitRepository.findOne({
         where: { ID: updateCheckinGoalDto.unitId },
       });
@@ -276,14 +318,14 @@ export class CheckinGoalService {
         );
       }
       console.log(
-        '8. Found valid checkinUnit:',
+        '9. Found valid checkinUnit:',
         JSON.stringify(checkinUnit, null, 2),
       );
     }
 
     // 验证 CheckinInterval 是否存在
     if (updateCheckinGoalDto.intervalId) {
-      console.log('9. Validating intervalId:', updateCheckinGoalDto.intervalId);
+      console.log('10. Validating intervalId:', updateCheckinGoalDto.intervalId);
       const checkinInterval = await this.checkinIntervalRepository.findOne({
         where: { ID: updateCheckinGoalDto.intervalId },
       });
@@ -293,7 +335,7 @@ export class CheckinGoalService {
         );
       }
       console.log(
-        '10. Found valid checkinInterval:',
+        '11. Found valid checkinInterval:',
         JSON.stringify(checkinInterval, null, 2),
       );
     }
@@ -304,6 +346,7 @@ export class CheckinGoalService {
         .createQueryBuilder()
         .update(CheckinGoal)
         .set({
+          customerId: customerId, // 添加customerId
           checkinTypeId: updateCheckinGoalDto.checkinTypeId,
           quantity: updateCheckinGoalDto.quantity,
           unitId: updateCheckinGoalDto.unitId,
@@ -314,11 +357,11 @@ export class CheckinGoalService {
         .where('ID = :id', { id: ID })
         .execute();
 
-      console.log('11. Update executed');
+      console.log('12. Update executed');
 
       // 重新获取更新后的实体（包含关联关系）
       const result = await this.findOne(ID);
-      console.log('12. Final result:', JSON.stringify(result, null, 2));
+      console.log('13. Final result:', JSON.stringify(result, null, 2));
       console.log('=== UPDATE OPERATION END ===');
       return result;
     } catch (error) {

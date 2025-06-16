@@ -456,9 +456,36 @@ document.addEventListener('DOMContentLoaded', () => {
     newEditForm.addEventListener('submit', (event) => {
         event.preventDefault();
 
+        // 获取客户ID的多种方式
+        let customerId;
+        
+        // 方法1: 从URL查询参数中获取
+        const url = new URL(window.location.href);
+        const customerIdFromParam = url.searchParams.get('customerID');
+        
+        // 方法2: 从URL路径中提取
+        const urlPath = url.pathname;
+        const pathMatch = urlPath.match(/\/adviceEdit\/(\d+)/);
+        const customerIdFromPath = pathMatch ? pathMatch[1] : null;
+        
+        // 方法3: 从隐藏字段中获取
+        const customerIdHidden = document.getElementById('customer-id-hidden');
+        const customerIdFromHidden = customerIdHidden ? customerIdHidden.value : null;
+        
+        // 方法4: 从全局变量中获取
+        const customerIdFromGlobal = window.currentCustomerId;
+        
+        // 按优先级选择客户ID
+        customerId = customerIdFromParam || customerIdFromPath || customerIdFromHidden || customerIdFromGlobal;
+        
+        console.log('编辑表单 - 获取到的客户ID:', customerId);
+
+        const goalId = document.getElementById('edit-checkin-goal-id').value;
+        
+        // 创建不包含id字段的formData对象
         const formData = {
-            id: document.getElementById('edit-checkin-goal-id').value,
             phone: document.getElementById('customer-phone').textContent,
+            customerId: customerId,
             checkinTypeId: parseInt(document.getElementById('edit-checkin-type-select').value, 10),
             comparisonOperator: document.getElementById('edit-comparison-operator-select').value,
             quantity: parseFloat(document.getElementById('edit-quantity-input').value),
@@ -470,9 +497,17 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('Submitting form data:', formData);
 
         // 表单验证
-        if (!formData.id) {
+        if (!goalId) {
             showMessage({
                 message: '无法获取打卡目标ID',
+                type: 'error'
+            });
+            return;
+        }
+
+        if (!formData.customerId) {
+            showMessage({
+                message: '无法获取客户ID',
                 type: 'error'
             });
             return;
@@ -510,7 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        fetch(`/api/checkin-goal/${formData.id}`, {
+        fetch(`/api/checkin-goal/${goalId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
