@@ -1458,35 +1458,47 @@ export class StatisticsService {
 
         // 构建查询 - 查询当天的打卡统计（非饮食类型查询）
         const query = `
+          WITH all_activities AS (
+            -- 运动打卡记录
+            SELECT 
+              cr.Customer_ID,
+              cp.Phone,
+              'exercise' as activity_type,
+              cr.Completion_Time as activity_time
+            FROM Checkin_Record cr
+            JOIN Customer c ON cr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE cr.Checkin_Type_ID IN (1, 2, 8, 18)
+            AND cr.Completion_Time BETWEEN ? AND ?
+            
+            UNION ALL
+            
+            -- 饮食打卡记录
+            SELECT 
+              dr.Customer_ID,
+              cp.Phone,
+              'diet' as activity_type,
+              dr.record_time as activity_time
+            FROM Diet_Record dr
+            JOIN Customer c ON dr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE dr.record_time BETWEEN ? AND ?
+          )
           SELECT 
-            DATE(cr.Completion_Time) as checkin_date,
-            COUNT(DISTINCT cp.Phone) as total_users,
-            SUM(CASE 
-              WHEN ct.ID IN (1, 2, 8, 18) THEN 1 
-              ELSE 0 
-            END) as exercise_count,
-            COUNT(DISTINCT CASE 
-              WHEN ct.ID IN (1, 2, 8, 18) THEN cp.Phone 
-              END) as exercise_users,
-            SUM(CASE 
-              WHEN ct.ID = 4 THEN 1 
-              ELSE 0 
-            END) as diet_count,
-            COUNT(DISTINCT CASE 
-              WHEN ct.ID = 4 THEN cp.Phone 
-              END) as diet_users,
-            GROUP_CONCAT(DISTINCT ct.ID) as type_ids
-          FROM Checkin_Record cr
-          JOIN Customer c ON cr.Customer_ID = c.ID
-          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-          WHERE cr.Completion_Time BETWEEN ? AND ?
-          GROUP BY checkin_date
-        `;
+            DATE(activity_time) as checkin_date,
+            COUNT(DISTINCT Phone) as total_users,
+            COUNT(DISTINCT CASE WHEN activity_type = 'exercise' THEN Phone END) as exercise_users,
+            SUM(CASE WHEN activity_type = 'exercise' THEN 1 ELSE 0 END) as exercise_count,
+            COUNT(DISTINCT CASE WHEN activity_type = 'diet' THEN Phone END) as diet_users,
+            SUM(CASE WHEN activity_type = 'diet' THEN 1 ELSE 0 END) as diet_count
+          FROM all_activities
+          GROUP BY checkin_date`;
 
         this.logger.log(`执行每日统计查询: ${query}`);
 
         const result = await this.dataSource.query(query, [
+          startOfDay,
+          endOfDay,
           startOfDay,
           endOfDay,
         ]);
@@ -1494,100 +1506,16 @@ export class StatisticsService {
 
         if (result && result.length > 0) {
           // 打卡记录存在
-          this.logger.log(`当天有打卡记录，类型IDs: ${result[0].type_ids}`);
-
-          // 合并饮食数据
-          let dietCount = parseInt(result[0].diet_count || 0, 10);
-          let dietUsers = parseInt(result[0].diet_users || 0, 10);
-
-          // 如果Diet_Record表有当天的饮食记录，则添加到统计数据中
-          // 查询Diet_Record表中的当天饮食记录数据
-          const dietQuery = `
-            SELECT 
-              DATE(dr.record_time) as diet_date,
-              COUNT(*) as diet_count,
-              COUNT(DISTINCT cp.Phone) as diet_users
-            FROM Diet_Record dr
-            JOIN Customer c ON dr.Customer_ID = c.ID
-            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-            WHERE dr.record_time BETWEEN ? AND ?
-            GROUP BY diet_date
-          `;
-
-          this.logger.log(`执行饮食记录查询: ${dietQuery}`);
-
-          const dietResult = await this.dataSource.query(dietQuery, [
-            startOfDay,
-            endOfDay,
-          ]);
-          this.logger.log(`饮食记录查询结果: ${JSON.stringify(dietResult)}`);
-
-          if (dietResult && dietResult.length > 0) {
-            dietCount += parseInt(dietResult[0].diet_count || 0, 10);
-            dietUsers += parseInt(dietResult[0].diet_users || 0, 10);
-            this.logger.log(
-              `添加饮食记录: 记录数 ${dietResult[0].diet_count}, 用户数 ${dietResult[0].diet_users}`,
-            );
-          }
-
           dailyCheckinStats.push({
             date,
-            totalUsers:
-              parseInt(result[0].total_users || 0, 10) +
-              (dietResult && dietResult.length > 0
-                ? parseInt(dietResult[0].diet_users || 0, 10)
-                : 0),
+            totalUsers: parseInt(result[0].total_users || 0, 10),
             exerciseCount: parseInt(result[0].exercise_count || 0, 10),
             exerciseUsers: parseInt(result[0].exercise_users || 0, 10),
-            dietCount: dietCount,
-            dietUsers: dietUsers,
+            dietCount: parseInt(result[0].diet_count || 0, 10),
+            dietUsers: parseInt(result[0].diet_users || 0, 10),
           });
-        } else if (checkinType !== 'exercise') {
-          // 查询是否有饮食记录，但没有打卡记录（只对非运动类型查询执行此操作）
-          const dietQuery = `
-            SELECT 
-              DATE(dr.record_time) as diet_date,
-              COUNT(*) as diet_count,
-              COUNT(DISTINCT cp.Phone) as diet_users
-            FROM Diet_Record dr
-            JOIN Customer c ON dr.Customer_ID = c.ID
-            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-            WHERE dr.record_time BETWEEN ? AND ?
-            GROUP BY diet_date
-          `;
-
-          this.logger.log(`检查是否有饮食记录: ${dietQuery}`);
-          const dietResult = await this.dataSource.query(dietQuery, [
-            startOfDay,
-            endOfDay,
-          ]);
-
-          if (dietResult && dietResult.length > 0) {
-            // 只有饮食记录没有打卡记录
-            this.logger.log(`${date} 只有饮食记录，没有打卡记录`);
-            dailyCheckinStats.push({
-              date,
-              totalUsers: parseInt(dietResult[0].diet_users || 0, 10),
-              exerciseCount: 0,
-              exerciseUsers: 0,
-              dietCount: parseInt(dietResult[0].diet_count || 0, 10),
-              dietUsers: parseInt(dietResult[0].diet_users || 0, 10),
-            });
-          } else {
-            // 如果当天没有打卡记录和饮食记录，添加零值统计
-            this.logger.log(`${date}没有打卡记录和饮食记录，添加零值`);
-            dailyCheckinStats.push({
-              date,
-              totalUsers: 0,
-              exerciseCount: 0,
-              exerciseUsers: 0,
-              dietCount: 0,
-              dietUsers: 0,
-            });
-          }
         } else {
-          // 如果是运动查询且没有数据，添加零值统计
-          this.logger.log(`${date}没有运动打卡记录，添加零值`);
+          // 如果当天没有记录，添加零值统计
           dailyCheckinStats.push({
             date,
             totalUsers: 0,
