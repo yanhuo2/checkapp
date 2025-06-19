@@ -63,11 +63,21 @@ export class OrderService {
   ): Promise<PaginatedResponseDto<Order>> {
     try {
       const startTime = Date.now();
-      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate} - ${endDate}`);
+      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate || '不限'} - ${endDate}`);
 
-      // 基本查询条件 - 修复：确保DATE函数能正确处理日期
-      let whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
-      const params = [startDate, endDate];
+      // 基本查询条件 - 根据是否有起始日期构建不同的查询条件
+      let whereConditions = '';
+      const params = [];
+      
+      if (startDate) {
+        // 如果有起始日期，使用日期范围查询
+        whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
+        params.push(startDate, endDate);
+      } else {
+        // 如果没有起始日期，只限制结束日期
+        whereConditions = 'DATE(o.Order_Time) <= DATE(?)';
+        params.push(endDate);
+      }
 
       // 修复：确保moduleId的筛选条件与时间范围同时满足
       if (moduleId) {

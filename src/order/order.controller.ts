@@ -113,14 +113,13 @@ export class OrderController {
         limit,
       });
 
-      // 如果未提供日期参数，使用昨天的日期
-      if (!startDate || !endDate) {
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const formattedDate = yesterday.toISOString().split('T')[0];
-        startDate = formattedDate;
-        endDate = formattedDate;
+      // 如果未提供结束日期参数，使用当天日期
+      if (!endDate) {
+        const today = new Date();
+        endDate = today.toISOString().split('T')[0];
       }
+      
+      // 注意：startDate可以为空，表示不限制起始日期
 
       return this.orderService.getOrdersByDate(
         startDate,

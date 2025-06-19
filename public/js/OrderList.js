@@ -242,13 +242,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let orders = [];
   let filteredOrders = [];
 
-  // 设置默认日期为最近30天
+  // 设置默认日期，结束日期为今天，起始日期为空（查询所有历史数据）
   const today = new Date();
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(today.getDate() - 30);
-  
   const todayStr = today.toISOString().split('T')[0];
-  const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split('T')[0];
+  const startDateStr = ''; // 空字符串表示不限制起始日期
 
   // 存储上次搜索的值
   let savedStartDate = '';
@@ -266,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 直接设置初始值
   searchDiagnosisInput.value = '';
-  searchStartDateInput.value = thirtyDaysAgoStr;
+  searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
   searchEndDateInput.value = todayStr;
   searchModuleSelect.value = '';
   searchDoctorSelect.value = '';
@@ -289,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = '';
-    searchStartDateInput.value = thirtyDaysAgoStr;
+    searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
     searchEndDateInput.value = todayStr;
     searchModuleSelect.value = '';
     searchDoctorSelect.value = '';
@@ -315,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 同步收起状态的输入值
     searchCustomerNameCollapsed.value = '';
-    searchStartDateCollapsed.value = thirtyDaysAgoStr;
+    searchStartDateCollapsed.value = startDateStr; // 使用空字符串作为起始日期
     searchEndDateCollapsed.value = todayStr;
     searchGenderCollapsed.value = '';
     if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
@@ -327,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pageSize = 10;
     pageSizeSelect.value = '10';
 
-    fetchOrders(thirtyDaysAgoStr, todayStr);
+    fetchOrders(startDateStr, todayStr); // 使用空字符串作为起始日期
   }
 
   // 初始化日期选择器
@@ -337,6 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dateFormat: 'Y-m-d',
       locale: 'zh',
       inline: false,
+      allowInput: true, // 允许手动输入日期
       onReady: function (selectedDates, dateStr, instance) {
         const customStyle = document.createElement('style');
         customStyle.innerHTML = `
@@ -373,15 +371,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // 初始化展开状态的开始日期选择器
     flatpickr(searchStartDateInput, {
       ...commonConfig,
-      defaultDate: thirtyDaysAgoStr,
+      defaultDate: startDateStr, // 默认为空，不限制起始日期
       onChange: function (selectedDates, dateStr) {
         savedStartDate = dateStr;
-        // 设置结束日期选择器的最小日期
-        const endDatePicker = document.querySelector('#search-end-date')._flatpickr;
-        if (endDatePicker) {
-          endDatePicker.set('minDate', dateStr);
-          if (endDatePicker.selectedDates[0] && new Date(endDatePicker.selectedDates[0]) < new Date(dateStr)) {
-            endDatePicker.setDate(dateStr);
+        // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
+        if (dateStr) {
+          const endDatePicker = document.querySelector('#search-end-date')._flatpickr;
+          if (endDatePicker) {
+            endDatePicker.set('minDate', dateStr);
+            if (endDatePicker.selectedDates[0] && new Date(endDatePicker.selectedDates[0]) < new Date(dateStr)) {
+              endDatePicker.setDate(dateStr);
+            }
           }
         }
         // 同步到收起状态的日期选择器
@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
     flatpickr(searchEndDateInput, {
       ...commonConfig,
       defaultDate: todayStr,
-      minDate: thirtyDaysAgoStr,
+      // 移除最小日期限制，允许选择任何日期
       onChange: function (selectedDates, dateStr) {
         savedEndDate = dateStr;
         // 同步到收起状态的日期选择器
@@ -417,15 +417,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchStartDateCollapsed) {
       flatpickr(searchStartDateCollapsed, {
         ...commonConfig,
-        defaultDate: thirtyDaysAgoStr,
+        defaultDate: startDateStr, // 默认为空，不限制起始日期
         onChange: function (selectedDates, dateStr) {
           savedStartDate = dateStr;
-          // 设置结束日期选择器的最小日期
-          const endDatePicker = document.querySelector('#search-end-date-collapsed')._flatpickr;
-          if (endDatePicker) {
-            endDatePicker.set('minDate', dateStr);
-            if (endDatePicker.selectedDates[0] && new Date(endDatePicker.selectedDates[0]) < new Date(dateStr)) {
-              endDatePicker.setDate(dateStr);
+          // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
+          if (dateStr) {
+            const endDatePicker = document.querySelector('#search-end-date-collapsed')._flatpickr;
+            if (endDatePicker) {
+              endDatePicker.set('minDate', dateStr);
+              if (endDatePicker.selectedDates[0] && new Date(endDatePicker.selectedDates[0]) < new Date(dateStr)) {
+                endDatePicker.setDate(dateStr);
+              }
             }
           }
           // 同步到展开状态的日期选择器
@@ -443,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
       flatpickr(searchEndDateCollapsed, {
         ...commonConfig,
         defaultDate: todayStr,
-        minDate: thirtyDaysAgoStr,
+        // 移除最小日期限制，允许选择任何日期
         onChange: function (selectedDates, dateStr) {
           savedEndDate = dateStr;
           // 同步到展开状态的日期选择器
@@ -1470,11 +1472,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       // 当页面变为可见时，重新获取数据
-      if (searchStartDateInput.value && searchEndDateInput.value) {
+      if (searchEndDateInput.value) {
+        // 使用当前设置的日期范围
         fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
       } else {
-        // 如果没有日期范围，使用默认的最近30天
-        fetchOrders(thirtyDaysAgoStr, todayStr);
+        // 如果没有设置结束日期，使用当前日期作为结束日期
+        fetchOrders(searchStartDateInput.value, todayStr);
       }
     }
   });
@@ -1494,8 +1497,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // 初始化日期选择器必须在其他初始化之后
       await initializeDatePicker();
       
-      // 使用最近30天日期范围获取订单数据
-      await fetchOrders(thirtyDaysAgoStr, todayStr);
+      // 使用空起始日期和当前日期作为结束日期获取订单数据
+      await fetchOrders(startDateStr, todayStr);
     } catch (error) {
       console.error('Error initializing page:', error);
       showMessage('页面初始化失败，请刷新重试');
@@ -1504,6 +1507,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
+
+  // 添加页面加载完成后执行的搜索
+  window.addEventListener('load', function() {
+    // 使用空起始日期和当前日期作为结束日期执行搜索
+    fetchOrders(startDateStr, todayStr);
+  });
 
   // 收起状态下的操作
   if (searchCustomerNameCollapsed) {
