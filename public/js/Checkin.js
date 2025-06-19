@@ -1,14 +1,17 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const phone = '15079371949';
+  const url = new URL(window.location.href);
+  const phone = url.pathname.split("/").pop();
+  console.log(phone)
   const goalsContainer = document.getElementById('checkin-goal-details');
 
   try {
     // 获取签到数据
-    const response = await fetch(`/api/checkin-data?phone=${phone}`);
+    const response = await fetch(`/api/customer/checkin-data?phone=${phone}`);
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
     window.checkinData = await response.json();
+    console.log("-------window.checkinData--------");
     console.log(window.checkinData);
 
     // 处理数据并生成卡片
@@ -20,6 +23,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       goalsContainer.innerHTML = ''; // Clear existing content
 
       checkinData.Advices.forEach((advice) => {
+        console.log("-------advice--------");
+        console.log(advice);
+
         const adviceDiv = document.createElement('div');
         adviceDiv.className = 'card mb-4';
 
@@ -37,23 +43,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         adviceBody.appendChild(adviceText);
 
         // 然后显示 Goal card
-        advice.Goals.forEach((goal) => {
+        checkinData.Goals.forEach((goal) => {
+          console.log("-------goal--------");
+          console.log(goal);
           const goalDiv = document.createElement('div');
           goalDiv.className = 'card mb-2';
 
           const goalHeader = document.createElement('div');
           goalHeader.className = 'card-header goal-card-header';
           goalHeader.innerHTML = `打卡项目 ： <strong>${goal.Checkin_Type_Name}</strong>`;
-
-          // 添加“打卡”按钮
-          const checkinButton = document.createElement('button');
-          checkinButton.className = 'btn btn-primary float-end';
-          checkinButton.textContent = '打卡';
-          checkinButton.onclick = () => {
-            window.location.href = `/Record?phone=${encodeURIComponent(phone)}&checkinTypeId=${encodeURIComponent(goal.Checkin_Type_ID)}&unitId=${encodeURIComponent(goal.Unit_ID)}`;
-          };
-
-          goalHeader.appendChild(checkinButton);
 
           const goalBody = document.createElement('div');
           goalBody.className = 'card-body goal-card-body';
@@ -84,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 请求签到记录
   try {
-    const recordResponse = await fetch(`/checkin_records/phone/${phone}`);
+    const recordResponse = await fetch(`/api/checkin-records/phone/${phone}`);
     if (!recordResponse.ok) {
       throw new Error(`HTTP error! Status: ${recordResponse.status}`);
     }
@@ -119,6 +117,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               type: 'time',
               time: {
                 unit: 'day'
+              },
+              adapters: {
+                date: {
+                }
               }
             },
             y: {
