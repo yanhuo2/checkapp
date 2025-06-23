@@ -399,16 +399,36 @@ export class StatisticsService {
   }
 
   // 获取日活人数
-  async getDailyActiveUsers(managementType?: string): Promise<number> {
-    this.logger.log(`获取日活人数: managementType=${managementType}`);
+  async getDailyActiveUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
+    this.logger.log(`获取日活人数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
 
     try {
-      // 计算前一天的日期
-      const date = new Date();
-      date.setDate(date.getDate() - 1);
-      const previousDay = date.toISOString().split('T')[0];
+      let previousDay;
+      
+      // 如果提供了结束日期，使用结束日期的前一天
+      if (endDate) {
+        const endDateObj = new Date(endDate);
+        if (!isNaN(endDateObj.getTime())) {
+          // 复制日期对象，避免修改原始对象
+          const prevDayObj = new Date(endDateObj);
+          prevDayObj.setDate(prevDayObj.getDate() - 1);
+          previousDay = prevDayObj.toISOString().split('T')[0];
+          this.logger.log(`使用结束日期的前一天: ${previousDay}`);
+        } else {
+          this.logger.warn(`结束日期无效: ${endDate}，使用当前日期的前一天`);
+          // 如果结束日期无效，使用当前日期的前一天
+          const date = new Date();
+          date.setDate(date.getDate() - 1);
+          previousDay = date.toISOString().split('T')[0];
+        }
+      } else {
+        // 如果没有提供结束日期，使用当前日期的前一天
+        const date = new Date();
+        date.setDate(date.getDate() - 1);
+        previousDay = date.toISOString().split('T')[0];
+      }
 
-      this.logger.log(`获取前一天日期: ${previousDay}`);
+      this.logger.log(`获取日期: ${previousDay} 的活跃用户数`);
 
       // 首先检查 Checkin_Record 表中是否有数据
       const recordQuery = 'SELECT COUNT(*) as count FROM Checkin_Record';
@@ -421,7 +441,7 @@ export class StatisticsService {
         return 0;
       }
 
-      // 检查前一天是否有打卡记录
+      // 检查指定日期是否有打卡记录
       const dayCheckQuery = `SELECT COUNT(*) as count FROM Checkin_Record WHERE DATE(Completion_Time) = ?`;
       const dayCheckResult = await this.dataSource.query(dayCheckQuery, [
         previousDay,
@@ -430,13 +450,13 @@ export class StatisticsService {
         `${previousDay} 日期的打卡记录数: ${dayCheckResult[0].count}`,
       );
 
-      // 如果前一天没有打卡记录，直接返回0
+      // 如果指定日期没有打卡记录，直接返回0
       if (parseInt(dayCheckResult[0].count) === 0) {
         this.logger.warn(`${previousDay} 没有打卡记录，日活人数为0`);
         return 0;
       }
 
-      // 查询当天的打卡用户数
+      // 查询指定日期的打卡用户数
       let query;
       const params = [previousDay];
 
@@ -745,18 +765,38 @@ export class StatisticsService {
   }
 
   // 获取日活用户详情
-  async getDailyActiveUserDetails(managementType?: string): Promise<any[]> {
-    this.logger.log(`获取日活用户详情: managementType=${managementType}`);
+  async getDailyActiveUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
+    this.logger.log(`获取日活用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
 
     try {
-      // 计算前一天的日期
-      const date = new Date();
-      date.setDate(date.getDate() - 1);
-      const previousDay = date.toISOString().split('T')[0];
+      let previousDay;
+      
+      // 如果提供了结束日期，使用结束日期的前一天
+      if (endDate) {
+        const endDateObj = new Date(endDate);
+        if (!isNaN(endDateObj.getTime())) {
+          // 复制日期对象，避免修改原始对象
+          const prevDayObj = new Date(endDateObj);
+          prevDayObj.setDate(prevDayObj.getDate() - 1);
+          previousDay = prevDayObj.toISOString().split('T')[0];
+          this.logger.log(`使用结束日期的前一天: ${previousDay}`);
+        } else {
+          this.logger.warn(`结束日期无效: ${endDate}，使用当前日期的前一天`);
+          // 如果结束日期无效，使用当前日期的前一天
+          const date = new Date();
+          date.setDate(date.getDate() - 1);
+          previousDay = date.toISOString().split('T')[0];
+        }
+      } else {
+        // 如果没有提供结束日期，使用当前日期的前一天
+        const date = new Date();
+        date.setDate(date.getDate() - 1);
+        previousDay = date.toISOString().split('T')[0];
+      }
 
-      this.logger.log(`计算日期: ${previousDay}`);
+      this.logger.log(`获取日期: ${previousDay} 的活跃用户详情`);
 
-      // 查询前一天活跃的用户详情
+      // 查询指定日期活跃的用户详情
       let query = `
         WITH LatestAdvice AS (
           SELECT 

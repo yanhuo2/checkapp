@@ -608,20 +608,11 @@
             initCharts();
             
             // 获取服务器传递的参数
-            let serverPhone = '';
-            let serverName = '';
-            let serverStartDate = '';
-            let serverEndDate = '';
-            let autoQuery = false;
-            
-            // 安全地检查并获取EJS变量
-            if (typeof locals !== 'undefined') {
-                if (locals.phone) serverPhone = locals.phone;
-                if (locals.name) serverName = locals.name;
-                if (locals.startDate) serverStartDate = locals.startDate;
-                if (locals.endDate) serverEndDate = locals.endDate;
-                if (locals.autoQuery) autoQuery = locals.autoQuery;
-            }
+            let serverPhone = '<%= typeof phone !== "undefined" ? phone : "" %>';
+            let serverName = '<%= typeof name !== "undefined" ? name : "" %>';
+            let serverStartDate = '<%= typeof startDate !== "undefined" ? startDate : "" %>';
+            let serverEndDate = '<%= typeof endDate !== "undefined" ? endDate : "" %>';
+            let autoQuery = <%= typeof autoQuery !== "undefined" && autoQuery === true ? "true" : "false" %>;
             
             // 如果有手机号但没有日期范围，设置为近30天
             if (serverPhone && (!serverStartDate || !serverEndDate)) {
