@@ -235,6 +235,7 @@ export class CustomerController {
           phone: customer.phone,
           gender: customer.gender,
           status: customer.status,
+          articleUrl: customer.articleUrl,
         },
       };
     } catch (error) {
