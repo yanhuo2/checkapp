@@ -1,10 +1,13 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
+import { Logger } from '@nestjs/common';
 
 @Injectable()
 export class CustomerService {
+  private readonly logger = new Logger(CustomerService.name);
+
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
@@ -200,8 +203,60 @@ export class CustomerService {
         );
       }
 
+      // 获取客户的最新订单和文章URL
+      let articleUrl = null;
+      try {
+        this.logger.log(`开始查询客户 ${customer.ID} 的最新订单`);
+        
+        // 查询客户最新的订单
+        const latestOrderQuery = `
+          SELECT o.hospital_id, o.system_id, o.api_id, o.Order_Time
+          FROM Orders o 
+          WHERE o.Customer_ID = ? 
+          ORDER BY o.Order_Time DESC 
+          LIMIT 1
+        `;
+        const latestOrders = await this.customerRepository.query(latestOrderQuery, [customer.ID]);
+        
+        if (latestOrders && latestOrders.length > 0) {
+          const latestOrder = latestOrders[0];
+          this.logger.log(`找到最新订单: hospital_id=${latestOrder.hospital_id}, system_id=${latestOrder.system_id}, api_id=${latestOrder.api_id}`);
+          
+          // 根据订单信息查询对应的文章URL
+          const articleUrlQuery = `
+            SELECT hsa.article_url
+            FROM Hospital_System_Api hsa
+            WHERE hsa.hospital_id = ? 
+            AND hsa.system_id = ? 
+            AND hsa.ID = ?
+            AND hsa.article_url IS NOT NULL
+            LIMIT 1
+          `;
+          const articleResults = await this.customerRepository.query(articleUrlQuery, [
+            latestOrder.hospital_id,
+            latestOrder.system_id,
+            latestOrder.api_id
+          ]);
+          
+          if (articleResults && articleResults.length > 0) {
+            articleUrl = articleResults[0].article_url;
+            this.logger.log(`找到文章URL: ${articleUrl}`);
+          } else {
+            this.logger.log(`未找到对应的文章URL`);
+          }
+        } else {
+          this.logger.log(`客户 ${customer.ID} 没有订单记录`);
+        }
+      } catch (error) {
+        this.logger.error(`获取文章URL时出错: ${error.message}`, error.stack);
+      }
+
       // 返回用户信息时删除敏感字段
       delete customer.customerId;
+      
+      // 添加文章URL到返回数据
+      customer.articleUrl = articleUrl;
+      
       return customer;
     } catch (error) {
       if (error instanceof HttpException) {
