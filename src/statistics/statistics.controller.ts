@@ -94,7 +94,7 @@ export class StatisticsController {
       this.logger.log(`周期内活跃人数: ${activeUsers}`);
 
       const dailyActiveUsers =
-        await this.statisticsService.getDailyActiveUsers(managementType);
+        await this.statisticsService.getDailyActiveUsers(managementType, startDate, endDate);
       this.logger.log(`日活人数: ${dailyActiveUsers}`);
 
       const genderDistribution =
@@ -145,7 +145,7 @@ export class StatisticsController {
       this.logger.log(`周期内活跃人数: ${activeUsers}`);
 
       const dailyActiveUsers =
-        await this.statisticsService.getDailyActiveUsers(managementType);
+        await this.statisticsService.getDailyActiveUsers(managementType, startDate, endDate);
       this.logger.log(`日活人数: ${dailyActiveUsers}`);
 
       const genderDistribution =
@@ -288,6 +288,8 @@ export class StatisticsController {
         users =
           await this.statisticsService.getDailyActiveUserDetails(
             managementType,
+            startDate,
+            endDate,
           );
       } else if (type === 'gender') {
         users = await this.statisticsService.getUserDetailsByGender(

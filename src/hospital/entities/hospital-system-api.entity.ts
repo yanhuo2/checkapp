@@ -31,6 +31,9 @@ export class HospitalSystemApi {
   @Column({ name: 'api_client_secret', nullable: true })
   apiClientSecret: string;
 
+  @Column({ name: 'article_url', nullable: true, type: 'text' })
+  articleUrl: string;
+
   @Column({ name: 'is_enable', nullable: true })
   isEnable: number;
 

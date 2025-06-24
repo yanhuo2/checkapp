@@ -190,6 +190,17 @@ export class StatisticsService {
         endDateObj.setHours(23, 59, 59, 999);
       }
 
+      // 计算日期范围的天数差
+      const daysDiff =
+        Math.max(
+          1,
+          Math.floor(
+            (endDateObj.getTime() - startDateObj.getTime()) /
+              (1000 * 60 * 60 * 24),
+          ),
+        ) + 1;
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+
       // 检查Checkin_Record表是否有数据
       const recordQuery = 'SELECT COUNT(*) as count FROM Checkin_Record';
       const recordResult = await this.dataSource.query(recordQuery);
@@ -220,17 +231,6 @@ export class StatisticsService {
         this.logger.warn(`指定日期范围内没有打卡记录，活跃人数为0`);
         return 0;
       }
-
-      // 计算日期范围的天数差
-      const daysDiff =
-        Math.max(
-          1,
-          Math.floor(
-            (endDateObj.getTime() - startDateObj.getTime()) /
-              (1000 * 60 * 60 * 24),
-          ),
-        ) + 1;
-      this.logger.log(`日期范围天数: ${daysDiff}`);
 
       // 当日期范围是单天时，直接查询该日期的打卡用户
       if (startDateStr === endDateStr) {
@@ -280,24 +280,26 @@ export class StatisticsService {
       }
 
       // 多天周期计算逻辑
-      // 1. 获取所有用户及其首次健康建议日期
-      const userQuery = `
-        SELECT c.ID as customer_id, cp.Phone as phone, MIN(a.datetime) AS first_advice_date
+      // 1. 获取总参与管理的用户列表
+      let userQuery = `
+        SELECT c.ID as customer_id, cp.Phone as phone
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN Advice a ON o.OrderID = a.OrderID
-        ${managementType && managementType !== 'all' ? 'WHERE a.Advice_Module_ID = ?' : ''}
-        GROUP BY c.ID, cp.Phone
+        INNER JOIN Advice a ON c.ID = a.Customer_ID
+        WHERE a.Advice_User_ID IS NOT NULL
       `;
 
       const userParams = [];
       if (managementType && managementType !== 'all') {
+        userQuery += ' AND a.Advice_Module_ID = ?';
         userParams.push(managementType);
       }
 
+      userQuery += ' GROUP BY c.ID, cp.Phone';
+
       const users = await this.dataSource.query(userQuery, userParams);
-      this.logger.log(`查询到 ${users.length} 个用户`);
+      this.logger.log(`查询到 ${users.length} 个总参与管理用户`);
 
       // 如果没有用户，返回0
       if (users.length === 0) {
@@ -310,8 +312,7 @@ export class StatisticsService {
         this.logger.log(`用户示例: ${JSON.stringify(users.slice(0, 3))}`);
       }
 
-      // 2. 计算每个用户的打卡率，筛选活跃用户
-      let activeUsers = 0;
+      // 2. 计算每个用户在选定日期范围内的打卡天数
       const endDateTimeStr = endDateObj
         .toISOString()
         .substr(0, 19)
@@ -347,42 +348,25 @@ export class StatisticsService {
         phoneToCheckinDays[result.phone] = parseInt(result.checkin_days, 10);
       });
 
-      // 计算每个用户的打卡率
+      // 3. 计算每个用户的打卡率，筛选活跃用户
+      let activeUsers = 0;
+
       for (const user of users) {
-        // 计算存活天数
-        const firstAdviceDate = new Date(user.first_advice_date);
-        let survivalDays;
-
-        if (firstAdviceDate < startDateObj) {
-          // 如果用户首次建议时间早于开始日期，存活天数就是选择的时间范围
-          survivalDays = daysDiff;
-        } else {
-          // 如果用户首次建议时间晚于开始日期，存活天数是从首次建议到结束日期的天数
-          survivalDays =
-            Math.floor(
-              (endDateObj.getTime() - firstAdviceDate.getTime()) /
-                (1000 * 60 * 60 * 24),
-            ) + 1;
-        }
-
-        // 确保存活天数至少为1天
-        survivalDays = Math.max(1, survivalDays);
-
         // 获取用户的打卡天数
         const checkinDays = phoneToCheckinDays[user.phone] || 0;
 
-        // 计算打卡率
-        const checkinRate = survivalDays > 0 ? checkinDays / survivalDays : 0;
+        // 计算打卡率 = 打卡天数 / 日期范围天数
+        const checkinRate = checkinDays / daysDiff;
 
         // 打卡率 >= 70% 的用户计为活跃用户
         if (checkinRate >= 0.7) {
           activeUsers++;
           this.logger.debug(
-            `用户 ${user.phone} 是活跃用户: 打卡率 ${(checkinRate * 100).toFixed(2)}% (${checkinDays}/${survivalDays})`,
+            `用户 ${user.phone} 是活跃用户: 打卡率 ${(checkinRate * 100).toFixed(2)}% (${checkinDays}/${daysDiff})`,
           );
         } else {
           this.logger.debug(
-            `用户 ${user.phone} 不是活跃用户: 打卡率 ${(checkinRate * 100).toFixed(2)}% (${checkinDays}/${survivalDays})`,
+            `用户 ${user.phone} 不是活跃用户: 打卡率 ${(checkinRate * 100).toFixed(2)}% (${checkinDays}/${daysDiff})`,
           );
         }
       }
@@ -399,16 +383,36 @@ export class StatisticsService {
   }
 
   // 获取日活人数
-  async getDailyActiveUsers(managementType?: string): Promise<number> {
-    this.logger.log(`获取日活人数: managementType=${managementType}`);
+  async getDailyActiveUsers(managementType?: string, startDate?: string, endDate?: string): Promise<number> {
+    this.logger.log(`获取日活人数: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
 
     try {
-      // 计算前一天的日期
-      const date = new Date();
-      date.setDate(date.getDate() - 1);
-      const previousDay = date.toISOString().split('T')[0];
+      let previousDay;
+      
+      // 如果提供了结束日期，使用结束日期的前一天
+      if (endDate) {
+        const endDateObj = new Date(endDate);
+        if (!isNaN(endDateObj.getTime())) {
+          // 复制日期对象，避免修改原始对象
+          const prevDayObj = new Date(endDateObj);
+          prevDayObj.setDate(prevDayObj.getDate() - 1);
+          previousDay = prevDayObj.toISOString().split('T')[0];
+          this.logger.log(`使用结束日期的前一天: ${previousDay}`);
+        } else {
+          this.logger.warn(`结束日期无效: ${endDate}，使用当前日期的前一天`);
+          // 如果结束日期无效，使用当前日期的前一天
+          const date = new Date();
+          date.setDate(date.getDate() - 1);
+          previousDay = date.toISOString().split('T')[0];
+        }
+      } else {
+        // 如果没有提供结束日期，使用当前日期的前一天
+        const date = new Date();
+        date.setDate(date.getDate() - 1);
+        previousDay = date.toISOString().split('T')[0];
+      }
 
-      this.logger.log(`获取前一天日期: ${previousDay}`);
+      this.logger.log(`获取日期: ${previousDay} 的活跃用户数`);
 
       // 首先检查 Checkin_Record 表中是否有数据
       const recordQuery = 'SELECT COUNT(*) as count FROM Checkin_Record';
@@ -421,7 +425,7 @@ export class StatisticsService {
         return 0;
       }
 
-      // 检查前一天是否有打卡记录
+      // 检查指定日期是否有打卡记录
       const dayCheckQuery = `SELECT COUNT(*) as count FROM Checkin_Record WHERE DATE(Completion_Time) = ?`;
       const dayCheckResult = await this.dataSource.query(dayCheckQuery, [
         previousDay,
@@ -430,13 +434,13 @@ export class StatisticsService {
         `${previousDay} 日期的打卡记录数: ${dayCheckResult[0].count}`,
       );
 
-      // 如果前一天没有打卡记录，直接返回0
+      // 如果指定日期没有打卡记录，直接返回0
       if (parseInt(dayCheckResult[0].count) === 0) {
         this.logger.warn(`${previousDay} 没有打卡记录，日活人数为0`);
         return 0;
       }
 
-      // 查询当天的打卡用户数
+      // 查询指定日期的打卡用户数
       let query;
       const params = [previousDay];
 
@@ -673,12 +677,82 @@ export class StatisticsService {
   }
 
   // 获取活跃用户详情
-  async getActiveUserDetails(fromDate: string, toDate: string, managementType?: string): Promise<any[]> {
-    this.logger.log(`获取活跃用户详情: fromDate=${fromDate}, toDate=${toDate}, managementType=${managementType}`);
+  async getActiveUserDetails(
+    managementType?: string,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<any[]> {
+    this.logger.log(`获取活跃用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
 
     try {
-      // 构建基础查询
-      let query = `
+      // 设置日期范围
+      let startDateObj, endDateObj, startDateStr, endDateStr;
+
+      // 使用传入的日期范围，如果有的话
+      if (startDate && endDate) {
+        startDateObj = new Date(startDate);
+        endDateObj = new Date(endDate);
+        // 为了确保日期范围包含完整的一天，将结束日期设置为当天的23:59:59
+        endDateObj.setHours(23, 59, 59, 999);
+        startDateStr = startDate;
+        endDateStr = endDate;
+        this.logger.log(`使用传入的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      } else {
+        // 获取当前日期作为结束日期
+        endDateObj = new Date();
+        endDateStr = endDateObj.toISOString().split('T')[0];
+
+        // 获取一个月前的日期作为默认开始日期
+        startDateObj = new Date();
+        startDateObj.setMonth(startDateObj.getMonth() - 1);
+        startDateStr = startDateObj.toISOString().split('T')[0];
+        this.logger.log(`使用默认的日期范围: ${startDateStr} 至 ${endDateStr}`);
+      }
+
+      // 验证日期格式和有效性
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(startDateStr) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(endDateStr)
+      ) {
+        this.logger.error(
+          `日期格式无效: startDate=${startDateStr}, endDate=${endDateStr}`,
+        );
+        return [];
+      }
+
+      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+        this.logger.error(
+          `日期值无效: startDate=${startDateStr}, endDate=${endDateStr}`,
+        );
+        return [];
+      }
+
+      // 日期有效性检查 - 确保开始日期不晚于结束日期
+      if (startDateObj > endDateObj) {
+        this.logger.warn(`开始日期晚于结束日期，交换日期值`);
+        const tempDate = startDateStr;
+        startDateStr = endDateStr;
+        endDateStr = tempDate;
+
+        const tempObj = startDateObj;
+        startDateObj = endDateObj;
+        endDateObj = tempObj;
+        endDateObj.setHours(23, 59, 59, 999);
+      }
+
+      // 计算日期范围的天数差
+      const daysDiff =
+        Math.max(
+          1,
+          Math.floor(
+            (endDateObj.getTime() - startDateObj.getTime()) /
+              (1000 * 60 * 60 * 24),
+          ),
+        ) + 1;
+      this.logger.log(`日期范围天数: ${daysDiff}`);
+
+      // 1. 获取总参与管理的用户列表
+      let userQuery = `
         WITH LatestAdvice AS (
           SELECT 
             a.Customer_ID,
@@ -688,7 +762,8 @@ export class StatisticsService {
             ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
           FROM Advice a
         )
-        SELECT DISTINCT
+        SELECT 
+          c.ID as customer_id, 
           c.name,
           cp.Phone as phone,
           CASE 
@@ -704,11 +779,10 @@ export class StatisticsService {
           u1.Name AS manager_name,
           u2.Name AS doctor_name,
           GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
-        FROM Checkin_Record cr
-        JOIN Customer c ON cr.Customer_ID = c.ID
+        FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Orders o ON c.ID = o.Customer_ID
-        LEFT JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
+        INNER JOIN Orders o ON c.ID = o.Customer_ID
+        INNER JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
@@ -716,26 +790,67 @@ export class StatisticsService {
         LEFT JOIN Review r ON or_r.ReviewID = r.ID
         LEFT JOIN Order_Summary os ON o.ID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.ID
-        WHERE DATE(cr.Completion_Time) BETWEEN ? AND ?
+        WHERE la.Advice_User_ID IS NOT NULL
       `;
 
-      const params = [fromDate, toDate];
-
-      // 如果指定了管理类型，添加额外条件
+      const userParams = [];
       if (managementType && managementType !== 'all') {
-        query += ' AND la.Advice_Module_ID = ?';
-        params.push(managementType);
+        userQuery += ' AND la.Advice_Module_ID = ?';
+        userParams.push(managementType);
       }
 
-      query += ' GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+      userQuery += ' GROUP BY c.ID, c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
 
-      this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
+      const users = await this.dataSource.query(userQuery, userParams);
+      this.logger.log(`查询到 ${users.length} 个总参与管理用户`);
 
-      const users = await this.dataSource.query(query, params);
-      this.logger.log(`查询到 ${users.length} 个活跃用户详情`);
+      // 如果没有用户，返回空数组
+      if (users.length === 0) {
+        this.logger.warn('未查询到任何用户数据，返回空数组');
+        return [];
+      }
+
+      // 2. 计算每个用户在选定日期范围内的打卡天数
+      const userPhones = users.map((user) => user.phone);
+      
+      // 批量查询用户在时间范围内的打卡天数
+      const checkinQuery = `
+        SELECT cp.Phone as phone, COUNT(DISTINCT DATE(cr.Completion_Time)) as checkin_days
+        FROM Checkin_Record cr
+        JOIN Customer c ON cr.Customer_ID = c.ID
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone IN (${userPhones.map(() => '?').join(',')})
+        AND cr.Completion_Time BETWEEN ? AND ?
+        GROUP BY cp.Phone
+      `;
+
+      const checkinParams = [
+        ...userPhones,
+        startDateStr + ' 00:00:00',
+        endDateObj.toISOString().substr(0, 19).replace('T', ' '),
+      ];
+      const checkinResults = await this.dataSource.query(
+        checkinQuery,
+        checkinParams,
+      );
+
+      // 创建打卡天数的查找表
+      const phoneToCheckinDays = {};
+      checkinResults.forEach((result) => {
+        phoneToCheckinDays[result.phone] = parseInt(result.checkin_days, 10);
+      });
+
+      // 3. 筛选活跃用户（打卡率 >= 70%）
+      const activeUsers = users.filter((user) => {
+        const checkinDays = phoneToCheckinDays[user.phone] || 0;
+        const checkinRate = checkinDays / daysDiff;
+        return checkinRate >= 0.7;
+      });
+
+      this.logger.log(`筛选出 ${activeUsers.length} 个活跃用户`);
 
       // 处理团检组织信息
-      const processedUsers = this.processCheckGroupInfo(users);
+      const processedUsers = this.processCheckGroupInfo(activeUsers);
 
       return processedUsers;
     } catch (error) {
@@ -745,18 +860,38 @@ export class StatisticsService {
   }
 
   // 获取日活用户详情
-  async getDailyActiveUserDetails(managementType?: string): Promise<any[]> {
-    this.logger.log(`获取日活用户详情: managementType=${managementType}`);
+  async getDailyActiveUserDetails(managementType?: string, startDate?: string, endDate?: string): Promise<any[]> {
+    this.logger.log(`获取日活用户详情: managementType=${managementType}, startDate=${startDate}, endDate=${endDate}`);
 
     try {
-      // 计算前一天的日期
-      const date = new Date();
-      date.setDate(date.getDate() - 1);
-      const previousDay = date.toISOString().split('T')[0];
+      let previousDay;
+      
+      // 如果提供了结束日期，使用结束日期的前一天
+      if (endDate) {
+        const endDateObj = new Date(endDate);
+        if (!isNaN(endDateObj.getTime())) {
+          // 复制日期对象，避免修改原始对象
+          const prevDayObj = new Date(endDateObj);
+          prevDayObj.setDate(prevDayObj.getDate() - 1);
+          previousDay = prevDayObj.toISOString().split('T')[0];
+          this.logger.log(`使用结束日期的前一天: ${previousDay}`);
+        } else {
+          this.logger.warn(`结束日期无效: ${endDate}，使用当前日期的前一天`);
+          // 如果结束日期无效，使用当前日期的前一天
+          const date = new Date();
+          date.setDate(date.getDate() - 1);
+          previousDay = date.toISOString().split('T')[0];
+        }
+      } else {
+        // 如果没有提供结束日期，使用当前日期的前一天
+        const date = new Date();
+        date.setDate(date.getDate() - 1);
+        previousDay = date.toISOString().split('T')[0];
+      }
 
-      this.logger.log(`计算日期: ${previousDay}`);
+      this.logger.log(`获取日期: ${previousDay} 的活跃用户详情`);
 
-      // 查询前一天活跃的用户详情
+      // 查询指定日期活跃的用户详情
       let query = `
         WITH LatestAdvice AS (
           SELECT 
@@ -1458,35 +1593,47 @@ export class StatisticsService {
 
         // 构建查询 - 查询当天的打卡统计（非饮食类型查询）
         const query = `
+          WITH all_activities AS (
+            -- 运动打卡记录
+            SELECT 
+              cr.Customer_ID,
+              cp.Phone,
+              'exercise' as activity_type,
+              cr.Completion_Time as activity_time
+            FROM Checkin_Record cr
+            JOIN Customer c ON cr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE cr.Checkin_Type_ID IN (1, 2, 8, 18)
+            AND cr.Completion_Time BETWEEN ? AND ?
+            
+            UNION ALL
+            
+            -- 饮食打卡记录
+            SELECT 
+              dr.Customer_ID,
+              cp.Phone,
+              'diet' as activity_type,
+              dr.record_time as activity_time
+            FROM Diet_Record dr
+            JOIN Customer c ON dr.Customer_ID = c.ID
+            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE dr.record_time BETWEEN ? AND ?
+          )
           SELECT 
-            DATE(cr.Completion_Time) as checkin_date,
-            COUNT(DISTINCT cp.Phone) as total_users,
-            SUM(CASE 
-              WHEN ct.ID IN (1, 2, 8, 18) THEN 1 
-              ELSE 0 
-            END) as exercise_count,
-            COUNT(DISTINCT CASE 
-              WHEN ct.ID IN (1, 2, 8, 18) THEN cp.Phone 
-              END) as exercise_users,
-            SUM(CASE 
-              WHEN ct.ID = 4 THEN 1 
-              ELSE 0 
-            END) as diet_count,
-            COUNT(DISTINCT CASE 
-              WHEN ct.ID = 4 THEN cp.Phone 
-              END) as diet_users,
-            GROUP_CONCAT(DISTINCT ct.ID) as type_ids
-          FROM Checkin_Record cr
-          JOIN Customer c ON cr.Customer_ID = c.ID
-          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          LEFT JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-          WHERE cr.Completion_Time BETWEEN ? AND ?
-          GROUP BY checkin_date
-        `;
+            DATE(activity_time) as checkin_date,
+            COUNT(DISTINCT Phone) as total_users,
+            COUNT(DISTINCT CASE WHEN activity_type = 'exercise' THEN Phone END) as exercise_users,
+            SUM(CASE WHEN activity_type = 'exercise' THEN 1 ELSE 0 END) as exercise_count,
+            COUNT(DISTINCT CASE WHEN activity_type = 'diet' THEN Phone END) as diet_users,
+            SUM(CASE WHEN activity_type = 'diet' THEN 1 ELSE 0 END) as diet_count
+          FROM all_activities
+          GROUP BY checkin_date`;
 
         this.logger.log(`执行每日统计查询: ${query}`);
 
         const result = await this.dataSource.query(query, [
+          startOfDay,
+          endOfDay,
           startOfDay,
           endOfDay,
         ]);
@@ -1494,100 +1641,16 @@ export class StatisticsService {
 
         if (result && result.length > 0) {
           // 打卡记录存在
-          this.logger.log(`当天有打卡记录，类型IDs: ${result[0].type_ids}`);
-
-          // 合并饮食数据
-          let dietCount = parseInt(result[0].diet_count || 0, 10);
-          let dietUsers = parseInt(result[0].diet_users || 0, 10);
-
-          // 如果Diet_Record表有当天的饮食记录，则添加到统计数据中
-          // 查询Diet_Record表中的当天饮食记录数据
-          const dietQuery = `
-            SELECT 
-              DATE(dr.record_time) as diet_date,
-              COUNT(*) as diet_count,
-              COUNT(DISTINCT cp.Phone) as diet_users
-            FROM Diet_Record dr
-            JOIN Customer c ON dr.Customer_ID = c.ID
-            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-            WHERE dr.record_time BETWEEN ? AND ?
-            GROUP BY diet_date
-          `;
-
-          this.logger.log(`执行饮食记录查询: ${dietQuery}`);
-
-          const dietResult = await this.dataSource.query(dietQuery, [
-            startOfDay,
-            endOfDay,
-          ]);
-          this.logger.log(`饮食记录查询结果: ${JSON.stringify(dietResult)}`);
-
-          if (dietResult && dietResult.length > 0) {
-            dietCount += parseInt(dietResult[0].diet_count || 0, 10);
-            dietUsers += parseInt(dietResult[0].diet_users || 0, 10);
-            this.logger.log(
-              `添加饮食记录: 记录数 ${dietResult[0].diet_count}, 用户数 ${dietResult[0].diet_users}`,
-            );
-          }
-
           dailyCheckinStats.push({
             date,
-            totalUsers:
-              parseInt(result[0].total_users || 0, 10) +
-              (dietResult && dietResult.length > 0
-                ? parseInt(dietResult[0].diet_users || 0, 10)
-                : 0),
+            totalUsers: parseInt(result[0].total_users || 0, 10),
             exerciseCount: parseInt(result[0].exercise_count || 0, 10),
             exerciseUsers: parseInt(result[0].exercise_users || 0, 10),
-            dietCount: dietCount,
-            dietUsers: dietUsers,
+            dietCount: parseInt(result[0].diet_count || 0, 10),
+            dietUsers: parseInt(result[0].diet_users || 0, 10),
           });
-        } else if (checkinType !== 'exercise') {
-          // 查询是否有饮食记录，但没有打卡记录（只对非运动类型查询执行此操作）
-          const dietQuery = `
-            SELECT 
-              DATE(dr.record_time) as diet_date,
-              COUNT(*) as diet_count,
-              COUNT(DISTINCT cp.Phone) as diet_users
-            FROM Diet_Record dr
-            JOIN Customer c ON dr.Customer_ID = c.ID
-            JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-            WHERE dr.record_time BETWEEN ? AND ?
-            GROUP BY diet_date
-          `;
-
-          this.logger.log(`检查是否有饮食记录: ${dietQuery}`);
-          const dietResult = await this.dataSource.query(dietQuery, [
-            startOfDay,
-            endOfDay,
-          ]);
-
-          if (dietResult && dietResult.length > 0) {
-            // 只有饮食记录没有打卡记录
-            this.logger.log(`${date} 只有饮食记录，没有打卡记录`);
-            dailyCheckinStats.push({
-              date,
-              totalUsers: parseInt(dietResult[0].diet_users || 0, 10),
-              exerciseCount: 0,
-              exerciseUsers: 0,
-              dietCount: parseInt(dietResult[0].diet_count || 0, 10),
-              dietUsers: parseInt(dietResult[0].diet_users || 0, 10),
-            });
-          } else {
-            // 如果当天没有打卡记录和饮食记录，添加零值统计
-            this.logger.log(`${date}没有打卡记录和饮食记录，添加零值`);
-            dailyCheckinStats.push({
-              date,
-              totalUsers: 0,
-              exerciseCount: 0,
-              exerciseUsers: 0,
-              dietCount: 0,
-              dietUsers: 0,
-            });
-          }
         } else {
-          // 如果是运动查询且没有数据，添加零值统计
-          this.logger.log(`${date}没有运动打卡记录，添加零值`);
+          // 如果当天没有记录，添加零值统计
           dailyCheckinStats.push({
             date,
             totalUsers: 0,
