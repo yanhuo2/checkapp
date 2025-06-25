@@ -323,12 +323,21 @@ document.addEventListener('DOMContentLoaded', () => {
       // 过滤掉可能混入的客户数据（有些API会将客户ID作为订单返回）
       allOrders = allOrders.filter(order => {
         // 确保它是订单而不是客户ID
-        return order.Order_Code || order.Order_Time || order.pkg_name;
+        return order.Order_Code || order.Order_Time || order.pkg_name || order.Check_Group_Name;
+      });
+      
+      // 处理订单数据，确保pkg_name字段有值
+      allOrders = allOrders.map(order => {
+        // 如果pkg_name为空，直接设置为"暂无套餐"
+        if (!order.pkg_name) {
+          order.pkg_name = '暂无套餐';
+        }
+        return order;
       });
       
       console.log('客户所有订单 (过滤后):', allOrders);
       
-      // 更新订单数量
+      // 更新订单数量 - 始终显示订单数量
       if (allOrders.length > 0) {
         document.getElementById('order-count').textContent = allOrders.length || '';
       }
@@ -344,31 +353,37 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await response.json();
       console.log('通过客户ID获取的体检记录数据:', data);
       
-      // 如果没有体检记录，尝试为每个订单创建虚拟记录
+      // 如果没有体检记录，但有订单数据，创建基于订单的记录
       if (!data || data.length === 0) {
-        const virtualRecords = allOrders.map(order => ({
-          ID: order.ID,
-          userId: order.Customer_ID,
-          orderId: order.ID,
-          exam_date: order.Order_Time,
-          pkg_name: order.pkg_name,
-          // 其他字段设为默认值
-          height: null,
-          weight: null,
-          bmi: null
-        }));
-        
-        console.log('创建虚拟体检记录:', virtualRecords);
-        
-        if (virtualRecords.length > 0) {
-          // 渲染虚拟记录
-          renderMultiPhysicalExamRecords(virtualRecords, allOrders, orderId);
+        if (allOrders.length > 0) {
+          // 基于订单创建记录
+          const orderBasedRecords = allOrders.map(order => ({
+            ID: order.ID,
+            userId: order.Customer_ID,
+            orderId: order.ID,
+            Order_ID: order.ID, // 兼容不同的字段名
+            exam_date: order.Order_Time,
+            pkg_name: order.pkg_name || '暂无套餐', // 不使用Check_Group_Name作为备选
+            // 其他字段设为默认值
+            height: null,
+            weight: null,
+            bmi: null
+          }));
+          
+          console.log('基于订单创建的记录:', orderBasedRecords);
+          
+          // 更新体检记录数量
+          document.getElementById('physical-exam-count').textContent = orderBasedRecords.length || '';
+          
+          // 渲染基于订单的记录
+          renderMultiPhysicalExamRecords(orderBasedRecords, allOrders, orderId);
+          return;
+        } else {
+          // 确保体检记录数量显示为0
+          document.getElementById('physical-exam-count').textContent = '0';
+          document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
           return;
         }
-        
-        // 如果没有记录，显示空数据提示
-        document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
-        return;
       }
       
       if (data && data.length > 0) {
@@ -382,37 +397,15 @@ document.addEventListener('DOMContentLoaded', () => {
         
         console.log('排序后的体检记录:', sortedRecords);
         
-        // 检查是否有订单没有对应的体检记录
-        const recordOrderIds = new Set(sortedRecords.map(record => record.orderId));
-        const missingRecordOrders = allOrders.filter(order => !recordOrderIds.has(order.ID));
-        
-        console.log('没有体检记录的订单:', missingRecordOrders);
-        
-        // 为没有体检记录的订单创建虚拟记录
-        const virtualRecords = missingRecordOrders.map(order => ({
-          ID: order.ID,
-          userId: order.Customer_ID,
-          orderId: order.ID,
-          exam_date: order.Order_Time,
-          pkg_name: order.pkg_name,
-          // 其他字段设为默认值
-          height: null,
-          weight: null,
-          bmi: null
-        }));
-        
-        // 合并实际记录和虚拟记录
-        const allRecords = [...sortedRecords, ...virtualRecords];
-        console.log('合并后的所有记录:', allRecords);
-        
-        // 渲染多个体检记录
-        renderMultiPhysicalExamRecords(allRecords, allOrders, orderId);
+        // 渲染体检记录
+        renderMultiPhysicalExamRecords(sortedRecords, allOrders, orderId);
         
         // 加载当前订单的检查项目
         console.log('开始加载当前订单的检查项目');
         loadExamItemsInPhysicalExam(orderId, customerId);
       } else {
         // 没有找到体检记录，显示空数据提示
+        document.getElementById('physical-exam-count').textContent = '0';
         document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
       }
     } catch (error) {
@@ -480,6 +473,15 @@ document.addEventListener('DOMContentLoaded', () => {
     mainTitle.textContent = '体检记录';
     container.appendChild(mainTitle);
     
+    // 确保更新体检记录数量
+    document.getElementById('physical-exam-count').textContent = records.length || '';
+    
+    // 如果没有记录，显示提示信息
+    if (!records || records.length === 0) {
+      container.innerHTML += '<div class="alert alert-info">暂无体检记录数据</div>';
+      return;
+    }
+    
     // 按照订单分组体检记录
     const recordsByOrder = {};
     
@@ -535,45 +537,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         recordsByOrder[orderId].records.push(record);
       } else {
-        // 如果没有匹配的订单，创建一个虚拟订单ID
-        const virtualOrderId = `virtual-${i}`;
-        if (!recordsByOrder[virtualOrderId]) {
-          recordsByOrder[virtualOrderId] = {
+        // 如果没有匹配的订单，使用记录自身的信息
+        const recordId = record.ID || `record-${i}`;
+        if (!recordsByOrder[recordId]) {
+          recordsByOrder[recordId] = {
             order: {
-              ID: virtualOrderId,
-              pkg_name: record.pkg_name || '未知套餐',
+              ID: recordId,
+              pkg_name: record.pkg_name || '暂无套餐', // 使用统一的默认值
               Order_Time: record.exam_date
             },
             records: []
           };
         }
-        recordsByOrder[virtualOrderId].records.push(record);
+        recordsByOrder[recordId].records.push(record);
       }
     }
     
     console.log('按订单分组后的记录:', recordsByOrder);
-    
-    // 确保所有订单都被包含，即使没有对应的体检记录
-    orders.forEach(order => {
-      const orderId = order.ID;
-      if (!recordsByOrder[orderId]) {
-        recordsByOrder[orderId] = {
-          order: order,
-          records: [{
-            // 创建一个空的记录，确保每个订单都能显示
-            ID: order.ID,
-            userId: order.Customer_ID,
-            orderId: order.ID,
-            exam_date: order.Order_Time,
-            pkg_name: order.pkg_name,
-            // 其他字段设为默认值
-            height: null,
-            weight: null,
-            bmi: null
-          }]
-        };
-      }
-    });
     
     // 渲染每个订单的体检记录
     const recordsArray = Object.values(recordsByOrder);
