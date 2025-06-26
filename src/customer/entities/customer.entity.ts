@@ -4,6 +4,19 @@ import { Order } from '../../order/entities/order.entity';
 import { CheckinRecord } from '../../checkin-record/entities/checkin-record.entity';
 import { Advice } from '../../advice/entities/advice.entity';
 
+// Customer_Phone实体定义
+@Entity('Customer_Phone')
+export class CustomerPhone {
+  @PrimaryGeneratedColumn({ name: 'ID' })
+  ID: number;
+
+  @Column({ name: 'Customer_ID' })
+  customerId: number;
+  
+  @Column({ name: 'Phone', nullable: true, type: 'varchar', length: 50 })
+  phone: string;
+}
+
 @Entity('Customer')
 export class Customer {
   @PrimaryGeneratedColumn({ name: 'ID' })
@@ -67,4 +80,7 @@ export class Customer {
 
   @OneToMany(() => Advice, (advice) => advice.customer)
   advices: Advice[];
+
+  @OneToMany(() => CustomerPhone, (phone) => phone.customerId)
+  phones: CustomerPhone[];
 }

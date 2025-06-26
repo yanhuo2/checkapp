@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 设置默认日期，结束日期为今天，起始日期为空（查询所有历史数据）
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
-  const startDateStr = ''; // 空字符串表示不限制起始日期
+  const startDateStr = null; // 改为null，表示不自动填充开始时间
 
   // 存储上次搜索的值
   let savedStartDate = '';
@@ -261,9 +261,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let savedHospital = '';
   let savedFollowupStatus = '';
 
-  // 直接设置初始值
+  // 直接设置初始值 - 不自动填充开始时间
   searchDiagnosisInput.value = '';
-  searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
+  searchStartDateInput.value = ''; // 不自动填充开始时间
   searchEndDateInput.value = todayStr;
   searchModuleSelect.value = '';
   searchDoctorSelect.value = '';
@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = '';
-    searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
+    searchStartDateInput.value = ''; // 重置时不自动填充开始时间
     searchEndDateInput.value = todayStr;
     searchModuleSelect.value = '';
     searchDoctorSelect.value = '';
@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 同步收起状态的输入值
     searchCustomerNameCollapsed.value = '';
-    searchStartDateCollapsed.value = startDateStr; // 使用空字符串作为起始日期
+    searchStartDateCollapsed.value = ''; // 重置时不自动填充开始时间
     searchEndDateCollapsed.value = todayStr;
     searchGenderCollapsed.value = '';
     if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pageSize = 10;
     pageSizeSelect.value = '10';
 
-    fetchOrders(startDateStr, todayStr); // 使用空字符串作为起始日期
+    fetchOrders('', todayStr); // 使用空字符串作为起始日期
   }
 
   // 初始化日期选择器
@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 初始化展开状态的开始日期选择器
     flatpickr(searchStartDateInput, {
       ...commonConfig,
-      defaultDate: startDateStr, // 默认为空，不限制起始日期
+      defaultDate: null, // 不设置默认日期，不自动填充开始时间
       onChange: function (selectedDates, dateStr) {
         savedStartDate = dateStr;
         // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
@@ -417,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchStartDateCollapsed) {
       flatpickr(searchStartDateCollapsed, {
         ...commonConfig,
-        defaultDate: startDateStr, // 默认为空，不限制起始日期
+        defaultDate: null, // 不设置默认日期，不自动填充开始时间
         onChange: function (selectedDates, dateStr) {
           savedStartDate = dateStr;
           // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
@@ -1201,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resetBtnCollapsed.addEventListener('click', () => {
       // 重置收起状态的输入框
       searchCustomerNameCollapsed.value = '';
-      searchStartDateCollapsed.value = thirtyDaysAgoStr;
+      searchStartDateCollapsed.value = ''; // 重置时不自动填充开始时间
       searchEndDateCollapsed.value = todayStr;
 
       // 同步到展开状态的搜索区域
@@ -1498,7 +1498,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await initializeDatePicker();
       
       // 使用空起始日期和当前日期作为结束日期获取订单数据
-      await fetchOrders(startDateStr, todayStr);
+      await fetchOrders('', todayStr);
     } catch (error) {
       console.error('Error initializing page:', error);
       showMessage('页面初始化失败，请刷新重试');
@@ -1507,12 +1507,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
-
-  // 添加页面加载完成后执行的搜索
-  window.addEventListener('load', function() {
-    // 使用空起始日期和当前日期作为结束日期执行搜索
-    fetchOrders(startDateStr, todayStr);
-  });
 
   // 收起状态下的操作
   if (searchCustomerNameCollapsed) {

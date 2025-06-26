@@ -55,6 +55,24 @@ export class Order {
   @Column({ name: 'Order_Time', type: 'datetime' })
   orderTime: Date;
 
+  @Column({ name: 'Order_Type', nullable: true })
+  orderType: string;
+
+  @Column({ name: 'Check_Group_ID', nullable: true })
+  checkGroupId: string;
+
+  @Column({ name: 'Check_Group_Name', nullable: true })
+  checkGroupName: string;
+
+  @Column({ name: 'pkg_name', nullable: true })
+  pkgName: string;
+
+  @Column({ name: 'hospital_id', type: 'int', nullable: true })
+  hospitalId: number;
+
+  @Column({ name: 'system_id', type: 'int', nullable: true })
+  systemId: number;
+
   @Column({ name: 'api_id', type: 'int', nullable: true })
   apiId: number;
   
