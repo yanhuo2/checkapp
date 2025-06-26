@@ -19,7 +19,7 @@ export class WebController {
   ) {}
 
   @Get('/Setup')
-  @Render('Setup')
+  @Render('setup')
   setup(@Req() req: Request) {
     return {
       title: 'Setup',
