@@ -100,10 +100,10 @@ export class AuthController {
           redirectUrl = '/Setup';
           break;
         case 2:
-          redirectUrl = '/OrderList';
+          redirectUrl = '/CustomerList';
           break;
         case 3:
-          redirectUrl = '/OrderList';
+          redirectUrl = '/CustomerList';
           break;
         default:
           redirectUrl = '/';

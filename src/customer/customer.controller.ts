@@ -266,4 +266,54 @@ export class CustomerController {
       throw new NotFoundException(`客户编号 ${customerNumber} 不存在`);
     }
   }
+
+  @Get('api/customers/past-day')
+  @ApiOperation({ summary: '获取客户列表（以客户为维度，每个客户只显示最近一次体检记录）' })
+  @ApiResponse({ status: 200, description: '返回客户列表数据' })
+  async getCustomersByDate(
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('moduleId') moduleId?: string,
+    @Query('doctorId') doctorId?: string,
+    @Query('customerName') customerName?: string,
+    @Query('customerPhone') customerPhone?: string,
+    @Query('orderType') orderType?: string,
+    @Query('groupName') groupName?: string,
+    @Query('diagnosisName') diagnosisName?: string,
+    @Query('gender') gender?: string,
+    @Query('minAge') minAge?: string,
+    @Query('maxAge') maxAge?: string,
+    @Query('hospitalName') hospitalName?: string,
+    @Query('followupStatus') followupStatus?: string,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+  ) {
+    try {
+      return await this.customerService.getCustomersByDate(
+        startDate,
+        endDate,
+        moduleId,
+        doctorId,
+        customerName,
+        customerPhone,
+        orderType,
+        groupName,
+        diagnosisName,
+        gender,
+        minAge,
+        maxAge,
+        hospitalName,
+        followupStatus,
+        parseInt(page),
+        parseInt(limit),
+      );
+    } catch (error) {
+      throw new HttpException(
+        error.message || '获取客户列表失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+
 }

@@ -13,8 +13,13 @@ export class WebService {
   private readonly retryDelay = 2000; // 2秒
 
   constructor() {
+    // 从 .env 文件中获取 API 密钥
+    const apiKey = process.env.DASHSCOPE_API_KEY;
+    
+    // 使用显式提供的 API 密钥初始化 OpenAI 客户端
     this.openai = new OpenAI({
       apiKey: process.env.DASHSCOPE_API_KEY,
+     
       baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
       timeout: 150000, // 增加超时时间到150秒（2分半）
       httpAgent: undefined, // 确保不使用代理
@@ -22,6 +27,9 @@ export class WebService {
         'Content-Type': 'application/json',
       },
     });
+    
+    // 添加日志以检查 API 密钥是否正确加载
+    this.logger.log(`API 密钥已加载: ${apiKey ? '是' : '否'}`);
   }
 
   // 添加重试机制

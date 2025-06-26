@@ -27,11 +27,11 @@ export class WebController {
     };
   }
 
-  @Get('/OrderList')
-  @Render('OrderList')
-  orderList(@Req() req: Request) {
+  @Get('/CustomerList')
+  @Render('CustomerList')
+  customerList(@Req() req: Request) {
     return {
-      title: 'Order List',
+      title: 'Customer List',
       session: req.session,
     };
   }
