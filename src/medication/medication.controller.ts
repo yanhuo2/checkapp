@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { MedicationService } from './medication.service';
 import { CustomerMedication } from './entities/medication.entity';
 import { CreateMedicationDto } from './dto/create-medication.dto';
@@ -22,19 +22,19 @@ export class MedicationController {
 
   // 删除用药信息记录
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return this.medicationService.remove(id);
+  async delete(@Param('id') id: string): Promise<void> {
+    return this.medicationService.delete(id);
   }
 
-  // 获取客户的所有用药信息记录
+  // 获取客户的所有用药信息记录（包含操作人信息）
+  @Get('all/:customerId')
+  async findAllByCustomerId(@Param('customerId') customerId: string): Promise<any[]> {
+    return this.medicationService.findAllByCustomerId(customerId);
+  }
+
+  // 获取客户的用药信息记录
   @Get(':customerId')
-  async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerMedication[]> {
-    try {
-      return await this.medicationService.findByCustomerId(customerId);
-    } catch (error) {
-      console.error(`获取客户用药记录失败: ${error.message}`, error.stack);
-      // 返回空数组而不是抛出异常
-      return [];
-    }
+  async findByCustomerId(@Param('customerId') customerId: string): Promise<CustomerMedication[]> {
+    return this.medicationService.findByCustomerId(customerId);
   }
 } 

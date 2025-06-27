@@ -618,6 +618,18 @@ document.addEventListener('DOMContentLoaded', () => {
     deleteModal.show();
   }
 
+  // 删除确认按钮点击事件
+  document.getElementById('confirm-delete-btn').addEventListener('click', async function() {
+    const recordId = document.getElementById('delete-record-id').value;
+    const recordCategory = document.getElementById('delete-record-category').value;
+    
+    await deleteRecord(recordId, recordCategory);
+    
+    // 关闭模态框
+    const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
+    deleteModal.hide();
+  });
+
   // 添加按钮点击事件
   document.querySelectorAll('.add-btn').forEach(button => {
     button.addEventListener('click', () => {
@@ -639,6 +651,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     try {
+      // 获取当前用户ID
+      const sessionData = document.getElementById('session-data');
+      const userId = sessionData ? sessionData.getAttribute('data-user-id') : null;
+      
       // 获取表单数据
       const formData = {
         id: document.getElementById('record-id').value,
@@ -668,14 +684,16 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: '通过Web系统修改'
+              operator: '通过Web系统修改',
+              operator_id: userId
             };
           } else {
             requestData = {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: '通过Web系统添加'
+              operator: '通过Web系统添加',
+              operator_id: userId
             };
           }
           break;
@@ -687,14 +705,16 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统'
+              operator: 'Web系统',
+              operator_id: userId
             };
           } else {
             requestData = {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统'
+              operator: 'Web系统',
+              operator_id: userId
             };
           }
           break;
@@ -706,14 +726,16 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统'
+              operator: 'Web系统',
+              operator_id: userId
             };
           } else {
             requestData = {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统'
+              operator: 'Web系统',
+              operator_id: userId
             };
           }
           break;
@@ -751,26 +773,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 删除确认按钮点击事件
-  document.getElementById('confirm-delete-btn').addEventListener('click', async function() {
-    const recordId = document.getElementById('delete-record-id').value;
-    const recordCategory = document.getElementById('delete-record-category').value;
-    
-    let apiUrl = '';
-    
-    switch (recordCategory) {
-      case 'MEDICAL_HISTORY':
-        apiUrl = `/api/medical-history/${recordId}`;
-        break;
-      case 'MEDICATION':
-        apiUrl = `/api/medication/${recordId}`;
-        break;
-      case 'LIFESTYLE':
-        apiUrl = `/api/lifestyle/${recordId}`;
-        break;
-    }
-    
+  // 删除记录函数
+  async function deleteRecord(recordId, recordCategory) {
     try {
+      // 构建API URL
+      let apiUrl = '';
+      
+      switch (recordCategory) {
+        case 'MEDICAL_HISTORY':
+          apiUrl = `/api/medical-history/${recordId}`;
+          break;
+        case 'MEDICATION':
+          apiUrl = `/api/medication/${recordId}`;
+          break;
+        case 'LIFESTYLE':
+          apiUrl = `/api/lifestyle/${recordId}`;
+          break;
+      }
+      
+      // 发送删除请求
       const response = await fetch(apiUrl, {
         method: 'DELETE',
       });
@@ -778,10 +799,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!response.ok) {
         throw new Error('删除记录失败');
       }
-      
-      // 关闭模态框
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
-      deleteModal.hide();
       
       // 显示成功提示
       showToast('删除记录成功');
@@ -793,7 +810,7 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error('删除记录出错:', error);
       showToast('删除记录失败，请重试', 'danger');
     }
-  });
+  }
 
   // 获取病史类型对应的数字
   function getDictTypeNumber(type) {
@@ -819,4 +836,139 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 初始化
   initializeData();
+
+  // 详情按钮点击事件
+  document.querySelectorAll('.detail-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const category = button.dataset.category;
+      const type = button.dataset.type;
+      openDetailModal(category, type);
+    });
+  });
+
+  // 打开详情模态框
+  async function openDetailModal(category, type) {
+    // 获取模态框元素
+    const detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+    
+    // 设置模态框标题
+    let typeName = '';
+    switch (type) {
+      case 'SURGERY': typeName = '手术史'; break;
+      case 'ALLERGY': typeName = '过敏史'; break;
+      case 'CHRONIC': typeName = '慢性病'; break;
+      case 'GENETIC': typeName = '遗传疾病'; break;
+      case 'LONG_TERM': typeName = '长期用药'; break;
+      case 'VACCINE': typeName = '疫苗接种记录'; break;
+      case 'EXERCISE': typeName = '运动情况'; break;
+      case 'DIET': typeName = '饮食习惯'; break;
+      case 'SLEEP': typeName = '睡眠情况'; break;
+      case 'MENTAL': typeName = '心理状态'; break;
+      case 'SMOKING': typeName = '吸烟情况'; break;
+      case 'DRINKING': typeName = '饮酒情况'; break;
+    }
+    document.getElementById('detail-modal-title').textContent = typeName + '详情';
+    
+    // 显示加载状态
+    document.getElementById('detail-loading').classList.remove('d-none');
+    document.getElementById('detail-no-records').classList.add('d-none');
+    document.getElementById('detail-records-container').innerHTML = '';
+    
+    // 显示模态框
+    detailModal.show();
+    
+    try {
+      // 获取详情数据
+      await loadDetailRecords(category, type);
+    } catch (error) {
+      console.error('加载详情数据出错:', error);
+      document.getElementById('detail-loading').classList.add('d-none');
+      document.getElementById('detail-no-records').classList.remove('d-none');
+      document.getElementById('detail-no-records').innerHTML = `<p class="text-danger">加载数据失败: ${error.message}</p>`;
+    }
+  }
+
+  // 加载详情数据
+  async function loadDetailRecords(category, type) {
+    try {
+      // 获取字典ID
+      const dictId = await getDictId(category, type);
+      if (!dictId) {
+        throw new Error('获取字典ID失败');
+      }
+      
+      // 构建API URL
+      let apiUrl = '';
+      switch (category) {
+        case 'MEDICAL_HISTORY':
+          apiUrl = `/api/medical-history/all/${customerId}?dictId=${dictId}`;
+          break;
+        case 'MEDICATION':
+          apiUrl = `/api/medication/all/${customerId}?dictId=${dictId}`;
+          break;
+        case 'LIFESTYLE':
+          apiUrl = `/api/lifestyle/all/${customerId}?dictId=${dictId}`;
+          break;
+      }
+      
+      // 发送请求
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`请求失败: ${response.status} ${response.statusText}`);
+      }
+      
+      // 解析响应数据
+      const records = await response.json();
+      
+      // 隐藏加载状态
+      document.getElementById('detail-loading').classList.add('d-none');
+      
+      // 渲染数据
+      const container = document.getElementById('detail-records-container');
+      container.innerHTML = '';
+      
+      if (!records || records.length === 0) {
+        document.getElementById('detail-no-records').classList.remove('d-none');
+        return;
+      }
+      
+      // 渲染记录
+      records.forEach(record => {
+        const tr = document.createElement('tr');
+        
+        // 获取记录ID
+        const recordId = record.id || record.historyId || record.medicationId || record.detailId;
+        
+        // 设置行数据
+        tr.innerHTML = `
+          <td>${record.content || '无内容'}</td>
+          <td>${record.operator_name || record.operator || '未知'}</td>
+          <td>${formatDate(record.create_time || record.createTime || record.update_time || record.updateTime)}</td>
+        `;
+        
+        container.appendChild(tr);
+      });
+    } catch (error) {
+      console.error('加载详情数据出错:', error);
+      throw error;
+    }
+  }
+
+  // 格式化日期
+  function formatDate(dateString) {
+    if (!dateString) return '未知';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+  }
 }); 

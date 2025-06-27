@@ -25,4 +25,9 @@ export class UpdateMedicalHistoryDto {
   @IsOptional()
   @IsString()
   operator?: string;
+
+  @ApiProperty({ description: '操作人ID，对应User表的ID', required: false })
+  @IsOptional()
+  @IsNumber()
+  operator_id?: number;
 } 

@@ -19,83 +19,67 @@ export class LifestyleService {
   // 创建生活质量记录
   async create(createDto: CreateLifestyleDto): Promise<CustomerLifestyleDetail> {
     // 验证字典ID是否存在
-    const dictionary = await this.dictionaryService.findById(createDto.dictId);
-    if (!dictionary) {
-      throw new NotFoundException(`字典ID ${createDto.dictId} 不存在`);
+    const dictionaryId = createDto.dictId;
+    if (dictionaryId) {
+      await this.dictionaryService.findById(dictionaryId);
     }
 
-    const newRecord = this.lifestyleRepository.create({
-      ...createDto,
-      operator: createDto.operator || '系统',
-    });
-
-    return this.lifestyleRepository.save(newRecord);
+    const lifestyle = this.lifestyleRepository.create(createDto);
+    return this.lifestyleRepository.save(lifestyle);
   }
 
   // 更新生活质量记录
   async update(updateDto: UpdateLifestyleDto): Promise<CustomerLifestyleDetail> {
-    const existingRecord = await this.lifestyleRepository.findOne({
-      where: { detailId: updateDto.detailId },
+    const { detailId, ...updateData } = updateDto;
+
+    // 验证记录是否存在
+    const lifestyle = await this.lifestyleRepository.findOne({
+      where: { detailId },
     });
 
-    if (!existingRecord) {
-      throw new NotFoundException(`生活质量记录 ${updateDto.detailId} 不存在`);
+    if (!lifestyle) {
+      throw new NotFoundException(`生活质量记录 #${detailId} 不存在`);
     }
 
-    // 如果更新了字典ID，验证其是否存在
-    if (updateDto.dictId) {
-      const dictionary = await this.dictionaryService.findById(updateDto.dictId);
-      if (!dictionary) {
-        throw new NotFoundException(`字典ID ${updateDto.dictId} 不存在`);
-      }
+    // 验证字典ID是否存在
+    const dictionaryId = updateDto.dictId;
+    if (dictionaryId) {
+      await this.dictionaryService.findById(dictionaryId);
     }
 
-    // 合并现有记录和更新数据
-    const updatedRecord = {
-      ...existingRecord,
-      ...updateDto,
-      operator: updateDto.operator || existingRecord.operator,
-    };
-
-    return this.lifestyleRepository.save(updatedRecord);
+    // 更新记录
+    Object.assign(lifestyle, updateData);
+    return this.lifestyleRepository.save(lifestyle);
   }
 
   // 删除生活质量记录
-  async remove(id: number): Promise<void> {
-    const result = await this.lifestyleRepository.delete(id);
+  async delete(id: string): Promise<void> {
+    const result = await this.lifestyleRepository.delete({ detailId: +id });
+    
     if (result.affected === 0) {
-      throw new NotFoundException(`生活质量记录 ${id} 不存在`);
+      throw new NotFoundException(`生活质量记录 #${id} 不存在`);
     }
   }
 
-  // 获取客户的所有生活质量记录，可选按类型过滤
-  async findByCustomerId(customerId: number, type?: string): Promise<CustomerLifestyleDetail[]> {
-    // 基本查询
-    const query = this.lifestyleRepository
-      .createQueryBuilder('lifestyle')
-      .leftJoinAndSelect('lifestyle.dictionary', 'dictionary')
-      .where('lifestyle.customerId = :customerId', { customerId })
-      .orderBy('lifestyle.createTime', 'DESC');
+  // 获取客户的所有生活质量记录（包含操作人信息）
+  async findAllByCustomerId(customerId: string): Promise<any[]> {
+    const query = `
+      SELECT l.*, d.name as dict_name, u.name as operator_name
+      FROM Customer_Lifestyle_Detail l
+      LEFT JOIN Dictionary d ON l.dictId = d.ID
+      LEFT JOIN User u ON l.operator_id = u.ID
+      WHERE l.customerId = ?
+      ORDER BY l.createTime DESC
+    `;
     
-    // 如果提供了类型，添加类型过滤
-    if (type) {
-      query.andWhere('dictionary.code = :type', { type });
-    }
-    
-    return query.getMany();
+    return this.lifestyleRepository.query(query, [customerId]);
   }
 
-  // 根据ID查找生活质量记录
-  async findById(id: number): Promise<CustomerLifestyleDetail> {
-    const record = await this.lifestyleRepository.findOne({
-      where: { detailId: id },
-      relations: ['dictionary'],
+  // 获取客户的生活质量记录
+  async findByCustomerId(customerId: string): Promise<CustomerLifestyleDetail[]> {
+    return this.lifestyleRepository.find({
+      where: { customerId: +customerId },
+      order: { createTime: 'DESC' }
     });
-
-    if (!record) {
-      throw new NotFoundException(`生活质量记录 ${id} 不存在`);
-    }
-
-    return record;
   }
 } 

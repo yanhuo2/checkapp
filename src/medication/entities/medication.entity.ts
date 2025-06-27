@@ -30,6 +30,9 @@ export class CustomerMedication {
   @Column({ name: 'operator', length: 50, nullable: true })
   operator: string;
 
+  @Column({ name: 'operator_id', nullable: true })
+  operator_id: number;
+
   @CreateDateColumn({ name: 'create_time' })
   createTime: Date;
 
