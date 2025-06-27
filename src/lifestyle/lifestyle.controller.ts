@@ -28,8 +28,11 @@ export class LifestyleController {
 
   // 获取客户的所有生活质量记录（包含操作人信息）
   @Get('all/:customerId')
-  async findAllByCustomerId(@Param('customerId') customerId: string): Promise<any[]> {
-    return this.lifestyleService.findAllByCustomerId(customerId);
+  async findAllByCustomerId(
+    @Param('customerId') customerId: string,
+    @Query('dictId') dictId?: string
+  ): Promise<any[]> {
+    return this.lifestyleService.findAllByCustomerId(customerId, dictId);
   }
 
   // 获取客户的生活质量记录

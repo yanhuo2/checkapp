@@ -28,8 +28,11 @@ export class MedicationController {
 
   // 获取客户的所有用药信息记录（包含操作人信息）
   @Get('all/:customerId')
-  async findAllByCustomerId(@Param('customerId') customerId: string): Promise<any[]> {
-    return this.medicationService.findAllByCustomerId(customerId);
+  async findAllByCustomerId(
+    @Param('customerId') customerId: string,
+    @Query('dictId') dictId?: string
+  ): Promise<any[]> {
+    return this.medicationService.findAllByCustomerId(customerId, dictId);
   }
 
   // 获取客户的用药信息记录

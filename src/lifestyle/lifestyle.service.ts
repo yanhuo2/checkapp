@@ -62,17 +62,26 @@ export class LifestyleService {
   }
 
   // 获取客户的所有生活质量记录（包含操作人信息）
-  async findAllByCustomerId(customerId: string): Promise<any[]> {
-    const query = `
+  async findAllByCustomerId(customerId: string, dictId?: string): Promise<any[]> {
+    let query = `
       SELECT l.*, d.name as dict_name, u.name as operator_name
       FROM Customer_Lifestyle_Detail l
-      LEFT JOIN Dictionary d ON l.dictId = d.ID
+      LEFT JOIN Dictionary d ON l.dict_id = d.ID
       LEFT JOIN User u ON l.operator_id = u.ID
-      WHERE l.customerId = ?
-      ORDER BY l.createTime DESC
+      WHERE l.customer_id = ?
     `;
     
-    return this.lifestyleRepository.query(query, [customerId]);
+    const params: any[] = [customerId];
+    
+    // 如果指定了dictId，添加过滤条件
+    if (dictId) {
+      query += ` AND l.dict_id = ?`;
+      params.push(dictId);
+    }
+    
+    query += ` ORDER BY l.create_time DESC`;
+    
+    return this.lifestyleRepository.query(query, params);
   }
 
   // 获取客户的生活质量记录

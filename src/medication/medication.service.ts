@@ -62,17 +62,26 @@ export class MedicationService {
   }
 
   // 获取客户的所有用药信息记录（包含操作人信息）
-  async findAllByCustomerId(customerId: string): Promise<any[]> {
-    const query = `
+  async findAllByCustomerId(customerId: string, dictId?: string): Promise<any[]> {
+    let query = `
       SELECT m.*, d.name as dict_name, u.name as operator_name
       FROM Customer_Medication m
-      LEFT JOIN Dictionary d ON m.dictId = d.ID
+      LEFT JOIN Dictionary d ON m.dict_id = d.ID
       LEFT JOIN User u ON m.operator_id = u.ID
-      WHERE m.customerId = ?
-      ORDER BY m.createTime DESC
+      WHERE m.customer_id = ?
     `;
     
-    return this.medicationRepository.query(query, [customerId]);
+    const params: any[] = [customerId];
+    
+    // 如果指定了dictId，添加过滤条件
+    if (dictId) {
+      query += ` AND m.dict_id = ?`;
+      params.push(dictId);
+    }
+    
+    query += ` ORDER BY m.create_time DESC`;
+    
+    return this.medicationRepository.query(query, params);
   }
 
   // 获取客户的用药信息记录
