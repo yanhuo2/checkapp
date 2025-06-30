@@ -921,6 +921,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         age = calculatedAge.toString();
       }
+      
+      // 格式化性别显示
+      let genderDisplay = '-';
+      if (order.gender) {
+        if (order.gender === 'M' || order.gender === 'm') {
+          genderDisplay = '男';
+        } else if (order.gender === 'F' || order.gender === 'f') {
+          genderDisplay = '女';
+        } else {
+          genderDisplay = order.gender; // 保留原始值
+        }
+      }
 
       // 计算序号，考虑分页
       const rowNumber = (currentPage - 1) * pageSize + index + 1;
@@ -962,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${rowNumber}</td>
                 <td>${order.name || '-'}</td>
                 <td>${order.phone || '-'}</td>
-                <td>${order.gender || '-'}</td>
+                <td>${genderDisplay}</td>
                 <td>${age}</td>
                 <td>${formattedTime}</td>
                 <td>${order.Order_Type || ''}</td>

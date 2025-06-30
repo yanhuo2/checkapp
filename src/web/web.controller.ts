@@ -175,6 +175,15 @@ export class WebController {
     };
   }
 
+  @Get('/excel-import-v2')
+  @Render('ExcelImportV2')
+  excelImportV2(@Req() req: Request) {
+    return {
+      title: '客户数据导入 V2',
+      session: req.session,
+    };
+  }
+
   @Get('/wechat/motion')
   @Render('wechat/motion')
   wechatMotionGet(@Req() req: Request) {

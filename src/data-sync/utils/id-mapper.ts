@@ -31,10 +31,10 @@ export class IdMapper {
       return this.idMapping.get('orders').get(externalOrderId);
     }
 
-    // 查询数据库 - 确保使用正确的列名OrderID
+    // 查询数据库 - 使用Order_Code查找，因为数据库中不存在OrderID列
     try {
       const result = await this.queryRunner.query(
-        `SELECT ID FROM Orders WHERE OrderID = ? LIMIT 1`,
+        `SELECT ID FROM Orders WHERE Order_Code = ? LIMIT 1`,
         [externalOrderId]
       );
 
@@ -183,7 +183,7 @@ export class IdMapper {
         return true;
       }
 
-      // 创建关联
+      // 创建关联 - 使用内部ID(int)
       await this.queryRunner.query(
         `INSERT INTO Order_Exam (OrderID, ExamID, hospital_id, system_id, api_id) VALUES (?, ?, ?, ?, ?)`,
         [internalOrderId, internalExamId, hospitalId, systemId, apiId]

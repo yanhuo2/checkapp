@@ -42,6 +42,7 @@ import { CustomerEditModule } from './customer-edit/customer-edit.module';
 import { databaseConfig } from './config/database.config';
 import { HealthSummaryModule } from './health-summary/health-summary.module';
 import { ExcelImportModule } from './excel-import/excel-import.module';
+import { ExcelImportV2Module } from './excel-import-v2/excel-import-v2.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { DataSourceModule } from './data-source/data-source.module';
 import { HospitalModule } from './hospital/hospital.module';
@@ -126,6 +127,7 @@ import { FollowupModule } from './followup/followup.module';
     CustomerEditModule,
     HealthSummaryModule,
     ExcelImportModule,
+    ExcelImportV2Module,
     StatisticsModule,
     DataSourceModule,
     HospitalModule,

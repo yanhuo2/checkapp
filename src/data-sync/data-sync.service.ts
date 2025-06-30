@@ -1083,7 +1083,7 @@ export class DataSyncService {
       
       // 创建Order_Review关系记录
       const orderReview = this.orderReviewRepository.create({
-        orderId: orderEntity.orderId,
+        orderId: Number(orderEntity.orderId),
         reviewId: resultReview.ID,
         hospitalId: this.hospitalConfig.hospitalId,
         systemId: this.hospitalConfig.systemId,
@@ -1139,7 +1139,7 @@ export class DataSyncService {
       
       // 创建Order_Summary关系记录
       const orderSummary = this.orderSummaryRepository.create({
-        orderId: orderEntity.orderId,
+        orderId: Number(orderEntity.orderId),
         summaryId: resultSummary.ID,
         hospitalId: this.hospitalConfig.hospitalId,
         systemId: this.hospitalConfig.systemId,
@@ -1353,32 +1353,32 @@ export class DataSyncService {
    */
   private async createOrderReviewRelation(orderId: string, reviewId: number): Promise<void> {
     try {
-      // 检查关联是否已存在
+      // 检查关系是否已存在
       const existingRelation = await this.orderReviewRepository.findOne({
         where: {
-          orderId,
-          reviewId
-        }
+          orderId: Number(orderId),
+          reviewId,
+        },
       });
-      
+
       if (existingRelation) {
-        this.logger.log(`订单-报告关联已存在: ${orderId} -> ${reviewId}`);
+        this.logger.log(`订单(${orderId})与报告(${reviewId})的关联已存在`);
         return;
       }
-      
+
       // 创建新关联
       const orderReview = this.orderReviewRepository.create({
-        orderId,
+        orderId: Number(orderId),
         reviewId,
         hospitalId: this.hospitalConfig.hospitalId,
         systemId: this.hospitalConfig.systemId,
-        apiId: this.hospitalConfig.apiId
+        apiId: this.hospitalConfig.apiId,
       });
-      
+
       await this.orderReviewRepository.save(orderReview);
-      this.logger.log(`创建订单-报告关联成功: ${orderId} -> ${reviewId}`);
+      this.logger.log(`创建订单(${orderId})与报告(${reviewId})的关联成功`);
     } catch (error) {
-      this.logger.error(`创建订单-报告关联失败: ${error.message}`);
+      this.logger.error(`创建订单与报告关联失败: ${error.message}`);
       throw error;
     }
   }
@@ -1388,32 +1388,32 @@ export class DataSyncService {
    */
   private async createOrderSummaryRelation(orderId: string, summaryId: number): Promise<void> {
     try {
-      // 检查关联是否已存在
+      // 检查关系是否已存在
       const existingRelation = await this.orderSummaryRepository.findOne({
         where: {
-          orderId,
-          summaryId
-        }
+          orderId: Number(orderId),
+          summaryId,
+        },
       });
-      
+
       if (existingRelation) {
-        this.logger.log(`订单-总结关联已存在: ${orderId} -> ${summaryId}`);
+        this.logger.log(`订单(${orderId})与总结(${summaryId})的关联已存在`);
         return;
       }
-      
+
       // 创建新关联
       const orderSummary = this.orderSummaryRepository.create({
-        orderId,
+        orderId: Number(orderId),
         summaryId,
         hospitalId: this.hospitalConfig.hospitalId,
         systemId: this.hospitalConfig.systemId,
-        apiId: this.hospitalConfig.apiId
+        apiId: this.hospitalConfig.apiId,
       });
-      
+
       await this.orderSummaryRepository.save(orderSummary);
-      this.logger.log(`创建订单-总结关联成功: ${orderId} -> ${summaryId}`);
+      this.logger.log(`创建订单(${orderId})与总结(${summaryId})的关联成功`);
     } catch (error) {
-      this.logger.error(`创建订单-总结关联失败: ${error.message}`);
+      this.logger.error(`创建订单与总结关联失败: ${error.message}`);
       throw error;
     }
   }

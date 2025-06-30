@@ -5,6 +5,7 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
+  AfterLoad,
 } from 'typeorm';
 import { Customer } from '../../customer/entities/customer.entity';
 import { OrderCustomPrompt } from './order-custom-prompt.entity';
@@ -27,7 +28,7 @@ export class Order {
     example: 'ORD-12345-ABCDE',
     required: true
   })
-  @Column({ unique: true, name: 'OrderID' })
+  // 虚拟字段，不映射到数据库列
   orderId: string;
 
   @ApiProperty({
@@ -78,4 +79,14 @@ export class Order {
 
   @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
   customPrompts: OrderCustomPrompt[];
+  
+  /**
+   * 加载实体后，同步ID到orderId
+   */
+  @AfterLoad()
+  updateOrderIdAfterLoad() {
+    if (this.ID) {
+      this.orderId = this.ID.toString();
+    }
+  }
 }

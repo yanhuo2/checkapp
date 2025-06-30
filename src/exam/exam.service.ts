@@ -35,17 +35,17 @@ export class ExamService {
   
   // 根据订单ID查询检查项目
   async findByOrderId(orderId: string): Promise<any[]> {
-    // 查询订单与检查项目的关联
+    // 查询订单关联的检查项目
     const orderExams = await this.orderExamRepository.find({
-      where: { OrderID: parseInt(orderId) },
+      where: { orderId: parseInt(orderId) },
     });
     
     if (!orderExams || orderExams.length === 0) {
       return [];
     }
     
-    // 获取所有检查项目ID
-    const examIds = orderExams.map((oe) => oe.ExamID);
+    // 获取检查项目ID列表
+    const examIds = orderExams.map((oe) => oe.examId);
     
     // 查询检查项目详情
     return this.examsRepository.find({
@@ -57,15 +57,15 @@ export class ExamService {
   async findDetailsByOrderId(orderId: string): Promise<any[]> {
     // 首先查询Order_Exam表获取与该订单关联的所有检查项目ID
     const orderExams = await this.orderExamRepository.find({
-      where: { OrderID: parseInt(orderId) },
+      where: { orderId: parseInt(orderId) },
     });
     
     if (!orderExams || orderExams.length === 0) {
       return [];
     }
     
-    // 获取所有检查项目ID
-    const examIds = orderExams.map((oe) => oe.ExamID);
+    // 获取检查项目ID列表
+    const examIds = orderExams.map((oe) => oe.examId);
     
     // 查询检查项目详情
     return this.examDetailsRepository.find({
@@ -85,7 +85,7 @@ export class ExamService {
   // 根据订单ID查询Order_Exam表中的数据
   async findOrderExamsByOrderId(orderId: string): Promise<any[]> {
     return this.orderExamRepository.find({
-      where: { OrderID: parseInt(orderId) },
+      where: { orderId: parseInt(orderId) },
       order: { ID: 'ASC' },
     });
   }
