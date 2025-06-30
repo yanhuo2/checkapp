@@ -721,7 +721,7 @@ export class OrderService {
           c.gender AS customer_gender,
           c.birthday AS customer_birthday,
           c.Customer_Number AS customer_number,
-          cp.Phone AS customer_phone,
+          (SELECT Phone FROM Customer_Phone WHERE Customer_ID = c.ID LIMIT 1) AS customer_phone,
           COALESCE(hsa.name, '-') AS data_source_name,
           (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
            FROM Order_Summary os 
@@ -729,7 +729,6 @@ export class OrderService {
            WHERE os.OrderID = o.ID) AS diagnosisNames
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         WHERE o.Customer_ID = ?
         ORDER BY o.Order_Time DESC
