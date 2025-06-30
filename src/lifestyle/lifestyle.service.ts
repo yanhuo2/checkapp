@@ -64,10 +64,11 @@ export class LifestyleService {
   // 获取客户的所有生活质量记录（包含操作人信息）
   async findAllByCustomerId(customerId: string, dictId?: string): Promise<any[]> {
     let query = `
-      SELECT l.*, d.name as dict_name, u.name as operator_name
+      SELECT l.*, d.name as dict_name, u.name as operator_name, sp.Name as role_name
       FROM Customer_Lifestyle_Detail l
       LEFT JOIN Dictionary d ON l.dict_id = d.ID
       LEFT JOIN User u ON l.operator_id = u.ID
+      LEFT JOIN Staff_Position sp ON u.PositionID = sp.ID
       WHERE l.customer_id = ?
     `;
     

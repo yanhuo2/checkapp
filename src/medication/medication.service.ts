@@ -64,10 +64,11 @@ export class MedicationService {
   // 获取客户的所有用药信息记录（包含操作人信息）
   async findAllByCustomerId(customerId: string, dictId?: string): Promise<any[]> {
     let query = `
-      SELECT m.*, d.name as dict_name, u.name as operator_name
+      SELECT m.*, d.name as dict_name, u.name as operator_name, sp.Name as role_name
       FROM Customer_Medication m
       LEFT JOIN Dictionary d ON m.dict_id = d.ID
       LEFT JOIN User u ON m.operator_id = u.ID
+      LEFT JOIN Staff_Position sp ON u.PositionID = sp.ID
       WHERE m.customer_id = ?
     `;
     

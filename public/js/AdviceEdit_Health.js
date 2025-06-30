@@ -156,8 +156,8 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     
     // 添加编辑按钮事件
-    recordElement.querySelector('.btn-edit').addEventListener('click', () => {
-      openEditModal(record, dictItem.category, dictItem.code);
+    recordElement.querySelector('.btn-edit').addEventListener('click', async () => {
+      await openEditModal(record, dictItem.category, dictItem.code);
     });
     
     // 添加删除按钮事件
@@ -529,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 打开添加/编辑记录模态框
-  function openAddModal(category, type) {
+  async function openAddModal(category, type) {
     // 获取模态框元素
     const recordModal = new bootstrap.Modal(document.getElementById('recordModal'));
     
@@ -560,12 +560,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('record-type').value = type;
     document.getElementById('record-content').value = '';
     
+    // 获取并显示当前用户信息
+    await loadCurrentUserInfo();
+    
     // 显示模态框
     recordModal.show();
   }
 
   // 打开编辑记录模态框
-  function openEditModal(record, category, type) {
+  async function openEditModal(record, category, type) {
     // 获取模态框元素
     const recordModal = new bootstrap.Modal(document.getElementById('recordModal'));
     
@@ -598,6 +601,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 使用content字段填充内容
     document.getElementById('record-content').value = record.content || '';
+    
+    // 填充记录的创建者信息（编辑时显示原创建者，而不是当前用户）
+    await loadRecordCreatorInfo(recordId, category);
     
     // 显示模态框
     recordModal.show();
@@ -632,10 +638,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 添加按钮点击事件
   document.querySelectorAll('.add-btn').forEach(button => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       const category = button.dataset.category;
       const type = button.dataset.type;
-      openAddModal(category, type);
+      await openAddModal(category, type);
     });
   });
 
@@ -651,9 +657,99 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     try {
-      // 获取当前用户ID
+      console.log('=== 表单提交开始调试 ===');
+      
+      // 简化用户ID获取逻辑：优先从session获取当前登录用户
+      let userId = null;
+      let userName = null;
+      let userPosition = null;
+      
+      // 第一步：优先从session-data获取当前登录用户ID
       const sessionData = document.getElementById('session-data');
-      const userId = sessionData ? sessionData.getAttribute('data-user-id') : null;
+      if (sessionData) {
+        userId = sessionData.getAttribute('data-user-id') || sessionData.dataset.userId;
+        console.log('表单提交-从session-data获取用户ID:', userId);
+      }
+      
+      // 第二步：尝试jQuery方式获取session数据
+      if (!userId) {
+        const jqueryUserId = $('#session-data').data('user-id');
+        if (jqueryUserId) {
+          userId = jqueryUserId;
+          console.log('表单提交-从jQuery获取用户ID:', userId);
+        }
+      }
+      
+      // 第三步：如果获取到userId，通过API获取用户详细信息
+      if (userId) {
+        userId = parseInt(userId);
+        console.log('表单提交-准备获取用户详细信息，用户ID:', userId);
+        
+        try {
+          const response = await fetch(`/api/users/${userId}`);
+          if (response.ok) {
+            const userInfo = await response.json();
+            console.log('表单提交-获取到用户详细信息:', userInfo);
+            userName = userInfo.name;
+            if (userInfo.position) {
+              userPosition = userInfo.position.name;
+            }
+            console.log('表单提交-当前登录用户:', userId, userName, '职位:', userPosition);
+          } else {
+            console.warn('表单提交-获取用户详细信息失败，使用用户列表查找');
+            // 从用户列表中查找
+            const usersResponse = await fetch('/api/users');
+            if (usersResponse.ok) {
+              const users = await usersResponse.json();
+              const selectedUser = users.find(user => user.ID === userId);
+              if (selectedUser) {
+                userName = selectedUser.name;
+                if (selectedUser.position) {
+                  userPosition = selectedUser.position.name;
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.warn('表单提交-调用用户API失败:', error);
+        }
+      }
+      
+      // 第四步：如果没有session数据，使用默认用户
+      if (!userId || !userName) {
+        try {
+          const response = await fetch('/api/users');
+          if (response.ok) {
+            const users = await response.json();
+            console.log('表单提交-获取到用户列表，使用默认用户');
+            if (users && users.length > 0) {
+              // 使用第一个启用的用户作为默认用户
+              const enabledUser = users.find(user => user.enable === 1) || users[0];
+              if (enabledUser) {
+                userId = enabledUser.ID;
+                userName = enabledUser.name;
+                // 用户数据中已经包含position信息
+                if (enabledUser.position) {
+                  userPosition = enabledUser.position.name;
+                }
+                console.log('表单提交-使用默认用户:', userId, userName, '职位:', userPosition);
+              }
+            }
+          }
+        } catch (error) {
+          console.warn('表单提交-从用户列表获取用户失败:', error);
+        }
+      }
+      
+      // 确保有有效的用户信息
+      if (!userId || !userName) {
+        userId = 1;
+        userName = '管理员';
+        userPosition = '系统管理员';
+        console.log('表单提交-使用最终默认用户:', userId, userName, userPosition);
+      }
+      
+      console.log('最终用户信息 - ID:', userId, '姓名:', userName, '职位:', userPosition);
       
       // 获取表单数据
       const formData = {
@@ -664,11 +760,15 @@ document.addEventListener('DOMContentLoaded', () => {
         content: document.getElementById('record-content').value,
       };
       
+      console.log('表单数据:', formData);
+      
       // 获取字典ID
       const dictId = await getDictId(formData.category, formData.type);
       if (!dictId) {
         throw new Error('获取字典ID失败');
       }
+      
+      console.log('获取到的字典ID:', dictId);
       
       // 构建请求数据
       let apiUrl = '';
@@ -684,7 +784,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: '通过Web系统修改',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           } else {
@@ -692,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: '通过Web系统添加',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           }
@@ -705,7 +805,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           } else {
@@ -713,7 +813,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           }
@@ -726,7 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           } else {
@@ -734,7 +834,7 @@ document.addEventListener('DOMContentLoaded', () => {
               customerId: formData.customerId,
               dictId: dictId,
               content: formData.content,
-              operator: 'Web系统',
+              operator: userName || 'Web系统用户',
               operator_id: userId
             };
           }
@@ -752,11 +852,16 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(requestData),
       });
       
+      console.log('服务器响应状态:', response.status);
+      
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('服务器响应错误:', response.status, errorData);
         throw new Error(`保存记录失败: ${response.status} ${response.statusText}`);
       }
+      
+      const responseData = await response.json();
+      console.log('保存成功，服务器返回:', responseData);
       
       // 关闭模态框
       const recordModal = bootstrap.Modal.getInstance(document.getElementById('recordModal'));
@@ -767,6 +872,9 @@ document.addEventListener('DOMContentLoaded', () => {
       
       // 显示成功提示
       showToast(formData.id ? '更新记录成功' : '添加记录成功');
+      
+      console.log('=== 表单提交调试结束 ===');
+      
     } catch (error) {
       console.error('保存记录出错:', error);
       showToast('保存记录失败，请重试: ' + error.message, 'danger');
@@ -831,6 +939,235 @@ document.addEventListener('DOMContentLoaded', () => {
       case 3: return 'CHRONIC';
       case 4: return 'GENETIC';
       default: return 'SURGERY';
+    }
+  }
+
+  // 获取记录创建者信息（用于编辑时显示）
+  async function loadRecordCreatorInfo(recordId, category) {
+    try {
+      console.log('=== loadRecordCreatorInfo 开始调试 ===');
+      console.log('recordId:', recordId, 'category:', category);
+      
+      // 构建API URL获取单条记录详情
+      let apiUrl = '';
+      switch (category) {
+        case 'MEDICAL_HISTORY':
+          apiUrl = `/api/medical-history/all/${customerId}`;
+          break;
+        case 'MEDICATION':
+          apiUrl = `/api/medication/all/${customerId}`;
+          break;
+        case 'LIFESTYLE':
+          apiUrl = `/api/lifestyle/all/${customerId}`;
+          break;
+      }
+      
+      console.log('API URL:', apiUrl);
+      
+      // 发送请求获取所有记录
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error('获取记录信息失败');
+      }
+      
+      const records = await response.json();
+      console.log('API返回的所有记录:', records);
+      console.log('记录数量:', records.length);
+      
+      // 查找对应的记录 - 优化ID匹配逻辑
+      const targetRecord = records.find(record => {
+        let id = null;
+        
+        // 根据不同的category使用不同的ID字段
+        switch (category) {
+          case 'MEDICAL_HISTORY':
+            id = record.history_id || record.historyId || record.id;
+            break;
+          case 'MEDICATION':
+            id = record.medication_id || record.medicationId || record.id;
+            break;
+          case 'LIFESTYLE':
+            id = record.detail_id || record.detailId || record.id;
+            break;
+        }
+        
+        console.log('检查记录ID:', id, '目标ID:', recordId, '匹配:', id == recordId);
+        console.log('记录详情:', record);
+        return id == recordId;
+      });
+      
+      console.log('找到的目标记录:', targetRecord);
+      
+      if (targetRecord) {
+        // 输出所有可能的操作人和角色字段
+        console.log('targetRecord.operator_name:', targetRecord.operator_name);
+        console.log('targetRecord.operator:', targetRecord.operator);
+        console.log('targetRecord.role_name:', targetRecord.role_name);
+        console.log('targetRecord.role:', targetRecord.role);
+        console.log('targetRecord 所有字段:', Object.keys(targetRecord));
+        
+        // 优化字段映射 - 根据SQL查询返回的字段名
+        const operatorName = targetRecord.operator_name || targetRecord.operator || '未知用户';
+        const roleName = targetRecord.role_name || targetRecord.role || '未知角色';
+        
+        document.getElementById('record-operator').value = operatorName;
+        document.getElementById('record-role').value = roleName;
+        console.log('编辑模式 - 最终显示记录创建者:', operatorName, '角色:', roleName);
+      } else {
+        // 如果找不到记录，显示未知
+        document.getElementById('record-operator').value = '未知用户';
+        document.getElementById('record-role').value = '未知角色';
+        console.warn('未找到记录ID为', recordId, '的记录');
+        console.log('所有记录的ID映射:', records.map(r => {
+          let id = null;
+          switch (category) {
+            case 'MEDICAL_HISTORY':
+              id = r.history_id || r.historyId || r.id;
+              break;
+            case 'MEDICATION':
+              id = r.medication_id || r.medicationId || r.id;
+              break;
+            case 'LIFESTYLE':
+              id = r.detail_id || r.detailId || r.id;
+              break;
+          }
+          return {
+            id: id,
+            originalRecord: r
+          };
+        }));
+      }
+      console.log('=== loadRecordCreatorInfo 调试结束 ===');
+    } catch (error) {
+      console.error('获取记录创建者信息失败:', error);
+      document.getElementById('record-operator').value = '未知用户';
+      document.getElementById('record-role').value = '未知角色';
+    }
+  }
+
+  // 获取当前用户信息
+  async function loadCurrentUserInfo() {
+    try {
+      console.log('=== loadCurrentUserInfo 开始调试 ===');
+      
+      let userId = null;
+      let userName = null;
+      let userPosition = null;
+      
+      // 第一步：优先从session-data获取当前登录用户ID
+      const sessionData = document.getElementById('session-data');
+      if (sessionData) {
+        userId = sessionData.getAttribute('data-user-id') || sessionData.dataset.userId;
+        console.log('从session-data获取用户ID:', userId);
+        
+        // 输出session-data的所有属性
+        console.log('session-data元素:', sessionData);
+        console.log('session-data所有属性:', {
+          'data-user-id': sessionData.getAttribute('data-user-id'),
+          'data-position-id': sessionData.getAttribute('data-position-id'),
+          dataset: sessionData.dataset
+        });
+      } else {
+        console.log('未找到session-data元素');
+      }
+      
+      // 第二步：尝试jQuery方式获取session数据
+      if (!userId) {
+        const jqueryUserId = $('#session-data').data('user-id');
+        const jqueryPositionId = $('#session-data').data('position-id');
+        console.log('jQuery获取session数据:', {userId: jqueryUserId, positionId: jqueryPositionId});
+        if (jqueryUserId) {
+          userId = jqueryUserId;
+          console.log('从jQuery获取用户ID:', userId);
+        }
+      }
+      
+      // 第三步：如果获取到userId，通过API获取用户详细信息
+      if (userId) {
+        userId = parseInt(userId);
+        console.log('准备获取用户详细信息，用户ID:', userId);
+        
+        try {
+          const response = await fetch(`/api/users/${userId}`);
+          if (response.ok) {
+            const userInfo = await response.json();
+            console.log('获取到用户详细信息:', userInfo);
+            userName = userInfo.name;
+            if (userInfo.position) {
+              userPosition = userInfo.position.name;
+            }
+            console.log('当前登录用户:', userId, userName, '职位:', userPosition);
+          } else {
+            console.warn('获取用户详细信息失败，状态码:', response.status);
+            // 如果API调用失败，从用户列表中查找
+            await getUserInfoFromList(userId);
+          }
+        } catch (error) {
+          console.warn('调用用户API失败:', error);
+          // 如果API调用失败，从用户列表中查找
+          await getUserInfoFromList(userId);
+        }
+      }
+      
+      // 第四步：如果没有session数据，尝试从用户列表获取默认用户
+      if (!userId) {
+        console.log('没有session数据，使用默认用户');
+        await getUserInfoFromList(null);
+      }
+      
+      // 确保有有效的用户信息
+      if (!userId || !userName) {
+        userId = 1;
+        userName = '管理员';
+        userPosition = '系统管理员';
+        console.log('使用最终默认用户:', userId, userName, userPosition);
+      }
+      
+      console.log('loadCurrentUserInfo最终用户信息 - ID:', userId, '姓名:', userName, '职位:', userPosition);
+      
+      // 填充表单
+      document.getElementById('record-operator').value = userName || '未知用户';
+      document.getElementById('record-role').value = userPosition || '未知角色';
+      
+      console.log('=== loadCurrentUserInfo 调试结束 ===');
+      
+      // 辅助函数：从用户列表获取用户信息
+      async function getUserInfoFromList(targetUserId) {
+        try {
+          const response = await fetch('/api/users');
+          if (response.ok) {
+            const users = await response.json();
+            console.log('从用户列表获取信息，目标用户ID:', targetUserId);
+            
+            let selectedUser = null;
+            if (targetUserId) {
+              // 查找指定ID的用户
+              selectedUser = users.find(user => user.ID === targetUserId);
+              console.log('找到指定用户:', selectedUser);
+            } else {
+              // 使用第一个启用的用户作为默认用户
+              selectedUser = users.find(user => user.enable === 1) || users[0];
+              console.log('使用默认用户:', selectedUser);
+            }
+            
+            if (selectedUser) {
+              userId = selectedUser.ID;
+              userName = selectedUser.name;
+              if (selectedUser.position) {
+                userPosition = selectedUser.position.name;
+              }
+              console.log('从用户列表获取用户信息:', userId, userName, '职位:', userPosition);
+            }
+          }
+        } catch (error) {
+          console.warn('从用户列表获取用户信息失败:', error);
+        }
+      }
+      
+    } catch (error) {
+      console.error('loadCurrentUserInfo获取当前用户信息失败:', error);
+      document.getElementById('record-operator').value = '未知用户';
+      document.getElementById('record-role').value = '未知角色';
     }
   }
 
@@ -943,6 +1280,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.innerHTML = `
           <td>${record.content || '无内容'}</td>
           <td>${record.operator_name || record.operator || '未知'}</td>
+          <td>${record.role_name || '未知'}</td>
           <td>${formatDate(record.create_time || record.createTime || record.update_time || record.updateTime)}</td>
         `;
         
