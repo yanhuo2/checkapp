@@ -211,10 +211,15 @@ export class ImportService {
             );
             
             if (existingOrder) {
+              // 查询该订单对应的客户信息，获取正确的身份证号
+              const customer = await this.customerRepository.findOne({
+                where: { ID: existingOrder.customerId }
+              });
+              
               conflicts.push({
                 existing: {
                   order_code: existingOrder.orderCode,
-                  customer_id: existingOrder.customerId,
+                  customer_id: customer ? customer.customerNumber : '未知身份证号',
                   order_time: existingOrder.orderTime
                 },
                 new: item,
