@@ -11,25 +11,53 @@
             color: red;
         }
         .upload-area {
-            border: 2px dashed #ccc;
-            border-radius: 8px;
-            padding: 30px;
+            border: 2px dashed #d8e2f3;
+            border-radius: 12px;
+            padding: 35px 30px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.3s ease;
+            background-color: #fafbfd;
+            margin: 15px 0;
         }
         .upload-area:hover {
-            border-color: #0d6efd;
-            background-color: #f8f9fa;
+            border-color: #4a89dc;
+            background-color: #f6f9fe;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
         }
         .upload-icon {
-            font-size: 48px;
-            color: #6c757d;
+            font-size: 50px;
+            color: #4a89dc;
             margin-bottom: 15px;
+            transition: all 0.3s ease;
+            opacity: 0.9;
+        }
+        .upload-area:hover .upload-icon {
+            transform: scale(1.05);
+            opacity: 1;
         }
         .preview-table {
-            max-height: 400px;
+            max-height: 450px;
             overflow-y: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            margin: 1rem 0;
+        }
+        .preview-table::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .preview-table::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .preview-table::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        .preview-table::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
         }
         .conflict-card {
             margin-bottom: 15px;
@@ -135,58 +163,239 @@
             padding-bottom: 10px;
             margin-bottom: 15px;
         }
-        /* 步骤指示器样式 */
+        /* 步骤指示器样式 - 现代化设计 */
         .steps {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 30px;
+            margin-bottom: 2rem;
             position: relative;
+            padding: 0 0.5rem;
         }
         .steps:before {
             content: '';
             position: absolute;
-            top: 20px;
-            left: 0;
-            right: 0;
+            top: 24px;
+            left: 10%;
+            right: 10%;
             height: 2px;
-            background: #e9ecef;
+            background: #edf2f9;
             z-index: 0;
+            border-radius: 3px;
         }
         .step {
             position: relative;
             z-index: 1;
             text-align: center;
-            width: 100px;
+            width: 25%;
+            transition: all 0.3s ease;
         }
         .step-icon {
-            height: 40px;
-            width: 40px;
+            height: 50px;
+            width: 50px;
             border-radius: 50%;
             background: white;
-            border: 2px solid #e9ecef;
-            color: #6c757d;
+            border: 2px solid #edf2f9;
+            color: #8898aa;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 10px;
+            margin: 0 auto 12px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
         }
         .step.active .step-icon {
-            background: #0d6efd;
-            border-color: #0d6efd;
-            color: white;
+            background: #e3efff;
+            border-color: #4a89dc;
+            color: #4a89dc;
+            box-shadow: 0 2px 8px rgba(74, 137, 220, 0.2);
+            transform: scale(1.05);
         }
         .step.completed .step-icon {
-            background: #198754;
-            border-color: #198754;
-            color: white;
+            background: #e3f5ec;
+            border-color: #42b983;
+            color: #42b983;
+            box-shadow: 0 2px 8px rgba(66, 185, 131, 0.2);
         }
         .step-text {
-            font-size: 14px;
-            color: #6c757d;
-        }
-        .step.active .step-text, .step.completed .step-text {
-            color: #212529;
+            font-size: 0.9rem;
+            color: #8898aa;
             font-weight: 500;
+            transition: all 0.3s ease;
+            opacity: 0.8;
+        }
+        .step.active .step-text {
+            color: #4a89dc;
+            font-weight: 600;
+            opacity: 1;
+        }
+        .step.completed .step-text {
+            color: #42b983;
+            font-weight: 600;
+            opacity: 1;
+        }
+        
+        /* 响应式步骤指示器 */
+        @media (max-width: 768px) {
+            .steps:before {
+                left: 5%;
+                right: 5%;
+            }
+            .step-icon {
+                height: 40px;
+                width: 40px;
+                font-size: 0.9rem;
+            }
+            .step-text {
+                font-size: 0.75rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .steps {
+                flex-wrap: wrap;
+            }
+            .step {
+                width: 50%;
+                margin-bottom: 1rem;
+            }
+            .steps:before {
+                display: none;
+            }
+        }
+        /* 卡片样式优化 */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+        .card-header {
+            padding: 0.9rem 1.5rem;
+            font-weight: 500;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+            background-color: #fafbfd;
+        }
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        /* 按钮样式美化 */
+        .btn {
+            border-radius: 6px;
+            padding: 0.5rem 1.25rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .btn-primary {
+            background-color: #4a89dc;
+            border-color: #4a89dc;
+        }
+        .btn-primary:hover {
+            background-color: #3d7acc;
+            border-color: #3d7acc;
+            box-shadow: 0 2px 6px rgba(74, 137, 220, 0.25);
+        }
+        .btn-success {
+            background-color: #42b983;
+            border-color: #42b983;
+        }
+        .btn-success:hover {
+            background-color: #3ca576;
+            border-color: #3ca576;
+            box-shadow: 0 2px 6px rgba(66, 185, 131, 0.25);
+        }
+        
+        /* 警告框美化 */
+        .alert {
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+        .alert-info {
+            background-color: #f0f7ff;
+            color: #4a6285;
+        }
+        
+        /* 表格样式优化 */
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+        .table thead th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        /* 主容器间距优化 */
+        .container.mt-4 {
+            margin-top: 2rem !important;
+            margin-bottom: 2rem !important;
+        }
+        
+        /* 导入完成页样式 */
+        #step4-content .text-center {
+            padding: 1.5rem 0;
+        }
+        #step4-content .bi-check-circle-fill {
+            color: #42b983;
+            font-size: 64px;
+            animation: pulse 1.5s ease-in-out;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* 导入结果卡片美化 */
+        .result-card {
+            border-radius: 12px;
+            text-align: center;
+            padding: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.03);
+            margin-bottom: 0.5rem;
+            border: none;
+        }
+        .result-card h5 {
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.9;
+        }
+        .result-card h3 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin: 0;
+        }
+        .result-card p {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        .result-card.bg-success {
+            background: linear-gradient(135deg, #e3f5ec, #f0fff8);
+            color: #2c855b;
+        }
+        .result-card.bg-warning {
+            background: linear-gradient(135deg, #fef8e8, #fff9eb);
+            color: #c29d3e;
+        }
+        .result-card.bg-danger {
+            background: linear-gradient(135deg, #fbeaeb, #fff0f0);
+            color: #cc5c5c;
+        }
+        /* 主卡片标题栏样式 */
+        .card-header.bg-primary {
+            background: linear-gradient(135deg, #4a89dc, #5d9cec) !important;
+            border: none;
         }
     </style>
 </head>
@@ -201,29 +410,41 @@
                         <h5 class="mb-0">客户数据导入 V2</h5>
                     </div>
                     <div class="card-body">
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle-fill me-2"></i>
-                            通过Excel文件导入客户体检数据。请先下载模板，填写数据后上传。
-                            <span class="required-field">红色</span>标记的字段为必填项。
+                        <div class="alert alert-info mb-4">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-info-circle-fill me-3" style="font-size: 1.2rem;"></i>
+                                <div>
+                                    通过Excel文件导入客户体检数据。请先下载模板，填写数据后上传。
+                                    <span class="required-field fw-bold">红色</span>标记的字段为必填项。
+                                </div>
+                            </div>
                         </div>
 
                         <!-- 步骤指示器 -->
                         <div class="mb-4">
-                            <div class="steps d-flex flex-wrap flex-sm-nowrap justify-content-between">
+                            <div class="steps">
                                 <div class="step active" id="step1">
-                                    <div class="step-icon"><i class="bi bi-1-circle"></i></div>
+                                    <div class="step-icon">
+                                        <i class="bi bi-1-circle-fill"></i>
+                                    </div>
                                     <div class="step-text">下载模板</div>
                                 </div>
                                 <div class="step" id="step2">
-                                    <div class="step-icon"><i class="bi bi-2-circle"></i></div>
+                                    <div class="step-icon">
+                                        <i class="bi bi-2-circle-fill"></i>
+                                    </div>
                                     <div class="step-text">上传文件</div>
                                 </div>
                                 <div class="step" id="step3">
-                                    <div class="step-icon"><i class="bi bi-3-circle"></i></div>
+                                    <div class="step-icon">
+                                        <i class="bi bi-3-circle-fill"></i>
+                                    </div>
                                     <div class="step-text">数据预览</div>
                                 </div>
                                 <div class="step" id="step4">
-                                    <div class="step-icon"><i class="bi bi-4-circle"></i></div>
+                                    <div class="step-icon">
+                                        <i class="bi bi-4-circle-fill"></i>
+                                    </div>
                                     <div class="step-text">导入完成</div>
                                 </div>
                             </div>
@@ -406,36 +627,34 @@
                         <!-- 步骤4：导入完成 -->
                         <div id="step4-content" class="step-content d-none">
                             <div class="text-center mb-4">
-                                <i class="bi bi-check-circle-fill text-success" style="font-size: 64px;"></i>
+                                <i class="bi bi-check-circle-fill"></i>
                                 <h4 class="mt-3">数据导入完成</h4>
+                                <p class="text-muted">您的数据已成功导入系统</p>
                             </div>
                             
-                            <div class="card mb-4">
+                            <div class="card mb-3">
                                 <div class="card-header">导入结果统计</div>
-                                <div class="card-body">
-                                    <div class="row">
+                                <div class="card-body py-3">
+                                    <div class="row g-3">
                                         <div class="col-md-4">
-                                            <div class="card bg-success text-white">
-                                                <div class="card-body text-center">
-                                                    <h5>成功导入</h5>
-                                                    <h3 id="successCount">0</h3>
-                                                </div>
+                                            <div class="result-card bg-success">
+                                                <h5>成功导入</h5>
+                                                <h3 id="successCount">0</h3>
+                                                <p>条记录</p>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
-                                            <div class="card bg-warning text-dark">
-                                                <div class="card-body text-center">
-                                                    <h5>已更新</h5>
-                                                    <h3 id="updatedCount">0</h3>
-                                                </div>
+                                            <div class="result-card bg-warning">
+                                                <h5>已更新</h5>
+                                                <h3 id="updatedCount">0</h3>
+                                                <p>条记录</p>
                                             </div>
                                         </div>
                                         <div class="col-md-4">
-                                            <div class="card bg-danger text-white">
-                                                <div class="card-body text-center">
-                                                    <h5>导入失败</h5>
-                                                    <h3 id="failedCount">0</h3>
-                                                </div>
+                                            <div class="result-card bg-danger">
+                                                <h5>失败</h5>
+                                                <h3 id="failedCount">0</h3>
+                                                <p>条记录</p>
                                             </div>
                                         </div>
                                     </div>
