@@ -21,6 +21,11 @@ $(document).ready(function() {
     $('#startDate').datepicker('setDate', firstDay);
     $('#endDate').datepicker('setDate', today);
     
+    // 记录日期格式
+    console.log('初始日期设置:');
+    console.log('开始日期:', $('#startDate').val());
+    console.log('结束日期:', $('#endDate').val());
+    
     // 延迟加载统计数据，确保管理类型已加载完成
     setTimeout(function() {
         loadStatistics();
@@ -89,12 +94,27 @@ function loadStatistics() {
     
     console.log('开始加载统计数据，参数:', params);
     
+    // 验证日期格式
+    if (params.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(params.startDate)) {
+        console.error('开始日期格式错误:', params.startDate);
+    }
+    
+    if (params.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(params.endDate)) {
+        console.error('结束日期格式错误:', params.endDate);
+    }
+    
     $.ajax({
         url: '/statistics/data',
         method: 'GET',
         data: params,
         success: function(response) {
             console.log('成功获取统计数据:', response);
+            
+            // 详细记录响应数据，以便调试
+            console.log('总参与管理数:', response.totalUsers);
+            console.log('周期内活跃人数:', response.activeUsers);
+            console.log('日活人数:', response.dailyActiveUsers);
+            console.log('性别分布:', response.genderDistribution);
             
             // 确保响应数据有效
             if (!response) {
@@ -315,35 +335,60 @@ function updateUserDetailModal(users, type) {
         console.warn('用户数据为空或格式不正确');
         table.append(`
             <tr>
-                <td colspan="12" class="text-center">暂无数据</td>
+                <td colspan="${type === 'active' ? 13 : 12}" class="text-center">暂无数据</td>
             </tr>
         `);
         return;
     }
     
+    // 如果是活跃用户，添加打卡率列标题
+    const tableHead = $('#userDetailTableHead');
+    if (type === 'active') {
+        // 检查是否已经存在打卡率列
+        if (tableHead.find('th.checkin-rate-col').length === 0) {
+            tableHead.find('tr').append('<th class="checkin-rate-col">打卡率</th>');
+        }
+    } else {
+        // 移除打卡率列（如果存在）
+        tableHead.find('th.checkin-rate-col').remove();
+    }
+    
     // 填充用户数据
     users.forEach(function(user, index) {
-        table.append(`
-            <tr>
-                <td>${index + 1}</td>
-                <td>${user.name || '-'}</td>
-                <td>${user.phone || '-'}</td>
-                <td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>
-                <td>${user.age || '-'}</td>
-                <td>${user.order_time ? new Date(user.order_time).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) : '-'}</td>
-                <td>${user.order_type || '-'}</td>
-                <td title="${user.check_group_name_full || user.check_group_name || ''}" class="check-group-cell ${user.check_group_name ? '' : 'text-muted'}">${user.check_group_name || '个检'}</td>
-                <td class="diagnosis-cell">${user.diagnosis_name || '-'}</td>
-                <td>${user.module_name || '-'}</td>
-                <td>${user.manager_name || '-'}</td>
-                <td>${user.doctor_name || '-'}</td>
-            </tr>
-        `);
+        const row = $('<tr></tr>');
+        
+        row.append(`<td>${index + 1}</td>`);
+        row.append(`<td>${user.name || '-'}</td>`);
+        row.append(`<td>${user.phone || '-'}</td>`);
+        row.append(`<td>${user.gender === 'M' ? '男' : user.gender === 'F' ? '女' : '-'}</td>`);
+        row.append(`<td>${user.age || '-'}</td>`);
+        row.append(`<td>${user.order_time ? new Date(user.order_time).toLocaleString('zh-CN', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) : '-'}</td>`);
+        row.append(`<td>${user.order_type || '-'}</td>`);
+        row.append(`<td title="${user.check_group_name_full || user.check_group_name || ''}" class="check-group-cell ${user.check_group_name ? '' : 'text-muted'}">${user.check_group_name || '个检'}</td>`);
+        row.append(`<td class="diagnosis-cell">${user.diagnosis_name || '-'}</td>`);
+        row.append(`<td>${user.module_name || '-'}</td>`);
+        row.append(`<td>${user.manager_name || '-'}</td>`);
+        row.append(`<td>${user.doctor_name || '-'}</td>`);
+        
+        // 如果是活跃用户，添加打卡率列
+        if (type === 'active') {
+            let checkinRateText = '-';
+            if (user.checkin_rate_percent) {
+                checkinRateText = user.checkin_rate_percent;
+            } else if (user.checkin_rate) {
+                checkinRateText = (user.checkin_rate * 100).toFixed(2) + '%';
+            } else if (user.checkin_days && user.total_days) {
+                checkinRateText = `${((user.checkin_days / user.total_days) * 100).toFixed(2)}% (${user.checkin_days}/${user.total_days})`;
+            }
+            row.append(`<td>${checkinRateText}</td>`);
+        }
+        
+        table.append(row);
     });
     
     // 如果是活跃用户，添加打卡率信息
-    if (type === 'active' && users.length > 0 && users[0].checkin_rate) {
-        // 添加打卡率信息到表格底部
+    if (type === 'active' && users.length > 0) {
+        // 无论是否存在checkin_rate字段，都添加打卡率说明
         table.append(`
             <tr class="table-info">
                 <td colspan="12" class="text-center">

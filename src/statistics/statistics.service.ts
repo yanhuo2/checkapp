@@ -108,12 +108,29 @@ export class StatisticsService {
       let totalUsers =
         result && result.length > 0 ? parseInt(result[0].total, 10) : 0;
 
+      // 移除错误的备选方案，不应该将所有客户都算作参与管理
       if (totalUsers === 0 && customerCount[0].count !== '0') {
-        this.logger.warn('JOIN查询结果为0，尝试使用单表查询作为备选');
-
-        // 备选方案：使用Customer表的数据
-        totalUsers = parseInt(customerResult[0].total, 10);
-        this.logger.log(`使用Customer表数据作为备选结果: ${totalUsers}`);
+        this.logger.warn('JOIN查询结果为0，可能是没有满足条件的参与管理用户');
+        
+        // 尝试一个更宽松的查询，只检查是否有客户与建议关联
+        let simpleJoinQuery = `
+          SELECT COUNT(DISTINCT c.ID) as total
+          FROM Customer c
+          INNER JOIN Advice a ON c.ID = a.Customer_ID
+          WHERE a.Advice_User_ID IS NOT NULL
+        `;
+        
+        if (managementType && managementType !== 'all') {
+          simpleJoinQuery += ' AND a.Advice_Module_ID = ?';
+        }
+        
+        try {
+          const simpleResult = await this.dataSource.query(simpleJoinQuery, params);
+          totalUsers = simpleResult && simpleResult.length > 0 ? parseInt(simpleResult[0].total, 10) : 0;
+          this.logger.log(`使用简化查询的结果: ${totalUsers}`);
+        } catch (joinError) {
+          this.logger.error(`简化查询失败: ${joinError.message}`, joinError.stack);
+        }
       }
 
       this.logger.log(`总参与管理数计算结果: ${totalUsers}`);
@@ -285,8 +302,8 @@ export class StatisticsService {
         SELECT c.ID as customer_id, cp.Phone as phone
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN Advice a ON c.ID = a.Customer_ID
+        LEFT JOIN Orders o ON c.ID = o.Customer_ID
+        LEFT JOIN Advice a ON c.ID = a.Customer_ID
         WHERE a.Advice_User_ID IS NOT NULL
       `;
 
@@ -298,6 +315,10 @@ export class StatisticsService {
 
       userQuery += ' GROUP BY c.ID, cp.Phone';
 
+      // 检查SQL语句
+      this.logger.log(`用户查询SQL: ${userQuery}, 参数: ${JSON.stringify(userParams)}`);
+
+      // 执行用户查询
       const users = await this.dataSource.query(userQuery, userParams);
       this.logger.log(`查询到 ${users.length} 个总参与管理用户`);
 
@@ -337,10 +358,30 @@ export class StatisticsService {
         startDateStr + ' 00:00:00',
         endDateTimeStr,
       ];
+      
+      this.logger.log(`查询打卡天数的日期范围: ${startDateStr} 00:00:00 - ${endDateTimeStr}`);
+      
+      // 检查时间范围内是否有任何打卡记录
+      const timeRangeCheckQuery = `
+        SELECT COUNT(*) as count
+        FROM Checkin_Record
+        WHERE Completion_Time BETWEEN ? AND ?
+      `;
+      const timeRangeCheckResult = await this.dataSource.query(
+        timeRangeCheckQuery, 
+        [startDateStr + ' 00:00:00', endDateTimeStr]
+      );
+      this.logger.log(`时间范围内的总打卡记录数: ${timeRangeCheckResult[0].count}`);
+      
       const checkinResults = await this.dataSource.query(
         checkinQuery,
         checkinParams,
       );
+      
+      this.logger.log(`查询到 ${checkinResults.length} 个用户的打卡天数记录`);
+      if (checkinResults.length > 0) {
+        this.logger.log(`打卡天数示例: ${JSON.stringify(checkinResults.slice(0, 3))}`);
+      }
 
       // 创建打卡天数的查找表
       const phoneToCheckinDays = {};
@@ -434,6 +475,17 @@ export class StatisticsService {
         `${previousDay} 日期的打卡记录数: ${dayCheckResult[0].count}`,
       );
 
+      // 检查Checkin_Record表的总体状态
+      const recentRecordsQuery = `
+        SELECT DATE(Completion_Time) as date, COUNT(*) as count 
+        FROM Checkin_Record 
+        GROUP BY DATE(Completion_Time) 
+        ORDER BY date DESC 
+        LIMIT 5
+      `;
+      const recentRecords = await this.dataSource.query(recentRecordsQuery);
+      this.logger.log(`最近5天的打卡记录分布: ${JSON.stringify(recentRecords)}`);
+
       // 如果指定日期没有打卡记录，直接返回0
       if (parseInt(dayCheckResult[0].count) === 0) {
         this.logger.warn(`${previousDay} 没有打卡记录，日活人数为0`);
@@ -451,14 +503,15 @@ export class StatisticsService {
           FROM Checkin_Record cr
           JOIN Customer c ON cr.Customer_ID = c.ID
           JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          INNER JOIN Orders o ON c.ID = o.Customer_ID
-          INNER JOIN Advice a ON o.OrderID = a.OrderID
+          LEFT JOIN Orders o ON c.ID = o.Customer_ID
+          LEFT JOIN Advice a ON c.ID = a.Customer_ID
           WHERE DATE(cr.Completion_Time) = ?
+          AND a.Advice_User_ID IS NOT NULL
           AND a.Advice_Module_ID = ?
         `;
         params.push(managementType);
       } else {
-        // 如果没有指定管理类型，直接查询打卡记录
+        // 如果没有指定管理类型，仅检查是否有打卡
         query = `
           SELECT COUNT(DISTINCT cp.Phone) as daily_active
           FROM Checkin_Record cr
@@ -753,54 +806,26 @@ export class StatisticsService {
 
       // 1. 获取总参与管理的用户列表
       let userQuery = `
-        WITH LatestAdvice AS (
-          SELECT 
-            a.Customer_ID,
-            a.Advice_Module_ID,
-            a.Advice_User_ID,
-            a.Assign_User_ID,
-            ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
-          FROM Advice a
-        )
-        SELECT 
-          c.ID as customer_id, 
-          c.name,
-          cp.Phone as phone,
-          CASE 
-            WHEN c.gender = '男' THEN 'M'
-            WHEN c.gender = '女' THEN 'F'
-            ELSE c.gender 
-          END AS gender,
-          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
-          am.Name AS module_name,
-          u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+        SELECT c.ID as customer_id, cp.Phone as phone
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        INNER JOIN Orders o ON c.ID = o.Customer_ID
-        INNER JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
-        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
-        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
-        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
-        LEFT JOIN Review r ON or_r.ReviewID = r.ID
-        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.ID
-        WHERE la.Advice_User_ID IS NOT NULL
+        LEFT JOIN Orders o ON c.ID = o.Customer_ID
+        LEFT JOIN Advice a ON c.ID = a.Customer_ID
+        WHERE a.Advice_User_ID IS NOT NULL
       `;
 
       const userParams = [];
       if (managementType && managementType !== 'all') {
-        userQuery += ' AND la.Advice_Module_ID = ?';
+        userQuery += ' AND a.Advice_Module_ID = ?';
         userParams.push(managementType);
       }
 
-      userQuery += ' GROUP BY c.ID, c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+      userQuery += ' GROUP BY c.ID, cp.Phone';
 
+      // 检查SQL语句
+      this.logger.log(`用户查询SQL: ${userQuery}, 参数: ${JSON.stringify(userParams)}`);
+
+      // 执行用户查询
       const users = await this.dataSource.query(userQuery, userParams);
       this.logger.log(`查询到 ${users.length} 个总参与管理用户`);
 
@@ -849,8 +874,92 @@ export class StatisticsService {
 
       this.logger.log(`筛选出 ${activeUsers.length} 个活跃用户`);
 
+      // 如果没有活跃用户，直接返回空数组
+      if (activeUsers.length === 0) {
+        this.logger.warn('未找到活跃用户');
+        return [];
+      }
+
+      // 4. 获取活跃用户的完整信息
+      const activeUserPhones = activeUsers.map(user => user.phone);
+      
+      // 创建打卡率字段到查找表，用于后续添加到结果中
+      const phoneToCheckinRate = {};
+      activeUsers.forEach((user) => {
+        const checkinDays = phoneToCheckinDays[user.phone] || 0;
+        const checkinRate = checkinDays / daysDiff;
+        phoneToCheckinRate[user.phone] = checkinRate;
+      });
+      
+      // 构建查询活跃用户完整信息的SQL
+      let detailQuery = `
+        WITH LatestAdvice AS (
+          SELECT 
+            a.Customer_ID,
+            a.Advice_Module_ID,
+            a.Advice_User_ID,
+            a.Assign_User_ID,
+            ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
+          FROM Advice a
+        )
+        SELECT DISTINCT 
+          c.ID as customer_id,
+          c.name,
+          cp.Phone as phone,
+          CASE 
+            WHEN c.gender = '男' THEN 'M'
+            WHEN c.gender = '女' THEN 'F'
+            ELSE c.gender 
+          END AS gender,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
+          o.Order_Time AS order_time,
+          o.Order_Type AS order_type,
+          o.Check_Group_Name AS check_group_name,
+          am.Name AS module_name,
+          u1.Name AS manager_name,
+          u2.Name AS doctor_name,
+          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Orders o ON c.ID = o.Customer_ID
+        LEFT JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
+        LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
+        LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
+        LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
+        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
+        LEFT JOIN Review r ON or_r.ReviewID = r.ID
+        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
+        LEFT JOIN Summary s ON os.SummaryID = s.ID
+        WHERE cp.Phone IN (${activeUserPhones.map(() => '?').join(',')})
+      `;
+
+      const detailParams = [...activeUserPhones];
+      
+      if (managementType && managementType !== 'all') {
+        detailQuery += ' AND la.Advice_Module_ID = ?';
+        detailParams.push(managementType);
+      }
+
+      detailQuery += ' GROUP BY c.ID, c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+      
+      this.logger.log(`查询活跃用户详情: ${detailQuery}`);
+      const activeUserDetails = await this.dataSource.query(detailQuery, detailParams);
+      this.logger.log(`获取到 ${activeUserDetails.length} 条活跃用户详细信息`);
+
+      // 为每个用户添加打卡率信息
+      const enrichedUserDetails = activeUserDetails.map(user => {
+        const checkinRate = phoneToCheckinRate[user.phone] || 0;
+        return {
+          ...user,
+          checkin_rate: checkinRate,
+          checkin_rate_percent: (checkinRate * 100).toFixed(2) + '%',
+          checkin_days: phoneToCheckinDays[user.phone] || 0,
+          total_days: daysDiff
+        };
+      });
+
       // 处理团检组织信息
-      const processedUsers = this.processCheckGroupInfo(activeUsers);
+      const processedUsers = this.processCheckGroupInfo(enrichedUserDetails);
 
       return processedUsers;
     } catch (error) {
