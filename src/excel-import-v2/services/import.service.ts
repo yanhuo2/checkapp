@@ -500,7 +500,7 @@ export class ImportService {
     
     // 处理体检基本指标
     if (data.height || data.weight || data.waist || data.hip || 
-        data.systolic_pressure || data.diastolic_pressure) {
+        data.bust || data.systolic_pressure || data.diastolic_pressure) {
       
       // 创建新的体检记录
       const review = new ReviewEntity();
@@ -532,6 +532,7 @@ export class ImportService {
       // 设置体检数据 - 确保正确处理类型转换
       if (data.height) physicalExam.height = Number(data.height);
       if (data.weight) physicalExam.weight = Number(data.weight);
+      if (data.bust) physicalExam.bust = Number(data.bust);
       if (data.waist) physicalExam.waist = Number(data.waist);
       if (data.hip) physicalExam.hip = Number(data.hip);
       if (data.systolic_pressure) physicalExam.systolic_pressure = Number(data.systolic_pressure);
