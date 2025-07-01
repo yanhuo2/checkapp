@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const orderTableBody = document.getElementById('order-table-body');
+  const customerTableBody = document.getElementById('customer-table-body');
   const searchDiagnosisInput = document.getElementById('search-diagnosis');
   const searchStartDateInput = document.getElementById('search-start-date');
   const searchEndDateInput = document.getElementById('search-end-date');
@@ -155,11 +155,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 取消按钮点击事件
   cancelButton.addEventListener('click', () => {
-    const selectedOrders = [];
-    document.querySelectorAll('.order-checkbox').forEach((checkbox) => {
+    const selectedCustomers = [];
+    document.querySelectorAll('.customer-checkbox').forEach((checkbox) => {
       if (checkbox.checked) {
         const row = checkbox.closest('tr');
-        selectedOrders.push({
+        selectedCustomers.push({
           orderId: checkbox.getAttribute('rowKey'),
           name: row.cells[2].textContent,
           phone: row.cells[3].textContent,
@@ -167,16 +167,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    if (selectedOrders.length === 0) {
+    if (selectedCustomers.length === 0) {
       showMessage({
-        message: '请选择要取消分配的订单',
+        message: '请选择要取消分配的客户',
         type: 'warning',
       });
       return;
     }
 
     const ordersList = document.getElementById('selectedOrdersList');
-    ordersList.innerHTML = selectedOrders
+    ordersList.innerHTML = selectedCustomers
       .map(
         (order) => `
       <div class="mb-2">
@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 确认取消的处理函数
   window.confirmCancel = async function () {
     const selectedOrderIds = [];
-    document.querySelectorAll('.order-checkbox').forEach((checkbox) => {
+    document.querySelectorAll('.customer-checkbox').forEach((checkbox) => {
       if (checkbox.checked) {
         selectedOrderIds.push(checkbox.getAttribute('rowKey'));
       }
@@ -224,12 +224,12 @@ document.addEventListener('DOMContentLoaded', () => {
       modal.hide();
 
       showMessage({
-        message: '已成功取消所选订单的分配',
+        message: '已成功取消所选客户的分配',
         type: 'success',
       });
 
-      // 重新加载订单列表
-      await fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      // 重新加载客户列表
+      await fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     } catch (error) {
       console.error('Error canceling assignments:', error);
       showMessage({
@@ -239,13 +239,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  let orders = [];
-  let filteredOrders = [];
+  let customers = [];
+  let filteredCustomers = [];
 
   // 设置默认日期，结束日期为今天，起始日期为空（查询所有历史数据）
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
-  const startDateStr = ''; // 空字符串表示不限制起始日期
+  const startDateStr = null; // 改为null，表示不自动填充开始时间
 
   // 存储上次搜索的值
   let savedStartDate = '';
@@ -261,9 +261,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let savedHospital = '';
   let savedFollowupStatus = '';
 
-  // 直接设置初始值
+  // 直接设置初始值 - 不自动填充开始时间
   searchDiagnosisInput.value = '';
-  searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
+  searchStartDateInput.value = ''; // 不自动填充开始时间
   searchEndDateInput.value = todayStr;
   searchModuleSelect.value = '';
   searchDoctorSelect.value = '';
@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 重置搜索条件
   function resetSearch() {
     searchDiagnosisInput.value = '';
-    searchStartDateInput.value = startDateStr; // 使用空字符串作为起始日期
+    searchStartDateInput.value = ''; // 重置时不自动填充开始时间
     searchEndDateInput.value = todayStr;
     searchModuleSelect.value = '';
     searchDoctorSelect.value = '';
@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 同步收起状态的输入值
     searchCustomerNameCollapsed.value = '';
-    searchStartDateCollapsed.value = startDateStr; // 使用空字符串作为起始日期
+    searchStartDateCollapsed.value = ''; // 重置时不自动填充开始时间
     searchEndDateCollapsed.value = todayStr;
     searchGenderCollapsed.value = '';
     if (searchMinAgeCollapsed && searchMaxAgeCollapsed) {
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pageSize = 10;
     pageSizeSelect.value = '10';
 
-    fetchOrders(startDateStr, todayStr); // 使用空字符串作为起始日期
+    fetchCustomers('', todayStr); // 使用空字符串作为起始日期
   }
 
   // 初始化日期选择器
@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 初始化展开状态的开始日期选择器
     flatpickr(searchStartDateInput, {
       ...commonConfig,
-      defaultDate: startDateStr, // 默认为空，不限制起始日期
+      defaultDate: null, // 不设置默认日期，不自动填充开始时间
       onChange: function (selectedDates, dateStr) {
         savedStartDate = dateStr;
         // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
@@ -417,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchStartDateCollapsed) {
       flatpickr(searchStartDateCollapsed, {
         ...commonConfig,
-        defaultDate: startDateStr, // 默认为空，不限制起始日期
+        defaultDate: null, // 不设置默认日期，不自动填充开始时间
         onChange: function (selectedDates, dateStr) {
           savedStartDate = dateStr;
           // 设置结束日期选择器的最小日期，只有当有选择日期时才设置
@@ -630,8 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
     lastPageBtn.classList.toggle('disabled', currentPage >= totalPages);
   }
 
-  // 获取特定日期范围的订单数据
-  const fetchOrders = async (startDate, endDate) => {
+  // 获取特定日期范围的客户数据
+  const fetchCustomers = async (startDate, endDate) => {
     try {
       // 检查用户是否已登录（通过cookie判断）
       window.globalLoading.show();
@@ -696,7 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const customerPhone = searchCustomerPhoneInput?.value || '';
 
-      let url = `/api/orders/past-day?startDate=${startDate}&endDate=${endDate}`;
+      let url = `/api/customers/past-day?startDate=${startDate}&endDate=${endDate}`;
 
       if (moduleId) {
         url += `&moduleId=${moduleId}`;
@@ -761,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // 添加分页参数
       url += `&page=${currentPage}&limit=${pageSize}`;
 
-      console.log('Fetching orders with URL:', url);
+              console.log('Fetching customers with URL:', url);
 
       let controller;
       let timeoutId;
@@ -784,29 +784,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 服务器现在返回的是包含分页信息的对象
         const result = await response.json();
-        console.log('Fetched Orders Result:', result);
+        console.log('Fetched Customers Result:', result);
 
-        // 解构获取订单数据和分页信息
-        if (result && result.data) {
-          orders = result.data;
+                  // 解构获取客户数据和分页信息
+          if (result && result.data) {
+            customers = result.data;
 
-          // 更新分页信息
-          if (result.pagination) {
-            updatePaginationInfo(
-              result.pagination.total,
-              result.pagination.currentPage,
-              result.pagination.limit,
-            );
+            // 更新分页信息
+            if (result.pagination) {
+              updatePaginationInfo(
+                result.pagination.total,
+                result.pagination.currentPage,
+                result.pagination.limit,
+              );
+            }
+
+            // 直接渲染客户数据，不再进行本地过滤
+            renderCustomers(customers);
+          } else {
+            // 如果没有数据，清空表格并显示提示信息
+            customers = [];
+            renderCustomers([]);
+            updatePaginationInfo(0, 1, pageSize);
           }
-
-          // 直接渲染订单数据，不再进行本地过滤
-          renderOrders(orders);
-        } else {
-          // 如果没有数据，清空表格并显示提示信息
-          orders = [];
-          renderOrders([]);
-          updatePaginationInfo(0, 1, pageSize);
-        }
       } catch (error) {
         if (error.name === 'AbortError') {
           // 请求超时处理
@@ -816,19 +816,19 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'error',
           });
           // 清空表格并重置状态
-          orders = [];
-          renderOrders([]);
+          customers = [];
+          renderCustomers([]);
           updatePaginationInfo(0, 1, pageSize);
         } else {
           // 其他错误处理
-          console.error('Failed to fetch orders:', error);
+          console.error('Failed to fetch customers:', error);
           showMessage({
-            message: `获取订单数据失败：${error.message}`,
+            message: `获取客户数据失败：${error.message}`,
             type: 'error',
           });
           // 清空表格并重置状态
-          orders = [];
-          renderOrders([]);
+          customers = [];
+          renderCustomers([]);
           updatePaginationInfo(0, 1, pageSize);
         }
       } finally {
@@ -839,15 +839,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (error) {
       // 外层错误处理，确保无论如何都会隐藏加载效果
-      console.error('Unexpected error in fetchOrders:', error);
+      console.error('Unexpected error in fetchCustomers:', error);
       window.globalLoading.hide();
       
       // 清空表格并显示错误信息
-      orders = [];
-      renderOrders([]);
+      customers = [];
+      renderCustomers([]);
       updatePaginationInfo(0, 1, pageSize);
       showMessage({
-        message: `获取订单数据失败：意外错误`,
+        message: `获取客户数据失败：意外错误`,
         type: 'error',
       });
     }
@@ -855,46 +855,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateCheckAllState() {
     const checkAllCheckbox = document.getElementById('check-all');
-    const orderCheckboxes = document.querySelectorAll('.order-checkbox');
+    const customerCheckboxes = document.querySelectorAll('.customer-checkbox');
     const checkedCount = document.querySelectorAll(
-      '.order-checkbox:checked',
+      '.customer-checkbox:checked',
     ).length;
 
-    if (orderCheckboxes.length > 0) {
-      checkAllCheckbox.checked = checkedCount === orderCheckboxes.length;
+    if (customerCheckboxes.length > 0) {
+      checkAllCheckbox.checked = checkedCount === customerCheckboxes.length;
       checkAllCheckbox.indeterminate =
-        checkedCount > 0 && checkedCount < orderCheckboxes.length;
+        checkedCount > 0 && checkedCount < customerCheckboxes.length;
     } else {
       checkAllCheckbox.checked = false;
       checkAllCheckbox.indeterminate = false;
     }
   }
 
-  // 修改现有的 renderOrders 函数，添加随访信息列
-  async function renderOrders(data) {
+  // 修改现有的 renderCustomers 函数，以客户维度显示最近一次体检记录，添加随访信息列
+  async function renderCustomers(data) {
     // 确保在渲染新数据前清空表格
-    orderTableBody.innerHTML = '';
+    customerTableBody.innerHTML = '';
 
-    console.log('Rendering Orders:', data);
+    console.log('Rendering Customers:', data);
     if (!data || data.length === 0) {
       const row = document.createElement('tr');
       row.innerHTML =
-        '<td colspan="16" class="text-center">没有找到相关订单</td>';
-      orderTableBody.appendChild(row);
+        '<td colspan="16" class="text-center">没有找到相关客户</td>';
+      customerTableBody.appendChild(row);
       return;
     }
 
     // 优化DOM操作，使用文档片段一次性添加，减少重排
     const fragment = document.createDocumentFragment();
 
-    // 直接渲染订单数据，不再获取最新建议日志
-    data.forEach((order, index) => {
+    // 直接渲染客户数据，显示每个客户的最近一次体检记录
+    data.forEach((customer, index) => {
       // 创建状态图标
-      const robotIcon = `<i class="fas fa-robot status-icon ${order.AI_Created === 1 ? 'active' : 'inactive'}"></i>`;
-      const humanIcon = `<i class="fas fa-user status-icon ${order.AI_Created === 0 ? 'active' : 'inactive'}"></i>`;
+      const robotIcon = `<i class="fas fa-robot status-icon ${customer.ai_created === true ? 'active' : 'inactive'}"></i>`;
+      const humanIcon = `<i class="fas fa-user status-icon ${customer.ai_created === false ? 'active' : 'inactive'}"></i>`;
 
-      // 格式化订单时间为年月日时分
-      const orderTime = new Date(order.Order_Time);
+      // 格式化最近体检时间为年月日时分
+      const orderTime = new Date(customer.Order_Time);
       const formattedTime =
         orderTime.getFullYear() +
         '-' +
@@ -908,8 +908,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 计算年龄
       let age = '-';
-      if (order.birthday) {
-        const birthDate = new Date(order.birthday);
+      if (customer.birthday) {
+        const birthDate = new Date(customer.birthday);
         const today = new Date();
         let calculatedAge = today.getFullYear() - birthDate.getFullYear();
         const monthDiff = today.getMonth() - birthDate.getMonth();
@@ -924,13 +924,13 @@ document.addEventListener('DOMContentLoaded', () => {
       
       // 格式化性别显示
       let genderDisplay = '-';
-      if (order.gender) {
-        if (order.gender === 'M' || order.gender === 'm') {
+      if (customer.gender) {
+        if (customer.gender === 'M' || customer.gender === 'm') {
           genderDisplay = '男';
-        } else if (order.gender === 'F' || order.gender === 'f') {
+        } else if (customer.gender === 'F' || customer.gender === 'f') {
           genderDisplay = '女';
         } else {
-          genderDisplay = order.gender; // 保留原始值
+          genderDisplay = customer.gender; // 保留原始值
         }
       }
 
@@ -942,17 +942,17 @@ document.addEventListener('DOMContentLoaded', () => {
       
       // 解析随访信息
       try {
-        if (order.followup_info) {
+        if (customer.followup_info) {
           // 如果是字符串格式，解析为JSON
           let followupInfo = null;
           
-          if (typeof order.followup_info === 'string') {
+          if (typeof customer.followup_info === 'string') {
             // 避免解析空字符串或"null"字符串
-            if (order.followup_info !== '' && order.followup_info !== 'null') {
-              followupInfo = JSON.parse(order.followup_info);
+            if (customer.followup_info !== '' && customer.followup_info !== 'null') {
+              followupInfo = JSON.parse(customer.followup_info);
             }
           } else {
-            followupInfo = order.followup_info;
+            followupInfo = customer.followup_info;
           }
           
           if (followupInfo && Array.isArray(followupInfo) && followupInfo.length > 0) {
@@ -965,25 +965,25 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
       } catch (e) {
-        console.error('解析随访信息失败:', e, order.followup_info);
+        console.error('解析随访信息失败:', e, customer.followup_info);
       }
 
       const html = `
             <tr class="table-row">
-                <td><input type="checkbox" class="order-checkbox" rowKey="${order.ID}" customerId="${order.Customer_ID}"></td>
+                <td><input type="checkbox" class="customer-checkbox" rowKey="${customer.latest_order_id}" customerId="${customer.Customer_ID}"></td>
                 <td>${rowNumber}</td>
-                <td>${order.name || '-'}</td>
-                <td>${order.phone || '-'}</td>
+                <td>${customer.name || '-'}</td>
+                <td>${customer.phone || '-'}</td>
                 <td>${genderDisplay}</td>
                 <td>${age}</td>
                 <td>${formattedTime}</td>
-                <td>${order.Order_Type || ''}</td>
-                <td>${order.Check_Group_Name || ''}</td>
-                <td>${order.data_source_name || '-'}</td>
-                <td>${order.diagnosisNames || '-'}</td>
-                <td>${order.Advice_Module_ID ? (order.AdviceModuleName || '已分配') : '-'}</td>
-                <td>${order.managerName || '-'}</td>
-                <td>${order.doctorName || '-'}</td>
+                <td>${customer.Order_Type || ''}</td>
+                <td>${customer.Check_Group_Name || ''}</td>
+                <td>${customer.data_source_name || '-'}</td>
+                <td>${customer.diagnosisNames || '-'}</td>
+                <td>${customer.Advice_Module_ID ? (customer.AdviceModuleName || '已分配') : '-'}</td>
+                <td>${customer.managerName || '-'}</td>
+                <td>${customer.doctorName || '-'}</td>
                 <td>${followupInfoHtml}</td>
                 <td style="text-align: center">${robotIcon}${humanIcon}</td>
                 <td>
@@ -994,14 +994,14 @@ document.addEventListener('DOMContentLoaded', () => {
             </tr>
         `;
 
-      orderTableBody.insertAdjacentHTML('beforeend', html);
-      const row = orderTableBody.lastElementChild;
+      customerTableBody.insertAdjacentHTML('beforeend', html);
+      const row = customerTableBody.lastElementChild;
 
       // 修改编辑按钮点击事件，使用新窗口打开
       const editBtn = row.querySelector('.btn-edit');
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.open(`/AdviceEdit/${order.ID}`, '_blank');
+        window.open(`/AdviceEdit/${customer.latest_order_id}`, '_blank');
       });
 
       // 添加行点击事件
@@ -1009,14 +1009,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.closest('.btn-edit')) {
           return;
         }
-        const checkbox = row.querySelector('.order-checkbox');
+        const checkbox = row.querySelector('.customer-checkbox');
         checkbox.checked = !checkbox.checked;
         checkbox.dispatchEvent(new Event('change'));
         row.classList.toggle('table-active', checkbox.checked);
       });
 
       // 添加复选框点击事件
-      const checkbox = row.querySelector('.order-checkbox');
+      const checkbox = row.querySelector('.customer-checkbox');
       checkbox.addEventListener('click', (e) => {
         e.stopPropagation();
         row.classList.toggle('table-active', e.target.checked);
@@ -1032,28 +1032,28 @@ document.addEventListener('DOMContentLoaded', () => {
   firstPageBtn.addEventListener('click', () => {
     if (currentPage > 1) {
       currentPage = 1;
-      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     }
   });
 
   prevPageBtn.addEventListener('click', () => {
     if (currentPage > 1) {
       currentPage--;
-      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     }
   });
 
   nextPageBtn.addEventListener('click', () => {
     if (currentPage < totalPages) {
       currentPage++;
-      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     }
   });
 
   lastPageBtn.addEventListener('click', () => {
     if (currentPage < totalPages) {
       currentPage = totalPages;
-      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     }
   });
 
@@ -1062,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pageSize = parseInt(pageSizeSelect.value);
     currentPage = 1; // 切换每页数量时，返回第一页
     saveSearchValues();
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
   });
 
   // 填充医生下拉菜单
@@ -1192,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
   searchButton.addEventListener('click', () => {
     currentPage = 1; // 搜索时重置为第一页
     saveSearchValues();
-    fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+    fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
   });
 
   resetButton.addEventListener('click', resetSearch);
@@ -1201,10 +1201,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (searchBtnCollapsed) {
     searchBtnCollapsed.addEventListener('click', () => {
       syncInputValues(true); // 从收起状态同步到展开状态
-      // 直接调用fetchOrders，保证接口一定被调用
+      // 直接调用fetchCustomers，保证接口一定被调用
       currentPage = 1;
       saveSearchValues();
-      fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     });
   }
 
@@ -1213,7 +1213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resetBtnCollapsed.addEventListener('click', () => {
       // 重置收起状态的输入框
       searchCustomerNameCollapsed.value = '';
-      searchStartDateCollapsed.value = thirtyDaysAgoStr;
+      searchStartDateCollapsed.value = ''; // 重置时不自动填充开始时间
       searchEndDateCollapsed.value = todayStr;
 
       // 同步到展开状态的搜索区域
@@ -1268,7 +1268,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 全选复选框
   checkAllCheckbox.addEventListener('change', (event) => {
     const isChecked = event.target.checked;
-    const checkboxes = document.querySelectorAll('.order-checkbox');
+    const checkboxes = document.querySelectorAll('.customer-checkbox');
     checkboxes.forEach((checkbox) => {
       checkbox.checked = isChecked;
       // 触发 change 事件
@@ -1303,8 +1303,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // 获取选中的订单
-    document.querySelectorAll('.order-checkbox').forEach((checkbox) => {
+    // 获取选中的客户
+    document.querySelectorAll('.customer-checkbox').forEach((checkbox) => {
       if (checkbox.checked) {
         const customerId = checkbox.getAttribute('customerId');
         // 从当前页面的数据中查找订单信息
@@ -1321,7 +1321,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (selectedOrders.length === 0) {
       showMessage({
-        message: '请选择订单',
+        message: '请选择客户',
         type: 'warning',
       });
       return;
@@ -1386,7 +1386,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       // 重新获取最新数据
-      await fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+      await fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
     } catch (error) {
       console.error('Failed to submit advice:', error);
       showMessage({
@@ -1486,10 +1486,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // 当页面变为可见时，重新获取数据
       if (searchEndDateInput.value) {
         // 使用当前设置的日期范围
-        fetchOrders(searchStartDateInput.value, searchEndDateInput.value);
+        fetchCustomers(searchStartDateInput.value, searchEndDateInput.value);
       } else {
         // 如果没有设置结束日期，使用当前日期作为结束日期
-        fetchOrders(searchStartDateInput.value, todayStr);
+        fetchCustomers(searchStartDateInput.value, todayStr);
       }
     }
   });
@@ -1509,8 +1509,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // 初始化日期选择器必须在其他初始化之后
       await initializeDatePicker();
       
-      // 使用空起始日期和当前日期作为结束日期获取订单数据
-      await fetchOrders(startDateStr, todayStr);
+      // 使用空起始日期和当前日期作为结束日期获取客户数据
+      await fetchCustomers('', todayStr);
     } catch (error) {
       console.error('Error initializing page:', error);
       showMessage('页面初始化失败，请刷新重试');
@@ -1519,12 +1519,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 初始化页面时执行一次搜索
   initializePageData();
-
-  // 添加页面加载完成后执行的搜索
-  window.addEventListener('load', function() {
-    // 使用空起始日期和当前日期作为结束日期执行搜索
-    fetchOrders(startDateStr, todayStr);
-  });
 
   // 收起状态下的操作
   if (searchCustomerNameCollapsed) {

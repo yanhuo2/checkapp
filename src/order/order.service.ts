@@ -1,10 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Connection } from 'typeorm';
+import { Repository, Connection, SelectQueryBuilder, Brackets } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { PaginatedResponseDto } from './dto/pagination.dto';
 import { FollowupService } from '../followup/followup.service';
 import { OrderCustomPrompt } from './entities/order-custom-prompt.entity';
+import { Customer } from '../customer/entities/customer.entity';
+import { Advice } from '../advice/entities/advice.entity';
+import { AdviceModule } from '../advice-module/entities/advice-module.entity';
+import { User } from '../user/entities/user.entity';
+import { HospitalSystemApi } from '../hospital/entities/hospital-system-api.entity';
 
 @Injectable()
 export class OrderService {
@@ -17,6 +22,16 @@ export class OrderService {
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(OrderCustomPrompt)
     private readonly orderCustomPromptRepository: Repository<OrderCustomPrompt>,
+    @InjectRepository(Customer)
+    private readonly customerRepository: Repository<Customer>,
+    @InjectRepository(Advice)
+    private readonly adviceRepository: Repository<Advice>,
+    @InjectRepository(AdviceModule)
+    private readonly adviceModuleRepository: Repository<AdviceModule>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    @InjectRepository(HospitalSystemApi)
+    private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     private readonly connection: Connection,
     private readonly followupService: FollowupService,
   ) {}
@@ -65,134 +80,133 @@ export class OrderService {
       const startTime = Date.now();
       this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate || '不限'} - ${endDate}`);
 
-      // 基本查询条件 - 根据是否有起始日期构建不同的查询条件
-      let whereConditions = '';
-      const params = [];
-      
-      if (startDate) {
-        // 如果有起始日期，使用日期范围查询
-        whereConditions = 'DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)';
-        params.push(startDate, endDate);
-      } else {
-        // 如果没有起始日期，只限制结束日期
-        whereConditions = 'DATE(o.Order_Time) <= DATE(?)';
-        params.push(endDate);
-      }
+      // 创建基础查询构建器
+      let queryBuilder = this.orderRepository
+        .createQueryBuilder('o')
+        .leftJoin('Customer', 'c', 'o.Customer_ID = c.ID')
+        .leftJoin('Customer_Phone', 'cp', 'c.ID = cp.Customer_ID')
+        .leftJoin('Hospital_System_Api', 'hsa', 'o.api_id = hsa.ID');
 
-      // 修复：确保moduleId的筛选条件与时间范围同时满足
-      if (moduleId) {
-        // 只选择最新版本的建议记录
-        whereConditions += ' AND EXISTS (SELECT 1 FROM Advice a1 WHERE a1.Customer_ID = o.Customer_ID AND a1.Advice_Module_ID = ? AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID))';
-        params.push(moduleId);
-      }
-
-      if (doctorId) {
-        whereConditions += ' AND a.Advice_User_ID = ?';
-        params.push(doctorId);
-      }
-
-      if (customerName) {
-        whereConditions += ' AND c.name LIKE ?';
-        params.push(`%${customerName}%`);
-      }
-
-      if (customerPhone) {
-        whereConditions += ' AND cp.Phone LIKE ?';
-        params.push(`%${customerPhone}%`);
-      }
-
-      if (orderType) {
-        whereConditions += ' AND o.Order_Type = ?';
-        params.push(orderType);
-      }
-
-      if (groupName) {
-        whereConditions += ' AND o.Check_Group_Name LIKE ?';
-        params.push(`%${groupName}%`);
-      }
-
-      // 如果有诊断名称查询，使用关联查询
+      // 添加诊断名称关联查询
       if (diagnosisName) {
-        whereConditions += " AND EXISTS (SELECT 1 FROM Order_Summary os JOIN Summary s ON os.SummaryID = s.ID WHERE os.OrderID = o.ID AND s.diagnosisName LIKE ?)";
-        params.push(`%${diagnosisName}%`);
+        queryBuilder = queryBuilder
+          .leftJoin('Order_Summary', 'os', 'os.OrderID = o.ID')
+          .leftJoin('Summary', 's', 'os.SummaryID = s.ID');
+      }
+
+      // 添加随访状态关联查询
+      if (followupStatus) {
+        queryBuilder = queryBuilder
+          .leftJoin('Followup', 'f', 'f.customer_id = o.Customer_ID')
+          .leftJoin('Followup_Dictionary', 'fd', 'f.status_dict_id = fd.id');
+      }
+
+      // 添加基本时间筛选条件
+      if (startDate) {
+        queryBuilder = queryBuilder.where('DATE(o.Order_Time) BETWEEN DATE(:startDate) AND DATE(:endDate)', {
+          startDate,
+          endDate
+        });
+      } else {
+        queryBuilder = queryBuilder.where('DATE(o.Order_Time) <= DATE(:endDate)', { endDate });
+      }
+
+      // 添加模块筛选条件
+      if (moduleId) {
+        queryBuilder = queryBuilder.andWhere(
+          'EXISTS (SELECT 1 FROM Advice a1 WHERE a1.Customer_ID = o.Customer_ID AND a1.Advice_Module_ID = :moduleId AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID))',
+          { moduleId }
+        );
+      }
+
+      // 添加医生筛选条件 - 需要通过子查询获取最新建议的医生ID
+      if (doctorId) {
+        queryBuilder = queryBuilder.andWhere(
+          'EXISTS (SELECT 1 FROM Advice a WHERE a.Customer_ID = o.Customer_ID AND a.Advice_User_ID = :doctorId AND a.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a.Customer_ID))',
+          { doctorId }
+        );
+      }
+
+      // 添加客户姓名筛选条件
+      if (customerName) {
+        queryBuilder = queryBuilder.andWhere('c.name LIKE :customerName', {
+          customerName: `%${customerName}%`
+        });
+      }
+
+      // 添加客户电话筛选条件
+      if (customerPhone) {
+        queryBuilder = queryBuilder.andWhere('cp.Phone LIKE :customerPhone', {
+          customerPhone: `%${customerPhone}%`
+        });
+      }
+
+      // 添加订单类型筛选条件
+      if (orderType) {
+        queryBuilder = queryBuilder.andWhere('o.Order_Type = :orderType', { orderType });
+      }
+
+      // 添加套餐名称筛选条件
+      if (groupName) {
+        queryBuilder = queryBuilder.andWhere('o.Check_Group_Name LIKE :groupName', {
+          groupName: `%${groupName}%`
+        });
+      }
+
+      // 添加诊断名称筛选条件
+      if (diagnosisName) {
+        queryBuilder = queryBuilder.andWhere('s.diagnosisName LIKE :diagnosisName', {
+          diagnosisName: `%${diagnosisName}%`
+        });
       }
 
       // 添加性别筛选条件
       if (gender) {
         const genderValue = gender === '男' ? 'M' : (gender === '女' ? 'F' : gender);
-        whereConditions += ' AND c.gender = ?';
-        params.push(genderValue);
+        queryBuilder = queryBuilder.andWhere('c.gender = :gender', { gender: genderValue });
         this.logger.log(`性别筛选: ${gender} 被转换为 ${genderValue}`);
       }
-      
+
       // 添加年龄范围筛选条件
       if (minAge && maxAge) {
-        // 使用MySQL的TIMESTAMPDIFF函数计算精确的年龄
-        whereConditions += ' AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= ? AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= ?';
-        params.push(minAge, maxAge);
-        
-        // 添加调试日志
+        queryBuilder = queryBuilder.andWhere(
+          'TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= :minAge AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= :maxAge',
+          { minAge: parseInt(minAge), maxAge: parseInt(maxAge) }
+        );
         this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
       }
-      
+
       // 添加医院筛选条件
       if (hospitalName) {
-        whereConditions += ' AND hsa.name = ?';
-        params.push(hospitalName);
+        queryBuilder = queryBuilder.andWhere('hsa.name = :hospitalName', { hospitalName });
       }
-      
+
       // 添加随访状态筛选条件
       if (followupStatus) {
         if (followupStatus === 'pending') {
-          // 待随访：查找有待随访记录的客户
-          whereConditions += ` AND EXISTS (
-            SELECT 1 FROM Followup f 
-            JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
-            WHERE f.customer_id = o.Customer_ID 
-            AND fd.category = 'FOLLOWUP_STATUS' 
-            AND (fd.code = 'PENDING' OR fd.name = '待随访')
-            AND f.followup_date IS NOT NULL
-          )`;
+          queryBuilder = queryBuilder.andWhere(
+            'EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date IS NOT NULL)',
+            { category: 'FOLLOWUP_STATUS', code: 'PENDING', name: '待随访' }
+          );
         } else if (followupStatus === 'today') {
-          // 今日随访：查找今天需要随访的客户
-          whereConditions += ` AND EXISTS (
-            SELECT 1 FROM Followup f 
-            JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
-            WHERE f.customer_id = o.Customer_ID 
-            AND fd.category = 'FOLLOWUP_STATUS' 
-            AND (fd.code = 'PENDING' OR fd.name = '待随访')
-            AND f.followup_date = CURDATE()
-          )`;
+          queryBuilder = queryBuilder.andWhere(
+            'EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date = CURDATE())',
+            { category: 'FOLLOWUP_STATUS', code: 'PENDING', name: '待随访' }
+          );
         }
       }
 
-      // 统计总记录数 - 修复：使用DISTINCT o.ID，避免重复计数
-      const countQuery = `
-        SELECT COUNT(DISTINCT o.ID) as total
-        FROM Orders o
-        LEFT JOIN Customer c ON o.Customer_ID = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-        LEFT JOIN (
-          SELECT Customer_ID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-          FROM Advice a1
-          WHERE a1.datetime = (
-            SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID
-          )
-        ) a ON o.Customer_ID = a.Customer_ID
-        WHERE ${whereConditions}
-      `;
-
+      // 获取总记录数
       const countStartTime = Date.now();
-      const [countResult] = await this.orderRepository.query(
-        countQuery,
-        params,
-      );
+      const countQueryBuilder = queryBuilder.clone();
+      const total = await countQueryBuilder
+        .select('COUNT(DISTINCT o.ID)', 'total')
+        .getRawOne()
+        .then(result => parseInt(result.total));
+      
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
-      const total = countResult?.total || 0;
       const totalPages = Math.ceil(total / limit);
-
       this.logger.log(`查询总记录数: ${total}, 总页数: ${totalPages}`);
 
       if (total === 0) {
@@ -207,34 +221,22 @@ export class OrderService {
         };
       }
 
-      // 分页获取ID列表 - 使用DISTINCT避免重复ID，确保分页的稳定性
-      const idsQuery = `
-        SELECT DISTINCT o.ID, o.Order_Time
-        FROM Orders o
-        LEFT JOIN Customer c ON o.Customer_ID = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
-        LEFT JOIN (
-          SELECT Customer_ID, Advice_Module_ID, Advice_User_ID, Assign_User_ID, AI_Created, datetime
-          FROM Advice a1
-          WHERE a1.datetime = (
-            SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID
-          )
-        ) a ON o.Customer_ID = a.Customer_ID
-        WHERE ${whereConditions}
-        ORDER BY o.Order_Time DESC, o.ID DESC
-        LIMIT ? OFFSET ?
-      `;
+      // 获取分页的订单ID列表
+      const dataStartTime = Date.now();
+      
+      const baseQuery = queryBuilder
+        .select([
+          'DISTINCT o.ID as order_id',
+          'o.Order_Time'
+        ])
+        .orderBy('o.Order_Time', 'DESC')
+        .addOrderBy('o.ID', 'DESC')
+        .limit(Number(limit))
+        .offset((page - 1) * limit);
 
-      const numericLimit = Number(limit);
-      const numericOffset = Number((page - 1) * limit);
-      const idsParams = [...params, numericLimit, numericOffset];
-
-      const idsStartTime = Date.now();
-      const idsResult = await this.orderRepository.query(idsQuery, idsParams);
-      this.logger.log(`ID列表查询耗时: ${Date.now() - idsStartTime}ms`);
-
-      if (!idsResult || idsResult.length === 0) {
+      const orderIds = await baseQuery.getRawMany();
+      
+      if (!orderIds || orderIds.length === 0) {
         return {
           data: [],
           pagination: {
@@ -246,13 +248,10 @@ export class OrderService {
         };
       }
 
-      // 提取ID列表 - 只取ID字段用于后续查询
-      const ids = idsResult.map((row) => row.ID);
-      this.logger.log(
-        `当前页查询到 ${idsResult.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`,
-      );
+      const ids = orderIds.map((row) => row.order_id);
+      this.logger.log(`当前页查询到 ${orderIds.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`);
 
-      // 获取具体数据，使用 ID IN (...) 查询
+      // 获取具体数据 - 这部分仍使用原生SQL，因为涉及复杂的聚合和JSON函数
       const query = `
           WITH LatestAdvice AS (
             SELECT 
@@ -365,7 +364,6 @@ export class OrderService {
           ORDER BY o.Order_Time DESC, o.ID DESC
       `;
 
-      const dataStartTime = Date.now();
       const result = await this.orderRepository.query(query);
       this.logger.log(`数据查询耗时: ${Date.now() - dataStartTime}ms`);
       this.logger.log(`查询到 ${result.length} 条记录`);
@@ -726,7 +724,7 @@ export class OrderService {
           c.gender AS customer_gender,
           c.birthday AS customer_birthday,
           c.Customer_Number AS customer_number,
-          cp.Phone AS customer_phone,
+          (SELECT Phone FROM Customer_Phone WHERE Customer_ID = c.ID LIMIT 1) AS customer_phone,
           COALESCE(hsa.name, '-') AS data_source_name,
           (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
            FROM Order_Summary os 
@@ -734,7 +732,6 @@ export class OrderService {
            WHERE os.OrderID = o.ID) AS diagnosisNames
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
         WHERE o.Customer_ID = ?
         ORDER BY o.Order_Time DESC

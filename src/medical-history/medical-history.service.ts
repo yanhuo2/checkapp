@@ -19,82 +19,77 @@ export class MedicalHistoryService {
   // 创建既往病史记录
   async create(createDto: CreateMedicalHistoryDto): Promise<CustomerMedicalHistory> {
     // 验证字典ID是否存在
-    const dictionary = await this.dictionaryService.findById(createDto.dictId);
-    if (!dictionary) {
-      throw new NotFoundException(`字典ID ${createDto.dictId} 不存在`);
+    const dictionaryId = createDto.dictId;
+    if (dictionaryId) {
+      await this.dictionaryService.findById(dictionaryId);
     }
 
-    const newRecord = this.medicalHistoryRepository.create({
-      customerId: createDto.customerId,
-      dictId: createDto.dictId,
-      content: createDto.content,
-      operator: createDto.operator || '系统',
-    });
-
-    return this.medicalHistoryRepository.save(newRecord);
+    const medicalHistory = this.medicalHistoryRepository.create(createDto);
+    return this.medicalHistoryRepository.save(medicalHistory);
   }
 
   // 更新既往病史记录
   async update(updateDto: UpdateMedicalHistoryDto): Promise<CustomerMedicalHistory> {
-    const existingRecord = await this.medicalHistoryRepository.findOne({
-      where: { historyId: updateDto.historyId },
+    const { historyId, ...updateData } = updateDto;
+
+    // 验证记录是否存在
+    const medicalHistory = await this.medicalHistoryRepository.findOne({
+      where: { historyId },
     });
 
-    if (!existingRecord) {
-      throw new NotFoundException(`既往病史记录 ${updateDto.historyId} 不存在`);
+    if (!medicalHistory) {
+      throw new NotFoundException(`既往病史记录 #${historyId} 不存在`);
     }
 
-    // 如果更新了字典ID，验证其是否存在
-    if (updateDto.dictId) {
-      const dictionary = await this.dictionaryService.findById(updateDto.dictId);
-      if (!dictionary) {
-        throw new NotFoundException(`字典ID ${updateDto.dictId} 不存在`);
-      }
+    // 验证字典ID是否存在
+    const dictionaryId = updateDto.dictId;
+    if (dictionaryId) {
+      await this.dictionaryService.findById(dictionaryId);
     }
 
-    // 合并现有记录和更新数据
-    const updatedRecord = {
-      ...existingRecord,
-      ...updateDto,
-      operator: updateDto.operator || existingRecord.operator,
-    };
-
-    return this.medicalHistoryRepository.save(updatedRecord);
+    // 更新记录
+    Object.assign(medicalHistory, updateData);
+    return this.medicalHistoryRepository.save(medicalHistory);
   }
 
   // 删除既往病史记录
-  async remove(id: number): Promise<void> {
-    const result = await this.medicalHistoryRepository.delete(id);
+  async delete(id: string): Promise<void> {
+    const result = await this.medicalHistoryRepository.delete({ historyId: +id });
+    
     if (result.affected === 0) {
-      throw new NotFoundException(`既往病史记录 ${id} 不存在`);
+      throw new NotFoundException(`既往病史记录 #${id} 不存在`);
     }
   }
 
-  // 获取客户的所有既往病史记录
-  async findByCustomerId(customerId: number): Promise<CustomerMedicalHistory[]> {
-    try {
-      return this.medicalHistoryRepository.find({
-        where: { customerId },
-        relations: ['dictionary'],
-        order: { createTime: 'DESC' },
-      });
-    } catch (error) {
-      this.logger.error(`获取客户病史记录失败: ${error.message}`, error.stack);
-      return []; // 返回空数组而不是抛出异常
+  // 获取客户的所有既往病史记录（包含操作人信息）
+  async findAllByCustomerId(customerId: string, dictId?: string): Promise<any[]> {
+    let query = `
+      SELECT m.*, d.name as dict_name, u.name as operator_name, sp.Name as role_name
+      FROM Customer_Medical_History m
+      LEFT JOIN Dictionary d ON m.dict_id = d.ID
+      LEFT JOIN User u ON m.operator_id = u.ID
+      LEFT JOIN Staff_Position sp ON u.PositionID = sp.ID
+      WHERE m.customer_id = ?
+    `;
+    
+    const params: any[] = [customerId];
+    
+    // 如果指定了dictId，添加过滤条件
+    if (dictId) {
+      query += ` AND m.dict_id = ?`;
+      params.push(dictId);
     }
+    
+    query += ` ORDER BY m.create_time DESC`;
+    
+    return this.medicalHistoryRepository.query(query, params);
   }
 
-  // 根据ID查找既往病史记录
-  async findById(id: number): Promise<CustomerMedicalHistory> {
-    const record = await this.medicalHistoryRepository.findOne({
-      where: { historyId: id },
-      relations: ['dictionary'],
+  // 获取客户的既往病史记录
+  async findByCustomerId(customerId: string): Promise<CustomerMedicalHistory[]> {
+    return this.medicalHistoryRepository.find({
+      where: { customerId: +customerId },
+      order: { createTime: 'DESC' }
     });
-
-    if (!record) {
-      throw new NotFoundException(`既往病史记录 ${id} 不存在`);
-    }
-
-    return record;
   }
 } 

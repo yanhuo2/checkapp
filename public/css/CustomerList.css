@@ -51,15 +51,15 @@
   background-color: #bacbe6 !important;
 }
 
-/* 诊断名称列样式 */
-.table td:nth-child(8) {
+/* 诊断结果列样式 */
+.table td:nth-child(11) {
   max-width: 300px;
   white-space: normal;
   word-wrap: break-word;
 }
 
 /* 复选框样式 */
-.order-checkbox {
+.customer-checkbox {
   width: 18px;
   height: 18px;
   cursor: pointer;

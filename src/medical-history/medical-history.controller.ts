@@ -22,19 +22,22 @@ export class MedicalHistoryController {
 
   // 删除既往病史记录
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return this.medicalHistoryService.remove(id);
+  async delete(@Param('id') id: string): Promise<void> {
+    return this.medicalHistoryService.delete(id);
   }
 
-  // 获取客户的所有既往病史记录
+  // 获取客户的所有既往病史记录（包含操作人信息）
+  @Get('all/:customerId')
+  async findAllByCustomerId(
+    @Param('customerId') customerId: string,
+    @Query('dictId') dictId?: string
+  ): Promise<any[]> {
+    return this.medicalHistoryService.findAllByCustomerId(customerId, dictId);
+  }
+
+  // 获取客户的既往病史记录
   @Get(':customerId')
-  async findByCustomerId(@Param('customerId') customerId: number): Promise<CustomerMedicalHistory[]> {
-    try {
-      return await this.medicalHistoryService.findByCustomerId(customerId);
-    } catch (error) {
-      console.error(`获取客户病史记录失败: ${error.message}`, error.stack);
-      // 返回空数组而不是抛出异常
-      return [];
-    }
+  async findByCustomerId(@Param('customerId') customerId: string): Promise<CustomerMedicalHistory[]> {
+    return this.medicalHistoryService.findByCustomerId(customerId);
   }
 } 

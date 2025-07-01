@@ -22,16 +22,22 @@ export class LifestyleController {
 
   // 删除生活质量记录
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return this.lifestyleService.remove(id);
+  async delete(@Param('id') id: string): Promise<void> {
+    return this.lifestyleService.delete(id);
   }
 
-  // 获取客户的所有生活质量记录，可选按类型过滤
+  // 获取客户的所有生活质量记录（包含操作人信息）
+  @Get('all/:customerId')
+  async findAllByCustomerId(
+    @Param('customerId') customerId: string,
+    @Query('dictId') dictId?: string
+  ): Promise<any[]> {
+    return this.lifestyleService.findAllByCustomerId(customerId, dictId);
+  }
+
+  // 获取客户的生活质量记录
   @Get(':customerId')
-  async findByCustomerId(
-    @Param('customerId') customerId: number,
-    @Query('type') type?: string
-  ): Promise<CustomerLifestyleDetail[]> {
-    return this.lifestyleService.findByCustomerId(customerId, type);
+  async findByCustomerId(@Param('customerId') customerId: string): Promise<CustomerLifestyleDetail[]> {
+    return this.lifestyleService.findByCustomerId(customerId);
   }
 } 

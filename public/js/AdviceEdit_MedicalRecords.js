@@ -94,44 +94,54 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
     
-    // 监听DOM变化，为新添加的区块添加折叠功能
-    const observer = new MutationObserver(mutations => {
-      let needsRefresh = false;
-      
-      mutations.forEach(mutation => {
-        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-          mutation.addedNodes.forEach(node => {
-            if (node.nodeType === 1) { // 元素节点
-              // 检查是否添加了相关区块
-              const hasTargetClass = node.classList && 
-                (node.classList.contains('package-info-container') || 
-                 node.classList.contains('exam-items-in-physical-container') || 
-                 node.classList.contains('physical-measurements-container'));
-                 
-              const hasChildWithTargetClass = node.querySelector && 
-                node.querySelector('.package-info-container, .exam-items-in-physical-container, .physical-measurements-container');
-                
-              if (hasTargetClass || hasChildWithTargetClass) {
-                needsRefresh = true;
+    // 只创建一次MutationObserver，避免重复创建
+    if (!window.sectionCollapseObserver) {
+      const observer = new MutationObserver(mutations => {
+        let needsRefresh = false;
+        
+        mutations.forEach(mutation => {
+          if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+            mutation.addedNodes.forEach(node => {
+              if (node.nodeType === 1) { // 元素节点
+                // 检查是否添加了相关区块
+                const hasTargetClass = node.classList && 
+                  (node.classList.contains('package-info-container') || 
+                   node.classList.contains('exam-items-in-physical-container') || 
+                   node.classList.contains('physical-measurements-container'));
+                   
+                const hasChildWithTargetClass = node.querySelector && 
+                  node.querySelector('.package-info-container, .exam-items-in-physical-container, .physical-measurements-container');
+                  
+                if (hasTargetClass || hasChildWithTargetClass) {
+                  needsRefresh = true;
+                }
               }
-            }
-          });
+            });
+          }
+        });
+        
+        if (needsRefresh) {
+          console.log('检测到DOM变化，重新应用折叠功能');
+          // 直接处理新元素，不重新调用initSectionCollapse避免无限循环
+          setTimeout(() => {
+            sectionSelectors.forEach(selector => {
+              const sections = document.querySelectorAll(selector);
+              sections.forEach((section, index) => {
+                makeSectionCollapsible(section, `${selector.replace('.', '')}-${index}`);
+              });
+            });
+          }, 200);
         }
       });
       
-      if (needsRefresh) {
-        console.log('检测到DOM变化，重新应用折叠功能');
-        setTimeout(() => {
-          initSectionCollapse();
-        }, 200);
-      }
-    });
-    
-    // 观察整个文档的变化
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true
-    });
+      // 观察整个文档的变化
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+      
+      window.sectionCollapseObserver = observer;
+    }
   }
   
   // 使区块可折叠
@@ -217,6 +227,11 @@ document.addEventListener('DOMContentLoaded', () => {
     tabLinks.forEach((tab) => {
       tab.addEventListener('click', function(e) {
         e.preventDefault();
+        
+        // 如果已经点击的是当前活跃的tab，不需要重新处理
+        if (this.classList.contains('active')) {
+          return;
+        }
         
         // 移除所有tab的active类
         tabLinks.forEach((t) => t.classList.remove('active'));
@@ -323,12 +338,21 @@ document.addEventListener('DOMContentLoaded', () => {
       // 过滤掉可能混入的客户数据（有些API会将客户ID作为订单返回）
       allOrders = allOrders.filter(order => {
         // 确保它是订单而不是客户ID
-        return order.Order_Code || order.Order_Time || order.pkg_name;
+        return order.Order_Code || order.Order_Time || order.pkg_name || order.Check_Group_Name;
+      });
+      
+      // 处理订单数据，确保pkg_name字段有值
+      allOrders = allOrders.map(order => {
+        // 如果pkg_name为空，直接设置为"暂无套餐"
+        if (!order.pkg_name) {
+          order.pkg_name = '暂无套餐';
+        }
+        return order;
       });
       
       console.log('客户所有订单 (过滤后):', allOrders);
       
-      // 更新订单数量
+      // 更新订单数量 - 始终显示订单数量
       if (allOrders.length > 0) {
         document.getElementById('order-count').textContent = allOrders.length || '';
       }
@@ -344,77 +368,44 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await response.json();
       console.log('通过客户ID获取的体检记录数据:', data);
       
-      // 如果没有体检记录，尝试为每个订单创建虚拟记录
-      if (!data || data.length === 0) {
-        const virtualRecords = allOrders.map(order => ({
-          ID: order.ID,
-          userId: order.Customer_ID,
-          orderId: order.ID,
-          exam_date: order.Order_Time,
-          pkg_name: order.pkg_name,
-          // 其他字段设为默认值
-          height: null,
-          weight: null,
-          bmi: null
-        }));
-        
-        console.log('创建虚拟体检记录:', virtualRecords);
-        
-        if (virtualRecords.length > 0) {
-          // 渲染虚拟记录
-          renderMultiPhysicalExamRecords(virtualRecords, allOrders, orderId);
-          return;
-        }
-        
-        // 如果没有记录，显示空数据提示
+      // 处理没有订单的情况
+      if (allOrders.length === 0) {
+        document.getElementById('physical-exam-count').textContent = '0';
         document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
         return;
       }
       
-      if (data && data.length > 0) {
-        // 更新体检记录数量
-        document.getElementById('physical-exam-count').textContent = data.length || '';
+      // 更新体检记录数量 - 使用订单数量而不是体检记录数量
+      document.getElementById('physical-exam-count').textContent = allOrders.length || '';
+      
+      // 基于所有订单创建记录，确保每个订单都显示
+      const orderBasedRecords = allOrders.map(order => {
+        // 查找对应的体检记录
+        const matchedRecord = data && data.length > 0 ? 
+          data.find(record => record.orderId === order.ID) : null;
         
-        // 按照日期排序，最新的在前面
-        const sortedRecords = data.sort((a, b) => 
-          new Date(b.exam_date || '2000-01-01').getTime() - new Date(a.exam_date || '2000-01-01').getTime()
-        );
-        
-        console.log('排序后的体检记录:', sortedRecords);
-        
-        // 检查是否有订单没有对应的体检记录
-        const recordOrderIds = new Set(sortedRecords.map(record => record.orderId));
-        const missingRecordOrders = allOrders.filter(order => !recordOrderIds.has(order.ID));
-        
-        console.log('没有体检记录的订单:', missingRecordOrders);
-        
-        // 为没有体检记录的订单创建虚拟记录
-        const virtualRecords = missingRecordOrders.map(order => ({
+        // 如果有匹配的体检记录，使用体检记录数据，否则使用订单数据创建基础记录
+        return matchedRecord || {
           ID: order.ID,
           userId: order.Customer_ID,
           orderId: order.ID,
+          Order_ID: order.ID,
           exam_date: order.Order_Time,
-          pkg_name: order.pkg_name,
-          // 其他字段设为默认值
+          pkg_name: order.pkg_name || '暂无套餐',
           height: null,
           weight: null,
           bmi: null
-        }));
-        
-        // 合并实际记录和虚拟记录
-        const allRecords = [...sortedRecords, ...virtualRecords];
-        console.log('合并后的所有记录:', allRecords);
-        
-        // 渲染多个体检记录
-        renderMultiPhysicalExamRecords(allRecords, allOrders, orderId);
-        
-        // 加载当前订单的检查项目
-        console.log('开始加载当前订单的检查项目');
-        loadExamItemsInPhysicalExam(orderId, customerId);
-      } else {
-        // 没有找到体检记录，显示空数据提示
-        document.getElementById('multi-exam-records').innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
-      }
+        };
+      });
+      
+      console.log('基于订单创建的完整记录:', orderBasedRecords);
+      
+      // 渲染体检记录
+      renderMultiPhysicalExamRecords(orderBasedRecords, allOrders, orderId);
+      
+      // 加载当前订单的检查项目
+      console.log('开始加载当前订单的检查项目');
+      loadExamItemsInPhysicalExam(orderId, customerId);
     } catch (error) {
       console.error('加载体检记录出错:', error);
       document.getElementById('physical-exam-content').innerHTML = `<div class="alert alert-danger">加载体检记录失败: ${error.message}</div>`;
@@ -480,116 +471,33 @@ document.addEventListener('DOMContentLoaded', () => {
     mainTitle.textContent = '体检记录';
     container.appendChild(mainTitle);
     
-    // 按照订单分组体检记录
-    const recordsByOrder = {};
+    // 确保更新体检记录数量 - 使用订单数量而不是体检记录数量
+    document.getElementById('physical-exam-count').textContent = orders.length || '';
     
-    // 先将记录按订单ID分组
-    for (let i = 0; i < records.length; i++) {
-      const record = records[i];
-      
-      // 优先使用orderId直接匹配
-      if (record.orderId) {
-        const matchedOrder = orders.find(order => order.ID === record.orderId);
-        if (matchedOrder) {
-          const orderId = matchedOrder.ID;
-          if (!recordsByOrder[orderId]) {
-            recordsByOrder[orderId] = {
-              order: matchedOrder,
-              records: []
-            };
-          }
-          recordsByOrder[orderId].records.push(record);
-          continue; // 已找到匹配，继续下一条记录
-        }
-      }
-      
-      // 如果没有直接匹配，尝试其他方式匹配
-      let matchedOrder = null;
-      
-      // 1. 通过Customer_ID匹配
-      matchedOrder = orders.find(order => 
-        order.Customer_ID === (record.userId || record.Customer_ID)
-      );
-      
-      // 2. 如果没找到，尝试通过order_id匹配
-      if (!matchedOrder && record.order_id) {
-        matchedOrder = orders.find(order => order.ID === record.order_id);
-      }
-      
-      // 3. 如果仍然没找到，尝试通过日期匹配（不太精确，但可以作为备选）
-      if (!matchedOrder && record.exam_date) {
-        const examDate = new Date(record.exam_date).toDateString();
-        matchedOrder = orders.find(order => {
-          if (!order.Order_Time) return false;
-          return new Date(order.Order_Time).toDateString() === examDate;
-        });
-      }
-      
-      if (matchedOrder) {
-        const orderId = matchedOrder.ID;
-        if (!recordsByOrder[orderId]) {
-          recordsByOrder[orderId] = {
-            order: matchedOrder,
-            records: []
-          };
-        }
-        recordsByOrder[orderId].records.push(record);
-      } else {
-        // 如果没有匹配的订单，创建一个虚拟订单ID
-        const virtualOrderId = `virtual-${i}`;
-        if (!recordsByOrder[virtualOrderId]) {
-          recordsByOrder[virtualOrderId] = {
-            order: {
-              ID: virtualOrderId,
-              pkg_name: record.pkg_name || '未知套餐',
-              Order_Time: record.exam_date
-            },
-            records: []
-          };
-        }
-        recordsByOrder[virtualOrderId].records.push(record);
-      }
+    // 如果没有记录，显示提示信息
+    if (!records || records.length === 0) {
+      container.innerHTML += '<div class="alert alert-info">暂无体检记录数据</div>';
+      return;
     }
     
-    console.log('按订单分组后的记录:', recordsByOrder);
-    
-    // 确保所有订单都被包含，即使没有对应的体检记录
-    orders.forEach(order => {
-      const orderId = order.ID;
-      if (!recordsByOrder[orderId]) {
-        recordsByOrder[orderId] = {
-          order: order,
-          records: [{
-            // 创建一个空的记录，确保每个订单都能显示
-            ID: order.ID,
-            userId: order.Customer_ID,
-            orderId: order.ID,
-            exam_date: order.Order_Time,
-            pkg_name: order.pkg_name,
-            // 其他字段设为默认值
-            height: null,
-            weight: null,
-            bmi: null
-          }]
-        };
-      }
-    });
-    
-    // 渲染每个订单的体检记录
-    const recordsArray = Object.values(recordsByOrder);
-    console.log('按订单分组后的记录:', recordsArray);
-    
+    // 由于传入的records已经是基于订单创建的，每个record对应一个order，直接渲染
     // 按日期排序，最新的在前面
-    recordsArray.sort((a, b) => {
-      const dateA = a.order.Order_Time ? new Date(a.order.Order_Time) : new Date(0);
-      const dateB = b.order.Order_Time ? new Date(b.order.Order_Time) : new Date(0);
+    const sortedRecords = records.sort((a, b) => {
+      const dateA = a.exam_date ? new Date(a.exam_date) : new Date(0);
+      const dateB = b.exam_date ? new Date(b.exam_date) : new Date(0);
       return dateB - dateA;
     });
     
     // 渲染每个订单的体检记录
-    for (let i = 0; i < recordsArray.length; i++) {
-      const orderRecord = recordsArray[i];
-      const { order, records } = orderRecord;
+    for (let i = 0; i < sortedRecords.length; i++) {
+      const record = sortedRecords[i];
+      const order = orders.find(o => o.ID === record.orderId) || {
+        ID: record.orderId,
+        pkg_name: record.pkg_name,
+        Order_Time: record.exam_date,
+        Order_Code: '',
+        data_source_name: '未知医院'
+      };
       
       const orderDate = order.Order_Time
         ? new Date(order.Order_Time).toLocaleDateString('zh-CN')
@@ -664,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // 异步加载详细内容
       try {
         console.log(`开始加载订单${order.ID}的详细内容`);
-        contentHTML = await buildExamRecordContent(records[0], order.ID);
+        contentHTML = await buildExamRecordContent(record, order.ID);
         
         // 更新内容
         recordContent.innerHTML = contentHTML;
@@ -675,7 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     // 如果没有找到任何记录，显示提示信息
-    if (recordsArray.length === 0) {
+    if (sortedRecords.length === 0) {
       container.innerHTML += '<div class="alert alert-info">暂无体检记录数据</div>';
     }
   }
