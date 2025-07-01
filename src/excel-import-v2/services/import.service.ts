@@ -457,6 +457,10 @@ export class ImportService {
     order.checkGroupId = data.check_group_id;
     order.checkGroupName = data.check_group_name;
     
+    // 添加套餐ID和套餐名称字段
+    order.pkgId = data.pkg_id;
+    order.pkgName = data.pkg_name;
+    
     // 设置 api_id、hospital_id 和 system_id 字段，对应"Excel数据导入"记录
     order.apiId = 1;           // Excel数据导入的ID
     order.hospitalId = 1;      // Excel数据导入的hospital_id
