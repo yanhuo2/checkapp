@@ -396,7 +396,15 @@
         }
         
         .card-gender {
-            background: linear-gradient(135deg, #f9f0ff, #f4e6ff);
+            background: #fff;
+        }
+        
+        /* 性别分布表格容器 */
+        .gender-distribution-container {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.9);
         }
         
         /* 性别分布表格 */
@@ -407,6 +415,7 @@
             border-radius: 12px;
             overflow: hidden;
             box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            background-color: #fff;
         }
         
         .gender-table th {
@@ -441,6 +450,10 @@
         /* 表格内容美化 */
         .table-gender {
             width: 100%;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.9);
         }
         
         .table-gender th {
@@ -448,12 +461,13 @@
             font-weight: 600;
             padding: 0.75rem 1rem;
             border-bottom: 2px solid #edf2f7;
-            background-color: #f8fafc;
+            background-color: #fff;
         }
         
         .table-gender td {
             padding: 0.75rem 1rem;
             border-bottom: 1px solid #edf2f7;
+            background-color: #fff;
         }
         
         .gender-badge {
@@ -610,12 +624,12 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="chart-container">
+                        <div class="chart-container gender-distribution-container">
                             <canvas id="genderChart"></canvas>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="table-responsive">
+                        <div class="table-responsive gender-distribution-container">
                             <table class="table-gender">
                                 <thead>
                                     <tr>

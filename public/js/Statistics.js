@@ -258,11 +258,11 @@ function updateGenderTable(genderData) {
         const genderClass = item.gender === 'M' ? 'text-primary' : 'text-danger';
         
         table.append(`
-            <tr>
+            <tr style="background-color: #fff !important;">
                 <td><span class="${genderClass}">${gender}</span></td>
                 <td>${item.count}</td>
                 <td>
-                    <div class="progress" style="height: 10px;">
+                    <div class="progress" style="height: 10px; background-color: rgba(236, 240, 247, 0.5);">
                         <div class="progress-bar ${item.gender === 'M' ? 'bg-primary' : 'bg-danger'}" 
                             role="progressbar" 
                             style="width: ${percentage};" 
