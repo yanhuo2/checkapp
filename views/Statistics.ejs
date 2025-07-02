@@ -357,23 +357,8 @@
         
         /* 添加滚动提示 */
         .scroll-hint {
-            position: absolute;
-            bottom: 15px;
-            right: 15px;
-            background: linear-gradient(to right, rgba(74,137,220,0.8), rgba(93,156,236,0.8));
-            color: white;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            z-index: 20;
-            opacity: 0.9;
-            transition: opacity 0.3s ease;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
-            pointer-events: none;
-        }
-        
-        .modal-body .table-responsive .scroll-hint {
-            display: block !important;
+            display: none !important;
+            visibility: hidden;
         }
         
         /* 活跃用户打卡率高亮 */
@@ -680,9 +665,6 @@
                                     <!-- 这里将通过JavaScript动态填充 -->
                                 </tbody>
                             </table>
-                            <div class="scroll-hint">
-                                <i class="bi bi-arrow-left-right me-1"></i>可左右滚动查看更多
-                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">

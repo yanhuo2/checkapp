@@ -96,20 +96,6 @@ $(document).ready(function() {
             }, 50 * index);
         });
     });
-    
-    // 监听表格滚动事件，显示滚动提示
-    $('.table-responsive').on('scroll', function() {
-        const hasHorizontalScroll = $(this)[0].scrollWidth > $(this).width();
-        const hasVerticalScroll = $(this)[0].scrollHeight > $(this).height();
-        
-        if (hasHorizontalScroll || hasVerticalScroll) {
-            // 如果正在滚动，暂时隐藏提示
-            $('.scroll-hint').css('opacity', '0');
-        } else {
-            // 如果没有滚动，显示提示
-            $('.scroll-hint').css('opacity', '0.9');
-        }
-    });
 });
 
 // 加载管理类型
