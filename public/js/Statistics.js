@@ -400,9 +400,24 @@ function generateMockUsers(count) {
     const doctors = ['张医生', '李医生', '王医生'];
     const managers = ['陈经理', '赵经理', ''];
     
+    // 生成合理的日期范围
+    const now = new Date();
+    const pastDate = new Date();
+    pastDate.setMonth(now.getMonth() - 3); // 3个月内的订单
+    
     for (let i = 0; i < count; i++) {
         const gender = genders[Math.floor(Math.random() * genders.length)];
         const orderType = orderTypes[Math.floor(Math.random() * orderTypes.length)];
+        
+        // 生成介于过去3个月到现在之间的随机日期
+        const orderDate = new Date(
+            pastDate.getTime() + Math.random() * (now.getTime() - pastDate.getTime())
+        );
+        const formattedDate = orderDate.getFullYear() + '-' +
+            padZero(orderDate.getMonth() + 1) + '-' +
+            padZero(orderDate.getDate()) + 'T' +
+            padZero(orderDate.getHours()) + ':' +
+            padZero(orderDate.getMinutes()) + ':00.000Z';
         
         users.push({
             id: i + 1,
@@ -410,7 +425,7 @@ function generateMockUsers(count) {
             Mobile: `1387200${1000 + i}`,
             Gender: gender,
             Age: 20 + Math.floor(Math.random() * 40),
-            OrderTime: new Date().toISOString(),
+            OrderTime: formattedDate,
             OrderType: orderType,
             CheckGroupName: orderType === '团检' ? checkGroups[Math.floor(Math.random() * (checkGroups.length - 1))] : '',
             DiagnosisName: diagnosisNames[Math.floor(Math.random() * diagnosisNames.length)],
@@ -615,7 +630,28 @@ function createUserDetailRow(user, index, type) {
     
     // 订单时间
     const orderTime = user.order_time || user.OrderTime || user.orderTime || '-';
-    row.append(`<td>${orderTime}</td>`);
+    let formattedOrderTime = '-';
+
+    // 格式化订单时间为更友好的格式：YYYY-MM-DD HH:MM
+    if (orderTime !== '-') {
+        try {
+            const date = new Date(orderTime);
+            if (!isNaN(date.getTime())) {
+                formattedOrderTime = date.getFullYear() + '-' + 
+                                    padZero(date.getMonth() + 1) + '-' + 
+                                    padZero(date.getDate()) + ' ' + 
+                                    padZero(date.getHours()) + ':' + 
+                                    padZero(date.getMinutes());
+            } else {
+                // 如果日期无效，但有值，则直接显示原始值
+                formattedOrderTime = orderTime;
+            }
+        } catch (e) {
+            console.error('日期格式化错误:', e);
+            formattedOrderTime = orderTime; // 出错时显示原始值
+        }
+    }
+    row.append(`<td>${formattedOrderTime}</td>`);
     
     // 订单类型
     const orderType = user.order_type || user.OrderType || user.orderType || '-';
@@ -684,6 +720,11 @@ function createUserDetailRow(user, index, type) {
     }
     
     return row;
+}
+
+// 辅助函数 - 数字补零
+function padZero(num) {
+    return num < 10 ? '0' + num : num;
 }
 
 // 团检组织格式化
