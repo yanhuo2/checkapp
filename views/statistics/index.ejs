@@ -247,6 +247,10 @@
         $('#dateRange').daterangepicker({
             startDate: moment().subtract(7, 'days'),
             endDate: moment(),
+            maxSpan: { 
+                "years": 10 // 支持最多10年的日期范围
+            },
+            showDropdowns: true, // 允许通过下拉菜单快速选择年/月
             locale: {
                 format: 'YYYY-MM-DD',
                 applyLabel: '确定',
@@ -259,6 +263,17 @@
                 monthNames: ['一月', '二月', '三月', '四月', '五月', '六月',
                     '七月', '八月', '九月', '十月', '十一月', '十二月'],
                 firstDay: 1
+            },
+            ranges: {
+               '今天': [moment(), moment()],
+               '昨天': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+               '过去7天': [moment().subtract(6, 'days'), moment()],
+               '过去30天': [moment().subtract(29, 'days'), moment()],
+               '本月': [moment().startOf('month'), moment().endOf('month')],
+               '上月': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+               '过去3个月': [moment().subtract(3, 'month').startOf('day'), moment()],
+               '过去6个月': [moment().subtract(6, 'month').startOf('day'), moment()],
+               '过去12个月': [moment().subtract(12, 'month').startOf('day'), moment()]
             }
         });
 
@@ -535,6 +550,11 @@
             XLSX.writeFile(wb, fileName);
         }
 
+        // 验证日期格式是否为YYYY-MM-DD
+        function isValidDateFormat(dateStr) {
+            return /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+        }
+
         // 加载数据
         function loadData() {
             var dateRange = $('#dateRange').val().split(' - ');
@@ -542,6 +562,12 @@
             var endDate = dateRange[1];
             var phone = $('#phone').val();
             var name = $('#name').val();
+
+            // 检查日期格式是否有效
+            if (!isValidDateFormat(startDate) || !isValidDateFormat(endDate)) {
+                alert('日期格式无效，请使用YYYY-MM-DD格式');
+                return;
+            }
 
             // 显示加载中消息
             $('#noDataMessage').text('加载中...').show();
@@ -608,23 +634,29 @@
             initCharts();
             
             // 获取服务器传递的参数
-            let serverPhone = '<%= typeof phone !== "undefined" ? phone : "" %>';
-            let serverName = '<%= typeof name !== "undefined" ? name : "" %>';
-            let serverStartDate = '<%= typeof startDate !== "undefined" ? startDate : "" %>';
-            let serverEndDate = '<%= typeof endDate !== "undefined" ? endDate : "" %>';
-            let autoQuery = <%= typeof autoQuery !== "undefined" && autoQuery === true ? "true" : "false" %>;
+            var serverPhone = '<%= phone %>';
+            var serverName = '<%= name %>';
+            var serverStartDate = '<%= startDate %>';
+            var serverEndDate = '<%= endDate %>';
+            var autoQuery = <%= (typeof autoQuery !== 'undefined' && autoQuery) ? 'true' : 'false' %>;
+            
+            console.log('服务器传递的参数:', {
+                phone: serverPhone,
+                name: serverName,
+                startDate: serverStartDate,
+                endDate: serverEndDate,
+                autoQuery: autoQuery
+            });
             
             // 如果有手机号但没有日期范围，设置为近30天
             if (serverPhone && (!serverStartDate || !serverEndDate)) {
-                const endDate = moment();
-                const startDate = moment().subtract(30, 'days');
+                var endDate = moment();
+                var startDate = moment().subtract(30, 'days');
                 
                 serverStartDate = startDate.format('YYYY-MM-DD');
                 serverEndDate = endDate.format('YYYY-MM-DD');
                 
-                // 更新日期选择器
-                $('#dateRange').data('daterangepicker').setStartDate(serverStartDate);
-                $('#dateRange').data('daterangepicker').setEndDate(serverEndDate);
+                console.log('设置默认日期范围:', serverStartDate, 'to', serverEndDate);
             }
             
             // 如果有参数，填充表单
@@ -636,14 +668,17 @@
                 $('#name').val(serverName);
             }
             
+            // 确保日期选择器正确设置
             if (serverStartDate && serverEndDate) {
+                console.log('设置日期选择器范围:', serverStartDate, 'to', serverEndDate);
                 $('#dateRange').data('daterangepicker').setStartDate(serverStartDate);
                 $('#dateRange').data('daterangepicker').setEndDate(serverEndDate);
             }
             
             // 如果需要自动查询，执行查询
             if (autoQuery || serverPhone) {
-                loadData();
+                console.log('自动执行查询');
+                setTimeout(loadData, 100); // 短暂延迟确保日期选择器已完全初始化
             }
             
             // 表单提交事件

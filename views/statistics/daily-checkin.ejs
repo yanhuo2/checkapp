@@ -209,6 +209,10 @@
         $('#dateRange').daterangepicker({
             startDate: moment().subtract(6, 'days'),
             endDate: moment(),
+            maxSpan: { 
+                "years": 10 // 支持最多10年的日期范围
+            },
+            showDropdowns: true, // 允许通过下拉菜单快速选择年/月
             locale: {
                 format: 'YYYY-MM-DD',
                 applyLabel: '确定',
@@ -221,6 +225,19 @@
                 monthNames: ['一月', '二月', '三月', '四月', '五月', '六月',
                     '七月', '八月', '九月', '十月', '十一月', '十二月'],
                 firstDay: 1
+            },
+            ranges: {
+               '今天': [moment(), moment()],
+               '昨天': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+               '过去7天': [moment().subtract(6, 'days'), moment()],
+               '过去30天': [moment().subtract(29, 'days'), moment()],
+               '本月': [moment().startOf('month'), moment().endOf('month')],
+               '上月': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+               '过去3个月': [moment().subtract(3, 'month').startOf('day'), moment()],
+               '过去6个月': [moment().subtract(6, 'month').startOf('day'), moment()],
+               '过去12个月': [moment().subtract(12, 'month').startOf('day'), moment()],
+               '今年上半年': [moment().startOf('year'), moment().startOf('year').add(5, 'months').endOf('month')],
+               '今年下半年': [moment().startOf('year').add(6, 'months'), moment().startOf('year').add(11, 'months').endOf('month')]
             }
         });
 
@@ -481,29 +498,40 @@
             // 添加点击事件，跳转到打卡详情页
             $('.clickable-row').on('click', function() {
                 const phone = $(this).data('phone');
-                const date = $(this).data('date');
-                const dateObj = new Date(date);
                 
                 // 构建查询参数，获取当前选择的日期范围
                 const dateRange = $('#dateRange').val();
                 const [startDate, endDate] = dateRange.split(' - ');
                 
-                // 跳转到打卡详情页并自动触发查询，传递日期范围
-                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+                // 记录日期范围和手机号
+                console.log('行点击 - 跳转到详情页: ', {
+                    phone: phone,
+                    startDate: startDate,
+                    endDate: endDate
+                });
+                
+                // 跳转到打卡详情页并自动触发查询，确保URL编码正确
+                window.location.href = `/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`;
             });
             
             // 给查看详情按钮添加点击事件
             $('.btn-details').on('click', function(e) {
                 e.stopPropagation(); // 阻止事件冒泡到行
                 const phone = $(this).data('phone');
-                const date = $(this).data('date');
                 
                 // 构建查询参数，获取当前选择的日期范围
                 const dateRange = $('#dateRange').val();
                 const [startDate, endDate] = dateRange.split(' - ');
                 
-                // 跳转到打卡详情页并自动触发查询，传递日期范围
-                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+                // 记录日期范围和手机号
+                console.log('跳转到详情页: ', {
+                    phone: phone,
+                    startDate: startDate,
+                    endDate: endDate
+                });
+                
+                // 跳转到打卡详情页并自动触发查询，确保URL编码正确
+                window.location.href = `/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`;
             });
         }
 

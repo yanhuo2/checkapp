@@ -193,6 +193,12 @@ export class StatisticsService {
         ) + 1;
       this.logger.log(`日期范围天数: ${daysDiff}`);
 
+      // 移除90天的限制，允许用户查询任意长度的日期范围
+      // 仅保留日志记录，以便于监控特别长的查询
+      if (daysDiff > 90) {
+        this.logger.log(`用户查询了较长的日期范围: ${daysDiff}天，从${startDate}到${endDate}`);
+      }
+
       // 检查Checkin_Record表是否有数据
       const recordQuery = 'SELECT COUNT(*) as count FROM Checkin_Record';
       const recordResult = await this.dataSource.query(recordQuery);
@@ -1165,61 +1171,65 @@ export class StatisticsService {
     name?: string,
   ): Promise<any[]> {
     this.logger.log(
-      `获取用户打卡报表数据: startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`,
+      `获取用户打卡报表数据，参数：startDate=${startDate}, endDate=${endDate}, phone=${phone}, name=${name}`,
     );
 
     try {
-      // 检查是否至少提供了手机号或名称中的一个
-      if (!phone && !name) {
-        this.logger.warn('未提供手机号或姓名，无法查询用户信息');
-        return [];
+      // 日期格式验证和预处理
+      if (startDate && endDate) {
+        // 验证日期格式
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(endDate)
+        ) {
+          this.logger.error(
+            `日期格式无效: startDate=${startDate}, endDate=${endDate}`,
+          );
+          throw new Error('日期格式无效，请使用YYYY-MM-DD格式');
+        }
+
+        // 解析日期范围
+        const startDateObj = new Date(startDate);
+        const endDateObj = new Date(endDate);
+
+        // 验证日期值的有效性
+        if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+          this.logger.error(
+            `日期值无效: startDate=${startDate}, endDate=${endDate}`,
+          );
+          throw new Error('日期值无效');
+        }
+
+        // 确保开始日期不晚于结束日期
+        if (startDateObj > endDateObj) {
+          this.logger.warn(`开始日期晚于结束日期，交换日期值`);
+          const temp = startDate;
+          startDate = endDate;
+          endDate = temp;
+        }
+      } else {
+        // 如果未提供开始日期，默认使用当前日期30天前的日期
+        if (!startDate) {
+          const thirtyDaysAgo = new Date();
+          thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29); // 获取30天前的日期
+          startDate = thirtyDaysAgo.toISOString().split('T')[0];
+          this.logger.log(`未提供开始日期，使用默认值: ${startDate}`);
+        }
+
+        // 如果未提供结束日期，默认使用当前日期
+        if (!endDate) {
+          const now = new Date();
+          endDate = now.toISOString().split('T')[0];
+          this.logger.log(`未提供结束日期，使用默认值: ${endDate}`);
+        }
       }
 
-      // 如果未提供开始日期，默认使用当前月份的第一天
-      if (!startDate) {
-        const now = new Date();
-        startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-        this.logger.log(`未提供开始日期，使用默认值: ${startDate}`);
-      }
-
-      // 如果未提供结束日期，默认使用当前日期
-      if (!endDate) {
-        const now = new Date();
-        endDate = now.toISOString().split('T')[0];
-        this.logger.log(`未提供结束日期，使用默认值: ${endDate}`);
-      }
-
-      // 验证日期格式
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(endDate)
-      ) {
-        this.logger.error(
-          `日期格式无效: startDate=${startDate}, endDate=${endDate}`,
-        );
-        throw new Error('Invalid date format. Must be YYYY-MM-DD');
-      }
-
-      // 解析日期范围
+      // 记录最终使用的日期范围
+      this.logger.log(`最终使用的日期范围: ${startDate} - ${endDate}`);
+      
+      // 解析日期对象用于后续处理
       const startDateObj = new Date(startDate);
       const endDateObj = new Date(endDate);
-
-      // 验证日期范围的有效性
-      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
-        this.logger.error(
-          `日期无效: startDate=${startDate}, endDate=${endDate}`,
-        );
-        throw new Error('Invalid date values');
-      }
-
-      // 确保开始日期不晚于结束日期
-      if (startDateObj > endDateObj) {
-        this.logger.warn(`开始日期晚于结束日期，交换日期值`);
-        const temp = startDate;
-        startDate = endDate;
-        endDate = temp;
-      }
-
       endDateObj.setHours(23, 59, 59, 999); // 设置为当天结束时间
 
       // 计算日期范围内的天数
@@ -1233,11 +1243,10 @@ export class StatisticsService {
         ) + 1;
       this.logger.log(`日期范围天数: ${daysDiff}`);
 
-      // 限制日期范围最大为 90 天，避免查询过大的数据
+      // 移除90天的限制，允许用户查询任意长度的日期范围
+      // 仅保留日志记录，以便于监控特别长的查询
       if (daysDiff > 90) {
-        this.logger.warn(`日期范围超过90天，限制为90天`);
-        startDateObj.setDate(endDateObj.getDate() - 89);
-        startDate = startDateObj.toISOString().split('T')[0];
+        this.logger.log(`用户查询了较长的日期范围: ${daysDiff}天，从${startDate}到${endDate}`);
       }
 
       // 构建基础查询
@@ -1278,12 +1287,22 @@ export class StatisticsService {
       // 生成日期范围数组
       const dateRange = [];
       const currentDate = new Date(startDateObj);
+      
+      // 添加性能警告
+      if (daysDiff > 180) {
+        this.logger.warn(`警告：生成超过180天(${daysDiff}天)的日期范围，这可能会影响性能`);
+      }
+      
+      // 确保日期范围准确无误，从startDate开始到endDate结束
       while (currentDate <= endDateObj) {
-        dateRange.push(currentDate.toISOString().split('T')[0]);
+        const dateString = currentDate.toISOString().split('T')[0];
+        dateRange.push(dateString);
         currentDate.setDate(currentDate.getDate() + 1);
       }
+      
+      this.logger.log(`日期范围数组生成完成，共${dateRange.length}天，从${dateRange[0]}到${dateRange[dateRange.length-1]}`);
 
-      // 获取用户的打卡报表数据
+      // 构建用户报表数据
       const reportData = [];
 
       // 获取用户的打卡目标
