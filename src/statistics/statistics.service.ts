@@ -640,8 +640,7 @@ export class StatisticsService {
     this.logger.log(`获取总参与管理用户详情: managementType=${managementType}`);
 
     try {
-      // 更正与数据库表结构匹配的查询
-      let query = `
+      const query = `
         WITH LatestAdvice AS (
           SELECT 
             a.Customer_ID,
@@ -651,8 +650,7 @@ export class StatisticsService {
             ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
           FROM Advice a
         )
-        SELECT DISTINCT 
-          c.ID,
+        SELECT DISTINCT
           c.name,
           cp.Phone as phone,
           CASE 
@@ -661,51 +659,33 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+          u2.Name AS doctor_name
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
-        LEFT JOIN Review r ON or_r.ReviewID = r.ID
-        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE la.Advice_User_ID IS NOT NULL
-      `;
+        ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
+        GROUP BY c.name, cp.Phone, gender, age, module_name, manager_name, doctor_name
+        LIMIT 50`;
 
       const params = [];
-
       if (managementType && managementType !== 'all') {
-        query += ' AND la.Advice_Module_ID = ?';
         params.push(managementType);
       }
-
-      query +=
-        ' GROUP BY c.ID, c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
 
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
 
       const users = await this.dataSource.query(query, params);
-      this.logger.log(`查询到 ${users.length} 个用户详情`);
+      this.logger.log(`查询到 ${users.length} 个总参与管理用户详情`);
 
-      // 处理团检组织信息
-      const processedUsers = this.processCheckGroupInfo(users);
-
-      return processedUsers;
+      return users;
     } catch (error) {
-      this.logger.error(
-        `获取总参与管理用户详情失败: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`获取总参与管理用户详情失败: ${error.message}`, error.stack);
       return [];
     }
   }
@@ -893,24 +873,15 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+          u2.Name AS doctor_name
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Orders o ON c.ID = o.Customer_ID
         LEFT JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
-        LEFT JOIN Review r ON or_r.ReviewID = r.ID
-        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE cp.Phone IN (${activeUserPhones.map(() => '?').join(',')})
       `;
 
@@ -921,7 +892,7 @@ export class StatisticsService {
         detailParams.push(managementType);
       }
 
-      detailQuery += ' GROUP BY c.ID, c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+      detailQuery += ' GROUP BY c.ID, c.name, cp.Phone, gender, age, module_name, manager_name, doctor_name';
       
       this.logger.log(`查询活跃用户详情: ${detailQuery}`);
       const activeUserDetails = await this.dataSource.query(detailQuery, detailParams);
@@ -981,7 +952,7 @@ export class StatisticsService {
 
       this.logger.log(`获取日期: ${previousDay} 的活跃用户详情`);
 
-      // 查询指定日期活跃的用户详情
+      // 修改查询，确保每个用户只返回一条记录，且不包含订单相关信息
       let query = `
         WITH LatestAdvice AS (
           SELECT 
@@ -991,6 +962,14 @@ export class StatisticsService {
             a.Assign_User_ID,
             ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
           FROM Advice a
+        ),
+        UserCheckin AS (
+          SELECT DISTINCT
+            cr.Customer_ID,
+            MIN(cr.Completion_Time) as first_checkin_time
+          FROM Checkin_Record cr
+          WHERE DATE(cr.Completion_Time) = ?
+          GROUP BY cr.Customer_ID
         )
         SELECT DISTINCT
           c.name,
@@ -1001,27 +980,17 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
-        FROM Checkin_Record cr
-        JOIN Customer c ON cr.Customer_ID = c.ID
+          u2.Name AS doctor_name
+        FROM UserCheckin uc
+        JOIN Customer c ON uc.Customer_ID = c.ID
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        LEFT JOIN Orders o ON c.ID = o.Customer_ID
         LEFT JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
-        LEFT JOIN Review r ON or_r.ReviewID = r.ID
-        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.ID
-        WHERE DATE(cr.Completion_Time) = ?
-        AND la.Advice_User_ID IS NOT NULL
+        WHERE la.Advice_User_ID IS NOT NULL
       `;
 
       const params = [previousDay];
@@ -1032,7 +1001,7 @@ export class StatisticsService {
         params.push(managementType);
       }
 
-      query += ' GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name';
+      query += ' GROUP BY c.name, cp.Phone, gender, age, module_name, manager_name, doctor_name';
 
       this.logger.debug(`SQL查询: ${query}, 参数: ${params}`);
 
@@ -1063,7 +1032,7 @@ export class StatisticsService {
       const chineseGender =
         gender === 'M' ? '男' : gender === 'F' ? '女' : gender;
 
-      // 使用与 getTotalUsers 相同的条件，并添加性别筛选
+      // 修改查询，确保每个用户只返回一条记录，且不包含订单相关信息
       const query = `
         WITH LatestAdvice AS (
           SELECT 
@@ -1083,24 +1052,15 @@ export class StatisticsService {
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-          o.Order_Time AS order_time,
-          o.Order_Type AS order_type,
-          o.Check_Group_Name AS check_group_name,
           am.Name AS module_name,
           u1.Name AS manager_name,
-          u2.Name AS doctor_name,
-          GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') AS diagnosis_name
+          u2.Name AS doctor_name
         FROM Customer c
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        INNER JOIN Orders o ON c.ID = o.Customer_ID
         INNER JOIN LatestAdvice la ON c.ID = la.Customer_ID AND la.rn = 1
         LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
         LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID
         LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID
-        LEFT JOIN Order_Review or_r ON o.ID = or_r.OrderID
-        LEFT JOIN Review r ON or_r.ReviewID = r.ID
-        LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-        LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE la.Advice_User_ID IS NOT NULL
         AND (
           CASE 
@@ -1110,7 +1070,7 @@ export class StatisticsService {
           END
         )
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
-        GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
+        GROUP BY c.name, cp.Phone, gender, age, module_name, manager_name, doctor_name
         LIMIT 50`;
 
       const params = [gender, gender, chineseGender];

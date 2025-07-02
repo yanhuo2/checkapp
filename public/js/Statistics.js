@@ -498,10 +498,10 @@ function updateUserDetailModal(users, type) {
         const fields = [
             '姓名', ['name', 'Name'], 
             '电话', ['mobile', 'Mobile', 'phone', 'Phone'], 
-            '性别', ['gender', 'Gender'], 
-            '订单类型', ['order_type', 'OrderType', 'orderType'],
-            '团检组织', ['check_group', 'CheckGroup', 'check_group_name', 'CheckGroupName'],
-            '诊断名称', ['diagnosis', 'Diagnosis', 'diagnosis_name', 'DiagnosisName']
+            '性别', ['gender', 'Gender'],
+            '管理模块', ['management_module', 'ManagementModule', 'module_name', 'ModuleName'],
+            '客户经理', ['customer_manager', 'CustomerManager', 'manager_name', 'ManagerName'],
+            '医生', ['doctor_name', 'DoctorName', 'doctor', 'Doctor']
         ];
         
         console.log('关键字段检查:');
@@ -547,7 +547,7 @@ function updateUserDetailModal(users, type) {
         console.warn('用户数据为空或格式不正确');
         table.append(`
             <tr>
-                <td colspan="${type === 'active' ? 13 : 12}" class="text-center py-5">
+                <td colspan="${type === 'active' ? 9 : 8}" class="text-center py-5">
                     <div class="d-flex flex-column align-items-center">
                         <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
                         <p class="mt-3 text-muted">暂无数据</p>
@@ -581,7 +581,7 @@ function updateUserDetailModal(users, type) {
         // 添加打卡率说明
         table.append(`
             <tr class="table-info">
-                <td colspan="13" class="text-center py-3">
+                <td colspan="9" class="text-center py-3">
                     <div class="d-flex align-items-center justify-content-center">
                         <i class="bi bi-info-circle me-2"></i>
                         <strong>说明：</strong>&nbsp;活跃用户是指打卡率 ≥ 70% 的用户
@@ -628,43 +628,6 @@ function createUserDetailRow(user, index, type) {
     // 年龄
     row.append(`<td>${user.age || user.Age || '-'}</td>`);
     
-    // 订单时间
-    const orderTime = user.order_time || user.OrderTime || user.orderTime || '-';
-    let formattedOrderTime = '-';
-
-    // 格式化订单时间为更友好的格式：YYYY-MM-DD HH:MM
-    if (orderTime !== '-') {
-        try {
-            const date = new Date(orderTime);
-            if (!isNaN(date.getTime())) {
-                formattedOrderTime = date.getFullYear() + '-' + 
-                                    padZero(date.getMonth() + 1) + '-' + 
-                                    padZero(date.getDate()) + ' ' + 
-                                    padZero(date.getHours()) + ':' + 
-                                    padZero(date.getMinutes());
-            } else {
-                // 如果日期无效，但有值，则直接显示原始值
-                formattedOrderTime = orderTime;
-            }
-        } catch (e) {
-            console.error('日期格式化错误:', e);
-            formattedOrderTime = orderTime; // 出错时显示原始值
-        }
-    }
-    row.append(`<td>${formattedOrderTime}</td>`);
-    
-    // 订单类型
-    const orderType = user.order_type || user.OrderType || user.orderType || '-';
-    row.append(`<td>${orderType}</td>`);
-    
-    // 团检组织
-    const checkGroup = user.check_group || user.CheckGroup || user.check_group_name || user.CheckGroupName || '-';
-    row.append(`<td>${formatCheckGroup(checkGroup)}</td>`);
-    
-    // 诊断名称
-    const diagnosis = user.diagnosis || user.Diagnosis || user.diagnosis_name || user.DiagnosisName || '-';
-    row.append(`<td class="diagnosis-cell">${diagnosis}</td>`);
-    
     // 管理模块
     const managementModule = user.management_module || user.ManagementModule || user.module_name || user.ModuleName || '-';
     row.append(`<td>${managementModule}</td>`);
@@ -677,46 +640,32 @@ function createUserDetailRow(user, index, type) {
     const doctor = user.doctor_name || user.DoctorName || user.doctor || user.Doctor || '-';
     row.append(`<td class="doctor-col">${doctor}</td>`);
     
-    // 如果是活跃用户，添加打卡率列
+    // 如果是活跃用户，添加打卡率
     if (type === 'active') {
-        let checkinRateText = '-';
-        let checkinRate = 0;
-        
-        if (user.checkin_rate_percent || user.CheckinRatePercent) {
-            checkinRateText = user.checkin_rate_percent || user.CheckinRatePercent;
-            checkinRate = parseFloat(checkinRateText) / 100;
-        } else if (user.checkin_rate || user.CheckinRate) {
-            const rate = user.checkin_rate || user.CheckinRate;
-            checkinRateText = (rate * 100).toFixed(2) + '%';
-            checkinRate = rate;
-        } else if ((user.checkin_days || user.CheckinDays) && (user.total_days || user.TotalDays)) {
-            const checkinDays = user.checkin_days || user.CheckinDays;
-            const totalDays = user.total_days || user.TotalDays;
-            checkinRate = checkinDays / totalDays;
-            checkinRateText = `${(checkinRate * 100).toFixed(2)}% (${checkinDays}/${totalDays})`;
+        let checkinRateDisplay = '-';
+        if (user.hasOwnProperty('checkin_rate_percent')) {
+            checkinRateDisplay = user.checkin_rate_percent;
+        } else if (user.hasOwnProperty('checkin_rate')) {
+            checkinRateDisplay = (user.checkin_rate * 100).toFixed(2) + '%';
+        } else if (user.hasOwnProperty('checkin_days') && user.hasOwnProperty('total_days')) {
+            const rate = user.checkin_days / user.total_days;
+            checkinRateDisplay = (rate * 100).toFixed(2) + '%';
         }
         
-        // 高打卡率高亮显示
-        const rateClass = checkinRate >= 0.9 ? 'high-checkin-rate' : '';
+        // 根据打卡率设置样式
+        let rateBadgeClass = '';
+        if (checkinRateDisplay !== '-') {
+            const rateValue = parseFloat(checkinRateDisplay);
+            if (rateValue >= 90) {
+                rateBadgeClass = 'text-success fw-bold';
+            } else if (rateValue >= 70) {
+                rateBadgeClass = 'text-primary fw-bold';
+            } else {
+                rateBadgeClass = 'text-muted';
+            }
+        }
         
-        // 添加进度条可视化 - 确保横向显示但不影响内容
-        const rateCell = `
-            <td class="${rateClass} checkin-rate-col">
-                <div class="d-flex align-items-center">
-                    <div class="progress me-2" style="height: 8px; width: 60px; min-width: 60px; flex-shrink: 0;">
-                        <div class="progress-bar ${checkinRate >= 0.9 ? 'bg-success' : checkinRate >= 0.8 ? 'bg-info' : 'bg-primary'}" 
-                            role="progressbar" 
-                            style="width: ${checkinRate * 100}%;" 
-                            aria-valuenow="${checkinRate * 100}" 
-                            aria-valuemin="0" 
-                            aria-valuemax="100">
-                        </div>
-                    </div>
-                    <span>${checkinRateText}</span>
-                </div>
-            </td>
-        `;
-        row.append(rateCell);
+        row.append(`<td class="checkin-rate-col ${rateBadgeClass}">${checkinRateDisplay}</td>`);
     }
     
     return row;
