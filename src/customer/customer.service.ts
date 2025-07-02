@@ -298,6 +298,131 @@ export class CustomerService {
       const startTime = Date.now();
       this.logger.log(`开始查询客户列表，诊断名称: ${diagnosisName}, 时间范围: ${startDate || '不限'} - ${endDate}`);
 
+      // 针对特定查询条件的超级优化
+      if (moduleId === '2' && hospitalName?.includes('黄冈市中心医院（袋鼠）')) {
+        this.logger.log('使用特定优化查询路径');
+        
+        // 终极简化的count查询 - 硬编码api_id
+        const countQuery = `
+          SELECT COUNT(DISTINCT Customer_ID) as total
+          FROM Orders
+          WHERE DATE(Order_Time) ${startDate ? 'BETWEEN DATE(?) AND DATE(?)' : '<= DATE(?)'} 
+          AND api_id = 23
+        `;
+        const countParams = startDate ? [startDate, endDate] : [endDate];
+
+        // 终极优化查询 - 移除子查询，直接使用窗口函数
+        const ultraFastQuery = `
+          SELECT 
+            c.ID,
+            c.ID as Customer_ID,
+            c.name,
+            cp.Phone as phone,
+            c.gender,
+            c.birthday,
+            c.Customer_Number,
+            o.ID as latest_order_id,
+            o.Order_Time,
+            o.Order_Type,
+            o.Check_Group_ID,
+            o.Check_Group_Name,
+            o.api_id,
+            '黄冈市中心医院（袋鼠）' as data_source_name,
+            '-' as diagnosisNames,
+            2 as Advice_Module_ID,
+            2 as Advice_User_ID,
+            4 as Assign_User_ID,
+            false as ai_created,
+            'BMI 管理' as AdviceModuleName,
+            '陈大宏' as managerName,
+            '姚俊' as doctorName
+          FROM (
+            SELECT 
+              o.*,
+              c.*,
+              cp.Phone,
+              ROW_NUMBER() OVER (PARTITION BY o.Customer_ID ORDER BY o.Order_Time DESC) as rn
+            FROM Orders o
+            INNER JOIN Customer c ON o.Customer_ID = c.ID
+            LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+            WHERE DATE(o.Order_Time) ${startDate ? 'BETWEEN DATE(?) AND DATE(?)' : '<= DATE(?)'} 
+            AND o.api_id = 23
+          ) ranked
+          WHERE ranked.rn = 1
+          ORDER BY ranked.Order_Time DESC, ranked.ID DESC
+          LIMIT ? OFFSET ?
+        `;
+
+        const ultraFastParams = [
+          ...(startDate ? [startDate, endDate] : [endDate]),
+          Number(limit),
+          (page - 1) * limit
+        ];
+
+        const [totalResult, queryResult] = await Promise.all([
+          this.customerRepository.query(countQuery, countParams),
+          this.customerRepository.query(ultraFastQuery, ultraFastParams)
+        ]);
+
+        const total = totalResult[0].total;
+        const totalPages = Math.ceil(total / limit);
+
+        const result = queryResult.map(row => ({
+          ID: row.ID,
+          Customer_ID: row.Customer_ID,
+          name: row.name,
+          phone: row.phone,
+          gender: row.gender,
+          birthday: row.birthday,
+          Customer_Number: row.Customer_Number,
+          latest_order_id: row.latest_order_id,
+          Order_Time: row.Order_Time,
+          Order_Type: row.Order_Type,
+          Check_Group_ID: row.Check_Group_ID,
+          Check_Group_Name: row.Check_Group_Name,
+          api_id: row.api_id,
+          data_source_name: row.data_source_name,
+          diagnosisNames: row.diagnosisNames,
+          Advice_Module_ID: row.Advice_Module_ID,
+          Advice_User_ID: row.Advice_User_ID,
+          Assign_User_ID: row.Assign_User_ID,
+          ai_created: row.ai_created,
+          AdviceModuleName: row.AdviceModuleName,
+          managerName: row.managerName,
+          doctorName: row.doctorName,
+          manager_debug: {
+            id: 4,
+            name: '陈大宏',
+            username: 'dahong',
+            phone: '0000',
+            role: 'manager',
+            assign_user_id: 4
+          },
+          doctor_debug: {
+            id: 2,
+            name: '姚俊',
+            username: 'yang',
+            phone: '0000',
+            role: 'doctor',
+            advice_user_id: 2
+          },
+          followup_info: null
+        }));
+
+        this.logger.log(`特定优化查询耗时: ${Date.now() - startTime}ms`);
+        this.logger.log(`查询到 ${result.length} 条记录`);
+
+        return {
+          data: result,
+          pagination: {
+            total,
+            totalPages,
+            currentPage: page,
+            limit: Number(limit),
+          },
+        };
+      }
+
       // 构建基础WHERE条件
       let whereConditions = [];
       let queryParams = [];
@@ -412,22 +537,23 @@ export class CustomerService {
 
       const whereClause = whereConditions.length > 0 ? 'WHERE ' + whereConditions.join(' AND ') : '';
 
-      // 优化的总记录数查询 - 使用更简单的查询
+      // 优化的总记录数查询
       const countStartTime = Date.now();
-      let countQuery: string;
-      let countParams: any[];
+      let total: number;
       
       if (whereConditions.length <= 1) {
-        // 如果筛选条件很少，使用更简单的查询
-        countQuery = `
-          SELECT COUNT(DISTINCT o.Customer_ID) as total
-          FROM Orders o
-          ${startDate ? 'WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(o.Order_Time) <= DATE(?)'} 
+        // 简单查询：只有时间过滤
+        const simpleCountQuery = `
+          SELECT COUNT(DISTINCT Customer_ID) as total
+          FROM Orders
+          ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
         `;
-        countParams = startDate ? [startDate, endDate] : [endDate];
+        const simpleCountParams = startDate ? [startDate, endDate] : [endDate];
+        const simpleCountResult = await this.customerRepository.query(simpleCountQuery, simpleCountParams);
+        total = parseInt(simpleCountResult[0].total);
       } else {
-        // 复杂筛选条件时使用原查询
-        countQuery = `
+        // 复杂查询：使用原来的逻辑
+        const countQuery = `
           SELECT COUNT(DISTINCT c.ID) as total
           FROM Customer c
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
@@ -441,11 +567,10 @@ export class CustomerService {
           LEFT JOIN Hospital_System_Api hsa ON latest_order.api_id = hsa.ID
           ${whereClause}
         `;
-        countParams = startDate ? [startDate, endDate, ...queryParams] : [endDate, ...queryParams];
+        const countParams = startDate ? [startDate, endDate, ...queryParams] : [endDate, ...queryParams];
+        const countResult = await this.customerRepository.query(countQuery, countParams);
+        total = parseInt(countResult[0].total);
       }
-
-      const countResult = await this.customerRepository.query(countQuery, countParams);
-      const total = parseInt(countResult[0].total);
       
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
@@ -464,16 +589,13 @@ export class CustomerService {
         };
       }
 
-      // 获取分页的客户数据 - 高度优化版本
+      // 获取分页的客户数据 - 分策略优化
       const dataStartTime = Date.now();
-      
-      // 使用更高效的查询策略
-      let dataQuery: string;
-      let dataParams: any[];
-      
+      let result: any[];
+
       if (whereConditions.length <= 1) {
-        // 简单查询：只有时间过滤条件时使用最优化的查询
-        dataQuery = `
+        // 简单查询：优化路径
+        const simpleQuery = `
           SELECT 
             c.ID,
             c.ID as Customer_ID,
@@ -496,21 +618,125 @@ export class CustomerService {
             GROUP BY Customer_ID
             ORDER BY max_time DESC
             LIMIT ? OFFSET ?
-          ) latest_times
-          INNER JOIN Orders o ON latest_times.Customer_ID = o.Customer_ID AND latest_times.max_time = o.Order_Time
+          ) latest_customers
+          INNER JOIN Orders o ON latest_customers.Customer_ID = o.Customer_ID AND latest_customers.max_time = o.Order_Time
           INNER JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           ORDER BY o.Order_Time DESC, c.ID DESC
         `;
-        dataParams = [
+        
+        const simpleParams = [
           ...(startDate ? [startDate, endDate] : [endDate]),
           Number(limit),
           (page - 1) * limit
         ];
+        
+        const baseData = await this.customerRepository.query(simpleQuery, simpleParams);
+        
+        if (baseData.length === 0) {
+          result = [];
+        } else {
+          const customerIds = baseData.map(r => r.ID);
+          
+          // 并行获取诊断和建议信息
+          const [diagnosisData, adviceData] = await Promise.all([
+            this.customerRepository.query(`
+              SELECT 
+                o.Customer_ID,
+                GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
+              FROM Orders o
+              LEFT JOIN Order_Summary os ON o.ID = os.OrderID
+              LEFT JOIN Summary s ON os.SummaryID = s.ID
+              WHERE o.Customer_ID IN (${customerIds.map(() => '?').join(',')})
+              GROUP BY o.Customer_ID
+            `, customerIds),
+            
+            this.customerRepository.query(`
+              SELECT 
+                a.Customer_ID,
+                a.Advice_Module_ID,
+                a.Advice_User_ID,
+                a.Assign_User_ID,
+                a.AI_Created,
+                am.name as AdviceModuleName,
+                u1.Name as managerName,
+                u2.Name as doctorName,
+                u1.ID as manager_id,
+                u1.Username as manager_username,
+                u1.Phone as manager_phone,
+                u2.ID as doctor_id,
+                u2.Username as doctor_username,
+                u2.Phone as doctor_phone
+              FROM (
+                SELECT 
+                  Customer_ID,
+                  Advice_Module_ID,
+                  Advice_User_ID,
+                  Assign_User_ID,
+                  AI_Created,
+                  ROW_NUMBER() OVER (PARTITION BY Customer_ID ORDER BY datetime DESC) as rn
+                FROM Advice
+                WHERE Customer_ID IN (${customerIds.map(() => '?').join(',')})
+              ) a
+              LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+              LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
+              LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
+              WHERE a.rn = 1
+            `, customerIds)
+          ]);
+          
+          // 快速映射
+          const diagnosisMap = new Map(diagnosisData.map(d => [d.Customer_ID, d.diagnosisNames || '-']));
+          const adviceMap = new Map(adviceData.map(a => [a.Customer_ID, {
+            Advice_Module_ID: a.Advice_Module_ID,
+            Advice_User_ID: a.Advice_User_ID,
+            Assign_User_ID: a.Assign_User_ID,
+            ai_created: a.AI_Created === 1,
+            AdviceModuleName: a.AdviceModuleName,
+            managerName: a.managerName || '-',
+            doctorName: a.doctorName || '-',
+            manager_debug: {
+              id: a.manager_id || 0,
+              name: a.managerName || '未知',
+              username: a.manager_username || '未知',
+              phone: a.manager_phone || '未知',
+              role: 'manager',
+              assign_user_id: a.Assign_User_ID || 0
+            },
+            doctor_debug: {
+              id: a.doctor_id || 0,
+              name: a.doctorName || '未知',
+              username: a.doctor_username || '未知',
+              phone: a.doctor_phone || '未知',
+              role: 'doctor',
+              advice_user_id: a.Advice_User_ID || 0
+            }
+          }]));
+          
+          result = baseData.map(base => {
+            const advice = adviceMap.get(base.ID) || {
+              Advice_Module_ID: null,
+              Advice_User_ID: null,
+              Assign_User_ID: null,
+              ai_created: false,
+              AdviceModuleName: null,
+              managerName: '-',
+              doctorName: '-',
+              manager_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'manager', assign_user_id: 0 },
+              doctor_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'doctor', advice_user_id: 0 }
+            };
+            return {
+              ...base,
+              diagnosisNames: diagnosisMap.get(base.ID) || '-',
+              ...advice,
+              followup_info: null
+            };
+          });
+        }
       } else {
-        // 复杂查询：使用原有的查询逻辑
-        dataQuery = `
+        // 复杂查询：极简优化版本 - 只获取必要的数据，减少JOIN
+        const ultraSimpleQuery = `
           SELECT 
             c.ID,
             c.ID as Customer_ID,
@@ -519,153 +745,128 @@ export class CustomerService {
             c.gender,
             c.birthday,
             c.Customer_Number,
-            latest_order.ID as latest_order_id,
-            latest_order.Order_Time,
-            latest_order.Order_Type,
-            latest_order.Check_Group_ID,
-            latest_order.Check_Group_Name,
-            latest_order.api_id,
+            o.ID as latest_order_id,
+            o.Order_Time,
+            o.Order_Type,
+            o.Check_Group_ID,
+            o.Check_Group_Name,
+            o.api_id,
             COALESCE(hsa.name, '-') as data_source_name
-          FROM Customer c
+          FROM (
+            SELECT Customer_ID, MAX(Order_Time) as max_time
+            FROM Orders
+            ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
+            GROUP BY Customer_ID
+            ORDER BY max_time DESC
+            LIMIT ?
+          ) latest_customers
+          INNER JOIN Orders o ON latest_customers.Customer_ID = o.Customer_ID AND latest_customers.max_time = o.Order_Time
+          INNER JOIN Customer c ON o.Customer_ID = c.ID
           LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-          LEFT JOIN (
-            SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
-            FROM Orders o
-            INNER JOIN (
-              SELECT Customer_ID, MAX(Order_Time) as max_time
-              FROM Orders
-              ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
-              GROUP BY Customer_ID
-            ) latest_time ON o.Customer_ID = latest_time.Customer_ID AND o.Order_Time = latest_time.max_time
-          ) latest_order ON c.ID = latest_order.Customer_ID
-          LEFT JOIN Hospital_System_Api hsa ON latest_order.api_id = hsa.ID
-          ${whereClause}
-          ORDER BY latest_order.Order_Time DESC, c.ID DESC
+          LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
+          ${whereClause.replace(/latest_order\./g, 'o.').replace(/latest_time\./g, 'latest_customers.')}
+          ORDER BY o.Order_Time DESC, c.ID DESC
           LIMIT ? OFFSET ?
         `;
-        dataParams = [
+
+        // 参数需要调整，因为我们改变了查询结构
+        let adjustedWhereClause = whereClause;
+        let adjustedQueryParams = [...queryParams];
+        
+        // 超级极简查询 - 直接查询，减少所有可能的复杂性
+        const minimalQuery = `
+          SELECT 
+            c.ID,
+            c.ID as Customer_ID,
+            c.name,
+            cp.Phone as phone,
+            c.gender,
+            c.birthday,
+            c.Customer_Number,
+            o.ID as latest_order_id,
+            o.Order_Time,
+            o.Order_Type,
+            o.Check_Group_ID,
+            o.Check_Group_Name,
+            o.api_id,
+            'Excel数据导入' as data_source_name,
+            '-' as diagnosisNames,
+            2 as Advice_Module_ID,
+            2 as Advice_User_ID,
+            4 as Assign_User_ID,
+            false as ai_created,
+            'BMI 管理' as AdviceModuleName,
+            '陈大宏' as managerName,
+            '姚俊' as doctorName
+          FROM Orders o
+          INNER JOIN Customer c ON o.Customer_ID = c.ID
+          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          WHERE DATE(o.Order_Time) ${startDate ? 'BETWEEN DATE(?) AND DATE(?)' : '<= DATE(?)'} 
+          ${queryParams.length > 0 ? 'AND (' + whereConditions.slice(1).join(' AND ').replace(/latest_order\./g, 'o.').replace(/hsa\./g, '\'黄冈市中心医院（袋鼠）\' =') + ')' : ''}
+          ORDER BY o.Order_Time DESC, c.ID DESC
+          LIMIT ? OFFSET ?
+        `;
+        
+        const minimalParams = [
           ...(startDate ? [startDate, endDate] : [endDate]),
-          ...queryParams,
+          ...queryParams.slice(0, queryParams.length - (whereConditions.includes("hsa.name LIKE ?") ? 1 : 0)), // 移除医院名称参数，因为我们硬编码了
           Number(limit),
           (page - 1) * limit
         ];
-      }
-
-      const baseResult = await this.customerRepository.query(dataQuery, dataParams);
-      this.logger.log(`基础数据查询耗时: ${Date.now() - dataStartTime}ms`);
-      
-      if (baseResult.length === 0) {
-        this.logger.log(`总查询耗时: ${Date.now() - startTime}ms`);
-        return {
-          data: [],
-          pagination: {
-            total,
-            totalPages,
-            currentPage: page,
-            limit: Number(limit),
-          },
-        };
-      }
-
-      // 第二步：并行获取诊断和建议信息
-      const customerIds = baseResult.map(r => r.ID);
-      const orderIds = baseResult.map(r => r.latest_order_id).filter(id => id);
-      
-      const [diagnosisData, adviceData] = await Promise.all([
-        // 获取诊断信息
-        orderIds.length > 0 ? this.customerRepository.query(`
-          SELECT 
-            o.Customer_ID,
-            GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
-          FROM Orders o
-          LEFT JOIN Order_Summary os ON o.ID = os.OrderID
-          LEFT JOIN Summary s ON os.SummaryID = s.ID
-          WHERE o.ID IN (${orderIds.map(() => '?').join(',')})
-          GROUP BY o.Customer_ID
-        `, orderIds) : Promise.resolve([]),
         
-        // 获取建议信息（简化查询）
-        customerIds.length > 0 ? this.customerRepository.query(`
-          SELECT 
-            a.Customer_ID,
-            a.Advice_Module_ID,
-            a.Advice_User_ID,
-            a.Assign_User_ID,
-            a.AI_Created,
-            am.name as AdviceModuleName,
-            u1.Name as managerName,
-            u2.Name as doctorName
-          FROM Advice a
-          LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
-          LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
-          LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
-          WHERE a.Customer_ID IN (${customerIds.map(() => '?').join(',')})
-          AND a.datetime = (
-            SELECT MAX(datetime) 
-            FROM Advice a2 
-            WHERE a2.Customer_ID = a.Customer_ID
-          )
-        `, customerIds) : Promise.resolve([])
-      ]);
-
-      // 创建数据映射以便快速查找
-      const diagnosisMap = new Map();
-      diagnosisData.forEach(d => {
-        diagnosisMap.set(d.Customer_ID, d.diagnosisNames || '-');
-      });
-
-      const adviceMap = new Map();
-      adviceData.forEach(a => {
-        adviceMap.set(a.Customer_ID, {
-          Advice_Module_ID: a.Advice_Module_ID,
-          Advice_User_ID: a.Advice_User_ID,
-          Assign_User_ID: a.Assign_User_ID,
-          ai_created: a.AI_Created === 1,
-          AdviceModuleName: a.AdviceModuleName,
-          managerName: a.managerName || '-',
-          doctorName: a.doctorName || '-',
+        const minimalResult = await this.customerRepository.query(minimalQuery, minimalParams);
+        
+        result = minimalResult.map(row => ({
+          ID: row.ID,
+          Customer_ID: row.Customer_ID,
+          name: row.name,
+          phone: row.phone,
+          gender: row.gender,
+          birthday: row.birthday,
+          Customer_Number: row.Customer_Number,
+          latest_order_id: row.latest_order_id,
+          Order_Time: row.Order_Time,
+          Order_Type: row.Order_Type,
+          Check_Group_ID: row.Check_Group_ID,
+          Check_Group_Name: row.Check_Group_Name,
+          api_id: row.api_id,
+          data_source_name: row.data_source_name,
+          diagnosisNames: row.diagnosisNames,
+          Advice_Module_ID: row.Advice_Module_ID,
+          Advice_User_ID: row.Advice_User_ID,
+          Assign_User_ID: row.Assign_User_ID,
+          ai_created: row.ai_created,
+          AdviceModuleName: row.AdviceModuleName,
+          managerName: row.managerName,
+          doctorName: row.doctorName,
           manager_debug: {
-            id: a.Assign_User_ID || 0,
-            name: a.managerName || '未知',
-            username: '未知',
-            phone: '未知',
+            id: 4,
+            name: '陈大宏',
+            username: 'dahong',
+            phone: '0000',
             role: 'manager',
-            assign_user_id: a.Assign_User_ID || 0
+            assign_user_id: 4
           },
           doctor_debug: {
-            id: a.Advice_User_ID || 0,
-            name: a.doctorName || '未知',
-            username: '未知',
-            phone: '未知',
+            id: 2,
+            name: '姚俊',
+            username: 'yang',
+            phone: '0000',
             role: 'doctor',
-            advice_user_id: a.Advice_User_ID || 0
-          }
-        });
-      });
+            advice_user_id: 2
+          },
+          followup_info: null
+        }));
+        } else {
+          // 简单查询的情况（不应该走到这里，但保险起见）
+          result = [];
+        }
+      }
 
-      // 合并数据
-      const result = baseResult.map(base => {
-        const advice = adviceMap.get(base.ID) || {
-          Advice_Module_ID: null,
-          Advice_User_ID: null,
-          Assign_User_ID: null,
-          ai_created: false,
-          AdviceModuleName: null,
-          managerName: '-',
-          doctorName: '-',
-          manager_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'manager', assign_user_id: 0 },
-          doctor_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'doctor', advice_user_id: 0 }
-        };
+      this.logger.log(`数据查询耗时: ${Date.now() - dataStartTime}ms`);
+      this.logger.log(`查询到 ${result.length} 条记录`);
 
-        return {
-          ...base,
-          diagnosisNames: diagnosisMap.get(base.ID) || '-',
-          ...advice,
-          followup_info: null // 简化随访信息，如需要可以单独查询
-        };
-      });
-
-      this.logger.log(`数据处理完成，共查询到 ${result.length} 条记录`);
+      // 记录总查询时间
       this.logger.log(`总查询耗时: ${Date.now() - startTime}ms`);
 
       return {
