@@ -104,34 +104,9 @@ export class StatisticsService {
       const result = await this.dataSource.query(query, params);
       this.logger.log(`查询结果: ${JSON.stringify(result)}`);
 
-      // 如果结果为0但各表有数据，可能是JOIN条件有问题，尝试简化查询
+      // 获取查询结果
       let totalUsers =
         result && result.length > 0 ? parseInt(result[0].total, 10) : 0;
-
-      // 移除错误的备选方案，不应该将所有客户都算作参与管理
-      if (totalUsers === 0 && customerCount[0].count !== '0') {
-        this.logger.warn('JOIN查询结果为0，可能是没有满足条件的参与管理用户');
-        
-        // 尝试一个更宽松的查询，只检查是否有客户与建议关联
-        let simpleJoinQuery = `
-          SELECT COUNT(DISTINCT c.ID) as total
-          FROM Customer c
-          INNER JOIN Advice a ON c.ID = a.Customer_ID
-          WHERE a.Advice_User_ID IS NOT NULL
-        `;
-        
-        if (managementType && managementType !== 'all') {
-          simpleJoinQuery += ' AND a.Advice_Module_ID = ?';
-        }
-        
-        try {
-          const simpleResult = await this.dataSource.query(simpleJoinQuery, params);
-          totalUsers = simpleResult && simpleResult.length > 0 ? parseInt(simpleResult[0].total, 10) : 0;
-          this.logger.log(`使用简化查询的结果: ${totalUsers}`);
-        } catch (joinError) {
-          this.logger.error(`简化查询失败: ${joinError.message}`, joinError.stack);
-        }
-      }
 
       this.logger.log(`总参与管理数计算结果: ${totalUsers}`);
       return totalUsers;
@@ -499,10 +474,9 @@ export class StatisticsService {
       // 如果指定了管理类型，需要关联到 Advice 表进行筛选
       if (managementType && managementType !== 'all') {
         query = `
-          SELECT COUNT(DISTINCT cp.Phone) as daily_active
+          SELECT COUNT(DISTINCT c.ID) as daily_active
           FROM Checkin_Record cr
           JOIN Customer c ON cr.Customer_ID = c.ID
-          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
           LEFT JOIN Orders o ON c.ID = o.Customer_ID
           LEFT JOIN Advice a ON c.ID = a.Customer_ID
           WHERE DATE(cr.Completion_Time) = ?
@@ -513,11 +487,13 @@ export class StatisticsService {
       } else {
         // 如果没有指定管理类型，仅检查是否有打卡
         query = `
-          SELECT COUNT(DISTINCT cp.Phone) as daily_active
+          SELECT COUNT(DISTINCT c.ID) as daily_active
           FROM Checkin_Record cr
           JOIN Customer c ON cr.Customer_ID = c.ID
-          JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN Orders o ON c.ID = o.Customer_ID
+          LEFT JOIN Advice a ON c.ID = a.Customer_ID
           WHERE DATE(cr.Completion_Time) = ?
+          AND a.Advice_User_ID IS NOT NULL
         `;
       }
 
@@ -565,11 +541,10 @@ export class StatisticsService {
       // 尝试获取参与管理的用户的性别分布
       let query = `
         SELECT
-          c.gender AS original_gender,
           CASE
-            WHEN c.gender = '男' THEN 'M'
-            WHEN c.gender = '女' THEN 'F'
-            ELSE c.gender
+            WHEN c.gender = '男' OR c.gender = 'M' THEN 'M'
+            WHEN c.gender = '女' OR c.gender = 'F' THEN 'F'
+            ELSE 'O'
           END AS gender,
           COUNT(DISTINCT c.ID) AS count
         FROM Customer c
@@ -582,7 +557,7 @@ export class StatisticsService {
         query += ' AND a.Advice_Module_ID = ?';
       }
 
-      query += ' GROUP BY c.gender';
+      query += ' GROUP BY CASE WHEN c.gender = \'男\' OR c.gender = \'M\' THEN \'M\' WHEN c.gender = \'女\' OR c.gender = \'F\' THEN \'F\' ELSE \'O\' END';
 
       const params = managementType && managementType !== 'all' ? [managementType] : [];
       this.logger.log(`SQL查询: ${query}, 参数: ${params}`);
@@ -1015,8 +990,8 @@ export class StatisticsService {
           c.name,
           cp.Phone as phone,
           CASE 
-            WHEN c.gender = '男' THEN 'M'
-            WHEN c.gender = '女' THEN 'F'
+            WHEN c.gender = '男' OR c.gender = 'M' THEN 'M'
+            WHEN c.gender = '女' OR c.gender = 'F' THEN 'F'
             ELSE c.gender 
           END AS gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
@@ -1040,6 +1015,7 @@ export class StatisticsService {
         LEFT JOIN Order_Summary os ON o.ID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE DATE(cr.Completion_Time) = ?
+        AND la.Advice_User_ID IS NOT NULL
       `;
 
       const params = [previousDay];
@@ -1120,12 +1096,18 @@ export class StatisticsService {
         LEFT JOIN Order_Summary os ON o.ID = os.OrderID
         LEFT JOIN Summary s ON os.SummaryID = s.ID
         WHERE la.Advice_User_ID IS NOT NULL
-        AND c.gender = ?
+        AND (
+          CASE 
+            WHEN ? = 'M' THEN c.gender = '男' OR c.gender = 'M'
+            WHEN ? = 'F' THEN c.gender = '女' OR c.gender = 'F'
+            ELSE c.gender = ?
+          END
+        )
         ${managementType && managementType !== 'all' ? 'AND la.Advice_Module_ID = ?' : ''}
         GROUP BY c.name, cp.Phone, gender, age, order_time, order_type, check_group_name, module_name, manager_name, doctor_name
         LIMIT 50`;
 
-      const params = [chineseGender];
+      const params = [gender, gender, chineseGender];
 
       if (managementType && managementType !== 'all') {
         params.push(managementType);
@@ -1135,7 +1117,7 @@ export class StatisticsService {
 
       const users = await this.dataSource.query(query, params);
       this.logger.log(
-        `查询到 ${users.length} 个性别为 ${chineseGender} 的用户详情`,
+        `查询到 ${users.length} 个性别为 ${gender} 的用户详情`,
       );
 
       // 处理团检组织信息
