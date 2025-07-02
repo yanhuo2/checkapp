@@ -487,7 +487,7 @@
                         <td>${dietTimeHtml}</td>
                         <td>${checkinTypes.join(' ')}</td>
                         <td>
-                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}">
+                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}" role="button">
                                 <i class="fas fa-search"></i>查看详情
                             </a>
                         </td>
@@ -510,8 +510,8 @@
                     endDate: endDate
                 });
                 
-                // 跳转到打卡详情页并自动触发查询，确保URL编码正确
-                window.location.href = `/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`;
+                // 在新窗口打开详情页面
+                window.open(`/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`, '_blank');
             });
             
             // 给查看详情按钮添加点击事件
@@ -530,8 +530,8 @@
                     endDate: endDate
                 });
                 
-                // 跳转到打卡详情页并自动触发查询，确保URL编码正确
-                window.location.href = `/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`;
+                // 在新窗口打开详情页面
+                window.open(`/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`, '_blank');
             });
         }
 
