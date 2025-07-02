@@ -578,36 +578,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 获取诊断名称列表并设置搜索提示
-  async function setupDiagnosisSearch() {
-    try {
-      const response = await fetch('/api/orders/diagnosis-names');
-      if (!response.ok) {
-        throw new Error('Failed to fetch diagnosis names');
-      }
-      const diagnosisNames = await response.json();
-
-      // 创建 datalist 元素
-      const datalist = document.createElement('datalist');
-      datalist.id = 'diagnosis-list';
-
-      // 添加选项
-      diagnosisNames.forEach((name) => {
-        const option = document.createElement('option');
-        option.value = name;
-        datalist.appendChild(option);
-      });
-
-      // 添加到页面
-      document.body.appendChild(datalist);
-
-      // 将 datalist 与输入框关联
-      searchDiagnosisInput.setAttribute('list', 'diagnosis-list');
-    } catch (error) {
-      console.error('Error setting up diagnosis search:', error);
-    }
-  }
-
   // 更新分页信息显示
   function updatePaginationInfo(totalItems, currentPage, pageSize) {
     totalCount = totalItems;
@@ -1491,7 +1461,6 @@ document.addEventListener('DOMContentLoaded', () => {
         initDoctorOptions(),
         initOrderTypes(),
         initHospitals(),
-        setupDiagnosisSearch()
       ]);
       
       // 初始化日期选择器必须在其他初始化之后
