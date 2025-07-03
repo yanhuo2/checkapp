@@ -6,104 +6,329 @@
     <title>打卡统计报表 - 健康管理系统</title>
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+    <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <style>
+        /* 卡片样式 */
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            border-radius: 16px;
+            overflow: hidden;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            background: linear-gradient(to right, #f6f9fc, #f0f4fa);
+            border-bottom: 1px solid rgba(230,236,245,0.7);
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            color: #4a5568;
+            font-size: 1rem;
+        }
+        
+        /* 图表容器 */
         .chart-container {
             position: relative;
             height: 300px;
             margin-bottom: 20px;
+            padding: 10px;
         }
+        
+        /* 筛选区域 */
+        .filter-section {
+            background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            border: 1px solid #edf2f7;
+        }
+        
+        /* 表格样式优化 */
+        .table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: visible;
+            margin-bottom: 0;
+            box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.9), 0 6px 16px rgba(0,0,0,0.12);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        
+        .table th {
+            padding: 1rem 1.1rem;
+            font-weight: 600;
+            background: linear-gradient(to right, #f5f8fc, #eef3fb);
+            border-bottom: 2px solid rgba(230, 236, 245, 0.9);
+            color: #3d4852;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .table th, .table td {
+            padding: 0.85rem 1.1rem;
+            vertical-align: middle;
+            border-color: rgba(226, 232, 240, 0.9);
+            white-space: normal;
+            word-break: normal;
+            overflow: visible;
+            min-width: 120px;
+        }
+        
+        .table td {
+            max-width: 300px;
+        }
+        
+        /* 表格内容溢出控制 */
+        .table-responsive {
+            margin: 0.5rem 0;
+            border-radius: 12px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border: 1px solid #edf2f7;
+            max-height: 500px; /* 设置固定高度，触发垂直滚动 */
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e0 #f8fafc;
+            position: relative;
+        }
+        
+        .table-responsive::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .table-responsive::-webkit-scrollbar-track {
+            background-color: #f8fafc;
+            border-radius: 10px;
+        }
+        
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: #cbd5e0;
+            border-radius: 10px;
+            border: 2px solid #f8fafc;
+        }
+        
+        .table-responsive::-webkit-scrollbar-thumb:hover {
+            background-color: #a0aec0;
+        }
+        
+        /* 表格行样式和hover效果 */
+        .table-striped tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        
+        .table-striped tbody tr:hover {
+            background-color: rgba(240,247,255,0.5) !important;
+        }
+        
+        /* 覆盖bootstrap的表格样式 - 更强力的覆盖 */
+        .table-striped > tbody > tr:nth-of-type(odd),
+        .table-striped > tbody > tr:nth-of-type(even),
+        .table-striped tbody tr,
+        .table tbody tr {
+            background-color: #ffffff !important;
+        }
+        
+        /* 固定表头 */
+        .fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(to right, #f5f8fc, #eef3fb);
+        }
+        
+        /* 打卡记录样式 */
         .meal-item {
             border-left: 3px solid #6c757d;
             padding-left: 10px;
             margin-bottom: 10px;
         }
+        
         .meal-breakfast {
             border-left-color: #ffc107;
         }
+        
         .meal-lunch {
             border-left-color: #fd7e14;
         }
+        
         .meal-dinner {
             border-left-color: #dc3545;
         }
+        
         .meal-snack {
             border-left-color: #20c997;
         }
-        .table-responsive {
-            overflow-x: auto;
-        }
-        .table th, .table td {
-            white-space: normal;
-            vertical-align: middle;
-            padding: 12px;
-            min-width: 120px;
-        }
-        .table td {
-            max-width: 300px;
-        }
-        .table th {
-            background-color: #f0f0f0;
-        }
+        
         .exercise-goal, .diet-goal {
             margin-bottom: 8px;
-            padding: 5px 10px;
-            background-color: #f8f9fa;
-            border-radius: 4px;
+            padding: 8px 12px;
+            background-color: rgba(240, 247, 255, 0.6);
+            border-radius: 8px;
             font-size: 0.9em;
             display: block;
-            border-left: 3px solid #0d6efd;
+            border-left: 3px solid #4a89dc;
+            transition: all 0.2s ease;
         }
+        
+        .exercise-goal:hover, .diet-goal:hover {
+            background-color: rgba(240, 247, 255, 0.9);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
         .exercise-record, .diet-record {
             margin-bottom: 10px;
-            padding: 6px 10px;
-            background-color: #e9ecef;
-            border-radius: 4px;
+            padding: 8px 12px;
+            background-color: rgba(243, 251, 249, 0.6);
+            border-radius: 8px;
             font-size: 0.9em;
             display: block;
-            border-left: 3px solid #198754;
+            border-left: 3px solid #38a169;
+            transition: all 0.2s ease;
         }
-        .export-btn {
-            margin-bottom: 15px;
-            margin-top: 20px;
+        
+        .exercise-record:hover, .diet-record:hover {
+            background-color: rgba(243, 251, 249, 0.9);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
         }
+        
         .diet-record {
             white-space: pre-line;
             line-height: 1.5;
         }
+        
         .diet-record-item {
             margin-bottom: 8px;
             padding: 5px 0;
             border-bottom: 1px dashed #dee2e6;
         }
+        
         .diet-record-item:last-child {
             border-bottom: none;
         }
+        
+        /* 客户信息卡片 */
+        .user-info-card {
+            background-color: #f8faff;
+        }
+        
+        .user-info-card .card-title {
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-info-card .card-title i {
+            margin-right: 8px;
+            color: #4a89dc;
+        }
+        
+        .user-info-card strong {
+            color: #4a5568;
+            font-weight: 600;
+        }
+        
+        /* 按钮样式优化 */
+        .btn-primary {
+            background: linear-gradient(to right, #4a89dc, #5d9cec);
+            border: none;
+            box-shadow: 0 4px 10px rgba(74,137,220,0.2);
+            padding: 0.6rem 1.75rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #3d7bcc, #4f8edc);
+            box-shadow: 0 5px 15px rgba(74,137,220,0.3);
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #38a169, #48bb78);
+            border: none;
+            box-shadow: 0 4px 10px rgba(56, 161, 105, 0.2);
+            padding: 0.6rem 1.75rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success:hover {
+            background: linear-gradient(to right, #2f855a, #38a169);
+            box-shadow: 0 5px 15px rgba(56, 161, 105, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .export-btn {
+            margin-bottom: 15px;
+            margin-top: 20px;
+        }
+        
+        /* 错误提示样式 */
         .error-message {
-            color: #dc3545;
+            color: #e53e3e;
             font-size: 0.875em;
             margin-top: 0.25rem;
             display: none;
         }
+        
         .form-control.is-invalid {
-            border-color: #dc3545;
-            padding-right: calc(1.5em + 0.75rem);
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right calc(0.375em + 0.1875rem) center;
-            background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+            border-color: #e53e3e;
+            box-shadow: 0 0 0 1px rgba(229, 62, 62, 0.25);
         }
+        
+        /* 无数据消息样式 */
         .no-data-message {
             text-align: center;
-            padding: 20px;
-            font-size: 1.1em;
-            color: #6c757d;
+            padding: 30px;
+            font-size: 1.2em;
+            color: #718096;
+            font-weight: 500;
+            background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+            border-radius: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            border: 1px solid #edf2f7;
         }
+        
+        /* 图标样式 */
         .svg-icon {
             display: inline-block;
             width: 1em;
             height: 1em;
             vertical-align: -0.125em;
             fill: currentColor;
+            margin-right: 0.5rem;
+        }
+        
+        /* 卡路里差值颜色 */
+        .text-danger {
+            color: #e53e3e !important;
+            font-weight: 600;
+        }
+        
+        .text-success {
+            color: #38a169 !important;
+            font-weight: 600;
+        }
+        
+        /* 加载动画 */
+        .spinner-border {
+            color: #4a89dc !important;
         }
     </style>
 </head>
@@ -114,34 +339,36 @@
         <h2 class="mb-4">打卡统计报表</h2>
         
         <!-- 查询表单区域 -->
-        <div class="card mb-4">
+        <div class="card filter-section">
             <div class="card-body">
                 <form id="searchForm">
                     <div class="row">
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label for="dateRange">日期范围</label>
+                                <label for="dateRange" class="form-label">日期范围</label>
                                 <input type="text" class="form-control" id="dateRange" name="dateRange">
+                                <div id="dateRangeError" class="error-message">请选择日期范围</div>
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label for="phone">手机号</label>
+                                <label for="phone" class="form-label">手机号</label>
                                 <input type="text" class="form-control" id="phone" name="phone" placeholder="输入手机号">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label for="name">姓名</label>
+                                <label for="name" class="form-label">姓名</label>
                                 <input type="text" class="form-control" id="name" name="name" placeholder="输入姓名">
+                                <div id="formError" class="error-message">请输入手机号或姓名</div>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="form-group">
-                                <label>&nbsp;</label>
-                                <div class="d-flex">
-                                    <button type="submit" class="btn btn-primary w-100">查询</button>
-                                </div>
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-search me-1"></i> 查询
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -150,9 +377,11 @@
         </div>
         
         <!-- 客户信息卡片 -->
-        <div class="card mb-4" id="userInfoCard" style="display: none;">
+        <div class="card mb-4 user-info-card" id="userInfoCard" style="display: none;">
+            <div class="card-header">
+                <i class="bi bi-person-badge"></i> 客户信息
+            </div>
             <div class="card-body">
-                <h5 class="card-title">客户信息</h5>
                 <div class="row">
                     <div class="col-md-3">
                         <p><strong>姓名：</strong><span id="userName">-</span></p>
@@ -174,8 +403,10 @@
         <div class="row">
             <div class="col-md-6">
                 <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-activity me-2"></i>运动打卡情况
+                    </div>
                     <div class="card-body">
-                        <h5 class="card-title">运动打卡情况</h5>
                         <div class="chart-container">
                             <canvas id="exerciseChart"></canvas>
                         </div>
@@ -184,8 +415,10 @@
             </div>
             <div class="col-md-6">
                 <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-cup-hot me-2"></i>饮食打卡情况
+                    </div>
                     <div class="card-body">
-                        <h5 class="card-title">饮食打卡情况</h5>
                         <div class="chart-container">
                             <canvas id="dietChart"></canvas>
                         </div>
@@ -194,28 +427,26 @@
             </div>
         </div>
 
-        <!-- 导出按钮 - 使用内联SVG替代Bootstrap Icons -->
+        <!-- 导出按钮 -->
         <div class="text-end export-btn">
             <button id="exportBtn" class="btn btn-success" disabled>
-                <svg class="svg-icon" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M5.884 6.68a.5.5 0 1 0-.768.64L7.349 10.5l-2.233 3.18a.5.5 0 0 0 .768.64L8 11.283l2.116 3.037a.5.5 0 0 0 .768-.64L8.651 10.5l2.233-3.18a.5.5 0 0 0-.768-.64L8 9.717 5.884 6.68z"/>
-                    <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
-                </svg>
-                导出Excel
+                <i class="bi bi-file-earmark-excel me-2"></i>导出Excel
             </button>
         </div>
 
         <!-- 详细数据表格 -->
         <div class="card mt-2">
+            <div class="card-header">
+                <i class="bi bi-table me-2"></i>详细数据
+            </div>
             <div class="card-body">
-                <h5 class="card-title">详细数据</h5>
                 <div id="noDataMessage" class="no-data-message">
                     请输入查询条件并点击查询按钮
                 </div>
                 <div id="tableContainer" class="table-responsive" style="display: none;">
                     <table id="statsTable" class="table table-striped table-bordered">
                         <thead>
-                            <tr>
+                            <tr class="fixed-header">
                                 <th>序号</th>
                                 <th>日期</th>
                                 <th>运动目标</th>
@@ -571,7 +802,7 @@
 
             // 显示加载中消息
             $('#noDataMessage').text('加载中...').show();
-            $('#dataContainers').hide();
+            $('#tableContainer').hide();
             $('#userInfoCard').hide();
             
             // 先获取客户信息
@@ -610,12 +841,10 @@
             .done(function(data) {
                 if (!data || data.length === 0) {
                     $('#noDataMessage').text('没有找到相关数据').show();
-                    $('#dataContainers').hide();
                     return;
                 }
                 
                 $('#noDataMessage').hide();
-                $('#dataContainers').show();
                 
                 // 处理数据
                 updateTable(data);
@@ -624,7 +853,7 @@
             .fail(function(error) {
                 console.error('获取数据失败', error);
                 $('#noDataMessage').text('获取数据失败，请稍后再试').show();
-                $('#dataContainers').hide();
+                $('#tableContainer').hide();
                 $('#userInfoCard').hide();
             });
         }
