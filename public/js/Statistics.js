@@ -5,11 +5,38 @@
 
 $(document).ready(function() {
     // 初始化日期选择器
-    $('#startDate, #endDate').datepicker({
-        format: 'yyyy-mm-dd',
-        language: 'zh-CN',
-        autoclose: true,
-        todayHighlight: true
+    $('#dateRange').daterangepicker({
+        startDate: moment().startOf('month'),
+        endDate: moment(),
+        maxSpan: { 
+            "years": 10 // 支持最多10年的日期范围
+        },
+        showDropdowns: true, // 允许通过下拉菜单快速选择年/月
+        locale: {
+            format: 'YYYY-MM-DD',
+            applyLabel: '确定',
+            cancelLabel: '取消',
+            fromLabel: '从',
+            toLabel: '至',
+            customRangeLabel: '自定义',
+            weekLabel: 'W',
+            daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+            monthNames: ['一月', '二月', '三月', '四月', '五月', '六月',
+                '七月', '八月', '九月', '十月', '十一月', '十二月'],
+            firstDay: 1
+        },
+        ranges: {
+            '今天': [moment(), moment()],
+            '昨天': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+            '过去7天': [moment().subtract(6, 'days'), moment()],
+            '过去30天': [moment().subtract(29, 'days'), moment()],
+            '本月': [moment().startOf('month'), moment().endOf('month')],
+            '上月': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+            '过去3个月': [moment().subtract(3, 'month').startOf('day'), moment()],
+            '过去6个月': [moment().subtract(6, 'month').startOf('day'), moment()],
+            '过去12个月': [moment().subtract(12, 'month').startOf('day'), moment()],
+            '所有时间': [moment().subtract(10, 'year'), moment()]
+        }
     });
     
     // 初始化提示工具
@@ -26,16 +53,9 @@ $(document).ready(function() {
     // 加载管理类型
     loadManagementTypes();
     
-    // 设置默认日期为当前月份的第一天到今天
-    const today = new Date();
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-    $('#startDate').datepicker('setDate', firstDay);
-    $('#endDate').datepicker('setDate', today);
-    
     // 记录日期格式
     console.log('初始日期设置:');
-    console.log('开始日期:', $('#startDate').val());
-    console.log('结束日期:', $('#endDate').val());
+    console.log('日期范围:', $('#dateRange').val());
     
     // 延迟加载统计数据，确保管理类型已加载完成
     setTimeout(function() {
@@ -45,22 +65,15 @@ $(document).ready(function() {
     // 查询按钮点击事件
     $('#searchBtn').click(function() {
         // 添加按钮点击效果
-        $(this).addClass('btn-loading');
+        const $btn = $(this);
+        $btn.prop('disabled', true);
+        $btn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 查询中...');
+        
         loadStatistics();
+        
         setTimeout(() => {
-            $(this).removeClass('btn-loading');
-        }, 1000);
-    });
-    
-    // 全部时间按钮点击事件
-    $('#allTimeBtn').click(function() {
-        $('#startDate').val('');
-        $('#endDate').val('');
-        // 添加按钮点击效果
-        $(this).addClass('btn-loading');
-        loadStatistics();
-        setTimeout(() => {
-            $(this).removeClass('btn-loading');
+            $btn.prop('disabled', false);
+            $btn.html('查询');
         }, 1000);
     });
     
@@ -98,6 +111,73 @@ $(document).ready(function() {
     });
 });
 
+/**
+ * 增强下拉菜单动画效果
+ */
+function enhanceDropdownAnimations() {
+    console.log('初始化下拉菜单动画');
+    
+    // 为日期选择器添加动画效果
+    $('#dateRange').on('show.daterangepicker', function(ev, picker) {
+        console.log('日期选择器显示');
+        setTimeout(() => {
+            $('.daterangepicker').addClass('show-animation');
+        }, 0);
+    });
+    
+    $('#dateRange').on('hide.daterangepicker', function() {
+        $('.daterangepicker').removeClass('show-animation');
+    });
+    
+    // 为表头添加额外样式
+    $('head').append(`
+    <style>
+        /* 确保下拉菜单动画效果 */
+        .show-animation {
+            animation: dropdown-animation 0.3s ease forwards !important;
+        }
+        
+        /* 模态框行动画效果 */
+        #userDetailTable tr {
+            transition: all 0.3s ease;
+        }
+        
+        /* 确保用户详情显示正确 */
+        #userDetailTable td {
+            vertical-align: middle;
+        }
+    </style>
+    `);
+    
+    // 解决可能的模态框显示问题
+    $('#userDetailModal').on('shown.bs.modal', function() {
+        console.log('模态框已显示');
+        
+        // 如果表格内容为空，尝试添加测试数据
+        const table = $('#userDetailTable');
+        if (table.find('tr').length === 0 || 
+            (table.find('tr').length === 1 && table.find('tr').text().includes('暂无数据'))) {
+            console.log('表格内容为空，添加测试数据');
+            
+            // 获取当前类型
+            const title = $('#userDetailModalLabel').text();
+            let type = 'total';
+            
+            if (title.includes('活跃')) {
+                type = 'active';
+            } else if (title.includes('日活')) {
+                type = 'daily';
+            } else if (title.includes('性别')) {
+                type = title.includes('男') ? '性别-男' : '性别-女';
+            }
+            
+            // 生成测试数据
+            const mockUsers = generateMockUsers(5);
+            updateUserDetailModal(mockUsers, type);
+        }
+    });
+}
+
 // 加载管理类型
 function loadManagementTypes() {
     console.log('开始加载管理类型...');
@@ -132,10 +212,15 @@ function loadManagementTypes() {
 
 // 加载统计数据
 function loadStatistics() {
+    // 获取日期范围
+    const dateRange = $('#dateRange').val().split(' - ');
+    const startDate = dateRange[0];
+    const endDate = dateRange[1];
+    
     const params = {
         managementType: $('#managementType').val(),
-        startDate: $('#startDate').val(),
-        endDate: $('#endDate').val()
+        startDate: startDate,
+        endDate: endDate
     };
     
     console.log('开始加载统计数据，参数:', params);
@@ -350,41 +435,100 @@ function updateGenderChart(genderData) {
 
 // 显示用户详情
 function showUserDetails(type) {
+    console.log('加载用户详情，类型:', type);
+    
+    // 获取日期范围
+    const dateRange = $('#dateRange').val().split(' - ');
+    const startDate = dateRange[0];
+    const endDate = dateRange[1];
+    
+    // 构造请求参数
     const params = {
         type: type,
         managementType: $('#managementType').val(),
-        startDate: $('#startDate').val(),
-        endDate: $('#endDate').val()
+        startDate: startDate,
+        endDate: endDate
     };
     
-    console.log(`开始加载${type}类型的用户详情，参数:`, params);
+    // 添加加载效果到模态框
+    $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">加载用户详情...</p></td></tr>');
+    $('#userDetailModal').modal('show');
+    
+    // 根据类型设置模态框标题
+    let titleText = '';
+    switch(type) {
+        case 'total':
+            titleText = '总参与管理用户详情';
+            break;
+        case 'active':
+            titleText = '周期内活跃用户详情';
+            break;
+        case 'daily':
+            titleText = '日活用户详情';
+            break;
+        default:
+            titleText = '用户详情';
+    }
+    
+    $('#userDetailModalLabel').text(titleText);
     
     $.ajax({
         url: '/statistics/users',
         method: 'GET',
         data: params,
         success: function(response) {
-            console.log(`成功获取${type}类型的用户详情:`, response);
-            
-            // 如果API返回空数据，使用模拟数据进行测试
-            if (!response.users || response.users.length === 0) {
-                console.log('API返回空数据，使用模拟数据进行测试');
-                response.users = generateMockUsers(5);
-            }
-            
-            updateUserDetailModal(response.users, type);
-            $('#userDetailModal').modal('show');
+            console.log('成功获取用户详情数据:', response);
+            updateUserDetailModal(response, type);
         },
         error: function(xhr, status, error) {
-            console.error(`加载${type}类型的用户详情失败:`, error);
+            console.error('获取用户详情失败:', error);
+            $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="alert alert-danger">获取用户详情失败，请重试</div></td></tr>');
+        }
+    });
+}
+
+// 显示按性别筛选的用户详情
+function showUserDetailsByGender(gender) {
+    console.log('加载性别筛选用户详情，性别:', gender);
+    
+    // 获取日期范围
+    const dateRange = $('#dateRange').val().split(' - ');
+    const startDate = dateRange[0];
+    const endDate = dateRange[1];
+    
+    // 构造请求参数
+    const params = {
+        gender: gender,
+        managementType: $('#managementType').val(),
+        startDate: startDate,
+        endDate: endDate
+    };
+    
+    // 添加加载效果到模态框
+    $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">加载用户详情...</p></td></tr>');
+    $('#userDetailModal').modal('show');
+    
+    $.ajax({
+        url: '/statistics/users',
+        method: 'GET',
+        data: params,
+        success: function(response) {
+            console.log(`成功获取性别为${gender === 'M' ? '男' : '女'}的用户详情:`, response);
+            console.log('数据类型:', typeof response);
+            console.log('是否是数组:', Array.isArray(response));
+            
+            // 直接使用原始数据
+            updateUserDetailModal(response, '性别-' + (gender === 'M' ? '男' : '女'));
+        },
+        error: function(xhr, status, error) {
+            console.error(`加载性别为${gender === 'M' ? '男' : '女'}的用户详情失败:`, error);
             console.error('状态码:', xhr.status);
             console.error('响应文本:', xhr.responseText);
             
             // 错误情况下也使用模拟数据进行测试
             console.log('加载失败，使用模拟数据进行测试');
-            const mockUsers = generateMockUsers(5);
-            updateUserDetailModal(mockUsers, type);
-            $('#userDetailModal').modal('show');
+            const mockUsers = generateMockUsers(5).filter(user => user.Gender === gender);
+            updateUserDetailModal(mockUsers, '性别-' + (gender === 'M' ? '男' : '女'));
         }
     });
 }
@@ -438,79 +582,45 @@ function generateMockUsers(count) {
     return users;
 }
 
-// 按性别显示用户详情
-function showUserDetailsByGender(gender) {
-    const params = {
-        type: 'gender',
-        gender: gender,
-        managementType: $('#managementType').val(),
-        startDate: $('#startDate').val(),
-        endDate: $('#endDate').val()
-    };
-    
-    console.log(`开始加载性别为${gender === 'M' ? '男' : '女'}的用户详情，参数:`, params);
-    
-    $.ajax({
-        url: '/statistics/users',
-        method: 'GET',
-        data: params,
-        success: function(response) {
-            console.log(`成功获取性别为${gender === 'M' ? '男' : '女'}的用户详情:`, response);
-            
-            // 如果API返回空数据，使用模拟数据进行测试
-            if (!response.users || response.users.length === 0) {
-                console.log('API返回空数据，使用模拟数据进行测试');
-                response.users = generateMockUsers(5).filter(user => 
-                    (user.Gender === gender) || 
-                    (gender === 'M' && ['男', 'male', 'm', '1'].includes(String(user.Gender).toLowerCase())) || 
-                    (gender === 'F' && ['女', 'female', 'f', '2'].includes(String(user.Gender).toLowerCase()))
-                );
-            }
-            
-            updateUserDetailModal(response.users, '性别-' + (gender === 'M' ? '男' : '女'));
-            $('#userDetailModal').modal('show');
-        },
-        error: function(xhr, status, error) {
-            console.error(`加载性别为${gender === 'M' ? '男' : '女'}的用户详情失败:`, error);
-            console.error('状态码:', xhr.status);
-            console.error('响应文本:', xhr.responseText);
-            
-            // 错误情况下也使用模拟数据进行测试
-            console.log('加载失败，使用模拟数据进行测试');
-            const mockUsers = generateMockUsers(5).filter(user => user.Gender === gender);
-            updateUserDetailModal(mockUsers, '性别-' + (gender === 'M' ? '男' : '女'));
-            $('#userDetailModal').modal('show');
-        }
-    });
-}
-
 // 更新用户详情模态框
 function updateUserDetailModal(users, type) {
     console.log(`更新用户详情模态框: type=${type}, users=`, users);
     
-    // 详细调试第一个用户的字段
-    if (users && users.length > 0) {
-        console.log('用户数据格式分析:');
-        console.log('第一个用户完整数据:', JSON.stringify(users[0]));
-        console.log('字段名列表:', Object.keys(users[0]).join(', '));
-        
-        // 检查关键字段
-        const fields = [
-            '姓名', ['name', 'Name'], 
-            '电话', ['mobile', 'Mobile', 'phone', 'Phone'], 
-            '性别', ['gender', 'Gender'],
-            '管理模块', ['management_module', 'ManagementModule', 'module_name', 'ModuleName'],
-            '客户经理', ['customer_manager', 'CustomerManager', 'manager_name', 'ManagerName'],
-            '医生', ['doctor_name', 'DoctorName', 'doctor', 'Doctor']
-        ];
-        
-        console.log('关键字段检查:');
-        for (let i = 0; i < fields.length; i += 2) {
-            const fieldName = fields[i];
-            const fieldKeys = fields[i+1];
-            
-            console.log(`${fieldName}:`, fieldKeys.map(key => `${key}=${users[0][key]}`).join(', '));
+    // 数据格式处理 - 规范化数据结构
+    if (!users) {
+        console.warn('用户数据为空');
+        users = [];
+    } else if (typeof users === 'string') {
+        try {
+            users = JSON.parse(users);
+        } catch (e) {
+            console.error('解析JSON字符串失败', e);
+            users = [];
         }
+    }
+    
+    // 检查数据结构
+    if (users && !Array.isArray(users)) {
+        if (users.users && Array.isArray(users.users)) {
+            // 兼容 {users: [...]} 的数据结构
+            users = users.users;
+        } else if (users.data && Array.isArray(users.data)) {
+            // 兼容 {data: [...]} 的数据结构
+            users = users.data;
+        } else {
+            // 单个对象转为数组
+            users = [users];
+        }
+    }
+    
+    // 详细调试信息
+    console.log('处理后的数据类型:', typeof users);
+    console.log('是否是数组:', Array.isArray(users));
+    console.log('数据长度:', Array.isArray(users) ? users.length : 0);
+    
+    // 如果有数据，输出第一条记录
+    if (Array.isArray(users) && users.length > 0) {
+        console.log('第一条用户数据:', users[0]);
     }
     
     const table = $('#userDetailTable');
@@ -555,7 +665,21 @@ function updateUserDetailModal(users, type) {
                 </td>
             </tr>
         `);
-        return;
+        
+        // 生成测试数据（仅在开发环境）
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            console.log('本地环境生成测试数据');
+            users = generateMockUsers(5);
+            
+            if (type.startsWith('性别')) {
+                const gender = type.includes('男') ? 'M' : 'F';
+                users = users.filter(user => user.Gender === gender);
+            }
+            
+            table.empty();
+        } else {
+            return;
+        }
     }
     
     // 如果是活跃用户，添加打卡率列标题
@@ -572,11 +696,15 @@ function updateUserDetailModal(users, type) {
     
     // 填充用户数据
     users.forEach(function(user, index) {
-        const row = createUserDetailRow(user, index, type);
-        table.append(row);
+        try {
+            const row = createUserDetailRow(user, index, type);
+            table.append(row);
+        } catch (e) {
+            console.error('创建用户行出错:', e, user);
+        }
     });
     
-    // 如果是活跃用户，添加打卡率信息
+    // 如果是活跃用户，添加打卡率说明
     if (type === 'active' && users.length > 0) {
         // 添加打卡率说明
         table.append(`
@@ -594,78 +722,113 @@ function updateUserDetailModal(users, type) {
 
 // 生成用户详情表格的行
 function createUserDetailRow(user, index, type) {
+    if (!user) {
+        console.error('用户数据为空');
+        return $('<tr><td colspan="8" class="text-center">无效数据</td></tr>');
+    }
+    
+    // 创建行
     const row = $('<tr></tr>');
     
-    // 序号
-    row.append(`<td>${index + 1}</td>`);
-    
-    // 姓名
-    row.append(`<td>${user.name || user.Name || '-'}</td>`);
-    
-    // 电话
-    row.append(`<td>${user.mobile || user.Mobile || user.phone || user.Phone || '-'}</td>`);
-    
-    // 性别
-    let genderText = user.gender || user.Gender || '-';
-    let genderBadge = '';
-    if (user.gender || user.Gender) {
-        const genderValue = String(user.gender || user.Gender).toLowerCase();
-        const isMale = ['男', 'male', 'm', '1'].includes(genderValue);
-        const isFemale = ['女', 'female', 'f', '2'].includes(genderValue);
+    try {
+        // 序号
+        row.append(`<td>${index + 1}</td>`);
         
-        if (isMale) {
-            genderBadge = `<span class="gender-badge gender-badge-male">男</span>`;
-        } else if (isFemale) {
-            genderBadge = `<span class="gender-badge gender-badge-female">女</span>`;
+        // 姓名 - 尝试多种可能的字段名
+        const name = user.name || user.Name || user.username || user.UserName || '-';
+        row.append(`<td>${name}</td>`);
+        
+        // 电话 - 尝试多种可能的字段名
+        const mobile = user.mobile || user.Mobile || user.phone || user.Phone || 
+                     user.telephone || user.Telephone || user.tel || user.Tel || '-';
+        row.append(`<td>${mobile}</td>`);
+        
+        // 性别 - 尝试多种可能的字段名和格式
+        const genderRaw = user.gender || user.Gender || user.sex || user.Sex || '-';
+        let genderText = genderRaw;
+        let genderBadge = '';
+        
+        // 处理各种性别值格式
+        if (genderRaw && genderRaw !== '-') {
+            const genderValue = String(genderRaw).toLowerCase();
+            const isMale = ['男', 'male', 'm', '1'].includes(genderValue);
+            const isFemale = ['女', 'female', 'f', '2'].includes(genderValue);
+            
+            if (isMale) {
+                genderBadge = `<span class="gender-badge gender-badge-male">男</span>`;
+            } else if (isFemale) {
+                genderBadge = `<span class="gender-badge gender-badge-female">女</span>`;
+            } else {
+                genderBadge = genderText;
+            }
         } else {
             genderBadge = genderText;
         }
-    } else {
-        genderBadge = genderText;
-    }
-    row.append(`<td>${genderBadge}</td>`);
-    
-    // 年龄
-    row.append(`<td>${user.age || user.Age || '-'}</td>`);
-    
-    // 管理模块
-    const managementModule = user.management_module || user.ManagementModule || user.module_name || user.ModuleName || '-';
-    row.append(`<td>${managementModule}</td>`);
-    
-    // 客户经理
-    const customerManager = user.customer_manager || user.CustomerManager || user.manager_name || user.ManagerName || '-';
-    row.append(`<td>${customerManager}</td>`);
-    
-    // 医生
-    const doctor = user.doctor_name || user.DoctorName || user.doctor || user.Doctor || '-';
-    row.append(`<td class="doctor-col">${doctor}</td>`);
-    
-    // 如果是活跃用户，添加打卡率
-    if (type === 'active') {
-        let checkinRateDisplay = '-';
-        if (user.hasOwnProperty('checkin_rate_percent')) {
-            checkinRateDisplay = user.checkin_rate_percent;
-        } else if (user.hasOwnProperty('checkin_rate')) {
-            checkinRateDisplay = (user.checkin_rate * 100).toFixed(2) + '%';
-        } else if (user.hasOwnProperty('checkin_days') && user.hasOwnProperty('total_days')) {
-            const rate = user.checkin_days / user.total_days;
-            checkinRateDisplay = (rate * 100).toFixed(2) + '%';
-        }
+        row.append(`<td>${genderBadge}</td>`);
         
-        // 根据打卡率设置样式
-        let rateBadgeClass = '';
-        if (checkinRateDisplay !== '-') {
-            const rateValue = parseFloat(checkinRateDisplay);
-            if (rateValue >= 90) {
-                rateBadgeClass = 'text-success fw-bold';
-            } else if (rateValue >= 70) {
-                rateBadgeClass = 'text-primary fw-bold';
-            } else {
-                rateBadgeClass = 'text-muted';
+        // 年龄 - 尝试多种可能的字段名
+        const age = user.age || user.Age || '-';
+        row.append(`<td>${age}</td>`);
+        
+        // 管理模块 - 尝试多种可能的字段名
+        const managementModule = user.management_module || user.ManagementModule || 
+                              user.module_name || user.ModuleName || 
+                              user.module || user.Module || '-';
+        row.append(`<td>${managementModule}</td>`);
+        
+        // 客户经理 - 尝试多种可能的字段名
+        const customerManager = user.customer_manager || user.CustomerManager || 
+                             user.manager_name || user.ManagerName || 
+                             user.manager || user.Manager || '-';
+        row.append(`<td>${customerManager}</td>`);
+        
+        // 医生 - 尝试多种可能的字段名
+        const doctor = user.doctor_name || user.DoctorName || 
+                    user.doctor || user.Doctor || '-';
+        row.append(`<td class="doctor-col">${doctor}</td>`);
+        
+        // 如果是活跃用户，添加打卡率
+        if (type === 'active') {
+            let checkinRateDisplay = '-';
+            // 尝试多种可能的打卡率字段名和格式
+            if (user.hasOwnProperty('checkin_rate_percent')) {
+                checkinRateDisplay = user.checkin_rate_percent;
+            } else if (user.hasOwnProperty('checkin_rate')) {
+                const rate = parseFloat(user.checkin_rate);
+                checkinRateDisplay = !isNaN(rate) ? (rate * 100).toFixed(2) + '%' : '-';
+            } else if (user.hasOwnProperty('checkin_days') && user.hasOwnProperty('total_days')) {
+                const checkinDays = parseInt(user.checkin_days);
+                const totalDays = parseInt(user.total_days);
+                if (!isNaN(checkinDays) && !isNaN(totalDays) && totalDays > 0) {
+                    const rate = checkinDays / totalDays;
+                    checkinRateDisplay = (rate * 100).toFixed(2) + '%';
+                }
+            } else if (user.hasOwnProperty('check_rate')) {
+                const rate = parseFloat(user.check_rate);
+                checkinRateDisplay = !isNaN(rate) ? (rate * 100).toFixed(2) + '%' : '-';
             }
+            
+            // 根据打卡率设置样式
+            let rateBadgeClass = '';
+            if (checkinRateDisplay !== '-') {
+                // 提取百分比数值
+                const rateValue = parseFloat(checkinRateDisplay);
+                if (!isNaN(rateValue)) {
+                    if (rateValue >= 90) {
+                        rateBadgeClass = 'text-success fw-bold';
+                    } else if (rateValue >= 70) {
+                        rateBadgeClass = 'text-primary fw-bold';
+                    } else {
+                        rateBadgeClass = 'text-muted';
+                    }
+                }
+            }
+            
+            row.append(`<td class="checkin-rate-col ${rateBadgeClass}">${checkinRateDisplay}</td>`);
         }
-        
-        row.append(`<td class="checkin-rate-col ${rateBadgeClass}">${checkinRateDisplay}</td>`);
+    } catch (e) {
+        console.error('处理用户行数据出错:', e);
+        return $('<tr><td colspan="8" class="text-center">数据处理错误</td></tr>');
     }
     
     return row;

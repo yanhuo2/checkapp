@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>统计 - 健康管理系统</title>
     <link rel="stylesheet" href="/static/css/bootstrap.min.css">
-    <!-- 引入本地 bootstrap-datepicker 样式 -->
-    <link rel="stylesheet" href="/static/css/libs/bootstrap-datepicker/bootstrap-datepicker.min.css">
+    <!-- 移除 bootstrap-datepicker 样式 -->
+    <!-- <link rel="stylesheet" href="/static/css/libs/bootstrap-datepicker/bootstrap-datepicker.min.css"> -->
+    <!-- 添加 daterangepicker 样式 -->
+    <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+    <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <style>
         /* 卡片样式 */
         .card {
@@ -127,20 +130,21 @@
             }
         }
         
-        /* 模态框样式优化 */
+        /* 模态框样式修复 */
         .modal-xl {
-            max-width: 92%;
+            max-width: 90%;
         }
         
-        .modal-body {
-            padding: 1.75rem;
+        #userDetailTable td {
+            vertical-align: middle;
+            padding: 8px;
         }
         
-        .modal-content {
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.16);
-            border: none;
-            overflow: hidden;
+        #userDetailTableHead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #f8f9fa;
         }
         
         /* 表格样式优化 */
@@ -495,6 +499,65 @@
         .table-striped tbody tr:last-child {
             border-bottom: none;
         }
+
+        /* 下拉菜单动画效果 */
+        @keyframes dropdown-animation {
+            from {
+                opacity: 0;
+                transform: translateY(-10px) scaleY(0.85);
+                transform-origin: top;
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scaleY(1);
+                transform-origin: top;
+            }
+        }
+        
+        /* 日期选择器下拉动画 */
+        .daterangepicker {
+            animation: dropdown-animation 0.3s ease forwards;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        /* 确保下拉菜单项有抽屉效果 */
+        .daterangepicker .ranges ul li {
+            padding: 8px 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .daterangepicker .ranges ul li:hover {
+            background-color: rgba(74, 137, 220, 0.1);
+        }
+        
+        /* 管理类型下拉样式 */
+        .form-select {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .form-select:focus {
+            border-color: #4a89dc;
+            box-shadow: 0 0 0 0.25rem rgba(74, 137, 220, 0.25);
+        }
+        
+        /* 卡片样式 */
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            border-radius: 16px;
+            overflow: hidden;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        
+        /* 以下为原有样式... */
     </style>
 </head>
 <body>
@@ -524,17 +587,12 @@
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
-                        <label class="form-label">时间范围</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control" id="startDate" placeholder="开始日期">
-                            <span class="input-group-text">至</span>
-                            <input type="text" class="form-control" id="endDate" placeholder="结束日期">
-                        </div>
+                        <label for="dateRange" class="form-label">日期范围</label>
+                        <input type="text" class="form-control" id="dateRange" name="dateRange">
                     </div>
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
-                    <button class="btn btn-primary me-2" id="searchBtn">查询</button>
-                    <button class="btn btn-outline-secondary" id="allTimeBtn">全部时间</button>
+                    <button class="btn btn-primary w-100" id="searchBtn">查询</button>
                 </div>
             </div>
         </div>
@@ -676,9 +734,9 @@
     <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/chart.js"></script>
     <script src="/static/js/chartjs-adapter-date-fns.bundle.min.js"></script>
-    <!-- 引入本地bootstrap-datepicker脚本 -->
-    <script src="/static/js/libs/bootstrap_datepicker/bootstrap-datepicker.min.js"></script>
-    <script src="/static/js/libs/bootstrap_datepicker/bootstrap-datepicker.zh-CN.min.js"></script>
+    <!-- 替换datepicker为daterangepicker -->
+    <script src="/static/js/libs/moment/moment.min.js"></script>
+    <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
     <!-- 引用主脚本 -->
     <script src="/public/js/Statistics.js"></script>
 </body>
