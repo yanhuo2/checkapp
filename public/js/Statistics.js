@@ -109,6 +109,18 @@ $(document).ready(function() {
             }, 50 * index);
         });
     });
+
+    // 模态框显示问题修复
+    $('#userDetailModal').on('shown.bs.modal', function() {
+        console.log('模态框已显示');
+        
+        // 如果表格内容为空，尝试添加测试数据
+        const table = $('#userDetailTable');
+        if (table.find('tr').length === 0 || 
+            (table.find('tr').length === 1 && table.find('tr').text().includes('暂无数据'))) {
+            console.log('表格内容为空');
+        }
+    });
 });
 
 /**
@@ -157,23 +169,7 @@ function enhanceDropdownAnimations() {
         const table = $('#userDetailTable');
         if (table.find('tr').length === 0 || 
             (table.find('tr').length === 1 && table.find('tr').text().includes('暂无数据'))) {
-            console.log('表格内容为空，添加测试数据');
-            
-            // 获取当前类型
-            const title = $('#userDetailModalLabel').text();
-            let type = 'total';
-            
-            if (title.includes('活跃')) {
-                type = 'active';
-            } else if (title.includes('日活')) {
-                type = 'daily';
-            } else if (title.includes('性别')) {
-                type = title.includes('男') ? '性别-男' : '性别-女';
-            }
-            
-            // 生成测试数据
-            const mockUsers = generateMockUsers(5);
-            updateUserDetailModal(mockUsers, type);
+            console.log('表格内容为空');
         }
     });
 }
@@ -357,6 +353,7 @@ function updateGenderTable(genderData) {
     // 绑定性别详情按钮点击事件
     $('.gender-detail-btn').click(function() {
         const gender = $(this).data('gender');
+        console.log(`点击了性别详情按钮：${gender}`);
         // 添加按钮点击效果
         $(this).addClass('btn-loading');
         showUserDetailsByGender(gender);
@@ -435,151 +432,171 @@ function updateGenderChart(genderData) {
 
 // 显示用户详情
 function showUserDetails(type) {
-    console.log('加载用户详情，类型:', type);
+    console.log(`显示用户详情: type=${type}`);
     
-    // 获取日期范围
+    // 获取查询参数
     const dateRange = $('#dateRange').val().split(' - ');
     const startDate = dateRange[0];
     const endDate = dateRange[1];
+    const managementType = $('#managementType').val();
     
-    // 构造请求参数
-    const params = {
-        type: type,
-        managementType: $('#managementType').val(),
-        startDate: startDate,
-        endDate: endDate
-    };
-    
-    // 添加加载效果到模态框
-    $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">加载用户详情...</p></td></tr>');
+    // 显示模态框
     $('#userDetailModal').modal('show');
     
-    // 根据类型设置模态框标题
-    let titleText = '';
-    switch(type) {
-        case 'total':
-            titleText = '总参与管理用户详情';
-            break;
-        case 'active':
-            titleText = '周期内活跃用户详情';
-            break;
-        case 'daily':
-            titleText = '日活用户详情';
-            break;
-        default:
-            titleText = '用户详情';
+    // 显示加载中
+    $('#userDetailTable').empty().append(`
+        <tr>
+            <td colspan="8" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">加载中...</p>
+            </td>
+        </tr>
+    `);
+    
+    // 更新模态框标题
+    let title = '用户详情';
+    let titleIcon = 'bi-people';
+    let url = '/statistics/users';
+    
+    if (type === 'total') {
+        title = '总参与管理用户详情';
+        titleIcon = 'bi-people';
+    } else if (type === 'active') {
+        title = '活跃用户详情';
+        titleIcon = 'bi-star';
+        url = '/statistics/active-user-details'; // 使用专用API端点
+    } else if (type === 'daily') {
+        title = '日活用户详情';
+        titleIcon = 'bi-calendar-check';
     }
     
-    $('#userDetailModalLabel').text(titleText);
+    $('#userDetailModalLabel').html(`<i class="bi ${titleIcon}"></i>${title}`);
     
+    // 调用API获取用户数据
     $.ajax({
-        url: '/statistics/users',
+        url: url,
         method: 'GET',
-        data: params,
-        success: function(response) {
-            console.log('成功获取用户详情数据:', response);
+        data: {
+            type: type,
+            managementType: managementType,
+            startDate: startDate,
+            endDate: endDate
+        }
+    })
+    .done(function(response) {
+        if (!response || response.length === 0) {
+            $('#userDetailTable').empty().append(`
+                <tr>
+                    <td colspan="8" class="text-center py-5">
+                        <div class="d-flex flex-column align-items-center">
+                            <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                            <p class="mt-3 text-muted">暂无${type === 'active' ? '活跃' : type === 'daily' ? '日活' : ''}用户数据</p>
+                        </div>
+                    </td>
+                </tr>
+            `);
+        } else {
             updateUserDetailModal(response, type);
-        },
-        error: function(xhr, status, error) {
-            console.error('获取用户详情失败:', error);
-            $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="alert alert-danger">获取用户详情失败，请重试</div></td></tr>');
         }
+    })
+    .fail(function(error) {
+        console.error(`获取${type}用户数据失败:`, error);
+        $('#userDetailTable').empty().append(`
+            <tr>
+                <td colspan="8" class="text-center py-5">
+                    <div class="d-flex flex-column align-items-center">
+                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                        <p class="mt-3 text-danger">获取数据失败，请稍后重试</p>
+                    </div>
+                </td>
+            </tr>
+        `);
     });
 }
 
-// 显示按性别筛选的用户详情
+// 显示性别用户详情
 function showUserDetailsByGender(gender) {
-    console.log('加载性别筛选用户详情，性别:', gender);
+    console.log(`显示性别用户详情: gender=${gender}`);
     
-    // 获取日期范围
+    // 获取查询参数
     const dateRange = $('#dateRange').val().split(' - ');
     const startDate = dateRange[0];
     const endDate = dateRange[1];
+    const managementType = $('#managementType').val();
     
-    // 构造请求参数
-    const params = {
-        gender: gender,
-        managementType: $('#managementType').val(),
-        startDate: startDate,
-        endDate: endDate
-    };
+    // 获取性别标识和显示文本
+    let genderCode, genderText;
     
-    // 添加加载效果到模态框
-    $('#userDetailTable').html('<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">加载用户详情...</p></td></tr>');
+    // 处理不同的传入参数格式
+    if (gender === 'M' || gender === '男') {
+        genderCode = 'M';
+        genderText = '男';
+    } else {
+        genderCode = 'F';
+        genderText = '女';
+    }
+    
+    // 显示模态框
     $('#userDetailModal').modal('show');
     
+    // 显示加载中
+    $('#userDetailTable').empty().append(`
+        <tr>
+            <td colspan="8" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">加载中...</p>
+            </td>
+        </tr>
+    `);
+    
+    // 更新模态框标题
+    $('#userDetailModalLabel').html(`<i class="bi bi-gender-${genderCode === 'M' ? 'male' : 'female'}"></i>性别-${genderText}用户详情`);
+    
+    // 调用API获取用户数据
     $.ajax({
         url: '/statistics/users',
         method: 'GET',
-        data: params,
-        success: function(response) {
-            console.log(`成功获取性别为${gender === 'M' ? '男' : '女'}的用户详情:`, response);
-            console.log('数据类型:', typeof response);
-            console.log('是否是数组:', Array.isArray(response));
-            
-            // 直接使用原始数据
-            updateUserDetailModal(response, '性别-' + (gender === 'M' ? '男' : '女'));
-        },
-        error: function(xhr, status, error) {
-            console.error(`加载性别为${gender === 'M' ? '男' : '女'}的用户详情失败:`, error);
-            console.error('状态码:', xhr.status);
-            console.error('响应文本:', xhr.responseText);
-            
-            // 错误情况下也使用模拟数据进行测试
-            console.log('加载失败，使用模拟数据进行测试');
-            const mockUsers = generateMockUsers(5).filter(user => user.Gender === gender);
-            updateUserDetailModal(mockUsers, '性别-' + (gender === 'M' ? '男' : '女'));
+        data: {
+            type: 'gender',
+            gender: genderCode,
+            managementType,
+            startDate,
+            endDate
         }
+    })
+    .done(function(response) {
+        if (!response || response.length === 0) {
+            $('#userDetailTable').empty().append(`
+                <tr>
+                    <td colspan="8" class="text-center py-5">
+                        <div class="d-flex flex-column align-items-center">
+                            <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                            <p class="mt-3 text-muted">暂无${genderText}用户数据</p>
+                        </div>
+                    </td>
+                </tr>
+            `);
+        } else {
+            updateUserDetailModal(response, `性别-${genderText}`);
+        }
+    })
+    .fail(function(error) {
+        console.error(`获取${genderText}用户数据失败:`, error);
+        $('#userDetailTable').empty().append(`
+            <tr>
+                <td colspan="8" class="text-center py-5">
+                    <div class="d-flex flex-column align-items-center">
+                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                        <p class="mt-3 text-danger">获取数据失败，请稍后重试</p>
+                    </div>
+                </td>
+            </tr>
+        `);
     });
-}
-
-// 生成模拟用户数据
-function generateMockUsers(count) {
-    const users = [];
-    const genders = ['M', 'F'];
-    const orderTypes = ['个检', '团检'];
-    const checkGroups = ['教师资格证体检2025年', '公务员入职体检', ''];
-    const diagnosisNames = ['高血压', '糖尿病', ''];
-    const modules = ['BMI 管理', '血压管理', '血糖管理', ''];
-    const doctors = ['张医生', '李医生', '王医生'];
-    const managers = ['陈经理', '赵经理', ''];
-    
-    // 生成合理的日期范围
-    const now = new Date();
-    const pastDate = new Date();
-    pastDate.setMonth(now.getMonth() - 3); // 3个月内的订单
-    
-    for (let i = 0; i < count; i++) {
-        const gender = genders[Math.floor(Math.random() * genders.length)];
-        const orderType = orderTypes[Math.floor(Math.random() * orderTypes.length)];
-        
-        // 生成介于过去3个月到现在之间的随机日期
-        const orderDate = new Date(
-            pastDate.getTime() + Math.random() * (now.getTime() - pastDate.getTime())
-        );
-        const formattedDate = orderDate.getFullYear() + '-' +
-            padZero(orderDate.getMonth() + 1) + '-' +
-            padZero(orderDate.getDate()) + 'T' +
-            padZero(orderDate.getHours()) + ':' +
-            padZero(orderDate.getMinutes()) + ':00.000Z';
-        
-        users.push({
-            id: i + 1,
-            Name: `测试用户${i + 1}`,
-            Mobile: `1387200${1000 + i}`,
-            Gender: gender,
-            Age: 20 + Math.floor(Math.random() * 40),
-            OrderTime: formattedDate,
-            OrderType: orderType,
-            CheckGroupName: orderType === '团检' ? checkGroups[Math.floor(Math.random() * (checkGroups.length - 1))] : '',
-            DiagnosisName: diagnosisNames[Math.floor(Math.random() * diagnosisNames.length)],
-            ModuleName: modules[Math.floor(Math.random() * modules.length)],
-            ManagerName: managers[Math.floor(Math.random() * managers.length)],
-            DoctorName: doctors[Math.floor(Math.random() * doctors.length)]
-        });
-    }
-    
-    return users;
 }
 
 // 更新用户详情模态框
@@ -666,20 +683,8 @@ function updateUserDetailModal(users, type) {
             </tr>
         `);
         
-        // 生成测试数据（仅在开发环境）
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-            console.log('本地环境生成测试数据');
-            users = generateMockUsers(5);
-            
-            if (type.startsWith('性别')) {
-                const gender = type.includes('男') ? 'M' : 'F';
-                users = users.filter(user => user.Gender === gender);
-            }
-            
-            table.empty();
-        } else {
-            return;
-        }
+        // 移除生成测试数据的功能
+        return;
     }
     
     // 如果是活跃用户，添加打卡率列标题
