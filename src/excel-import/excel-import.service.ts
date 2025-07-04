@@ -187,9 +187,12 @@ export class ExcelImportService {
       { header: '订单类型', key: 'order_type', width: 15 },
       { header: '团检组ID', key: 'check_group_id', width: 20 },
       { header: '团检组名称', key: 'check_group_name', width: 20 },
+      { header: '套餐ID', key: 'pkg_id', width: 15 },
+      { header: '套餐名称', key: 'pkg_name', width: 20 },
       { header: '体检日期', key: 'exam_date', width: 15 },
       { header: '身高(cm)', key: 'height', width: 15 },
       { header: '体重(kg)', key: 'weight', width: 15 },
+      { header: '胸围(cm)', key: 'bust', width: 15 },
       { header: '腰围(cm)', key: 'waist', width: 15 },
       { header: '臀围(cm)', key: 'hip', width: 15 },
       { header: '收缩压(mmHg)', key: 'systolic_pressure', width: 15 },
@@ -219,9 +222,12 @@ export class ExcelImportService {
       order_type: '个检',
       check_group_id: '',
       check_group_name: '',
+      pkg_id: '',
+      pkg_name: '',
       exam_date: '',
       height: 175,
       weight: 70,
+      bust: 100,
       waist: 80,
       hip: 90,
       systolic_pressure: 120,
@@ -314,6 +320,7 @@ export class ExcelImportService {
       const numericFields = {
         height: { name: '身高', min: 50, max: 250 },
         weight: { name: '体重', min: 0, max: 400 },
+        bust: { name: '胸围', min: 40, max: 200 },
         waist: { name: '腰围', min: 40, max: 200 },
         hip: { name: '臀围', min: 40, max: 200 },
         systolic_pressure: { name: '收缩压', min: 60, max: 250 },
@@ -410,9 +417,12 @@ export class ExcelImportService {
         订单类型: 'order_type',
         团检组ID: 'check_group_id',
         团检组名称: 'check_group_name',
+        套餐ID: 'pkg_id',
+        套餐名称: 'pkg_name',
         体检日期: 'exam_date',
         '身高(cm)': 'height',
         '体重(kg)': 'weight',
+        '胸围(cm)': 'bust',
         '腰围(cm)': 'waist',
         '臀围(cm)': 'hip',
         '收缩压(mmHg)': 'systolic_pressure',
@@ -690,7 +700,7 @@ export class ExcelImportService {
         // 查询与身份证号关联的已有订单
         const existingOrdersByUserId = await this.orderRepository
           .createQueryBuilder('order')
-          .where('order.customerId IN (:...customerIds)', { customerIds })
+          .where('order.Customer_ID IN (:...customerIds)', { customerIds })
           .getMany();
 
         this.logger.debug(
@@ -795,7 +805,7 @@ export class ExcelImportService {
             // 确保类型一致，将两侧都转为字符串进行比较
             const itemOrderCode = String(item.order_code).trim();
             const existingOrderWithSameCode = existingOrdersByOrderCode.find(
-              order => String(order.orderCode).trim() === itemOrderCode
+              order => String(order.Order_Code).trim() === itemOrderCode
             );
 
             if (existingOrderWithSameCode) {
@@ -803,14 +813,14 @@ export class ExcelImportService {
                 '检测到情况3（最高优先级）：订单号重复，添加到冲突列表',
                 {
                   order_code: item.order_code,
-                  existing_user_id: existingOrderWithSameCode.UserID,
-                },
+                  existing_customer_id: existingOrderWithSameCode.Customer_ID,
+                }
               );
 
               result.conflicts.push({
                 existing: {
-                  order_code: existingOrderWithSameCode.orderCode,
-                  customer_id: existingOrderWithSameCode.UserID,
+                  order_code: existingOrderWithSameCode.Order_Code,
+                  customer_id: existingOrderWithSameCode.Customer_ID,
                   order_time: existingOrderWithSameCode.Order_Time,
                 },
                 new: item,
@@ -833,7 +843,7 @@ export class ExcelImportService {
           if (existingOrdersForCustomer.length > 0) {
             // 检查是否有HM开头的流水号
             const hmOrders = existingOrdersForCustomer.filter(order => 
-              order.orderCode && order.orderCode.startsWith('HM')
+              order.Order_Code && order.Order_Code.startsWith('HM')
             );
 
             // 修改判断条件：只有当上传数据没有订单号或订单号也是HM开头时，才标记为冲突
@@ -850,18 +860,18 @@ export class ExcelImportService {
               
               this.logger.debug('检测到情况1（次优先级）：相同身份证号且订单号以HM开头，添加到冲突列表', {
                 customerId: item.customer_id,
-                existingOrderCode: hmOrder.orderCode
+                existingOrderCode: hmOrder.Order_Code
               });
               
               result.conflicts.push({
                 existing: {
-                  order_code: hmOrder.orderCode,
-                  customer_id: hmOrder.UserID,
+                  order_code: hmOrder.Order_Code,
+                  customer_id: hmOrder.Customer_ID,
                   order_time: hmOrder.Order_Time,
                 },
                 new: item,
                 type: 'existing_customer_with_hm_order',
-                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.orderCode}（次优先级冲突）`
+                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.Order_Code}（次优先级冲突）`
               });
 
               hasConflict = true; // 标记该记录已有冲突
@@ -1244,7 +1254,7 @@ export class ExcelImportService {
           this.logger.debug('找到已有订单，更新订单信息:', existingOrder.orderCode);
           
           // 更新订单关联的客户ID
-          existingOrder.UserID = data.customer_id;
+          existingOrder.customerId = data.customer_id;
           
           // 更新订单时间
           let orderTime;
@@ -1270,8 +1280,8 @@ export class ExcelImportService {
               orderTime = now;
             }
             
-            existingOrder.Order_Time = orderTime;
-            this.logger.debug('更新订单时间:', existingOrder.Order_Time);
+            existingOrder.orderTime = orderTime;
+            this.logger.debug('更新订单时间:', existingOrder.orderTime);
           } catch (error) {
             this.logger.error('处理订单时间失败:', error);
             throw new Error(`无效的订单时间格式: ${data.order_time}`);
@@ -1285,18 +1295,20 @@ export class ExcelImportService {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
-                WHERE OrderID = ?
-              `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+                WHERE ID = ?
+              `, [data.order_type === '' ? null : data.order_type, existingOrder.ID]);
             }
             
             await transactionalEntityManager.query(`
               UPDATE Orders 
-              SET Check_Group_ID = ?, Check_Group_Name = ? 
-              WHERE OrderID = ?
+              SET Check_Group_ID = ?, Check_Group_Name = ?, pkg_id = ?, pkg_name = ? 
+              WHERE ID = ?
             `, [
               data.check_group_id === '' ? null : (data.check_group_id || null), 
-              data.check_group_name === '' ? null : (data.check_group_name || null), 
-              existingOrder.OrderID
+              data.check_group_name === '' ? null : (data.check_group_name || null),
+              data.pkg_id === '' ? null : (data.pkg_id || null),
+              data.pkg_name === '' ? null : (data.pkg_name || null),
+              existingOrder.ID
             ]);
             
             this.logger.debug('订单信息更新成功:', savedOrder.orderCode);
@@ -1355,8 +1367,8 @@ export class ExcelImportService {
               orderTime = now;
             }
             
-            existingOrder.Order_Time = orderTime;
-            this.logger.debug('更新订单时间:', existingOrder.Order_Time);
+            existingOrder.orderTime = orderTime;
+            this.logger.debug('更新订单时间:', existingOrder.orderTime);
           } catch (error) {
             this.logger.error('处理订单时间失败:', error);
             throw new Error(`无效的订单时间格式: ${data.order_time}`);
@@ -1370,18 +1382,20 @@ export class ExcelImportService {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
-                WHERE OrderID = ?
-              `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+                WHERE ID = ?
+              `, [data.order_type === '' ? null : data.order_type, existingOrder.ID]);
             }
             
             await transactionalEntityManager.query(`
               UPDATE Orders 
-              SET Check_Group_ID = ?, Check_Group_Name = ? 
-              WHERE OrderID = ?
+              SET Check_Group_ID = ?, Check_Group_Name = ?, pkg_id = ?, pkg_name = ? 
+              WHERE ID = ?
             `, [
               data.check_group_id === '' ? null : (data.check_group_id || null), 
-              data.check_group_name === '' ? null : (data.check_group_name || null), 
-              existingOrder.OrderID
+              data.check_group_name === '' ? null : (data.check_group_name || null),
+              data.pkg_id === '' ? null : (data.pkg_id || null),
+              data.pkg_name === '' ? null : (data.pkg_name || null),
+              existingOrder.ID
             ]);
             
             this.logger.debug('订单信息更新成功，使用原有订单号:', savedOrder.orderCode);
@@ -1417,7 +1431,7 @@ export class ExcelImportService {
             this.logger.debug('订单已存在，覆盖订单信息:', existingOrder);
             
             // 更新订单信息
-            existingOrder.UserID = data.customer_id;
+            existingOrder.customerId = data.customer_id;
             
             // 确保订单时间格式正确
             if (data.order_time) {
@@ -1449,8 +1463,8 @@ export class ExcelImportService {
                   this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
                 }
                 
-                existingOrder.Order_Time = orderTime;
-                this.logger.debug('最终订单时间:', existingOrder.Order_Time);
+                existingOrder.orderTime = orderTime;
+                this.logger.debug('最终订单时间:', existingOrder.orderTime);
               } catch (error) {
                 this.logger.error('处理订单时间失败:', error);
                 throw new Error(`无效的订单时间格式: ${data.order_time}`);
@@ -1460,8 +1474,8 @@ export class ExcelImportService {
               const now = new Date();
               // 增加一个随机的秒数，确保不同记录有不同的时间
               now.setSeconds(Math.floor(Math.random() * 60));
-              existingOrder.Order_Time = now;
-              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.Order_Time);
+              existingOrder.orderTime = now;
+              this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', existingOrder.orderTime);
             }
             
             try {
@@ -1472,19 +1486,21 @@ export class ExcelImportService {
                 await transactionalEntityManager.query(`
                   UPDATE Orders 
                   SET Order_Type = ? 
-                  WHERE OrderID = ?
-                `, [data.order_type === '' ? null : data.order_type, existingOrder.OrderID]);
+                  WHERE ID = ?
+                `, [data.order_type === '' ? null : data.order_type, existingOrder.ID]);
               }
               
               // 允许清空团检组信息
               await transactionalEntityManager.query(`
                 UPDATE Orders 
-                SET Check_Group_ID = ?, Check_Group_Name = ? 
-                WHERE OrderID = ?
+                SET Check_Group_ID = ?, Check_Group_Name = ?, pkg_id = ?, pkg_name = ? 
+                WHERE ID = ?
               `, [
                 data.check_group_id === '' ? null : (data.check_group_id || null), 
-                data.check_group_name === '' ? null : (data.check_group_name || null), 
-                existingOrder.OrderID
+                data.check_group_name === '' ? null : (data.check_group_name || null),
+                data.pkg_id === '' ? null : (data.pkg_id || null),
+                data.pkg_name === '' ? null : (data.pkg_name || null),
+                existingOrder.ID
               ]);
               
               this.logger.debug('订单信息更新成功:', savedOrder);
@@ -1499,9 +1515,8 @@ export class ExcelImportService {
         } else {
           // 创建新订单
           const order = new OrderEntity();
-          order.orderId = uuidv4();
-          order.customerId = data.customer_id;
-          order.orderCode = data.order_code;
+          order.customerId = data.customer_id;  // 实体类使用驼峰命名
+          order.orderCode = data.order_code;   // 实体类使用驼峰命名
           
           // 确保订单时间格式正确
           if (data.order_time) {
@@ -1533,7 +1548,7 @@ export class ExcelImportService {
                 this.logger.debug('调整后的订单时间(随机化秒数):', orderTime);
               }
               
-              order.orderTime = orderTime;
+              order.orderTime = orderTime;  // 实体类使用驼峰命名
               this.logger.debug('最终订单时间:', order.orderTime);
             } catch (error) {
               this.logger.error('处理订单时间失败:', error);
@@ -1544,7 +1559,7 @@ export class ExcelImportService {
             const now = new Date();
             // 增加一个随机的秒数，确保不同记录有不同的时间
             now.setSeconds(Math.floor(Math.random() * 60));
-            order.orderTime = now;
+            order.orderTime = now;  // 实体类使用驼峰命名
             this.logger.debug('未提供订单时间，使用带随机秒数的当前时间:', order.orderTime);
           }
           
@@ -1556,17 +1571,22 @@ export class ExcelImportService {
               await transactionalEntityManager.query(`
                 UPDATE Orders 
                 SET Order_Type = ? 
-                WHERE OrderID = ?
-              `, [data.order_type === '' ? null : data.order_type, order.orderId]);
+                WHERE ID = ?
+              `, [data.order_type === '' ? null : data.order_type, order.ID]);
             }
             
-            if (data.check_group_id || data.check_group_name) {
-              await transactionalEntityManager.query(`
-                UPDATE Orders 
-                SET Check_Group_ID = ?, Check_Group_Name = ? 
-                WHERE OrderID = ?
-              `, [data.check_group_id || null, data.check_group_name || null, order.orderId]);
-            }
+            // 更新团检组信息和套餐信息
+            await transactionalEntityManager.query(`
+              UPDATE Orders 
+              SET Check_Group_ID = ?, Check_Group_Name = ?, pkg_id = ?, pkg_name = ?
+              WHERE ID = ?
+            `, [
+              data.check_group_id === '' ? null : (data.check_group_id || null),
+              data.check_group_name === '' ? null : (data.check_group_name || null),
+              data.pkg_id === '' ? null : (data.pkg_id || null),
+              data.pkg_name === '' ? null : (data.pkg_name || null),
+              order.ID
+            ]);
             
             this.logger.debug('订单信息保存成功:', savedOrder);
           } catch (error) {
@@ -1672,7 +1692,7 @@ export class ExcelImportService {
               // 通过Order_Review关联表查找评审记录
               const reviewIds = await transactionalEntityManager.query(
                 `SELECT ReviewID FROM Order_Review WHERE OrderID = ?`,
-                [String(savedOrder.orderId)]
+                [String(savedOrder.ID)]
               );
               
               if (reviewIds && reviewIds.length > 0) {
@@ -1682,7 +1702,7 @@ export class ExcelImportService {
                 });
               }
               
-              this.logger.debug('查询评审使用的OrderID:', savedOrder.orderId);
+              this.logger.debug('查询评审使用的OrderID:', savedOrder.ID);
             } catch (error) {
               this.logger.error('查询评审信息失败:', error);
               // 继续执行，尝试创建新评审
@@ -1705,7 +1725,7 @@ export class ExcelImportService {
                 `INSERT INTO Order_Review (OrderID, ReviewID, hospital_id, system_id, api_id)
                  VALUES (?, ?, ?, ?, ?)`,
                 [
-                  String(savedOrder.orderId), 
+                  String(savedOrder.ID), 
                   savedReview.ID, 
                   savedOrder.hospitalId || 1,
                   savedOrder.systemId || 1,
@@ -1795,12 +1815,12 @@ export class ExcelImportService {
                 
                 // 创建关联关系
                 if (savedSummary && savedSummary.diagnosisName) {
-                  this.logger.debug('创建OrderSummary关联, OrderID:', savedOrder.orderId, 'SummaryID:', savedSummary.ID);
+                  this.logger.debug('创建OrderSummary关联, OrderID:', savedOrder.ID, 'SummaryID:', savedSummary.ID);
                   try {
                     // 直接SQL插入到Order_Summary表
                     await transactionalEntityManager.query(
                       `INSERT INTO Order_Summary (OrderID, SummaryID) VALUES (?, ?)`,
-                      [savedOrder.orderId, savedSummary.ID]
+                      [savedOrder.ID, savedSummary.ID]
                     );
                     this.logger.debug('成功创建Order_Summary关联');
                   } catch (sqlError) {
@@ -2165,7 +2185,7 @@ export class ExcelImportService {
   /**
    * 创建或更新Order和Summary的关联
    */
-  async createOrUpdateOrderSummary(orderId: string, summaryId: number): Promise<OrderSummaryEntity> {
+  async createOrUpdateOrderSummary(orderId: number, summaryId: number): Promise<OrderSummaryEntity> {
     try {
       // 先查找是否已存在关联
       let orderSummary = await this.orderSummaryRepository.findOne({
@@ -2240,7 +2260,7 @@ export class ExcelImportService {
     try {
       // 首先获取客户的数据库ID
       const customerResult = await transactionalEntityManager.query(
-        `SELECT ID FROM Customer WHERE CustomerNumber = ? LIMIT 1`,
+        `SELECT ID FROM Customer WHERE Customer_Number = ? LIMIT 1`,
         [customerId]
       );
       
@@ -2253,7 +2273,7 @@ export class ExcelImportService {
       
       // 获取订单的数据库ID
       const orderResult = await transactionalEntityManager.query(
-        `SELECT ID FROM Orders WHERE OrderCode = ? LIMIT 1`,
+        `SELECT ID FROM Orders WHERE Order_Code = ? LIMIT 1`,
         [orderCode]
       );
       
@@ -2286,7 +2306,7 @@ export class ExcelImportService {
         // 更新已存在的记录
         await transactionalEntityManager.query(
           `UPDATE Physical_Exam_Record 
-           SET exam_date = ?, height = ?, weight = ?, bmi = ?, waist = ?, hip = ?, 
+           SET exam_date = ?, height = ?, weight = ?, bmi = ?, bust = ?, waist = ?, hip = ?, 
            systolic_pressure = ?, diastolic_pressure = ?
            WHERE Customer_ID = ? AND Order_ID = ?`,
           [
@@ -2294,6 +2314,7 @@ export class ExcelImportService {
             data.height === '' ? null : data.height,
             data.weight === '' ? null : data.weight,
             bmi, // 使用计算的BMI值
+            data.bust === '' ? null : data.bust,
             data.waist === '' ? null : data.waist,
             data.hip === '' ? null : data.hip,
             data.systolic_pressure === '' ? null : data.systolic_pressure,
@@ -2307,9 +2328,9 @@ export class ExcelImportService {
         // 创建新记录
         await transactionalEntityManager.query(
           `INSERT INTO Physical_Exam_Record 
-           (Customer_ID, Order_ID, exam_date, height, weight, bmi, waist, hip, 
+           (Customer_ID, Order_ID, exam_date, height, weight, bmi, bust, waist, hip, 
            systolic_pressure, diastolic_pressure)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             customerDbId,
             orderDbId,
@@ -2317,6 +2338,7 @@ export class ExcelImportService {
             data.height === '' ? null : data.height,
             data.weight === '' ? null : data.weight,
             bmi, // 使用计算的BMI值
+            data.bust === '' ? null : data.bust,
             data.waist === '' ? null : data.waist,
             data.hip === '' ? null : data.hip,
             data.systolic_pressure === '' ? null : data.systolic_pressure,

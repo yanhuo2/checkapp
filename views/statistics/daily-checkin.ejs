@@ -7,101 +7,333 @@
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
     <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+    <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
     <style>
+        /* 卡片样式 */
+        .card {
+            margin-bottom: 20px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            border-radius: 16px;
+            overflow: hidden;
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            color: #4a5568;
+            font-size: 1rem;
+        }
+        
+        /* 图表容器 */
         .chart-container {
             position: relative;
             height: 300px;
             margin-bottom: 20px;
+            padding: 10px;
         }
-        .table-responsive {
-            overflow-x: auto;
+        
+        /* 筛选区域 */
+        .filter-section {
+            background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            border: 1px solid #edf2f7;
         }
-        .table th, .table td {
-            white-space: normal;
-            vertical-align: middle;
-            padding: 12px;
+        
+        /* 统计数字样式 */
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #4a89dc, #6ea8fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0;
         }
+        
+        /* 表格样式优化 */
+        .table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: visible;
+            margin-bottom: 0;
+            box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.9), 0 6px 16px rgba(0,0,0,0.12);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        
         .table th {
-            background-color: #f0f0f0;
+            padding: 1rem 1.1rem;
+            font-weight: 600;
+            background: linear-gradient(to right, #f5f8fc, #eef3fb);
+            border-bottom: 2px solid rgba(230, 236, 245, 0.9);
+            color: #3d4852;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
-        .card {
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
+        
+        .table th, .table td {
+            padding: 0.85rem 1.1rem;
+            vertical-align: middle;
+            border-color: rgba(226, 232, 240, 0.9);
+            white-space: normal;
+            word-break: normal;
+            overflow: visible;
         }
-        .card-header {
-            font-weight: 500;
-            background-color: #f8f9fa;
-            border-bottom: 1px solid #e9ecef;
+        
+        /* 表格内容溢出控制 */
+        .table-responsive {
+            margin: 0.5rem 0;
+            border-radius: 12px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border: 1px solid #edf2f7;
+            max-height: 500px; /* 设置固定高度，触发垂直滚动 */
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e0 #f8fafc;
+            position: relative;
         }
-        .date-info {
-            font-size: 0.9em;
-            color: #6c757d;
+        
+        .table-responsive::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
         }
-        .checkin-badge {
-            margin-right: 5px;
+        
+        .table-responsive::-webkit-scrollbar-track {
+            background-color: #f8fafc;
+            border-radius: 10px;
         }
-        .exercise-badge {
-            background-color: #28a745;
+        
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: #cbd5e0;
+            border-radius: 10px;
+            border: 2px solid #f8fafc;
         }
-        .diet-badge {
-            background-color: #fd7e14;
+        
+        .table-responsive::-webkit-scrollbar-thumb:hover {
+            background-color: #a0aec0;
         }
-        .clickable-row {
-            cursor: pointer;
+        
+        /* 表格行样式和hover效果 */
+        .table-striped tbody tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.9);
         }
-        .clickable-row:hover {
-            background-color: rgba(0,0,0,.075);
+        
+        .table-striped tbody tr:hover {
+            background-color: rgba(240,247,255,0.5) !important;
         }
+        
+        /* 覆盖bootstrap的表格样式 - 更强力的覆盖 */
+        .table-striped > tbody > tr:nth-of-type(odd),
+        .table-striped > tbody > tr:nth-of-type(even),
+        .table-striped tbody tr,
+        .table tbody tr {
+            background-color: #ffffff !important;
+        }
+        
+        /* 固定表头 */
+        .fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(to right, #f5f8fc, #eef3fb);
+        }
+        
+        /* 统计卡片样式 */
         .small-stats {
             text-align: center;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 15px;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
         }
+        
+        .small-stats:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+        
         .small-stats h3 {
             margin: 0;
-            font-size: 1.8rem;
-            font-weight: 600;
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #4a89dc, #6ea8fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
+        
         .small-stats p {
-            margin: 5px 0 0;
-            font-size: 0.9rem;
-            color: #6c757d;
+            margin: 8px 0 0;
+            font-size: 1rem;
+            color: #718096;
+            font-weight: 500;
         }
-        .stats-total {
-            background-color: #e3f2fd;
-            border: 1px solid #90caf9;
+        
+        /* 为各种状态的卡片添加不同渐变色 */
+        .card-total {
+            background-color: #f8faff;
         }
-        .stats-exercise {
-            background-color: #e8f5e9;
-            border: 1px solid #a5d6a7;
+        
+        .card-active {
+            background-color: #f3fbf9;
         }
-        .stats-diet {
-            background-color: #fff3e0;
-            border: 1px solid #ffcc80;
+        
+        .card-daily {
+            background-color: #fff9f0;
         }
+        
         .no-data-message {
             text-align: center;
-            padding: 20px;
-            font-size: 1.1em;
-            color: #6c757d;
+            padding: 30px;
+            font-size: 1.2em;
+            color: #718096;
+            font-weight: 500;
+            background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+            border-radius: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            border: 1px solid #edf2f7;
         }
+        
+        /* 按钮样式优化 */
+        .btn-primary {
+            background: linear-gradient(to right, #4a89dc, #5d9cec);
+            border: none;
+            box-shadow: 0 4px 10px rgba(74,137,220,0.2);
+            padding: 0.6rem 1.75rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #3d7bcc, #4f8edc);
+            box-shadow: 0 5px 15px rgba(74,137,220,0.3);
+            transform: translateY(-1px);
+        }
+        
+        /* 查看详情按钮 */
         .btn-details {
-            color: #007bff;
+            color: #4a89dc;
             background: none;
             border: none;
-            padding: 0;
+            padding: 0.4rem 0.8rem;
             font: inherit;
             cursor: pointer;
             text-decoration: none;
-            transition: color 0.2s ease;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 8px;
         }
+        
         .btn-details:hover {
-            color: #0056b3;
-            text-decoration: underline;
+            color: #3b7dda;
+            background: linear-gradient(to bottom, #f0f7ff, #e6f0ff);
+            box-shadow: 0 3px 8px rgba(74,137,220,0.15);
         }
+        
         .btn-details i {
-            margin-right: 4px;
+            margin-right: 6px;
+        }
+        
+        /* 打卡标签样式 */
+        .checkin-badge {
+            margin-right: 5px;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 60px;
+        }
+        
+        .exercise-badge {
+            background-color: rgba(40, 167, 69, 0.15);
+            color: #2b6cb0;
+        }
+        
+        .diet-badge {
+            background-color: rgba(253, 126, 20, 0.15);
+            color: #b83280;
+        }
+        
+        /* 可点击行样式 */
+        .clickable-row {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .clickable-row:hover {
+            background-color: rgba(240,247,255,0.5) !important;
+        }
+        
+        .placeholder {
+            opacity: 0.5;
+            animation: placeholder-wave 2s linear infinite;
+            background-color: currentColor !important;
+        }
+        
+        @keyframes placeholder-wave {
+            0% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 0.8;
+            }
+            100% {
+                opacity: 0.4;
+            }
+        }
+        
+        .placeholder-glow {
+            display: inline-block;
+            min-width: 80px;
+        }
+        
+        /* 卡片内容样式 */
+        .card-body {
+            padding: 1.25rem 1.5rem;
+        }
+        
+        .card.card-total, .card.card-active, .card.card-daily {
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        
+        .card.card-total:hover, .card.card-active:hover, .card.card-daily:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+        
+        /* 统计数据标签 */
+        .stat-label {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+        }
+        
+        /* 为各类信息添加轻微的图标 */
+        .stat-icon {
+            font-size: 1.5rem;
+            margin-right: 0.75rem;
+            opacity: 0.8;
+            color: #718096;
         }
     </style>
 </head>
@@ -112,7 +344,7 @@
         <h2 class="mb-4">每日打卡客户统计</h2>
         
         <!-- 搜索表单 -->
-        <div class="card mb-4">
+        <div class="card filter-section">
             <div class="card-body">
                 <form id="searchForm" class="row g-3">
                     <div class="col-md-5">
@@ -136,31 +368,84 @@
         </div>
 
         <!-- 统计数据卡片 -->
-        <div class="row mb-4" id="statsCards" style="display: none;">
+        <div class="row mb-4">
             <div class="col-md-4">
-                <div class="small-stats stats-total">
-                    <h3 id="totalCheckinCount">0</h3>
-                    <p>总打卡人次</p>
+                <div class="card card-total">
+                    <div class="card-header">
+                        <i class="bi bi-people stat-icon"></i>
+                        总打卡人次
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stat-number" id="totalCheckinCount">
+                                    <span class="spinner-border text-primary" role="status" style="width: 1.5rem; height: 1.5rem;">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </span>
+                                </p>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary detail-btn" data-type="total" style="visibility: hidden;">
+                                <i class="bi bi-list-ul me-1"></i>
+                                查看详情
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="small-stats stats-exercise">
-                    <h3 id="exerciseCheckinCount">0</h3>
-                    <p>运动打卡人次</p>
+                <div class="card card-active">
+                    <div class="card-header">
+                        <i class="bi bi-activity stat-icon"></i>
+                        运动打卡人次
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stat-number" id="exerciseCheckinCount">
+                                    <span class="spinner-border text-primary" role="status" style="width: 1.5rem; height: 1.5rem;">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </span>
+                                </p>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary detail-btn" data-type="exercise" style="visibility: hidden;">
+                                <i class="bi bi-list-ul me-1"></i>
+                                查看详情
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="small-stats stats-diet">
-                    <h3 id="dietCheckinCount">0</h3>
-                    <p>饮食打卡人次</p>
+                <div class="card card-daily">
+                    <div class="card-header">
+                        <i class="bi bi-cup-hot-fill stat-icon"></i>
+                        饮食打卡人次
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="stat-number" id="dietCheckinCount">
+                                    <span class="spinner-border text-primary" role="status" style="width: 1.5rem; height: 1.5rem;">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </span>
+                                </p>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary detail-btn" data-type="diet" style="visibility: hidden;">
+                                <i class="bi bi-list-ul me-1"></i>
+                                查看详情
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- 图表展示区 -->
         <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart me-2"></i>每日打卡统计
+            </div>
             <div class="card-body">
-                <h5 class="card-title">每日打卡统计</h5>
                 <div class="chart-container">
                     <canvas id="checkinChart"></canvas>
                 </div>
@@ -169,15 +454,17 @@
 
         <!-- 详细数据表格 -->
         <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-table me-2"></i>打卡客户列表
+            </div>
             <div class="card-body">
-                <h5 class="card-title">打卡客户列表</h5>
                 <div id="noDataMessage" class="no-data-message">
                     请选择日期范围并点击查询按钮
                 </div>
                 <div id="tableContainer" class="table-responsive" style="display: none;">
                     <table id="checkinTable" class="table table-striped table-bordered">
                         <thead>
-                            <tr>
+                            <tr class="fixed-header">
                                 <th>序号</th>
                                 <th>日期</th>
                                 <th>姓名</th>
@@ -209,6 +496,10 @@
         $('#dateRange').daterangepicker({
             startDate: moment().subtract(6, 'days'),
             endDate: moment(),
+            maxSpan: { 
+                "years": 10 // 支持最多10年的日期范围
+            },
+            showDropdowns: true, // 允许通过下拉菜单快速选择年/月
             locale: {
                 format: 'YYYY-MM-DD',
                 applyLabel: '确定',
@@ -221,6 +512,19 @@
                 monthNames: ['一月', '二月', '三月', '四月', '五月', '六月',
                     '七月', '八月', '九月', '十月', '十一月', '十二月'],
                 firstDay: 1
+            },
+            ranges: {
+               '今天': [moment(), moment()],
+               '昨天': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+               '过去7天': [moment().subtract(6, 'days'), moment()],
+               '过去30天': [moment().subtract(29, 'days'), moment()],
+               '本月': [moment().startOf('month'), moment().endOf('month')],
+               '上月': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+               '过去3个月': [moment().subtract(3, 'month').startOf('day'), moment()],
+               '过去6个月': [moment().subtract(6, 'month').startOf('day'), moment()],
+               '过去12个月': [moment().subtract(12, 'month').startOf('day'), moment()],
+               '今年上半年': [moment().startOf('year'), moment().startOf('year').add(5, 'months').endOf('month')],
+               '今年下半年': [moment().startOf('year').add(6, 'months'), moment().startOf('year').add(11, 'months').endOf('month')]
             }
         });
 
@@ -283,8 +587,7 @@
                     maintainAspectRatio: false,
                     plugins: {
                         title: {
-                            display: true,
-                            text: '每日打卡人数统计'
+                            display: false
                         },
                         legend: {
                             position: 'top',
@@ -320,6 +623,21 @@
             });
         }
 
+        // 初始化页面
+        $(document).ready(function() {
+            // 初始化图表
+            initChart();
+            
+            // 绑定表单提交事件
+            $('#searchForm').on('submit', function(e) {
+                e.preventDefault();
+                loadData();
+            });
+            
+            // 首次加载数据
+            loadData();
+        });
+
         // 加载数据
         function loadData() {
             const dateRange = $('#dateRange').val();
@@ -330,6 +648,9 @@
             $('#noDataMessage').text('正在加载数据...');
             $('#noDataMessage').show();
             $('#tableContainer').hide();
+            
+            // 重置统计卡片为加载状态
+            $('#totalCheckinCount, #exerciseCheckinCount, #dietCheckinCount').html('<span class="spinner-border text-primary" role="status" style="width: 1.5rem; height: 1.5rem;"><span class="visually-hidden">Loading...</span></span>');
             
             // 获取数据
             $.ajax({
@@ -354,14 +675,14 @@
                         $('#noDataMessage').hide();
                         $('#tableContainer').show();
                     }
-                    
-                    // 显示统计卡片
-                    $('#statsCards').show();
                 },
                 error: function(error) {
                     console.error('获取数据失败:', error);
                     $('#noDataMessage').text('获取数据失败，请稍后重试');
                     $('#tableContainer').hide();
+                    
+                    // 清除加载占位符
+                    $('#totalCheckinCount, #exerciseCheckinCount, #dietCheckinCount').text('0');
                 }
             });
         }
@@ -378,6 +699,7 @@
                 dietUsers += day.dietUsers;
             });
             
+            // 设置数值，移除加载动画
             $('#totalCheckinCount').text(totalUsers);
             $('#exerciseCheckinCount').text(exerciseUsers);
             $('#dietCheckinCount').text(dietUsers);
@@ -470,7 +792,7 @@
                         <td>${dietTimeHtml}</td>
                         <td>${checkinTypes.join(' ')}</td>
                         <td>
-                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}">
+                            <a href="javascript:void(0);" class="btn-details" data-phone="${user.phone}" data-date="${user.date}" role="button">
                                 <i class="fas fa-search"></i>查看详情
                             </a>
                         </td>
@@ -481,46 +803,42 @@
             // 添加点击事件，跳转到打卡详情页
             $('.clickable-row').on('click', function() {
                 const phone = $(this).data('phone');
-                const date = $(this).data('date');
-                const dateObj = new Date(date);
                 
                 // 构建查询参数，获取当前选择的日期范围
                 const dateRange = $('#dateRange').val();
                 const [startDate, endDate] = dateRange.split(' - ');
                 
-                // 跳转到打卡详情页并自动触发查询，传递日期范围
-                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+                // 记录日期范围和手机号
+                console.log('行点击 - 跳转到详情页: ', {
+                    phone: phone,
+                    startDate: startDate,
+                    endDate: endDate
+                });
+                
+                // 在新窗口打开详情页面
+                window.open(`/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`, '_blank');
             });
             
             // 给查看详情按钮添加点击事件
             $('.btn-details').on('click', function(e) {
                 e.stopPropagation(); // 阻止事件冒泡到行
                 const phone = $(this).data('phone');
-                const date = $(this).data('date');
                 
                 // 构建查询参数，获取当前选择的日期范围
                 const dateRange = $('#dateRange').val();
                 const [startDate, endDate] = dateRange.split(' - ');
                 
-                // 跳转到打卡详情页并自动触发查询，传递日期范围
-                window.location.href = `/statistics/checkin-record?phone=${phone}&startDate=${startDate}&endDate=${endDate}&autoQuery=true`;
+                // 记录日期范围和手机号
+                console.log('跳转到详情页: ', {
+                    phone: phone,
+                    startDate: startDate,
+                    endDate: endDate
+                });
+                
+                // 在新窗口打开详情页面
+                window.open(`/statistics/checkin-record?phone=${encodeURIComponent(phone)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&autoQuery=true`, '_blank');
             });
         }
-
-        // 初始化页面
-        $(document).ready(function() {
-            // 初始化图表
-            initChart();
-            
-            // 绑定表单提交事件
-            $('#searchForm').on('submit', function(e) {
-                e.preventDefault();
-                loadData();
-            });
-            
-            // 首次加载数据
-            loadData();
-        });
     </script>
 </body>
 </html> 

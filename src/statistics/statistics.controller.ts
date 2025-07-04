@@ -46,13 +46,50 @@ export class StatisticsController {
       `Rendering checkin-record statistics page, with params: phone=${phone}, name=${name}, startDate=${startDate}, endDate=${endDate}, autoQuery=${autoQuery}`,
     );
 
+    // 验证日期格式
+    if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      this.logger.warn(`开始日期格式无效: ${startDate}，重置为空`);
+      startDate = '';
+    }
+
+    if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      this.logger.warn(`结束日期格式无效: ${endDate}，重置为空`);
+      endDate = '';
+    }
+
+    // 确保日期有效性
+    if (startDate && endDate) {
+      const startDateObj = new Date(startDate);
+      const endDateObj = new Date(endDate);
+      
+      // 日期无效时重置
+      if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+        this.logger.warn(`日期值无效，重置为空`);
+        startDate = '';
+        endDate = '';
+      }
+      // 如果开始日期晚于结束日期，交换它们
+      else if (startDateObj > endDateObj) {
+        this.logger.warn(`开始日期晚于结束日期，交换日期值`);
+        const temp = startDate;
+        startDate = endDate;
+        endDate = temp;
+      }
+    }
+    
+    this.logger.log(`最终使用的日期范围: startDate=${startDate}, endDate=${endDate}`);
+
+    // 确保autoQuery是布尔值
+    const shouldAutoQuery = autoQuery === 'true';
+    this.logger.log(`自动查询设置: ${shouldAutoQuery}`);
+
     return {
       session: req.session,
       phone: phone || '',
       name: name || '',
       startDate: startDate || '',
       endDate: endDate || '',
-      autoQuery: autoQuery === 'true',
+      autoQuery: shouldAutoQuery,
     };
   }
 

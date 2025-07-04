@@ -6,17 +6,17 @@ export class OrderExam {
   ID: number;
 
   @Column({ name: 'OrderID' })
-  OrderID: number;
+  orderId: number;
 
   @Column({ name: 'ExamID' })
-  ExamID: number;
+  examId: number;
 
   @Column({ name: 'hospital_id' })
-  hospital_id: number;
+  hospitalId: number;
 
   @Column({ name: 'system_id' })
-  system_id: number;
+  systemId: number;
 
   @Column({ name: 'api_id', nullable: true })
-  api_id: number;
+  apiId: number;
 } 

@@ -9,7 +9,7 @@ export class OrderReviewEntity {
   ID: number;
 
   @Column({ name: 'OrderID' })
-  orderId: string;
+  orderId: number;
 
   @Column({ name: 'ReviewID' })
   reviewId: number;
@@ -24,7 +24,7 @@ export class OrderReviewEntity {
   systemId: number;
 
   @ManyToOne(() => OrderEntity)
-  @JoinColumn({ name: 'OrderID', referencedColumnName: 'orderId' })
+  @JoinColumn({ name: 'OrderID', referencedColumnName: 'ID' })
   order: OrderEntity;
 
   @ManyToOne(() => ReviewEntity, (review) => review.orderReviews)

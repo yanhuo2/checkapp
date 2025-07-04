@@ -162,7 +162,9 @@ export class OrderService {
 
       // 添加性别筛选条件
       if (gender) {
-        queryBuilder = queryBuilder.andWhere('c.gender = :gender', { gender });
+        const genderValue = gender === '男' ? 'M' : (gender === '女' ? 'F' : gender);
+        queryBuilder = queryBuilder.andWhere('c.gender = :gender', { gender: genderValue });
+        this.logger.log(`性别筛选: ${gender} 被转换为 ${genderValue}`);
       }
 
       // 添加年龄范围筛选条件
@@ -598,6 +600,7 @@ export class OrderService {
 
       // 根据需求，返回指定的医院列表（修正名称）
       const hospitals = [
+        "Excel数据导入", // 添加 Excel数据导入 选项
         "黄冈市中心医院（袋鼠）", 
         "黄冈市中心医院（体软）", 
         "黄冈市中医院（体软）", 

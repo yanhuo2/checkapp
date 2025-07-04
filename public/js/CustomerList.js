@@ -921,6 +921,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         age = calculatedAge.toString();
       }
+      
+      // 格式化性别显示
+      let genderDisplay = '-';
+      if (customer.gender) {
+        if (customer.gender === 'M' || customer.gender === 'm') {
+          genderDisplay = '男';
+        } else if (customer.gender === 'F' || customer.gender === 'f') {
+          genderDisplay = '女';
+        } else {
+          genderDisplay = customer.gender; // 保留原始值
+        }
+      }
 
       // 计算序号，考虑分页
       const rowNumber = (currentPage - 1) * pageSize + index + 1;

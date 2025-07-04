@@ -14,6 +14,20 @@ export class PhysicalExamService {
     return this.physicalExamRecordRepository.find({
       where: { orderId: parseInt(orderId) },
       order: { exam_date: 'DESC' },
+      select: [
+        'ID',
+        'userId',
+        'orderId',
+        'exam_date',
+        'height',
+        'weight',
+        'bmi',
+        'bust',
+        'waist',
+        'hip',
+        'systolic_pressure',
+        'diastolic_pressure'
+      ]
     });
   }
 
@@ -23,6 +37,20 @@ export class PhysicalExamService {
     return this.physicalExamRecordRepository.find({
       where: { userId: parseInt(customerId) },
       order: { exam_date: 'DESC' },
+      select: [
+        'ID',
+        'userId',
+        'orderId',
+        'exam_date',
+        'height',
+        'weight',
+        'bmi',
+        'bust',
+        'waist',
+        'hip',
+        'systolic_pressure',
+        'diastolic_pressure'
+      ]
     });
   }
 } 

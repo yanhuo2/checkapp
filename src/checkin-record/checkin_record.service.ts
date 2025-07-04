@@ -107,8 +107,26 @@ export class CheckinRecordService {
     const params = [phone];
 
     if (startDate && endDate) {
-      query += ` AND DATE(cr.Completion_Time) BETWEEN ? AND ?`;
-      params.push(startDate, endDate);
+      // 详细记录日期范围
+      console.log(`日期范围筛选 - 开始日期: ${startDate}, 结束日期: ${endDate}`);
+      
+      // 验证日期格式
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+        console.error('日期格式无效，期望格式: YYYY-MM-DD');
+        // 如果日期格式无效，仍然继续但记录错误
+      } else {
+        // 添加日期范围限制
+        query += ` AND cr.Completion_Time BETWEEN ? AND ?`;
+        
+        // 转换为完整的日期时间格式
+        const startDateTime = `${startDate} 00:00:00`;
+        const endDateTime = `${endDate} 23:59:59`;
+        
+        params.push(startDateTime, endDateTime);
+        console.log(`添加日期范围条件: ${startDateTime} 到 ${endDateTime}`);
+      }
+    } else {
+      console.log('未提供日期范围，将返回所有记录');
     }
 
     query += ` ORDER BY cr.Completion_Time DESC, cr.ID DESC`;
