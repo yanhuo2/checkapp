@@ -193,40 +193,40 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 乳腺术后复查
+-- 随访记录1：电话随访 - 体重变化监测
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 
-'门诊复查乳腺术后情况。双侧乳腺B超显示术后恢复良好，无复发征象，建议定期乳腺自查和专业筛查。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
-WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
-
--- 随访记录2：电话随访 - 骨质疏松管理
-INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 8 DAY), 
-'电话随访骨质疏松治疗情况。患者规律服药，钙剂补充充足，运动锻炼坚持良好。建议1年后复查骨密度。', 
-DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
-WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
-
--- 随访记录3：企业微信随访 - 更年期症状管理
-INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 
-'通过企业微信了解更年期症状。潮热症状有所缓解，情绪状态改善，睡眠质量仍需改善。建议继续心理咨询。', 
-DATE_ADD(CURDATE(), INTERVAL 45 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
-WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
-
--- 随访记录4：电话随访 - 健康生活指导
-INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 6 DAY), 
-'电话随访生活方式调整情况。瑜伽锻炼坚持良好，饮食结构合理，工作压力有所缓解。鼓励继续保持健康生活方式。', 
+SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
+'电话随访体重变化监测。患者体重由68.5kg减至66.8kg，BMI从27.3降至26.6，达到初步减重目标。鼓励继续保持低能量饮食和规律运动，目标BMI<25。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 女性健康筛查
+-- 随访记录2：微信随访 - 腰围与体脂率测量
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 25 DAY), 
-'计划进行女性专项健康筛查，包括乳腺癌筛查、宫颈癌筛查、骨密度检查等。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
-WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
+SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 
+'微信随访指导腰围与体脂率测量。教授正确测量方法，腰围92cm(目标<90cm)，体脂率28%(目标<25%)。强调这些指标与BMI共同评估身体成分，建议增加力量训练改善肌肉比例。', 
+DATE_ADD(CURDATE(), INTERVAL 20 DAY), @DONE_STATUS_ID, @DEMO_USER_ID, NOW()
+WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
+
+-- 随访记录3：门诊随访 - 超重引起的血脂异常
+INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
+SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 30 DAY), 
+'门诊随访评估超重引起的血脂异常。检测总胆固醇5.8mmol/L，甘油三酯2.2mmol/L，均轻度升高。建议继续BMI管理，加强饮食中脂肪控制，增加可溶性纤维摄入，必要时考虑药物治疗。', 
+DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
+
+-- 随访记录4：电话随访 - 健康饮食计划
+INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
+SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 
+'电话随访制定健康饮食计划。基于BMI管理需求，设计每日热量摄入1800kcal，碳水:蛋白质:脂肪比例为5:3:2，强调高纤维食物，提供适合办公室人群的便捷健康食谱。', 
+DATE_ADD(CURDATE(), INTERVAL 20 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
+WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
+
+-- 随访记录5：待随访 - 长期体重管理策略
+INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
+SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 7 DAY), 
+'计划讨论长期体重管理策略，避免体重反弹，建立健康体重维持计划，调整能量平衡，设定BMI维持目标，制定长期监测计划。', 
+DATE_ADD(CURDATE(), INTERVAL 40 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
+WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 
 -- =====================================================
 -- 5. 验证插入结果

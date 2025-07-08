@@ -197,38 +197,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：电话随访 - 哮喘控制情况
+-- 随访记录1：电话随访 - 围绝经期症状评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 
-'电话随访哮喘控制情况。最近1周未发作，运动耐量有所提高。提醒按时用药，避免过敏原。', 
+'电话随访围绝经期症状评估。患者反馈近期潮热症状加重，每天发作5-6次，严重影响日常生活和睡眠质量。建议适当增加大豆类食物摄入，考虑低剂量激素替代治疗。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：微信随访 - 学习压力情况
+-- 随访记录2：微信随访 - 骨质疏松预防
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 
-'微信关怀学习和生活状况。反映学习压力较大，注意力不集中问题仍存在。建议调整学习方法。', 
+'微信随访围绝经期骨质疏松预防。建议患者每日补充钙剂800mg和维生素D 800IU，增加负重运动，定期监测骨密度，预防围绝经期后骨质疏松。', 
 DATE_ADD(CURDATE(), INTERVAL 7 DAY), @DONE_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：门诊随访 - 心脏复查
+-- 随访记录3：门诊随访 - 激素水平检测
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 30 DAY), 
-'门诊复查心脏功能。心脏彩超显示修补处恢复良好，心功能正常。生长发育符合年龄标准。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+'门诊随访激素水平检测。FSH和E2水平提示处于围绝经期，子宫B超检查正常。讨论了围绝经期相关症状管理策略，建议3个月后复查激素水平。', 
+DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 药物调整
+-- 随访记录4：电话随访 - 情绪管理指导
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 45 DAY), 
-'电话了解ADHD药物效果。专注力有改善，但仍有副作用如食欲下降。建议继续观察。', 
+'电话随访围绝经期情绪管理。患者反映情绪波动明显，易怒易哭，建议进行放松训练和冥想，必要时考虑心理咨询和低剂量抗抑郁药物辅助治疗。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待处理随访 - 过敏季节预防
+-- 随访记录5：待处理随访 - 生活方式调整
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, CURDATE(), 
-'春季过敏预防提醒，指导如何避免花粉过敏，调整用药方案。', 
+'计划随访围绝经期生活方式调整。指导饮食结构调整、运动方案制定、睡眠环境优化，帮助缓解围绝经期症状，提高生活质量。', 
 DATE_ADD(CURDATE(), INTERVAL 7 DAY), @PENDING_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

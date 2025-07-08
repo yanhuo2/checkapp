@@ -189,38 +189,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：电话随访 - 哮喘控制情况
+-- 随访记录1：电话随访 - BMI与工作压力管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 8 DAY), 
-'电话随访哮喘控制情况。患者反馈最近哮喘发作频率减少，吸入药物使用规律，但春季花粉过敏期需要特别注意防护。建议继续规律用药，避免过敏原接触。', 
+'电话随访BMI与工作压力管理。患者BMI为26.8kg/m²，属于超重范围。由于工作压力导致情绪性进食增加，建议采用正念饮食，建立压力缓解机制，制定办公室活动计划降低BMI。', 
 DATE_ADD(CURDATE(), INTERVAL 45 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：企业微信随访 - 甲状腺功能监测
+-- 随访记录2：企业微信随访 - 饮食日记指导
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 
-'通过企业微信进行甲状腺功能随访。患者甲状腺激素水平基本正常，左甲状腺素服用依从性良好，无明显不良反应。建议3个月后复查甲状腺功能。', 
-DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
+'微信随访指导饮食日记记录。为监测BMI变化，教授使用手机APP记录每日食物摄入和热量计算，识别高热量食物，分析饮食模式。审查一周记录显示甜食和高脂食物比例偏高。', 
+DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：门诊随访 - 妇科术后复查
+-- 随访记录3：门诊随访 - 办公室久坐人群BMI管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 25 DAY), 
-'门诊复查卵巢囊肿术后情况。B超检查显示术后恢复良好，无复发征象，月经周期正常。建议定期妇科检查，注意乳腺自查。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+'门诊随访办公室久坐人群BMI管理。提供适合办公环境的活动建议，如站立办公、楼梯代替电梯、工间微运动等。制定每2小时活动5分钟计划，预防久坐相关代谢问题。', 
+DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 生活方式指导
+-- 随访记录4：电话随访 - 周末活动计划制定
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 
-'电话随访了解工作压力和生活方式。患者反馈工作压力大，睡眠质量不佳，运动量不足。建议调整作息时间，增加运动量，学习压力管理技巧。', 
+'电话随访制定周末活动计划。针对工作日活动量不足导致的BMI上升问题，设计适合周末的中等强度活动组合，包括快走、游泳和轻度力量训练，每次45-60分钟，心率控制在最大心率的60-70%。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 定期健康评估
+-- 随访记录5：待随访 - BMI变化与心理健康评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 10 DAY), 
-'计划进行女性健康专项评估，重点关注乳腺健康、甲状腺功能、哮喘控制状况及生活方式改善情况。', 
+'计划评估BMI变化与心理健康关系。讨论情绪性饮食模式，探索工作压力与BMI上升的关联，提供压力管理和情绪调节技巧，制定心理-生理综合干预方案。', 
 DATE_ADD(CURDATE(), INTERVAL 60 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

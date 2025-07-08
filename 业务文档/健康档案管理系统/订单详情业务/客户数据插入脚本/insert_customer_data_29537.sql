@@ -193,40 +193,40 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 骨折术后复查
+-- 随访记录1：电话随访 - BMI异常增高管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 
-'门诊复查胫骨骨折术后情况。X线片显示骨折愈合良好，内固定物位置正常，关节活动度恢复满意。建议继续康复训练。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
-WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
-
--- 随访记录2：电话随访 - 痛风管理
-INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 14 DAY), 
-'电话随访痛风控制情况。患者饮食控制良好，尿酸水平稳定在正常范围，近期无急性发作。建议继续规律服药。', 
-DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
+SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 
+'电话随访BMI异常增高管理。检测到患者BMI达到32.1kg/m²，属于肥胖I级，血脂异常风险明显增加。建议制定减重计划，饮食控制结合运动，目标3个月内BMI降至29以下。', 
+DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：企业微信随访 - 康复训练指导
+-- 随访记录2：企业微信随访 - 代谢综合征风险评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 
-'通过企业微信指导康复训练。患者训练计划执行良好，关节活动度改善，肌力恢复。提醒注意训练强度控制。', 
-DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
+SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
+'微信随访进行代谢综合征风险评估。因BMI持续超标，患者已出现高血压、血脂异常和空腹血糖受损表现。建议坚持低热量饮食，每日记录摄入量，控制碳水化合物比例。', 
+DATE_ADD(CURDATE(), INTERVAL 21 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 肾结石预防
+-- 随访记录3：门诊随访 - 肥胖相关并发症筛查
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 4 DAY), 
-'电话随访肾结石术后情况。患者饮水量充足，定期B超检查无新发结石，尿液检查正常。建议继续预防措施。', 
-DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 
+'门诊随访进行肥胖相关并发症筛查。除BMI超标外，发现轻度脂肪肝、颈动脉内膜增厚和睡眠呼吸暂停风险。建议BMI管理同时治疗相关并发症，必要时考虑专科会诊。', 
+DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
+
+-- 随访记录4：电话随访 - 行为改变指导
+INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
+SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 
+'电话随访进行行为改变指导。针对BMI异常，制定渐进式目标，推荐食物替代策略和情绪管理技巧，建立饮食运动日记，每周回顾进展，强化积极改变。', 
+DATE_ADD(CURDATE(), INTERVAL 15 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 运动医学评估
+-- 随访记录5：待随访 - 减重效果评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
-SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 18 DAY), 
-'计划进行运动医学专项评估，包括关节功能、肌力测试、运动损伤风险评估等。', 
-DATE_ADD(CURDATE(), INTERVAL 120 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
-WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
+SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 7 DAY), 
+'计划进行减重效果评估，测量体重、腰围和BMI变化，评估饮食运动计划依从性，检测代谢指标改善情况，根据评估结果调整下阶段BMI管理策略。', 
+DATE_ADD(CURDATE(), INTERVAL 30 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
+WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 
 -- =====================================================
 -- 5. 验证插入结果

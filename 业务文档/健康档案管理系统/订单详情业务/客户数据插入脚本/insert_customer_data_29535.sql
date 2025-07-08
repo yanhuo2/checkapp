@@ -193,38 +193,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 心脏术后复查
+-- 随访记录1：门诊随访 - 心脏病患者BMI管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 
-'门诊复查心脏搭桥术后情况。心电图示窦性心律，心功能评估良好，运动耐量较前明显提高。建议继续规律服药，保持运动锻炼。', 
+'门诊评估心脏病患者BMI管理情况。当前BMI为24.8kg/m²，体重维持稳定，对心脏负荷控制良好。心内科建议维持健康体重对术后恢复和预防心血管事件至关重要，继续保持当前饮食和运动方案。', 
 DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：电话随访 - 糖尿病管理
+-- 随访记录2：电话随访 - 糖尿病患者BMI监测
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
-'电话随访糖尿病控制情况。患者血糖监测记录规律，空腹血糖6.5-7.2mmol/L，餐后血糖控制在10mmol/L以下，糖化血红蛋白6.8%。', 
+'电话随访糖尿病患者BMI监测。患者体重较6个月前下降3.5kg，BMI从26.2降至24.8，有效改善胰岛素敏感性，血糖控制更稳定。鼓励继续维持健康体重，提醒监测腰围指标。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：企业微信随访 - 用药指导
+-- 随访记录3：企业微信随访 - 老年人体重管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 
-'通过企业微信进行用药指导。患者服药依从性良好，无明显药物不良反应，肝功能正常。提醒定期复查血脂和肝功能。', 
+'微信随访老年人体重管理。患者BMI稳定在24.8kg/m²的理想范围，对维持心血管健康有利。提供适合老年人的BMI评估标准，强调肌肉量维持的重要性，推荐结合力量训练和有氧运动，预防老年肌少症。', 
 DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 康复指导
+-- 随访记录4：电话随访 - 体成分分析与BMI指导
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 3 DAY), 
-'电话随访康复锻炼情况。患者坚持太极拳和快走锻炼，体能状态良好，无胸闷胸痛症状。鼓励继续坚持，适量增加运动强度。', 
+'电话随访体成分分析结果解读。患者体脂率降低，肌肉比例增加，虽然BMI未明显变化，但体成分改善有利于代谢健康。建议继续太极拳练习增强核心肌群，提高基础代谢率，维持健康体重。', 
 DATE_ADD(CURDATE(), INTERVAL 45 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 综合健康评估
+-- 随访记录5：待随访 - BMI与多种慢性病关系评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 20 DAY), 
-'计划进行老年人综合健康评估，包括心血管功能、糖尿病并发症筛查、认知功能评估等。', 
+'计划评估BMI与患者多种慢性病（冠心病、糖尿病、高脂血症）的相互关系，分析体重变化对各项指标的影响，制定精准化的BMI控制目标和策略，提高综合慢病管理效果。', 
 DATE_ADD(CURDATE(), INTERVAL 120 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

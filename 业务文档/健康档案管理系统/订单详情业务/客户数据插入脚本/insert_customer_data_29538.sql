@@ -193,38 +193,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：电话随访 - 心理健康
+-- 随访记录1：电话随访 - 低BMI健康风险评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 
-'电话随访抑郁症治疗情况。患者情绪有所改善，但学习压力仍大，服药依从性良好。建议继续心理治疗，加强生活规律。', 
+'电话随访低BMI健康风险评估。患者BMI为16.8kg/m²，显著低于正常范围，与营养不良和贫血相关。建议每天增加500-800卡路里摄入，高蛋白质饮食，每2周体重增加0.5-1kg为宜。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：企业微信随访 - 营养指导
+-- 随访记录2：企业微信随访 - BMI与营养状态改善
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
-'通过企业微信进行营养指导。患者体重有所增加，贫血症状改善，但饮食习惯仍需调整。提供详细的营养计划。', 
+'微信随访BMI与营养状态改善。患者体重增加1.5kg，BMI提升至17.2kg/m²，但仍处于偏低状态。血红蛋白上升至102g/L，仍需继续铁剂补充。提供高能量、高蛋白质且易消化的食物清单，制定分餐计划避免胃肠负担过重。', 
 DATE_ADD(CURDATE(), INTERVAL 21 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：门诊随访 - 术后复查
+-- 随访记录3：门诊随访 - 术后营养与BMI恢复计划
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 18 DAY), 
-'门诊复查阑尾炎术后情况。腹部愈合良好，无并发症，胃肠功能恢复正常。建议注意饮食调理，避免过度刺激。', 
-DATE_ADD(CURDATE(), INTERVAL 180 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
+'门诊随访术后营养与BMI恢复计划。阑尾炎术后患者BMI恢复缓慢，需要精细化饮食策略。建议采用小而频的进餐方式，每日5-6餐，优先补充优质蛋白质和微量元素，控制单次进食量减轻胃肠负担，目标3个月内BMI达到18.5kg/m²。', 
+DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 学习生活指导
+-- 随访记录4：电话随访 - BMI与心理健康互动
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 3 DAY), 
-'电话随访学习和生活情况。患者时间管理有改善，但睡眠时间仍不足。建议制定合理的作息计划，增加户外活动。', 
+'电话随访BMI与心理健康互动关系。患者抑郁症状与低BMI存在相互影响，食欲下降导致体重减轻，营养不足又加重抑郁表现。制定"营养-心理"双重干预方案，先解决进食障碍，再稳步提升BMI，同时记录情绪和体重变化相关性。', 
 DATE_ADD(CURDATE(), INTERVAL 15 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 心理健康评估
+-- 随访记录5：待随访 - 青年学生健康BMI范围评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 14 DAY), 
-'计划进行青年学生心理健康综合评估，包括抑郁症治疗效果、学习适应性、社交能力等。', 
+'计划进行青年学生BMI综合评估，设立个性化BMI目标，考虑年龄、体型和学习生活压力因素，制定循序渐进的体重管理方案，改善营养状态，促进健康体重增长，预防BMI过低引起的免疫力下降和疲劳问题。', 
 DATE_ADD(CURDATE(), INTERVAL 60 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

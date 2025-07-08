@@ -225,38 +225,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 心脏功能复查
+-- 随访记录1：门诊随访 - 围绝经期症状评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 30 DAY), 
-'心内科门诊复查。心脏超声显示搭桥血管通畅，心功能稳定。血压控制良好，继续现有治疗方案。', 
+'门诊随访围绝经期健康评估。月经周期紊乱，已有4个月不规律，伴有轻度潮热症状。激素水平检测显示FSH升高，E2下降，处于围绝经早期。已排除其他妇科疾病。建议3个月后复查激素水平。', 
 DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：电话随访 - 血糖监测指导
+-- 随访记录2：电话随访 - 围绝经期症状管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 
-'电话指导血糖监测。空腹血糖8-10mmol/L，餐后血糖偏高。强调饮食控制重要性，调整用药时间。', 
+'电话随访围绝经期症状管理。患者反馈夜间潮热和盗汗频繁，睡眠质量差。建议采用降温措施如薄被、凉爽睡衣，避免咖啡因和辛辣食物，考虑中药调理。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：电话随访 - 用药依从性
+-- 随访记录3：电话随访 - 情绪波动管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 
-'电话了解用药情况。患者服药依从性良好，家人监督到位。提醒注意药物不良反应。', 
+'电话随访围绝经期情绪波动管理。患者表示情绪不稳定，易怒易哭。建议规律运动，尝试瑜伽和冥想，保持社交活动，必要时考虑心理咨询。', 
 DATE_ADD(CURDATE(), INTERVAL 21 DAY), @DONE_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：微信随访 - 生活质量关怀
+-- 随访记录4：微信随访 - 营养和骨骼健康
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 25 DAY), 
-'微信关怀生活状况。反映最近活动后气短加重，建议减少活动强度，密切观察病情变化。', 
+'微信随访围绝经期营养和骨骼健康。指导高钙饮食和维生素D摄入，推荐每日负重运动如步行和轻度力量训练，预防骨质疏松。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待处理随访 - 秋冬季健康防护
+-- 随访记录5：待处理随访 - 激素替代治疗评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, CURDATE(), 
-'秋冬季节健康防护指导，预防感冒和心脑血管疾病急性发作，调整用药和生活方式。', 
+'计划随访评估围绝经期激素替代治疗的必要性和可行性，讨论治疗的益处和风险，结合患者症状严重程度和个人病史综合评估。', 
 DATE_ADD(CURDATE(), INTERVAL 7 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

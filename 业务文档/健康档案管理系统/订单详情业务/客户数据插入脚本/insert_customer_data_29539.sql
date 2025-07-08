@@ -193,38 +193,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 肝功能复查
+-- 随访记录1：门诊随访 - 肝功能改善与BMI优化
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 16 DAY), 
-'门诊复查肝功能。肝功能指标明显改善，AFP正常，B超显示肝脏形态良好。戒酒效果显著，建议继续保持。', 
+'门诊随访肝功能改善与BMI优化。患者BMI从31.2kg/m²下降至28.4kg/m²，肝功能指标明显改善，肝脏脂肪含量减少。戒酒和体重管理双管齐下效果显著，推荐继续控制BMI至标准范围。', 
 DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：电话随访 - 血压管理
+-- 随访记录2：电话随访 - 高血压与BMI关系监测
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 11 DAY), 
-'电话随访血压控制情况。血压稳定在130/85mmHg左右，服药依从性良好，无明显不良反应。建议继续监测。', 
+'电话随访高血压与BMI关系监测。体重每下降2kg，收缩压平均下降4mmHg，患者现BMI为28.4kg/m²，血压稳定在130/85mmHg。制定下一阶段目标：BMI降至27kg/m²，通过减重优化血压控制，有望减少降压药物剂量。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：企业微信随访 - 戒酒支持
+-- 随访记录3：企业微信随访 - BMI与肝脏恢复关系
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 6 DAY), 
-'通过企业微信了解戒酒情况。患者戒酒意志坚定，参加互助会活动积极，家人支持度高。鼓励继续坚持。', 
+'微信随访BMI与肝脏恢复关系。解释减重对肝细胞再生的积极影响，患者BMI下降趋势良好，腰围减少5.2cm，腹部脂肪明显减少，肝区不适感消失。推荐进一步优化饮食结构，强调低糖饮食对脂肪肝改善的重要性。', 
 DATE_ADD(CURDATE(), INTERVAL 21 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 生活方式指导
+-- 随访记录4：电话随访 - 戒酒后BMI变化管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 
-'电话随访生活方式改变情况。运动习惯良好，饮食控制严格，体重有所下降。建议继续保持健康生活方式。', 
+'电话随访戒酒后BMI变化管理。戒酒初期患者体重波动大，现已稳定，运动量增加，BMI下降趋势良好。观察到肌肉力量增强，体脂率下降，新增慢跑训练心率控制在120-135bpm，强调身体成分变化比体重数字更重要。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 肝癌筛查
+-- 随访记录5：待随访 - 肝癌风险与BMI综合评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 30 DAY), 
-'计划进行肝癌筛查复查，包括肝功能全套、AFP、肝脏MRI等，监测术后恢复情况。', 
+'计划进行肝癌风险与BMI综合评估，分析BMI与肝癌风险标志物的关联变化，制定更精准的体重管理方案。安排肝脏MRI检查评估脂肪含量变化，目标半年内BMI降至25kg/m²以下，最大程度降低肝癌发生风险。', 
 DATE_ADD(CURDATE(), INTERVAL 180 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

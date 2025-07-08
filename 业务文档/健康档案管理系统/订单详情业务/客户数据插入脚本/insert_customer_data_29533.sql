@@ -196,38 +196,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：电话随访 - 血压监测
+-- 随访记录1：电话随访 - BMI评估和体重管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 
-'电话随访患者高血压控制情况。患者反馈每日按时服药，血压控制在130/80mmHg左右，无头晕、心悸等不适症状。建议继续规律服药，定期监测血压。', 
+'电话随访BMI评估和体重管理指导。目前BMI为28.5kg/m²，属于超重状态，增加代谢综合征风险。建议每周减重0.5-1kg，增加有氧运动，减少精制碳水化合物摄入。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：企业微信随访 - 糖尿病管理
+-- 随访记录2：企业微信随访 - 饮食结构调整
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
-'通过企业微信进行糖尿病管理随访。患者血糖控制良好，空腹血糖6.2-6.8mmol/L，餐后2小时血糖8.0-9.5mmol/L。饮食控制得当，运动量适中。建议继续当前治疗方案，注意足部护理。', 
+'通过企业微信进行饮食结构调整指导。建议采用地中海式饮食，增加蔬菜水果和优质蛋白质摄入，减少高脂高糖食物，控制总热量，辅助BMI管理和体重控制。', 
 DATE_ADD(CURDATE(), INTERVAL 45 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：门诊随访 - 术后复查
+-- 随访记录3：门诊随访 - 体成分检测评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 30 DAY), 
-'门诊复查膝关节镜术后恢复情况。患者膝关节活动度良好，无明显疼痛和肿胀，行走正常。建议继续适量运动，避免剧烈运动，如有不适及时就诊。', 
+'门诊体成分检测评估。体脂率32%，肌肉量不足，内脏脂肪指数偏高，代谢年龄大于实际年龄。建议增加力量训练，提高基础代谢率，改善BMI。', 
 DATE_ADD(CURDATE(), INTERVAL 90 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 生活方式指导
+-- 随访记录4：电话随访 - 运动计划制定
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 3, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 
-'电话随访了解患者戒烟后的身体状况和生活质量改善情况。患者反馈戒烟2年来，咳嗽明显减少，运动耐力有所提升，睡眠质量改善。鼓励患者继续保持健康生活方式。', 
+'电话随访制定个性化运动计划。推荐每周3-4次中强度有氧运动，每次30-40分钟，配合2次力量训练，避免运动损伤，循序渐进增加运动量，有效降低BMI。', 
 DATE_ADD(CURDATE(), INTERVAL 60 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待随访 - 定期健康评估
+-- 随访记录5：待随访 - BMI改善效果评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 3, @DEMO_USER_ID, DATE_ADD(CURDATE(), INTERVAL 15 DAY), 
-'计划进行定期健康评估，了解患者近期健康状况，评估慢性病控制效果，调整健康管理方案。', 
+'计划进行BMI改善效果评估，检测体重变化，评估饮食和运动计划执行情况，必要时调整健康管理策略。', 
 DATE_ADD(CURDATE(), INTERVAL 45 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 

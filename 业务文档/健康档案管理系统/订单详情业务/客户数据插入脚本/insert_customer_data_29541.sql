@@ -205,38 +205,38 @@ WHERE @customer_exists > 0 AND @DRINKING_ID > 0;
 
 SELECT '=== 开始插入随访数据 ===' as '';
 
--- 随访记录1：门诊随访 - 精神科复诊
+-- 随访记录1：门诊随访 - BMI与精神健康的关联评估
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @VISIT_FOLLOWUP_ID, '总检医生', 2, @OPERATOR_USER_ID, DATE_SUB(CURDATE(), INTERVAL 14 DAY), 
-'精神科门诊复诊。抑郁症状有所缓解，但睡眠问题仍存在。调整用药剂量，建议配合心理治疗。', 
+'门诊评估BMI与抑郁症状的关联。患者BMI为29.7kg/m²，属于肥胖前期，情绪低落时体重增加明显。研究表明体重过高可能加重抑郁症状，已制定BMI控制方案，目标3个月内降至27kg/m²。', 
 DATE_ADD(CURDATE(), INTERVAL 30 DAY), @DONE_STATUS_ID, @OPERATOR_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @VISIT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录2：电话随访 - 药物副作用监测
+-- 随访记录2：电话随访 - 多囊卵巢与BMI监测
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 
-'电话了解用药情况。反映有轻微恶心和头晕，建议餐后服药。情绪稳定性有改善。', 
+'电话随访多囊卵巢综合征与BMI管理。提醒患者减重5-10%可显著改善PCOS症状和胰岛素抵抗。记录患者腰围变化，建议低碳水饮食和规律运动，避免碳水和糖分摄入过多引起血糖波动。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录3：微信随访 - 心理状态关怀
+-- 随访记录3：微信随访 - 情绪性进食与BMI关系
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 
-'微信心理健康关怀。工作压力仍然较大，情绪波动明显。提供放松技巧和心理支持。', 
+'微信随访情绪性进食与BMI关系。患者抑郁情绪加重时会通过高碳水、高糖食物缓解，导致BMI上升。推荐情绪日记结合食物摄入记录，识别情绪触发因素，提供健康替代食物选择清单，建立非食物应对策略。', 
 DATE_ADD(CURDATE(), INTERVAL 7 DAY), @DONE_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录4：电话随访 - 睡眠质量评估
+-- 随访记录4：电话随访 - 内分泌紊乱与BMI管理
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @PHONE_FOLLOWUP_ID, '健管师', 4, @HEALTH_MANAGER_ID, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 
-'电话评估睡眠情况。入睡时间有所提前，但睡眠深度不够。建议调整睡眠卫生习惯。', 
+'电话随访内分泌紊乱与BMI管理。PCOS和甲状腺问题均影响代谢率和体重调节，患者BMI波动较大。设计内分泌专项BMI管理方案，结合药物治疗和生活方式干预，稳定激素水平，促进体重均衡。', 
 DATE_ADD(CURDATE(), INTERVAL 14 DAY), @DONE_STATUS_ID, @HEALTH_MANAGER_ID, NOW()
 WHERE @customer_exists > 0 AND @PHONE_FOLLOWUP_ID > 0 AND @DONE_STATUS_ID > 0;
 
--- 随访记录5：待处理随访 - 工作压力管理
+-- 随访记录5：待处理随访 - 全方位BMI改善计划
 INSERT INTO Followup (customer_id, dict_id, followup_role, role_id, staff_id, followup_date, content, next_followup_date, status_dict_id, operator_by, operator_at)
 SELECT @CUSTOMER_ID, @WECHAT_FOLLOWUP_ID, '健管师', 17, @DEMO_USER_ID, CURDATE(), 
-'工作压力管理指导，制定工作时间规划，预防抑郁症状反复。', 
+'计划制定全方位BMI改善方案，综合考虑精神心理状态、内分泌紊乱和药物影响，设计个性化饮食、运动和心理支持计划，解决BMI与抑郁、PCOS的互相影响问题。', 
 DATE_ADD(CURDATE(), INTERVAL 7 DAY), @PENDING_STATUS_ID, @DEMO_USER_ID, NOW()
 WHERE @customer_exists > 0 AND @WECHAT_FOLLOWUP_ID > 0 AND @PENDING_STATUS_ID > 0;
 
