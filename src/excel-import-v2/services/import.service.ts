@@ -363,7 +363,8 @@ export class ImportService {
     
     // 更新客户信息
     customer.name = data.name;
-    customer.gender = data.gender === '男' ? 'M' : (data.gender === '女' ? 'F' : data.gender);
+    // 移除性别转换逻辑，保持原始输入
+    customer.gender = data.gender;
     if (data.birthday) {
       customer.birthday = new Date(data.birthday);
     }

@@ -925,9 +925,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // 格式化性别显示
       let genderDisplay = '-';
       if (customer.gender) {
-        if (customer.gender === 'M' || customer.gender === 'm') {
+        if (customer.gender === 'M' || customer.gender === 'm' || customer.gender === '男') {
           genderDisplay = '男';
-        } else if (customer.gender === 'F' || customer.gender === 'f') {
+        } else if (customer.gender === 'F' || customer.gender === 'f' || customer.gender === '女') {
           genderDisplay = '女';
         } else {
           genderDisplay = customer.gender; // 保留原始值
