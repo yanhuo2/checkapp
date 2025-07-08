@@ -1,6 +1,6 @@
 -- ================================================================
--- 吴锐问卷数据导入脚本
--- 用于将张萍的问卷健康数据填充到吴锐用户的survey_responses表中
+-- 张金艳问卷数据导入脚本
+-- 用于将张萍的问卷健康数据填充到张金艳用户的survey_responses表中
 -- 生成时间: 2025-06-20
 -- ================================================================
 
@@ -8,35 +8,35 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- 第一步：查找吴锐的Customer ID
+-- 第一步：查找张金艳的Customer ID
 -- 尝试通过身份证号查找
-SELECT ID INTO @customer_id FROM Customer WHERE Customer_Number = '422121197001010489' LIMIT 1;
+SELECT ID INTO @customer_id FROM Customer WHERE Customer_Number = '362329196702240026' LIMIT 1;
 
 -- 如果上面的查询没有结果，尝试通过姓名查找
 SELECT IF(@customer_id IS NULL, 
-          (SELECT ID FROM Customer WHERE name = '吴锐' LIMIT 1), 
+          (SELECT ID FROM Customer WHERE name = '张金艳' LIMIT 1), 
           @customer_id) 
 INTO @customer_id;
 
 -- 如果仍然没有找到，设置一个默认值
 SELECT IFNULL(@customer_id, 1) INTO @customer_id;
 
--- 第二步：检查吴锐是否已经在survey_users表中，如果不存在则插入
+-- 第二步：检查张金艳是否已经在survey_users表中，如果不存在则插入
 INSERT INTO survey_users (name, phone, Customer_ID, created_at)
-SELECT '吴锐', '15572395253', @customer_id, NOW()
+SELECT '张金艳', '13970359336', @customer_id, NOW()
 FROM DUAL
 WHERE NOT EXISTS (
-    SELECT 1 FROM survey_users WHERE phone = '15572395253'
+    SELECT 1 FROM survey_users WHERE phone = '13970359336'
 );
 
--- 获取吴锐在survey_users表中的ID
-SELECT id INTO @survey_user_id FROM survey_users WHERE phone = '15572395253' LIMIT 1;
+-- 获取张金艳在survey_users表中的ID
+SELECT id INTO @survey_user_id FROM survey_users WHERE phone = '13970359336' LIMIT 1;
 
 -- 第三步：检查是否已经有相应的问卷响应，如果有则删除（避免重复）
 DELETE FROM survey_responses WHERE user_id = @survey_user_id;
 
 -- 第四步：插入问卷数据
--- 使用吴锐的基本信息，但其他健康数据采用张萍的报告内容
+-- 使用张金艳的基本信息，但其他健康数据采用张萍的报告内容
 INSERT INTO survey_responses (
     id, user_id, birth_date, height, weight, waist, is_menopause, 
     last_period_date, cycle_disorder, disorder_frequency, cycle_length, 
@@ -58,9 +58,9 @@ INSERT INTO survey_responses (
 ) VALUES (
     NULL, -- ID自增
     @survey_user_id, 
-    '1970-01-01',       -- 吴锐的出生日期（从图片中提取）
-    170.00,             -- 吴锐的身高（从图片中提取：170.0 cm）
-    74.00,              -- 吴锐的体重（从图片中提取：74.0 kg）
+    '1970-01-01',       -- 张金艳的出生日期（从图片中提取）
+    170.00,             -- 张金艳的身高（从图片中提取：170.0 cm）
+    74.00,              -- 张金艳的体重（从图片中提取：74.0 kg）
     95.00,              -- 腰围（从报告中提取：95 cm）
     0,                  -- 0表示未绝经（报告中显示为"绝经过渡期"）
     NULL,               -- 最后一次月经日期（未明确提供）
@@ -147,7 +147,7 @@ ON DUPLICATE KEY UPDATE
     updated_at = NOW();
 
 -- 第六步：确认数据已成功导入
-SELECT 'SUCCESS: 吴锐的问卷数据已成功导入' AS Result;
+SELECT 'SUCCESS: 张金艳的问卷数据已成功导入' AS Result;
 SELECT CONCAT('用户ID: ', @survey_user_id, ', 客户ID: ', @customer_id) AS UserInfo;
 
 SET FOREIGN_KEY_CHECKS = 1; 
