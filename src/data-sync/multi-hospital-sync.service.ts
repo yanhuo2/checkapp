@@ -915,7 +915,7 @@ export class MultiHospitalSyncService {
           customer = this.customerRepository.create({
             customerNumber: customerIdNumber,
             name: customerName,
-            gender: order.gender || order.customerGender || '男', // 默认性别为男
+            gender: order.gender || order.customerGender || '男', // 保持原始输入
             birthday: order.birthday || order.customerDob ? new Date(order.birthday || order.customerDob) : null,
             status: 0 // 默认状态
           });

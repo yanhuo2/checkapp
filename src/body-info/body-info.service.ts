@@ -246,7 +246,7 @@ export class BodyInfoService {
 
       // 提取基本信息
       const basic_info = {
-        gender: results[0].gender === '男' ? 'M' : 'F',
+        gender: results[0].gender,
       };
 
       // 处理体检记录

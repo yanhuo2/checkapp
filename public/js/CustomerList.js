@@ -925,9 +925,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // 格式化性别显示
       let genderDisplay = '-';
       if (customer.gender) {
-        if (customer.gender === 'M' || customer.gender === 'm') {
+        if (customer.gender === 'M' || customer.gender === 'm' || customer.gender === '男') {
           genderDisplay = '男';
-        } else if (customer.gender === 'F' || customer.gender === 'f') {
+        } else if (customer.gender === 'F' || customer.gender === 'f' || customer.gender === '女') {
           genderDisplay = '女';
         } else {
           genderDisplay = customer.gender; // 保留原始值
@@ -1412,12 +1412,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // 从展开状态同步到收起状态
         syncInputValues(false);
         // 优化折叠状态下的表格高度
-        tableBodyContainer.style.maxHeight = 'calc(100vh - 140px)';
+        tableBodyContainer.style.maxHeight = 'none'; // 移除固定高度限制
       } else {
         // 从收起状态同步到展开状态
         syncInputValues(true);
         // 优化展开状态下的表格高度，考虑到我们已经将搜索行从三行减少到两行
-        tableBodyContainer.style.maxHeight = 'calc(100vh - 280px)';
+        tableBodyContainer.style.maxHeight = 'none'; // 移除固定高度限制
       }
       
       // 添加延迟以确保DOM更新后滚动到最上方（可选）
@@ -1445,9 +1445,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 如果搜索区域已收起，调整表格高度
   if (isSearchAreaCollapsed && tableBodyContainer) {
-    tableBodyContainer.style.maxHeight = 'calc(100vh - 140px)';
+    tableBodyContainer.style.maxHeight = 'none'; // 移除固定高度限制
   } else if (tableBodyContainer) {
-    tableBodyContainer.style.maxHeight = 'calc(100vh - 280px)';
+    tableBodyContainer.style.maxHeight = 'none'; // 移除固定高度限制
   }
 
   // 返回顶部

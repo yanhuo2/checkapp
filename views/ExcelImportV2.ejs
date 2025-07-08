@@ -1484,6 +1484,7 @@
             if (['gender'].includes(field)) {
                 if (value === 'M' || value === 'm') return '男';
                 if (value === 'F' || value === 'f') return '女';
+                if (value === '男' || value === '女') return value; // 直接返回中文性别
             }
             
             return value;

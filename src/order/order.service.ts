@@ -162,7 +162,8 @@ export class OrderService {
 
       // 添加性别筛选条件
       if (gender) {
-        const genderValue = gender === '男' ? 'M' : (gender === '女' ? 'F' : gender);
+        // 移除性别转换，保持原始输入
+        const genderValue = gender;
         queryBuilder = queryBuilder.andWhere('c.gender = :gender', { gender: genderValue });
         this.logger.log(`性别筛选: ${gender} 被转换为 ${genderValue}`);
       }
