@@ -32,13 +32,13 @@ SET height = 175.0,
     hip = 98.0,
     systolic_pressure = 120,
     diastolic_pressure = 78,
-    update_time = '2025-04-20 08:55:50'
+    update_time = '2025-06-01 08:55:50'
 WHERE Customer_ID = (
     SELECT ID 
     FROM Customer 
-    WHERE Customer_Number = '420704199007245776'
+    WHERE Customer_Number = '361127200707290318'
 )
-AND exam_date = '2025-04-20';
+AND exam_date = '2025-06-01';
 
 -- 插入体重目标（BMI=22，身高175cm，目标体重67.4kg，目标日期2025-11-20）
 INSERT INTO Weight_Target (
@@ -52,14 +52,14 @@ SELECT
     ID as Customer_ID,
     67.4 as target_weight,
     '2025-11-20' as target_date,
-    '2025-04-20 08:55:50' as created_at,
-    '2025-04-20 08:55:50' as updated_at
+    '2025-06-01 08:55:50' as created_at,
+    '2025-06-01 08:55:50' as updated_at
 FROM Customer 
-WHERE Customer_Number = '420704199007245776'
+WHERE Customer_Number = '361127200707290318'
 ON DUPLICATE KEY UPDATE
     target_weight = 67.4,
     target_date = '2025-11-20',
-    updated_at = '2025-04-20 08:55:50';
+    updated_at = '2025-06-01 08:55:50';
 
 -- 插入生活方式信息
 INSERT INTO Customer_Lifestyle (
@@ -86,9 +86,9 @@ SELECT
     '喜欢健身，注重营养摄入' as diet_habit,
     1 as psychological_status, -- 心理状态良好
     2 as stress_level,        -- 工作压力适中
-    '2025-04-20 08:55:50' as update_time
+    '2025-06-01 08:55:50' as update_time
 FROM Customer 
-WHERE Customer_Number = '420704199007245776'
+WHERE Customer_Number = '361127200707290318'
 ON DUPLICATE KEY UPDATE
     exercise_frequency = VALUES(exercise_frequency),
     exercise_duration = VALUES(exercise_duration),
@@ -100,7 +100,7 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM Checkin_Goal 
 WHERE Customer_ID = (
     SELECT ID FROM Customer 
-    WHERE Customer_Number = '420704199007245776'
+    WHERE Customer_Number = '361127200707290318'
 );
 
 -- 检查Checkin_Type表中是否存在所需的打卡类型
@@ -153,7 +153,7 @@ INNER JOIN (
 ) cu ON 
     (ct.Name = '游泳' AND cu.Name = '分钟') OR
     (ct.Name = '骑行' AND cu.Name = '公里')
-WHERE c.Customer_Number = '420704199007245776';
+WHERE c.Customer_Number = '361127200707290318';
 
 -- 设置饮食打卡目标
 INSERT INTO Checkin_Goal (
@@ -184,18 +184,18 @@ CROSS JOIN (
     FROM Checkin_Unit 
     WHERE Name = '千卡'
 ) cu
-WHERE c.Customer_Number = '420704199007245776';
+WHERE c.Customer_Number = '361127200707290318';
 
 -- 创建日期临时表（供后续使用）
 DROP TEMPORARY TABLE IF EXISTS temp_dates;
 CREATE TEMPORARY TABLE temp_dates (date DATE);
 INSERT INTO temp_dates (date)
 WITH RECURSIVE dates AS (
-    SELECT '2025-04-20' as date
+    SELECT '2025-06-01' as date
     UNION ALL
     SELECT date + INTERVAL 1 DAY
     FROM dates
-    WHERE date < '2025-05-20'
+    WHERE date < '2025-07-01'
 )
 SELECT date FROM dates;
 
@@ -222,7 +222,7 @@ CROSS JOIN Checkin_Type ct
 INNER JOIN Checkin_Unit cu ON 
     (ct.Name = '游泳' AND cu.Name = '分钟') OR
     (ct.Name = '骑行' AND cu.Name = '公里')
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 AND ct.Name IN ('游泳', '骑行');
 
 -- 生成运动记录（30天，5天未达标，热量严格按公式计算，打卡时间随机分布，且每天至少有一项运动打卡）
@@ -230,7 +230,7 @@ DROP TEMPORARY TABLE IF EXISTS temp_weight_trend;
 CREATE TEMPORARY TABLE temp_weight_trend AS
 SELECT 
     d.date,
-    ROUND(88.0 - (DATEDIFF(d.date, '2025-04-20') * (8.0/30)) + 
+    ROUND(88.0 - (DATEDIFF(d.date, '2025-06-01') * (8.0/30)) + 
         CASE WHEN WEEKDAY(d.date) IN (5, 6) THEN (RAND() * 0.8)
              ELSE (RAND() * 0.4 - 0.2) END, 1) as weight
 FROM temp_dates d;
@@ -396,7 +396,7 @@ FROM (
     JOIN temp_diet_flag df ON d.date = df.date
 ) t
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
   AND t.rn = 1
   AND (
     (t.is_miss = 0)
@@ -431,9 +431,9 @@ SELECT
     175.0 as height,
     wt.weight as weight,
     ROUND(wt.weight / POWER(175.0/100, 2), 1) as bmi,
-    ROUND(95.0 - (DATEDIFF(d.date, '2025-04-20') * 0.15), 1) as bust,
-    ROUND(82.0 - (DATEDIFF(d.date, '2025-04-20') * 0.15), 1) as waist,
-    ROUND(98.0 - (DATEDIFF(d.date, '2025-04-20') * 0.12), 1) as hip,
+    ROUND(95.0 - (DATEDIFF(d.date, '2025-06-01') * 0.15), 1) as bust,
+    ROUND(82.0 - (DATEDIFF(d.date, '2025-06-01') * 0.15), 1) as waist,
+    ROUND(98.0 - (DATEDIFF(d.date, '2025-06-01') * 0.12), 1) as hip,
     ROUND(120 - RAND() * 3) as systolic_pressure,
     ROUND(78 - RAND() * 2) as diastolic_pressure,
     d.date as create_time,
@@ -441,7 +441,7 @@ SELECT
 FROM temp_dates d
 JOIN temp_weight_trend wt ON d.date = wt.date
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 AND (
     d.date IN ('2025-05-19', '2025-05-12', '2025-05-05', '2025-04-28')
     OR RAND() < CASE 
@@ -468,7 +468,7 @@ SELECT 'Checkin_Goal' as table_name, COUNT(*) as record_count,
 FROM Checkin_Goal cg
 JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
 JOIN Customer c ON cg.Customer_ID = c.ID
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 UNION ALL
 SELECT 'Checkin_Record', COUNT(*),
     SUM(CASE WHEN ct.Name = '走路' THEN 1 ELSE 0 END),
@@ -478,12 +478,12 @@ SELECT 'Checkin_Record', COUNT(*),
 FROM Checkin_Record cr
 JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
 JOIN Customer c ON cr.Customer_ID = c.ID
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 UNION ALL
 SELECT 'Diet_Record', COUNT(*), 0, 0, 0, NULL
 FROM Diet_Record dr
 JOIN Customer c ON dr.Customer_ID = c.ID
-WHERE c.Customer_Number = '420704199007245776';
+WHERE c.Customer_Number = '361127200707290318';
 
 -- 检查每日热量摄入情况
 SELECT 'Daily Calorie Check' as table_name, 
@@ -494,7 +494,7 @@ SELECT 'Daily Calorie Check' as table_name,
     DATE(dr.record_time) as date
 FROM Diet_Record dr
 JOIN Customer c ON dr.Customer_ID = c.ID
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 GROUP BY DATE(dr.record_time)
 ORDER BY DATE(dr.record_time);
 
@@ -515,6 +515,6 @@ LEFT JOIN (
     SELECT Customer_ID, Completion_Time, calories, DATE(Completion_Time) as completion_date 
     FROM Checkin_Record
 ) cr ON c.ID = cr.Customer_ID AND dr.record_date = cr.completion_date
-WHERE c.Customer_Number = '420704199007245776'
+WHERE c.Customer_Number = '361127200707290318'
 GROUP BY DATE(COALESCE(dr.record_time, cr.Completion_Time))
 ORDER BY DATE(COALESCE(dr.record_time, cr.Completion_Time)); 

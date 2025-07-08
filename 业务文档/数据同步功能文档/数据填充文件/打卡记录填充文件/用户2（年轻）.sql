@@ -15,7 +15,7 @@ SET height = 163.0,
 WHERE Customer_ID = (
     SELECT ID 
     FROM Customer 
-    WHERE Customer_Number = '362329199810251148'
+    WHERE Customer_Number = '362329196912153828'
 )
 AND exam_date = '2025-06-01';
 
@@ -34,7 +34,7 @@ SELECT
     '2025-06-01 10:18:42' as created_at,
     '2025-06-01 10:18:42' as updated_at
 FROM Customer 
-WHERE Customer_Number = '362329199810251148'
+WHERE Customer_Number = '362329196912153828'
 ON DUPLICATE KEY UPDATE
     target_weight = 58.5,
     target_date = '2025-12-01',
@@ -67,7 +67,7 @@ SELECT
     2 as stress_level,
     '2025-06-01 10:18:42' as update_time
 FROM Customer 
-WHERE Customer_Number = '362329199810251148'
+WHERE Customer_Number = '362329196912153828'
 ON DUPLICATE KEY UPDATE
     exercise_frequency = VALUES(exercise_frequency),
     exercise_duration = VALUES(exercise_duration),
@@ -79,7 +79,7 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM Checkin_Goal 
 WHERE Customer_ID = (
     SELECT ID FROM Customer 
-    WHERE Customer_Number = '362329199810251148'
+    WHERE Customer_Number = '362329196912153828'
 );
 
 -- 设置运动打卡目标（仅游泳和瑜伽）
@@ -116,7 +116,7 @@ INNER JOIN (
 ) cu ON 
     (ct.Name = '游泳' AND cu.Name = '公里') OR
     (ct.Name = '瑜伽' AND cu.Name = '分钟')
-WHERE c.Customer_Number = '362329199810251148';
+WHERE c.Customer_Number = '362329196912153828';
 
 -- 设置饮食打卡目标（每日总热量≤2000千卡）
 INSERT INTO Checkin_Goal (
@@ -147,7 +147,7 @@ CROSS JOIN (
     FROM Checkin_Unit 
     WHERE Name = '千卡'
 ) cu
-WHERE c.Customer_Number = '362329199810251148';
+WHERE c.Customer_Number = '362329196912153828';
 
 -- 创建日期临时表并标记5天未达标/超标
 DROP TEMPORARY TABLE IF EXISTS temp_dates;
@@ -193,7 +193,7 @@ CROSS JOIN Checkin_Type ct
 INNER JOIN Checkin_Unit cu ON 
     (ct.Name = '游泳' AND cu.Name = '公里') OR
     (ct.Name = '瑜伽' AND cu.Name = '分钟')
-WHERE c.Customer_Number = '362329199810251148'
+WHERE c.Customer_Number = '362329196912153828'
 AND ct.Name IN ('游泳', '瑜伽');
 
 -- 生成运动记录（仅游泳和瑜伽，严格用MET公式，未达标天数5天，其余全部达标）
@@ -350,7 +350,7 @@ FROM (
     JOIN temp_daily_calories dc ON d.date = dc.date
 ) t
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '362329199810251148'
+WHERE c.Customer_Number = '362329196912153828'
   AND t.rn = 1
   AND RAND() < CASE 
     WHEN t.meal_type_id = 1 THEN 0.95  -- 早餐记录率95%
@@ -396,7 +396,7 @@ SELECT
     d.date as update_time
 FROM temp_dates d
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '362329199810251148'
+WHERE c.Customer_Number = '362329196912153828'
 AND (
     d.date IN ('2025-05-19', '2025-05-12', '2025-05-05', '2025-04-28')  -- 特定日期必定记录
     OR RAND() < CASE 
@@ -413,16 +413,16 @@ DROP TEMPORARY TABLE IF EXISTS temp_meal_templates;
 -- 验证数据填充结果
 SELECT 'Checkin_Goal' as table_name, COUNT(*) as record_count
 FROM Checkin_Goal 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329199810251148')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329196912153828')
 UNION ALL
 SELECT 'Checkin_Record', COUNT(*)
 FROM Checkin_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329199810251148')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329196912153828')
 UNION ALL
 SELECT 'Diet_Record', COUNT(*)
 FROM Diet_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329199810251148')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329196912153828')
 UNION ALL
 SELECT 'Physical_Exam_Record', COUNT(*)
 FROM Physical_Exam_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329199810251148'); 
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '362329196912153828'); 
