@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Connection, In } from 'typeorm';
 import { AdviceModule } from './entities/advice-module.entity';
 import { AdviceType } from '../advice-type/entities/advice-type.entity';
+import { AdviceModuleAdviceType } from '../advice-module-advice-type/entities/advice-module-advice-type.entity';
 
 @Injectable()
 export class AdviceModuleService {
@@ -13,21 +14,50 @@ export class AdviceModuleService {
     private readonly adviceModuleRepository: Repository<AdviceModule>,
     @InjectRepository(AdviceType)
     private readonly adviceTypeRepository: Repository<AdviceType>,
+    @InjectRepository(AdviceModuleAdviceType)
+    private readonly adviceModuleAdviceTypeRepository: Repository<AdviceModuleAdviceType>,
+    private connection: Connection,
   ) {}
 
   async findAll(): Promise<any[]> {
     this.logger.log('开始查询所有建议模块');
     try {
-      const modules = await this.adviceModuleRepository.find({
-        relations: ['adviceTypes'],
-      });
+      // 先检查Advice_Type表中是否有数据
+      const adviceTypes = await this.adviceTypeRepository.find();
+      this.logger.log(`当前Advice_Type表中有 ${adviceTypes.length} 条数据`);
+      
+      // 查询所有模块和关联表数据
+      const modules = await this.adviceModuleRepository.find();
       this.logger.log(`查询到 ${modules.length} 个建议模块`);
-
-      const result = modules.map((module) => ({
-        ID: module.ID,
-        name: module.name,
-        adviceTypes: module.adviceTypes,
-      }));
+      
+      // 手动查询关联表数据
+      const result = [];
+      
+      for (const module of modules) {
+        // 查询每个模块的关联类型
+        const relations = await this.adviceModuleAdviceTypeRepository.find({
+          where: { adviceModuleId: module.ID },
+        });
+        this.logger.log(`模块 ${module.ID} 有 ${relations.length} 个关联类型`);
+        
+        // 获取关联的建议类型实体
+        const typeIds = relations.map(rel => rel.adviceTypeId);
+        let relatedTypes = [];
+        
+        if (typeIds.length > 0) {
+          relatedTypes = await this.adviceTypeRepository.findBy({
+            ID: In(typeIds)
+          });
+          this.logger.log(`找到 ${relatedTypes.length} 个关联的建议类型`);
+        }
+        
+        // 构建结果对象
+        result.push({
+          ID: module.ID,
+          name: module.name,
+          adviceTypes: relatedTypes,
+        });
+      }
 
       this.logger.debug(`返回结果: ${JSON.stringify(result)}`);
       return result;

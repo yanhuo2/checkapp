@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Not } from 'typeorm';
+import { Repository, Not, Connection } from 'typeorm';
 import { Prompt } from './entities/prompt.entity';
 import { CreatePromptDto } from './dto/create-prompt.dto';
 
@@ -9,6 +9,7 @@ export class PromptService {
   constructor(
     @InjectRepository(Prompt)
     private readonly promptRepository: Repository<Prompt>,
+    private connection: Connection,
   ) {}
 
   async create(promptDto: CreatePromptDto): Promise<Prompt> {
@@ -151,6 +152,41 @@ export class PromptService {
   }
 
   async remove(id: number): Promise<void> {
-    await this.promptRepository.delete({ ID: id });
+    const queryRunner = this.connection.createQueryRunner();
+    
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    
+    try {
+      // 检查Prompt_migration表中是否有使用该ID的记录
+      const promptsMigration = await queryRunner.query(
+        `SELECT COUNT(*) as count FROM Prompt_migration WHERE ID = ?`,
+        [id]
+      );
+      
+      if (promptsMigration[0].count > 0) {
+        // 临时禁用外键约束
+        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 0');
+        
+        // 删除Prompt_migration表中的记录
+        await queryRunner.query(
+          `DELETE FROM Prompt_migration WHERE ID = ?`,
+          [id]
+        );
+        
+        // 重新启用外键约束
+        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1');
+      }
+      
+      // 删除Prompt记录
+      await queryRunner.manager.delete(Prompt, { ID: id });
+      
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }
