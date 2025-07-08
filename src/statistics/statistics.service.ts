@@ -1673,7 +1673,7 @@ export class StatisticsService {
             FROM Checkin_Record cr
             JOIN Customer c ON cr.Customer_ID = c.ID
             JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-            WHERE cr.Checkin_Type_ID IN (1, 2, 8, 18)
+            WHERE cr.Checkin_Type_ID != 4  -- 排除饮食类型，包含所有运动类型
             AND cr.Completion_Time BETWEEN ? AND ?
             
             UNION ALL
@@ -1741,7 +1741,7 @@ export class StatisticsService {
 
         let typeCondition = '';
         if (checkinType === 'exercise') {
-          typeCondition = ' AND ct.ID IN (1, 2, 8, 18)'; // 走路、跑步、跳绳、快走
+          typeCondition = ' AND ct.ID != 4'; // 排除饮食类型，包含所有运动类型
         } else if (checkinType === 'diet') {
           // 对于饮食查询，应该完全使用Diet_Record表，不应依赖Checkin_Record表
           const dietUserQuery = `
@@ -1822,9 +1822,9 @@ export class StatisticsService {
               ELSE c.gender 
             END AS gender,
             TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) AS age,
-            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID IN (1, 2, 8, 18) THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as exercise_times,
+            GROUP_CONCAT(DISTINCT CASE WHEN ct.ID != 4 THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as exercise_times,
             GROUP_CONCAT(DISTINCT CASE WHEN ct.ID = 4 THEN cr.Completion_Time ELSE NULL END ORDER BY cr.Completion_Time DESC SEPARATOR ',') as diet_times,
-            MAX(CASE WHEN ct.ID IN (1, 2, 8, 18) THEN 'true' ELSE 'false' END) as has_exercise,
+            MAX(CASE WHEN ct.ID != 4 THEN 'true' ELSE 'false' END) as has_exercise,
             MAX(CASE WHEN ct.ID = 4 THEN 'true' ELSE 'false' END) as has_diet,
             MAX(cr.Completion_Time) as last_checkin_time
           FROM Checkin_Record cr
