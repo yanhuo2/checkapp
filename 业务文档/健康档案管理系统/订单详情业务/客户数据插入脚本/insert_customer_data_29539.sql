@@ -7,8 +7,8 @@
 -- =====================================================
 
 -- 设置客户相关变量
-SET @CUSTOMER_ID = 29539;
-SET @CUSTOMER_NAME = '孙伟';
+SET @CUSTOMER_ID = 30130;
+SET @CUSTOMER_NAME = '谭长金';
 
 -- 设置操作人员变量
 SET @OPERATOR_USER_ID = 2;  -- 姚俊 (总检医生)
