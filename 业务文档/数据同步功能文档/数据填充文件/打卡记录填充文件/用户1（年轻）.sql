@@ -11,11 +11,11 @@ SET height = 170.0,
     hip = 105.0,
     systolic_pressure = 120,
     diastolic_pressure = 80,
-    update_time = '2025-04-20 08:00:00'
+    update_time = '2025-06-01 08:00:00'
 WHERE Customer_ID = (
     SELECT ID 
     FROM Customer 
-    WHERE Customer_Number = '420106200309164029'
+    WHERE Customer_Number = '421121199603090015'
 );
 
 -- 插入体重目标（BMI正常体重，目标日期2025-12-01）
@@ -30,10 +30,10 @@ SELECT
     ID as Customer_ID,
     63.6 as target_weight,  -- BMI=22，身高170cm
     '2025-12-01' as target_date,
-    '2025-04-20 08:00:00' as created_at,
-    '2025-04-20 08:00:00' as updated_at
+    '2025-06-01 08:00:00' as created_at,
+    '2025-06-01 08:00:00' as updated_at
 FROM Customer
-WHERE Customer_Number = '420106200309164029';
+WHERE Customer_Number = '421121199603090015';
 
 -- 插入生活方式信息
 INSERT INTO Customer_Lifestyle (
@@ -60,9 +60,9 @@ SELECT
     '三餐不规律，喜欢甜食' as diet_habit,
     1 as psychological_status,
     2 as stress_level,
-    '2025-04-20 08:00:00' as update_time
+    '2025-06-01 08:00:00' as update_time
 FROM Customer
-WHERE Customer_Number = '420106200309164029'
+WHERE Customer_Number = '421121199603090015'
 ON DUPLICATE KEY UPDATE
     smoking_status = VALUES(smoking_status),
     drinking_status = VALUES(drinking_status),
@@ -80,7 +80,7 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM Checkin_Goal 
 WHERE Customer_ID = (
     SELECT ID FROM Customer 
-    WHERE Customer_Number = '420106200309164029'
+    WHERE Customer_Number = '421121199603090015'
 );
 
 -- 设置运动打卡目标（仅跑步和快走）
@@ -117,7 +117,7 @@ INNER JOIN (
 ) cu ON 
     (ct.Name = '跑步' AND cu.Name = '公里') OR
     (ct.Name = '快走' AND cu.Name = '步')
-WHERE c.Customer_Number = '420106200309164029';
+WHERE c.Customer_Number = '421121199603090015';
 
 -- 设置饮食打卡目标
 INSERT INTO Checkin_Goal (
@@ -148,18 +148,18 @@ CROSS JOIN (
     FROM Checkin_Unit 
     WHERE Name = '千卡'
 ) cu
-WHERE c.Customer_Number = '420106200309164029';
+WHERE c.Customer_Number = '421121199603090015';
 
 -- 创建日期临时表（供后续使用）
 DROP TEMPORARY TABLE IF EXISTS temp_dates;
 CREATE TEMPORARY TABLE temp_dates (date DATE);
 INSERT INTO temp_dates (date)
 WITH RECURSIVE dates AS (
-    SELECT '2025-04-20' as date
+    SELECT '2025-06-01' as date
     UNION ALL
     SELECT date + INTERVAL 1 DAY
     FROM dates
-    WHERE date < '2025-05-20'
+    WHERE date < '2025-07-01'
 )
 SELECT date FROM dates;
 
@@ -186,7 +186,7 @@ CROSS JOIN Checkin_Type ct
 INNER JOIN Checkin_Unit cu ON 
     (ct.Name = '跑步' AND cu.Name = '公里') OR
     (ct.Name = '快走' AND cu.Name = '步')
-WHERE c.Customer_Number = '420106200309164029'
+WHERE c.Customer_Number = '421121199603090015'
 AND ct.Name IN ('跑步', '快走');
 
 -- 生成运动记录（只插入运动量大于0的记录，热量严格与运动量区间挂钩，偶尔缺卡）
@@ -397,7 +397,7 @@ FROM (
     JOIN temp_daily_calories dc ON d.date = dc.date
 ) t
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '420106200309164029'
+WHERE c.Customer_Number = '421121199603090015'
   AND t.rn = 1
   AND RAND() < CASE 
     WHEN t.meal_type_id = 1 THEN 0.95  -- 早餐记录率95%
@@ -428,22 +428,22 @@ SELECT
     c.ID as Customer_ID,
     d.date as exam_date,
     170.0 as height,
-    ROUND(90.0 - (DATEDIFF(d.date, '2025-04-20') * (7/30)) + 
+    ROUND(90.0 - (DATEDIFF(d.date, '2025-06-01') * (7/30)) + 
     CASE 
         WHEN WEEKDAY(d.date) IN (5, 6) THEN (RAND() * 0.8)
         ELSE (RAND() * 0.4 - 0.2)
     END, 1) as weight,
-    ROUND((90.0 - (DATEDIFF(d.date, '2025-04-20') * (7/30))) / (1.7 * 1.7), 1) as bmi,
-    ROUND(100.0 - (DATEDIFF(d.date, '2025-04-20') * (5/30)), 1) as bust,
-    ROUND(95.0 - (DATEDIFF(d.date, '2025-04-20') * (4/30)), 1) as waist,
-    ROUND(105.0 - (DATEDIFF(d.date, '2025-04-20') * (3/30)), 1) as hip,
+    ROUND((90.0 - (DATEDIFF(d.date, '2025-06-01') * (7/30))) / (1.7 * 1.7), 1) as bmi,
+    ROUND(100.0 - (DATEDIFF(d.date, '2025-06-01') * (5/30)), 1) as bust,
+    ROUND(95.0 - (DATEDIFF(d.date, '2025-06-01') * (4/30)), 1) as waist,
+    ROUND(105.0 - (DATEDIFF(d.date, '2025-06-01') * (3/30)), 1) as hip,
     120 as systolic_pressure,
     80 as diastolic_pressure,
     d.date as create_time,
     d.date as update_time
 FROM temp_dates d
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '420106200309164029'
+WHERE c.Customer_Number = '421121199603090015'
 AND (
     (WEEKDAY(d.date) < 5 AND RAND() < 0.8) OR
     (WEEKDAY(d.date) >= 5 AND RAND() < 0.7)
