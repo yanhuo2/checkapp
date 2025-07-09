@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 添加样式以确保内容不被遮挡
   addCustomStyles();
   
+  // 重置所有tab的加载状态
+  resetTabsLoadedState();
+  
   // 初始化tab切换功能
   initTabSwitcher();
   
@@ -241,7 +244,14 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // 隐藏所有内容区域
         const contentAreas = document.querySelectorAll('.medical-tab-content');
-        contentAreas.forEach((area) => area.classList.add('d-none'));
+        contentAreas.forEach((area) => {
+          area.classList.add('d-none');
+          
+          // 如果不是当前要显示的tab，重置其加载状态，以便下次切换时可以重新加载
+          if (area.id !== this.getAttribute('data-target')) {
+            area.dataset.loaded = 'false';
+          }
+        });
         
         // 显示当前tab对应的内容区域
         const targetId = this.getAttribute('data-target');
@@ -281,6 +291,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!orderId) {
         console.error('未找到订单ID');
         document.getElementById('physical-exam-content').innerHTML = '<div class="alert alert-danger">未找到订单ID，无法加载体检记录</div>';
+        return;
+      }
+      
+      // 清理可能存在的外部检查项目容器
+      clearExternalExamItemContainers();
+      
+      // 检查是否已经加载过，避免重复加载
+      const physicalExamContent = document.getElementById('physical-exam-content');
+      if (physicalExamContent && physicalExamContent.dataset.loaded === 'true') {
+        console.log('体检记录已加载，跳过重复加载');
         return;
       }
       
@@ -403,13 +423,32 @@ document.addEventListener('DOMContentLoaded', () => {
       // 渲染体检记录
       renderMultiPhysicalExamRecords(orderBasedRecords, allOrders, orderId);
       
-      // 加载当前订单的检查项目
-      console.log('开始加载当前订单的检查项目');
-      loadExamItemsInPhysicalExam(orderId, customerId);
+      // 标记为已加载，避免重复加载
+      if (physicalExamContent) {
+        physicalExamContent.dataset.loaded = 'true';
+      }
     } catch (error) {
       console.error('加载体检记录出错:', error);
       document.getElementById('physical-exam-content').innerHTML = `<div class="alert alert-danger">加载体检记录失败: ${error.message}</div>`;
     }
+  }
+
+  // 清理可能存在的外部检查项目容器
+  function clearExternalExamItemContainers() {
+    // 获取physical-exam-content元素
+    const physicalExamContent = document.getElementById('physical-exam-content');
+    if (!physicalExamContent) return;
+    
+    // 查找直接子元素中的检查项目容器（不在体检记录块内的）
+    const externalContainers = physicalExamContent.querySelectorAll(':scope > .exam-items-in-physical-container');
+    
+    console.log(`找到 ${externalContainers.length} 个外部检查项目容器，准备清理`);
+    
+    // 移除这些外部容器
+    externalContainers.forEach(container => {
+      console.log('移除外部检查项目容器:', container);
+      container.remove();
+    });
   }
 
   // 获取医院名称
@@ -740,14 +779,14 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       
       // 添加检查项目，减少嵌套层级
+      // 无论是否有检查项目数据，都添加检查项目容器，确保布局一致
+      html += `
+        <!-- 检查项目 - 减少嵌套层级 -->
+        <div class="exam-items-in-physical-container" id="exam-items-container-${orderId}">
+          <h3>检查项目</h3>
+      `;
+      
       if (hasExams) {
-        // 添加检查项目容器，使用唯一的orderId作为标识
-        html += `
-          <!-- 检查项目 - 减少嵌套层级 -->
-          <div class="exam-items-in-physical-container">
-            <h3>检查项目</h3>
-        `;
-        
         // 按照项目分组详情数据
         const detailsByExam = {};
         if (details && details.length > 0) {
@@ -776,11 +815,14 @@ document.addEventListener('DOMContentLoaded', () => {
             html += renderRegularExam(exam, examDetails);
           }
         });
-        
-        html += `
-          </div>
-        `;
+      } else {
+        // 没有检查项目数据，显示提示信息
+        html += `<div class="alert alert-info">暂无检查项目数据</div>`;
       }
+      
+      html += `
+        </div>
+      `;
       
       return html;
     } catch (error) {
@@ -1495,30 +1537,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // 不再调用renderExamItemsInPhysicalExam函数，避免重复渲染
       // 我们已经在buildExamRecordContent函数中处理了检查项目的渲染
       
-      // 如果没有检查项目数据，显示提示信息
-      if (!exams || exams.length === 0) {
-        console.log('没有找到检查项目，显示提示信息');
-        
-        // 创建一个检查项目容器来显示提示信息
-        const container = document.createElement('div');
-        container.className = 'exam-items-in-physical-container mt-5';
-        
-        // 添加标题和提示信息
-        const title = document.createElement('h3');
-        title.textContent = '检查项目';
-        container.appendChild(title);
-        
-        const alert = document.createElement('div');
-        alert.className = 'alert alert-info';
-        alert.textContent = '暂无检查项目数据';
-        container.appendChild(alert);
-        
-        // 将容器添加到页面
-        const physicalExamContent = document.getElementById('physical-exam-content');
-        if (physicalExamContent) {
-          physicalExamContent.appendChild(container);
-        }
-      }
+      // 移除此部分代码，不再在外部创建检查项目容器
+      // 检查项目容器应该只在buildExamRecordContent函数中创建，并且只在紫色块内部
+      
     } catch (error) {
       console.error('在体检记录中加载检查项目出错:', error);
     }
@@ -1629,6 +1650,15 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error('加载诊断情况出错:', error);
       document.getElementById('physical-exam-diagnosis').innerHTML = '<div class="alert alert-danger">加载诊断情况失败</div>';
     }
+  }
+
+  // 重置所有tab的加载状态
+  function resetTabsLoadedState() {
+    const contentAreas = document.querySelectorAll('.medical-tab-content');
+    contentAreas.forEach(area => {
+      area.dataset.loaded = 'false';
+    });
+    console.log('已重置所有tab的加载状态');
   }
 
   // 添加自定义样式，确保内容不被遮挡
