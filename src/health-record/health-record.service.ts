@@ -197,11 +197,14 @@ export class HealthRecordService {
         [customerId]
       );
 
+      this.logger.debug(`客户ID ${customerId} 的订单数量: ${orders?.length || 0}`);
+      
       if (!orders || orders.length === 0) {
         return [];
       }
 
       const orderIds = orders.map(order => order.ID);
+      this.logger.debug(`订单IDs: ${orderIds.join(', ')}`);
 
       // 查询订单关联的检查项目
       const orderExams = await this.connection.query(
@@ -213,21 +216,34 @@ export class HealthRecordService {
         [orderIds]
       );
 
+      this.logger.debug(`检查项目数量: ${orderExams?.length || 0}`);
+      
       if (!orderExams || orderExams.length === 0) {
         return [];
       }
 
       const examIds = orderExams.map(oe => oe.ExamID);
+      this.logger.debug(`检查项目IDs: ${examIds.join(', ')}`);
 
-      // 查询检查项目的详细信息
-      const examDetails = await this.examDetailsRepository
-        .createQueryBuilder('ed')
-        .where('ed.Exam_Main_ID IN (:...examIds)', { examIds })
-        .getRawMany();
+      // 查询检查项目的详细信息 - 这里直接用原生SQL查询替代TypeORM查询
+      const examDetailsQuery = `
+        SELECT * FROM Exam_Details 
+        WHERE Exam_Main_ID IN (${examIds.join(',')})
+      `;
+      
+      const examDetails = await this.connection.query(examDetailsQuery);
+      
+      this.logger.debug(`查询到的检查详情数量: ${examDetails?.length || 0}`);
+      
+      if (examDetails?.length === 0) {
+        this.logger.warn(`未找到检查项目 ${examIds.join(',')} 的详细信息`);
+      }
 
       // 组织数据结构
       const examResults = orderExams.map(oe => {
-        const details = examDetails.filter(ed => ed.Exam_Main_ID === oe.ExamID);
+        const details = examDetails.filter(ed => ed.Exam_Main_ID == oe.ExamID);
+        this.logger.debug(`检查项目 ${oe.ExamID} (${oe.Exam_Name}) 的详情数量: ${details?.length || 0}`);
+        
         return {
           examId: oe.ExamID,
           examName: oe.Exam_Name,
