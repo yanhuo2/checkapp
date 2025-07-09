@@ -23,7 +23,7 @@ SET height = 168.0,
 WHERE Customer_ID = (
     SELECT ID 
     FROM Customer 
-    WHERE Customer_Number = '361127195812130021'
+    WHERE Customer_Number = '422121197107230826'
 )
 AND exam_date = '2025-06-01';
 
@@ -42,7 +42,7 @@ SELECT
     '2025-06-01 08:28:45' as created_at,
     '2025-06-01 08:28:45' as updated_at
 FROM Customer 
-WHERE Customer_Number = '361127195812130021'
+WHERE Customer_Number = '422121197107230826'
 ON DUPLICATE KEY UPDATE
     target_weight = 60.7,
     target_date = '2025-12-01',
@@ -75,7 +75,7 @@ SELECT
     1 as stress_level,        -- 压力较小
     '2025-06-01 08:28:45' as update_time
 FROM Customer 
-WHERE Customer_Number = '361127195812130021'
+WHERE Customer_Number = '422121197107230826'
 ON DUPLICATE KEY UPDATE
     exercise_frequency = VALUES(exercise_frequency),
     exercise_duration = VALUES(exercise_duration),
@@ -87,7 +87,7 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM Checkin_Goal 
 WHERE Customer_ID = (
     SELECT ID FROM Customer 
-    WHERE Customer_Number = '361127195812130021'
+    WHERE Customer_Number = '422121197107230826'
 );
 
 -- 设置运动打卡目标（仅太极和走路）
@@ -124,7 +124,7 @@ INNER JOIN (
 ) cu ON 
     (ct.Name = '走路' AND cu.Name = '步') OR
     (ct.Name = '太极' AND cu.Name = '分钟')
-WHERE c.Customer_Number = '361127195812130021';
+WHERE c.Customer_Number = '422121197107230826';
 
 -- 查看插入结果（调试用）
 SELECT 'INITIAL_CHECK' as check_point, ct.Name as activity_type, cg.Quantity as target, cu.Name as unit
@@ -132,7 +132,7 @@ FROM Checkin_Goal cg
 JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
 JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
 JOIN Customer c ON cg.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 AND ct.Name IN ('走路', '太极', '饮食');
 
 -- 设置饮食打卡目标（每日总热量≤2000千卡）
@@ -160,7 +160,7 @@ CROSS JOIN (
 CROSS JOIN (
     SELECT ID FROM Checkin_Unit WHERE Name = '千卡'
 ) cu
-WHERE c.Customer_Number = '361127195812130021';
+WHERE c.Customer_Number = '422121197107230826';
 
 -- 创建日期临时表并标记5天未达标/超标
 DROP TEMPORARY TABLE IF EXISTS temp_dates;
@@ -208,7 +208,7 @@ CROSS JOIN Checkin_Type ct
 INNER JOIN Checkin_Unit cu ON 
     (ct.Name = '走路' AND cu.Name = '步') OR
     (ct.Name = '太极' AND cu.Name = '分钟')
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 AND ct.Name IN ('走路', '太极');
 
 -- 生成运动记录（仅太极和走路，严格用MET公式，未达标天数5天，其余全部达标）
@@ -263,7 +263,7 @@ SELECT 'SPORT_RECORDS_CHECK' as check_point,
 FROM Checkin_Record cr
 JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
 JOIN Customer c ON cr.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 AND ct.Name IN ('走路', '太极')
 GROUP BY ct.Name;
 
@@ -364,7 +364,7 @@ FROM (
     JOIN temp_daily_calories dc ON d.date = dc.date
 ) t
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
   AND t.rn = 1
   AND RAND() < CASE 
     WHEN t.meal_type_id = 1 THEN 0.98
@@ -416,7 +416,7 @@ SELECT
     d.date as update_time
 FROM temp_dates d
 CROSS JOIN Customer c
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 AND (
     d.date IN ('2025-05-19', '2025-05-12', '2025-05-05', '2025-04-28')  -- 特定日期必定记录
     OR RAND() < CASE 
@@ -433,19 +433,19 @@ DROP TEMPORARY TABLE IF EXISTS temp_meal_templates;
 -- 验证数据填充结果
 SELECT 'Checkin_Goal' as table_name, COUNT(*) as record_count
 FROM Checkin_Goal 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '361127195812130021')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '422121197107230826')
 UNION ALL
 SELECT 'Checkin_Record', COUNT(*)
 FROM Checkin_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '361127195812130021')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '422121197107230826')
 UNION ALL
 SELECT 'Diet_Record', COUNT(*)
 FROM Diet_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '361127195812130021')
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '422121197107230826')
 UNION ALL
 SELECT 'Physical_Exam_Record', COUNT(*)
 FROM Physical_Exam_Record 
-WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '361127195812130021');
+WHERE Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = '422121197107230826');
 
 -- 额外验证和调试信息
 -- 检查所有表格的数据插入情况（脚本末尾添加）
@@ -456,7 +456,7 @@ SELECT 'FINAL_VERIFICATION' as check_point, 'Checkin_Goal' as table_name, COUNT(
 FROM Checkin_Goal cg
 JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
 JOIN Customer c ON cg.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 UNION ALL
 SELECT 'FINAL_VERIFICATION', 'Checkin_Record', COUNT(*),
     SUM(CASE WHEN ct.Name = '走路' THEN 1 ELSE 0 END),
@@ -465,17 +465,17 @@ SELECT 'FINAL_VERIFICATION', 'Checkin_Record', COUNT(*),
 FROM Checkin_Record cr
 JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
 JOIN Customer c ON cr.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 UNION ALL
 SELECT 'FINAL_VERIFICATION', 'Diet_Record', COUNT(*), 0, 0, 0
 FROM Diet_Record dr
 JOIN Customer c ON dr.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 UNION ALL
 SELECT 'FINAL_VERIFICATION', 'Physical_Exam_Record', COUNT(*), 0, 0, 0
 FROM Physical_Exam_Record per
 JOIN Customer c ON per.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 AND per.exam_date >= '2025-06-01';
 
 -- 验证每日饮食摄入热量是否符合目标要求（≤2000千卡）
@@ -485,6 +485,6 @@ SELECT 'DAILY_CALORIE_CHECK' as check_point,
     CASE WHEN SUM(dr.calories) <= 2000 THEN 'Compliant' ELSE 'Exceeds Target' END as calorie_status
 FROM Diet_Record dr
 JOIN Customer c ON dr.Customer_ID = c.ID
-WHERE c.Customer_Number = '361127195812130021'
+WHERE c.Customer_Number = '422121197107230826'
 GROUP BY DATE(dr.record_time)
 ORDER BY DATE(dr.record_time); 
