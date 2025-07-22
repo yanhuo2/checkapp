@@ -228,10 +228,10 @@ document.addEventListener("DOMContentLoaded", function () {
       name: formData.get('name'),
       password: password,
       phone: formData.get('phone'),
-      group: { ID: parseInt(formData.get('groupId')) },
-      campus: { ID: parseInt(formData.get('campusId')) },
-      department: { ID: parseInt(formData.get('departmentId')) },
-      position: { ID: parseInt(formData.get('positionId')) }
+      groupId: parseInt(formData.get('groupId')),
+      campusId: parseInt(formData.get('campusId')),
+      departmentId: parseInt(formData.get('departmentId')),
+      positionId: parseInt(formData.get('positionId'))
     };
     
     try {
@@ -266,10 +266,10 @@ document.addEventListener("DOMContentLoaded", function () {
       username: formData.get('username'),
       name: formData.get('name'),
       phone: formData.get('phone'),
-      group: formData.get('groupId') ? { ID: parseInt(formData.get('groupId')) } : null,
-      campus: formData.get('campusId') ? { ID: parseInt(formData.get('campusId')) } : null,
-      department: formData.get('departmentId') ? { ID: parseInt(formData.get('departmentId')) } : null,
-      position: formData.get('positionId') ? { ID: parseInt(formData.get('positionId')) } : null
+      groupId: formData.get('groupId') ? parseInt(formData.get('groupId')) : null,
+      campusId: formData.get('campusId') ? parseInt(formData.get('campusId')) : null,
+      departmentId: formData.get('departmentId') ? parseInt(formData.get('departmentId')) : null,
+      positionId: formData.get('positionId') ? parseInt(formData.get('positionId')) : null
     };
     
     try {
