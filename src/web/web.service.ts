@@ -16,10 +16,14 @@ export class WebService {
     // 从 .env 文件中获取 API 密钥
     const apiKey = process.env.DASHSCOPE_API_KEY;
     
+    // 确保 OpenAI 客户端可以找到 API 密钥
+    if (!process.env.OPENAI_API_KEY && apiKey) {
+      process.env.OPENAI_API_KEY = apiKey;
+    }
+    
     // 使用显式提供的 API 密钥初始化 OpenAI 客户端
     this.openai = new OpenAI({
-      apiKey: process.env.DASHSCOPE_API_KEY,
-     
+      apiKey: apiKey,
       baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
       timeout: 150000, // 增加超时时间到150秒（2分半）
       httpAgent: undefined, // 确保不使用代理
