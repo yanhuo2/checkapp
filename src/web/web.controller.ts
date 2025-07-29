@@ -103,6 +103,54 @@ export class WebController {
     };
   }
 
+  @Get('/followup-tasks')
+  @Render('followup-tasks')
+  followupTasks(@Req() req: Request) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      return { redirect: '/login' };
+    }
+
+    return {
+      title: '健康管理系统 - 随访任务',
+      session: req.session,
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '李医生',
+        role: req.session['userRole'] || '健康管理师'
+      }
+    };
+  }
+
+  @Get('/customer-health')
+  @Render('customer-health')
+  customerHealth(@Req() req: Request) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      return { redirect: '/login' };
+    }
+
+    return {
+      title: '客户健康管理 - 健康管理系统',
+      session: req.session,
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '李医生',
+        role: req.session['userRole'] || '健康管理师'
+      },
+      customerId: req.query.customerId || 'C001'
+    };
+  }
+
+  @Get('/test')
+  @Render('test')
+  test(@Req() req: Request) {
+    return {
+      title: '系统测试页面',
+      session: req.session,
+    };
+  }
+
   @Post('/AI_query')
   async AI_query(
     @Body('systemPrompt') systemPrompt: string,

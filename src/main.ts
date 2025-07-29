@@ -39,6 +39,9 @@ async function bootstrap() {
   
   // 为富文本编辑器添加CSS文件的直接访问路由
   app.use('/css', express.static(join(__dirname, '..', 'public', 'css')));
+  
+  // 配置favicon
+  app.use('/favicon.svg', express.static(join(__dirname, '..', 'favicon.svg')));
 
   // 配置跨域
   app.enableCors({
