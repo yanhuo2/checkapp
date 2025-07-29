@@ -1,206 +1,397 @@
+# 健康档案管理系统 v1.0
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## 项目概述
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+健康档案管理系统是基于NestJS框架开发的综合性健康管理平台，主要服务于多家医院的健康管理业务。系统整合了客户健康档案管理、医疗服务订单管理、健康建议生成、随访记录管理、体检数据管理等核心功能，并支持微信小程序数据接入和AI智能建议生成。
 
-## Description
+## 项目状态说明
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+### 当前版本状态
+- **版本**: v1.0 (重构版本)
+- **项目阶段**: 重构开发阶段
+- **市场状态**: 前版本未能成功推向市场，当前正在基于现有代码库进行重构改造
 
-## Project setup
+### 重要提醒
+⚠️ **数据同步服务状态**: 
+- 项目中的多医院数据同步功能(`DataSyncModule`等)已独立为单独服务
+- Excel导入客户功能(`ExcelImportModule`)将继续保留并在v1.0中优化
+- 当前系统内的多医院数据同步代码属于废弃状态，仅保留作为参考
+- 新版本v1.0将移除废弃的数据同步模块，但保留Excel导入功能
 
+⚠️ **代码状态**: 
+- 部分功能模块可能包含未完成或待重构的代码
+- 建议在使用前仔细评估各模块的完成度和稳定性
+
+### 技术架构
+
+- **后端框架**: NestJS + TypeScript
+- **数据库**: MySQL 8.0+ (UTF8MB4编码)
+- **前端视图**: EJS模板引擎
+- **API文档**: Swagger/OpenAPI 3.0
+- **数据传输**: ExcelJS支持批量数据导入导出
+- **AI集成**: OpenAI API集成，支持智能健康建议生成
+- **微信集成**: 微信小程序数据解密和运动数据接入
+
+## 核心功能模块
+
+### 1. 用户管理与权限控制
+
+#### 功能特性
+- **多角色用户系统**: 支持系统管理员、总检医生、健管师、健康管家等多种角色
+- **分级权限管理**: 基于职位(Position)的权限控制，不同角色访问不同功能模块
+- **医院级别权限隔离**: 支持多医院共用系统，确保数据安全隔离
+- **会话管理**: 基于Express Session的用户状态管理
+
+#### 主要模块
+- **AuthModule**: 用户认证与登录
+- **UserModule**: 用户信息管理
+- **PositionModule**: 职位管理
+- **GroupsModule**: 医疗集团管理
+- **CampusModule**: 院区管理
+- **DepartmentModule**: 科室管理
+- **HospitalModule**: 医院信息管理
+
+### 2. 客户健康档案管理
+
+#### 功能特性
+- **完整客户档案**: 包括基本信息、联系方式、健康状况等
+- **多维度客户分类**: 支持按医院、科室、管理师等维度分类管理
+- **客户编辑历史**: 记录所有客户信息修改历史，支持审计追踪
+- **客户分配机制**: 支持跨医院的客户分配管理
+
+#### 数据管理
+- **Customer**: 客户基本信息
+- **Customer_Phone**: 客户联系方式（支持多个电话号码）
+- **Medical_History**: 既往病史记录
+- **Medication**: 用药信息管理
+- **Lifestyle**: 生活方式评估
+
+### 3. 健康建议智能生成系统
+
+#### 功能特性
+- **AI智能生成**: 集成OpenAI API，根据客户健康数据自动生成个性化建议
+- **模块化建议**: 支持BMI管理、血脂管理、围绝经期管理、卵巢管理等多个专业模块
+- **建议分类**: 健康建议、饮食建议、运动建议等多种类型
+- **审核工作流**: 支持建议内容的审核流程，确保专业性和准确性
+- **编辑历史**: 完整记录建议的编辑历史和版本变更
+
+#### 核心组件
+- **AdviceModule**: 建议内容管理
+- **AdviceTypeModule**: 建议类型管理
+- **AdviceModuleModule**: 建议模块管理
+- **AdviceGeneratorModule**: AI建议生成引擎
+- **AdviceEditLogModule**: 建议编辑日志
+- **PromptModule**: AI提示词管理
+
+### 4. 订单与体检管理
+
+#### 功能特性
+- **订单全生命周期管理**: 从订单创建到完成的全流程管理
+- **体检套餐管理**: 支持基础套餐、高级套餐、尊享套餐、定制套餐等
+- **体检项目管理**: 血液检查、影像检查、功能检查、专科检查等
+- **体检数据管理**: 体检结果录入、查询、统计分析
+- **报告管理**: 电子报告生成、审核、分发
+
+#### 相关模块
+- **OrderModule**: 订单管理
+- **ExamModule**: 体检项目管理
+- **PhysicalExamModule**: 体检记录管理
+- **ReviewModule**: 报告审核
+- **SummaryModule**: 总检小结
+- **ReviewSummaryModule**: 报告总结
+
+### 5. 健康打卡与随访系统
+
+#### 功能特性
+- **多类型打卡**: 支持血压、血糖、体重、用药等多种健康指标打卡
+- **打卡目标管理**: 个性化打卡目标设置和进度跟踪
+- **随访任务管理**: 电话随访、企业微信随访、门诊随访等多种方式
+- **随访记录**: 完整的随访过程记录和状态跟踪
+- **随访提醒**: 自动化随访提醒和任务分配
+
+#### 技术组件
+- **CheckinGoalModule**: 打卡目标管理
+- **CheckinRecordModule**: 打卡记录管理
+- **CheckinTypeModule**: 打卡类型管理
+- **CheckinUnitModule**: 打卡单位管理
+- **CheckinIntervalModule**: 打卡间隔管理
+- **FollowupModule**: 随访管理
+
+### 6. 数据导入与同步系统
+
+#### Excel导入功能 (保留)
+- **批量客户导入**: Excel文件批量导入客户基本信息和体检数据
+- **数据格式校验**: 支持导入数据的格式检查和错误提示
+- **冲突处理机制**: 自动检测重复数据并提供处理选项
+- **导入结果统计**: 详细的导入成功/失败统计报告
+
+#### 数据同步功能 (⚠️ 已废弃)
+> **重要说明**: 多医院数据同步功能已独立为单独服务，v1.0版本将移除
+
+- ~~**多医院数据同步**: 支持从多个医院系统同步数据~~ (已独立服务)
+- ~~**增量同步**: 支持增量数据同步，避免重复处理~~ (已独立服务)
+
+#### 系统模块
+- **ExcelImportModule**: Excel导入服务（V1）✅ 保留
+- **ExcelImportV2Module**: Excel导入服务（V2增强版）✅ 保留
+- **DataSyncModule**: 多医院数据同步服务 ⚠️ 已废弃
+- **DataSourceModule**: 数据源管理 ⚠️ 已废弃
+
+### 7. 微信小程序集成
+
+#### 功能特性
+- **微信登录**: 支持微信小程序一键登录
+- **运动数据同步**: 自动获取微信运动数据
+- **数据加密解密**: 安全的微信数据加密解密处理
+- **会话管理**: 微信小程序会话状态管理
+
+#### 技术实现
+- **WechatSessionModule**: 微信会话管理
+- **WechatMotionModule**: 微信运动数据
+- **WXBizDataCryptModule**: 微信数据加密解密
+
+### 8. 统计分析与报表
+
+#### 功能特性
+- **多维度统计**: 按医院、科室、时间等维度进行数据统计
+- **健康指标分析**: 客户健康指标趋势分析
+- **打卡数据报表**: 详细的打卡数据统计和图表展示
+- **性别分布分析**: 客户性别分布统计
+- **活跃度分析**: 用户活跃度和参与度分析
+
+#### 报表类型
+- **客户统计报表**: 总参与管理数、活跃用户数等
+- **打卡报表**: 日活跃用户、打卡完成率等
+- **健康趋势报表**: 各项健康指标的趋势分析
+- **医院业绩报表**: 各医院业务数据统计
+
+### 9. 基础数据管理
+
+#### 功能特性
+- **通用字典管理**: 统一的字典数据管理，支持多业务场景
+- **身体信息管理**: 标准的身体指标数据管理
+- **饮食信息管理**: 饮食类型和营养数据管理
+- **健康摘要**: 客户健康状况摘要生成
+
+#### 支撑模块
+- **DictionaryModule**: 字典数据管理
+- **BodyInfoModule**: 身体信息管理
+- **DietModule**: 饮食管理
+- **HealthSummaryModule**: 健康摘要
+
+## 系统特色功能
+
+### AI智能健康建议
+- 集成OpenAI GPT模型，根据客户体检数据和健康状况自动生成个性化健康建议
+- 支持自定义提示词模板，适应不同专科的建议生成需求
+- 建议内容支持医生审核机制，确保医学专业性
+
+### 多医院数据隔离
+- 实现了完善的多医院权限控制系统
+- 确保不同医院的数据完全隔离，保护客户隐私
+- 支持跨医院的客户分配和协作管理
+
+### 微信生态集成
+- 无缝对接微信小程序，支持微信登录和数据同步
+- 自动获取用户微信运动数据，丰富健康数据来源
+- 安全的数据加密传输机制
+
+### 强大的数据处理能力
+- **Excel文件批量导入**: 支持客户信息和体检数据的批量导入
+- **智能冲突检测**: 自动检测重复数据并提供解决方案
+- ~~多医院数据的实时同步和增量更新~~ (已独立为外部服务)
+- **数据校验机制**: 完整的数据格式校验和错误提示
+
+## 数据库设计
+
+### 核心表结构
+- **Customer**: 客户基本信息表
+- **Orders**: 订单信息表
+- **Advice**: 健康建议表
+- **Checkin_Record**: 打卡记录表
+- **Followup**: 随访记录表
+- **User**: 用户信息表
+- **Hospital**: 医院信息表
+
+### 设计特点
+- 采用统一的通用字典表设计模式
+- 通过category字段区分不同业务类型的字典数据
+- 确保数据结构的一致性和可扩展性
+- 支持多对多关系的灵活配置
+
+## 环境配置
+
+### 系统要求
+- Node.js 18.0+
+- MySQL 8.0+
+- pnpm 或 npm
+
+### 环境变量配置
 ```bash
-$ yarn install
+# 数据库配置
+DB_HOST=localhost
+DB_PORT=3306
+DB_USERNAME=root
+DB_PASSWORD=your_password
+DB_DATABASE=check_in_app
+
+# 应用配置
+NODE_ENV=development
+PORT=3000
+
+# OpenAI配置（可选）
+OPENAI_API_KEY=your_openai_api_key
+
+# 微信小程序配置
+WECHAT_APP_ID=your_wechat_app_id
+WECHAT_APP_SECRET=your_wechat_app_secret
 ```
 
-## Compile and run the project
+## 安装与运行
 
+### 安装依赖
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+npm install
+# 或使用 pnpm
+pnpm install
 ```
 
-## Run tests
-
+### 数据库初始化
 ```bash
-# unit tests
-$ yarn run test
-
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+# 运行数据库迁移脚本
+mysql -u root -p check_in_app < migrations/init_database.sql
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+### 启动应用
 ```bash
-$ yarn install -g mau
-$ mau deploy
-```
+# 开发环境
+npm run start:dev
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-
-# Nestjs健康管理系统
-
-该项目是基于NestJS框架开发的健康管理系统，实现了用户管理、订单管理、建议管理等功能。
-
-## 安装
-
-```bash
-$ npm install
-```
-
-## 运行
-
-```bash
-# 开发模式
-$ npm run start:dev
-
-# 生产模式
-$ npm run start:prod
-```
-
-## 测试
-
-```bash
-# 单元测试
-$ npm run test
-
-# e2e测试
-$ npm run test:e2e
-
-# 测试覆盖率
-$ npm run test:cov
+# 生产环境
+npm run build
+npm run start:prod
 ```
 
 ## API文档
 
-本项目已集成Swagger自动生成API文档，可通过以下方式访问：
+### Swagger文档访问
+系统已集成Swagger自动生成API文档，启动服务后可通过以下地址访问：
 
 ```
 http://localhost:3000/swagger
 ```
 
-![Swagger UI界面示例](https://swagger.io/swagger-ui/images/swagger-ui-screenshot.jpg)
+### API文档特性
+- **完整的API接口文档**: 所有API接口的详细说明和参数
+- **在线测试功能**: 直接在文档页面测试API调用
+- **多种认证方式**: 支持Bearer Token、Basic Auth、Cookie认证
+- **接口分组**: 按功能模块分组，便于查找和使用
+- **实时更新**: 代码更新后文档自动同步
 
-### API文档使用指南
+### 主要API分组
+- **auth**: 用户认证相关接口
+- **customer**: 客户管理接口
+- **order**: 订单管理接口
+- **advice**: 健康建议接口
+- **checkin**: 打卡管理接口
+- **statistics**: 统计分析接口
+- **excel-import**: 数据导入接口
+- **wechat**: 微信小程序接口
 
-1. **浏览API目录**：所有API按照功能模块分组，如订单管理、用户管理等
-2. **测试API**：可以直接在界面上测试API调用
-3. **认证**：对于需要认证的API，可以点击右上角的"Authorize"按钮进行认证
-4. **过滤**：使用顶部的过滤框可以快速查找特定API
+## 测试
 
-### 为API添加文档
+### 运行测试
+```bash
+# 单元测试
+npm run test
 
-为了保持API文档的完整性和准确性，开发新功能时应该遵循以下规范：
+# e2e测试
+npm run test:e2e
 
-#### 实体类注解示例
-
-```typescript
-import { ApiProperty } from '@nestjs/swagger';
-
-export class CreateUserDto {
-  @ApiProperty({
-    description: '用户名',
-    example: 'johndoe',
-    required: true
-  })
-  username: string;
-  
-  @ApiProperty({
-    description: '用户邮箱',
-    example: 'john@example.com'
-  })
-  email: string;
-  
-  @ApiProperty({
-    description: '用户角色',
-    enum: ['admin', 'user', 'guest'],
-    default: 'user'
-  })
-  role: string;
-}
+# 测试覆盖率
+npm run test:cov
 ```
 
-#### 控制器注解示例
+## 部署说明
 
-```typescript
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+### 生产环境部署
+1. 构建应用
+   ```bash
+   npm run build
+   ```
 
-@ApiTags('users')
-@Controller('users')
-export class UsersController {
-  @Get(':id')
-  @ApiOperation({ summary: '获取用户信息' })
-  @ApiParam({ name: 'id', description: '用户ID' })
-  @ApiResponse({ status: 200, description: '返回用户信息', type: User })
-  @ApiResponse({ status: 404, description: '用户不存在' })
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
-  }
-}
+2. 配置生产环境变量
+3. 启动应用
+   ```bash
+   npm run start:prod
+   ```
+
+### 注意事项
+- 确保数据库连接配置正确
+- 生产环境建议使用PM2进行进程管理
+- 配置适当的反向代理服务器（如Nginx）
+- 定期备份数据库数据
+
+## 维护与支持
+
+### 日志管理
+- 应用日志记录在控制台和日志文件中
+- 支持不同级别的日志输出（error, warn, log, debug, verbose）
+- 生产环境建议配置日志轮转
+
+### 监控与性能
+- 内置数据库连接池管理
+- 支持查询性能监控
+- 提供健康检查接口
+
+### 技术支持
+如有问题，请联系技术支持团队或查看项目文档。
+
+---
+
+## 项目结构
+
+```
+src/
+├── advice/              # 健康建议管理
+├── auth/               # 用户认证
+├── customer/           # 客户管理
+├── order/              # 订单管理
+├── checkin-goal/       # 打卡目标
+├── checkin-record/     # 打卡记录
+├── data-sync/          # 多医院数据同步 (⚠️ 已废弃)
+├── excel-import/       # Excel导入客户功能
+├── statistics/         # 统计分析
+├── wechat-session/     # 微信会话
+├── config/             # 配置文件
+└── migrations/         # 数据库迁移
 ```
 
-更多API文档配置说明请参考[NestJS Swagger官方文档](https://docs.nestjs.com/openapi/introduction)。
+## v1.0 重构计划
 
-## 支持
+### 重构目标
+- 移除废弃的多医院数据同步模块
+- 优化并保留Excel导入客户功能
+- 提升系统架构性能和稳定性
+- 完善核心业务功能，确保产品市场竞争力
+- 建立更清晰的模块边界和依赖关系
 
-如有问题，请联系技术支持团队。
+### 主要改进方向
+1. **架构优化**: 简化系统架构，移除冗余的同步模块
+2. **功能聚焦**: 专注核心健康管理功能
+3. **Excel导入优化**: 改进导入性能和用户体验
+4. **性能提升**: 优化数据库查询和业务逻辑
+5. **用户体验**: 改进前端界面和交互流程
+6. **稳定性增强**: 完善错误处理和异常监控
+
+### 开发注意事项
+- 避免依赖已废弃的多医院数据同步模块
+- Excel导入功能继续维护和优化
+- 重构时保持向后兼容性，确保现有数据不丢失
+- 新功能开发应遵循v1.0的架构设计原则
+
+该系统v1.0版本将为多医院健康管理业务提供更加稳定和高效的技术解决方案。
