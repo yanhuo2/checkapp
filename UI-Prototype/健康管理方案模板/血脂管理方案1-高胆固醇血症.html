@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>血脂管理方案 - 高胆固醇血症患者</title>
+    <link rel="stylesheet" href="健康管理方案数据示例.css">
+    <link rel="stylesheet" href="../static/vendor/font-awesome/css/all.min.css">
+</head>
+<body>
+
+<div class="health-management-plan-container">
+    <!-- 标题 -->
+    <div class="text-center mb-4">
+        <h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">高胆固醇血症管理方案</h1>
+        <p style="color: #6c757d; font-size: 1.1rem;">客户：<span>赵志强</span> | 方案日期：2025年</p>
+    </div>
+
+    <!-- 1. 报告汇总 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-chart-line me-2"></i>报告汇总
+        </div>
+        <div class="section-content">
+            <!-- 基础信息 -->
+            <div class="subsection-title">基础信息</div>
+            <div class="row">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">姓名</th>
+                                    <td><span>赵志强</span></td>
+                                </tr>
+                                <tr>
+                                    <th>出生日期</th>
+                                    <td>1975-02-28</td>
+                                </tr>
+                                <tr>
+                                    <th>年龄</th>
+                                    <td>49岁</td>
+                                </tr>
+                                <tr>
+                                    <th>性别</th>
+                                    <td>男</td>
+                                </tr>
+                                <tr>
+                                    <th>身高</th>
+                                    <td>175 cm</td>
+                                </tr>
+                                <tr>
+                                    <th>体重</th>
+                                    <td>82 kg</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">BMI指数</th>
+                                    <td><span class="badge status-abnormal">26.8</span></td>
+                                </tr>
+                                <tr>
+                                    <th>腰围</th>
+                                    <td><span class="badge status-abnormal">94 cm</span></td>
+                                </tr>
+                                <tr>
+                                    <th>吸烟史</th>
+                                    <td><span class="badge status-high">20年，1包/日</span></td>
+                                </tr>
+                                <tr>
+                                    <th>饮酒习惯</th>
+                                    <td><span class="badge status-abnormal">社交饮酒</span></td>
+                                </tr>
+                                <tr>
+                                    <th>运动习惯</th>
+                                    <td><span class="badge status-abnormal">偶尔运动</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">职业</th>
+                                    <td>企业高管</td>
+                                </tr>
+                                <tr>
+                                    <th>工作压力</th>
+                                    <td><span class="badge status-high">高压力</span></td>
+                                </tr>
+                                <tr>
+                                    <th>家族史</th>
+                                    <td><span class="badge status-high">父亲心梗史</span></td>
+                                </tr>
+                                <tr>
+                                    <th>既往病史</th>
+                                    <td><span class="badge status-abnormal">高血压3年</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 血脂检查结果 -->
+            <div class="subsection-title mt-4">血脂检查结果</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>检查结果</th>
+                            <th>理想水平</th>
+                            <th>边缘升高</th>
+                            <th>异常水平</th>
+                            <th>临床意义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>总胆固醇(TC)</td>
+                            <td><strong>7.2 mmol/L</strong></td>
+                            <td><5.2</td>
+                            <td>5.2-6.2</td>
+                            <td>≥6.2</td>
+                            <td><span class="badge status-high">高胆固醇血症</span></td>
+                        </tr>
+                        <tr>
+                            <td>低密度脂蛋白(LDL-C)</td>
+                            <td><strong>4.8 mmol/L</strong></td>
+                            <td><3.4</td>
+                            <td>3.4-4.1</td>
+                            <td>≥4.1</td>
+                            <td><span class="badge status-high">重度升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>高密度脂蛋白(HDL-C)</td>
+                            <td><strong>0.9 mmol/L</strong></td>
+                            <td>≥1.0(男)</td>
+                            <td>-</td>
+                            <td><1.0</td>
+                            <td><span class="badge status-abnormal">偏低</span></td>
+                        </tr>
+                        <tr>
+                            <td>甘油三酯(TG)</td>
+                            <td><strong>2.1 mmol/L</strong></td>
+                            <td><1.7</td>
+                            <td>1.7-2.3</td>
+                            <td>≥2.3</td>
+                            <td><span class="badge status-abnormal">轻度升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>非HDL胆固醇</td>
+                            <td><strong>6.3 mmol/L</strong></td>
+                            <td><4.1</td>
+                            <td>4.1-4.9</td>
+                            <td>≥4.9</td>
+                            <td><span class="badge status-high">显著升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>载脂蛋白B(ApoB)</td>
+                            <td><strong>1.45 g/L</strong></td>
+                            <td><1.0</td>
+                            <td>1.0-1.2</td>
+                            <td>≥1.2</td>
+                            <td><span class="badge status-high">动脉粥样硬化高风险</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 心血管风险评估 -->
+            <div class="subsection-title mt-4">心血管风险评估</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>风险因素</th>
+                            <th>现状</th>
+                            <th>风险分值</th>
+                            <th>风险等级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>年龄</td>
+                            <td>49岁男性</td>
+                            <td>+2分</td>
+                            <td><span class="badge status-abnormal">中等风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>吸烟</td>
+                            <td>20年吸烟史</td>
+                            <td>+2分</td>
+                            <td><span class="badge status-high">高风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>血压</td>
+                            <td>高血压3年</td>
+                            <td>+1分</td>
+                            <td><span class="badge status-abnormal">中等风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>HDL-C</td>
+                            <td>0.9 mmol/L</td>
+                            <td>+1分</td>
+                            <td><span class="badge status-abnormal">中等风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>家族史</td>
+                            <td>父亲早发心梗</td>
+                            <td>+1分</td>
+                            <td><span class="badge status-abnormal">中等风险</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>总风险评分</strong></td>
+                            <td><strong>7分</strong></td>
+                            <td>10年心血管事件风险</td>
+                            <td><span class="badge status-high">高危(>15%)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 其他相关检查 -->
+            <div class="subsection-title mt-4">其他相关检查</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>检查结果</th>
+                            <th>正常值范围</th>
+                            <th>临床意义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>空腹血糖</td>
+                            <td><strong>6.1 mmol/L</strong></td>
+                            <td>3.9-6.1</td>
+                            <td><span class="badge status-abnormal">糖尿病前期</span></td>
+                        </tr>
+                        <tr>
+                            <td>糖化血红蛋白</td>
+                            <td><strong>6.0%</strong></td>
+                            <td><5.7%</td>
+                            <td><span class="badge status-abnormal">糖尿病前期</span></td>
+                        </tr>
+                        <tr>
+                            <td>血压</td>
+                            <td><strong>145/90 mmHg</strong></td>
+                            <td><130/80</td>
+                            <td><span class="badge status-abnormal">控制欠佳</span></td>
+                        </tr>
+                        <tr>
+                            <td>超敏C反应蛋白</td>
+                            <td><strong>4.2 mg/L</strong></td>
+                            <td><3.0</td>
+                            <td><span class="badge status-abnormal">炎症状态</span></td>
+                        </tr>
+                        <tr>
+                            <td>颈动脉超声</td>
+                            <td><strong>斑块形成</strong></td>
+                            <td>无斑块</td>
+                            <td><span class="badge status-high">动脉粥样硬化</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 血脂管理目标 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-target me-2"></i>血脂管理目标
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">分阶段血脂控制目标</div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">当前LDL-C</h6>
+                        <h4 style="color: #495057;">4.8 mmol/L</h4>
+                        <small>重度升高</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第6周目标</h6>
+                        <h4 style="color: #28a745;">< 2.6 mmol/L</h4>
+                        <small>高危目标值</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第3个月目标</h6>
+                        <h4 style="color: #28a745;">< 1.8 mmol/L</h4>
+                        <small>极高危目标值</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">理想目标</h6>
+                        <h4 style="color: #17a2b8;">< 1.4 mmol/L</h4>
+                        <small>最佳保护水平</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="subsection-title mt-4">综合血脂目标</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>血脂项目</th>
+                            <th>当前值</th>
+                            <th>6周目标</th>
+                            <th>3个月目标</th>
+                            <th>6个月目标</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>总胆固醇(TC)</td>
+                            <td>7.2 mmol/L</td>
+                            <td>< 4.5 mmol/L</td>
+                            <td>< 4.0 mmol/L</td>
+                            <td>< 3.5 mmol/L</td>
+                        </tr>
+                        <tr>
+                            <td>LDL-C</td>
+                            <td>4.8 mmol/L</td>
+                            <td>< 2.6 mmol/L</td>
+                            <td>< 1.8 mmol/L</td>
+                            <td>< 1.4 mmol/L</td>
+                        </tr>
+                        <tr>
+                            <td>HDL-C</td>
+                            <td>0.9 mmol/L</td>
+                            <td>> 1.0 mmol/L</td>
+                            <td>> 1.2 mmol/L</td>
+                            <td>> 1.3 mmol/L</td>
+                        </tr>
+                        <tr>
+                            <td>甘油三酯(TG)</td>
+                            <td>2.1 mmol/L</td>
+                            <td>< 1.7 mmol/L</td>
+                            <td>< 1.5 mmol/L</td>
+                            <td>< 1.3 mmol/L</td>
+                        </tr>
+                        <tr>
+                            <td>非HDL胆固醇</td>
+                            <td>6.3 mmol/L</td>
+                            <td>< 3.4 mmol/L</td>
+                            <td>< 2.6 mmol/L</td>
+                            <td>< 2.2 mmol/L</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>目标设定依据</strong>：根据《中国血脂管理指南2023》，患者为极高危人群(LDL-C≥4.9mmol/L + 多重危险因素)，LDL-C目标值<1.4mmol/L，且较基线降低≥50%。
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 药物治疗方案 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-pills me-2"></i>药物治疗方案
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">他汀类药物治疗</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>药物名称</th>
+                            <th>起始剂量</th>
+                            <th>调整方案</th>
+                            <th>最大剂量</th>
+                            <th>降脂效果</th>
+                            <th>注意事项</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>阿托伐他汀</strong></td>
+                            <td>20mg qn</td>
+                            <td>4-6周后可增至40mg</td>
+                            <td>80mg qn</td>
+                            <td>LDL-C降低45-55%</td>
+                            <td>首选，与CYP3A4相互作用</td>
+                        </tr>
+                        <tr>
+                            <td>瑞舒伐他汀</td>
+                            <td>10mg qn</td>
+                            <td>4-6周后可增至20mg</td>
+                            <td>40mg qn</td>
+                            <td>LDL-C降低50-60%</td>
+                            <td>降脂效果强，肾脏排泄</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">联合治疗方案</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>治疗阶段</th>
+                            <th>药物组合</th>
+                            <th>预期效果</th>
+                            <th>监测要点</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>第1阶段(0-6周)</td>
+                            <td>阿托伐他汀 20mg qn</td>
+                            <td>LDL-C降至3.0mmol/L左右</td>
+                            <td>肝功能、肌酶、血脂</td>
+                        </tr>
+                        <tr>
+                            <td>第2阶段(6-12周)</td>
+                            <td>阿托伐他汀 40mg qn</td>
+                            <td>LDL-C降至2.4mmol/L左右</td>
+                            <td>药物耐受性，血脂达标情况</td>
+                        </tr>
+                        <tr>
+                            <td>第3阶段(3-6个月)</td>
+                            <td>阿托伐他汀 40mg + 依折麦布 10mg</td>
+                            <td>LDL-C降至1.4mmol/L以下</td>
+                            <td>血脂全套，肝肾功能</td>
+                        </tr>
+                        <tr>
+                            <td>难治性高脂血症</td>
+                            <td>考虑PCSK9抑制剂</td>
+                            <td>LDL-C再降低50-60%</td>
+                            <td>注射部位反应，抗体形成</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">辅助药物</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>药物类别</th>
+                            <th>药物名称</th>
+                            <th>适应症</th>
+                            <th>用法用量</th>
+                            <th>注意事项</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>胆汁酸螯合剂</td>
+                            <td>考来烯胺</td>
+                            <td>不能耐受他汀时</td>
+                            <td>4-8g bid，餐前</td>
+                            <td>胃肠道不适，影响其他药物吸收</td>
+                        </tr>
+                        <tr>
+                            <td>贝特类</td>
+                            <td>非诺贝特</td>
+                            <td>TG>5.6mmol/L时</td>
+                            <td>200mg qd，餐后</td>
+                            <td>与他汀联用增加肌病风险</td>
+                        </tr>
+                        <tr>
+                            <td>烟酸类</td>
+                            <td>缓释烟酸</td>
+                            <td>HDL-C过低，TG升高</td>
+                            <td>500mg-2g qn</td>
+                            <td>面部潮红，肝毒性</td>
+                        </tr>
+                        <tr>
+                            <td>鱼油制剂</td>
+                            <td>Omega-3脂肪酸</td>
+                            <td>TG>1.7mmol/L</td>
+                            <td>2-4g qd</td>
+                            <td>出血风险，胃肠道反应</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>用药建议</strong>：起始阿托伐他汀20mg晚间服用，6周后根据血脂水平调整剂量。如单药治疗3个月后LDL-C仍>1.8mmol/L，加用依折麦布10mg。治疗期间监测肝功能和肌酶。
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 生活方式干预 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-heart me-2"></i>生活方式干预
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">饮食干预</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>营养成分</th>
+                            <th>推荐摄入量</th>
+                            <th>食物来源</th>
+                            <th>注意事项</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>饱和脂肪</td>
+                            <td><7%总热量</td>
+                            <td>限制肥肉、黄油、全脂乳制品</td>
+                            <td>减少动物性脂肪摄入</td>
+                        </tr>
+                        <tr>
+                            <td>反式脂肪</td>
+                            <td><1%总热量</td>
+                            <td>避免人造黄油、酥饼、油炸食品</td>
+                            <td>尽可能避免</td>
+                        </tr>
+                        <tr>
+                            <td>胆固醇</td>
+                            <td><300mg/日</td>
+                            <td>限制蛋黄、内脏、海鲜</td>
+                            <td>蛋白可正常食用</td>
+                        </tr>
+                        <tr>
+                            <td>膳食纤维</td>
+                            <td>25-35g/日</td>
+                            <td>全谷物、蔬菜、水果、豆类</td>
+                            <td>溶性纤维更有效</td>
+                        </tr>
+                        <tr>
+                            <td>植物甾醇</td>
+                            <td>2g/日</td>
+                            <td>强化食品、坚果、植物油</td>
+                            <td>额外降低LDL-C 8-10%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">降脂餐单示例</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>餐次</th>
+                            <th>食物搭配</th>
+                            <th>降脂要点</th>
+                            <th>避免食物</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>早餐</strong></td>
+                            <td>燕麦片+蓝莓+核桃+低脂牛奶</td>
+                            <td>β-葡聚糖降胆固醇</td>
+                            <td>培根、香肠、全脂奶</td>
+                        </tr>
+                        <tr>
+                            <td><strong>午餐</strong></td>
+                            <td>三文鱼+糙米+西兰花+橄榄油</td>
+                            <td>Omega-3抗炎</td>
+                            <td>红肉、黄油炒菜</td>
+                        </tr>
+                        <tr>
+                            <td><strong>下午茶</strong></td>
+                            <td>绿茶+杏仁</td>
+                            <td>儿茶素+维生素E</td>
+                            <td>饼干、蛋糕</td>
+                        </tr>
+                        <tr>
+                            <td><strong>晚餐</strong></td>
+                            <td>豆腐+菠菜+胡萝卜+小米粥</td>
+                            <td>大豆蛋白降脂</td>
+                            <td>动物内脏、油炸食品</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">运动处方</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>运动类型</th>
+                            <th>运动项目</th>
+                            <th>运动强度</th>
+                            <th>运动时间</th>
+                            <th>运动频率</th>
+                            <th>对血脂的影响</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>有氧运动</td>
+                            <td>快走、慢跑、游泳、骑行</td>
+                            <td>中等强度(60-70%最大心率)</td>
+                            <td>30-45分钟</td>
+                            <td>每周≥5次</td>
+                            <td>降低TG，提高HDL-C</td>
+                        </tr>
+                        <tr>
+                            <td>力量训练</td>
+                            <td>器械训练、自重训练</td>
+                            <td>中等强度</td>
+                            <td>30-40分钟</td>
+                            <td>每周2-3次</td>
+                            <td>改善胰岛素敏感性</td>
+                        </tr>
+                        <tr>
+                            <td>柔韧性训练</td>
+                            <td>瑜伽、太极、拉伸</td>
+                            <td>轻-中等强度</td>
+                            <td>20-30分钟</td>
+                            <td>每周3-5次</td>
+                            <td>减轻压力，辅助降脂</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">戒烟计划</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>戒烟阶段</th>
+                            <th>时间安排</th>
+                            <th>具体措施</th>
+                            <th>支持方式</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>准备期</td>
+                            <td>戒烟前2周</td>
+                            <td>设定戒烟日，告知家人朋友</td>
+                            <td>心理咨询，行为准备</td>
+                        </tr>
+                        <tr>
+                            <td>戒烟初期</td>
+                            <td>戒烟后1-4周</td>
+                            <td>尼古丁替代疗法，避免诱因</td>
+                            <td>药物辅助，家庭支持</td>
+                        </tr>
+                        <tr>
+                            <td>维持期</td>
+                            <td>戒烟后1-6个月</td>
+                            <td>培养新习惯，应对复吸诱因</td>
+                            <td>定期随访，奖励机制</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>生活方式重点</strong>：戒烟是最重要的单一干预措施，可使HDL-C提高15-20%。配合低饱和脂肪饮食和规律运动，可使LDL-C额外降低15-30%。
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 监测和随访 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-calendar-check me-2"></i>监测和随访
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>治疗前</th>
+                            <th>治疗后6周</th>
+                            <th>治疗后3个月</th>
+                            <th>治疗后6个月</th>
+                            <th>此后随访</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>血脂全套</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>每6个月</td>
+                        </tr>
+                        <tr>
+                            <td>肝功能(ALT、AST)</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>每6-12个月</td>
+                        </tr>
+                        <tr>
+                            <td>肌酸激酶(CK)</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>出现肌肉症状时</td>
+                        </tr>
+                        <tr>
+                            <td>血糖、糖化血红蛋白</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>每6个月</td>
+                        </tr>
+                        <tr>
+                            <td>肾功能(肌酐、尿素)</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>每年</td>
+                        </tr>
+                        <tr>
+                            <td>血压监测</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>每次就诊</td>
+                        </tr>
+                        <tr>
+                            <td>颈动脉超声</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td>每年</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">不良反应监测</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>不良反应</th>
+                            <th>发生率</th>
+                            <th>监测指标</th>
+                            <th>处理原则</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>肝酶升高</td>
+                            <td>1-3%</td>
+                            <td>ALT、AST>3倍正常上限</td>
+                            <td>停药，查找原因，肝功能恢复后可重新开始</td>
+                        </tr>
+                        <tr>
+                            <td>肌肉症状</td>
+                            <td>5-10%</td>
+                            <td>CK>10倍正常上限或肌肉疼痛</td>
+                            <td>停药，排除横纹肌溶解，症状缓解后换药</td>
+                        </tr>
+                        <tr>
+                            <td>新发糖尿病</td>
+                            <td>0.2%</td>
+                            <td>空腹血糖、糖化血红蛋白</td>
+                            <td>继续他汀治疗，加强血糖管理</td>
+                        </tr>
+                        <tr>
+                            <td>认知功能</td>
+                            <td>罕见</td>
+                            <td>记忆力、注意力</td>
+                            <td>停药观察，症状可逆</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="text-center mt-4" style="color: #6c757d; font-size: 0.9rem;">
+        <p>方案时间：2025年 | 报告编号：LM-2025-001</p>
+    </div>
+</div>
+
+</body>
+</html> 

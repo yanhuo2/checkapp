@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>减重健康管理方案 - 腹型肥胖患者</title>
+    <link rel="stylesheet" href="健康管理方案数据示例.css">
+    <link rel="stylesheet" href="../static/vendor/font-awesome/css/all.min.css">
+</head>
+<body>
+
+<div class="health-management-plan-container">
+    <!-- 标题 -->
+    <div class="text-center mb-4">
+        <h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">腹型肥胖减重健康管理方案</h1>
+        <p style="color: #6c757d; font-size: 1.1rem;">客户：<span>陈雅芳</span> | 方案日期：2025年</p>
+    </div>
+
+    <!-- 1. 报告汇总 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-chart-line me-2"></i>报告汇总
+        </div>
+        <div class="section-content">
+            <!-- 基础信息 -->
+            <div class="subsection-title">基础信息</div>
+            <div class="row">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">姓名</th>
+                                    <td><span>陈雅芳</span></td>
+                                </tr>
+                                <tr>
+                                    <th>出生日期</th>
+                                    <td>1970-11-12</td>
+                                </tr>
+                                <tr>
+                                    <th>身高</th>
+                                    <td>160 cm</td>
+                                </tr>
+                                <tr>
+                                    <th>体重</th>
+                                    <td>68 kg</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">BMI指数</th>
+                                    <td><span class="badge status-normal">26.6</span></td>
+                                </tr>
+                                <tr>
+                                    <th>腰围</th>
+                                    <td><span class="badge status-high">92 cm</span></td>
+                                </tr>
+                                <tr>
+                                    <th>腰臀比</th>
+                                    <td><span class="badge status-high">0.94</span></td>
+                                </tr>
+                                <tr>
+                                    <th>内脏脂肪</th>
+                                    <td><span class="badge status-high">11级</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">体型特点</th>
+                                    <td><span class="badge status-high">腹型肥胖</span></td>
+                                </tr>
+                                <tr>
+                                    <th>绝经状态</th>
+                                    <td><span class="badge status-abnormal">绝经后5年</span></td>
+                                </tr>
+                                <tr>
+                                    <th>职业</th>
+                                    <td>财务主管</td>
+                                </tr>
+                                <tr>
+                                    <th>工作性质</th>
+                                    <td><span class="badge status-abnormal">久坐</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 腹型肥胖风险评估 -->
+            <div class="subsection-title mt-4">腹型肥胖风险评估</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>评估指标</th>
+                            <th>测量值</th>
+                            <th>风险标准</th>
+                            <th>风险等级</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>腰围</td>
+                            <td>92 cm</td>
+                            <td>女性≥85cm</td>
+                            <td><span class="badge status-high">高风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>腰臀比</td>
+                            <td>0.94</td>
+                            <td>女性≥0.85</td>
+                            <td><span class="badge status-high">高风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>内脏脂肪等级</td>
+                            <td>11级</td>
+                            <td>≥10级</td>
+                            <td><span class="badge status-high">超标</span></td>
+                        </tr>
+                        <tr>
+                            <td>皮下脂肪厚度</td>
+                            <td>腹部2.8cm</td>
+                            <td><2.0cm</td>
+                            <td><span class="badge status-abnormal">轻度增厚</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 代谢指标 -->
+            <div class="subsection-title mt-4">代谢综合征评估</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>检查结果</th>
+                            <th>诊断标准</th>
+                            <th>临床意义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>空腹血糖</td>
+                            <td><strong>5.9 mmol/L</strong></td>
+                            <td>≥6.1mmol/L</td>
+                            <td><span class="badge status-normal">正常高值</span></td>
+                        </tr>
+                        <tr>
+                            <td>收缩压</td>
+                            <td><strong>135 mmHg</strong></td>
+                            <td>≥130mmHg</td>
+                            <td><span class="badge status-abnormal">正常高值</span></td>
+                        </tr>
+                        <tr>
+                            <td>舒张压</td>
+                            <td><strong>88 mmHg</strong></td>
+                            <td>≥85mmHg</td>
+                            <td><span class="badge status-abnormal">轻度升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>甘油三酯</td>
+                            <td><strong>2.1 mmol/L</strong></td>
+                            <td>≥1.7mmol/L</td>
+                            <td><span class="badge status-high">升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>HDL-C</td>
+                            <td><strong>1.1 mmol/L</strong></td>
+                            <td><1.3mmol/L(女)</td>
+                            <td><span class="badge status-abnormal">偏低</span></td>
+                        </tr>
+                        <tr>
+                            <td>代谢综合征诊断</td>
+                            <td><strong>3项符合</strong></td>
+                            <td>≥3项</td>
+                            <td><span class="badge status-high">确诊代谢综合征</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 减重目标设定 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-target me-2"></i>减重目标设定
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">腰围减少为核心目标</div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">当前腰围</h6>
+                        <h4 style="color: #495057;">92.0 cm</h4>
+                        <small>超标7cm</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第1个月目标</h6>
+                        <h4 style="color: #28a745;">88.0 cm</h4>
+                        <small>减少4cm</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第3个月目标</h6>
+                        <h4 style="color: #28a745;">83.0 cm</h4>
+                        <small>减少9cm</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第6个月目标</h6>
+                        <h4 style="color: #17a2b8;">80.0 cm</h4>
+                        <small>达到健康标准</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="subsection-title mt-4">体重减少目标</div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">当前体重</h6>
+                        <h4 style="color: #495057;">68.0 kg</h4>
+                        <small>BMI: 26.6</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">第6个月目标</h6>
+                        <h4 style="color: #28a745;">62.0 kg</h4>
+                        <small>BMI: 24.2</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>减重重点</strong>：以减少内脏脂肪和腰围为核心目标，通过针对性运动和饮食调整，改善代谢综合征各项指标。
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 针对性运动处方 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-dumbbell me-2"></i>针对性运动处方
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">减腹专项运动</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>运动类型</th>
+                            <th>具体项目</th>
+                            <th>运动强度</th>
+                            <th>运动时间</th>
+                            <th>每周频率</th>
+                            <th>减腹效果</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge" style="background-color: #e74c3c; color: white;">有氧运动</span></td>
+                            <td>快走、慢跑、椭圆机</td>
+                            <td>中等强度(60-70%最大心率)</td>
+                            <td>45-60分钟</td>
+                            <td>5-6次</td>
+                            <td>燃烧内脏脂肪</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge" style="background-color: #f39c12; color: white;">核心训练</span></td>
+                            <td>平板支撑、俄罗斯转体、卷腹</td>
+                            <td>中-高强度</td>
+                            <td>20-30分钟</td>
+                            <td>4-5次</td>
+                            <td>紧致腹部肌肉</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge" style="background-color: #27ae60; color: white;">力量训练</span></td>
+                            <td>深蹲、硬拉、哑铃训练</td>
+                            <td>中等强度</td>
+                            <td>30-40分钟</td>
+                            <td>3次</td>
+                            <td>提高基础代谢</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge" style="background-color: #9b59b6; color: white;">HIIT训练</span></td>
+                            <td>高强度间歇训练</td>
+                            <td>高强度</td>
+                            <td>15-20分钟</td>
+                            <td>2-3次</td>
+                            <td>快速燃脂</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">针对性腹部训练动作</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>训练动作</th>
+                            <th>目标部位</th>
+                            <th>组数</th>
+                            <th>每组次数/时间</th>
+                            <th>动作要点</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>平板支撑</td>
+                            <td>深层腹肌</td>
+                            <td>4组</td>
+                            <td>30-60秒</td>
+                            <td>保持身体一条直线</td>
+                        </tr>
+                        <tr>
+                            <td>卷腹</td>
+                            <td>上腹部</td>
+                            <td>3组</td>
+                            <td>15-20次</td>
+                            <td>慢起慢落，感受腹肌发力</td>
+                        </tr>
+                        <tr>
+                            <td>反向卷腹</td>
+                            <td>下腹部</td>
+                            <td>3组</td>
+                            <td>12-15次</td>
+                            <td>控制动作，避免借力</td>
+                        </tr>
+                        <tr>
+                            <td>俄罗斯转体</td>
+                            <td>侧腹肌</td>
+                            <td>3组</td>
+                            <td>20次(每侧10次)</td>
+                            <td>转体幅度要充分</td>
+                        </tr>
+                        <tr>
+                            <td>山地跑</td>
+                            <td>整体核心</td>
+                            <td>4组</td>
+                            <td>30秒</td>
+                            <td>保持快速节奏</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>运动安排</strong>：
+                <br>• 每周安排5-6次有氧运动，重点为中等强度持续运动
+                <br>• 核心训练每周4-5次，重点强化深层腹肌
+                <br>• HIIT训练每周2-3次，提高脂肪燃烧效率
+                <br>• 运动前后充分热身和拉伸，预防运动损伤
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 营养处方 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-utensils me-2"></i>营养处方
+        </div>
+        <div class="section-content">
+            <div class="subsection-title">减腹营养策略</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>餐次</th>
+                            <th>食物搭配</th>
+                            <th>热量(kcal)</th>
+                            <th>减腹要点</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>早餐</strong><br>(7:00-8:00)</td>
+                            <td>燕麦片(40g) + 蓝莓(50g) + 低脂酸奶(150g) + 核桃(5g)</td>
+                            <td>320</td>
+                            <td>高纤维稳血糖，抗氧化</td>
+                        </tr>
+                        <tr>
+                            <td><strong>上午加餐</strong><br>(10:00)</td>
+                            <td>绿茶1杯 + 苹果半个</td>
+                            <td>50</td>
+                            <td>促进脂肪代谢</td>
+                        </tr>
+                        <tr>
+                            <td><strong>午餐</strong><br>(12:00-13:00)</td>
+                            <td>糙米饭(50g) + 三文鱼(100g) + 西兰花(150g) + 橄榄油(5ml)</td>
+                            <td>450</td>
+                            <td>Omega-3抗炎，减少内脏脂肪</td>
+                        </tr>
+                        <tr>
+                            <td><strong>下午加餐</strong><br>(15:30)</td>
+                            <td>无糖豆浆(200ml) + 杏仁(10g)</td>
+                            <td>120</td>
+                            <td>植物蛋白，健康脂肪</td>
+                        </tr>
+                        <tr>
+                            <td><strong>晚餐</strong><br>(18:00-19:00)</td>
+                            <td>魔芋丝(100g) + 鸡胸肉(80g) + 菠菜(200g) + 番茄汤</td>
+                            <td>280</td>
+                            <td>低碳水，高蛋白，高纤维</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="subsection-title mt-4">减腹特殊营养素</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>营养素</th>
+                            <th>食物来源</th>
+                            <th>推荐摄入量</th>
+                            <th>减腹机制</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Omega-3脂肪酸</td>
+                            <td>深海鱼、亚麻籽</td>
+                            <td>1-2g/日</td>
+                            <td>减少内脏脂肪炎症</td>
+                        </tr>
+                        <tr>
+                            <td>膳食纤维</td>
+                            <td>燕麦、蔬菜、水果</td>
+                            <td>25-30g/日</td>
+                            <td>延缓糖分吸收，增加饱腹感</td>
+                        </tr>
+                        <tr>
+                            <td>儿茶素</td>
+                            <td>绿茶、乌龙茶</td>
+                            <td>200-300mg/日</td>
+                            <td>促进脂肪氧化</td>
+                        </tr>
+                        <tr>
+                            <td>蛋白质</td>
+                            <td>瘦肉、豆类、乳制品</td>
+                            <td>1.2g/kg体重</td>
+                            <td>提高热效应，保持肌肉量</td>
+                        </tr>
+                        <tr>
+                            <td>钙</td>
+                            <td>低脂乳制品、绿叶菜</td>
+                            <td>1000mg/日</td>
+                            <td>促进脂肪分解</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="recommendation-card">
+                <strong>饮食原则</strong>：
+                <br>• 控制总热量1220kcal/日，创造适度热量缺口
+                <br>• 减少精制碳水化合物，选择低GI食物
+                <br>• 增加优质蛋白质比例至25%
+                <br>• 每餐搭配高纤维蔬菜，增加饱腹感
+                <br>• 规律进餐时间，避免夜间进食
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 生活方式干预 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-brain me-2"></i>生活方式干预
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>干预类型</th>
+                            <th>具体措施</th>
+                            <th>执行时间</th>
+                            <th>预期效果</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>工作姿势调整</td>
+                            <td>每30分钟起立活动2分钟，使用站立式办公桌</td>
+                            <td>工作日全天</td>
+                            <td>减少久坐危害</td>
+                        </tr>
+                        <tr>
+                            <td>腹式呼吸训练</td>
+                            <td>每日3次腹式呼吸，每次10分钟</td>
+                            <td>早中晚各1次</td>
+                            <td>增强核心肌群</td>
+                        </tr>
+                        <tr>
+                            <td>压力管理</td>
+                            <td>瑜伽、冥想、音乐放松</td>
+                            <td>每晚30分钟</td>
+                            <td>降低皮质醇水平</td>
+                        </tr>
+                        <tr>
+                            <td>睡眠优化</td>
+                            <td>22:30前入睡，保证7-8小时睡眠</td>
+                            <td>每日</td>
+                            <td>改善激素分泌</td>
+                        </tr>
+                        <tr>
+                            <td>穿着调整</td>
+                            <td>选择收腹内衣，避免过紧腰带</td>
+                            <td>日常</td>
+                            <td>改善体态，提醒姿势</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 复查计划 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-calendar-check me-2"></i>复查计划
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>2周复查</th>
+                            <th>1个月复查</th>
+                            <th>3个月复查</th>
+                            <th>6个月复查</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>腰围、腰臀比</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                        </tr>
+                        <tr>
+                            <td>体重、BMI、体脂率</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                        </tr>
+                        <tr>
+                            <td>内脏脂肪等级</td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                        </tr>
+                        <tr>
+                            <td>血压监测</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                        </tr>
+                        <tr>
+                            <td>血糖、血脂</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                        </tr>
+                        <tr>
+                            <td>腹部CT(内脏脂肪)</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td><span class="badge status-abnormal">✓</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="text-center mt-4" style="color: #6c757d; font-size: 0.9rem;">
+        <p>方案时间：2025年 | 报告编号：WL-2025-004</p>
+    </div>
+</div>
+
+</body>
+</html> 

@@ -1,0 +1,20 @@
+{
+  "name": "hm-ui",
+  "version": "1.0.0",
+  "description": "一个专为医生和健康管理师设计的现代化健康管理系统，用于对体检客户进行高效的健康管理和随访。",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "http-server -p 8000"
+  },
+  "repository": {
+    "type": "git",
+    "url": "http://172.17.20.100:33025/zhangshuai/hm-ui.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
