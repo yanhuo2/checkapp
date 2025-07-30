@@ -58,6 +58,24 @@
                         </tbody>
                     </table>
                 </div>
+                
+                <!-- 分页组件 -->
+                <div class="card-footer">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="dataTables_info" id="customer-info">
+                                显示第 1 到 10 条记录，共 0 条记录
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <nav aria-label="客户列表分页">
+                                <ul class="pagination pagination-sm justify-content-end mb-0 d-flex flex-row" id="customer-pagination">
+                                    <!-- 分页按钮将由JavaScript动态生成 -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
         </div>
@@ -70,13 +88,26 @@
     <script>
       // 客户管理页面脚本
       let customers = []; // 存储客户数据
+      let currentPage = 1; // 当前页码
+      let totalPages = 1; // 总页数
+      let pageSize = 10; // 每页显示数量
+      let totalRecords = 0; // 总记录数
+      let isLoading = false; // 防止重复加载
       
       function searchCustomers() {
         const searchValue = document.getElementById('customer-search').value.toLowerCase();
         console.log('搜索客户:', searchValue);
         
         if (!searchValue) {
-          renderCustomersNewUI(customers);
+          // 如果搜索框为空，重新加载第一页数据
+          currentPage = 1;
+          loadCustomersFromAPI(1, pageSize);
+          
+          // 恢复分页显示
+          const paginationElement = document.getElementById('customer-pagination');
+          if (paginationElement) {
+            paginationElement.style.display = 'block';
+          }
           return;
         }
         
@@ -87,6 +118,16 @@
         );
         
         renderCustomersNewUI(filteredCustomers);
+        
+        // 搜索时隐藏分页（因为是前端搜索）
+        const paginationElement = document.getElementById('customer-pagination');
+        const infoElement = document.getElementById('customer-info');
+        if (paginationElement) {
+          paginationElement.style.display = 'none';
+        }
+        if (infoElement) {
+          infoElement.textContent = `搜索到 ${filteredCustomers.length} 条记录`;
+        }
       }
       
       // 新UI样式的客户数据渲染函数
@@ -158,7 +199,7 @@
           }
           
           // 健康管理服务 - 使用多个标签显示
-          let healthServiceDisplay = '<span class="text-muted">未分配</span>';
+          let healthServiceDisplay = '';
           if (customer.Advice_Module_ID) {
             const modules = [];
             if (customer.AdviceModuleName) {
@@ -201,7 +242,7 @@
               <td>${customer.phone || '-'}</td>
               <td>${genderDisplay} ${age}</td>
               <td>
-                <div class="fw-bold">${customer.Check_Date || '2024-01-15'}</div>
+                <div class="text-muted">${customer.Check_Date || '2024-01-15'}</div>
                 <small class="text-muted">${orderInfo}</small>
               </td>
               <td>
@@ -358,16 +399,19 @@
       ];
       
       // 使用旧API获取数据，但用新UI渲染
-      async function loadCustomersFromAPI() {
+      async function loadCustomersFromAPI(page = 1, limit = pageSize) {
+        if (isLoading) return;
+        isLoading = true;
+        
         try {
           // 初始化加载状态
           if (window.globalLoading && window.globalLoading.show) {
             window.globalLoading.show();
           }
           
-          // 使用正确的API端点
+          // 使用正确的API端点，添加分页参数
           const today = new Date().toISOString().split('T')[0];
-          const url = `/api/customers/past-day?startDate=&endDate=${today}`;
+          const url = `/api/customers/past-day?startDate=&endDate=${today}&page=${page}&limit=${limit}`;
           
           let success = false;
           
@@ -380,15 +424,30 @@
               console.log('API响应:', result);
               
               // 处理响应格式
-              if (Array.isArray(result)) {
-                customers = result;
-                success = true;
-              } else if (result.data && Array.isArray(result.data)) {
+              if (result.data && Array.isArray(result.data)) {
                 customers = result.data;
                 success = true;
+                
+                // 处理分页信息
+                if (result.pagination) {
+                  currentPage = result.pagination.currentPage;
+                  totalPages = result.pagination.totalPages;
+                  totalRecords = result.pagination.total;
+                  pageSize = result.pagination.limit;
+                }
+              } else if (Array.isArray(result)) {
+                customers = result;
+                success = true;
+                // 如果是数组格式，假设没有分页
+                currentPage = 1;
+                totalPages = 1;
+                totalRecords = result.length;
               } else if (result.customers && Array.isArray(result.customers)) {
                 customers = result.customers;
                 success = true;
+                currentPage = 1;
+                totalPages = 1;
+                totalRecords = result.customers.length;
               } else {
                 console.log('API响应格式不符合预期');
                 customers = [];
@@ -407,16 +466,22 @@
           }
           
           renderCustomersNewUI(customers);
+          updatePagination();
           
         } catch (error) {
           console.error('加载客户数据时发生错误，使用示例数据:', error);
           
           // 发生错误时使用示例数据
           customers = sampleCustomers;
+          currentPage = 1;
+          totalPages = 1;
+          totalRecords = sampleCustomers.length;
           renderCustomersNewUI(customers);
+          updatePagination();
           
         } finally {
           // 隐藏加载状态
+          isLoading = false;
           if (window.globalLoading && window.globalLoading.hide) {
             window.globalLoading.hide();
           }
@@ -459,6 +524,110 @@
           loadCustomersFromAPI();
         }, 100);
       });
+      
+      // 更新分页信息和按钮
+      function updatePagination() {
+        // 更新信息显示
+        const start = (currentPage - 1) * pageSize + 1;
+        const end = Math.min(currentPage * pageSize, totalRecords);
+        const infoElement = document.getElementById('customer-info');
+        if (infoElement) {
+          infoElement.textContent = `显示第 ${start} 到 ${end} 条记录，共 ${totalRecords} 条记录`;
+        }
+        
+        // 更新分页按钮
+        const paginationElement = document.getElementById('customer-pagination');
+        if (!paginationElement) return;
+        
+        // 确保分页显示
+        paginationElement.style.display = 'block';
+        
+        let paginationHTML = '';
+        
+        // 上一页按钮
+        const prevDisabled = currentPage <= 1;
+        paginationHTML += `
+          <li class="page-item ${prevDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="${prevDisabled ? 'return false;' : 'changePage(' + (currentPage - 1) + ')'}">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+          </li>
+        `;
+        
+        // 页码按钮
+        const maxVisiblePages = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+        
+        // 调整开始页
+        if (endPage - startPage + 1 < maxVisiblePages) {
+          startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+        
+        // 如果不是从第1页开始，显示第1页和省略号
+        if (startPage > 1) {
+          paginationHTML += `
+            <li class="page-item">
+              <a class="page-link" href="#" onclick="changePage(1)">1</a>
+            </li>
+          `;
+          if (startPage > 2) {
+            paginationHTML += `
+              <li class="page-item disabled">
+                <span class="page-link">...</span>
+              </li>
+            `;
+          }
+        }
+        
+        // 显示页码
+        for (let i = startPage; i <= endPage; i++) {
+          const isActive = i === currentPage;
+          paginationHTML += `
+            <li class="page-item ${isActive ? 'active' : ''}">
+              <a class="page-link" href="#" onclick="${isActive ? 'return false;' : 'changePage(' + i + ')'}">${i}</a>
+            </li>
+          `;
+        }
+        
+        // 如果不是到最后一页，显示省略号和最后一页
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) {
+            paginationHTML += `
+              <li class="page-item disabled">
+                <span class="page-link">...</span>
+              </li>
+            `;
+          }
+          paginationHTML += `
+            <li class="page-item">
+              <a class="page-link" href="#" onclick="changePage(${totalPages})">${totalPages}</a>
+            </li>
+          `;
+        }
+        
+        // 下一页按钮
+        const nextDisabled = currentPage >= totalPages;
+        paginationHTML += `
+          <li class="page-item ${nextDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="${nextDisabled ? 'return false;' : 'changePage(' + (currentPage + 1) + ')'}">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        `;
+        
+        paginationElement.innerHTML = paginationHTML;
+      }
+      
+      // 切换页码
+      function changePage(page) {
+        if (page < 1 || page > totalPages || page === currentPage || isLoading) {
+          return false;
+        }
+        
+        loadCustomersFromAPI(page, pageSize);
+        return false;
+      }
     </script>
   </body>
 </html>

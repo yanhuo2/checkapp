@@ -728,6 +728,64 @@ body {
     margin-bottom: 0.5rem;
 }
 
+/* 分页组件样式修复 */
+.pagination {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.pagination .page-item {
+    display: inline-block !important;
+    margin-right: 0.25rem !important;
+}
+
+.pagination .page-link {
+    display: inline-block !important;
+    padding: 0.375rem 0.75rem !important;
+    margin: 0 !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 0.375rem !important;
+    color: #667eea !important;
+    text-decoration: none !important;
+    transition: all 0.3s ease !important;
+}
+
+.pagination .page-link:hover {
+    background-color: #f8f9fa !important;
+    border-color: #667eea !important;
+    color: #5a6fd8 !important;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #667eea !important;
+    border-color: #667eea !important;
+    color: white !important;
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #6c757d !important;
+    pointer-events: none !important;
+    background-color: #fff !important;
+    border-color: #dee2e6 !important;
+    opacity: 0.6 !important;
+}
+
+/* 卡片底部样式 */
+.card-footer {
+    background-color: rgba(248, 250, 252, 0.8) !important;
+    border-top: 1px solid #e2e8f0 !important;
+    padding: 1rem 1.5rem !important;
+}
+
+.dataTables_info {
+    font-size: 0.875rem !important;
+    color: #64748b !important;
+    margin: 0 !important;
+}
+
 /* 操作按钮 */
 .task-actions {
     display: flex;
