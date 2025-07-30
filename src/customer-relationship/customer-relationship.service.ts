@@ -1,0 +1,833 @@
+import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { CustomerRelationship } from './entities/customer-relationship.entity';
+import { RelationshipOperationLog } from './entities/relationship-operation-log.entity';
+import { RelationshipTypeService } from './relationship-type.service';
+import { CreateCustomerRelationshipDto } from './dto/create-customer-relationship.dto';
+import { UpdateCustomerRelationshipDto } from './dto/update-customer-relationship.dto';
+import { QueryCustomerRelationshipDto } from './dto/query-customer-relationship.dto';
+
+/**
+ * 客户关系服务
+ * 负责处理客户关系的核心业务逻辑
+ */
+@Injectable()
+export class CustomerRelationshipService {
+  private readonly logger = new Logger(CustomerRelationshipService.name);
+
+  constructor(
+    @InjectRepository(CustomerRelationship)
+    private customerRelationshipRepository: Repository<CustomerRelationship>,
+    @InjectRepository(RelationshipOperationLog)
+    private operationLogRepository: Repository<RelationshipOperationLog>,
+    private relationshipTypeService: RelationshipTypeService,
+    private dataSource: DataSource,
+  ) {}
+
+  /**
+   * 创建客户关系
+   * 包含关系传递性处理和反向关系自动创建
+   */
+  async create(
+    createDto: CreateCustomerRelationshipDto,
+    operatorInfo: { id: number; name: string; role: string; ip?: string },
+  ): Promise<CustomerRelationship> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      // 1. 验证数据
+      await this.validateRelationshipData(createDto);
+
+      // 2. 获取关系类型信息
+      const relationshipType = await this.relationshipTypeService.findById(
+        createDto.relationshipTypeId,
+      );
+      if (!relationshipType) {
+        throw new BadRequestException('关系类型不存在');
+      }
+
+      // 3. 创建正向关系
+      const relationship = this.customerRelationshipRepository.create({
+        customerId: createDto.customerId,
+        relatedCustomerId: createDto.relatedCustomerId,
+        relationshipTypeId: createDto.relationshipTypeId,
+        isPrimary: createDto.isPrimary ? 1 : 0,
+        notes: createDto.notes,
+        emergencyContact: createDto.emergencyContact ? 1 : 0,
+        contactPriority: createDto.contactPriority || 99,
+        remarks: createDto.remarks,
+        createdBy: operatorInfo.id,
+        status: 'active',
+      });
+
+      const savedRelationship = await queryRunner.manager.save(relationship);
+
+      // 4. 记录操作日志
+      await this.createOperationLog(
+        savedRelationship.id,
+        'create',
+        operatorInfo,
+        null,
+        savedRelationship,
+        createDto.operationReason || '创建客户关系',
+        queryRunner,
+      );
+
+      // 5. 处理反向关系（如果需要）
+      // 对于非对称关系（父母子女等）和对称关系（配偶）都需要创建反向关系
+      await this.createReverseRelationship(
+        savedRelationship,
+        relationshipType,
+        operatorInfo,
+        queryRunner,
+      );
+
+      await queryRunner.commitTransaction();
+      
+      this.logger.log(
+        `创建客户关系成功: ${createDto.customerId} -> ${createDto.relatedCustomerId}`,
+      );
+
+      return this.findById(savedRelationship.id);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error('创建客户关系失败', error);
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  /**
+   * 更新客户关系
+   */
+  async update(
+    id: number,
+    updateDto: UpdateCustomerRelationshipDto,
+    operatorInfo: { id: number; name: string; role: string; ip?: string },
+  ): Promise<CustomerRelationship> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const existingRelationship = await this.findById(id);
+      if (!existingRelationship) {
+        throw new NotFoundException('客户关系不存在');
+      }
+
+      const oldData = { ...existingRelationship };
+
+      // 更新字段
+      if (updateDto.isPrimary !== undefined) {
+        existingRelationship.isPrimary = updateDto.isPrimary ? 1 : 0;
+      }
+      if (updateDto.emergencyContact !== undefined) {
+        existingRelationship.emergencyContact = updateDto.emergencyContact ? 1 : 0;
+      }
+      if (updateDto.contactPriority !== undefined) {
+        existingRelationship.contactPriority = updateDto.contactPriority;
+      }
+      if (updateDto.notes !== undefined) {
+        existingRelationship.notes = updateDto.notes;
+      }
+      if (updateDto.remarks !== undefined) {
+        existingRelationship.remarks = updateDto.remarks;
+      }
+      if (updateDto.status !== undefined) {
+        existingRelationship.status = updateDto.status;
+      }
+
+      const updatedRelationship = await queryRunner.manager.save(existingRelationship);
+
+      // 记录操作日志
+      await this.createOperationLog(
+        id,
+        'update',
+        operatorInfo,
+        oldData,
+        updatedRelationship,
+        updateDto.operationReason || '更新客户关系',
+        queryRunner,
+      );
+
+      await queryRunner.commitTransaction();
+      
+      this.logger.log(`更新客户关系成功: ID ${id}`);
+      return this.findById(id);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error(`更新客户关系失败: ID ${id}`, error);
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  /**
+   * 删除客户关系
+   */
+  async remove(
+    id: number,
+    operatorInfo: { id: number; name: string; role: string; ip?: string },
+    operationReason?: string,
+  ): Promise<void> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const relationship = await this.findById(id);
+      if (!relationship) {
+        throw new NotFoundException('客户关系不存在');
+      }
+
+      // 记录删除前的数据
+      const oldData = { ...relationship };
+
+      // 记录操作日志
+      await this.createOperationLog(
+        id,
+        'delete',
+        operatorInfo,
+        oldData,
+        null,
+        operationReason || '删除客户关系',
+        queryRunner,
+      );
+
+      // 删除关系记录
+      await queryRunner.manager.delete(CustomerRelationship, id);
+
+      // 删除对应的反向关系记录（如果存在）
+      await this.removeReverseRelationship(relationship, queryRunner);
+
+      await queryRunner.commitTransaction();
+      
+      this.logger.log(`删除客户关系成功: ID ${id}`);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error(`删除客户关系失败: ID ${id}`, error);
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  /**
+   * 根据ID查找客户关系
+   */
+  async findById(id: number): Promise<CustomerRelationship> {
+    try {
+      return await this.customerRelationshipRepository.findOne({
+        where: { id },
+        relations: ['customer', 'relatedCustomer', 'relationshipType'],
+      });
+    } catch (error) {
+      this.logger.error(`查找客户关系失败: ID ${id}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 查询客户关系列表
+   */
+  async findMany(queryDto: QueryCustomerRelationshipDto): Promise<{
+    data: CustomerRelationship[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
+    try {
+      const queryBuilder = this.customerRelationshipRepository
+        .createQueryBuilder('cr')
+        .leftJoinAndSelect('cr.customer', 'customer')
+        .leftJoinAndSelect('cr.relatedCustomer', 'relatedCustomer')
+        .leftJoinAndSelect('cr.relationshipType', 'rt');
+
+      // 添加查询条件
+      if (queryDto.customerId) {
+        queryBuilder.andWhere('cr.customerId = :customerId', {
+          customerId: queryDto.customerId,
+        });
+      }
+
+      if (queryDto.relatedCustomerId) {
+        queryBuilder.andWhere('cr.relatedCustomerId = :relatedCustomerId', {
+          relatedCustomerId: queryDto.relatedCustomerId,
+        });
+      }
+
+      if (queryDto.relationshipTypeId) {
+        queryBuilder.andWhere('cr.relationshipTypeId = :relationshipTypeId', {
+          relationshipTypeId: queryDto.relationshipTypeId,
+        });
+      }
+
+      if (queryDto.status) {
+        queryBuilder.andWhere('cr.status = :status', { status: queryDto.status });
+      }
+
+      if (queryDto.isPrimary !== undefined) {
+        queryBuilder.andWhere('cr.isPrimary = :isPrimary', {
+          isPrimary: queryDto.isPrimary ? 1 : 0,
+        });
+      }
+
+      if (queryDto.emergencyContact !== undefined) {
+        queryBuilder.andWhere('cr.emergencyContact = :emergencyContact', {
+          emergencyContact: queryDto.emergencyContact ? 1 : 0,
+        });
+      }
+
+      if (queryDto.relationshipCode) {
+        queryBuilder.andWhere('rt.code = :relationshipCode', {
+          relationshipCode: queryDto.relationshipCode,
+        });
+      }
+
+      // 排序
+      const orderField = `cr.${queryDto.orderBy}`;
+      queryBuilder.orderBy(orderField, queryDto.orderDirection);
+
+      // 分页
+      const offset = (queryDto.page - 1) * queryDto.pageSize;
+      queryBuilder.skip(offset).take(queryDto.pageSize);
+
+      const [data, total] = await queryBuilder.getManyAndCount();
+
+      return {
+        data,
+        total,
+        page: queryDto.page,
+        pageSize: queryDto.pageSize,
+      };
+    } catch (error) {
+      this.logger.error('查询客户关系列表失败', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取客户的所有关系（去重显示，避免双向关系重复）
+   */
+  async findCustomerRelationships(customerId: number): Promise<any[]> {
+    try {
+      // 查询该客户相关的所有关系记录
+      const allRelationships = await this.customerRelationshipRepository
+        .createQueryBuilder('cr')
+        .leftJoinAndSelect('cr.customer', 'customer')
+        .leftJoinAndSelect('cr.relatedCustomer', 'relatedCustomer')
+        .leftJoinAndSelect('cr.relationshipType', 'rt')
+        .where('cr.customerId = :customerId OR cr.relatedCustomerId = :customerId', {
+          customerId,
+        })
+        .andWhere('cr.status = :status', { status: 'active' })
+        .orderBy('rt.sortOrder', 'ASC')
+        .addOrderBy('cr.isPrimary', 'DESC')
+        .addOrderBy('cr.contactPriority', 'ASC')
+        .getMany();
+
+      // 去重处理：对于每个关系对，只保留一条记录，并调整显示逻辑
+      const uniqueRelationships = new Map();
+
+      for (const relationship of allRelationships) {
+        const { customer, relatedCustomer, relationshipType } = relationship;
+        
+        // 生成唯一键：使用关系对中较小的关系类型ID，避免father和son被当作不同关系
+        const id1 = Math.min(customer.ID, relatedCustomer.ID);
+        const id2 = Math.max(customer.ID, relatedCustomer.ID);
+        
+        // 对于非对称关系，需要使用关系对的基础ID来去重
+        let baseRelationshipTypeId = relationshipType.id;
+        if (!relationshipType.isSymmetric) {
+          // 获取关系对的基础类型ID（父亲和儿子使用相同的基础ID）
+          const relationshipPairs = {
+            1: 'parent_child', // 父亲
+            3: 'parent_child', // 儿子
+            2: 'parent_child', // 母亲
+            4: 'parent_child', // 女儿
+          };
+          baseRelationshipTypeId = relationshipPairs[relationshipType.id] || relationshipType.id;
+        }
+        
+        const uniqueKey = `${id1}-${id2}-${baseRelationshipTypeId}`;
+
+        if (!uniqueRelationships.has(uniqueKey)) {
+          // 确保当前客户显示在正确的位置
+          const isCustomerAsInitiator = relationship.customerId === customerId;
+          
+          // 构造返回的关系对象
+          const relationshipData = {
+            ...relationship,
+            // 确保customer字段始终是查询的客户
+            customer: isCustomerAsInitiator ? customer : relatedCustomer,
+            // relatedCustomer字段始终是关系的另一方
+            relatedCustomer: isCustomerAsInitiator ? relatedCustomer : customer,
+            // 调整关系类型显示：始终从查询客户的角度显示关系
+            relationshipType: await this.getRelationshipTypeFromPerspective(
+              relationshipType, 
+              isCustomerAsInitiator,
+              customer.gender,
+              relatedCustomer.gender
+            ),
+            // 标记是否为原始记录
+            isOriginalDirection: isCustomerAsInitiator,
+          };
+          
+          uniqueRelationships.set(uniqueKey, relationshipData);
+        }
+      }
+
+      return Array.from(uniqueRelationships.values());
+    } catch (error) {
+      this.logger.error(`获取客户关系失败: 客户ID ${customerId}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取客户作为发起方的关系（仅显示该客户主动建立的关系）
+   */
+  async findCustomerInitiatedRelationships(customerId: number): Promise<CustomerRelationship[]> {
+    try {
+      return await this.customerRelationshipRepository
+        .createQueryBuilder('cr')
+        .leftJoinAndSelect('cr.customer', 'customer')
+        .leftJoinAndSelect('cr.relatedCustomer', 'relatedCustomer')
+        .leftJoinAndSelect('cr.relationshipType', 'rt')
+        .where('cr.customerId = :customerId', { customerId })
+        .andWhere('cr.status = :status', { status: 'active' })
+        .orderBy('rt.sortOrder', 'ASC')
+        .addOrderBy('cr.isPrimary', 'DESC')
+        .addOrderBy('cr.contactPriority', 'ASC')
+        .getMany();
+    } catch (error) {
+      this.logger.error(`获取客户发起关系失败: 客户ID ${customerId}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 从查询客户的角度获取关系类型
+   */
+  private async getRelationshipTypeFromPerspective(
+    originalType: any, 
+    isCustomerAsInitiator: boolean,
+    customerGender: string,
+    relatedCustomerGender: string
+  ): Promise<any> {
+    // 对于对称关系，直接返回原始类型
+    if (originalType.isSymmetric) {
+      return originalType;
+    }
+
+    // 如果查询的客户就是关系的发起方，直接返回原始类型
+    if (isCustomerAsInitiator) {
+      return originalType;
+    }
+
+    // 对于非对称关系，需要从查询客户的角度确定关系类型
+    // 例如：数据库中是"王洪印 → 邱友胜 (儿子)"，但查询邱友胜时应该显示为"邱友胜 → 王洪印 (父亲)"
+    
+    const relationshipMapping = {
+      // 当原始记录是"儿子 → 父亲"时，从父亲角度看应该是"父亲 → 儿子"
+      3: customerGender === '男' ? 1 : 2, // 儿子 -> 父亲(男)/母亲(女)
+      // 当原始记录是"女儿 → 父亲/母亲"时，从父母角度看应该是"父亲/母亲 → 女儿"
+      4: customerGender === '男' ? 1 : 2, // 女儿 -> 父亲(男)/母亲(女)
+      // 当原始记录是"父亲 → 儿子/女儿"时，从子女角度看应该是"儿子/女儿 → 父亲"
+      1: customerGender === '男' ? 3 : 4, // 父亲 -> 儿子(男)/女儿(女)
+      // 当原始记录是"母亲 → 儿子/女儿"时，从子女角度看应该是"儿子/女儿 → 母亲"
+      2: customerGender === '男' ? 3 : 4, // 母亲 -> 儿子(男)/女儿(女)
+    };
+
+    const newTypeId = relationshipMapping[originalType.id];
+    if (newTypeId) {
+      const newType = await this.relationshipTypeService.findById(newTypeId);
+      return newType || originalType;
+    }
+
+    return originalType;
+  }
+
+  /**
+   * 获取客户的紧急联系人
+   */
+  async findEmergencyContacts(customerId: number): Promise<CustomerRelationship[]> {
+    try {
+      return await this.customerRelationshipRepository.find({
+        where: {
+          customerId,
+          emergencyContact: 1,
+          status: 'active',
+        },
+        relations: ['relatedCustomer', 'relationshipType'],
+        order: {
+          contactPriority: 'ASC',
+        },
+      });
+    } catch (error) {
+      this.logger.error(`获取紧急联系人失败: 客户ID ${customerId}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取关系操作日志
+   */
+  async findOperationLogs(relationshipId: number): Promise<RelationshipOperationLog[]> {
+    try {
+      return await this.operationLogRepository.find({
+        where: { relationshipId },
+        order: { createTime: 'DESC' },
+      });
+    } catch (error) {
+      this.logger.error(`获取操作日志失败: 关系ID ${relationshipId}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 验证关系数据
+   */
+  private async validateRelationshipData(createDto: CreateCustomerRelationshipDto): Promise<void> {
+    // 检查是否自己与自己建立关系
+    if (createDto.customerId === createDto.relatedCustomerId) {
+      throw new BadRequestException('不能与自己建立关系');
+    }
+
+    // 检查是否已存在相同的关系记录
+    const existingRelationship = await this.customerRelationshipRepository.findOne({
+      where: {
+        customerId: createDto.customerId,
+        relatedCustomerId: createDto.relatedCustomerId,
+        relationshipTypeId: createDto.relationshipTypeId,
+      },
+    });
+
+    if (existingRelationship) {
+      throw new BadRequestException('该关系记录已存在');
+    }
+
+    // 获取客户信息进行高级验证
+    const [customer, relatedCustomer] = await Promise.all([
+      this.getCustomerInfo(createDto.customerId),
+      this.getCustomerInfo(createDto.relatedCustomerId),
+    ]);
+
+    if (!customer) {
+      throw new BadRequestException(`客户ID ${createDto.customerId} 不存在`);
+    }
+    if (!relatedCustomer) {
+      throw new BadRequestException(`关联客户ID ${createDto.relatedCustomerId} 不存在`);
+    }
+
+    // 进行业务规则验证
+    await this.validateBusinessRules(createDto, customer, relatedCustomer);
+  }
+
+  /**
+   * 业务规则验证
+   */
+  private async validateBusinessRules(
+    createDto: CreateCustomerRelationshipDto,
+    customer: any,
+    relatedCustomer: any,
+  ): Promise<void> {
+    const relationshipType = await this.relationshipTypeService.findById(createDto.relationshipTypeId);
+    
+    if (!relationshipType) {
+      throw new BadRequestException('关系类型不存在');
+    }
+
+    // 1. 配偶关系验证
+    if (relationshipType.code === 'spouse') {
+      await this.validateSpouseRelationship(createDto, customer, relatedCustomer);
+    }
+
+    // 2. 父母子女关系验证
+    if (['father', 'mother', 'son', 'daughter'].includes(relationshipType.code)) {
+      await this.validateParentChildRelationship(createDto, customer, relatedCustomer, relationshipType);
+    }
+  }
+
+  /**
+   * 验证配偶关系
+   */
+  private async validateSpouseRelationship(
+    createDto: CreateCustomerRelationshipDto,
+    customer: any,
+    relatedCustomer: any,
+  ): Promise<void> {
+    // 1. 检查性别：同性不能结婚
+    if (customer.gender === relatedCustomer.gender) {
+      throw new BadRequestException(
+        `同性不能建立配偶关系：${customer.name}(${customer.gender}) 和 ${relatedCustomer.name}(${relatedCustomer.gender})`
+      );
+    }
+
+    // 2. 检查是否已有配偶：一个人只能有一个配偶
+    const existingSpouseForCustomer = await this.customerRelationshipRepository.findOne({
+      where: {
+        customerId: createDto.customerId,
+        relationshipTypeId: 5, // 配偶关系ID
+        status: 'active',
+      },
+    });
+
+    if (existingSpouseForCustomer) {
+      const existingSpouse = await this.getCustomerInfo(existingSpouseForCustomer.relatedCustomerId);
+      throw new BadRequestException(
+        `${customer.name} 已有配偶 ${existingSpouse?.name}，不能再建立新的配偶关系`
+      );
+    }
+
+    const existingSpouseForRelated = await this.customerRelationshipRepository.findOne({
+      where: {
+        customerId: createDto.relatedCustomerId,
+        relationshipTypeId: 5, // 配偶关系ID
+        status: 'active',
+      },
+    });
+
+    if (existingSpouseForRelated) {
+      const existingSpouse = await this.getCustomerInfo(existingSpouseForRelated.relatedCustomerId);
+      throw new BadRequestException(
+        `${relatedCustomer.name} 已有配偶 ${existingSpouse?.name}，不能再建立新的配偶关系`
+      );
+    }
+
+    // 3. 年龄合理性检查（可选：年龄差距不超过20岁）
+    const customerAge = this.calculateAge(customer.birthday);
+    const relatedAge = this.calculateAge(relatedCustomer.birthday);
+    
+    if (Math.abs(customerAge - relatedAge) > 20) {
+      this.logger.warn(
+        `配偶年龄差距较大：${customer.name}(${customerAge}岁) 和 ${relatedCustomer.name}(${relatedAge}岁)`
+      );
+    }
+  }
+
+  /**
+   * 验证父母子女关系
+   */
+  private async validateParentChildRelationship(
+    createDto: CreateCustomerRelationshipDto,
+    customer: any,
+    relatedCustomer: any,
+    relationshipType: any,
+  ): Promise<void> {
+    const customerAge = this.calculateAge(customer.birthday);
+    const relatedAge = this.calculateAge(relatedCustomer.birthday);
+
+    // 父母子女关系的年龄逻辑验证
+    if (relationshipType.code === 'father' || relationshipType.code === 'mother') {
+      // 父母必须比子女年龄大
+      if (customerAge <= relatedAge) {
+        throw new BadRequestException(
+          `年龄不符合逻辑：${relationshipType.name} ${customer.name}(${customerAge}岁) 的年龄应该大于子女 ${relatedCustomer.name}(${relatedAge}岁)`
+        );
+      }
+
+      // 年龄差距应该合理（至少15岁，最多60岁）
+      const ageDiff = customerAge - relatedAge;
+      if (ageDiff < 15) {
+        throw new BadRequestException(
+          `年龄差距不合理：${relationshipType.name} ${customer.name}(${customerAge}岁) 与子女 ${relatedCustomer.name}(${relatedAge}岁) 年龄差距过小(${ageDiff}岁)`
+        );
+      }
+      if (ageDiff > 60) {
+        this.logger.warn(
+          `年龄差距较大：${relationshipType.name} ${customer.name}(${customerAge}岁) 与子女 ${relatedCustomer.name}(${relatedAge}岁) 年龄差距为${ageDiff}岁`
+        );
+      }
+    }
+
+    if (relationshipType.code === 'son' || relationshipType.code === 'daughter') {
+      // 子女必须比父母年龄小
+      if (customerAge >= relatedAge) {
+        throw new BadRequestException(
+          `年龄不符合逻辑：${relationshipType.name} ${customer.name}(${customerAge}岁) 的年龄应该小于父母 ${relatedCustomer.name}(${relatedAge}岁)`
+        );
+      }
+
+      // 年龄差距应该合理
+      const ageDiff = relatedAge - customerAge;
+      if (ageDiff < 15) {
+        throw new BadRequestException(
+          `年龄差距不合理：${relationshipType.name} ${customer.name}(${customerAge}岁) 与父母 ${relatedCustomer.name}(${relatedAge}岁) 年龄差距过小(${ageDiff}岁)`
+        );
+      }
+    }
+
+    // 性别逻辑验证
+    if (relationshipType.code === 'father' && customer.gender !== '男') {
+      throw new BadRequestException(`父亲关系要求发起方为男性，但 ${customer.name} 的性别为 ${customer.gender}`);
+    }
+    if (relationshipType.code === 'mother' && customer.gender !== '女') {
+      throw new BadRequestException(`母亲关系要求发起方为女性，但 ${customer.name} 的性别为 ${customer.gender}`);
+    }
+    if (relationshipType.code === 'son' && customer.gender !== '男') {
+      throw new BadRequestException(`儿子关系要求发起方为男性，但 ${customer.name} 的性别为 ${customer.gender}`);
+    }
+    if (relationshipType.code === 'daughter' && customer.gender !== '女') {
+      throw new BadRequestException(`女儿关系要求发起方为女性，但 ${customer.name} 的性别为 ${customer.gender}`);
+    }
+  }
+
+  /**
+   * 获取客户信息
+   */
+  private async getCustomerInfo(customerId: number): Promise<any> {
+    try {
+      // 注意：这里需要根据实际的Customer实体进行查询
+      // 如果没有Customer实体，可以直接查询数据库
+      const result = await this.dataSource.query(
+        'SELECT ID, name, gender, birthday FROM Customer WHERE ID = ?',
+        [customerId]
+      );
+      return result[0] || null;
+    } catch (error) {
+      this.logger.error(`获取客户信息失败：${customerId}`, error);
+      return null;
+    }
+  }
+
+  /**
+   * 计算年龄
+   */
+  private calculateAge(birthday: string | Date): number {
+    if (!birthday) return 0;
+    
+    const birthDate = new Date(birthday);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  }
+
+  /**
+   * 创建反向关系
+   */
+  private async createReverseRelationship(
+    relationship: CustomerRelationship,
+    relationshipType: any,
+    operatorInfo: any,
+    queryRunner: any,
+  ): Promise<void> {
+    let reverseTypeId: number;
+    
+    // 根据关系类型确定反向关系类型ID
+    if (relationshipType.isSymmetricBool) {
+      // 对称关系（如配偶），使用相同的关系类型ID
+      reverseTypeId = relationship.relationshipTypeId;
+    } else {
+      // 非对称关系，根据映射规则确定反向关系类型
+      reverseTypeId = this.getReverseRelationshipTypeId(relationship.relationshipTypeId);
+    }
+
+    // 如果找到了对应的反向关系类型，则创建反向关系
+    if (reverseTypeId) {
+      const reverseRelationship = this.customerRelationshipRepository.create({
+        customerId: relationship.relatedCustomerId,
+        relatedCustomerId: relationship.customerId,
+        relationshipTypeId: reverseTypeId,
+        isPrimary: relationship.isPrimary,
+        notes: relationship.notes,
+        emergencyContact: relationship.emergencyContact,
+        contactPriority: relationship.contactPriority,
+        remarks: relationship.remarks,
+        createdBy: operatorInfo.id,
+        status: 'active',
+      });
+
+      const savedReverseRelationship = await queryRunner.manager.save(reverseRelationship);
+
+      await this.createOperationLog(
+        savedReverseRelationship.id,
+        'create',
+        operatorInfo,
+        null,
+        savedReverseRelationship,
+        '自动创建反向关系',
+        queryRunner,
+      );
+      
+      this.logger.log(
+        `自动创建反向关系: ${relationship.relatedCustomerId} -> ${relationship.customerId} (类型ID: ${reverseTypeId})`,
+      );
+    }
+  }
+
+  /**
+   * 获取反向关系类型ID
+   * 根据业务规则映射正向关系到反向关系
+   */
+  private getReverseRelationshipTypeId(relationshipTypeId: number): number | null {
+    const relationshipMapping = {
+      1: 3, // 父亲 -> 儿子
+      2: 4, // 母亲 -> 女儿
+      3: 1, // 儿子 -> 父亲
+      4: 2, // 女儿 -> 母亲
+      5: 5, // 配偶 -> 配偶（对称关系）
+      6: 6, // 其他 -> 其他
+    };
+
+    return relationshipMapping[relationshipTypeId] || null;
+  }
+
+  /**
+   * 删除反向关系
+   */
+  private async removeReverseRelationship(
+    relationship: CustomerRelationship,
+    queryRunner: any,
+  ): Promise<void> {
+    const reverseRelationships = await queryRunner.manager.find(CustomerRelationship, {
+      where: {
+        customerId: relationship.relatedCustomerId,
+        relatedCustomerId: relationship.customerId,
+      },
+    });
+
+    for (const reverseRelationship of reverseRelationships) {
+      await queryRunner.manager.delete(CustomerRelationship, reverseRelationship.id);
+    }
+  }
+
+  /**
+   * 创建操作日志
+   */
+  private async createOperationLog(
+    relationshipId: number,
+    operationType: string,
+    operatorInfo: any,
+    oldData: any,
+    newData: any,
+    operationReason: string,
+    queryRunner: any,
+  ): Promise<void> {
+    const log = this.operationLogRepository.create({
+      relationshipId,
+      operationType,
+      operatorId: operatorInfo.id,
+      operatorName: operatorInfo.name,
+      operatorRole: operatorInfo.role,
+      operationDetails: `${operationType === 'create' ? '创建' : operationType === 'update' ? '更新' : '删除'}客户关系`,
+      oldData: oldData ? JSON.stringify(oldData) : null,
+      newData: newData ? JSON.stringify(newData) : null,
+      operationReason,
+      clientIp: operatorInfo.ip,
+    });
+
+    await queryRunner.manager.save(log);
+  }
+} 
