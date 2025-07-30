@@ -9,19 +9,19 @@
     window.fillCustomerBasicInfo = function(customer) {
         if (!customer) return;
 
-        // 填充基本信息
+        // 填充基本信息 - 兼容API数据格式和sample数据格式
         const elements = {
             'customer-name': customer.name || '未知',
             'customer-gender': customer.gender || '未知',
-            'customer-age': customer.age || '未知',
+            'customer-age': customer.age ? (customer.age.toString().includes('岁') ? customer.age : `${customer.age}岁`) : '未知',
             'customer-birthday': customer.birthday || '未知',
-            'customer-idcard': customer.idCard || '未知',
-            'customer-phone': customer.phone || '未知',
-            'customer-height': customer.height || '未知',
-            'customer-weight': customer.weight || '未知',
-            'customer-marital': customer.maritalStatus || '未知',
-            'customer-email': customer.email || '未知',
-            'customer-address': customer.address || '未知'
+            'customer-idcard': customer.customerNumber || customer.idCard || '未知', // API返回customerNumber，sample数据是idCard
+            'customer-phone': (customer.phone && customer.phone !== '-') ? customer.phone : '未知',
+            'customer-height': customer.height ? (customer.height.toString().includes('cm') ? customer.height : `${customer.height}cm`) : '未知',
+            'customer-weight': customer.weight ? (customer.weight.toString().includes('kg') ? customer.weight : `${customer.weight}kg`) : '未知',
+            'customer-marital': (customer.maritalStatus && customer.maritalStatus !== '-') ? customer.maritalStatus : '未知',
+            'customer-email': (customer.email && customer.email !== '-') ? customer.email : '未知',
+            'customer-address': (customer.address && customer.address !== '-') ? customer.address : '未知'
         };
 
         Object.entries(elements).forEach(([id, value]) => {

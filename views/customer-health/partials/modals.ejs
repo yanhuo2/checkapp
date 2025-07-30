@@ -132,7 +132,22 @@
             </div>
             <div class="modal-body">
                 <div id="operationLogTable">
-                    <!-- 日志表格将在这里生成 -->
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>操作内容</th>
+                                <th>操作时间</th>
+                                <th>操作人员</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operationLogTableBody">
+                            <!-- 日志表格内容将在这里生成 -->
+                        </tbody>
+                    </table>
+                    <div id="noLogData" class="text-center text-muted py-4" style="display: none;">
+                        <i class="fas fa-file-alt fa-3x mb-3"></i>
+                        <p>暂无操作日志记录</p>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">

@@ -87,7 +87,7 @@ export class CustomerService {
             LIMIT 1
           ) as weight
         FROM Customer c
-        LEFT JOIN Customer_Phone cp ON c.Customer_Number = cp.Customer_ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE c.Customer_Number = ?
       `;
 
@@ -173,7 +173,7 @@ export class CustomerService {
             LIMIT 1
           ) as weight
         FROM Customer c
-        LEFT JOIN Customer_Phone cp ON c.Customer_Number = cp.Customer_ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE c.ID = ?
       `;
 

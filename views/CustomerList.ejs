@@ -434,8 +434,8 @@
           }
           
           // 使用正确的API端点，添加分页参数
-          const today = new Date().toISOString().split('T')[0];
-          const url = `/api/customers/past-day?startDate=&endDate=${today}&page=${page}&limit=${limit}`;
+          const endDate = '2030-12-31'; // 使用未来日期确保包含所有记录
+          const url = `/api/customers/past-day?startDate=&endDate=${endDate}&page=${page}&limit=${limit}`;
           
           let success = false;
           
