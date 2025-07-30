@@ -31,8 +31,13 @@ export class WebController {
   @Render('CustomerList')
   customerList(@Req() req: Request) {
     return {
-      title: 'Customer List',
+      title: '客户列表 - 健康管理系统',
       session: req.session,
+      user: {
+        id: req.session?.['userId'] || 'guest',
+        name: req.session?.['userName'] || '李医生',
+        role: req.session?.['userRole'] || '健康管理师'
+      }
     };
   }
 
