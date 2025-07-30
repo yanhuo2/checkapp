@@ -129,7 +129,7 @@ export class WebController {
 
   @Get('/customer-health')
   @Render('customer-health')
-  customerHealth(@Req() req: Request) {
+  customerHealth(@Req() req: Request): { redirect: string } | { title: string; session: any; user: { id: any; name: string; role: string }; customerId: string } {
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       return { redirect: '/login' };
@@ -143,7 +143,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-      customerId: req.query.customerId || 'C001'
+      customerId: (req.query.customerId as string) || 'C001'
     };
   }
 
