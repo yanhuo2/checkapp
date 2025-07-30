@@ -35,6 +35,178 @@ export class CustomerService {
     return result && result.length > 0 ? result[0] : null;
   }
 
+  /**
+   * 根据客户编号获取客户档案基本信息
+   */
+  async getCustomerProfile(customerNumber: string): Promise<any> {
+    try {
+      const query = `
+        SELECT 
+          c.Customer_Number as customerNumber,
+          c.name,
+          c.gender,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age,
+          DATE_FORMAT(c.birthday, '%Y-%m-%d') as birthday,
+          cp.Phone as phone,
+          c.email,
+          c.address,
+          c.occupation,
+          CASE 
+            WHEN c.marital_status = 1 THEN '已婚'
+            WHEN c.marital_status = 0 THEN '未婚'
+            ELSE '未知'
+          END as maritalStatus,
+          CASE 
+            WHEN c.insurance_type = 1 THEN '城镇职工基本医疗保险'
+            WHEN c.insurance_type = 2 THEN '城镇居民基本医疗保险'
+            WHEN c.insurance_type = 3 THEN '新型农村合作医疗'
+            WHEN c.insurance_type = 4 THEN '商业医疗保险'
+            WHEN c.insurance_type = 5 THEN '其他'
+            ELSE '未知'
+          END as insuranceType,
+          c.blood_type as bloodType,
+          c.emergency_contact as emergencyContact,
+          c.emergency_phone as emergencyPhone,
+          -- 从最新的体检记录中获取身高体重
+          (
+            SELECT per.height 
+            FROM Orders o 
+            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
+            WHERE o.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
+            AND per.height IS NOT NULL 
+            ORDER BY o.Order_Time DESC 
+            LIMIT 1
+          ) as height,
+          (
+            SELECT per.weight 
+            FROM Orders o 
+            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
+            WHERE o.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
+            AND per.weight IS NOT NULL 
+            ORDER BY o.Order_Time DESC 
+            LIMIT 1
+          ) as weight
+        FROM Customer c
+        LEFT JOIN Customer_Phone cp ON c.Customer_Number = cp.Customer_ID
+        WHERE c.Customer_Number = ?
+      `;
+
+      const result = await this.customerRepository.query(query, [
+        customerNumber,
+        customerNumber,
+        customerNumber,
+      ]);
+
+      if (!result || result.length === 0) {
+        return null;
+      }
+
+      const profile = result[0];
+      
+      // 处理空值，转换为更友好的显示
+      profile.phone = profile.phone || '-';
+      profile.email = profile.email || '-';
+      profile.address = profile.address || '-';
+      profile.occupation = profile.occupation || '-';
+      profile.bloodType = profile.bloodType || '-';
+      profile.emergencyContact = profile.emergencyContact || '-';
+      profile.emergencyPhone = profile.emergencyPhone || '-';
+      profile.height = profile.height || null;
+      profile.weight = profile.weight || null;
+
+      return profile;
+    } catch (error) {
+      this.logger.error(`获取客户档案失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 根据客户ID获取客户档案基本信息
+   */
+  async getCustomerProfileById(customerId: number): Promise<any> {
+    try {
+      const query = `
+        SELECT 
+          c.Customer_Number as customerNumber,
+          c.name,
+          c.gender,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age,
+          DATE_FORMAT(c.birthday, '%Y-%m-%d') as birthday,
+          cp.Phone as phone,
+          c.email,
+          c.address,
+          c.occupation,
+          CASE 
+            WHEN c.marital_status = 1 THEN '已婚'
+            WHEN c.marital_status = 0 THEN '未婚'
+            ELSE '未知'
+          END as maritalStatus,
+          CASE 
+            WHEN c.insurance_type = 1 THEN '城镇职工基本医疗保险'
+            WHEN c.insurance_type = 2 THEN '城镇居民基本医疗保险'
+            WHEN c.insurance_type = 3 THEN '新型农村合作医疗'
+            WHEN c.insurance_type = 4 THEN '商业医疗保险'
+            WHEN c.insurance_type = 5 THEN '其他'
+            ELSE '未知'
+          END as insuranceType,
+          c.blood_type as bloodType,
+          c.emergency_contact as emergencyContact,
+          c.emergency_phone as emergencyPhone,
+          -- 从最新的体检记录中获取身高体重
+          (
+            SELECT per.height 
+            FROM Orders o 
+            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
+            WHERE o.Customer_ID = ?
+            AND per.height IS NOT NULL 
+            ORDER BY o.Order_Time DESC 
+            LIMIT 1
+          ) as height,
+          (
+            SELECT per.weight 
+            FROM Orders o 
+            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
+            WHERE o.Customer_ID = ?
+            AND per.weight IS NOT NULL 
+            ORDER BY o.Order_Time DESC 
+            LIMIT 1
+          ) as weight
+        FROM Customer c
+        LEFT JOIN Customer_Phone cp ON c.Customer_Number = cp.Customer_ID
+        WHERE c.ID = ?
+      `;
+
+      const result = await this.customerRepository.query(query, [
+        customerId,
+        customerId,
+        customerId,
+      ]);
+
+      if (!result || result.length === 0) {
+        return null;
+      }
+
+      const profile = result[0];
+      
+      // 处理空值，转换为更友好的显示
+      profile.phone = profile.phone || '-';
+      profile.email = profile.email || '-';
+      profile.address = profile.address || '-';
+      profile.occupation = profile.occupation || '-';
+      profile.bloodType = profile.bloodType || '-';
+      profile.emergencyContact = profile.emergencyContact || '-';
+      profile.emergencyPhone = profile.emergencyPhone || '-';
+      profile.height = profile.height || null;
+      profile.weight = profile.weight || null;
+
+      return profile;
+    } catch (error) {
+      this.logger.error(`根据ID获取客户档案失败: ${error.message}`);
+      throw error;
+    }
+  }
+
   async update(id: number, customer: Partial<Customer>): Promise<Customer> {
     await this.customerRepository.update(id, customer);
     return this.findOne(id);

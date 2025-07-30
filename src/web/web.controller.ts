@@ -3,11 +3,12 @@ import {
   Get,
   Render,
   Req,
+  Res,
   Param,
   Post,
   Body,
 } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { WxBizDataCryptService } from '../WXBizDataCrypt/wx-biz-data-crypt.service';
 import { WebService } from './web.service';
 
@@ -128,14 +129,14 @@ export class WebController {
   }
 
   @Get('/customer-health')
-  @Render('customer-health')
-  customerHealth(@Req() req: Request): { redirect: string } | { title: string; session: any; user: { id: any; name: string; role: string }; customerId: string } {
+  customerHealth(@Req() req: Request, @Res() res: Response) {
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
-      return { redirect: '/login' };
+      return res.redirect('/login');
     }
 
-    return {
+    // 渲染客户健康管理页面
+    return res.render('customer-health', {
       title: '客户健康管理 - 健康管理系统',
       session: req.session,
       user: {
@@ -143,8 +144,8 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-      customerId: (req.query.customerId as string) || 'C001'
-    };
+      customerId: (req.query.customerId as string) || '1646'
+    });
   }
 
   @Get('/test')

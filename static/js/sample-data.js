@@ -2,6 +2,53 @@
 const sampleData = {
     customers: [
         {
+            id: 1646,
+            name: '李凤姣',
+            phone: '17764112051',
+            gender: '女',
+            age: 51,
+            birthday: '1974-04-15',
+            idCard: '422103197404150029',
+            height: 165,
+            weight: 58,
+            maritalStatus: '已婚',
+            email: 'lifengjiao@example.com',
+            address: '湖北省黄冈市黄州区',
+            orderTime: '2024-01-15',
+            orderType: '个检',
+            organization: '',
+            dataSource: '黄冈市中医院（体软）',
+            diagnosisResult: ['双肾结石', '右下肺肺大泡', '甲状腺结节', '盆腔病灶', '窦性心律异常', '胆囊问题', '血压偏高', '血红蛋白偏低'],
+            managementModule: ['围绝经期管理'],
+            healthManager: '陈大宏',
+            doctor: '姚俊',
+            cooperationLevel: 4,
+            // 客户关系
+            familyMembers: [
+                { name: '配偶姓名', relationship: '配偶', idCard: '422103197001010001', phone: '17764112052' }
+            ],
+            // 既往病史
+            medicalHistory: {
+                surgicalHistory: ['无重大手术史'],
+                allergyHistory: ['无已知过敏'],
+                chronicDiseases: ['高血压', '甲状腺结节'],
+                hereditaryDiseases: ['无明显家族史']
+            },
+            // 用药信息
+            medicationInfo: {
+                longTermMedication: ['血压药物', '甲状腺药物'],
+                vaccinationRecords: ['2023年流感疫苗']
+            },
+            // 生活质量
+            lifestyleInfo: {
+                exerciseFrequency: '每周2-3次',
+                sleepQuality: '一般',
+                smokingStatus: '不吸烟',
+                drinkingStatus: '偶尔',
+                stressLevel: '中等'
+            }
+        },
+        {
             id: 1,
             name: '刘志强',
             phone: '13800138001',
