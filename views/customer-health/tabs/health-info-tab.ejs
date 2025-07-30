@@ -1,0 +1,159 @@
+<!-- 健康信息选项卡 -->
+<div class="tab-pane fade" id="health-info-tab">
+    <!-- 既往病史 -->
+    <div class="info-section">
+        <div class="section-header">
+            <h4><i class="fas fa-file-medical me-2"></i>既往病史</h4>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>手术史</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('surgical-history')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('surgical-history')" title="添加手术史">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="surgical-history" class="health-list"></ul>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>过敏史</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('allergy-history')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('allergy-history')" title="添加过敏史">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="allergy-history" class="health-list allergy"></ul>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>慢性病</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('chronic-diseases')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('chronic-diseases')" title="添加慢性病">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="chronic-diseases" class="health-list chronic"></ul>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>遗传疾病</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('hereditary-diseases')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('hereditary-diseases')" title="添加遗传疾病">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="hereditary-diseases" class="health-list hereditary"></ul>
+        </div>
+    </div>
+
+    <!-- 用药信息 -->
+    <div class="info-section">
+        <div class="section-header">
+            <h4><i class="fas fa-pills me-2"></i>用药信息</h4>
+            <div class="ms-auto">
+                <button class="btn-icon-only me-1" onclick="showOperationLog('medication-info')" title="查看操作日志">
+                    <i class="fas fa-list text-secondary"></i>
+                </button>
+                <button class="btn-icon-only" onclick="editMedicationInfo()" title="编辑用药信息">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>长期用药</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('long-term-medication')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('long-term-medication')" title="添加长期用药">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="long-term-medication" class="health-list"></ul>
+        </div>
+        <div class="health-category">
+            <div class="health-item-header">
+                <strong>疫苗接种记录</strong>
+                <div>
+                    <button class="btn-icon-only btn-xs me-1" onclick="showOperationLog('vaccination-records')" title="查看操作日志">
+                        <i class="fas fa-list text-secondary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="addHealthItem('vaccination-records')" title="添加疫苗接种记录">
+                        <i class="fas fa-plus text-primary"></i>
+                    </button>
+                </div>
+            </div>
+            <ul id="vaccination-records" class="health-list"></ul>
+        </div>
+    </div>
+
+    <!-- 生活质量 -->
+    <div class="info-section">
+        <div class="section-header">
+            <h4><i class="fas fa-spa me-2"></i>生活质量</h4>
+        </div>
+        <div class="info-grid single-column">
+            <div class="info-item">
+                <label>运动情况</label>
+                <span id="exercise-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('exercise')" title="编辑运动情况">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+            <div class="info-item">
+                <label>饮食习惯</label>
+                <span id="diet-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('diet')" title="编辑饮食习惯">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+            <div class="info-item">
+                <label>睡眠情况</label>
+                <span id="sleep-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('sleep')" title="编辑睡眠情况">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+            <div class="info-item">
+                <label>心理状态</label>
+                <span id="mental-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('mental')" title="编辑心理状态">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+            <div class="info-item">
+                <label>吸烟情况</label>
+                <span id="smoking-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('smoking')" title="编辑吸烟情况">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+            <div class="info-item">
+                <label>饮酒情况</label>
+                <span id="drinking-info"></span>
+                <button class="btn-icon-only btn-xs ms-2" onclick="editLifestyleItem('drinking')" title="编辑饮酒情况">
+                    <i class="fas fa-edit text-primary"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

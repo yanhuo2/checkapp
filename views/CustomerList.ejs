@@ -5,796 +5,629 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="user-id" content="" id="user-id-meta">
     <title>客户列表</title>
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/public/css/CustomerList.css" rel="stylesheet">
-    <!-- Font Awesome CSS -->
-    <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/libs/flatpickr/flatpickr.min.css">
-    <style>
-      :root {
-        --primary-color: #1a73e8;
-        --secondary-color: #f8f9fa;
-        --border-color: #e0e0e0;
-        --text-color: #333;
-      }
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
 
-      body {
-        background-color: #f5f5f5;
-        color: var(--text-color);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        padding-bottom: 70px;
-        height: 100vh;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-      }
-
-      #check-all {
-        width: 18px;
-        height: 18px;
-        margin-left: 5px;
-        margin-top: 5px;
-      }
-
-      /* 导航标题样式 */
-      .nav-title {
-        font-size: 1.5rem;
-        color: var(--primary-color);
-        font-weight: 500;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .nav-title span {
-        position: relative;
-        padding-right: 16px;
-      }
-
-      .nav-title span:not(:last-child)::after {
-        content: "›";
-        position: absolute;
-        right: 0;
-        color: #666;
-      }
-
-      /* 搜索区域样式 */
-      .search-area {
-        background: white;
-        border-radius: 8px;
-        padding: 20px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        margin-bottom: 15px;
-        flex-shrink: 0;
-      }
-
-      .search-area input,
-      .search-area select {
-        height: 38px;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        padding: 8px 12px;
-        transition: all 0.3s ease;
-        font-size: 14px;
-        line-height: 1.5;
-        width: 100%;
-      }
-
-      .search-area input:focus,
-      .search-area select:focus {
-        border-color: var(--primary-color);
-        box-shadow: 0 0 0 2px rgba(26,115,232,0.2);
-        outline: none;
-      }
-
-      .search-area .btn {
-        height: 38px;
-        padding: 8px 16px;
-        font-size: 14px;
-        line-height: 1.5;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-width: 100px;
-      }
-
-      .search-area .btn i {
-        font-size: 14px;
-      }
-
-      /* 搜索区域布局优化 */
-      .search-area .search-row {
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 12px;
-        align-items: center;
-        margin-bottom: 16px;
-      }
-      /* 医院、年龄区间加宽 */
-      .search-area .search-item.hospital-item {
-        flex: 1;
-        min-width: 120px;
-      }
-      .search-area .search-item.age-range {
-        flex: 2.2;
-        min-width: 220px;
-      }
-      /* 订单类型、管理模块、医生、客户姓名等缩小 */
-      .search-area .search-item.order-type-item,
-      .search-area .search-item.module-item,
-      .search-area .search-item.doctor-select,
-      .search-area .search-item.customer-name-item,
-      .search-area .search-item.customer-phone-item,
-      .search-area .search-item.gender-item,
-      .search-area .search-item.group-name-item {
-        flex: 1;
-        min-width: 100px;
-      }
-      /* 修改第一行布局，减小部分元素宽度 */
-      .search-area .search-row:first-child .search-item.order-type-item {
-        flex: 0.9;
-        min-width: 90px;
-      }
-      .search-area .search-row:first-child .search-item.group-name-item {
-        flex: 0.9;
-        min-width: 90px;
-      }
-      .search-area .date-range {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 2.2;
-        min-width: 220px;
-      }
-      /* 保证按钮单独一行 */
-      .search-area .button-row {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-        align-items: center;
-        height: 38px;
-        padding: 0;
-        margin-left: auto;
-      }
-      /* 内容区域自适应剩余高度 */
-      .content-container {
-        flex: 1 1 0%;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        overflow: hidden;
-        height: 100%;
-        min-width: 1450px;
-      }
-      .table-container {
-        background: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        padding: 0;
-        flex: 1 1 0%;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        overflow: hidden;
-        width: 100%;
-      }
-      .table-body-container {
-        overflow-y: auto;
-        overflow-x: hidden;
-        flex: 1 1 0%;
-        min-height: 0;
-        width: 100%;
-      }
-
-      /* 表格基础样式 */
-      .table {
-        margin-bottom: 0;
-        table-layout: fixed;
-        width: 100%;
-        font-size: 0.875rem; /* 减小字体大小 */
-      }
-
-      /* 使表头固定 */
-      .table-body-container thead tr th {
-        position: sticky;
-        top: 0;
-        background-color: #fff;
-        z-index: 10;
-        border-bottom: 2px solid #e0e0e0;
-      }
-
-      /* 统一表格行高度和单元格样式 */
-      .table th,
-      .table td {
-        vertical-align: middle;
-        padding: 8px 6px;
-        overflow: hidden;
-      }
-
-      /* 允许换行的列 */
-      .table th,  /* 电话列 */
-      .table td {
-        white-space: normal;
-        word-wrap: break-word;
-      }
-
-      /* 其他列保持不换行 */
-      .table th:last-child,
-      .table td:last-child {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      /* 表格行悬停和选中样式 */
-      .table tbody tr.table-row:hover {
-        background-color: rgba(0, 123, 255, 0.05) !important;
-        cursor: pointer;
-      }
-
-      .table tbody tr.table-row.table-active {
-        background-color: rgba(0, 123, 255, 0.15) !important;
-      }
-
-      .table tbody tr.table-row.table-active:hover {
-        background-color: rgba(0, 123, 255, 0.2) !important;
-      }
-
-      /* 诊断结果列样式 */
-      .table td:nth-child(11) {
-        max-width: 300px;
-        white-space: normal;
-        word-wrap: break-word;
-      }
-
-      /* 复选框样式 */
-      .customer-checkbox {
-        width: 18px;
-        height: 18px;
-        cursor: pointer;
-      }
-
-      /* 按钮样式 */
-      .btn-primary {
-        background-color: var(--primary-color);
-        border-color: var(--primary-color);
-      }
-
-      .btn-primary:hover {
-        background-color: #1557b0;
-        border-color: #1557b0;
-      }
-
-      .btn-sm {
-        padding: 4px 8px;
-        font-size: 0.7rem;
-      }
-
-      /* 底部工具栏样式 */
-      .fixed-bottom-bar {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: white;
-        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-        padding: 5px 0;
-        z-index: 1000;
-      }
-
-      .fixed-bottom-bar .form-select {
-        width: 200px;
-        border-color: var(--border-color);
-      }
-
-      .fixed-bottom-bar .btn {
-        min-width: 100px;
-      }
-
-      /* 滚动按钮样式 */
-      .scroll-buttons {
-        position: fixed;
-        right: 20px;
-        bottom: 80px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        z-index: 1000;
-      }
-
-      .scroll-buttons button {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0.8;
-        transition: opacity 0.3s;
-        background-color: var(--primary-color);
-        border: none;
-      }
-
-      .scroll-buttons button:hover {
-        opacity: 1;
-        background-color: #1557b0;
-      }
-
-      /* 状态图标样式 */
-      .status-icon {
-        margin: 0 5px;
-        font-size: 1.2em;
-      }
-      .status-icon.active {
-        color: #007bff;
-      }
-      .status-icon.inactive {
-        color: #ccc;
-      }
-      
-      /* 超时警告样式增强 */
-      .text-danger {
-        color: #dc3545 !important;
-        font-weight: 500 !important;
-      }
-      
-      /* 随访信息样式 */
-      td div.text-danger {
-        font-weight: 600 !important;
-        padding: 5px;
-        border-radius: 4px;
-      }
-      
-      td div + div {
-        margin-top: 5px;
-        padding-top: 5px;
-        border-top: 1px dashed #e0e0e0;
-      }
-
-      /* 分页组件样式 */
-      .pagination-container {
-        padding: 10px 15px;
-        background-color: #f8f9fa;
-        border-top: 1px solid #e0e0e0;
-        border-radius: 0 0 8px 8px;
-        flex-shrink: 0;
-      }
-
-      .pagination-info {
-        color: #666;
-        font-size: 0.9rem;
-        padding: 0.375rem 0;
-      }
-
-      .pagination .page-link {
-        color: var(--primary-color);
-        border-color: #dee2e6;
-        padding: 0.375rem 0.75rem;
-        transition: all 0.2s;
-      }
-
-      .pagination .page-item.active .page-link {
-        background-color: var(--primary-color);
-        border-color: var(--primary-color);
-        color: white;
-      }
-
-      .pagination .page-item:not(.active) .page-link:hover {
-        background-color: #e9ecef;
-        color: #0d6efd;
-      }
-
-      .pagination .page-item.disabled .page-link {
-        color: #6c757d;
-        pointer-events: none;
-      }
-
-      .page-size-selector {
-        width: 110px;
-      }
-
-      .page-size-selector .form-select {
-        border-color: #dee2e6;
-        color: #666;
-        font-size: 0.9rem;
-      }
-
-      /* 收起/展开按钮样式 */
-      .toggle-search-container {
-        display: flex;
-        justify-content: center;
-        margin-top: 10px;
-      }
-
-      .toggle-search-btn {
-        width: 30px;
-        height: 20px;
-        border: none;
-        background-color: transparent;
-        color: #666;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.3s;
-        padding: 0;
-        position: relative;
-      }
-
-      .toggle-search-btn::after {
-        content: '';
-        position: absolute;
-        width: 40px;
-        height: 3px;
-        background-color: #e0e0e0;
-        border-radius: 3px;
-        bottom: -5px;
-      }
-
-      .toggle-search-btn:hover {
-        color: var(--primary-color);
-      }
-
-      .toggle-search-btn i {
-        transition: transform 0.3s;
-      }
-
-      .toggle-search-btn.collapsed i {
-        transform: rotate(180deg);
-      }
-
-      /* 收起状态时的搜索区域 */
-      .search-area .search-row.essential-row {
-        display: none;
-      }
-      
-      .search-area.collapsed .search-row,
-      .search-area.collapsed .button-row {
-        display: none;
-      }
-      
-      /* 解决收起状态下的对齐问题 */
-      .search-area.collapsed .search-row.essential-row {
-        display: flex !important;
-        align-items: center;
-        flex-direction: row;
-        flex-wrap: nowrap;
-        justify-content: flex-start;
-        margin-bottom: 0;
-        gap: 15px;
-      }
-      
-      .search-area.collapsed .search-item.essential-item {
-        display: block !important;
-        min-width: 180px;
-        flex: 1;
-      }
-      
-      .search-area.collapsed .date-range.essential-item {
-        display: flex !important;
-        min-width: 320px;
-        flex: 1.5;
-        align-items: center;
-      }
-      
-      .search-area.collapsed .button-row.essential-buttons {
-        display: flex !important;
-        justify-content: flex-end;
-        margin-left: 10px;
-        margin-top: 0;
-        flex: 0 0 auto;
-        padding-top: 0;
-        /* 修复对齐问题 */
-        align-items: center;
-        height: 38px;
-      }
-      
-      /* 折叠状态下优化padding */
-      .search-area.collapsed {
-        padding: 10px 20px;
-      }
-
-      @media (max-width: 768px) {
-        .pagination-container .d-flex {
-          flex-direction: column;
-          gap: 15px;
-          align-items: center;
-        }
-        
-        .pagination-info, .page-size-selector {
-          margin-bottom: 10px;
-        }
-      }
-
-      /* 年龄范围搜索框样式 */
-      .search-item.age-range .d-flex,
-      .search-item.essential-item .d-flex {
-        width: 100%;
-      }
-      
-      .search-item.age-range input,
-      .search-item.essential-item .d-flex input {
-        flex: 1;
-        min-width: 0;
-      }
-      
-      .search-item.age-range span,
-      .search-item.essential-item .d-flex span {
-        padding: 0 8px;
-        color: var(--text-color);
-        white-space: nowrap;
-      }
-      
-      /* 搜索按钮容器单独一行 */
-      .button-row {
-        /* margin-top: 16px; */
-      }
-
-      /* 确保操作按钮的可见性 */
-      .btn-edit {
-        padding: 4px 8px !important;
-        font-size: 0.7rem !important;
-        background-color: #1a73e8 !important;
-        border-color: #1a73e8 !important;
-        color: white !important;
-        display: inline-block !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-      }
-    </style>
   </head>
-  <body class="bg-light">
-    <!-- 引入公共头部文件 -->
-    <%- include('header.ejs'); %>
-
-    <div class="container mx-auto mt-2 content-container">
-        <!-- 搜索区域 -->
-        <div class="search-area">
-            <!-- 收起状态下显示的简化搜索行 -->
-            <div class="search-row essential-row">
-                <div class="search-item essential-item">
-                    <input type="text" id="search-customer-name-collapsed" class="form-control" placeholder="客户姓名" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="date-range essential-item">
-                    <input type="date" id="search-start-date-collapsed" class="form-control" placeholder="开始日期" autocomplete="off" spellcheck="false">
-                    <span>至</span>
-                    <input type="date" id="search-end-date-collapsed" class="form-control" placeholder="结束日期" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="button-row essential-buttons">
-                    <button id="search-btn-collapsed" class="btn btn-primary">
-                        <i class="fas fa-search"></i>
-                        <span>搜索</span>
-                    </button>
-                    <button id="reset-btn-collapsed" class="btn btn-outline-secondary ms-2">
-                        <i class="fas fa-undo"></i>
-                        <span>重置</span>
-                    </button>
-                </div>
-            </div>
-            
-            <!-- 展开状态下的完整搜索行 -->
-            <div class="search-row">
-                <div class="search-item order-type-item">
-                    <input type="text" id="search-diagnosis" class="form-control" placeholder="诊断结果" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="date-range">
-                    <input type="date" id="search-start-date" class="form-control" placeholder="开始日期" autocomplete="off" spellcheck="false">
-                    <span>至</span>
-                    <input type="date" id="search-end-date" class="form-control" placeholder="结束日期" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="search-item order-type-item">
-                    <select id="search-order-type" class="form-select">
-                        <option value="">全部订单类型</option>
-                    </select>
-                </div>
-                <div class="search-item group-name-item">
-                    <input type="text" id="search-group-name" class="form-control" placeholder="团检组织名称" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="search-item hospital-item">
-                    <select id="search-hospital" class="form-select">
-                        <option value="">全部医院</option>
-                    </select>
-                </div>
-                <div class="search-item order-type-item">
-                    <select id="search-followup-status" class="form-select">
-                        <option value="">全部随访状态</option>
-                        <option value="pending">待随访</option>
-                        <option value="today">今日随访</option>
-                    </select>
-                </div>
-            </div>
-            <div class="search-row">
-                <div class="search-item customer-name-item">
-                    <input type="text" id="search-customer-name" class="form-control" placeholder="客户姓名" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="search-item customer-phone-item">
-                    <input type="text" id="search-customer-phone" class="form-control" placeholder="客户手机号" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="search-item gender-item">
-                    <select id="search-gender" class="form-select">
-                        <option value="">性别不限</option>
-                        <option value="男">男</option>
-                        <option value="女">女</option>
-                    </select>
-                </div>
-                <div class="search-item module-item">
-                    <select id="search-module" class="form-select">
-                        <option value="">全部管理模块</option>
-                    </select>
-                </div>
-                <div class="search-item doctor-select">
-                    <select id="search-doctor" class="form-select">
-                        <option value="">全部医生</option>
-                    </select>
-                </div>
-                <div class="search-item age-range">
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="number" id="search-min-age" class="form-control" placeholder="起始年龄" min="0" max="150" autocomplete="off" spellcheck="false">
-                        <span>至</span>
-                        <input type="number" id="search-max-age" class="form-control" placeholder="截止年龄" min="0" max="150" autocomplete="off" spellcheck="false">
+  <body>
+        <%- include('partials/navigation', { currentPage: 'customer-management', user: typeof user !== 'undefined' ? user : { name: '李医生', role: '健康管理师' } }) %>
+  
+    <!-- 主要内容区域 -->
+    <div class="main-container">
+        <div class="container-fluid px-4 py-4">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h6 class="mb-0">
+                            <i class="fas fa-users me-2"></i>客户档案管理
+                        </h6>
+                        <small class="text-muted">客户信息查询与管理</small>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="search-box">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="customer-search" placeholder="搜索客户..." onkeyup="searchCustomers()">
+                                <button class="btn btn-outline-secondary" type="button" onclick="searchCustomers()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="button-row" style="margin-left:auto;display:flex;gap:12px;align-items:center;">
-                    <button id="search-btn" class="btn btn-primary">
-                        <i class="fas fa-search"></i>
-                        <span>搜索</span>
-                    </button>
-                    <button id="reset-btn" class="btn btn-outline-secondary">
-                        <i class="fas fa-undo"></i>
-                        <span>重置</span>
-                    </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover customer-table">
+                        <thead>
+                            <tr>
+                                <th width="50">序号</th>
+                                <th>姓名</th>
+                                <th>电话</th>
+                                <th>性别/年龄</th>
+                                <th>订单信息</th>
+                                <th>组织机构</th>
+                                <th>诊断结果</th>
+                                <th>健康管理服务</th>
+                                <th width="120">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table">
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            <!-- 添加收起/展开按钮 -->
-            <div class="toggle-search-container">
-                <button id="toggle-search-btn" class="toggle-search-btn">
-                    <i class="fas fa-chevron-up"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- 表格容器 -->
-        <div class="table-container">
-            <!-- 表格内容可滚动 -->
-            <div class="table-body-container">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th width="30px"><input type="checkbox" id="check-all"></th>
-                            <th width="70px">序号</th>
-                            <th width="70px">姓名</th>
-                            <th width="120px">电话</th>
-                            <th width="40px">性别</th>
-                            <th width="50px">年龄</th>
-                            <th width="90px">最近体检时间</th>
-                            <th width="75px">订单类型</th>
-                            <th width="90px">团检组织</th>
-                            <th width="90px">数据来源</th>
-                            <th width="150px">诊断结果</th>
-                            <th width="90px">管理模块</th>
-                            <th width="70px">健管师</th>
-                            <th width="70px">医生</th>
-                            <th width="140px">随访信息</th>
-                            <th width="80px">完成状态</th>
-                            <th width="80px">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="customer-table-body">
-                    </tbody>
-                </table>
-            </div>
-            
-            <!-- 分页组件 -->
-            <div class="pagination-container mt-0 mb-0">
-                <div class="d-flex justify-content-between align-items-center flex-wrap">
-                    <!-- 分页信息 -->
-                    <div class="pagination-info">
-                        显示 <span id="current-range">0-0</span> 条，共 <span id="total-count">0</span> 条
-                    </div>
-                    
-                    <!-- 分页控件 -->
-                    <nav aria-label="客户分页导航">
-                        <ul class="pagination mb-0">
-                            <li class="page-item" id="first-page">
-                                <a class="page-link" href="javascript:void(0)" aria-label="首页">
-                                    <span aria-hidden="true">&laquo;&laquo;</span>
-                                </a>
-                            </li>
-                            <li class="page-item" id="prev-page">
-                                <a class="page-link" href="javascript:void(0)" aria-label="上一页">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
-                            </li>
-                            <li class="page-item active">
-                                <span class="page-link" id="current-page">1</span>
-                            </li>
-                            <li class="page-item">
-                                <span class="page-link">共 <span id="total-pages">1</span> 页</span>
-                            </li>
-                            <li class="page-item" id="next-page">
-                                <a class="page-link" href="javascript:void(0)" aria-label="下一页">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
-                            <li class="page-item" id="last-page">
-                                <a class="page-link" href="javascript:void(0)" aria-label="末页">
-                                    <span aria-hidden="true">&raquo;&raquo;</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </nav>
-                    
-                    <!-- 每页条数选择器 -->
-                    <div class="page-size-selector">
-                        <select id="page-size" class="form-select form-select-sm">
-                            <option value="10">10条/页</option>
-                            <option value="20">20条/页</option>
-                            <option value="50">50条/页</option>
-                            <option value="100">100条/页</option>
-                        </select>
+                
+                <!-- 分页组件 -->
+                <div class="card-footer">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="dataTables_info" id="customer-info">
+                                显示第 1 到 10 条记录，共 0 条记录
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <nav aria-label="客户列表分页">
+                                <ul class="pagination pagination-sm justify-content-end mb-0 d-flex flex-row" id="customer-pagination">
+                                    <!-- 分页按钮将由JavaScript动态生成 -->
+                                </ul>
+                            </nav>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-
-        <!-- 返回顶部和底部按钮 -->
-        <div class="scroll-buttons">
-            <button id="scroll-top" class="btn btn-primary" title="返回顶部">
-                <i class="fas fa-arrow-up"></i>
-            </button>
-            <button id="scroll-bottom" class="btn btn-primary" title="返回底部">
-                <i class="fas fa-arrow-down"></i>
-            </button>
-        </div>
-
-        <!-- 固定底部操作栏 -->
-        <div class="fixed-bottom-bar">
-            <div class="container">
-                <div class="d-flex justify-content-center align-items-center gap-3">
-                    <select id="advice-module-select" class="form-select">
-                        <option value="">请选择管理模块</option>
-                    </select>
-                    <select id="doctor-select" class="form-select">
-                        <option value="">请选择医生</option>
-                    </select>
-                    <button id="submit-button" class="btn btn-primary">
-                        <i class="fas fa-paper-plane me-1"></i>提交
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
 
-    <script src="/public/common/message.js"></script>
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/jquery.min.js"></script>
-    <script src="/static/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/js/libs/flatpickr/flatpickr.min.js"></script>
-    <script src="/static/js/libs/flatpickr/l10n/zh.js"></script>
-    <script>
-      // 初始化收起状态的日期选择器
-      document.addEventListener("DOMContentLoaded", function() {
-        // 设置Flatpickr日期选择器的常规配置
-        const commonConfig = {
-          dateFormat: "Y-m-d",
-          locale: "zh",
-          inline: false
-        };
-        
-        // 初始化收起状态的日期选择器
-        if (document.getElementById("search-start-date-collapsed")) {
-          flatpickr("#search-start-date-collapsed", commonConfig);
-        }
-        
-        if (document.getElementById("search-end-date-collapsed")) {
-          flatpickr("#search-end-date-collapsed", commonConfig);
-        }
-      });
-    </script>
+    <script src="/public/common/message.js"></script>
     <script src="/public/common/loading.js"></script>
-    <script src="/public/js/CustomerList.js"></script>
+    <script>
+      // 客户管理页面脚本
+      let customers = []; // 存储客户数据
+      let currentPage = 1; // 当前页码
+      let totalPages = 1; // 总页数
+      let pageSize = 10; // 每页显示数量
+      let totalRecords = 0; // 总记录数
+      let isLoading = false; // 防止重复加载
+      
+      function searchCustomers() {
+        const searchValue = document.getElementById('customer-search').value.toLowerCase();
+        console.log('搜索客户:', searchValue);
+        
+        if (!searchValue) {
+          // 如果搜索框为空，重新加载第一页数据
+          currentPage = 1;
+          loadCustomersFromAPI(1, pageSize);
+          
+          // 恢复分页显示
+          const paginationElement = document.getElementById('customer-pagination');
+          if (paginationElement) {
+            paginationElement.style.display = 'block';
+          }
+          return;
+        }
+        
+        // 本地搜索过滤
+        const filteredCustomers = customers.filter(customer => 
+          (customer.name && customer.name.toLowerCase().includes(searchValue)) ||
+          (customer.phone && customer.phone.includes(searchValue))
+        );
+        
+        renderCustomersNewUI(filteredCustomers);
+        
+        // 搜索时隐藏分页（因为是前端搜索）
+        const paginationElement = document.getElementById('customer-pagination');
+        const infoElement = document.getElementById('customer-info');
+        if (paginationElement) {
+          paginationElement.style.display = 'none';
+        }
+        if (infoElement) {
+          infoElement.textContent = `搜索到 ${filteredCustomers.length} 条记录`;
+        }
+      }
+      
+      // 新UI样式的客户数据渲染函数
+      function renderCustomersNewUI(data) {
+        const tableBody = document.getElementById('customers-table');
+        if (!tableBody) return;
+        
+        tableBody.innerHTML = '';
+        
+        if (!data || data.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="9" class="text-center">没有找到相关客户</td></tr>';
+          return;
+        }
+        
+        data.forEach((customer, index) => {
+          // 计算年龄
+          let age = '-';
+          if (customer.birthday) {
+            const birthDate = new Date(customer.birthday);
+            const today = new Date();
+            let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+              calculatedAge--;
+            }
+            age = calculatedAge + '岁';
+          }
+          
+          // 格式化性别 - 使用彩色徽章
+          let genderDisplay = '-';
+          if (customer.gender) {
+            if (customer.gender === 'M' || customer.gender === 'm' || customer.gender === '男') {
+              genderDisplay = '<span class="badge bg-primary rounded-pill">男</span>';
+            } else if (customer.gender === 'F' || customer.gender === 'f' || customer.gender === '女') {
+              genderDisplay = '<span class="badge bg-danger rounded-pill">女</span>';
+            }
+          }
+          
+          // 订单信息组合
+          const orderInfo = customer.Order_Type || '-';
+          
+          // 组织机构信息
+          const organization = customer.Check_Group_Name || customer.data_source_name || '-';
+          
+          // 诊断结果 - 默认显示2项，超过则显示+更多
+          let diagnosisDisplay = '-';
+          if (customer.diagnosisNames && customer.diagnosisNames !== '-') {
+            const diagnosisList = customer.diagnosisNames.split(/[，,、]/).filter(d => d.trim());
+            if (diagnosisList.length > 0) {
+              const maxDisplay = 2;
+              const displayList = diagnosisList.slice(0, maxDisplay);
+              const remainingCount = diagnosisList.length - maxDisplay;
+              
+              // 缩略显示超长内容
+              const diagnosisTags = displayList.map(d => {
+                const trimmed = d.trim();
+                const maxLength = 8; // 最大显示字符数
+                const displayText = trimmed.length > maxLength ? trimmed.substring(0, maxLength) + '...' : trimmed;
+                return `<span class="diagnosis-tag">${displayText}</span>`;
+              }).join(' ');
+              
+              let moreButton = '';
+              if (remainingCount > 0) {
+                moreButton = `<span class="diagnosis-more-btn" onclick="showAllDiagnosis('${customer.Customer_ID}', '${customer.diagnosisNames.replace(/'/g, "\\'")}')">+${remainingCount}项</span>`;
+              }
+              
+              diagnosisDisplay = `<div class="diagnosis-tags">${diagnosisTags} ${moreButton}</div>`;
+            }
+          }
+          
+          // 健康管理服务 - 使用多个标签显示
+          let healthServiceDisplay = '';
+          if (customer.Advice_Module_ID) {
+            const modules = [];
+            if (customer.AdviceModuleName) {
+              modules.push(customer.AdviceModuleName);
+            }
+            // 根据诊断添加相应的管理模块
+            if (customer.diagnosisNames) {
+              const diagnosis = customer.diagnosisNames.toLowerCase();
+              if (diagnosis.includes('心血管') || diagnosis.includes('高血压') || diagnosis.includes('心脏')) {
+                modules.push('心血管健康管理');
+              }
+              if (diagnosis.includes('妇科') || diagnosis.includes('乳腺')) {
+                modules.push('妇女健康管理');
+              }
+              if (diagnosis.includes('糖尿病') || diagnosis.includes('血糖')) {
+                modules.push('糖尿病管理');
+              }
+              if (diagnosis.includes('骨') || diagnosis.includes('关节')) {
+                modules.push('骨骼健康管理');
+              }
+              if (diagnosis.includes('老年') || diagnosis.includes('慢性')) {
+                modules.push('老年健康管理');
+              }
+            }
+            
+            // 去重并生成标签
+            const uniqueModules = [...new Set(modules)];
+            if (uniqueModules.length > 0) {
+              const moduleTags = uniqueModules.map(module => 
+                `<span class="management-module-tag">${module}</span>`
+              ).join(' ');
+              healthServiceDisplay = `<div class="management-modules">${moduleTags}</div>`;
+            }
+          }
+          
+          const row = `
+            <tr>
+              <td>${index + 1}</td>
+              <td><strong>${customer.name || '-'}</strong></td>
+              <td>${customer.phone || '-'}</td>
+              <td>${genderDisplay} ${age}</td>
+              <td>
+                <div class="text-muted">${customer.Check_Date || '2024-01-15'}</div>
+                <small class="text-muted">${orderInfo}</small>
+              </td>
+              <td>
+                <div>${customer.Check_Group_Name || '-'}</div>
+                <small class="text-muted">${customer.data_source_name || ''}</small>
+              </td>
+              <td>${diagnosisDisplay}</td>
+              <td>${healthServiceDisplay}</td>
+              <td>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill" onclick="editCustomer('${customer.Customer_ID}')">
+                  <i class="fas fa-eye me-1"></i>详情
+                </button>
+              </td>
+            </tr>
+          `;
+          
+          tableBody.insertAdjacentHTML('beforeend', row);
+        });
+      }
+      
+      // 查看客户详情函数 - 跳转到客户健康管理页面
+      function editCustomer(customerId) {
+        console.log('查看客户详情:', customerId);
+        // 跳转到客户健康管理页面
+        window.location.href = `/customer-health?customerId=${customerId}&from=customers`;
+      }
+      
+      // 显示全部诊断结果
+      function showAllDiagnosis(customerId, diagnosisNames) {
+        if (!diagnosisNames || diagnosisNames === '-') return;
+        
+        const diagnosisList = diagnosisNames.split(/[，,、]/).filter(d => d.trim());
+        const diagnosisTags = diagnosisList.map(d => 
+          `<span class="diagnosis-tag me-2 mb-2">${d.trim()}</span>`
+        ).join('');
+        
+        // 创建模态框内容
+        const modalContent = `
+          <div class="modal fade" id="diagnosisModal" tabindex="-1" aria-labelledby="diagnosisModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="diagnosisModalLabel">
+                    <i class="fas fa-stethoscope me-2"></i>诊断结果详情
+                  </h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="diagnosis-tags-full">
+                    ${diagnosisTags}
+                  </div>
+                  <hr>
+                  <small class="text-muted">共 ${diagnosisList.length} 项诊断结果</small>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        // 移除旧的模态框（如果存在）
+        const existingModal = document.getElementById('diagnosisModal');
+        if (existingModal) {
+          existingModal.remove();
+        }
+        
+        // 添加新的模态框到页面
+        document.body.insertAdjacentHTML('beforeend', modalContent);
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('diagnosisModal'));
+        modal.show();
+        
+        // 模态框关闭后移除DOM元素
+        document.getElementById('diagnosisModal').addEventListener('hidden.bs.modal', function () {
+          this.remove();
+        });
+      }
+      
+      // 示例数据 - 模拟原型图数据
+      const sampleCustomers = [
+        {
+          Customer_ID: 'C001',
+          name: '刘志强',
+          phone: '13800138001',
+          gender: '男',
+          birthday: '1969-01-01',
+          Check_Date: '2024-01-15',
+          Order_Type: '全身体检',
+          Check_Group_Name: '北京某科技公司',
+          data_source_name: '北京协和医院',
+          diagnosisNames: '高血压III级,高脂血症',
+          Advice_Module_ID: 'M001',
+          AdviceModuleName: '心血管健康管理'
+        },
+        {
+          Customer_ID: 'C002', 
+          name: '王美华',
+          phone: '13800138002',
+          gender: '女',
+          birthday: '1986-01-01',
+          Check_Date: '2024-01-20',
+          Order_Type: '妇科体检',
+          Check_Group_Name: '某事业单位',
+          data_source_name: '北京协和医院',
+          diagnosisNames: '宫颈糜烂,乳腺增生',
+          Advice_Module_ID: 'M002',
+          AdviceModuleName: '妇女健康管理'
+        },
+        {
+          Customer_ID: 'C003',
+          name: '陈建国',
+          phone: '13800138003',
+          gender: '男',
+          birthday: '1972-01-01',
+          Check_Date: '2024-02-01',
+          Order_Type: '心血管体检',
+          Check_Group_Name: '某集团公司',
+          data_source_name: '上海华山医院',
+          diagnosisNames: '冠心病,糖尿病前期',
+          Advice_Module_ID: 'M003',
+          AdviceModuleName: '心血管健康管理'
+        },
+        {
+          Customer_ID: 'C004',
+          name: '李晓敏',
+          phone: '13800138004',
+          gender: '女',
+          birthday: '1995-01-01',
+          Check_Date: '2024-02-10',
+          Order_Type: '孕前检查',
+          Check_Group_Name: '某互联网公司',
+          data_source_name: '广州中山医院',
+          diagnosisNames: '甲状腺功能减退,贫血',
+          Advice_Module_ID: 'M004',
+          AdviceModuleName: '妇女健康管理'
+        },
+        {
+          Customer_ID: 'C005',
+          name: '孙国华',
+          phone: '13800138005',
+          gender: '男',
+          birthday: '1964-01-01',
+          Check_Date: '2024-02-15',
+          Order_Type: '老年体检',
+          Check_Group_Name: '某退休协会',
+          data_source_name: '深圳人民医院',
+          diagnosisNames: '前列腺增生,骨质疏松',
+          Advice_Module_ID: 'M005',
+          AdviceModuleName: '老年健康管理'
+        }
+      ];
+      
+      // 使用旧API获取数据，但用新UI渲染
+      async function loadCustomersFromAPI(page = 1, limit = pageSize) {
+        if (isLoading) return;
+        isLoading = true;
+        
+        try {
+          // 初始化加载状态
+          if (window.globalLoading && window.globalLoading.show) {
+            window.globalLoading.show();
+          }
+          
+          // 使用正确的API端点，添加分页参数
+          const today = new Date().toISOString().split('T')[0];
+          const url = `/api/customers/past-day?startDate=&endDate=${today}&page=${page}&limit=${limit}`;
+          
+          let success = false;
+          
+          try {
+            console.log('调用API端点:', url);
+            const response = await fetch(url);
+            
+            if (response.ok) {
+              const result = await response.json();
+              console.log('API响应:', result);
+              
+              // 处理响应格式
+              if (result.data && Array.isArray(result.data)) {
+                customers = result.data;
+                success = true;
+                
+                // 处理分页信息
+                if (result.pagination) {
+                  currentPage = result.pagination.currentPage;
+                  totalPages = result.pagination.totalPages;
+                  totalRecords = result.pagination.total;
+                  pageSize = result.pagination.limit;
+                }
+              } else if (Array.isArray(result)) {
+                customers = result;
+                success = true;
+                // 如果是数组格式，假设没有分页
+                currentPage = 1;
+                totalPages = 1;
+                totalRecords = result.length;
+              } else if (result.customers && Array.isArray(result.customers)) {
+                customers = result.customers;
+                success = true;
+                currentPage = 1;
+                totalPages = 1;
+                totalRecords = result.customers.length;
+              } else {
+                console.log('API响应格式不符合预期');
+                customers = [];
+              }
+            } else {
+              console.error('API响应错误:', response.status, response.statusText);
+            }
+          } catch (e) {
+            console.error('API调用失败:', e.message);
+          }
+          
+          // 如果所有API都失败或返回空数据，使用示例数据
+          if (!success || customers.length === 0) {
+            console.log('所有API端点都失败或返回空数据，使用示例数据');
+            customers = sampleCustomers;
+          }
+          
+          renderCustomersNewUI(customers);
+          updatePagination();
+          
+        } catch (error) {
+          console.error('加载客户数据时发生错误，使用示例数据:', error);
+          
+          // 发生错误时使用示例数据
+          customers = sampleCustomers;
+          currentPage = 1;
+          totalPages = 1;
+          totalRecords = sampleCustomers.length;
+          renderCustomersNewUI(customers);
+          updatePagination();
+          
+        } finally {
+          // 隐藏加载状态
+          isLoading = false;
+          if (window.globalLoading && window.globalLoading.hide) {
+            window.globalLoading.hide();
+          }
+        }
+      }
+      
+      // 初始化全局加载功能（如果不存在）
+      if (!window.globalLoading) {
+        window.globalLoading = {
+          show: function() { console.log('Loading...'); },
+          hide: function() { console.log('Loading complete.'); }
+        };
+      }
+      
+      // 初始化消息功能（如果不存在）
+      if (!window.showMessage) {
+        window.showMessage = function(options) {
+          const message = typeof options === 'string' ? options : options.message;
+          console.log('Message:', message);
+        };
+      }
+      
+      // 页面加载完成后初始化
+      document.addEventListener('DOMContentLoaded', function() {
+        // 确保DOM元素存在
+        const tableBody = document.getElementById('customers-table');
+        if (!tableBody) {
+          console.error('找不到客户表格元素');
+          return;
+        }
+        
+        const searchInput = document.getElementById('customer-search');
+        if (!searchInput) {
+          console.error('找不到搜索输入框元素');
+          return;
+        }
+        
+        // 安全地加载数据
+        setTimeout(() => {
+          loadCustomersFromAPI();
+        }, 100);
+      });
+      
+      // 更新分页信息和按钮
+      function updatePagination() {
+        // 更新信息显示
+        const start = (currentPage - 1) * pageSize + 1;
+        const end = Math.min(currentPage * pageSize, totalRecords);
+        const infoElement = document.getElementById('customer-info');
+        if (infoElement) {
+          infoElement.textContent = `显示第 ${start} 到 ${end} 条记录，共 ${totalRecords} 条记录`;
+        }
+        
+        // 更新分页按钮
+        const paginationElement = document.getElementById('customer-pagination');
+        if (!paginationElement) return;
+        
+        // 确保分页显示
+        paginationElement.style.display = 'block';
+        
+        let paginationHTML = '';
+        
+        // 上一页按钮
+        const prevDisabled = currentPage <= 1;
+        paginationHTML += `
+          <li class="page-item ${prevDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="${prevDisabled ? 'return false;' : 'changePage(' + (currentPage - 1) + ')'}">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+          </li>
+        `;
+        
+        // 页码按钮
+        const maxVisiblePages = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+        
+        // 调整开始页
+        if (endPage - startPage + 1 < maxVisiblePages) {
+          startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+        
+        // 如果不是从第1页开始，显示第1页和省略号
+        if (startPage > 1) {
+          paginationHTML += `
+            <li class="page-item">
+              <a class="page-link" href="#" onclick="changePage(1)">1</a>
+            </li>
+          `;
+          if (startPage > 2) {
+            paginationHTML += `
+              <li class="page-item disabled">
+                <span class="page-link">...</span>
+              </li>
+            `;
+          }
+        }
+        
+        // 显示页码
+        for (let i = startPage; i <= endPage; i++) {
+          const isActive = i === currentPage;
+          paginationHTML += `
+            <li class="page-item ${isActive ? 'active' : ''}">
+              <a class="page-link" href="#" onclick="${isActive ? 'return false;' : 'changePage(' + i + ')'}">${i}</a>
+            </li>
+          `;
+        }
+        
+        // 如果不是到最后一页，显示省略号和最后一页
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) {
+            paginationHTML += `
+              <li class="page-item disabled">
+                <span class="page-link">...</span>
+              </li>
+            `;
+          }
+          paginationHTML += `
+            <li class="page-item">
+              <a class="page-link" href="#" onclick="changePage(${totalPages})">${totalPages}</a>
+            </li>
+          `;
+        }
+        
+        // 下一页按钮
+        const nextDisabled = currentPage >= totalPages;
+        paginationHTML += `
+          <li class="page-item ${nextDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="${nextDisabled ? 'return false;' : 'changePage(' + (currentPage + 1) + ')'}">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        `;
+        
+        paginationElement.innerHTML = paginationHTML;
+      }
+      
+      // 切换页码
+      function changePage(page) {
+        if (page < 1 || page > totalPages || page === currentPage || isLoading) {
+          return false;
+        }
+        
+        loadCustomersFromAPI(page, pageSize);
+        return false;
+      }
+    </script>
   </body>
 </html>

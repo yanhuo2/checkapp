@@ -1,0 +1,32 @@
+<!-- 健康管理周报月报选项卡 -->
+<div class="tab-pane fade" id="health-reports-tab">
+    <!-- 周报月报管理 -->
+    <div class="action-section">
+        <div class="section-header">
+            <h4><i class="fas fa-calendar-week me-2"></i>健康管理周报月报</h4>
+            <button class="btn btn-primary btn-sm" onclick="createNewReport()">
+                <i class="fas fa-plus me-1"></i>新建报告
+            </button>
+        </div>
+        
+        <!-- 报告类型选择 -->
+        <div class="report-type-selector mb-3">
+            <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="reportType" id="weekly-report" value="weekly" checked onchange="switchReportType('weekly')">
+                <label class="btn btn-outline-primary" for="weekly-report">
+                    <i class="fas fa-calendar-week me-1"></i>周报
+                </label>
+                
+                <input type="radio" class="btn-check" name="reportType" id="monthly-report" value="monthly" onchange="switchReportType('monthly')">
+                <label class="btn btn-outline-primary" for="monthly-report">
+                    <i class="fas fa-calendar-alt me-1"></i>月报
+                </label>
+            </div>
+        </div>
+        
+        <!-- 报告列表 -->
+        <div id="health-reports-list">
+            <!-- 动态生成报告列表 -->
+        </div>
+    </div>
+</div>

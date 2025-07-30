@@ -27,6 +27,19 @@ import { Auth } from './entities/auth.entity';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  private getUserRoleByPosition(positionId: number): string {
+    switch (positionId) {
+      case 1:
+        return '系统管理员';
+      case 2:
+        return '健康管理师';
+      case 3:
+        return '客服专员';
+      default:
+        return '普通用户';
+    }
+  }
+
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiBody({
@@ -93,21 +106,11 @@ export class AuthController {
       // Set user info in session
       req.session.userId = loggedInUser.ID;
       req.session.positionId = loggedInUser.PositionID;
+      req.session.userName = loggedInUser.Username;
+      req.session.userRole = this.getUserRoleByPosition(loggedInUser.PositionID);
 
-      let redirectUrl;
-      switch (loggedInUser.PositionID) {
-        case 1:
-          redirectUrl = '/Setup';
-          break;
-        case 2:
-          redirectUrl = '/CustomerList';
-          break;
-        case 3:
-          redirectUrl = '/CustomerList';
-          break;
-        default:
-          redirectUrl = '/';
-      }
+      // v1.0版本统一重定向到随访任务页面
+      let redirectUrl = '/followup-tasks';
 
       return {
         ...loggedInUser,

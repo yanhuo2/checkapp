@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心脑血管健康管理方案 - 颈动脉斑块</title>
+    <link href="../static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="健康管理方案数据示例.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="health-management-plan-container">
+    <!-- 标题 -->
+    <div class="text-center mb-4">
+        <h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">心脑血管健康管理方案</h1>
+        <p style="color: #6c757d; font-size: 1.1rem;">客户：<span>张建华</span> | 方案日期：2025年</p>
+    </div>
+
+    <!-- 1. 报告汇总 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-chart-line me-2"></i>报告汇总
+        </div>
+        <div class="section-content">
+            <!-- 基础信息 -->
+            <div class="subsection-title">基础信息</div>
+            <div class="row">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">姓名</th>
+                                    <td><span>张建华</span></td>
+                                </tr>
+                                <tr>
+                                    <th>出生日期</th>
+                                    <td>1968-08-15</td>
+                                </tr>
+                                <tr>
+                                    <th>身高</th>
+                                    <td>175 cm</td>
+                                </tr>
+                                <tr>
+                                    <th>体重</th>
+                                    <td>78 kg</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">BMI指数</th>
+                                    <td><span class="badge status-high">25.5</span></td>
+                                </tr>
+                                <tr>
+                                    <th>腰围</th>
+                                    <td><span class="badge status-high">95 cm</span></td>
+                                </tr>
+                                <tr>
+                                    <th>吸烟史</th>
+                                    <td><span class="badge status-high">20年</span></td>
+                                </tr>
+                                <tr>
+                                    <th>饮酒情况</th>
+                                    <td>偶尔饮酒</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 40%;">血压水平</th>
+                                    <td><span class="badge status-high">高血压2级</span></td>
+                                </tr>
+                                <tr>
+                                    <th>糖尿病史</th>
+                                    <td><span class="badge status-abnormal">2型糖尿病5年</span></td>
+                                </tr>
+                                <tr>
+                                    <th>家族史</th>
+                                    <td><span class="badge status-abnormal">父亲脑梗塞</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 颈动脉超声检查结果 -->
+            <div class="subsection-title mt-4">颈动脉超声检查结果</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查部位</th>
+                            <th>检查结果</th>
+                            <th>斑块性质</th>
+                            <th>狭窄程度</th>
+                            <th>风险评估</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>左侧颈总动脉</td>
+                            <td>内膜中层厚度 1.2mm</td>
+                            <td><span class="badge status-normal">正常</span></td>
+                            <td>无狭窄</td>
+                            <td><span class="badge status-normal">低风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>右侧颈总动脉</td>
+                            <td>低回声斑块，大小约 15×8mm</td>
+                            <td><span class="badge status-high">软斑块（不稳定）</span></td>
+                            <td>轻度狭窄（30%）</td>
+                            <td><span class="badge status-high">中高风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>左侧颈内动脉</td>
+                            <td>内膜中层厚度 1.1mm</td>
+                            <td><span class="badge status-normal">正常</span></td>
+                            <td>无狭窄</td>
+                            <td><span class="badge status-normal">低风险</span></td>
+                        </tr>
+                        <tr>
+                            <td>右侧颈内动脉</td>
+                            <td>混合回声斑块，大小约 12×6mm</td>
+                            <td><span class="badge status-abnormal">混合斑块（中等稳定）</span></td>
+                            <td>轻度狭窄（25%）</td>
+                            <td><span class="badge status-abnormal">中等风险</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 血液检查结果 -->
+            <div class="subsection-title mt-4">血液检查结果</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>检查项目</th>
+                            <th>检查结果</th>
+                            <th>正常值范围</th>
+                            <th>临床意义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>总胆固醇</td>
+                            <td><strong>6.8 mmol/L</strong></td>
+                            <td>3.1-5.2</td>
+                            <td><span class="badge status-high">高胆固醇血症</span></td>
+                        </tr>
+                        <tr>
+                            <td>低密度脂蛋白胆固醇</td>
+                            <td><strong>4.2 mmol/L</strong></td>
+                            <td>2.1-3.4</td>
+                            <td><span class="badge status-high">LDL-C升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>高密度脂蛋白胆固醇</td>
+                            <td><strong>0.9 mmol/L</strong></td>
+                            <td>1.04-1.55</td>
+                            <td><span class="badge status-low">HDL-C偏低</span></td>
+                        </tr>
+                        <tr>
+                            <td>甘油三酯</td>
+                            <td><strong>2.8 mmol/L</strong></td>
+                            <td>0.56-1.7</td>
+                            <td><span class="badge status-high">高甘油三酯血症</span></td>
+                        </tr>
+                        <tr>
+                            <td>糖化血红蛋白</td>
+                            <td><strong>8.2%</strong></td>
+                            <td>4.0-6.0</td>
+                            <td><span class="badge status-high">血糖控制不佳</span></td>
+                        </tr>
+                        <tr>
+                            <td>空腹血糖</td>
+                            <td><strong>9.8 mmol/L</strong></td>
+                            <td>3.9-6.1</td>
+                            <td><span class="badge status-high">空腹血糖升高</span></td>
+                        </tr>
+                        <tr>
+                            <td>C反应蛋白</td>
+                            <td><strong>5.8 mg/L</strong></td>
+                            <td>0-3.0</td>
+                            <td><span class="badge status-high">炎症反应</span></td>
+                        </tr>
+                        <tr>
+                            <td>同型半胱氨酸</td>
+                            <td><strong>18.5 μmol/L</strong></td>
+                            <td>5-15</td>
+                            <td><span class="badge status-high">高同型半胱氨酸血症</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 心脑血管风险评估 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-heart me-2"></i>心脑血管风险评估
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>风险因素</th>
+                            <th>评估结果</th>
+                            <th>危险分层</th>
+                            <th>干预紧迫性</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>颈动脉斑块</td>
+                            <td>右侧颈动脉软斑块（不稳定）+ 混合斑块</td>
+                            <td><span class="badge status-high">极高危</span></td>
+                            <td><span class="badge status-high">立即干预</span></td>
+                        </tr>
+                        <tr>
+                            <td>动脉粥样硬化性心血管疾病风险（ASCVD）</td>
+                            <td>10年风险 >20%</td>
+                            <td><span class="badge status-high">极高危</span></td>
+                            <td><span class="badge status-high">立即干预</span></td>
+                        </tr>
+                        <tr>
+                            <td>糖尿病血管并发症风险</td>
+                            <td>HbA1c 8.2%，病程5年</td>
+                            <td><span class="badge status-high">高危</span></td>
+                            <td><span class="badge status-high">强化治疗</span></td>
+                        </tr>
+                        <tr>
+                            <td>脑卒中风险（CHA2DS2-VASc评分）</td>
+                            <td>评分：4分（年龄1分+糖尿病1分+高血压1分+血管疾病1分）</td>
+                            <td><span class="badge status-high">高危</span></td>
+                            <td><span class="badge status-abnormal">密切监测</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="recommendation-card">
+                <strong>综合风险评估结论：</strong>患者为心脑血管疾病极高危人群。存在颈动脉不稳定斑块、糖尿病、高血压、血脂异常、吸烟等多重危险因素，10年ASCVD风险>20%，脑卒中风险显著增高。需要立即启动强化的综合干预措施，包括药物治疗、生活方式干预和密切监测。建议每3个月复查颈动脉超声，监测斑块稳定性。
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 药物治疗方案 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-pills me-2"></i>药物治疗方案
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>治疗目标</th>
+                            <th>药物名称</th>
+                            <th>用法用量</th>
+                            <th>监测指标</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="2">调脂稳斑</td>
+                            <td><strong>阿托伐他汀钙</strong></td>
+                            <td>40mg 每日1次 晚餐后</td>
+                            <td>肝功能、肌酶、血脂</td>
+                            <td>LDL-C目标值 <1.4mmol/L，如耐受可增至80mg</td>
+                        </tr>
+                        <tr>
+                            <td><strong>依折麦布</strong></td>
+                            <td>10mg 每日1次 晨起</td>
+                            <td>血脂谱</td>
+                            <td>与他汀联用，进一步降低LDL-C</td>
+                        </tr>
+                        <tr>
+                            <td>抗血小板聚集</td>
+                            <td><strong>阿司匹林肠溶片</strong></td>
+                            <td>100mg 每日1次 晨起</td>
+                            <td>出血风险、血小板功能</td>
+                            <td>一级预防，注意胃肠道保护</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">血压控制</td>
+                            <td><strong>氨氯地平</strong></td>
+                            <td>5mg 每日1次 晨起</td>
+                            <td>血压、心率、水肿</td>
+                            <td>目标血压 <130/80mmHg</td>
+                        </tr>
+                        <tr>
+                            <td><strong>贝那普利</strong></td>
+                            <td>10mg 每日1次 晨起</td>
+                            <td>血压、肾功能、血钾</td>
+                            <td>ACEI类，具有心脑保护作用</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">血糖控制</td>
+                            <td><strong>二甲双胍缓释片</strong></td>
+                            <td>1000mg 每日2次 餐中</td>
+                            <td>血糖、肾功能、维生素B12</td>
+                            <td>基础用药，具有心血管保护作用</td>
+                        </tr>
+                        <tr>
+                            <td><strong>利拉鲁肽注射液</strong></td>
+                            <td>0.6mg 每日1次 皮下注射</td>
+                            <td>血糖、体重、胃肠道反应</td>
+                            <td>GLP-1受体激动剂，心血管获益明确</td>
+                        </tr>
+                        <tr>
+                            <td>降同型半胱氨酸</td>
+                            <td><strong>叶酸片</strong></td>
+                            <td>5mg 每日1次</td>
+                            <td>同型半胱氨酸水平</td>
+                            <td>联合维生素B12使用效果更佳</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 生活方式干预 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-dumbbell me-2"></i>生活方式干预
+        </div>
+        <div class="section-content">
+            <!-- 戒烟计划 -->
+            <div class="subsection-title">戒烟计划</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>阶段</th>
+                            <th>时间</th>
+                            <th>具体措施</th>
+                            <th>预期效果</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>准备期</td>
+                            <td>第1-2周</td>
+                            <td>心理咨询、制定戒烟计划、清理吸烟用具</td>
+                            <td>建立戒烟决心和信心</td>
+                        </tr>
+                        <tr>
+                            <td>戒烟期</td>
+                            <td>第3-8周</td>
+                            <td>尼古丁替代治疗（贴剂2mg/天）、行为疗法</td>
+                            <td>克服戒断症状，建立新习惯</td>
+                        </tr>
+                        <tr>
+                            <td>维持期</td>
+                            <td>第9-52周</td>
+                            <td>定期随访、心理支持、预防复吸</td>
+                            <td>巩固戒烟成果，降低心血管风险</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 运动处方 -->
+            <div class="subsection-title mt-4">运动处方</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>运动类型</th>
+                            <th>运动强度</th>
+                            <th>频率</th>
+                            <th>持续时间</th>
+                            <th>注意事项</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>有氧运动</td>
+                            <td>中等强度（50-70% HRmax）</td>
+                            <td>每周5次</td>
+                            <td>30-45分钟</td>
+                            <td>快走、游泳、骑车，避免剧烈运动</td>
+                        </tr>
+                        <tr>
+                            <td>抗阻运动</td>
+                            <td>轻-中等阻力</td>
+                            <td>每周2-3次</td>
+                            <td>20-30分钟</td>
+                            <td>弹力带、小重量哑铃，避免屏气</td>
+                        </tr>
+                        <tr>
+                            <td>柔韧性训练</td>
+                            <td>轻度拉伸</td>
+                            <td>每日</td>
+                            <td>10-15分钟</td>
+                            <td>太极、瑜伽，促进血液循环</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 饮食指导 -->
+            <div class="subsection-title mt-4">饮食指导</div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>营养素</th>
+                            <th>推荐摄入</th>
+                            <th>食物来源</th>
+                            <th>限制食物</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>总热量</td>
+                            <td>1800-2000 kcal/日</td>
+                            <td>合理分配三餐比例（3:4:3）</td>
+                            <td>油炸、高糖、高脂食物</td>
+                        </tr>
+                        <tr>
+                            <td>碳水化合物</td>
+                            <td>45-65%总热量</td>
+                            <td>全谷物、豆类、蔬菜</td>
+                            <td>精制糖、白米白面</td>
+                        </tr>
+                        <tr>
+                            <td>蛋白质</td>
+                            <td>15-20%总热量</td>
+                            <td>鱼类、瘦肉、豆制品、蛋白</td>
+                            <td>肥肉、动物内脏</td>
+                        </tr>
+                        <tr>
+                            <td>脂肪</td>
+                            <td>20-30%总热量</td>
+                            <td>橄榄油、坚果、深海鱼</td>
+                            <td>饱和脂肪<7%总热量</td>
+                        </tr>
+                        <tr>
+                            <td>钠</td>
+                            <td><2.3g/日</td>
+                            <td>天然食物中的钠</td>
+                            <td>腌制品、加工食品</td>
+                        </tr>
+                        <tr>
+                            <td>膳食纤维</td>
+                            <td>25-35g/日</td>
+                            <td>蔬菜500g/日、水果200g/日</td>
+                            <td>-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 心理健康管理 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-brain me-2"></i>心理健康管理
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>心理问题</th>
+                            <th>干预措施</th>
+                            <th>实施方法</th>
+                            <th>预期效果</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>疾病焦虑</td>
+                            <td>认知行为疗法</td>
+                            <td>心理咨询、放松训练、正念冥想</td>
+                            <td>减轻焦虑情绪，提高治疗依从性</td>
+                        </tr>
+                        <tr>
+                            <td>戒烟压力</td>
+                            <td>行为替代疗法</td>
+                            <td>寻找替代行为、社会支持、激励机制</td>
+                            <td>成功戒烟，减少复吸风险</td>
+                        </tr>
+                        <tr>
+                            <td>生活方式改变阻力</td>
+                            <td>动机面谈技术</td>
+                            <td>目标设定、阶段性奖励、家庭支持</td>
+                            <td>提高改变动机和持续性</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 监测计划 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-calendar-check me-2"></i>监测计划
+        </div>
+        <div class="section-content">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>监测项目</th>
+                            <th>1个月</th>
+                            <th>3个月</th>
+                            <th>6个月</th>
+                            <th>监测意义</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>颈动脉超声</td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>监测斑块稳定性和进展情况</td>
+                        </tr>
+                        <tr>
+                            <td>血脂全套</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>评估调脂治疗效果</td>
+                        </tr>
+                        <tr>
+                            <td>肝肾功能</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>监测药物安全性</td>
+                        </tr>
+                        <tr>
+                            <td>糖化血红蛋白</td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>评估血糖控制效果</td>
+                        </tr>
+                        <tr>
+                            <td>24小时动态血压</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>评估血压控制效果</td>
+                        </tr>
+                        <tr>
+                            <td>同型半胱氨酸</td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>-</td>
+                            <td>监测叶酸治疗效果</td>
+                        </tr>
+                        <tr>
+                            <td>C反应蛋白</td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>评估炎症控制情况</td>
+                        </tr>
+                        <tr>
+                            <td>心电图</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>监测心脏节律和缺血变化</td>
+                        </tr>
+                        <tr>
+                            <td>眼底检查</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td><span class="badge status-high">✓</span></td>
+                            <td>评估糖尿病视网膜病变</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. 目标设定与预期效果 -->
+    <div class="section-card">
+        <div class="section-header">
+            <i class="fas fa-target me-2"></i>目标设定与预期效果
+        </div>
+        <div class="section-content">
+            <div class="row">
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">1个月目标</h6>
+                        <h5 style="color: #28a745;">戒烟成功</h5>
+                        <small>血压<140/90mmHg</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">3个月目标</h6>
+                        <h5 style="color: #28a745;">LDL-C<1.8mmol/L</h5>
+                        <small>HbA1c<7.5%</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">6个月目标</h6>
+                        <h5 style="color: #17a2b8;">LDL-C<1.4mmol/L</h5>
+                        <small>斑块稳定</small>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 col-12 mb-3">
+                    <div class="goal-card text-center">
+                        <h6 style="color: #6c757d;">1年目标</h6>
+                        <h5 style="color: #6f42c1;">HbA1c<7.0%</h5>
+                        <small>体重减轻5kg</small>
+                    </div>
+                </div>
+            </div>
+            <div class="recommendation-card">
+                <strong>预期效果：</strong>通过6个月的综合干预，预期颈动脉斑块稳定或缩小，血脂达标（LDL-C<1.4mmol/L），血糖控制改善（HbA1c<7.0%），血压控制达标（<130/80mmHg），成功戒烟，体重减轻3-5kg。10年心脑血管事件风险降低30-40%。
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="text-center mt-4" style="color: #6c757d; font-size: 0.9rem;">
+        <p>方案时间：2025年 | 报告编号：CVD-2025-001</p>
+    </div>
+</div>
+
+</body>
+</html> 
