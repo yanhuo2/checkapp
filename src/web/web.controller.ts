@@ -148,6 +148,10 @@ export class WebController {
     return {
       title: '系统测试页面',
       session: req.session,
+      user: {
+        name: req.session?.userName || '用户',
+        role: req.session?.userRole || '健康管理师'
+      }
     };
   }
 

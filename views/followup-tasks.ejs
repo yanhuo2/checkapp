@@ -11,44 +11,7 @@
     <link href="/static/css/dashboard.css" rel="stylesheet">
 </head>
 <body>
-    <!-- 导航栏 -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand d-flex align-items-center" href="/followup-tasks">
-                <div class="brand-icon me-3">
-                    <i class="fas fa-heartbeat"></i>
-                </div>
-                <div>
-                    <h5 class="mb-0 brand-title">健康管理系统</h5>
-                    <small class="text-muted">Health Management System</small>
-                </div>
-            </a>
-            
-            <div class="d-flex align-items-center">
-                <div class="nav-pills">
-                    <button class="nav-pill active" onclick="showPage('tasks')" data-page="tasks">
-                        <i class="fas fa-tasks me-2"></i>随访任务
-                    </button>
-                    <button class="nav-pill" onclick="showPage('customers')" data-page="customers">
-                        <i class="fas fa-users me-2"></i>客户管理
-                    </button>
-                    <button class="nav-pill" onclick="showPage('statistics')" data-page="statistics">
-                        <i class="fas fa-chart-bar me-2"></i>统计
-                    </button>
-                </div>
-                
-                <div class="user-info ms-4">
-                    <div class="user-avatar">
-                        <i class="fas fa-user-md"></i>
-                    </div>
-                    <div class="user-details ms-2">
-                        <div class="user-name"><%= user?.name || '李医生' %></div>
-                        <small class="user-role"><%= user?.role || '健康管理师' %></small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </nav>
+    <%- include('partials/navigation', { currentPage: 'followup-tasks', user: user }) %>
 
     <!-- 主要内容区域 -->
     <div class="main-container">
