@@ -263,11 +263,11 @@
         });
       }
       
-      // 编辑客户函数
+      // 查看客户详情函数 - 跳转到客户健康管理页面
       function editCustomer(customerId) {
-        console.log('编辑客户:', customerId);
-        // 这里可以添加编辑逻辑，例如打开编辑模态框或跳转到编辑页面
-        alert('编辑客户功能开发中，客户ID: ' + customerId);
+        console.log('查看客户详情:', customerId);
+        // 跳转到客户健康管理页面
+        window.location.href = `/customer-health?customerId=${customerId}&from=customers`;
       }
       
       // 显示全部诊断结果

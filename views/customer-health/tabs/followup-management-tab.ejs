@@ -1,0 +1,81 @@
+<!-- 随访管理选项卡 -->
+<div class="tab-pane fade" id="followup-plans-tab">
+    <!-- 待办随访任务区域 -->
+    <div class="pending-tasks-section">
+        <div class="section-header">
+            <h4><i class="fas fa-tasks me-2 text-warning"></i>待办随访任务</h4>
+            <div class="header-actions">
+                <span class="task-count-badge" id="pending-task-count">0</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="createFollowupRecord()">
+                    <i class="fas fa-plus me-1"></i>手动记录
+                </button>
+            </div>
+        </div>
+        
+        <div class="pending-tasks-list" id="pending-tasks-list">
+            <!-- 待办任务将在这里动态生成 -->
+        </div>
+    </div>
+
+    <!-- 任务执行后的随访记录预览 -->
+    <div class="task-records-preview" id="task-records-preview" style="display: none;">
+        <div class="section-header">
+            <h5><i class="fas fa-history me-2 text-info"></i>最近随访记录</h5>
+            <button class="btn btn-sm btn-outline-secondary" onclick="viewAllRecords()">
+                <i class="fas fa-eye me-1"></i>查看全部
+            </button>
+        </div>
+        <div class="recent-records-list" id="recent-records-list">
+            <!-- 最近的随访记录将在这里显示 -->
+        </div>
+    </div>
+
+    <!-- 分隔线 -->
+    <div class="section-divider"></div>
+    
+    <!-- 随访计划概览 -->
+    <div class="followup-overview">
+        <div class="overview-stats">
+            <div class="overview-item overview-card pending">
+                <div class="overview-count" id="pending-plans">3</div>
+                <div class="overview-label">待执行</div>
+            </div>
+            <div class="overview-item overview-card completed">
+                <div class="overview-count" id="completed-plans">8</div>
+                <div class="overview-label">已完成</div>
+            </div>
+            <div class="overview-item overview-card overdue">
+                <div class="overview-count" id="overdue-plans">1</div>
+                <div class="overview-label">已逾期</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 视图切换 -->
+    <div class="view-controls">
+        <div class="view-switcher">
+            <button class="view-btn active" id="list-view-btn" onclick="switchToListView()">
+                <i class="fas fa-list"></i>
+                <span>列表</span>
+            </button>
+            <button class="view-btn" id="calendar-view-btn" onclick="switchToCalendarView()">
+                <i class="fas fa-calendar-alt"></i>
+                <span>日历</span>
+            </button>
+        </div>
+        <button class="add-plan-btn" onclick="createNewFollowupPlan()">
+            <i class="fas fa-plus"></i>
+            <span>新建计划</span>
+        </button>
+    </div>
+
+    <!-- 随访计划列表视图 -->
+    <div class="followup-plans-list" id="followup-plans-list">
+        <!-- 动态生成随访计划 -->
+    </div>
+
+    <!-- 日历视图 -->
+    <div class="followup-calendar" id="followup-calendar" style="display: none;">
+        <!-- 日历视图将在这里生成 -->
+    </div>
+</div>

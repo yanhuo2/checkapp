@@ -4,351 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>客户健康管理 - 健康管理系统</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    
+    <!-- 基础样式库 -->
     <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
+    
+    <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
-    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
-    <script>
-        // 检查QRCode库是否加载成功
-        window.addEventListener('load', function() {
-            if (typeof QRCode === 'undefined') {
-                console.error('QRCode库加载失败，请检查本地文件');
-            }
-        });
-    </script>
+    <link rel="stylesheet" href="/static/css/customer-health/layout.css">
 </head>
 <body>
-    <%- include('partials/navigation', { currentPage: 'customer-health', user: user }) %>
-
-    <!-- 主要内容区域 - 三栏布局 -->
-    <div class="main-container-health mt-5 pt-3">
-        <div class="container-fluid px-3">
-            <div class="row g-3 health-management-layout">
-                
-                <!-- 左栏：客户档案 (360px固定宽度) -->
-                <div class="col-auto customer-archive-column">
-                    <div class="customer-archive-container">
-                        <!-- 客户档案选项卡导航 -->
-                        <div class="archive-tabs-nav">
-                            <button class="archive-tab active" data-tab="basic-info">
-                                <i class="fas fa-user me-2"></i>基本信息
-                            </button>
-                            <button class="archive-tab" data-tab="health-info">
-                                <i class="fas fa-heartbeat me-2"></i>健康信息
-                            </button>
-                            <button class="archive-tab" data-tab="exam-records">
-                                <i class="fas fa-file-medical me-2"></i>体检记录
-                            </button>
-                            <button class="archive-tab" data-tab="questionnaire">
-                                <i class="fas fa-clipboard-list me-2"></i>健康问卷
-                            </button>
-                        </div>
-
-                        <!-- 客户档案内容区域 -->
-                        <div class="archive-content-area">
-                            <!-- 基本信息选项卡 -->
-                            <div class="archive-tab-content active" id="basic-info">
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-user-circle me-2"></i>客户基本信息
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="customer-basic-info">
-                                        <!-- 动态生成客户基本信息 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- 客户归属管理 -->
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-users me-2"></i>客户归属管理
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="customer-assignment">
-                                        <!-- 动态生成归属信息 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- 微信客服状态 -->
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fab fa-weixin me-2"></i>微信客服状态
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="wechat-status">
-                                        <!-- 动态生成微信状态 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- 随访备注管理 -->
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-sticky-note me-2"></i>随访备注管理
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="followup-notes">
-                                        <!-- 动态生成随访备注 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 健康信息选项卡 -->
-                            <div class="archive-tab-content" id="health-info">
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-notes-medical me-2"></i>既往病史
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="medical-history">
-                                        <!-- 动态生成既往病史 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-pills me-2"></i>用药信息
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="medication-info">
-                                        <!-- 动态生成用药信息 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="archive-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-running me-2"></i>生活方式
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="lifestyle-info">
-                                        <!-- 动态生成生活方式 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 体检记录选项卡 -->
-                            <div class="archive-tab-content" id="exam-records">
-                                <div class="archive-section">
-                                    <div class="section-content" id="exam-records-list">
-                                        <!-- 动态生成体检记录 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 健康问卷选项卡 -->
-                            <div class="archive-tab-content" id="questionnaire">
-                                <div class="archive-section">
-                                    <div class="section-content" id="questionnaire-list">
-                                        <!-- 动态生成健康问卷 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 中栏：健康管理操作 (360px固定宽度) -->
-                <div class="col-auto health-management-column">
-                    <div class="health-management-container">
-                        <!-- 健康管理选项卡导航 -->
-                        <div class="management-tabs-nav">
-                            <button class="management-tab active" data-tab="health-plan">
-                                <i class="fas fa-file-medical-alt me-2"></i>管理方案
-                            </button>
-                            <button class="management-tab" data-tab="reports">
-                                <i class="fas fa-chart-line me-2"></i>周报月报
-                            </button>
-                            <button class="management-tab" data-tab="risk-prediction">
-                                <i class="fas fa-exclamation-triangle me-2"></i>风险预测
-                            </button>
-                            <button class="management-tab" data-tab="checkin-management">
-                                <i class="fas fa-calendar-check me-2"></i>打卡管理
-                            </button>
-                            <button class="management-tab" data-tab="followup-script">
-                                <i class="fas fa-comments me-2"></i>随访话术
-                            </button>
-                            <button class="management-tab" data-tab="sms-notification">
-                                <i class="fas fa-sms me-2"></i>短信通知
-                            </button>
-                        </div>
-
-                        <!-- 健康管理内容区域 -->
-                        <div class="management-content-area">
-                            <!-- 管理方案选项卡 -->
-                            <div class="management-tab-content active" id="health-plan">
-                                <div class="management-section">
-                                    <div class="section-header">
-                                        <h6 class="section-title">
-                                            <i class="fas fa-file-medical-alt me-2"></i>健康管理方案
-                                        </h6>
-                                    </div>
-                                    <div class="section-content" id="health-plan-editor">
-                                        <!-- 富文本编辑器将在这里加载 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载编辑器...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 其他选项卡内容... -->
-                            <div class="management-tab-content" id="reports">
-                                <div class="management-section">
-                                    <div class="section-content">
-                                        <div class="text-center py-4">
-                                            <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
-                                            <p class="text-muted">周报月报功能开发中...</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="management-tab-content" id="risk-prediction">
-                                <div class="management-section">
-                                    <div class="section-content">
-                                        <div class="text-center py-4">
-                                            <i class="fas fa-exclamation-triangle fa-3x text-muted mb-3"></i>
-                                            <p class="text-muted">风险预测功能开发中...</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="management-tab-content" id="checkin-management">
-                                <div class="management-section">
-                                    <div class="section-content">
-                                        <div class="text-center py-4">
-                                            <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
-                                            <p class="text-muted">打卡管理功能开发中...</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="management-tab-content" id="followup-script">
-                                <div class="management-section">
-                                    <div class="section-content">
-                                        <div class="text-center py-4">
-                                            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
-                                            <p class="text-muted">随访话术功能开发中...</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="management-tab-content" id="sms-notification">
-                                <div class="management-section">
-                                    <div class="section-content">
-                                        <div class="text-center py-4">
-                                            <i class="fas fa-sms fa-3x text-muted mb-3"></i>
-                                            <p class="text-muted">短信通知功能开发中...</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 右栏：随访操作面板 (弹性宽度) -->
-                <div class="col followup-operations-column">
-                    <div class="followup-operations-container">
-                        <!-- 随访操作选项卡导航 -->
-                        <div class="operations-tabs-nav">
-                            <button class="operations-tab active" data-tab="contact-customer">
-                                <i class="fas fa-phone me-2"></i>联系客户
-                            </button>
-                            <button class="operations-tab" data-tab="followup-records">
-                                <i class="fas fa-history me-2"></i>随访记录
-                            </button>
-                            <button class="operations-tab" data-tab="followup-management">
-                                <i class="fas fa-tasks me-2"></i>随访管理
-                            </button>
-                        </div>
-
-                        <!-- 随访操作内容区域 -->
-                        <div class="operations-content-area">
-                            <!-- 联系客户选项卡 -->
-                            <div class="operations-tab-content active" id="contact-customer">
-                                <div class="operations-section">
-                                    <div class="section-content" id="customer-contact-info">
-                                        <!-- 动态生成客户联系信息 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 随访记录选项卡 -->
-                            <div class="operations-tab-content" id="followup-records">
-                                <div class="operations-section">
-                                    <div class="section-content" id="followup-records-list">
-                                        <!-- 动态生成随访记录 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 随访管理选项卡 -->
-                            <div class="operations-tab-content" id="followup-management">
-                                <div class="operations-section">
-                                    <div class="section-content" id="followup-plans">
-                                        <!-- 动态生成随访计划 -->
-                                        <div class="info-loading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>加载中...
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <!-- 导航栏 -->
+    <%- include('customer-health/partials/navigation', { user: user }) %>
+    
+    <!-- 加载页面 -->
+    <%- include('customer-health/partials/loading') %>
+    
+    <!-- 主内容 -->
+    <div id="main-content" style="display: none;">
+        <div class="health-layout">
+            <!-- 左栏：客户档案 -->
+            <%- include('customer-health/partials/customer-archive') %>
+            
+            <!-- 第一个拖拽分隔线 -->
+            <div class="resizer" id="resizer1"></div>
+            
+            <!-- 中栏：健康管理 -->
+            <%- include('customer-health/partials/health-management') %>
+            
+            <!-- 第二个拖拽分隔线 -->
+            <div class="resizer" id="resizer2"></div>
+            
+            <!-- 右栏：随访操作 -->
+            <%- include('customer-health/partials/followup-operations') %>
         </div>
     </div>
 
-    <!-- 加载所需的JavaScript文件 -->
+    <!-- 模态框区域 -->
+    <%- include('customer-health/partials/modals') %>
+
+    <!-- JavaScript库 -->
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/vendor/tinymce/tinymce.min.js"></script>
+    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+    
+    <!-- 基础数据和工具 -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/sample-data.js"></script>
@@ -357,78 +60,14 @@
     <script src="/static/js/data-manager.js"></script>
     <script src="/static/js/followup-script-data.js"></script>
     <script src="/static/js/enhanced-followup-data.js"></script>
-    <script src="/static/js/health-system-tags.js"></script>
+    
+    <!-- 原始功能脚本(主要功能) -->
     <script src="/static/js/customer-health.js"></script>
     
-    <script>
-        // 客户健康管理页面初始化
-        document.addEventListener('DOMContentLoaded', function() {
-            // 从URL参数获取客户ID
-            const urlParams = new URLSearchParams(window.location.search);
-            const customerId = urlParams.get('customerId') || '<%= customerId || "C001" %>';
-            
-            // 初始化客户健康管理系统
-            if (typeof initializeCustomerHealthPage === 'function') {
-                initializeCustomerHealthPage(customerId);
-            }
-            
-            // 初始化选项卡切换
-            initializeTabSwitching();
-        });
-        
-        // 选项卡切换功能
-        function initializeTabSwitching() {
-            // 客户档案选项卡
-            document.querySelectorAll('.archive-tab').forEach(tab => {
-                tab.addEventListener('click', function() {
-                    const tabId = this.dataset.tab;
-                    switchArchiveTab(tabId);
-                });
-            });
-            
-            // 健康管理选项卡
-            document.querySelectorAll('.management-tab').forEach(tab => {
-                tab.addEventListener('click', function() {
-                    const tabId = this.dataset.tab;
-                    switchManagementTab(tabId);
-                });
-            });
-            
-            // 随访操作选项卡
-            document.querySelectorAll('.operations-tab').forEach(tab => {
-                tab.addEventListener('click', function() {
-                    const tabId = this.dataset.tab;
-                    switchOperationsTab(tabId);
-                });
-            });
-        }
-        
-        function switchArchiveTab(tabId) {
-            // 更新选项卡状态
-            document.querySelectorAll('.archive-tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.archive-tab-content').forEach(content => content.classList.remove('active'));
-            
-            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
-            document.getElementById(tabId).classList.add('active');
-        }
-        
-        function switchManagementTab(tabId) {
-            // 更新选项卡状态
-            document.querySelectorAll('.management-tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.management-tab-content').forEach(content => content.classList.remove('active'));
-            
-            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
-            document.getElementById(tabId).classList.add('active');
-        }
-        
-        function switchOperationsTab(tabId) {
-            // 更新选项卡状态
-            document.querySelectorAll('.operations-tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.operations-tab-content').forEach(content => content.classList.remove('active'));
-            
-            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
-            document.getElementById(tabId).classList.add('active');
-        }
-    </script>
+    <!-- 客户健康管理模块(增强功能) -->
+    <script src="/static/js/customer-health/navigation.js"></script>
+    <script src="/static/js/customer-health/data-loader.js"></script>
+    <script src="/static/js/customer-health/ui-manager.js"></script>
+    <script src="/static/js/customer-health/modal-functions.js"></script>
 </body>
 </html> 

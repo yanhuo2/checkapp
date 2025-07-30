@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心脑血管健康管理方案</title>
+    <link rel="stylesheet" href="健康管理方案数据示例.css">
+    <link rel="stylesheet" href="../static/vendor/font-awesome/css/all.min.css">
+</head>
+<body>
+<div class="health-management-plan-container">
+<!-- 标题 -->
+<div class="text-center mb-4">
+<h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">心脑血管健康管理方案</h1>
+<p style="color: #6c757d; font-size: 1.1rem;">客户：<span>刘先生</span> | 方案日期：2025年</p>
+</div>
+
+<!-- 1. 报告汇总 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-chart-line me-2"></i>心血管风险评估</div>
+<div class="section-content">
+<!-- 基础信息 -->
+<div class="subsection-title">基础信息</div>
+<div class="row">
+<div class="col-lg-4 col-md-6 col-12 mb-3">
+<div class="table-responsive">
+<table class="table table-sm">
+<tbody>
+<tr>
+<th style="width: 40%;">姓名</th>
+<td><span>刘先生</span></td>
+</tr>
+<tr>
+<th>年龄</th>
+<td>55岁</td>
+</tr>
+<tr>
+<th>身高</th>
+<td>175 cm</td>
+</tr>
+<tr>
+<th>体重</th>
+<td>82 kg</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="col-lg-4 col-md-6 col-12 mb-3">
+<div class="table-responsive">
+<table class="table table-sm">
+<tbody>
+<tr>
+<th style="width: 40%;">BMI指数</th>
+<td><span class="badge status-high">26.8</span></td>
+</tr>
+<tr>
+<th>腰围</th>
+<td><span class="badge status-high">98 cm</span></td>
+</tr>
+<tr>
+<th>吸烟史</th>
+<td><span class="badge status-high">是</span></td>
+</tr>
+<tr>
+<th>家族史</th>
+<td><span class="badge status-abnormal">冠心病</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="col-lg-4 col-md-6 col-12 mb-3">
+<div class="table-responsive">
+<table class="table table-sm">
+<tbody>
+<tr>
+<th style="width: 40%;">血压</th>
+<td><span class="badge status-high">150/95 mmHg</span></td>
+</tr>
+<tr>
+<th>心率</th>
+<td><span class="badge status-normal">72次/分</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 心血管检查结果 -->
+<div class="subsection-title mt-4">主要检查结果</div>
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>检查项目</th>
+<th>检查结果</th>
+<th>正常值范围</th>
+<th>临床意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收缩压</td>
+<td><strong>150 mmHg</strong></td>
+<td>&lt;120</td>
+<td><span class="badge status-high">1级高血压</span></td>
+</tr>
+<tr>
+<td>舒张压</td>
+<td><strong>95 mmHg</strong></td>
+<td>&lt;80</td>
+<td><span class="badge status-high">1级高血压</span></td>
+</tr>
+<tr>
+<td>总胆固醇</td>
+<td><strong>6.8 mmol/L</strong></td>
+<td>3.1-5.2</td>
+<td><span class="badge status-high">高胆固醇血症</span></td>
+</tr>
+<tr>
+<td>低密度脂蛋白</td>
+<td><strong>4.2 mmol/L</strong></td>
+<td>&lt;3.4</td>
+<td><span class="badge status-high">显著升高</span></td>
+</tr>
+<tr>
+<td>高密度脂蛋白</td>
+<td><strong>0.9 mmol/L</strong></td>
+<td>&gt;1.0</td>
+<td><span class="badge status-low">偏低</span></td>
+</tr>
+<tr>
+<td>甘油三酯</td>
+<td><strong>2.8 mmol/L</strong></td>
+<td>&lt;1.7</td>
+<td><span class="badge status-high">升高</span></td>
+</tr>
+<tr>
+<td>空腹血糖</td>
+<td><strong>6.8 mmol/L</strong></td>
+<td>3.9-6.1</td>
+<td><span class="badge status-abnormal">糖耐量异常</span></td>
+</tr>
+<tr>
+<td>心电图</td>
+<td><strong>左心房扩大</strong></td>
+<td>正常</td>
+<td><span class="badge status-abnormal">心脏结构改变</span></td>
+</tr>
+<tr>
+<td>颈动脉超声</td>
+<td><strong>斑块形成</strong></td>
+<td>内膜光滑</td>
+<td><span class="badge status-high">动脉粥样硬化</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 2. 风险分层评估 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-exclamation-triangle me-2"></i>心血管风险分层</div>
+<div class="section-content">
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>风险因素</th>
+<th>评估结果</th>
+<th>权重</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>年龄</td>
+<td>55岁，男性</td>
+<td><span class="badge status-abnormal">中危</span></td>
+<td>≥50岁男性为心血管疾病危险因素</td>
+</tr>
+<tr>
+<td>高血压</td>
+<td>150/95 mmHg（1级）</td>
+<td><span class="badge status-high">高危</span></td>
+<td>需要药物治疗和生活方式干预</td>
+</tr>
+<tr>
+<td>血脂异常</td>
+<td>TC 6.8，LDL-C 4.2</td>
+<td><span class="badge status-high">高危</span></td>
+<td>需要他汀类药物治疗</td>
+</tr>
+<tr>
+<td>吸烟</td>
+<td>有吸烟史</td>
+<td><span class="badge status-high">高危</span></td>
+<td>立即戒烟</td>
+</tr>
+<tr>
+<td>糖耐量异常</td>
+<td>空腹血糖6.8</td>
+<td><span class="badge status-abnormal">中危</span></td>
+<td>需要进一步检查和干预</td>
+</tr>
+<tr>
+<td>家族史</td>
+<td>冠心病家族史</td>
+<td><span class="badge status-abnormal">中危</span></td>
+<td>遗传倾向，需密切监测</td>
+</tr>
+<tr>
+<td>肥胖</td>
+<td>BMI 26.8，腰围98cm</td>
+<td><span class="badge status-high">高危</span></td>
+<td>体重管理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="recommendation-card">
+<strong>综合风险评估：高危</strong><br>
+根据《中国心血管疾病预防指南》，该患者存在多项危险因素，属于心血管疾病高危人群。10年心血管事件风险>20%。建议积极干预所有危险因素，定期监测，必要时药物治疗。
+</div>
+</div>
+</div>
+
+<!-- 3. 药物治疗建议 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-pills me-2"></i>药物治疗方案</div>
+<div class="section-content">
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>药物类别</th>
+<th>推荐药物</th>
+<th>用法用量</th>
+<th>治疗目标</th>
+<th>监测要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>降压药物</td>
+<td><strong>氨氯地平</strong></td>
+<td>5mg 每日1次 口服</td>
+<td>血压&lt;130/80mmHg</td>
+<td>每周监测血压，注意踝部水肿</td>
+</tr>
+<tr>
+<td>他汀类药物</td>
+<td><strong>阿托伐他汀</strong></td>
+<td>20mg 每日1次 睡前服用</td>
+<td>LDL-C&lt;2.6mmol/L</td>
+<td>6-8周后复查血脂，监测肝功能</td>
+</tr>
+<tr>
+<td>抗血小板药物</td>
+<td><strong>阿司匹林</strong></td>
+<td>100mg 每日1次 餐后服用</td>
+<td>预防血栓形成</td>
+<td>注意出血倾向，定期查血常规</td>
+</tr>
+<tr>
+<td>降糖药物（备选）</td>
+<td><strong>二甲双胍</strong></td>
+<td>500mg 每日2次 餐后服用</td>
+<td>空腹血糖&lt;6.1mmol/L</td>
+<td>若OGTT确诊糖尿病可考虑使用</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 4. 生活方式干预 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-heart me-2"></i>生活方式干预</div>
+<div class="section-content">
+<!-- 戒烟计划 -->
+<div class="subsection-title">戒烟计划</div>
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>阶段</th>
+<th>时间</th>
+<th>具体措施</th>
+<th>预期效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>准备期</td>
+<td>第1-2周</td>
+<td>设定戒烟日期，告知家人朋友，清理烟具</td>
+<td>心理准备充分</td>
+</tr>
+<tr>
+<td>戒烟期</td>
+<td>第3-4周</td>
+<td>避免吸烟场所，使用戒烟贴或口香糖</td>
+<td>成功戒烟</td>
+</tr>
+<tr>
+<td>维持期</td>
+<td>第5周以后</td>
+<td>培养健康爱好，定期复查一氧化碳</td>
+<td>长期维持戒烟状态</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- 运动处方 -->
+<div class="subsection-title mt-4">运动处方</div>
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>运动类型</th>
+<th>运动强度</th>
+<th>运动频率</th>
+<th>运动时间</th>
+<th>注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有氧运动</td>
+<td>中等强度（心率130-140次/分）</td>
+<td>每周5次</td>
+<td>30-45分钟/次</td>
+<td>快走、慢跑、游泳、骑自行车</td>
+</tr>
+<tr>
+<td>抗阻运动</td>
+<td>低-中等强度</td>
+<td>每周2-3次</td>
+<td>20-30分钟/次</td>
+<td>哑铃、弹力带，避免憋气</td>
+</tr>
+<tr>
+<td>柔韧性训练</td>
+<td>轻度</td>
+<td>每日</td>
+<td>10-15分钟</td>
+<td>拉伸、太极、瑜伽</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- 营养指导 -->
+<div class="subsection-title mt-4">营养指导</div>
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>营养目标</th>
+<th>具体建议</th>
+<th>推荐食物</th>
+<th>限制食物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制总热量</td>
+<td>每日1800-2000kcal</td>
+<td>粗粮、蔬菜、水果</td>
+<td>高热量零食、甜饮料</td>
+</tr>
+<tr>
+<td>低盐饮食</td>
+<td>每日盐摄入&lt;6g</td>
+<td>新鲜蔬菜、水果</td>
+<td>腌制品、加工食品</td>
+</tr>
+<tr>
+<td>优质蛋白</td>
+<td>每日蛋白质1.2g/kg体重</td>
+<td>鱼类、豆类、瘦肉</td>
+<td>肥肉、动物内脏</td>
+</tr>
+<tr>
+<td>健康脂肪</td>
+<td>减少饱和脂肪，增加不饱和脂肪</td>
+<td>橄榄油、坚果、深海鱼</td>
+<td>油炸食品、反式脂肪</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 5. 监测计划 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-calendar-check me-2"></i>监测与随访</div>
+<div class="section-content">
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>监测项目</th>
+<th>1个月</th>
+<th>3个月</th>
+<th>6个月</th>
+<th>12个月</th>
+<th>监测意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>血压</td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td>评估降压药物疗效</td>
+</tr>
+<tr>
+<td>血脂四项</td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td>评估他汀类药物疗效</td>
+</tr>
+<tr>
+<td>肝功能</td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td>-</td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td>监测他汀类药物安全性</td>
+</tr>
+<tr>
+<td>空腹血糖</td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td>监测血糖变化趋势</td>
+</tr>
+<tr>
+<td>心电图</td>
+<td>-</td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td>评估心脏结构功能</td>
+</tr>
+<tr>
+<td>颈动脉超声</td>
+<td>-</td>
+<td>-</td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td><span class="badge status-abnormal">✓</span></td>
+<td>监测动脉硬化进展</td>
+</tr>
+<tr>
+<td>体重腰围</td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td><span class="badge status-high">✓</span></td>
+<td>评估体重管理效果</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="subsection-title mt-4">治疗目标</div>
+<div class="row">
+<div class="col-lg-3 col-md-6 col-12 mb-3">
+<div class="goal-card text-center">
+<h6 style="color: #6c757d;">血压目标</h6>
+<h4 style="color: #dc3545;">&lt;130/80</h4>
+<small>mmHg</small>
+</div>
+</div>
+<div class="col-lg-3 col-md-6 col-12 mb-3">
+<div class="goal-card text-center">
+<h6 style="color: #6c757d;">LDL-C目标</h6>
+<h4 style="color: #dc3545;">&lt;2.6</h4>
+<small>mmol/L</small>
+</div>
+</div>
+<div class="col-lg-3 col-md-6 col-12 mb-3">
+<div class="goal-card text-center">
+<h6 style="color: #6c757d;">体重目标</h6>
+<h4 style="color: #28a745;">75</h4>
+<small>kg (BMI &lt;24)</small>
+</div>
+</div>
+<div class="col-lg-3 col-md-6 col-12 mb-3">
+<div class="goal-card text-center">
+<h6 style="color: #6c757d;">戒烟目标</h6>
+<h4 style="color: #17a2b8;">完全戒烟</h4>
+<small>6个月内</small>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 6. 紧急情况处理 -->
+<div class="section-card">
+<div class="section-header"><i class="fas fa-exclamation-triangle me-2"></i>紧急情况处理</div>
+<div class="section-content">
+<div class="table-responsive">
+<table class="table">
+<thead>
+<tr>
+<th>症状</th>
+<th>可能原因</th>
+<th>处理措施</th>
+<th>就医指征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>胸痛胸闷</td>
+<td>心绞痛、心肌梗死</td>
+<td>立即停止活动，舌下含服硝酸甘油</td>
+<td>症状持续>15分钟立即就医</td>
+</tr>
+<tr>
+<td>剧烈头痛</td>
+<td>高血压危象</td>
+<td>卧床休息，测量血压</td>
+<td>血压>180/120mmHg立即就医</td>
+</tr>
+<tr>
+<td>言语不清、肢体无力</td>
+<td>脑卒中</td>
+<td>保持平卧，避免移动</td>
+<td>立即拨打120急救</td>
+</tr>
+<tr>
+<td>呼吸困难</td>
+<td>心力衰竭、肺栓塞</td>
+<td>半坐位，吸氧</td>
+<td>症状明显时立即就医</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- 页脚 -->
+<div class="text-center mt-4" style="color: #6c757d; font-size: 0.9rem;">
+<p>方案时间：2025年 | 报告编号：CVD-2025-001</p>
+</div>
+</div> 
+
+</body>
+</html> 

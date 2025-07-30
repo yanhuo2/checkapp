@@ -15,22 +15,22 @@
             try {
                 switch(pageName) {
                     case 'tasks':
-                        window.location.href = 'index.html';
+                        window.location.href = '/followup-tasks';
                         break;
                     case 'customers':
-                        window.location.href = 'index.html#customers';
+                        window.location.href = '/CustomerList';
                         break;
                     case 'statistics':
-                        window.location.href = 'index.html#statistics';
+                        window.location.href = '/statistics';
                         break;
                     default:
                         console.log('未知页面:', pageName);
-                        window.location.href = 'index.html';
+                        window.location.href = '/followup-tasks';
                 }
             } catch (error) {
                 console.error('导航错误:', error);
                 // 降级处理，直接跳转到首页
-                window.location.href = 'index.html';
+                window.location.href = '/followup-tasks';
             }
         };
 
@@ -63,16 +63,35 @@
 
         // 初始化客户健康管理页面
         function initializeCustomerHealth() {
+            console.log('开始初始化客户健康管理页面');
+            console.log('当前URL:', window.location.href);
+            
             // 从URL参数获取客户ID和来源页面
             const urlParams = new URLSearchParams(window.location.search);
             currentCustomerId = parseInt(urlParams.get('customerId'));
             fromPage = urlParams.get('from') || 'customers';
             const mockDataParam = urlParams.get('mockData');
             
-            if (!currentCustomerId) {
-                alert('缺少客户ID参数');
-                goBack();
+            console.log('解析的客户ID:', currentCustomerId);
+            console.log('来源页面:', fromPage);
+            
+            // 检查sampleData是否正确加载
+            if (!window.sampleData || !sampleData.customers) {
+                console.error('示例数据未正确加载');
+                alert('数据加载失败，请刷新页面重试');
                 return;
+            }
+            
+            console.log('可用客户数量:', sampleData.customers.length);
+            console.log('客户ID列表:', sampleData.customers.map(c => c.id));
+            
+            if (!currentCustomerId) {
+                console.warn('缺少客户ID参数，使用默认客户ID 1');
+                currentCustomerId = 1;
+                // 更新URL参数
+                const newUrl = new URL(window.location);
+                newUrl.searchParams.set('customerId', currentCustomerId);
+                window.history.replaceState({}, '', newUrl);
             }
             
             let customer = sampleData.customers.find(c => c.id === currentCustomerId);
@@ -88,10 +107,16 @@
                 }
             }
             
+            // 如果仍然没有找到客户，使用默认的第一个客户并更新URL
             if (!customer) {
-                alert('客户信息未找到');
-                goBack();
-                return;
+                console.warn(`客户ID ${currentCustomerId} 不存在，使用默认客户`);
+                customer = sampleData.customers[0];
+                currentCustomerId = customer.id;
+                
+                // 更新URL参数但不刷新页面
+                const newUrl = new URL(window.location);
+                newUrl.searchParams.set('customerId', currentCustomerId);
+                window.history.replaceState({}, '', newUrl);
             }
             
             // 模拟加载
@@ -7762,13 +7787,13 @@ ${record.transcription}
         }
 
         // 返回上一页
-        function goBack() {
-            if (fromPage === 'tasks') {
-                window.location.href = 'index.html#tasks';
-            } else {
-                window.location.href = 'index.html#customers';
-            }
-        }
+                  function goBack() {
+              if (fromPage === 'tasks') {
+                  window.location.href = '/followup-tasks';
+              } else {
+                  window.location.href = '/CustomerList';
+              }
+          }
 
         // 页面导航功能已移到文件开头定义
 
