@@ -217,9 +217,9 @@ function showInfo(message) {
 }
 
 // 打开客户健康管理页面
-function openCustomerHealth(customerId, fromPage = 'customers') {
+function openCustomerHealth(customerId, fromPage = 'customers', rawId) {
     console.log(customerId, 'customerId')
-    const url = `customer-health.html?customerId=${customerId}&from=${fromPage}`;
+    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}`;
     window.open(url, '_blank');
 }
 

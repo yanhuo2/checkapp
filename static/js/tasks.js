@@ -396,7 +396,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                 const cooperationStars = getCooperationStarsHtml(jobOutput) || '';
 
                 // 获取客户ID用于操作
-                const customerId = jobOutput.customerId || jobOutput.id || 'unknown';
+                const customerId = jobOutput.id || 'unknown';
 
                 console.log(`客户 ${customerName} 的字段处理完成`);
 
@@ -429,7 +429,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                             </div>
                         </td>
                         <td class="actions">
-                            <button class="btn btn-primary btn-sm" onclick="openCustomerHealth('${customerId}', 'tasks')">
+                            <button class="btn btn-primary btn-sm" onclick="getCustomerId('${customerId}', '${jobOutput.customer.idNumber}')">
                                 <i class="fas fa-user-md"></i> 健康管理
                             </button>
                         </td>
@@ -491,6 +491,15 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
 function applyCallCenterDateFilter(jobOutputList) {
     // 直接返回所有数据，不做过滤
     return jobOutputList;
+}
+
+function getCustomerId(customerId, idNumber) {
+    fetch(`/by-customer-number/${idNumber}`)
+        .then(response => response.json())
+        .then(data => {
+            console.log(data.ID, 'res.data.ID')
+            openCustomerHealth(data.ID, 'customers', customerId)
+        });
 }
 
 // ================================
