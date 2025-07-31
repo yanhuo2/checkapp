@@ -218,6 +218,7 @@ function showInfo(message) {
 
 // 打开客户健康管理页面
 function openCustomerHealth(customerId, fromPage = 'customers') {
+    console.log(customerId, 'customerId')
     const url = `customer-health.html?customerId=${customerId}&from=${fromPage}`;
     window.open(url, '_blank');
 }
@@ -226,4 +227,5 @@ function openCustomerHealth(customerId, fromPage = 'customers') {
 window.formatDate = formatDate;
 window.addDays = addDays;
 window.formatDateChinese = formatDateChinese;
-window.formatDateShort = formatDateShort; 
+window.formatDateShort = formatDateShort;
+window.openCustomerHealth = openCustomerHealth; // 将健康管理函数暴露到全局 

@@ -429,7 +429,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                             </div>
                         </td>
                         <td class="actions">
-                            <button class="btn btn-primary btn-sm" onclick="openCustomerHealth(${customerId}, 'tasks')">
+                            <button class="btn btn-primary btn-sm" onclick="openCustomerHealth('${customerId}', 'tasks')">
                                 <i class="fas fa-user-md"></i> 健康管理
                             </button>
                         </td>
