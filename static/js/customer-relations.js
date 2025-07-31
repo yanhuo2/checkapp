@@ -299,16 +299,14 @@ class CustomerRelationsManager {
         
         try {
             // 用户选择的关系表示"所选客户是当前客户的xxx"
-            // 数据库存储格式：customerId=当前客户, relatedCustomerId=所选客户, relationshipTypeId=反向关系
-            // 需要映射关系类型：女儿(4) -> 母亲(2), 儿子(3) -> 父亲(1), 等等
+            // 直接使用用户选择的关系类型，不进行反向映射
+            // 例如：用户选择"儿子"，表示所选客户是当前客户的儿子
             
-            const mappedRelationshipTypeId = this.mapToReverseRelationshipType(parseInt(relationshipTypeId));
-            
-            // 构建请求数据 - 按照要求的数据库存储格式
+            // 构建请求数据 - 直接使用用户选择的关系类型
             const requestData = {
                 customerId: window.currentCustomerId,            // 当前客户
-                relatedCustomerId: selectedRelationCustomer.id,  // 所选客户（何刘飞）
-                relationshipTypeId: mappedRelationshipTypeId,    // 映射后的关系类型（母亲）
+                relatedCustomerId: selectedRelationCustomer.id,  // 所选客户
+                relationshipTypeId: parseInt(relationshipTypeId), // 直接使用用户选择的关系类型
                 isPrimary: false,
                 emergencyContact: false,
                 contactPriority: 99,
@@ -376,6 +374,11 @@ class CustomerRelationsManager {
                 });
                 
                 console.log('客户关系数据:', relations);
+                console.log('详细关系数据:', relations.map(r => ({
+                    name: r.name,
+                    relationship: r.relationship,
+                    originalData: r
+                })));
                 this.fillCustomerRelations(relations);
             } else {
                 console.log('没有客户关系数据，显示空列表');
