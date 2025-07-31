@@ -688,4 +688,49 @@ export class CustomerService {
       throw error;
     }
   }
+
+  /**
+   * 搜索客户 - 根据姓名或手机号搜索
+   */
+  async searchCustomers(keyword: string, limit: number = 10): Promise<any[]> {
+    try {
+      // 参数验证
+      if (!keyword || typeof keyword !== 'string' || keyword.trim() === '') {
+        this.logger.log('搜索关键词为空，返回空结果');
+        return [];
+      }
+      
+      // 确保 limit 是有效的数字，并转换为整数
+      const validLimit = Math.floor(Math.max(1, Math.min(isNaN(limit) ? 10 : limit, 100)));
+      
+      this.logger.log(`搜索客户，关键词: "${keyword}", 限制: ${validLimit} (类型: ${typeof validLimit})`);
+      
+      // 使用原生SQL查询，但使用参数化查询避免注入
+      const searchPattern = `%${keyword.trim()}%`;
+      
+      this.logger.log(`搜索模式: "${searchPattern}"`);
+      
+      const result = await this.customerRepository.manager.query(`
+        SELECT DISTINCT
+          c.ID as id,
+          c.name,
+          cp.Phone as phone,
+          c.Customer_Number as idCard,
+          c.gender,
+          TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age
+        FROM Customer c
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE c.name IS NOT NULL
+        AND (c.name LIKE ? OR cp.Phone LIKE ?)
+        ORDER BY c.name ASC
+        LIMIT ?
+      `, [searchPattern, searchPattern, validLimit]);
+      
+      this.logger.log(`搜索到 ${result.length} 个客户`);
+      return result || [];
+    } catch (error) {
+      this.logger.error(`搜索客户失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
 }

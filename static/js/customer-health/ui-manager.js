@@ -41,6 +41,20 @@
         if (contactPhoneElement) {
             contactPhoneElement.textContent = customer.phone || '未知号码';
         }
+
+        // 填充客户关系信息
+        if (window.CustomerRelations && customer.id) {
+            // 确保全局变量currentCustomerId和currentCustomer被正确设置
+            window.currentCustomerId = customer.id;
+            window.currentCustomer = customer; // 存储完整的客户对象
+            
+            console.log('UI Manager: 设置客户ID为', customer.id);
+            console.log('UI Manager: 设置客户对象为', customer);
+            console.log('UI Manager: 准备刷新客户关系');
+            
+            // 调用后端接口获取客户关系数据
+            CustomerRelations.refreshCustomerRelations();
+        }
     };
 
     // 填充健康信息

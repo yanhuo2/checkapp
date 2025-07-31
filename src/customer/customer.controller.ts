@@ -315,5 +315,84 @@ export class CustomerController {
     }
   }
 
+  /**
+   * 搜索客户 - 用于客户关系管理
+   * 路径: GET /api/customers/search
+   * 避免与其他 customer 相关接口冲突
+   */
+  @Get('api/customers/search')
+  @ApiOperation({ summary: '搜索客户（按姓名或手机号）' })
+  async searchCustomers(
+    @Query('keyword') keyword: string,
+    @Query('limit') limit: number = 10
+  ) {
+    console.log('搜索客户接口被调用，参数:');
+    try {
+      console.log('搜索客户接口被调用，参数:', { keyword, limit });
+      
+      if (!keyword || keyword.trim().length === 0) {
+        return {
+          success: true,
+          message: '搜索成功',
+          data: []
+        };
+      }
+
+      // 更严格的参数验证
+      const numericLimit = Number(limit);
+      const parsedLimit = isNaN(numericLimit) ? 10 : Math.max(1, Math.min(numericLimit, 100));
+      
+      console.log('处理后的参数:', { keyword: keyword.trim(), parsedLimit });
+      
+      const result = await this.customerService.searchCustomers(keyword.trim(), parsedLimit);
+      
+      return {
+        success: true,
+        message: '搜索成功',
+        data: result
+      };
+    } catch (error) {
+      console.error('搜索客户控制器错误:', error);
+      throw new HttpException(
+        error.message || '搜索客户失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 测试接口 - 简单的客户搜索
+   */
+  @Get('api/customer/test-search')
+  async testSearchCustomers(
+    @Query('keyword') keyword: string = 'test',
+    @Query('limit') limit: string = '5'
+  ) {
+    try {
+      console.log('测试搜索接口被调用');
+      
+      return {
+        success: true,
+        message: '测试成功',
+        data: [
+          {
+            id: 1,
+            name: '测试用户',
+            phone: '13800138000',
+            idCard: '123456789012345678',
+            gender: '男',
+            age: 30
+          }
+        ]
+      };
+    } catch (error) {
+      console.error('测试搜索接口错误:', error);
+      return {
+        success: false,
+        message: error.message,
+        data: []
+      };
+    }
+  }
 
 }

@@ -81,6 +81,7 @@ export class Customer {
   @OneToMany(() => Advice, (advice) => advice.customer)
   advices: Advice[];
 
-  @OneToMany(() => CustomerPhone, (phone) => phone.customerId)
-  phones: CustomerPhone[];
+  // 注释掉phones关联，使用原始SQL查询代替
+  // @OneToMany(() => CustomerPhone, (phone) => phone.customerId)
+  // phones: CustomerPhone[];
 }

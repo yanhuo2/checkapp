@@ -24,7 +24,6 @@ export class RelationshipTypeService {
       return await this.relationshipTypeRepository.find({
         where: { isActive: 1 },
         order: { sortOrder: 'ASC' },
-        relations: ['reverseType'],
       });
     } catch (error) {
       this.logger.error('获取关系类型失败', error);

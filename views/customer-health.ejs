@@ -67,6 +67,60 @@
     <!-- 客户关系管理模块 -->
     <script src="/static/js/customer-relations.js"></script>
     
+    <!-- 测试客户关系功能 -->
+    <script>
+        // 页面加载完成后测试客户关系功能
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('=== DOMContentLoaded 事件触发 ===');
+            console.log('页面加载完成，准备测试客户关系功能');
+            
+            // 延迟执行，确保所有脚本都已加载
+            setTimeout(function() {
+                console.log('=== 延迟测试开始 ===');
+                console.log('CustomerRelations:', window.CustomerRelations);
+                console.log('currentCustomerId:', window.currentCustomerId);
+                console.log('DOM容器检查:', document.getElementById('customer-relations-list'));
+                
+                if (window.CustomerRelations && window.currentCustomerId) {
+                    console.log('开始手动测试客户关系功能，客户ID:', window.currentCustomerId);
+                    CustomerRelations.refreshCustomerRelations();
+                } else {
+                    console.warn('客户关系模块或客户ID未准备好');
+                    
+                    // 如果currentCustomerId未设置，尝试手动设置
+                    if (!window.currentCustomerId) {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const customerId = parseInt(urlParams.get('customerId')) || 1;
+                        window.currentCustomerId = customerId;
+                        console.log('手动设置客户ID:', customerId);
+                        
+                        if (window.CustomerRelations) {
+                            console.log('重新尝试刷新客户关系');
+                            CustomerRelations.refreshCustomerRelations();
+                        }
+                    }
+                }
+                
+                // 添加控制台测试函数
+                window.testCustomerRelations = function() {
+                    console.log('=== 手动测试客户关系功能 ===');
+                    console.log('CustomerRelations:', window.CustomerRelations);
+                    console.log('currentCustomerId:', window.currentCustomerId);
+                    console.log('DOM容器:', document.getElementById('customer-relations-list'));
+                    
+                    if (window.CustomerRelations && window.currentCustomerId) {
+                        console.log('调用 refreshCustomerRelations...');
+                        window.CustomerRelations.refreshCustomerRelations();
+                    } else {
+                        console.error('缺少必要的对象或变量');
+                    }
+                };
+                
+                console.log('=== 可以在控制台运行 testCustomerRelations() 来手动测试 ===');
+            }, 2000);
+        });
+    </script>
+    
     <!-- 客户健康管理模块(增强功能) -->
     <script src="/static/js/customer-health/navigation.js"></script>
     <script src="/static/js/customer-health/data-loader.js"></script>

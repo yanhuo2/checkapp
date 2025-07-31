@@ -2,6 +2,7 @@
         // 客户健康管理页面独立功能
         
         let currentCustomerId = null;
+        window.currentCustomerId = null;  // 确保全局可访问
         let fromPage = 'customers';
         let currentEditingHealthCategory = '';
         let currentEditingHealthIndex = -1;
@@ -66,6 +67,7 @@
             // 从URL参数获取客户ID和来源页面
             const urlParams = new URLSearchParams(window.location.search);
             currentCustomerId = parseInt(urlParams.get('customerId'));
+            window.currentCustomerId = currentCustomerId;
             fromPage = urlParams.get('from') || 'customers';
             const mockDataParam = urlParams.get('mockData');
             
@@ -85,6 +87,7 @@
             if (!currentCustomerId) {
                 console.warn('缺少客户ID参数，使用默认客户ID 1');
                 currentCustomerId = 1;
+                window.currentCustomerId = currentCustomerId;
                 // 更新URL参数
                 const newUrl = new URL(window.location);
                 newUrl.searchParams.set('customerId', currentCustomerId);
@@ -109,6 +112,7 @@
                 console.warn(`客户ID ${currentCustomerId} 不存在，使用默认客户`);
                 customer = sampleData.customers[0];
                 currentCustomerId = customer.id;
+                window.currentCustomerId = currentCustomerId;
                 
                 // 更新URL参数但不刷新页面
                 const newUrl = new URL(window.location);
@@ -206,8 +210,17 @@
             setInfoItemContent('customer-address', customer.address || '-');
             
             // 填充客户关系信息
+            console.log('准备刷新客户关系，CustomerRelations:', window.CustomerRelations);
+            console.log('当前客户ID:', currentCustomerId, window.currentCustomerId);
+            
             if (window.CustomerRelations) {
-                CustomerRelations.fillCustomerRelations(customer.familyMembers || []);
+                // 延迟执行，确保DOM已经完全加载
+                setTimeout(() => {
+                    console.log('延迟执行客户关系刷新');
+                    CustomerRelations.refreshCustomerRelations();
+                }, 100);
+            } else {
+                console.warn('CustomerRelations 模块未加载');
             }
         }
 

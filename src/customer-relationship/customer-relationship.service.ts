@@ -360,19 +360,42 @@ export class CustomerRelationshipService {
           // 确保当前客户显示在正确的位置
           const isCustomerAsInitiator = relationship.customerId === customerId;
           
+          // 保存原始性别信息用于关系类型转换
+          const queryCustomerGender = isCustomerAsInitiator ? customer.gender : relatedCustomer.gender;
+          const relatedCustomerGender = isCustomerAsInitiator ? relatedCustomer.gender : customer.gender;
+          
+          // 获取关联客户的手机号（取第一个手机号）
+          const relatedCustomerObj = isCustomerAsInitiator ? relatedCustomer : customer;
+          let relatedCustomerPhone = null;
+          
+          try {
+            // 使用原始SQL查询获取手机号
+            const phoneResult = await this.customerRelationshipRepository.query(
+              'SELECT Phone FROM Customer_Phone WHERE Customer_ID = ? LIMIT 1',
+              [relatedCustomerObj.ID]
+            );
+            relatedCustomerPhone = phoneResult.length > 0 ? phoneResult[0].Phone : null;
+          } catch (error) {
+            this.logger.warn(`获取客户 ${relatedCustomerObj.ID} 的手机号失败:`, error.message);
+          }
+
           // 构造返回的关系对象
           const relationshipData = {
             ...relationship,
             // 确保customer字段始终是查询的客户
             customer: isCustomerAsInitiator ? customer : relatedCustomer,
-            // relatedCustomer字段始终是关系的另一方
-            relatedCustomer: isCustomerAsInitiator ? relatedCustomer : customer,
+            // relatedCustomer字段始终是关系的另一方，并添加手机号和身份证号
+            relatedCustomer: {
+              ...relatedCustomerObj,
+              customerNumber: relatedCustomerObj.customerId, // 身份证号
+              phone: relatedCustomerPhone, // 从Customer_Phone表获取的手机号
+            },
             // 调整关系类型显示：始终从查询客户的角度显示关系
             relationshipType: await this.getRelationshipTypeFromPerspective(
               relationshipType, 
               isCustomerAsInitiator,
-              customer.gender,
-              relatedCustomer.gender
+              queryCustomerGender,
+              relatedCustomerGender
             ),
             // 标记是否为原始记录
             isOriginalDirection: isCustomerAsInitiator,
@@ -413,6 +436,12 @@ export class CustomerRelationshipService {
 
   /**
    * 从查询客户的角度获取关系类型
+   * 
+   * 核心逻辑：将数据库存储的关系类型转换为用户理解的关系类型
+   * 数据库存储：当前客户 是 关联客户 的 XXX
+   * 用户理解：关联客户 - YYY（表示关联客户是当前客户的YYY）
+   * 
+   * 例如：数据库存储"熊志文 是 张雯雯 的 父亲"，用户理解"张雯雯 - 女儿"
    */
   private async getRelationshipTypeFromPerspective(
     originalType: any, 
@@ -425,26 +454,23 @@ export class CustomerRelationshipService {
       return originalType;
     }
 
-    // 如果查询的客户就是关系的发起方，直接返回原始类型
-    if (isCustomerAsInitiator) {
-      return originalType;
-    }
-
-    // 对于非对称关系，需要从查询客户的角度确定关系类型
-    // 例如：数据库中是"王洪印 → 邱友胜 (儿子)"，但查询邱友胜时应该显示为"邱友胜 → 王洪印 (父亲)"
+    // 核心逻辑：将数据库存储的关系类型转换为用户理解的关系类型
+    // 数据库存储：当前客户 是 关联客户 的 XXX
+    // 用户理解：关联客户 - YYY（表示关联客户是当前客户的YYY）
     
     const relationshipMapping = {
-      // 当原始记录是"儿子 → 父亲"时，从父亲角度看应该是"父亲 → 儿子"
-      3: customerGender === '男' ? 1 : 2, // 儿子 -> 父亲(男)/母亲(女)
-      // 当原始记录是"女儿 → 父亲/母亲"时，从父母角度看应该是"父亲/母亲 → 女儿"
-      4: customerGender === '男' ? 1 : 2, // 女儿 -> 父亲(男)/母亲(女)
-      // 当原始记录是"父亲 → 儿子/女儿"时，从子女角度看应该是"儿子/女儿 → 父亲"
-      1: customerGender === '男' ? 3 : 4, // 父亲 -> 儿子(男)/女儿(女)
-      // 当原始记录是"母亲 → 儿子/女儿"时，从子女角度看应该是"儿子/女儿 → 母亲"
-      2: customerGender === '男' ? 3 : 4, // 母亲 -> 儿子(男)/女儿(女)
+      // 数据库存储"父亲" -> 用户理解为对方是"儿子/女儿"
+      1: relatedCustomerGender === '男' ? 3 : 4, // 父亲 -> 儿子(男)/女儿(女)
+      // 数据库存储"母亲" -> 用户理解为对方是"儿子/女儿" 
+      2: relatedCustomerGender === '男' ? 3 : 4, // 母亲 -> 儿子(男)/女儿(女)
+      // 数据库存储"儿子" -> 用户理解为对方是"父亲/母亲"
+      3: relatedCustomerGender === '男' ? 1 : 2, // 儿子 -> 父亲(男)/母亲(女)
+      // 数据库存储"女儿" -> 用户理解为对方是"父亲/母亲"
+      4: relatedCustomerGender === '男' ? 1 : 2, // 女儿 -> 父亲(男)/母亲(女)
     };
 
     const newTypeId = relationshipMapping[originalType.id];
+    
     if (newTypeId) {
       const newType = await this.relationshipTypeService.findById(newTypeId);
       return newType || originalType;
@@ -624,8 +650,12 @@ export class CustomerRelationshipService {
     const relatedAge = this.calculateAge(relatedCustomer.birthday);
 
     // 父母子女关系的年龄逻辑验证
+    // 数据格式：customer(当前客户) 是 relatedCustomer(所选客户) 的 relationshipType
+    // 例如：当前客户是何刘飞的母亲（用户选择了"女儿"，映射为"母亲"）
+    
     if (relationshipType.code === 'father' || relationshipType.code === 'mother') {
-      // 父母必须比子女年龄大
+      // 父母关系：customer(当前客户)是relatedCustomer(所选客户)的父母
+      // 所以customer年龄应该大于relatedCustomer
       if (customerAge <= relatedAge) {
         throw new BadRequestException(
           `年龄不符合逻辑：${relationshipType.name} ${customer.name}(${customerAge}岁) 的年龄应该大于子女 ${relatedCustomer.name}(${relatedAge}岁)`
@@ -647,7 +677,8 @@ export class CustomerRelationshipService {
     }
 
     if (relationshipType.code === 'son' || relationshipType.code === 'daughter') {
-      // 子女必须比父母年龄小
+      // 子女关系：customer(当前客户)是relatedCustomer(所选客户)的子女
+      // 所以customer年龄应该小于relatedCustomer
       if (customerAge >= relatedAge) {
         throw new BadRequestException(
           `年龄不符合逻辑：${relationshipType.name} ${customer.name}(${customerAge}岁) 的年龄应该小于父母 ${relatedCustomer.name}(${relatedAge}岁)`
@@ -664,17 +695,19 @@ export class CustomerRelationshipService {
     }
 
     // 性别逻辑验证
+    // 注意：数据存储格式是 customer(当前客户) 是 relatedCustomer(所选客户) 的 relationshipType
+    // 所以验证的是当前客户的性别是否符合该关系类型
     if (relationshipType.code === 'father' && customer.gender !== '男') {
-      throw new BadRequestException(`父亲关系要求发起方为男性，但 ${customer.name} 的性别为 ${customer.gender}`);
+      throw new BadRequestException(`父亲关系要求 ${customer.name} 为男性，但实际性别为 ${customer.gender}`);
     }
     if (relationshipType.code === 'mother' && customer.gender !== '女') {
-      throw new BadRequestException(`母亲关系要求发起方为女性，但 ${customer.name} 的性别为 ${customer.gender}`);
+      throw new BadRequestException(`母亲关系要求 ${customer.name} 为女性，但实际性别为 ${customer.gender}`);
     }
     if (relationshipType.code === 'son' && customer.gender !== '男') {
-      throw new BadRequestException(`儿子关系要求发起方为男性，但 ${customer.name} 的性别为 ${customer.gender}`);
+      throw new BadRequestException(`儿子关系要求 ${customer.name} 为男性，但实际性别为 ${customer.gender}`);
     }
     if (relationshipType.code === 'daughter' && customer.gender !== '女') {
-      throw new BadRequestException(`女儿关系要求发起方为女性，但 ${customer.name} 的性别为 ${customer.gender}`);
+      throw new BadRequestException(`女儿关系要求 ${customer.name} 为女性，但实际性别为 ${customer.gender}`);
     }
   }
 
