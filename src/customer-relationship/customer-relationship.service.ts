@@ -5,6 +5,7 @@ import { CustomerRelationship } from './entities/customer-relationship.entity';
 import { RelationshipOperationLog } from './entities/relationship-operation-log.entity';
 import { RelationshipTypeService } from './relationship-type.service';
 import { CustomerService } from '../customer/customer.service';
+import { UserService } from '../user/user.service';
 import { CreateCustomerRelationshipDto } from './dto/create-customer-relationship.dto';
 import { UpdateCustomerRelationshipDto } from './dto/update-customer-relationship.dto';
 import { QueryCustomerRelationshipDto } from './dto/query-customer-relationship.dto';
@@ -24,6 +25,7 @@ export class CustomerRelationshipService {
     private operationLogRepository: Repository<RelationshipOperationLog>,
     private relationshipTypeService: RelationshipTypeService,
     private customerService: CustomerService,
+    private userService: UserService,
     private dataSource: DataSource,
   ) {}
 

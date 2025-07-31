@@ -4,6 +4,7 @@ import { CustomerRelationshipController } from './customer-relationship.controll
 import { CustomerRelationshipService } from './customer-relationship.service';
 import { RelationshipTypeService } from './relationship-type.service';
 import { CustomerModule } from '../customer/customer.module';
+import { UserModule } from '../user/user.module';
 import { CustomerRelationship } from './entities/customer-relationship.entity';
 import { RelationshipType } from './entities/relationship-type.entity';
 import { RelationshipOperationLog } from './entities/relationship-operation-log.entity';
@@ -20,6 +21,7 @@ import { RelationshipOperationLog } from './entities/relationship-operation-log.
       RelationshipOperationLog,
     ]),
     CustomerModule,
+    UserModule,
   ],
   controllers: [CustomerRelationshipController],
   providers: [CustomerRelationshipService, RelationshipTypeService],
