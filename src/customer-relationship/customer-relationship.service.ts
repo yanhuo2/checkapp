@@ -4,6 +4,7 @@ import { Repository, DataSource } from 'typeorm';
 import { CustomerRelationship } from './entities/customer-relationship.entity';
 import { RelationshipOperationLog } from './entities/relationship-operation-log.entity';
 import { RelationshipTypeService } from './relationship-type.service';
+import { CustomerService } from '../customer/customer.service';
 import { CreateCustomerRelationshipDto } from './dto/create-customer-relationship.dto';
 import { UpdateCustomerRelationshipDto } from './dto/update-customer-relationship.dto';
 import { QueryCustomerRelationshipDto } from './dto/query-customer-relationship.dto';
@@ -22,6 +23,7 @@ export class CustomerRelationshipService {
     @InjectRepository(RelationshipOperationLog)
     private operationLogRepository: Repository<RelationshipOperationLog>,
     private relationshipTypeService: RelationshipTypeService,
+    private customerService: CustomerService,
     private dataSource: DataSource,
   ) {}
 
@@ -65,13 +67,20 @@ export class CustomerRelationshipService {
 
       const savedRelationship = await queryRunner.manager.save(relationship);
 
-      // 4. 记录操作日志
+      // 4. 获取相关客户信息用于日志记录
+      const relatedCustomer = await this.customerService.findOne(createDto.relatedCustomerId);
+      const logData = {
+        ...savedRelationship,
+        relatedCustomerName: relatedCustomer?.name || '未知客户'
+      };
+
+      // 5. 记录操作日志
       await this.createOperationLog(
         savedRelationship.id,
         'create',
         operatorInfo,
         null,
-        savedRelationship,
+        logData,
         createDto.operationReason || '创建客户关系',
         queryRunner,
       );
@@ -122,8 +131,12 @@ export class CustomerRelationshipService {
 
       this.logger.debug(`开始更新关系: ID=${id}, 旧关系类型=${existingRelationship.relationshipTypeId}, 新关系类型=${updateDto.relationshipTypeId}`);
 
-      // 2. 保存旧数据用于日志记录
-      const oldData = { ...existingRelationship };
+      // 2. 获取相关客户信息并保存旧数据用于日志记录
+      const relatedCustomer = await this.customerService.findOne(existingRelationship.relatedCustomerId);
+      const oldData = { 
+        ...existingRelationship,
+        relatedCustomerName: relatedCustomer?.name || '未知客户'
+      };
 
       // 3. 删除现有的双向关系
       await this.deleteRelationshipAndReverse(existingRelationship, queryRunner, operatorInfo);
@@ -144,13 +157,18 @@ export class CustomerRelationshipService {
       // 5. 使用创建流程重新创建关系（包含完整的验证和反向关系处理）
       const newRelationship = await this.createRelationshipInternal(createDto, operatorInfo, queryRunner);
 
-      // 6. 记录更新操作日志
+      // 6. 为新关系添加客户信息并记录更新操作日志
+      const newLogData = {
+        ...newRelationship,
+        relatedCustomerName: relatedCustomer?.name || '未知客户'
+      };
+      
       await this.createOperationLog(
         newRelationship.id,
         'update',
         operatorInfo,
         oldData,
-        newRelationship,
+        newLogData,
         updateDto.operationReason || '更新客户关系（删除重建）',
         queryRunner,
       );
@@ -186,8 +204,12 @@ export class CustomerRelationshipService {
         throw new NotFoundException('客户关系不存在');
       }
 
-      // 记录删除前的数据
-      const oldData = { ...relationship };
+      // 获取相关客户信息并记录删除前的数据
+      const relatedCustomer = await this.customerService.findOne(relationship.relatedCustomerId);
+      const oldData = { 
+        ...relationship,
+        relatedCustomerName: relatedCustomer?.name || '未知客户'
+      };
 
       // 记录操作日志
       await this.createOperationLog(
@@ -1077,13 +1099,16 @@ export class CustomerRelationshipService {
     operationReason: string,
     queryRunner: any,
   ): Promise<void> {
+    // 生成详细的操作描述
+    const operationDetails = this.generateDetailedOperationDescription(operationType, oldData, newData);
+    
     const log = this.operationLogRepository.create({
       relationshipId,
       operationType,
       operatorId: operatorInfo.id,
       operatorName: operatorInfo.name,
       operatorRole: operatorInfo.role,
-      operationDetails: `${operationType === 'create' ? '创建' : operationType === 'update' ? '更新' : '删除'}客户关系`,
+      operationDetails,
       oldData: oldData ? JSON.stringify(oldData) : null,
       newData: newData ? JSON.stringify(newData) : null,
       operationReason,
@@ -1091,5 +1116,62 @@ export class CustomerRelationshipService {
     });
 
     await queryRunner.manager.save(log);
+  }
+
+  /**
+   * 生成详细的操作描述
+   */
+  private generateDetailedOperationDescription(operationType: string, oldData: any, newData: any): string {
+    const relationshipTypeMap = {
+      1: '父亲',
+      2: '母亲', 
+      3: '儿子',
+      4: '女儿',
+      5: '配偶',
+      6: '其他'
+    };
+
+    // 获取相关客户姓名
+    const getCustomerName = (data: any): string => {
+      return data?.relatedCustomerName || data?.relatedCustomer?.name || data?.customer?.name || '未知客户';
+    };
+
+    // 获取关系类型名称
+    const getRelationshipName = (typeId: number): string => {
+      return relationshipTypeMap[typeId] || '未知关系';
+    };
+
+    switch (operationType) {
+      case 'create':
+        if (newData) {
+          const customerName = getCustomerName(newData);
+          const relationshipName = getRelationshipName(newData.relationshipTypeId);
+          return `添加客户关系 (${customerName}，设置为${relationshipName})`;
+        }
+        return '创建客户关系';
+
+      case 'update':
+        if (oldData && newData && oldData.relationshipTypeId !== newData.relationshipTypeId) {
+          const customerName = getCustomerName(newData);
+          const oldRelationship = getRelationshipName(oldData.relationshipTypeId);
+          const newRelationship = getRelationshipName(newData.relationshipTypeId);
+          return `更新客户关系 (${customerName}，从${oldRelationship}改为${newRelationship})`;
+        } else if (newData) {
+          const customerName = getCustomerName(newData);
+          return `更新客户关系 (${customerName})`;
+        }
+        return '更新客户关系';
+
+      case 'delete':
+        if (oldData) {
+          const customerName = getCustomerName(oldData);
+          const relationshipName = getRelationshipName(oldData.relationshipTypeId);
+          return `删除客户关系 (${customerName}，删除${relationshipName}关系)`;
+        }
+        return '删除客户关系';
+
+      default:
+        return `${operationType}客户关系`;
+    }
   }
 } 

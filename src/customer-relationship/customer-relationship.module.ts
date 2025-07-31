@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomerRelationshipController } from './customer-relationship.controller';
 import { CustomerRelationshipService } from './customer-relationship.service';
 import { RelationshipTypeService } from './relationship-type.service';
+import { CustomerModule } from '../customer/customer.module';
 import { CustomerRelationship } from './entities/customer-relationship.entity';
 import { RelationshipType } from './entities/relationship-type.entity';
 import { RelationshipOperationLog } from './entities/relationship-operation-log.entity';
@@ -18,6 +19,7 @@ import { RelationshipOperationLog } from './entities/relationship-operation-log.
       RelationshipType,
       RelationshipOperationLog,
     ]),
+    CustomerModule,
   ],
   controllers: [CustomerRelationshipController],
   providers: [CustomerRelationshipService, RelationshipTypeService],

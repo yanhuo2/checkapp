@@ -8223,19 +8223,86 @@ ${record.transcription}
 
         
         // 显示操作日志模态框
-        function showOperationLog(moduleId) {
+        async function showOperationLog(moduleId) {
+            console.log('showOperationLog 被调用，moduleId:', moduleId);
             const moduleName = moduleNames[moduleId] || moduleId;
-            const logs = operationLogs[moduleId] || [];
             
             // 设置标题
             document.getElementById('logModalTitle').textContent = moduleName;
             
-            // 渲染日志表格
-            renderOperationLogTable(logs);
+            if (moduleId === 'customer-relations') {
+                console.log('处理客户关系模块的操作记录');
+                // 客户关系模块：获取当前客户的所有关系操作记录
+                await showAllCustomerRelationLogs();
+            } else {
+                console.log('使用静态数据，moduleId:', moduleId);
+                // 其他模块：使用静态数据
+                const logs = operationLogs[moduleId] || [];
+                renderOperationLogTable(logs);
+            }
             
             // 显示模态框
             new bootstrap.Modal(document.getElementById('operationLogModal')).show();
         }
+
+        // 显示当前客户的所有关系操作记录
+        async function showAllCustomerRelationLogs() {
+            try {
+                console.log('showAllCustomerRelationLogs 开始执行');
+                console.log('当前客户ID:', window.currentCustomerId);
+                
+                if (!window.currentCustomerId) {
+                    console.log('没有客户ID，显示空数据');
+                    renderOperationLogTable([]);
+                    return;
+                }
+
+                // 首先获取当前客户的所有关系
+                console.log('获取客户关系，URL:', `/customer-relationship/customer/${window.currentCustomerId}`);
+                const relationResponse = await fetch(`/customer-relationship/customer/${window.currentCustomerId}`);
+                const relationResult = await relationResponse.json();
+                
+                console.log('关系查询响应:', relationResult);
+
+                if (!relationResponse.ok) {
+                    throw new Error(relationResult.message || '获取客户关系失败');
+                }
+
+                const relations = relationResult.data || [];
+                let allLogs = [];
+
+                // 获取每个关系的操作记录
+                for (const relation of relations) {
+                    try {
+                        const logResponse = await fetch(`/customer-relationship/${relation.id}/logs`);
+                        const logResult = await logResponse.json();
+                        
+                        if (logResponse.ok && logResult.data) {
+                            const logs = logResult.data.map(log => ({
+                                content: log.operationDetails || log.operation_details || '无操作详情',
+                                timestamp: log.createTime || log.create_time,
+                                operator: log.operatorName || log.operator_name || '未知操作员',
+                                role: log.operatorRole || log.operator_role || '未知角色'
+                            }));
+                            allLogs = allLogs.concat(logs);
+                        }
+                    } catch (error) {
+                        console.warn(`获取关系 ${relation.id} 的操作记录失败:`, error);
+                    }
+                }
+
+                // 按时间排序
+                allLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                renderOperationLogTable(allLogs);
+
+            } catch (error) {
+                console.error('获取客户关系操作记录失败:', error);
+                renderOperationLogTable([]);
+            }
+        }
+
+
         
         // 渲染操作日志表格
         function renderOperationLogTable(logs) {
@@ -8259,13 +8326,13 @@ ${record.transcription}
                         <span>${log.content}</span>
                     </td>
                     <td>
+                        <small class="text-muted">${formatLogTimestamp(log.timestamp)}</small>
+                    </td>
+                    <td>
                         <span class="fw-medium">${log.operator}</span>
                     </td>
                     <td>
                         <span>${log.role}</span>
-                    </td>
-                    <td>
-                        <small class="text-muted">${formatLogTimestamp(log.timestamp)}</small>
                     </td>
                 </tr>
             `).join('');
