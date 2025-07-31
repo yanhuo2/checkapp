@@ -12310,7 +12310,12 @@ ${record.transcription}
     
     window.addCustomerRelation = function() {
         console.log('addCustomerRelation被调用');
-        alert('添加客户关系功能待实现');
+        if (window.CustomerRelations) {
+            CustomerRelations.addRelation();
+        } else {
+            console.error('CustomerRelations模块未加载');
+            alert('客户关系模块未加载，请刷新页面重试');
+        }
     };
     
     window.addExamRecord = function() {

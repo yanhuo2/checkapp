@@ -110,7 +110,7 @@ class CustomerRelationsManager {
      * @param {number} index - 关系索引
      */
     async editRelation(index) {
-        const customer = sampleData.customers.find(c => c.id === currentCustomerId);
+        const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
         if (!customer || !customer.familyMembers || index >= customer.familyMembers.length) return;
         
         currentEditingRelationIndex = index;
@@ -306,7 +306,7 @@ class CustomerRelationsManager {
             
             // 构建请求数据 - 按照要求的数据库存储格式
             const requestData = {
-                customerId: currentCustomerId,                    // 当前客户
+                customerId: window.currentCustomerId,            // 当前客户
                 relatedCustomerId: selectedRelationCustomer.id,  // 所选客户（何刘飞）
                 relationshipTypeId: mappedRelationshipTypeId,    // 映射后的关系类型（母亲）
                 isPrimary: false,
@@ -349,7 +349,7 @@ class CustomerRelationsManager {
     async refreshCustomerRelations() {
         try {
             // 确保使用全局的currentCustomerId
-            const customerId = window.currentCustomerId || currentCustomerId;
+            const customerId = window.currentCustomerId;
             console.log('正在获取客户关系数据，客户ID:', customerId);
             
             if (!customerId) {
@@ -385,7 +385,7 @@ class CustomerRelationsManager {
             console.error('刷新客户关系列表失败:', error);
             // 降级处理，使用原有的示例数据
             if (window.sampleData && window.sampleData.customers) {
-                const customer = sampleData.customers.find(c => c.id === currentCustomerId);
+                const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
                 if (customer && customer.familyMembers) {
                     console.log('使用示例数据作为降级处理');
                     this.fillCustomerRelations(customer.familyMembers);
@@ -440,7 +440,7 @@ class CustomerRelationsManager {
     deleteRelation(index) {
         if (!confirm('确定要删除这条客户关系记录吗？')) return;
         
-        const customer = sampleData.customers.find(c => c.id === currentCustomerId);
+        const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
         if (!customer || !customer.familyMembers || index >= customer.familyMembers.length) return;
         
         customer.familyMembers.splice(index, 1);
@@ -507,7 +507,7 @@ class CustomerRelationsManager {
             const matchedCustomers = result.data || [];
             
             // 排除当前客户
-            const availableCustomers = matchedCustomers.filter(c => c.id !== currentCustomerId);
+            const availableCustomers = matchedCustomers.filter(c => c.id !== window.currentCustomerId);
             
             // 显示搜索结果
             if (availableCustomers.length === 0) {
@@ -644,8 +644,8 @@ class CustomerRelationsManager {
                 {
                     name: '返回原客户',
                     relationship: '关系客户',
-                    idCard: sampleData.customers.find(c => c.id === currentCustomerId)?.idCard || '000000000000000000',
-                    phone: sampleData.customers.find(c => c.id === currentCustomerId)?.phone || '未知'
+                    idCard: sampleData.customers.find(c => c.id === window.currentCustomerId)?.idCard || '000000000000000000',
+                    phone: sampleData.customers.find(c => c.id === window.currentCustomerId)?.phone || '未知'
                 }
             ],
             medicalHistory: {

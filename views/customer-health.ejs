@@ -81,24 +81,24 @@
                 console.log('currentCustomerId:', window.currentCustomerId);
                 console.log('DOM容器检查:', document.getElementById('customer-relations-list'));
                 
-                if (window.CustomerRelations && window.currentCustomerId) {
-                    console.log('开始手动测试客户关系功能，客户ID:', window.currentCustomerId);
+                // 确保客户ID已设置
+                if (!window.currentCustomerId) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    if (customerId && !isNaN(customerId)) {
+                        window.currentCustomerId = customerId;
+                        console.log('从URL参数设置客户ID:', customerId);
+                    } else {
+                        console.warn('无法从URL获取有效的客户ID');
+                        return;
+                    }
+                }
+                
+                if (window.CustomerRelations) {
+                    console.log('开始初始化客户关系功能，客户ID:', window.currentCustomerId);
                     CustomerRelations.refreshCustomerRelations();
                 } else {
-                    console.warn('客户关系模块或客户ID未准备好');
-                    
-                    // 如果currentCustomerId未设置，尝试手动设置
-                    if (!window.currentCustomerId) {
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const customerId = parseInt(urlParams.get('customerId')) || 1;
-                        window.currentCustomerId = customerId;
-                        console.log('手动设置客户ID:', customerId);
-                        
-                        if (window.CustomerRelations) {
-                            console.log('重新尝试刷新客户关系');
-                            CustomerRelations.refreshCustomerRelations();
-                        }
-                    }
+                    console.warn('CustomerRelations模块未加载');
                 }
                 
                 // 添加控制台测试函数
@@ -117,7 +117,7 @@
                 };
                 
                 console.log('=== 可以在控制台运行 testCustomerRelations() 来手动测试 ===');
-            }, 2000);
+            }, 3000); // 增加延迟时间，确保所有模块都已加载
         });
     </script>
     
