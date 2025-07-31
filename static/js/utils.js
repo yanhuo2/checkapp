@@ -41,14 +41,14 @@ function formatDateShort(dateString) {
 
 function getNextCallTime(task) {
     // 模拟下次拨打时间逻辑
-    const baseTime = new Date();
+    const baseTime = new Date(task.scheduledDateTime);
     baseTime.setMinutes(baseTime.getMinutes() + Math.floor(Math.random() * 120) + 30);
     return baseTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
 
 function getLastCallTime(task) {
     // 模拟上次拨打时间逻辑
-    const baseTime = new Date();
+    const baseTime = new Date(task.lastContactedDateTime);
     baseTime.setMinutes(baseTime.getMinutes() - Math.floor(Math.random() * 240) - 15);
     return baseTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }

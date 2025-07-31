@@ -7,12 +7,9 @@
 // 工作量统计和分配功能
 // ===========================================
 
-// 团队成员数据 - 检查是否已经在全局作用域中声明
-let teamMembers;
-if (typeof window.teamMembers !== 'undefined') {
-    teamMembers = window.teamMembers;
-} else {
-    teamMembers = [
+// 团队成员数据 - 确保不重复声明
+if (typeof window.teamMembers === 'undefined') {
+    window.teamMembers = [
         {
             id: 'user_001',
             name: '李医生', // 默认值，可以被用户数据覆盖
@@ -119,7 +116,7 @@ function renderTeamWorkload() {
     const container = document.getElementById('team-workload-list');
     if (!container) return;
 
-    container.innerHTML = teamMembers.map(member => {
+    container.innerHTML = window.teamMembers.map(member => {
         const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
         const isOverloaded = workloadPercentage > 85;
 
@@ -145,7 +142,7 @@ function renderStatisticsPageTeamWorkload() {
     const container = document.getElementById('stats-team-workload-list');
     if (!container) return;
 
-    container.innerHTML = teamMembers.map(member => {
+    container.innerHTML = window.teamMembers.map(member => {
         const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
         const isOverloaded = workloadPercentage > 85;
 
@@ -179,7 +176,7 @@ function showWorkloadDetails() {
                     <div class="row">
                         <div class="col-md-6">
                             <h5>团队成员详情</h5>
-                            ${teamMembers.map(member => `
+                            ${window.teamMembers.map(member => `
                                 <div class="card mb-2">
                                     <div class="card-body p-3">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -378,7 +375,7 @@ function getCurrentUserName() {
     }
 
     // 从团队成员中获取第一个作为默认值
-    return teamMembers[0].name;
+    return window.teamMembers[0].name;
 }
 
 // 监听来自其他页面的消息

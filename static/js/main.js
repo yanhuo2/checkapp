@@ -32,17 +32,10 @@ function initializeApp() {
     initializeFilterCollapse();
 
     // 初始化数据展示（添加延迟确保DOM完全准备好）
+    // 注意：数据加载已由页面初始化脚本(followup-tasks.ejs)中的switchDataSource()完成
+    // 这里只需要做UI初始化，避免重复API调用
     setTimeout(async () => {
-        if (typeof loadTaskCategories === 'function') {
-            await loadTaskCategories();
-        }
-        if (typeof filterTasksByDateRange === 'function') {
-            filterTasksByDateRange();
-        }
-        if (typeof loadCustomers === 'function') {
-            loadCustomers();
-        }
-        console.log('应用初始化完成');
+        console.log('应用UI初始化完成，数据已由switchDataSource()加载');
     }, 50);
 }
 
@@ -104,19 +97,24 @@ function showPage(pageId) {
         activePill.classList.add('active');
     }
 
-    // 根据页面刷新数据
+    // 根据页面刷新数据 - 避免重复API调用
+    // 注意：初始数据已由switchDataSource()加载，这里只在必要时刷新
     switch (pageId) {
         case 'tasks':
-            if (typeof loadTaskCategories === 'function') {
-                loadTaskCategories(); // 异步函数，不等待完成
-            }
-            if (typeof filterTasksByDateRange === 'function') {
-                filterTasksByDateRange();
-            }
+            // 任务页面数据已由switchDataSource()加载，无需重复调用
+            console.log('切换到任务页面，数据已存在');
             break;
         case 'customers':
+            // 检查是否有缓存数据，如果没有则需要加载
+            console.log('切换到客户页面，检查数据缓存状态...');
+            console.log('缓存数据状态:', window.callCenterAllCustomersCache?.length || 0, '个客户');
+
             if (typeof loadCustomers === 'function') {
+                // loadCustomers会智能判断是否使用缓存数据
+                console.log('调用loadCustomers函数...');
                 loadCustomers();
+            } else {
+                console.error('loadCustomers函数不存在');
             }
             break;
         case 'statistics':
@@ -195,13 +193,8 @@ function filterTasksByDateRange() {
         selectedTaskType = '';
     }
 
-    if (typeof loadTaskCategories === 'function') {
-        loadTaskCategories();
-    }
-
-    if (typeof filterTasks === 'function') {
-        filterTasks();
-    }
+    // 数据已在初始化时加载，这里只需要重新渲染界面
+    console.log('日期范围已更新，数据由初始化时加载，无需重复调用API');
 }
 
 // 设置日期范围并更新按钮状态
