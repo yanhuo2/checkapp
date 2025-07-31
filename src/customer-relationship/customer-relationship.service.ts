@@ -102,7 +102,7 @@ export class CustomerRelationshipService {
   }
 
   /**
-   * 更新客户关系
+   * 更新客户关系（采用删除+重新创建的策略）
    */
   async update(
     id: number,
@@ -114,50 +114,51 @@ export class CustomerRelationshipService {
     await queryRunner.startTransaction();
 
     try {
+      // 1. 获取现有关系数据
       const existingRelationship = await this.findById(id);
       if (!existingRelationship) {
         throw new NotFoundException('客户关系不存在');
       }
 
+      this.logger.debug(`开始更新关系: ID=${id}, 旧关系类型=${existingRelationship.relationshipTypeId}, 新关系类型=${updateDto.relationshipTypeId}`);
+
+      // 2. 保存旧数据用于日志记录
       const oldData = { ...existingRelationship };
 
-      // 更新字段
-      if (updateDto.isPrimary !== undefined) {
-        existingRelationship.isPrimary = updateDto.isPrimary ? 1 : 0;
-      }
-      if (updateDto.emergencyContact !== undefined) {
-        existingRelationship.emergencyContact = updateDto.emergencyContact ? 1 : 0;
-      }
-      if (updateDto.contactPriority !== undefined) {
-        existingRelationship.contactPriority = updateDto.contactPriority;
-      }
-      if (updateDto.notes !== undefined) {
-        existingRelationship.notes = updateDto.notes;
-      }
-      if (updateDto.remarks !== undefined) {
-        existingRelationship.remarks = updateDto.remarks;
-      }
-      if (updateDto.status !== undefined) {
-        existingRelationship.status = updateDto.status;
-      }
+      // 3. 删除现有的双向关系
+      await this.deleteRelationshipAndReverse(existingRelationship, queryRunner, operatorInfo);
 
-      const updatedRelationship = await queryRunner.manager.save(existingRelationship);
+      // 4. 构建新的创建DTO，合并更新的字段
+      const createDto = {
+        customerId: existingRelationship.customerId,
+        relatedCustomerId: existingRelationship.relatedCustomerId,
+        relationshipTypeId: updateDto.relationshipTypeId !== undefined ? updateDto.relationshipTypeId : existingRelationship.relationshipTypeId,
+        isPrimary: updateDto.isPrimary !== undefined ? updateDto.isPrimary : (existingRelationship.isPrimary === 1),
+        emergencyContact: updateDto.emergencyContact !== undefined ? updateDto.emergencyContact : (existingRelationship.emergencyContact === 1),
+        contactPriority: updateDto.contactPriority !== undefined ? updateDto.contactPriority : existingRelationship.contactPriority,
+        notes: updateDto.notes !== undefined ? updateDto.notes : existingRelationship.notes,
+        remarks: updateDto.remarks !== undefined ? updateDto.remarks : existingRelationship.remarks,
+        operationReason: updateDto.operationReason || '更新客户关系'
+      };
 
-      // 记录操作日志
+      // 5. 使用创建流程重新创建关系（包含完整的验证和反向关系处理）
+      const newRelationship = await this.createRelationshipInternal(createDto, operatorInfo, queryRunner);
+
+      // 6. 记录更新操作日志
       await this.createOperationLog(
-        id,
+        newRelationship.id,
         'update',
         operatorInfo,
         oldData,
-        updatedRelationship,
-        updateDto.operationReason || '更新客户关系',
+        newRelationship,
+        updateDto.operationReason || '更新客户关系（删除重建）',
         queryRunner,
       );
 
       await queryRunner.commitTransaction();
       
-      this.logger.log(`更新客户关系成功: ID ${id}`);
-      return this.findById(id);
+      this.logger.log(`更新客户关系成功: 旧ID=${id}, 新ID=${newRelationship.id}`);
+      return newRelationship;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       this.logger.error(`更新客户关系失败: ID ${id}`, error);
@@ -337,27 +338,19 @@ export class CustomerRelationshipService {
       for (const relationship of allRelationships) {
         const { customer, relatedCustomer, relationshipType } = relationship;
         
-        // 生成唯一键：使用关系对中较小的关系类型ID，避免father和son被当作不同关系
+        // 生成唯一键：对于同一对客户，只保留一条关系记录
         const id1 = Math.min(customer.ID, relatedCustomer.ID);
         const id2 = Math.max(customer.ID, relatedCustomer.ID);
         
-        // 对于非对称关系，需要使用关系对的基础ID来去重
-        let baseRelationshipTypeId = relationshipType.id;
-        if (!relationshipType.isSymmetric) {
-          // 获取关系对的基础类型ID（父亲和儿子使用相同的基础ID）
-          const relationshipPairs = {
-            1: 'parent_child', // 父亲
-            3: 'parent_child', // 儿子
-            2: 'parent_child', // 母亲
-            4: 'parent_child', // 女儿
-          };
-          baseRelationshipTypeId = relationshipPairs[relationshipType.id] || relationshipType.id;
-        }
-        
-        const uniqueKey = `${id1}-${id2}-${baseRelationshipTypeId}`;
+        // 简化唯一键：只使用客户对，不考虑关系类型
+        // 这样可以确保同一对客户只显示一条关系记录
+        const uniqueKey = `${id1}-${id2}`;
 
-        if (!uniqueRelationships.has(uniqueKey)) {
-          // 确保当前客户显示在正确的位置
+        // 检查是否已有该客户对的关系记录
+        const existingEntry = uniqueRelationships.get(uniqueKey);
+        
+        if (!existingEntry || new Date(relationship.updateTime) > new Date(existingEntry.originalRelationship.updateTime)) {
+          // 首次遇到该客户对，或者当前记录更新时间更晚，则使用当前记录
           const isCustomerAsInitiator = relationship.customerId === customerId;
           
           // 保存原始性别信息用于关系类型转换
@@ -410,6 +403,8 @@ export class CustomerRelationshipService {
             ),
             // 标记是否为原始记录
             isOriginalDirection: isCustomerAsInitiator,
+            // 保存原始关系数据用于时间比较
+            originalRelationship: relationship,
           };
           
           uniqueRelationships.set(uniqueKey, relationshipData);
@@ -592,23 +587,25 @@ export class CustomerRelationshipService {
   /**
    * 验证关系数据
    */
-  private async validateRelationshipData(createDto: CreateCustomerRelationshipDto): Promise<void> {
+  private async validateRelationshipData(createDto: CreateCustomerRelationshipDto, skipDuplicateCheck: boolean = false): Promise<void> {
     // 检查是否自己与自己建立关系
     if (createDto.customerId === createDto.relatedCustomerId) {
       throw new BadRequestException('不能与自己建立关系');
     }
 
-    // 检查是否已存在相同的关系记录
-    const existingRelationship = await this.customerRelationshipRepository.findOne({
-      where: {
-        customerId: createDto.customerId,
-        relatedCustomerId: createDto.relatedCustomerId,
-        relationshipTypeId: createDto.relationshipTypeId,
-      },
-    });
+    // 检查是否已存在相同客户对的关系记录（不管关系类型）
+    if (!skipDuplicateCheck) {
+      const existingRelationship = await this.customerRelationshipRepository.findOne({
+        where: {
+          customerId: createDto.customerId,
+          relatedCustomerId: createDto.relatedCustomerId,
+          status: 'active',
+        },
+      });
 
-    if (existingRelationship) {
-      throw new BadRequestException('该关系记录已存在');
+      if (existingRelationship) {
+        throw new BadRequestException(`客户关系已存在，如需修改请使用编辑功能。当前关系类型：${existingRelationship.relationshipTypeId}`);
+      }
     }
 
     // 获取客户信息进行高级验证
@@ -920,8 +917,132 @@ export class CustomerRelationshipService {
         return customer.gender === '男' ? 1 : 2; // 父亲 : 母亲
       case 4: // 女儿 -> 根据发起客户性别决定是父亲还是母亲
         return customer.gender === '男' ? 1 : 2; // 父亲 : 母亲
+      case 5: // 配偶 -> 配偶（对称关系）
+        return 5;
+      case 6: // 其他 -> 其他（对称关系）
+        return 6;
       default:
+        this.logger.warn(`未知的关系类型ID: ${relationshipTypeId}`);
         return null;
+    }
+  }
+
+  /**
+   * 删除关系及其反向关系
+   */
+  private async deleteRelationshipAndReverse(
+    relationship: CustomerRelationship,
+    queryRunner: any,
+    operatorInfo: { id: number; name: string; role: string; ip?: string },
+  ): Promise<void> {
+    // 删除反向关系
+    await this.removeReverseRelationship(relationship, queryRunner);
+    
+    // 删除主关系
+    await queryRunner.manager.remove(CustomerRelationship, relationship);
+    
+    this.logger.debug(`删除关系及其反向关系: ${relationship.customerId} <-> ${relationship.relatedCustomerId}`);
+  }
+
+  /**
+   * 内部创建关系方法（用于事务内调用）
+   */
+  private async createRelationshipInternal(
+    createDto: any,
+    operatorInfo: { id: number; name: string; role: string; ip?: string },
+    queryRunner: any,
+  ): Promise<CustomerRelationship> {
+    // 1. 验证数据（但跳过重复检查，因为我们已经删除了旧关系）
+    await this.validateRelationshipDataForUpdate(createDto);
+
+    // 2. 获取关系类型信息
+    const relationshipType = await this.relationshipTypeService.findById(
+      createDto.relationshipTypeId,
+    );
+    if (!relationshipType) {
+      throw new BadRequestException('关系类型不存在');
+    }
+
+    // 3. 创建正向关系
+    const relationship = this.customerRelationshipRepository.create({
+      customerId: createDto.customerId,
+      relatedCustomerId: createDto.relatedCustomerId,
+      relationshipTypeId: createDto.relationshipTypeId,
+      isPrimary: createDto.isPrimary ? 1 : 0,
+      notes: createDto.notes,
+      emergencyContact: createDto.emergencyContact ? 1 : 0,
+      contactPriority: createDto.contactPriority || 99,
+      remarks: createDto.remarks,
+      createdBy: operatorInfo.id,
+      status: 'active',
+    });
+
+    const savedRelationship = await queryRunner.manager.save(relationship);
+
+    // 4. 处理反向关系
+    await this.createReverseRelationship(
+      savedRelationship,
+      relationshipType,
+      operatorInfo,
+      queryRunner,
+    );
+
+    return savedRelationship;
+  }
+
+  /**
+   * 验证关系数据（用于更新，跳过重复检查）
+   */
+  private async validateRelationshipDataForUpdate(createDto: any): Promise<void> {
+    // 调用原验证方法，但跳过重复检查
+    await this.validateRelationshipData(createDto, true);
+  }
+
+  /**
+   * 更新反向关系
+   */
+  private async updateReverseRelationship(
+    relationship: CustomerRelationship,
+    oldRelationshipTypeId: number,
+    newRelationshipTypeId: number,
+    queryRunner: any,
+  ): Promise<void> {
+    // 查找对应的反向关系
+    const reverseRelationship = await queryRunner.manager.findOne(CustomerRelationship, {
+      where: {
+        customerId: relationship.relatedCustomerId,
+        relatedCustomerId: relationship.customerId,
+        status: 'active',
+      },
+    });
+
+    if (reverseRelationship) {
+      // 获取客户性别信息用于计算新的反向关系类型
+      const customer = await queryRunner.manager.findOne('Customer', { where: { ID: relationship.customerId } });
+      const relatedCustomer = await queryRunner.manager.findOne('Customer', { where: { ID: relationship.relatedCustomerId } });
+      
+      if (customer && relatedCustomer) {
+        // 计算新的反向关系类型ID
+        const newReverseTypeId = await this.getReverseRelationshipTypeId(
+          newRelationshipTypeId,
+          relationship.customerId,
+          relationship.relatedCustomerId,
+          queryRunner
+        );
+
+        if (newReverseTypeId) {
+          // 更新反向关系的类型
+          this.logger.debug(`准备更新反向关系: ID=${reverseRelationship.id}, 旧类型=${reverseRelationship.relationshipTypeId}, 新类型=${newReverseTypeId}`);
+          reverseRelationship.relationshipTypeId = newReverseTypeId;
+          await queryRunner.manager.save(reverseRelationship);
+          
+          this.logger.log(
+            `更新反向关系成功: ${relationship.relatedCustomerId} -> ${relationship.customerId} (类型ID: ${reverseRelationship.relationshipTypeId} -> ${newReverseTypeId})`,
+          );
+        } else {
+          this.logger.warn(`无法计算反向关系类型，跳过更新: 新关系类型=${newRelationshipTypeId}`);
+        }
+      }
     }
   }
 

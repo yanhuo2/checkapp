@@ -30,6 +30,9 @@ class CustomerRelationsManager {
         console.log('关系数据:', relations);
         console.log('关系数据长度:', relations ? relations.length : 'null/undefined');
         
+        // 保存当前关系数据供编辑使用
+        this.currentRelations = relations;
+        
         const container = document.getElementById('customer-relations-list');
         console.log('容器元素:', container);
         console.log('容器是否存在:', !!container);
@@ -63,7 +66,7 @@ class CustomerRelationsManager {
                         </div>
                     </div>
                     <div class="relation-actions" style="display: flex; gap: 5px; flex-shrink: 0; margin-left: 10px;">
-                        <button class="btn-icon-only btn-xs" onclick="CustomerRelations.openCustomerHealthPage('${relation.idCard}')" title="查看${relation.name}的健康管理页面" style="min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+                        <button class="btn-icon-only btn-xs" onclick="CustomerRelations.openCustomerHealthPageById(${relation.relatedCustomerId})" title="查看${relation.name}的健康管理页面" style="min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
                             <i class="fas fa-external-link-alt text-success"></i>
                         </button>
                         <button class="btn-icon-only btn-xs" onclick="CustomerRelations.editRelation(${index})" title="编辑关系" style="min-width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
@@ -86,14 +89,19 @@ class CustomerRelationsManager {
      * 添加客户关系
      */
     async addRelation() {
+        // 重置编辑模式
+        this.isEditMode = false;
+        this.currentEditingRelation = null;
         currentEditingRelationIndex = -1;
         selectedRelationCustomer = null;
+        
         document.getElementById('relationModalTitle').textContent = '添加客户关系';
         
         // 清空表单
         document.getElementById('customer-search-input').value = '';
         document.getElementById('customer-search-results').style.display = 'none';
         document.getElementById('selected-customer-info').style.display = 'none';
+        document.getElementById('edit-relation-type').value = '';
         
         // 加载关系类型
         await this.loadRelationshipTypes();
@@ -110,26 +118,31 @@ class CustomerRelationsManager {
      * @param {number} index - 关系索引
      */
     async editRelation(index) {
-        const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
-        if (!customer || !customer.familyMembers || index >= customer.familyMembers.length) return;
+        // 从当前显示的关系列表中获取数据
+        if (!this.currentRelations || index >= this.currentRelations.length) {
+            showMessage('关系数据不存在', 'error');
+            return;
+        }
         
+        const relation = this.currentRelations[index];
+        console.log('编辑关系数据:', relation);
+        
+        // 设置编辑模式
+        this.isEditMode = true;
+        this.currentEditingRelation = relation;
         currentEditingRelationIndex = index;
-        const relation = customer.familyMembers[index];
         
         document.getElementById('relationModalTitle').textContent = '编辑客户关系';
         
         // 加载关系类型
         await this.loadRelationshipTypes();
         
-        // 填充表单 - 需要根据关系名称找到对应的ID
-        const relationshipTypes = await this.getRelationshipTypes();
-        const matchingType = relationshipTypes.find(type => type.name === relation.relationship);
-        if (matchingType) {
-            document.getElementById('edit-relation-type').value = matchingType.id;
-        }
+        // 填充表单数据
+        document.getElementById('edit-relation-type').value = relation.relationshipTypeId || '';
         
         // 设置选中的客户信息
         selectedRelationCustomer = {
+            id: relation.relatedCustomerId,
             name: relation.name,
             idCard: relation.idCard,
             phone: relation.phone
@@ -298,34 +311,71 @@ class CustomerRelationsManager {
         }
         
         try {
-            // 用户选择的关系表示"所选客户是当前客户的xxx"
-            // 直接使用用户选择的关系类型，不进行反向映射
-            // 例如：用户选择"儿子"，表示所选客户是当前客户的儿子
+            let response, result;
             
-            // 构建请求数据 - 直接使用用户选择的关系类型
-            const requestData = {
-                customerId: window.currentCustomerId,            // 当前客户
-                relatedCustomerId: selectedRelationCustomer.id,  // 所选客户
-                relationshipTypeId: parseInt(relationshipTypeId), // 直接使用用户选择的关系类型
-                isPrimary: false,
-                emergencyContact: false,
-                contactPriority: 99,
-                notes: ''
-            };
-            
-            // 调用后端接口
-            const response = await fetch('/customer-relationship', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(requestData)
-            });
-            
-            const result = await response.json();
-            
-            if (!result.success) {
-                throw new Error(result.message || '保存失败');
+            if (this.isEditMode && this.currentEditingRelation) {
+                // 编辑模式：调用更新接口
+                console.log('编辑模式 - 当前编辑关系:', this.currentEditingRelation);
+                console.log('编辑模式 - 关系ID:', this.currentEditingRelation.id);
+                
+                const updateData = {
+                    relationshipTypeId: parseInt(relationshipTypeId),
+                    isPrimary: false,
+                    emergencyContact: false,
+                    contactPriority: 99,
+                    notes: '',
+                    operationReason: '编辑客户关系'
+                };
+                
+                console.log('编辑模式 - 更新数据:', updateData);
+                console.log('编辑模式 - 请求URL:', `/customer-relationship/${this.currentEditingRelation.id}`);
+                
+                response = await fetch(`/customer-relationship/${this.currentEditingRelation.id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(updateData)
+                });
+                
+                result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '更新失败');
+                }
+                
+                showMessage('客户关系已更新', 'success');
+            } else {
+                // 新增模式：调用创建接口
+                // 用户选择的关系表示"所选客户是当前客户的xxx"
+                // 直接使用用户选择的关系类型，不进行反向映射
+                // 例如：用户选择"儿子"，表示所选客户是当前客户的儿子
+                
+                const requestData = {
+                    customerId: window.currentCustomerId,            // 当前客户
+                    relatedCustomerId: selectedRelationCustomer.id,  // 所选客户
+                    relationshipTypeId: parseInt(relationshipTypeId), // 直接使用用户选择的关系类型
+                    isPrimary: false,
+                    emergencyContact: false,
+                    contactPriority: 99,
+                    notes: ''
+                };
+                
+                response = await fetch('/customer-relationship', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '保存失败');
+                }
+                
+                showMessage('客户关系已保存', 'success');
             }
             
             // 刷新客户关系列表
@@ -333,7 +383,6 @@ class CustomerRelationsManager {
             
             // 关闭模态框
             bootstrap.Modal.getInstance(document.getElementById('relationModal')).hide();
-            showMessage('客户关系已保存', 'success');
             
         } catch (error) {
             console.error('保存客户关系失败:', error);
@@ -369,11 +418,14 @@ class CustomerRelationsManager {
                         name: relation.relatedCustomer?.name || relation.relatedCustomerName || '未知',
                         relationship: relation.relationshipType?.name || relation.relationshipName || '未知',
                         idCard: relation.relatedCustomer?.customerNumber || relation.relatedCustomer?.customerId || relation.relatedCustomer?.idCard || relation.relatedCustomerIdCard || '未填写',
-                        phone: relation.relatedCustomer?.phone || relation.relatedCustomerPhone || '未填写'
+                        phone: relation.relatedCustomer?.phone || relation.relatedCustomerPhone || '未填写',
+                        // 保存完整的后端数据用于编辑
+                        relatedCustomerId: relation.relatedCustomer?.ID || relation.relatedCustomerId,
+                        relationshipTypeId: relation.relationshipType?.id || relation.relationshipTypeId,
+                        originalData: relation // 保存原始数据
                     };
                 });
                 
-                console.log('客户关系数据:', relations);
                 console.log('详细关系数据:', relations.map(r => ({
                     name: r.name,
                     relationship: r.relationship,
@@ -599,6 +651,20 @@ class CustomerRelationsManager {
     }
 
     /**
+     * 根据客户ID打开客户健康管理页面（新标签页）
+     */
+    openCustomerHealthPageById(customerId) {
+        if (!customerId) {
+            showMessage('客户ID无效', 'error');
+            return;
+        }
+        
+        // 在新标签页中打开客户健康管理页面
+        const url = `http://localhost:3000/customer-health?customerId=${customerId}&from=customers`;
+        window.open(url, '_blank');
+    }
+
+    /**
      * 打开客户健康管理页面
      * @param {string} idCard - 身份证号
      */
@@ -687,3 +753,4 @@ window.deleteRelationById = (relationId) => CustomerRelations.deleteRelationById
 window.saveRelation = () => CustomerRelations.saveRelation();
 window.selectCustomer = (customerId, customerData) => CustomerRelations.selectCustomer(customerId, customerData);
 window.fillCustomerRelations = (relations) => CustomerRelations.fillCustomerRelations(relations);
+window.openCustomerHealthPageById = (customerId) => CustomerRelations.openCustomerHealthPageById(customerId);
