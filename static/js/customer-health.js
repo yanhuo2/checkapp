@@ -15,22 +15,22 @@
             try {
                 switch(pageName) {
                     case 'tasks':
-                        window.location.href = 'index.html';
+                        window.location.href = '/followup-tasks';
                         break;
                     case 'customers':
-                        window.location.href = 'index.html#customers';
+                        window.location.href = '/CustomerList';
                         break;
                     case 'statistics':
-                        window.location.href = 'index.html#statistics';
+                        window.location.href = '/statistics';
                         break;
                     default:
                         console.log('未知页面:', pageName);
-                        window.location.href = 'index.html';
+                        window.location.href = '/followup-tasks';
                 }
             } catch (error) {
                 console.error('导航错误:', error);
                 // 降级处理，直接跳转到首页
-                window.location.href = 'index.html';
+                window.location.href = '/followup-tasks';
             }
         };
 
@@ -63,16 +63,35 @@
 
         // 初始化客户健康管理页面
         function initializeCustomerHealth() {
+            console.log('开始初始化客户健康管理页面');
+            console.log('当前URL:', window.location.href);
+            
             // 从URL参数获取客户ID和来源页面
             const urlParams = new URLSearchParams(window.location.search);
             currentCustomerId = parseInt(urlParams.get('customerId'));
             fromPage = urlParams.get('from') || 'customers';
             const mockDataParam = urlParams.get('mockData');
             
-            if (!currentCustomerId) {
-                alert('缺少客户ID参数');
-                goBack();
+            console.log('解析的客户ID:', currentCustomerId);
+            console.log('来源页面:', fromPage);
+            
+            // 检查sampleData是否正确加载
+            if (!window.sampleData || !sampleData.customers) {
+                console.error('示例数据未正确加载');
+                alert('数据加载失败，请刷新页面重试');
                 return;
+            }
+            
+            console.log('可用客户数量:', sampleData.customers.length);
+            console.log('客户ID列表:', sampleData.customers.map(c => c.id));
+            
+            if (!currentCustomerId) {
+                console.warn('缺少客户ID参数，使用默认客户ID 1646');
+                currentCustomerId = 1646;
+                // 更新URL参数
+                const newUrl = new URL(window.location);
+                newUrl.searchParams.set('customerId', currentCustomerId);
+                window.history.replaceState({}, '', newUrl);
             }
             
             let customer = sampleData.customers.find(c => c.id === currentCustomerId);
@@ -88,10 +107,16 @@
                 }
             }
             
+            // 注释掉fallback逻辑，因为我们现在依赖API数据而不是sample数据
+            // 如果在sample数据中找不到客户，这是正常的，因为我们会从API加载数据
             if (!customer) {
-                alert('客户信息未找到');
-                goBack();
-                return;
+                console.log(`客户ID ${currentCustomerId} 在示例数据中不存在，将通过API加载数据`);
+                // 创建一个临时的客户对象，真实数据会通过API加载
+                customer = {
+                    id: currentCustomerId,
+                    name: '加载中...',
+                    loading: true
+                };
             }
             
             // 模拟加载
@@ -105,8 +130,8 @@
                     titleElement.textContent = `${customer.name} • 健康档案管理`;
                 }
                 
-                // 填充客户基本信息
-                fillCustomerBasicInfo(customer);
+                // 填充客户基本信息 - 由customer-profile-api.js处理，避免覆盖API数据
+                // fillCustomerBasicInfo(customer);
                 
                 // 填充健康信息
                 fillHealthInfo(customer);
@@ -1349,8 +1374,8 @@
 
         function generatePhoneQR() {
             const currentCustomer = getCustomerData(currentCustomerId);
-            if (!currentCustomer || !currentCustomer.phone) {
-                showMessage('客户手机号码信息不完整', 'error');
+            if (!currentCustomer || !currentCustomer.phone || currentCustomer.phone === '-') {
+                console.log('客户手机号码信息不完整，跳过二维码生成');
                 return;
             }
 
@@ -7762,13 +7787,13 @@ ${record.transcription}
         }
 
         // 返回上一页
-        function goBack() {
-            if (fromPage === 'tasks') {
-                window.location.href = 'index.html#tasks';
-            } else {
-                window.location.href = 'index.html#customers';
-            }
-        }
+                  function goBack() {
+              if (fromPage === 'tasks') {
+                  window.location.href = '/followup-tasks';
+              } else {
+                  window.location.href = '/CustomerList';
+              }
+          }
 
         // 页面导航功能已移到文件开头定义
 
@@ -9741,7 +9766,7 @@ ${record.transcription}
         
         // 生成周报内容示例
         function generateWeeklyReportContent() {
-            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || sampleData.customers[0];
+            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || { id: currentCustomerId, name: '客户', loading: true };
             if (!customer) return '暂无客户数据';
             
             return `
@@ -9858,7 +9883,7 @@ ${record.transcription}
         
         // 生成月报内容示例
         function generateMonthlyReportContent() {
-            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || sampleData.customers[0];
+            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || { id: currentCustomerId, name: '客户', loading: true };
             if (!customer) return '暂无客户数据';
             
             return `
@@ -12508,3 +12533,208 @@ ${record.transcription}
     window.saveTranscription = saveTranscription;
     window.resetTranscription = resetTranscription;
     window.exportTranscription = exportTranscription;
+    
+    // 医保类型字符串转数值函数
+    function getInsuranceTypeValue(insuranceTypeName) {
+        const insuranceTypeReverseMap = {
+            '城镇职工基本医疗保险': 1,
+            '城镇居民基本医疗保险': 2,
+            '新型农村合作医疗': 3,
+            '商业医疗保险': 4,
+            '其他': 5
+        };
+        return insuranceTypeReverseMap[insuranceTypeName] || '';
+    }
+
+    // 定义全局编辑功能函数
+    window.editBasicInfo = function() {
+        console.log('editBasicInfo被调用');
+        console.log('currentCustomerId:', currentCustomerId);
+        
+        // 优先使用实际的客户数据，如果不存在则使用sample数据
+        let customer = null;
+        
+        // 先尝试使用API数据（从页面中获取当前显示的数据）
+        const nameElement = document.getElementById('customer-name');
+        if (nameElement && nameElement.textContent && nameElement.textContent !== '未知') {
+            customer = {
+                name: document.getElementById('customer-name')?.textContent || '',
+                gender: document.getElementById('customer-gender')?.textContent || '',
+                birthday: document.getElementById('customer-birthday')?.textContent || '',
+                idCard: document.getElementById('customer-idcard')?.textContent || '',
+                phone: document.getElementById('customer-phone')?.textContent || '',
+                email: document.getElementById('customer-email')?.textContent || '',
+                height: document.getElementById('customer-height')?.textContent?.replace('cm', '') || '',
+                weight: document.getElementById('customer-weight')?.textContent?.replace('kg', '') || '',
+                maritalStatus: document.getElementById('customer-marital')?.textContent || '',
+                address: document.getElementById('customer-address')?.textContent || ''
+            };
+            console.log('使用页面显示的实际数据:', customer);
+        } else {
+            // 如果没有实际数据，尝试使用sample数据
+            customer = sampleData.customers.find(c => c.id === currentCustomerId);
+            console.log('使用sample数据:', customer);
+        }
+        
+        if (!customer) {
+            console.log('未找到客户数据');
+            alert('无法获取客户信息，请刷新页面重试');
+            return;
+        }
+        
+        // 填充表单
+        try {
+            document.getElementById('edit-name').value = customer.name || '';
+            document.getElementById('edit-gender').value = customer.gender || '男';
+            document.getElementById('edit-birthday').value = customer.birthday || '';
+            document.getElementById('edit-idcard').value = customer.idCard || '';
+            document.getElementById('edit-phone').value = customer.phone || '';
+            document.getElementById('edit-email').value = customer.email || '';
+            document.getElementById('edit-height').value = customer.height || '';
+            document.getElementById('edit-weight').value = customer.weight || '';
+            document.getElementById('edit-marital').value = customer.maritalStatus || '未婚';
+            document.getElementById('edit-occupation').value = customer.occupation || '';
+            document.getElementById('edit-bloodtype').value = customer.bloodType || '';
+            // 医保类型需要从字符串转换为数值
+            document.getElementById('edit-insurance').value = getInsuranceTypeValue(customer.insuranceType) || '';
+            document.getElementById('edit-emergency-contact').value = customer.emergencyContact || '';
+            document.getElementById('edit-emergency-phone').value = customer.emergencyPhone || '';
+            document.getElementById('edit-address').value = customer.address || '';
+            
+            console.log('表单填充完成');
+        } catch (error) {
+            console.error('填充表单时出错:', error);
+        }
+        
+        // 显示模态框
+        console.log('尝试显示基本信息编辑模态框');
+        try {
+            const modalElement = document.getElementById('basicInfoModal');
+            console.log('模态框元素:', modalElement);
+            const modal = new bootstrap.Modal(modalElement);
+            console.log('Bootstrap模态框实例:', modal);
+            modal.show();
+            console.log('模态框显示命令已执行');
+        } catch (error) {
+            console.error('显示模态框时出错:', error);
+            alert('显示编辑界面时出现错误，请检查浏览器控制台');
+        }
+    };
+    
+    window.saveBasicInfo = function() {
+        console.log('saveBasicInfo被调用');
+        
+        try {
+            // 收集表单数据
+            const formData = {
+                id: parseInt(currentCustomerId), // 使用主键ID
+                name: document.getElementById('edit-name').value.trim(),
+                gender: document.getElementById('edit-gender').value,
+                birthday: document.getElementById('edit-birthday').value,
+                customerId: document.getElementById('edit-idcard').value.trim(), // 身份证号作为客户编号
+                phone: document.getElementById('edit-phone').value.trim(),
+                email: document.getElementById('edit-email').value.trim() || null,
+                height: parseFloat(document.getElementById('edit-height').value) || null,
+                weight: parseFloat(document.getElementById('edit-weight').value) || null,
+                marital_status: document.getElementById('edit-marital').value,
+                address: document.getElementById('edit-address').value.trim() || null
+            };
+            
+            console.log('表单数据:', formData);
+            
+            // 基本验证
+            if (!formData.name) {
+                alert('姓名不能为空');
+                return;
+            }
+            
+            if (!formData.customerId) {
+                alert('身份证号不能为空');
+                return;
+            }
+            
+            // 显示加载状态
+            const saveButton = document.querySelector('#basicInfoModal .btn-primary');
+            const originalText = saveButton.textContent;
+            saveButton.textContent = '保存中...';
+            saveButton.disabled = true;
+            
+            // 发送API请求
+            fetch('/api/customers/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => {
+                console.log('API响应状态:', response.status);
+                return response.json().then(data => {
+                    if (!response.ok) {
+                        throw new Error(data.message || `HTTP ${response.status}: 更新失败`);
+                    }
+                    return data;
+                });
+            })
+            .then(result => {
+                console.log('更新成功:', result);
+                
+                // 更新页面显示的信息
+                document.getElementById('customer-name').textContent = formData.name;
+                document.getElementById('customer-gender').textContent = formData.gender;
+                document.getElementById('customer-birthday').textContent = formData.birthday;
+                document.getElementById('customer-idcard').textContent = formData.customerId;
+                document.getElementById('customer-phone').textContent = formData.phone || '-';
+                document.getElementById('customer-email').textContent = formData.email || '-';
+                document.getElementById('customer-height').textContent = formData.height ? `${formData.height}cm` : '-';
+                document.getElementById('customer-weight').textContent = formData.weight ? `${formData.weight}kg` : '-';
+                document.getElementById('customer-marital').textContent = formData.marital_status;
+                document.getElementById('customer-address').textContent = formData.address || '-';
+                
+                // 更新页面标题
+                const pageTitle = document.querySelector('.customer-title h3');
+                if (pageTitle) {
+                    pageTitle.innerHTML = `<i class="fas fa-user me-2"></i>客户档案 - ${formData.name}`;
+                }
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('basicInfoModal'));
+                if (modal) {
+                    modal.hide();
+                }
+                
+                // 显示成功消息
+                showMessage('客户信息更新成功', 'success');
+                
+                console.log('页面信息更新完成');
+            })
+            .catch(error => {
+                console.error('更新失败:', error);
+                alert(`更新失败: ${error.message}`);
+            })
+            .finally(() => {
+                // 恢复按钮状态
+                saveButton.textContent = originalText;
+                saveButton.disabled = false;
+            });
+            
+        } catch (error) {
+            console.error('保存时出错:', error);
+            alert(`保存时出错: ${error.message}`);
+        }
+    };
+    
+    window.addCustomerRelation = function() {
+        console.log('addCustomerRelation被调用');
+        alert('添加客户关系功能待实现');
+    };
+    
+    window.addExamRecord = function() {
+        console.log('addExamRecord被调用');
+        alert('添加体检记录功能待实现');
+    };
+    
+    window.addQuestionnaire = function() {
+        console.log('addQuestionnaire被调用');
+        alert('添加健康问卷功能待实现');
+    };

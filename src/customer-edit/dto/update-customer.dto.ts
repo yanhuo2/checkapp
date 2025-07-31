@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsEmail, IsInt } from 'class-validator';
 
 export class UpdateCustomerDto {
   @ApiProperty({ description: '主键ID', required: true })
@@ -55,6 +55,31 @@ export class UpdateCustomerDto {
   @IsOptional()
   @IsString()
   address?: string;
+
+  @ApiProperty({ description: '职业', required: false })
+  @IsOptional()
+  @IsString()
+  occupation?: string;
+
+  @ApiProperty({ description: '血型', required: false })
+  @IsOptional()
+  @IsString()
+  blood_type?: string;
+
+  @ApiProperty({ description: '医保类型', required: false })
+  @IsOptional()
+  @IsInt()
+  insurance_type?: number;
+
+  @ApiProperty({ description: '紧急联系人', required: false })
+  @IsOptional()
+  @IsString()
+  emergency_contact?: string;
+
+  @ApiProperty({ description: '紧急联系电话', required: false })
+  @IsOptional()
+  @IsString()
+  emergency_phone?: string;
 
   @ApiProperty({ description: '修改前的手机号', required: false })
   @IsOptional()

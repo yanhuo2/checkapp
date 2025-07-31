@@ -1,0 +1,21 @@
+<!-- 短信通知选项卡 -->
+<div class="tab-pane fade" id="sms-notify-tab">
+    <!-- 短信通知 -->
+    <div class="action-section">
+        <h4><i class="fas fa-sms me-2"></i>短信通知</h4>
+        <div class="action-buttons">
+            <button class="action-btn btn-ai-generate" onclick="generateSMSContent()">
+                <span><i class="fas fa-robot ai-icon"></i>AI生成短信</span>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <button class="action-btn btn-warning-custom" onclick="useSMSTemplate()">
+                <span><i class="fas fa-file-alt me-2"></i>使用模板</span>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <button class="action-btn btn-warning-custom" onclick="sendCustomSMS()">
+                <span><i class="fas fa-paper-plane me-2"></i>发送自定义短信</span>
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</div>

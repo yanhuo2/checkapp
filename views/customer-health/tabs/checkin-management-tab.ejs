@@ -1,0 +1,140 @@
+<!-- 打卡管理选项卡 -->
+<div class="tab-pane fade" id="checkin-management-tab">
+    <!-- 打卡统计容器 -->
+    <div class="checkin-stats">
+        <!-- 打卡统计概览 -->
+        <div class="checkin-stats-overview mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-checkins">0</div>
+                    <div class="stat-label">总打卡次数</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number" id="checkin-rate">0%</div>
+                    <div class="stat-label">完成率</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-number" id="streak-days">0</div>
+                    <div class="stat-label">连续天数</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 打卡目标设置 -->
+    <div class="action-section">
+        <div class="section-header">
+            <h4><i class="fas fa-bullseye me-2"></i>打卡目标设置</h4>
+            <button class="btn btn-primary btn-sm" onclick="addCheckinGoal()">
+                <i class="fas fa-plus me-1"></i>新增目标
+            </button>
+        </div>
+        
+        <!-- 推荐目标模板 -->
+        <div class="preset-goals-section">
+            <h6 class="preset-goals-title">
+                <i class="fas fa-lightbulb me-2"></i>
+                推荐目标模板
+            </h6>
+            <div class="preset-goals-grid">
+                <!-- 血压监测目标 -->
+                <div class="preset-goal-card blood-pressure" onclick="usePresetGoal('blood-pressure')">
+                    <div class="goal-header">
+                        <i class="fas fa-heartbeat" style="color: #dc2626; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">血压监测</strong>
+                    </div>
+                    <div class="goal-description">每日早晚各测量一次血压并记录</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-daily-two">每日两次</span>
+                        <span class="goal-duration">30天目标</span>
+                    </div>
+                </div>
+                
+                <!-- 按时服药目标 -->
+                <div class="preset-goal-card medication" onclick="usePresetGoal('medication')">
+                    <div class="goal-header">
+                        <i class="fas fa-pills" style="color: #059669; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">按时服药</strong>
+                    </div>
+                    <div class="goal-description">按医嘱时间服用降压药物，不漏服</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-daily-one">每日一次</span>
+                        <span class="goal-duration">长期目标</span>
+                    </div>
+                </div>
+                
+                <!-- 步行锻炼目标 -->
+                <div class="preset-goal-card walking" onclick="usePresetGoal('walking')">
+                    <div class="goal-header">
+                        <i class="fas fa-walking" style="color: #d97706; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">步行锻炼</strong>
+                    </div>
+                    <div class="goal-description">每天步行8000步，保持运动习惯</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-daily-one">每日一次</span>
+                        <span class="goal-duration">21天养成</span>
+                    </div>
+                </div>
+                
+                <!-- 饮食控制目标 -->
+                <div class="preset-goal-card diet-control" onclick="usePresetGoal('diet-control')">
+                    <div class="goal-header">
+                        <i class="fas fa-apple-alt" style="color: #be185d; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">饮食控制</strong>
+                    </div>
+                    <div class="goal-description">记录每日三餐，控制盐分和糖分摄入</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-daily-three">每日三次</span>
+                        <span class="goal-duration">14天记录</span>
+                    </div>
+                </div>
+                
+                <!-- 体重管理目标 -->
+                <div class="preset-goal-card weight-loss" onclick="usePresetGoal('weight-loss')">
+                    <div class="goal-header">
+                        <i class="fas fa-weight" style="color: #6366f1; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">体重管理</strong>
+                    </div>
+                    <div class="goal-description">每周称重两次，目标减重5kg</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-weekly-two">每周两次</span>
+                        <span class="goal-duration">12周目标</span>
+                    </div>
+                </div>
+                
+                <!-- 睡眠规律目标 -->
+                <div class="preset-goal-card sleep-regular" onclick="usePresetGoal('sleep-regular')">
+                    <div class="goal-header">
+                        <i class="fas fa-moon" style="color: #475569; margin-right: 8px; font-size: 1.1rem;"></i>
+                        <strong class="goal-title">睡眠规律</strong>
+                    </div>
+                    <div class="goal-description">记录睡眠时间，保持每日8小时睡眠</div>
+                    <div class="goal-footer">
+                        <span class="goal-frequency frequency-other">每日一次</span>
+                        <span class="goal-duration">30天习惯</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 当前进行的目标 -->
+        <div class="checkin-goals">
+            <h6 class="current-goals-title">
+                <i class="fas fa-target me-2"></i>
+                当前进行中的目标
+            </h6>
+            <div id="current-goals-container">
+                <!-- 动态生成当前目标 -->
+            </div>
+            <div id="current-checkin-goals">
+                <!-- 用于兼容原始JS -->
+            </div>
+        </div>
+    </div>
+    </div> <!-- 关闭 checkin-stats 容器 -->
+</div>

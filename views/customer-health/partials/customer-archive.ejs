@@ -1,0 +1,30 @@
+<!-- 左栏：客户相关信息 -->
+<div class="health-column left-column">
+    <div class="column-header">
+        <h3><i class="fas fa-user-circle me-2 text-primary"></i>客户档案</h3>
+        <div class="subtitle">基本信息 • 健康状况 • 历史记录</div>
+    </div>
+    
+    <!-- 左栏选项卡 -->
+    <ul class="nav nav-tabs-custom" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#basic-info-tab">基本信息</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#health-info-tab">健康信息</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#exam-records-tab">体检记录</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#questionnaire-tab">健康问卷</a>
+        </li>
+    </ul>
+    
+    <div class="tab-content">
+        <%- include('../tabs/basic-info-tab') %>
+        <%- include('../tabs/health-info-tab') %>
+        <%- include('../tabs/exam-records-tab') %>
+        <%- include('../tabs/questionnaire-tab') %>
+    </div>
+</div>

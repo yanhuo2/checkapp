@@ -1,0 +1,38 @@
+<!-- 中栏：健康管理操作 -->
+<div class="health-column center-column">
+    <div class="column-header">
+        <h3><i class="fas fa-tools me-2 text-success"></i>健康管理</h3>
+        <div class="subtitle">方案制定 • 内容生成 • 话术准备</div>
+    </div>
+    
+    <!-- 中栏选项卡 -->
+    <ul class="nav nav-tabs-custom" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#health-plan-tab">管理方案</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#health-reports-tab">周报月报</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#ai-risk-tab">风险预测</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#checkin-management-tab">打卡管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#followup-script-tab">随访话术</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#sms-notify-tab">短信通知</a>
+        </li>
+    </ul>
+    
+    <div class="tab-content">
+        <%- include('../tabs/health-plan-tab') %>
+        <%- include('../tabs/health-reports-tab') %>
+        <%- include('../tabs/ai-risk-tab') %>
+        <%- include('../tabs/checkin-management-tab') %>
+        <%- include('../tabs/followup-script-tab') %>
+        <%- include('../tabs/sms-notify-tab') %>
+    </div>
+</div>

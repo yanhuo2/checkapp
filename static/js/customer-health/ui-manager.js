@@ -1,0 +1,211 @@
+/**
+ * 客户健康管理页面 - UI管理模块
+ */
+
+(function() {
+    'use strict';
+
+    // UI填充函数
+    window.fillCustomerBasicInfo = function(customer) {
+        if (!customer) return;
+
+        // 填充基本信息 - 兼容API数据格式和sample数据格式
+        const elements = {
+            'customer-name': customer.name || '未知',
+            'customer-gender': customer.gender || '未知',
+            'customer-age': customer.age ? (customer.age.toString().includes('岁') ? customer.age : `${customer.age}岁`) : '未知',
+            'customer-birthday': customer.birthday || '未知',
+            'customer-idcard': customer.customerNumber || customer.idCard || '未知', // API返回customerNumber，sample数据是idCard
+            'customer-phone': (customer.phone && customer.phone !== '-') ? customer.phone : '未知',
+            'customer-height': customer.height ? (customer.height.toString().includes('cm') ? customer.height : `${customer.height}cm`) : '未知',
+            'customer-weight': customer.weight ? (customer.weight.toString().includes('kg') ? customer.weight : `${customer.weight}kg`) : '未知',
+            'customer-marital': (customer.maritalStatus && customer.maritalStatus !== '-') ? customer.maritalStatus : '未知',
+            'customer-email': (customer.email && customer.email !== '-') ? customer.email : '未知',
+            'customer-address': (customer.address && customer.address !== '-') ? customer.address : '未知'
+        };
+
+        Object.entries(elements).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = value;
+            }
+        });
+
+        // 填充联系客户信息
+        const contactNameElement = document.getElementById('contact-customer-name');
+        const contactPhoneElement = document.getElementById('contact-customer-phone');
+        
+        if (contactNameElement) {
+            contactNameElement.textContent = customer.name || '未知客户';
+        }
+        if (contactPhoneElement) {
+            contactPhoneElement.textContent = customer.phone || '未知号码';
+        }
+    };
+
+    // 填充健康信息
+    window.fillHealthInfo = function(customer) {
+        if (!customer || !customer.healthInfo) return;
+
+        const healthInfo = customer.healthInfo;
+        
+        // 填充生活质量信息
+        const lifestyleElements = {
+            'exercise-info': healthInfo.exercise || '无记录',
+            'diet-info': healthInfo.diet || '无记录',
+            'sleep-info': healthInfo.sleep || '无记录',
+            'mental-info': healthInfo.mental || '无记录',
+            'smoking-info': healthInfo.smoking || '无记录',
+            'drinking-info': healthInfo.drinking || '无记录'
+        };
+
+        Object.entries(lifestyleElements).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = value;
+            }
+        });
+
+        // 填充健康列表
+        fillHealthList('surgical-history', healthInfo.surgicalHistory || []);
+        fillHealthList('allergy-history', healthInfo.allergyHistory || []);
+        fillHealthList('chronic-diseases', healthInfo.chronicDiseases || []);
+        fillHealthList('hereditary-diseases', healthInfo.hereditaryDiseases || []);
+        fillHealthList('long-term-medication', healthInfo.longTermMedication || []);
+        fillHealthList('vaccination-records', healthInfo.vaccinationRecords || []);
+    };
+
+    // 填充健康列表
+    function fillHealthList(listId, items) {
+        const listElement = document.getElementById(listId);
+        if (!listElement) return;
+
+        listElement.innerHTML = '';
+        
+        if (items.length === 0) {
+            listElement.innerHTML = '<li style="text-align: center; color: #6b7280; font-style: italic;">暂无记录</li>';
+            return;
+        }
+
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <div class="health-item-content">
+                    <div>${item.name || item}</div>
+                    ${item.date ? `<div class="health-item-date">${item.date}</div>` : ''}
+                </div>
+                <div class="health-item-actions">
+                    <button class="btn-icon-only btn-xs" onclick="editHealthItem('${listId}', '${item.id || item}')" title="编辑">
+                        <i class="fas fa-edit text-primary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="deleteHealthItem('${listId}', '${item.id || item}')" title="删除">
+                        <i class="fas fa-trash text-danger"></i>
+                    </button>
+                </div>
+            `;
+            listElement.appendChild(li);
+        });
+    }
+
+    // 填充客户关系列表
+    window.fillCustomerRelations = function(relations) {
+        const container = document.getElementById('customer-relations-list');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (!relations || relations.length === 0) {
+            container.innerHTML = '<div style="text-align: center; color: #6b7280; font-style: italic; padding: 20px;">暂无客户关系记录</div>';
+            return;
+        }
+
+        relations.forEach(relation => {
+            const relationDiv = document.createElement('div');
+            relationDiv.className = 'relation-item';
+            relationDiv.innerHTML = `
+                <div class="relation-info">
+                    <div class="relation-name">${relation.name}</div>
+                    <div class="relation-details">${relation.relationship} • ${relation.phone}</div>
+                </div>
+                <div class="relation-actions">
+                    <button class="btn-icon-only btn-xs" onclick="editRelation('${relation.id}')" title="编辑">
+                        <i class="fas fa-edit text-primary"></i>
+                    </button>
+                    <button class="btn-icon-only btn-xs" onclick="deleteRelation('${relation.id}')" title="删除">
+                        <i class="fas fa-trash text-danger"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(relationDiv);
+        });
+    };
+
+    // 填充体检记录
+    window.fillExamRecords = function(examRecords) {
+        const container = document.getElementById('exam-records-list');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (!examRecords || examRecords.length === 0) {
+            container.innerHTML = '<div style="text-align: center; color: #6b7280; font-style: italic; padding: 20px;">暂无体检记录</div>';
+            return;
+        }
+
+        examRecords.forEach(record => {
+            const recordDiv = document.createElement('div');
+            recordDiv.className = 'record-item exam-record-item';
+            recordDiv.innerHTML = `
+                <div class="record-header">
+                    <h6>${record.examType}</h6>
+                    <span class="record-date">${record.date}</span>
+                </div>
+                <div class="record-content">
+                    <div class="record-summary">${record.summary}</div>
+                    <div class="record-actions mt-2">
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewExamDetail('${record.id}')">
+                            <i class="fas fa-eye me-1"></i>查看详情
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(recordDiv);
+        });
+    };
+
+    // 填充问卷记录
+    window.fillQuestionnaires = function(questionnaires) {
+        const container = document.getElementById('questionnaires-list');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (!questionnaires || questionnaires.length === 0) {
+            container.innerHTML = '<div style="text-align: center; color: #6b7280; font-style: italic; padding: 20px;">暂无问卷记录</div>';
+            return;
+        }
+
+        questionnaires.forEach(questionnaire => {
+            const questionnaireDiv = document.createElement('div');
+            questionnaireDiv.className = 'record-item questionnaire-item';
+            questionnaireDiv.innerHTML = `
+                <div class="record-header">
+                    <h6>${questionnaire.title}</h6>
+                    <span class="record-date">${questionnaire.date}</span>
+                </div>
+                <div class="record-content">
+                    <div class="questionnaire-status">
+                        <span class="badge ${questionnaire.status === 'completed' ? 'bg-success' : 'bg-warning'}">${questionnaire.statusText}</span>
+                    </div>
+                    <div class="record-actions mt-2">
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewQuestionnaireDetail('${questionnaire.id}')">
+                            <i class="fas fa-eye me-1"></i>查看结果
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(questionnaireDiv);
+        });
+    };
+
+})();
