@@ -98,30 +98,154 @@ function saveHealthItem() {
     alert('健康信息添加成功！');
 }
 
+// 婚姻状况字符串转数值函数
+function convertMaritalStatusToNumber(maritalStatusText) {
+    const maritalStatusMap = {
+        '未婚': 1,
+        '已婚': 2,
+        '离异': 3,
+        '丧偶': 4
+    };
+    return maritalStatusMap[maritalStatusText] || 0; // 默认为0（未知）
+}
+
+// 医保类型数值转字符串函数
+function getInsuranceTypeName(insuranceTypeNumber) {
+    const insuranceTypeMap = {
+        1: '城镇职工基本医疗保险',
+        2: '城镇居民基本医疗保险',
+        3: '新型农村合作医疗',
+        4: '商业医疗保险',
+        5: '其他'
+    };
+    return insuranceTypeMap[insuranceTypeNumber] || '未知';
+}
+
 // 保存基本信息函数
 function saveBasicInfo() {
-    console.log('保存基本信息');
+    console.log('saveBasicInfo被调用');
     
-    const basicData = {
-        name: document.getElementById('edit-name').value,
-        gender: document.getElementById('edit-gender').value,
-        birthday: document.getElementById('edit-birthday').value,
-        idcard: document.getElementById('edit-idcard').value,
-        phone: document.getElementById('edit-phone').value,
-        email: document.getElementById('edit-email').value,
-        height: document.getElementById('edit-height').value,
-        weight: document.getElementById('edit-weight').value,
-        marital: document.getElementById('edit-marital').value,
-        address: document.getElementById('edit-address').value
-    };
-    
-    console.log('保存基本信息数据:', basicData);
-    
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('basicInfoModal'));
-    modal.hide();
-    
-    alert('基本信息更新成功！');
+    try {
+        // 获取当前客户ID
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = parseInt(urlParams.get('customerId'));
+        
+        if (!customerId) {
+            alert('无法获取客户ID');
+            return;
+        }
+        
+        // 收集表单数据
+        const formData = {
+            id: customerId, // 使用主键ID
+            name: document.getElementById('edit-name').value.trim(),
+            gender: document.getElementById('edit-gender').value,
+            birthday: document.getElementById('edit-birthday').value,
+            customerId: document.getElementById('edit-idcard').value.trim(), // 身份证号作为客户编号
+            phone: document.getElementById('edit-phone').value.trim(),
+            email: document.getElementById('edit-email').value.trim() === '-' ? null : (document.getElementById('edit-email').value.trim() || null),
+            height: parseFloat(document.getElementById('edit-height').value) || null,
+            weight: parseFloat(document.getElementById('edit-weight').value) || null,
+            marital_status: document.getElementById('edit-marital').value,
+            occupation: document.getElementById('edit-occupation').value.trim() || null,
+            blood_type: document.getElementById('edit-bloodtype').value || null,
+            insurance_type: parseInt(document.getElementById('edit-insurance').value) || null,
+            emergency_contact: document.getElementById('edit-emergency-contact').value.trim() || null,
+            emergency_phone: document.getElementById('edit-emergency-phone').value.trim() || null,
+            address: document.getElementById('edit-address').value.trim() || null
+        };
+        
+        console.log('表单数据:', formData);
+        
+        // 基本验证
+        if (!formData.name) {
+            alert('姓名不能为空');
+            return;
+        }
+        
+        if (!formData.customerId) {
+            alert('身份证号不能为空');
+            return;
+        }
+        
+        // 显示加载状态
+        const saveButton = document.querySelector('#basicInfoModal .btn-primary');
+        const originalText = saveButton.textContent;
+        saveButton.textContent = '保存中...';
+        saveButton.disabled = true;
+        
+        // 发送API请求
+        fetch('/api/customers/update', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => {
+            console.log('API响应状态:', response.status);
+            return response.json().then(data => {
+                if (!response.ok) {
+                    throw new Error(data.message || `HTTP ${response.status}: 更新失败`);
+                }
+                return data;
+            });
+        })
+        .then(result => {
+            console.log('更新成功:', result);
+            
+            // 更新页面显示的信息
+            document.getElementById('customer-name').textContent = formData.name;
+            document.getElementById('customer-gender').textContent = formData.gender;
+            document.getElementById('customer-birthday').textContent = formData.birthday;
+            document.getElementById('customer-idcard').textContent = formData.customerId;
+            document.getElementById('customer-phone').textContent = formData.phone || '-';
+            document.getElementById('customer-email').textContent = formData.email || '-';
+            document.getElementById('customer-height').textContent = formData.height ? `${formData.height}cm` : '-';
+            document.getElementById('customer-weight').textContent = formData.weight ? `${formData.weight}kg` : '-';
+            document.getElementById('customer-marital').textContent = formData.marital_status;
+            document.getElementById('customer-occupation').textContent = formData.occupation || '-';
+            document.getElementById('customer-blood-type').textContent = formData.blood_type || '-';
+            document.getElementById('customer-insurance-type').textContent = formData.insurance_type ? getInsuranceTypeName(formData.insurance_type) : '-';
+            document.getElementById('customer-emergency-contact').textContent = formData.emergency_contact || '-';
+            document.getElementById('customer-emergency-phone').textContent = formData.emergency_phone || '-';
+            document.getElementById('customer-address').textContent = formData.address || '-';
+            
+            // 更新页面标题
+            const pageTitle = document.querySelector('.customer-title h3');
+            if (pageTitle) {
+                pageTitle.innerHTML = `<i class="fas fa-user me-2"></i>客户档案 - ${formData.name}`;
+            }
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('basicInfoModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // 显示成功消息
+            if (typeof showMessage === 'function') {
+                showMessage('客户信息更新成功', 'success');
+            } else {
+                alert('客户信息更新成功');
+            }
+            
+            console.log('页面信息更新完成');
+        })
+        .catch(error => {
+            console.error('更新失败:', error);
+            alert(`更新失败: ${error.message}`);
+        })
+        .finally(() => {
+            // 恢复按钮状态
+            saveButton.textContent = originalText;
+            saveButton.disabled = false;
+        });
+        
+    } catch (error) {
+        console.error('保存时出错:', error);
+        alert(`保存时出错: ${error.message}`);
+    }
 }
 
 // 客户搜索功能
