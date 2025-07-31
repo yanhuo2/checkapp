@@ -27,11 +27,11 @@ function formatDateShort(dateString) {
     const day = date.getDate();
     const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const weekDay = weekDays[date.getDay()];
-    
+
     // 判断是否为今年
     const currentYear = new Date().getFullYear();
     const dateYear = date.getFullYear();
-    
+
     if (currentYear === dateYear) {
         return `${month}月${day}日 ${weekDay}`;
     } else {
@@ -76,8 +76,8 @@ function hasCriticalPositiveDiagnosis(customer) {
         '甲状腺功能减退', '前列腺增生', '肺结节', '血尿酸高',
         'HPV阳性', '子宫肌瘤', '乳腺增生', '宫颈糜烂'
     ];
-    
-    return customer.diagnosisResult.some(diagnosis => 
+
+    return customer.diagnosisResult.some(diagnosis =>
         criticalDiagnoses.includes(diagnosis)
     );
 }
@@ -113,18 +113,18 @@ function showSuccessMessage(message) {
             <span>${message}</span>
         </div>
     `;
-    
+
     // 添加到页面
     document.body.appendChild(alertDiv);
-    
+
     // 添加进入动画
     alertDiv.style.transform = 'translateX(100%)';
     alertDiv.style.transition = 'transform 0.3s ease';
-    
+
     setTimeout(() => {
         alertDiv.style.transform = 'translateX(0)';
     }, 10);
-    
+
     // 3秒后自动移除
     setTimeout(() => {
         alertDiv.style.transform = 'translateX(100%)';
@@ -184,15 +184,15 @@ function showMessage(message, type = 'info', duration = 3000) {
         min-width: 300px;
         max-width: 500px;
     `;
-    
+
     messageEl.innerHTML = `
         ${message}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
-    
+
     // 添加到页面
     document.body.appendChild(messageEl);
-    
+
     // 自动移除
     setTimeout(() => {
         if (messageEl.parentNode) {
@@ -209,6 +209,11 @@ function showSuccess(message) {
 // 错误提示
 function showError(message) {
     showMessage(message, 'error');
+}
+
+// 信息提示
+function showInfo(message) {
+    showMessage(message, 'info');
 }
 
 // 打开客户健康管理页面

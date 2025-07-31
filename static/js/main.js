@@ -1,14 +1,14 @@
 // 主应用逻辑
 
 // 页面初始化
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     initializeApp();
 });
 
 // 初始化应用
 function initializeApp() {
     console.log('开始初始化应用...');
-    
+
     // 检查必要的依赖是否已加载
     const dependencies = ['sampleData', 'taskTypes', 'taskTypeConfig', 'formatDate'];
     const missing = dependencies.filter(dep => typeof window[dep] === 'undefined');
@@ -17,24 +17,24 @@ function initializeApp() {
         setTimeout(initializeApp, 100); // 延迟重试
         return;
     }
-    
+
     // 设置默认的时间范围为近3天
     setDateRange('recent3');
-    
+
     // 设置默认的下次随访日期为一周后
     const nextWeek = new Date();
     nextWeek.setDate(nextWeek.getDate() + 7);
     if (document.getElementById('next-follow-up-date')) {
         document.getElementById('next-follow-up-date').value = nextWeek.toISOString().split('T')[0];
     }
-    
+
     // 初始化筛选条件展开收起功能
     initializeFilterCollapse();
-    
+
     // 初始化数据展示（添加延迟确保DOM完全准备好）
-    setTimeout(() => {
+    setTimeout(async () => {
         if (typeof loadTaskCategories === 'function') {
-            loadTaskCategories();
+            await loadTaskCategories();
         }
         if (typeof filterTasksByDateRange === 'function') {
             filterTasksByDateRange();
@@ -50,12 +50,12 @@ function initializeApp() {
 function initializeFilterCollapse() {
     const filterCollapse = document.getElementById('filterCollapse');
     const filterChevron = document.getElementById('filter-chevron');
-    
+
     if (filterCollapse && filterChevron) {
         filterCollapse.addEventListener('show.bs.collapse', function () {
             filterChevron.style.transform = 'rotate(0deg)';
         });
-        
+
         filterCollapse.addEventListener('hide.bs.collapse', function () {
             filterChevron.style.transform = 'rotate(-90deg)';
         });
@@ -81,14 +81,14 @@ function showPage(pageId) {
     // 隐藏所有页面
     const pages = document.querySelectorAll('.page-content');
     pages.forEach(page => page.style.display = 'none');
-    
+
     // 显示目标页面
     document.getElementById(pageId + '-page').style.display = 'block';
-    
+
     // 更新导航状态
     const navPills = document.querySelectorAll('.nav-pill');
     navPills.forEach(pill => pill.classList.remove('active'));
-    
+
     // 根据页面类型设置对应的导航按钮为活跃状态
     let activeNavSelector = '';
     if (pageId === 'tasks') {
@@ -98,24 +98,34 @@ function showPage(pageId) {
         // 其他页面，查找对应的导航按钮
         activeNavSelector = `.nav-pill[data-page="${pageId}"]`;
     }
-    
+
     const activePill = document.querySelector(activeNavSelector);
     if (activePill) {
         activePill.classList.add('active');
     }
-    
+
     // 根据页面刷新数据
-    switch(pageId) {
+    switch (pageId) {
         case 'tasks':
-            loadTaskCategories();
-            filterTasksByDateRange();
+            if (typeof loadTaskCategories === 'function') {
+                loadTaskCategories(); // 异步函数，不等待完成
+            }
+            if (typeof filterTasksByDateRange === 'function') {
+                filterTasksByDateRange();
+            }
             break;
         case 'customers':
-            loadCustomers();
+            if (typeof loadCustomers === 'function') {
+                loadCustomers();
+            }
             break;
         case 'statistics':
-            updateStatisticsPageWorkloadStats();
-            renderStatisticsPageTeamWorkload();
+            if (typeof updateStatisticsPageWorkloadStats === 'function') {
+                updateStatisticsPageWorkloadStats();
+            }
+            if (typeof renderStatisticsPageTeamWorkload === 'function') {
+                renderStatisticsPageTeamWorkload();
+            }
             break;
     }
 }
@@ -125,10 +135,10 @@ function setDateRange(range) {
     const today = new Date();
     const startDateEl = document.getElementById('start-date');
     const endDateEl = document.getElementById('end-date');
-    
+
     let startDate, endDate;
-    
-    switch(range) {
+
+    switch (range) {
         case 'today':
             startDate = endDate = today;
             break;
@@ -150,12 +160,12 @@ function setDateRange(range) {
             endDate = today;
             break;
     }
-    
+
     if (startDateEl) startDateEl.value = startDate.toISOString().split('T')[0];
     if (endDateEl) endDateEl.value = endDate.toISOString().split('T')[0];
-    
+
     // 不在这里更新按钮状态，由onclick事件处理
-    
+
     // 触发筛选
     filterTasksByDateRange();
 }
@@ -164,12 +174,12 @@ function setDateRange(range) {
 function filterTasksByDateRange() {
     const startDate = document.getElementById('start-date')?.value;
     const endDate = document.getElementById('end-date')?.value;
-    
+
     if (!startDate || !endDate) {
         console.warn('开始日期或结束日期未设置');
         return;
     }
-    
+
     // 更新当前显示的日期范围
     const currentDateDisplay = document.getElementById('current-date-display');
     if (currentDateDisplay) {
@@ -179,16 +189,16 @@ function filterTasksByDateRange() {
             currentDateDisplay.textContent = `${formatDateChinese(startDate)} - ${formatDateChinese(endDate)}`;
         }
     }
-    
+
     // 确保在调用函数之前检查是否已定义
     if (typeof selectedTaskType !== 'undefined') {
         selectedTaskType = '';
     }
-    
+
     if (typeof loadTaskCategories === 'function') {
         loadTaskCategories();
     }
-    
+
     if (typeof filterTasks === 'function') {
         filterTasks();
     }
@@ -200,7 +210,7 @@ function setDateRangeAndUpdateButton(button, range) {
     const buttons = button.parentElement.querySelectorAll('.btn-outline-primary');
     buttons.forEach(btn => btn.classList.remove('active'));
     button.classList.add('active');
-    
+
     // 设置日期范围
     setDateRange(range);
 } 
