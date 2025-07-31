@@ -124,17 +124,30 @@
                 document.getElementById('loading').style.display = 'none';
                 document.getElementById('main-content').style.display = 'block';
                 
-                // 设置页面标题
-                const titleElement = document.querySelector('.subtitle');
-                if (titleElement) {
-                    titleElement.textContent = `${customer.name} • 健康档案管理`;
-                }
+                // 延迟设置页面标题，确保客户名称已经正确填充
+                setTimeout(() => {
+                    const titleElement = document.querySelector('.subtitle');
+                    if (titleElement) {
+                        const customerNameElement = document.getElementById('customer-name');
+                        const customerName = customerNameElement ? customerNameElement.textContent.trim() : customer.name;
+                        if (customerName && customerName !== '加载中...' && customerName !== '未知') {
+                            titleElement.textContent = `${customerName} • 健康档案管理`;
+                            console.log('页面标题已更新为:', `${customerName} • 健康档案管理`);
+                        }
+                    }
+                }, 500);
                 
                 // 填充客户基本信息 - 由customer-profile-api.js处理，避免覆盖API数据
                 // fillCustomerBasicInfo(customer);
                 
                 // 填充健康信息
                 fillHealthInfo(customer);
+                
+                // 初始化健康信息管理器
+                if (window.initHealthInfoManager && currentCustomerId) {
+                    console.log('初始化健康信息管理器，客户ID:', currentCustomerId);
+                    window.initHealthInfoManager(currentCustomerId);
+                }
                 
                 // 加载体检记录
                 loadMedicalExamsWithCollapse(customer);
