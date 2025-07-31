@@ -39,8 +39,8 @@
         console.log('客户ID列表:', sampleData.customers.map(c => c.id));
         
         if (!currentCustomerId) {
-            console.warn('缺少客户ID参数，使用默认客户ID 1');
-            currentCustomerId = 1;
+            console.warn('缺少客户ID参数，使用默认客户ID 1646');
+            currentCustomerId = 1646;
             // 更新URL参数
             const newUrl = new URL(window.location);
             newUrl.searchParams.set('customerId', currentCustomerId);
@@ -60,16 +60,16 @@
             }
         }
         
-        // 如果仍然没有找到客户，使用默认的第一个客户并更新URL
+        // 注释掉fallback逻辑，因为我们现在依赖API数据而不是sample数据
+        // 如果在sample数据中找不到客户，这是正常的，因为我们会从API加载数据
         if (!customer) {
-            console.warn(`客户ID ${currentCustomerId} 不存在，使用默认客户`);
-            customer = sampleData.customers[0];
-            currentCustomerId = customer.id;
-            
-            // 更新URL参数但不刷新页面
-            const newUrl = new URL(window.location);
-            newUrl.searchParams.set('customerId', currentCustomerId);
-            window.history.replaceState({}, '', newUrl);
+            console.log(`客户ID ${currentCustomerId} 在示例数据中不存在，将通过API加载数据`);
+            // 创建一个临时的客户对象，真实数据会通过API加载
+            customer = {
+                id: currentCustomerId,
+                name: '加载中...',
+                loading: true
+            };
         }
         
         currentCustomer = customer;

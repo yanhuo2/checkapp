@@ -191,7 +191,7 @@
               
               let moreButton = '';
               if (remainingCount > 0) {
-                moreButton = `<span class="diagnosis-more-btn" onclick="showAllDiagnosis('${customer.Customer_ID}', '${customer.diagnosisNames.replace(/'/g, "\\'")}')">+${remainingCount}项</span>`;
+                moreButton = `<span class="diagnosis-more-btn" onclick="showAllDiagnosis('${customer.ID || customer.Customer_ID}', '${customer.diagnosisNames.replace(/'/g, "\\'")}')">+${remainingCount}项</span>`;
               }
               
               diagnosisDisplay = `<div class="diagnosis-tags">${diagnosisTags} ${moreButton}</div>`;
@@ -252,9 +252,9 @@
               <td>${diagnosisDisplay}</td>
               <td>${healthServiceDisplay}</td>
               <td>
-                <button type="button" class="btn btn-primary btn-sm rounded-pill" onclick="editCustomer('${customer.Customer_ID}')">
+                <a href="/customer-health?customerId=${customer.ID || customer.Customer_ID}&from=customers" class="btn btn-primary btn-sm rounded-pill">
                   <i class="fas fa-eye me-1"></i>详情
-                </button>
+                </a>
               </td>
             </tr>
           `;
@@ -264,10 +264,29 @@
       }
       
       // 查看客户详情函数 - 跳转到客户健康管理页面
-      function editCustomer(customerId) {
-        console.log('查看客户详情:', customerId);
-        // 跳转到客户健康管理页面
-        window.location.href = `/customer-health?customerId=${customerId}&from=customers`;
+      function editCustomer(customerIdOrNumber) {
+        console.log('查看客户详情:', customerIdOrNumber);
+        
+        // 如果传入的是身份证号（长度大于10），则需要先转换为ID
+        if (customerIdOrNumber && customerIdOrNumber.toString().length > 10) {
+          // 通过API获取客户ID
+          fetch(`/by-customer-number/${customerIdOrNumber}`)
+            .then(response => response.json())
+            .then(data => {
+              if (data && data.ID) {
+                window.location.href = `/customer-health?customerId=${data.ID}&from=customers`;
+              } else {
+                alert('无法找到该客户信息');
+              }
+            })
+            .catch(error => {
+              console.error('获取客户ID失败:', error);
+              alert('获取客户信息失败，请重试');
+            });
+        } else {
+          // 直接使用ID跳转
+          window.location.href = `/customer-health?customerId=${customerIdOrNumber}&from=customers`;
+        }
       }
       
       // 显示全部诊断结果
@@ -324,24 +343,26 @@
         });
       }
       
-      // 示例数据 - 模拟原型图数据
+      // 示例数据 - 模拟原型图数据（第一个客户使用李凤姣的真实ID）
       const sampleCustomers = [
         {
-          Customer_ID: 'C001',
-          name: '刘志强',
-          phone: '13800138001',
-          gender: '男',
-          birthday: '1969-01-01',
+          ID: 1646,
+          Customer_ID: 1646,
+          name: '李凤姣',
+          phone: '17764112051',
+          gender: '女',
+          birthday: '1974-04-15',
           Check_Date: '2024-01-15',
-          Order_Type: '全身体检',
-          Check_Group_Name: '北京某科技公司',
-          data_source_name: '北京协和医院',
-          diagnosisNames: '高血压III级,高脂血症',
-          Advice_Module_ID: 'M001',
-          AdviceModuleName: '心血管健康管理'
+          Order_Type: '个检',
+          Check_Group_Name: '',
+          data_source_name: '黄冈市中医院（体软）',
+          diagnosisNames: '双肾结石,右下肺肺大泡',
+          Advice_Module_ID: 4,
+          AdviceModuleName: '围绝经期管理'
         },
         {
-          Customer_ID: 'C002', 
+          ID: 1002,
+          Customer_ID: 1002, 
           name: '王美华',
           phone: '13800138002',
           gender: '女',
@@ -355,7 +376,8 @@
           AdviceModuleName: '妇女健康管理'
         },
         {
-          Customer_ID: 'C003',
+          ID: 1003,
+          Customer_ID: 1003,
           name: '陈建国',
           phone: '13800138003',
           gender: '男',
@@ -369,7 +391,8 @@
           AdviceModuleName: '心血管健康管理'
         },
         {
-          Customer_ID: 'C004',
+          ID: 1004,
+          Customer_ID: 1004,
           name: '李晓敏',
           phone: '13800138004',
           gender: '女',
@@ -383,7 +406,8 @@
           AdviceModuleName: '妇女健康管理'
         },
         {
-          Customer_ID: 'C005',
+          ID: 1005,
+          Customer_ID: 1005,
           name: '孙国华',
           phone: '13800138005',
           gender: '男',
@@ -410,8 +434,8 @@
           }
           
           // 使用正确的API端点，添加分页参数
-          const today = new Date().toISOString().split('T')[0];
-          const url = `/api/customers/past-day?startDate=&endDate=${today}&page=${page}&limit=${limit}`;
+          const endDate = '2030-12-31'; // 使用未来日期确保包含所有记录
+          const url = `/api/customers/past-day?startDate=&endDate=${endDate}&page=${page}&limit=${limit}`;
           
           let success = false;
           

@@ -135,6 +135,7 @@ export class WebController {
       return res.redirect('/login');
     }
 
+    // 渲染客户健康管理页面
     return res.render('customer-health', {
       title: '客户健康管理 - 健康管理系统',
       session: req.session,
@@ -143,7 +144,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-      customerId: (req.query.customerId as string) || 'C001'
+      customerId: (req.query.customerId as string) || '1646'
     });
   }
 

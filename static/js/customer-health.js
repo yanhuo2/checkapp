@@ -85,9 +85,8 @@
             console.log('客户ID列表:', sampleData.customers.map(c => c.id));
             
             if (!currentCustomerId) {
-                console.warn('缺少客户ID参数，使用默认客户ID 1');
-                currentCustomerId = 1;
-                window.currentCustomerId = currentCustomerId;
+                console.warn('缺少客户ID参数，使用默认客户ID 1646');
+                currentCustomerId = 1646;
                 // 更新URL参数
                 const newUrl = new URL(window.location);
                 newUrl.searchParams.set('customerId', currentCustomerId);
@@ -107,17 +106,16 @@
                 }
             }
             
-            // 如果仍然没有找到客户，使用默认的第一个客户并更新URL
+            // 注释掉fallback逻辑，因为我们现在依赖API数据而不是sample数据
+            // 如果在sample数据中找不到客户，这是正常的，因为我们会从API加载数据
             if (!customer) {
-                console.warn(`客户ID ${currentCustomerId} 不存在，使用默认客户`);
-                customer = sampleData.customers[0];
-                currentCustomerId = customer.id;
-                window.currentCustomerId = currentCustomerId;
-                
-                // 更新URL参数但不刷新页面
-                const newUrl = new URL(window.location);
-                newUrl.searchParams.set('customerId', currentCustomerId);
-                window.history.replaceState({}, '', newUrl);
+                console.log(`客户ID ${currentCustomerId} 在示例数据中不存在，将通过API加载数据`);
+                // 创建一个临时的客户对象，真实数据会通过API加载
+                customer = {
+                    id: currentCustomerId,
+                    name: '加载中...',
+                    loading: true
+                };
             }
             
             // 模拟加载
@@ -131,8 +129,8 @@
                     titleElement.textContent = `${customer.name} • 健康档案管理`;
                 }
                 
-                // 填充客户基本信息
-                fillCustomerBasicInfo(customer);
+                // 填充客户基本信息 - 由customer-profile-api.js处理，避免覆盖API数据
+                // fillCustomerBasicInfo(customer);
                 
                 // 填充健康信息
                 fillHealthInfo(customer);
@@ -1348,8 +1346,8 @@
 
         function generatePhoneQR() {
             const currentCustomer = getCustomerData(currentCustomerId);
-            if (!currentCustomer || !currentCustomer.phone) {
-                showMessage('客户手机号码信息不完整', 'error');
+            if (!currentCustomer || !currentCustomer.phone || currentCustomer.phone === '-') {
+                console.log('客户手机号码信息不完整，跳过二维码生成');
                 return;
             }
 
@@ -9467,7 +9465,7 @@ ${record.transcription}
         
         // 生成周报内容示例
         function generateWeeklyReportContent() {
-            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || sampleData.customers[0];
+            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || { id: currentCustomerId, name: '客户', loading: true };
             if (!customer) return '暂无客户数据';
             
             return `
@@ -9584,7 +9582,7 @@ ${record.transcription}
         
         // 生成月报内容示例
         function generateMonthlyReportContent() {
-            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || sampleData.customers[0];
+            const customer = sampleData.customers.find(c => c.id === currentCustomerId) || { id: currentCustomerId, name: '客户', loading: true };
             if (!customer) return '暂无客户数据';
             
             return `
@@ -12234,3 +12232,93 @@ ${record.transcription}
     window.saveTranscription = saveTranscription;
     window.resetTranscription = resetTranscription;
     window.exportTranscription = exportTranscription;
+    
+    // 定义全局编辑功能函数
+    window.editBasicInfo = function() {
+        console.log('editBasicInfo被调用');
+        console.log('currentCustomerId:', currentCustomerId);
+        
+        // 优先使用实际的客户数据，如果不存在则使用sample数据
+        let customer = null;
+        
+        // 先尝试使用API数据（从页面中获取当前显示的数据）
+        const nameElement = document.getElementById('customer-name');
+        if (nameElement && nameElement.textContent && nameElement.textContent !== '未知') {
+            customer = {
+                name: document.getElementById('customer-name')?.textContent || '',
+                gender: document.getElementById('customer-gender')?.textContent || '',
+                birthday: document.getElementById('customer-birthday')?.textContent || '',
+                idCard: document.getElementById('customer-idcard')?.textContent || '',
+                phone: document.getElementById('customer-phone')?.textContent || '',
+                email: document.getElementById('customer-email')?.textContent || '',
+                height: document.getElementById('customer-height')?.textContent?.replace('cm', '') || '',
+                weight: document.getElementById('customer-weight')?.textContent?.replace('kg', '') || '',
+                maritalStatus: document.getElementById('customer-marital')?.textContent || '',
+                address: document.getElementById('customer-address')?.textContent || ''
+            };
+            console.log('使用页面显示的实际数据:', customer);
+        } else {
+            // 如果没有实际数据，尝试使用sample数据
+            customer = sampleData.customers.find(c => c.id === currentCustomerId);
+            console.log('使用sample数据:', customer);
+        }
+        
+        if (!customer) {
+            console.log('未找到客户数据');
+            alert('无法获取客户信息，请刷新页面重试');
+            return;
+        }
+        
+        // 填充表单
+        try {
+            document.getElementById('edit-name').value = customer.name || '';
+            document.getElementById('edit-gender').value = customer.gender || '男';
+            document.getElementById('edit-birthday').value = customer.birthday || '';
+            document.getElementById('edit-idcard').value = customer.idCard || '';
+            document.getElementById('edit-phone').value = customer.phone || '';
+            document.getElementById('edit-email').value = customer.email || '';
+            document.getElementById('edit-height').value = customer.height || '';
+            document.getElementById('edit-weight').value = customer.weight || '';
+            document.getElementById('edit-marital').value = customer.maritalStatus || '未婚';
+            document.getElementById('edit-address').value = customer.address || '';
+            
+            console.log('表单填充完成');
+        } catch (error) {
+            console.error('填充表单时出错:', error);
+        }
+        
+        // 显示模态框
+        console.log('尝试显示基本信息编辑模态框');
+        try {
+            const modalElement = document.getElementById('basicInfoModal');
+            console.log('模态框元素:', modalElement);
+            const modal = new bootstrap.Modal(modalElement);
+            console.log('Bootstrap模态框实例:', modal);
+            modal.show();
+            console.log('模态框显示命令已执行');
+        } catch (error) {
+            console.error('显示模态框时出错:', error);
+            alert('显示编辑界面时出现错误，请检查浏览器控制台');
+        }
+    };
+    
+    window.saveBasicInfo = function() {
+        console.log('saveBasicInfo被调用');
+        // 保存逻辑可以后续实现
+        alert('保存功能待实现');
+    };
+    
+    window.addCustomerRelation = function() {
+        console.log('addCustomerRelation被调用');
+        alert('添加客户关系功能待实现');
+    };
+    
+    window.addExamRecord = function() {
+        console.log('addExamRecord被调用');
+        alert('添加体检记录功能待实现');
+    };
+    
+    window.addQuestionnaire = function() {
+        console.log('addQuestionnaire被调用');
+        alert('添加健康问卷功能待实现');
+    };

@@ -267,6 +267,96 @@ export class CustomerController {
     }
   }
 
+  @Get('api/customer-profile/:customerNumber')
+  @ApiOperation({ summary: '根据客户编号获取客户档案基本信息' })
+  @ApiResponse({
+    status: 200,
+    description: '返回客户档案基本信息',
+    schema: {
+      properties: {
+        customerNumber: { type: 'string' },
+        name: { type: 'string' },
+        gender: { type: 'string' },
+        age: { type: 'number' },
+        birthday: { type: 'string' },
+        phone: { type: 'string' },
+        email: { type: 'string' },
+        address: { type: 'string' },
+        occupation: { type: 'string' },
+        maritalStatus: { type: 'string' },
+        insuranceType: { type: 'string' },
+        bloodType: { type: 'string' },
+        emergencyContact: { type: 'string' },
+        emergencyPhone: { type: 'string' },
+        height: { type: 'number' },
+        weight: { type: 'number' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  async getCustomerProfile(@Param('customerNumber') customerNumber: string) {
+    try {
+      const profile = await this.customerService.getCustomerProfile(customerNumber);
+      if (!profile) {
+        throw new NotFoundException(`客户编号 ${customerNumber} 不存在`);
+      }
+      return profile;
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new HttpException(
+        `获取客户档案失败: ${error.message}`,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Get('api/customer-profile-by-id/:customerId')
+  @ApiOperation({ summary: '根据客户ID获取客户档案基本信息' })
+  @ApiResponse({
+    status: 200,
+    description: '返回客户档案基本信息',
+    schema: {
+      properties: {
+        customerNumber: { type: 'string' },
+        name: { type: 'string' },
+        gender: { type: 'string' },
+        age: { type: 'number' },
+        birthday: { type: 'string' },
+        phone: { type: 'string' },
+        email: { type: 'string' },
+        address: { type: 'string' },
+        occupation: { type: 'string' },
+        maritalStatus: { type: 'string' },
+        insuranceType: { type: 'string' },
+        bloodType: { type: 'string' },
+        emergencyContact: { type: 'string' },
+        emergencyPhone: { type: 'string' },
+        height: { type: 'number' },
+        weight: { type: 'number' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  async getCustomerProfileById(@Param('customerId') customerId: string) {
+    try {
+      const profile = await this.customerService.getCustomerProfileById(parseInt(customerId));
+      if (!profile) {
+        throw new NotFoundException(`客户ID ${customerId} 不存在`);
+      }
+      return profile;
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new HttpException(
+        `获取客户档案失败: ${error.message}`,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
   @Get('api/customers/past-day')
   @ApiOperation({ summary: '获取客户列表（以客户为维度，每个客户只显示最近一次体检记录）' })
   @ApiResponse({ status: 200, description: '返回客户列表数据' })
