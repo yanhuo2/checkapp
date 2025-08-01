@@ -1230,18 +1230,23 @@
             showMessage('正在连接外呼系统...', 'info');
             
             // 模拟外呼过程
-            setTimeout(() => {
+            setTimeout(async () => {
                 showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
-                
-                setTimeout(() => {
-                    if (Math.random() > 0.3) { // 70% 概率接通
-                        showMessage('通话已接通，正在记录通话内容...', 'success');
-                        startCallRecording();
-                    } else {
-                        showMessage('客户未接听，已自动记录未接随访记录', 'warning');
-                        addCallRecord('no_answer', 0, '客户未接听电话');
-                    }
-                }, 2000);
+                try {
+                    await window.tccc.Call.startOutboundCall({ phoneNumber: number.value })
+                    console.log('呼叫成功')
+                  } catch (error) {
+                    console.error(`呼出失败：${error.message}`)
+                  }
+                // setTimeout(() => {
+                //     if (Math.random() > 0.3) { // 70% 概率接通
+                //         showMessage('通话已接通，正在记录通话内容...', 'success');
+                //         startCallRecording();
+                //     } else {
+                //         showMessage('客户未接听，已自动记录未接随访记录', 'warning');
+                //         addCallRecord('no_answer', 0, '客户未接听电话');
+                //     }
+                // }, 2000);
             }, 1000);
         }
 
