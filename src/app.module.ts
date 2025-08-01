@@ -64,6 +64,7 @@ import { HospitalController, HospitalApiController } from './hospital/hospital.c
 import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
+import { CallModule } from './call/call.module';
 
 @Module({
   imports: [
@@ -141,6 +142,7 @@ import { CustomerRelationshipModule } from './customer-relationship/customer-rel
     SurveyResponseModule,
     FollowupModule,
     CustomerRelationshipModule,
+    CallModule,
   ],
   controllers: [
     AppController,

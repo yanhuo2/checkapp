@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,9 +10,11 @@
     <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <link href="/static/css/fonts.css" rel="stylesheet">
     <link href="/static/css/dashboard.css" rel="stylesheet">
+    <link href="/static/css/callcenter.css" rel="stylesheet">
 </head>
+
 <body>
-    <%- include('partials/navigation', { currentPage: 'followup-tasks', user: user }) %>
+    <%- include('partials/navigation', { currentPage: 'followup-tasks' , user: user }) %>
 
     <!-- 主要内容区域 -->
     <div class="main-container">
@@ -22,7 +25,8 @@
                 <div class="row mb-4">
                     <div class="col-12">
                         <div class="card filter-card">
-                            <div class="card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="true" aria-controls="filterCollapse" style="cursor: pointer;">
+                                <div class="card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
+                                    aria-expanded="false" aria-controls="filterCollapse" style="cursor: pointer;">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <h6 class="mb-0">
                                         <i class="fas fa-filter me-2"></i>筛选条件
@@ -30,16 +34,18 @@
                                     <i class="fas fa-chevron-down transition-rotate" id="filter-chevron"></i>
                                 </div>
                             </div>
-                            <div class="collapse show" id="filterCollapse">
+                                <div class="collapse" id="filterCollapse">
                                 <div class="card-body">
                                     <div class="row align-items-center">
                                         <div class="col-md-3">
                                             <label class="form-label fw-500">开始日期</label>
-                                            <input type="date" class="form-control" id="start-date" onchange="filterTasksByDateRange()">
+                                                <input type="date" class="form-control" id="start-date"
+                                                    onchange="handleDateRangeChange()">
                                         </div>
                                         <div class="col-md-3">
                                             <label class="form-label fw-500">结束日期</label>
-                                            <input type="date" class="form-control" id="end-date" onchange="filterTasksByDateRange()">
+                                                <input type="date" class="form-control" id="end-date"
+                                                    onchange="handleDateRangeChange()">
                                         </div>
                                         <div class="col-md-3">
                                             <label class="form-label fw-500">任务状态</label>
@@ -68,12 +74,17 @@
                                     <div class="row mt-3">
                                         <div class="col-12">
                                             <div class="d-flex gap-2">
-                                                <button class="btn btn-outline-primary btn-sm" onclick="setDateRangeAndUpdateButton(this, 'today')">今天</button>
-                                                <button class="btn btn-outline-primary btn-sm" onclick="setDateRangeAndUpdateButton(this, 'yesterday')">昨天</button>
-                                                <button class="btn btn-outline-primary btn-sm active" onclick="setDateRangeAndUpdateButton(this, 'recent3')">近3天</button>
-                                                <button class="btn btn-outline-primary btn-sm" onclick="setDateRangeAndUpdateButton(this, 'week')">本周</button>
-                                                <button class="btn btn-outline-primary btn-sm" onclick="setDateRangeAndUpdateButton(this, 'month')">本月</button>
-                                            </div>
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                        onclick="setDateRangeAndUpdateButton(this, 'today')">今天</button>
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                        onclick="setDateRangeAndUpdateButton(this, 'yesterday')">昨天</button>
+                                                    <button class="btn btn-outline-primary btn-sm active"
+                                                        onclick="setDateRangeAndUpdateButton(this, 'recent3')">近3天</button>
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                        onclick="setDateRangeAndUpdateButton(this, 'week')">本周</button>
+                                                    <button class="btn btn-outline-primary btn-sm"
+                                                        onclick="setDateRangeAndUpdateButton(this, 'month')">本月</button>
+                                                </div>
                                         </div>
                                     </div>
                                 </div>
@@ -142,8 +153,10 @@
                             <div class="col-md-4">
                                 <div class="search-box">
                                     <div class="input-group">
-                                        <input type="text" class="form-control" id="customer-search" placeholder="搜索客户..." onkeyup="searchCustomers()">
-                                        <button class="btn btn-outline-secondary" type="button" onclick="searchCustomers()">
+                                            <input type="text" class="form-control" id="customer-search"
+                                                placeholder="搜索客户..." onkeyup="searchCustomers()">
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="searchCustomers()">
                                             <i class="fas fa-search"></i>
                                         </button>
                                     </div>
@@ -204,7 +217,8 @@
                                         <div class="workload-label">工作量分</div>
                                     </div>
                                 </div>
-                                <button class="btn btn-outline-info btn-sm w-100 mt-2" onclick="showWorkloadDetails()">
+                                    <button class="btn btn-outline-info btn-sm w-100 mt-2"
+                                        onclick="showWorkloadDetails()">
                                     <i class="fas fa-eye me-1"></i>查看详情
                                 </button>
                             </div>
@@ -305,11 +319,13 @@
                                         </div>
                                     </div>
                                     <div class="progress mt-3">
-                                        <div class="progress-bar bg-success" role="progressbar" style="width: 70%" id="completionRate">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: 70%"
+                                                id="completionRate">
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div class="text-center mt-2">
-                                        <small class="text-muted">完成率: <span id="completionPercentage">70%</span></small>
+                                        <div class="text-center mt-2">
+                                            <small class="text-muted">完成率: <span
+                                                    id="completionPercentage">70%</span></small>
                                     </div>
                                 </div>
                             </div>
@@ -373,7 +389,8 @@
                                         </div>
                                     </div>
                                     <div class="text-center mt-3">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="viewDetailedAnalysis()">
+                                            <button class="btn btn-outline-primary btn-sm"
+                                                onclick="viewDetailedAnalysis()">
                                             <i class="fas fa-chart-line me-1"></i>详细分析
                                         </button>
                                     </div>
@@ -424,375 +441,233 @@
     <script src="/static/js/medical-exam-data.js"></script>
     <script src="/static/js/data-manager.js"></script>
     <script src="/static/js/followup-script-data.js"></script>
+        <script src="/static/js/template/callcenter.js"></script>
+        <script src="/static/js/callcenter-debug.js"></script>
     <script src="/static/js/tasks.js"></script>
     <script src="/static/js/customers.js"></script>
+        <script src="/static/js/dashboard.js"></script>
     <script src="/static/js/main.js"></script>
     
     <script>
-        // ===========================================
-        // 工作量统计和分配功能
-        // ===========================================
-        
-        // 团队成员数据
-        const teamMembers = [
-            {
-                id: 'user_001',
+            // ===============================================
+            // 页面初始化和数据源切换配置
+            // ===============================================
+
+            // 设置用户信息（传递给 dashboard.js）
+            window.user = {
                 name: '<%= user?.name || "李医生" %>',
-                role: '<%= user?.role || "健康管理师" %>',
-                maxWorkload: 100,
-                currentTasks: 15,
-                completedToday: 8,
-                workloadScore: 75
-            },
-            {
-                id: 'user_002',
-                name: '张护士',
-                role: '护理师',
-                maxWorkload: 80,
-                currentTasks: 12,
-                completedToday: 6,
-                workloadScore: 60
-            },
-            {
-                id: 'user_003',
-                name: '王客服',
-                role: '客服专员',
-                maxWorkload: 120,
-                currentTasks: 18,
-                completedToday: 10,
-                workloadScore: 90
-            },
-            {
-                id: 'user_004',
-                name: '刘助理',
-                role: '助理',
-                maxWorkload: 60,
-                currentTasks: 8,
-                completedToday: 4,
-                workloadScore: 40
-            }
-        ];
-        
-        // 任务权重配置
-        const taskWeights = {
-            '重大阳性检后随访': 15,
-            '重大阳性复查提醒': 12,
-            'VIP检后随访': 10,
-            '重点公司检后随访': 8,
-            '常规检后随访': 5,
-            '检前提醒': 3,
-            '预约确认': 2,
-            '年度复查提醒': 4
-        };
-        
-        // 初始化工作量统计
-        function initializeWorkloadStats() {
-            updateTodayWorkloadStats();
-            renderTeamWorkload();
-        }
-        
-        // 更新今日工作量统计
-        function updateTodayWorkloadStats() {
-            const today = new Date().toISOString().split('T')[0];
-            const todayTasks = (window.sampleData && window.sampleData.tasks) ? window.sampleData.tasks.filter(task => 
-                task.date === today && task.assignee === '<%= user?.name || "李医生" %>'
-            ) : [];
-            
-            const totalTasks = todayTasks.length;
-            const completedTasks = todayTasks.filter(task => task.status === 'completed').length;
-            const workloadScore = todayTasks.reduce((sum, task) => sum + (taskWeights[task.type] || 5), 0);
-            
-            const totalTasksEl = document.getElementById('total-tasks-today');
-            const completedTasksEl = document.getElementById('completed-tasks-today');
-            const workloadScoreEl = document.getElementById('workload-score-today');
-            
-            if (totalTasksEl) totalTasksEl.textContent = totalTasks;
-            if (completedTasksEl) completedTasksEl.textContent = completedTasks;
-            if (workloadScoreEl) workloadScoreEl.textContent = workloadScore;
-        }
+                role: '<%= user?.role || "健康管理师" %>'
+            };
 
-        // 更新统计页面的工作量统计
-        function updateStatisticsPageWorkloadStats() {
-            const today = new Date().toISOString().split('T')[0];
-            const todayTasks = window.sampleData ? window.sampleData.tasks.filter(task => 
-                task.date === today && task.assignee === '<%= user?.name || "李医生" %>'
-            ) : [];
-            
-            const totalTasks = todayTasks.length;
-            const completedTasks = todayTasks.filter(task => task.status === 'completed').length;
-            const workloadScore = todayTasks.reduce((sum, task) => sum + (taskWeights[task.type] || 5), 0);
-            
-            const totalTasksEl = document.getElementById('stats-total-tasks-today');
-            const completedTasksEl = document.getElementById('stats-completed-tasks-today');
-            const workloadScoreEl = document.getElementById('stats-workload-score-today');
-            
-            if (totalTasksEl) totalTasksEl.textContent = totalTasks;
-            if (completedTasksEl) completedTasksEl.textContent = completedTasks;
-            if (workloadScoreEl) workloadScoreEl.textContent = workloadScore;
-        }
-        
-        // 渲染团队工作量
-        function renderTeamWorkload() {
-            const container = document.getElementById('team-workload-list');
-            if (!container) return;
-            
-            container.innerHTML = teamMembers.map(member => {
-                const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
-                const isOverloaded = workloadPercentage > 85;
-                
-                return `
-                    <div class="team-member-item">
-                        <div class="team-member-info">
-                            <div class="team-member-avatar">${member.name.charAt(0)}</div>
-                            <div class="team-member-name">${member.name}</div>
-                        </div>
-                        <div class="workload-indicator">
-                            <div class="workload-bar">
-                                <div class="workload-fill" style="width: ${Math.min(workloadPercentage, 100)}%"></div>
-                            </div>
-                            <span class="workload-percentage ${isOverloaded ? 'workload-overload' : ''}">${workloadPercentage}%</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+            // 页面加载时优先初始化数据源，然后显示页面
+            document.addEventListener('DOMContentLoaded', async function () {
+                try {
+                    // 显示加载中状态
+                    showLoadingState();
 
-        // 渲染统计页面的团队工作量
-        function renderStatisticsPageTeamWorkload() {
-            const container = document.getElementById('stats-team-workload-list');
-            if (!container) return;
-            
-            container.innerHTML = teamMembers.map(member => {
-                const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
-                const isOverloaded = workloadPercentage > 85;
-                
-                return `
-                    <div class="team-member-item">
-                        <div class="team-member-info">
-                            <div class="team-member-avatar">${member.name.charAt(0)}</div>
-                            <div class="team-member-name">${member.name}</div>
-                        </div>
-                        <div class="workload-indicator">
-                            <div class="workload-bar">
-                                <div class="workload-fill" style="width: ${Math.min(workloadPercentage, 100)}%"></div>
-                            </div>
-                            <span class="workload-percentage ${isOverloaded ? 'workload-overload' : ''}">${workloadPercentage}%</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+                    // 等待脚本加载完成
+                    await new Promise(resolve => setTimeout(resolve, 500));
 
-        // 显示工作量详情
-        function showWorkloadDetails() {
-            const modalContent = `
-                <div class="custom-modal" id="workload-detail-modal">
-                    <div class="custom-modal-content" style="max-width: 800px;">
-                        <div class="custom-modal-header">
-                            <h3><i class="fas fa-chart-bar me-2"></i>工作量详细统计</h3>
-                            <span class="close" onclick="this.closest('.custom-modal').remove()">&times;</span>
-                        </div>
-                        <div class="custom-modal-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h5>团队成员详情</h5>
-                                    ${teamMembers.map(member => `
-                                        <div class="card mb-2">
-                                            <div class="card-body p-3">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <strong>${member.name}</strong>
-                                                        <small class="text-muted d-block">${member.role}</small>
-                                                    </div>
-                                                    <div class="text-end">
-                                                        <div class="workload-score">
-                                                            <i class="fas fa-tasks me-1"></i>${member.workloadScore}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2">
-                                                    <small>当前任务: ${member.currentTasks}个 | 今日完成: ${member.completedToday}个</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                                <div class="col-md-6">
-                                    <h5>任务权重配置</h5>
-                                    ${Object.entries(taskWeights).map(([type, weight]) => `
-                                        <div class="d-flex justify-content-between py-1">
-                                            <span>${type}</span>
-                                            <span class="badge bg-primary">${weight}分</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', modalContent);
-        }
-        
-        // 监听来自其他页面的消息
-        window.addEventListener('message', function(event) {
-            if (event.data && event.data.action === 'showPage') {
-                showPage(event.data.page);
-            }
-        });
-        
-        // 页面加载时检查哈希值
-        document.addEventListener('DOMContentLoaded', function() {
+                    // 优先尝试 CallCenter API
+                    let dataSourceInitialized = false;
+
+                    if (window.CallCenter && typeof switchDataSource === 'function') {
+                        console.log('检测到 CallCenter API，正在初始化...');
+                        try {
+                            await switchDataSource(true);
+                            console.log('CallCenter API 初始化成功');
+                            dataSourceInitialized = true;
+                        } catch (error) {
+                            console.error('CallCenter API 初始化失败:', error);
+                            console.log('回退到样本数据');
+                        }
+                    }
+
+                    // 如果 API 初始化失败，使用样本数据
+                    if (!dataSourceInitialized) {
+                        console.log('使用样本数据作为后备方案');
+                        if (typeof switchDataSource === 'function') {
+                            await switchDataSource(false);
+                        }
+                    }
+
+                    // 隐藏加载状态
+                    hideLoadingState();
+
+                    // 数据源初始化完成后，显示页面
             const hash = window.location.hash.substring(1); // 去掉 # 号
             if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
+                        if (typeof showPage === 'function') {
                 showPage(hash);
+                        }
             } else {
                 // 默认显示随访任务页面
+                        if (typeof showPage === 'function') {
                 showPage('tasks');
             }
-            
-            // 初始化工作量统计
-            setTimeout(() => {
-                initializeWorkloadStats();
-            }, 1000);
-        });
-        
-        // 首页仪表板功能
-        
-        // 打卡功能
-        function performCheckOut() {
-            const now = new Date();
-            const currentTime = now.toTimeString().slice(0, 5);
-            document.getElementById('checkOutTime').textContent = currentTime;
-            document.getElementById('checkOutTime').className = 'badge bg-success';
-            
-            // 计算工作时长
-            const checkInTime = '08:30';
-            const checkIn = new Date(`2024-01-01 ${checkInTime}`);
-            const checkOut = new Date(`2024-01-01 ${currentTime}`);
-            const diffMs = checkOut - checkIn;
-            const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-            const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-            
-            document.getElementById('workDuration').textContent = `${diffHours}小时${diffMinutes}分`;
-            
-            // 更新按钮
-            event.target.innerHTML = '<i class="fas fa-check me-1"></i>已打卡';
-            event.target.disabled = true;
-            event.target.className = 'btn btn-success btn-sm';
-            
-            showToast('下班打卡成功！', 'success');
-        }
-        
-        // 查看详细分析
-        function viewDetailedAnalysis() {
-            showToast('正在打开详细分析报告...', 'info');
-            setTimeout(() => {
-                alert('详细分析功能：\n\n1. 客户健康风险评估\n2. 疾病趋势分析\n3. 预防建议报告\n4. 干预效果评估\n\n详细报告已生成，可导出PDF格式。');
-            }, 1000);
-        }
-        
-        // 初始化仪表板数据
-        function initializeDashboard() {
-            // 模拟实时数据更新
-            setTimeout(() => {
-                updateBusinessStats();
-            }, 2000);
-        }
-        
-        // 更新业务统计数据
-        function updateBusinessStats() {
-            const stats = {
-                totalCustomers: Math.floor(Math.random() * 50) + 150,
-                activeCustomers: Math.floor(Math.random() * 30) + 80,
-                completedTasks: Math.floor(Math.random() * 20) + 35,
-                pendingTasks: Math.floor(Math.random() * 15) + 10
-            };
-            
-            Object.entries(stats).forEach(([key, value]) => {
-                const element = document.getElementById(key);
-                if (element) {
-                    animateCounter(element, parseInt(element.textContent), value);
+                    }
+
+                } catch (error) {
+                    console.error('初始化过程出现错误:', error);
+                    hideLoadingState();
+                    showErrorState('系统初始化失败，请刷新页面重试');
                 }
             });
-            
-            // 更新完成率
-            const completionRate = Math.round((stats.completedTasks / (stats.completedTasks + stats.pendingTasks)) * 100);
-            document.getElementById('completionRate').style.width = completionRate + '%';
-            document.getElementById('completionPercentage').textContent = completionRate + '%';
-        }
-        
-        // 数字动画效果
-        function animateCounter(element, start, end) {
-            const duration = 1000;
-            const range = end - start;
-            const increment = range / (duration / 16);
-            let current = start;
-            
-            const timer = setInterval(() => {
-                current += increment;
-                if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
-                    current = end;
-                    clearInterval(timer);
+
+            // 监听来自其他页面的消息
+            window.addEventListener('message', function (event) {
+                if (event.data && event.data.action === 'showPage' && typeof showPage === 'function') {
+                    showPage(event.data.page);
                 }
-                element.textContent = Math.floor(current);
-            }, 16);
-        }
-        
-        // 通用提示功能
-        function showToast(message, type = 'info') {
-            // 创建 toast 元素
-            const toast = document.createElement('div');
-            toast.className = `alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} toast-message`;
-            toast.style.cssText = `
+            });
+
+            // 加载状态管理函数
+            function showLoadingState() {
+                // 创建全局加载遮罩
+                const loadingOverlay = document.createElement('div');
+                loadingOverlay.id = 'global-loading-overlay';
+                loadingOverlay.style.cssText = `
                 position: fixed;
-                top: 20px;
-                right: 20px;
-                z-index: 9999;
-                min-width: 300px;
-                animation: slideIn 0.3s ease-out;
-            `;
-            toast.innerHTML = `
-                <div class="d-flex align-items-center">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} me-2"></i>
-                    ${message}
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(255, 255, 255, 0.9);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 10000;
+                    backdrop-filter: blur(2px);
+                `;
+                loadingOverlay.innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="
+                            width: 40px;
+                            height: 40px;
+                            border: 4px solid #f3f3f3;
+                            border-top: 4px solid #007bff;
+                            border-radius: 50%;
+                            animation: spin 1s linear infinite;
+                            margin: 0 auto 15px;
+                        "></div>
+                        <div style="font-size: 16px; color: #666;">
+                            正在初始化数据源...
+                        </div>
                 </div>
             `;
             
-            // 添加动画样式
-            if (!document.querySelector('#toast-styles')) {
+                // 添加旋转动画
+                if (!document.querySelector('#loading-styles')) {
                 const style = document.createElement('style');
-                style.id = 'toast-styles';
+                    style.id = 'loading-styles';
                 style.textContent = `
-                    @keyframes slideIn {
-                        from { transform: translateX(100%); opacity: 0; }
-                        to { transform: translateX(0); opacity: 1; }
-                    }
-                    @keyframes slideOut {
-                        from { transform: translateX(0); opacity: 1; }
-                        to { transform: translateX(100%); opacity: 0; }
+                        @keyframes spin {
+                            0% { transform: rotate(0deg); }
+                            100% { transform: rotate(360deg); }
                     }
                 `;
                 document.head.appendChild(style);
             }
             
-            document.body.appendChild(toast);
-            
-            // 3秒后自动消失
-            setTimeout(() => {
-                toast.style.animation = 'slideOut 0.3s ease-out';
-                setTimeout(() => {
-                    if (toast.parentNode) {
-                        toast.parentNode.removeChild(toast);
-                    }
-                }, 300);
-            }, 3000);
-        }
-        
-        // 页面加载完成后初始化仪表板
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeDashboard();
-        });
+                document.body.appendChild(loadingOverlay);
+            }
+
+            function hideLoadingState() {
+                const loadingOverlay = document.getElementById('global-loading-overlay');
+                if (loadingOverlay) {
+                    loadingOverlay.remove();
+                }
+            }
+
+            function showErrorState(message) {
+                const errorOverlay = document.createElement('div');
+                errorOverlay.id = 'global-error-overlay';
+                errorOverlay.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(255, 255, 255, 0.95);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 10001;
+                `;
+                errorOverlay.innerHTML = `
+                    <div style="text-align: center; max-width: 400px; padding: 30px;">
+                        <div style="
+                            width: 60px;
+                            height: 60px;
+                            background: #dc3545;
+                            border-radius: 50%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            margin: 0 auto 20px;
+                            color: white;
+                            font-size: 24px;
+                        ">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <h4 style="color: #dc3545; margin-bottom: 15px;">初始化失败</h4>
+                        <p style="color: #666; margin-bottom: 20px;">${message}</p>
+                        <button 
+                            onclick="window.location.reload()" 
+                            style="
+                                background: #007bff;
+                                color: white;
+                                border: none;
+                                padding: 10px 20px;
+                                border-radius: 5px;
+                                cursor: pointer;
+                                font-size: 14px;
+                            "
+                        >
+                            <i class="fas fa-redo me-2"></i>重新加载
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(errorOverlay);
+            }
+
+            // 添加数据源切换按钮（用于调试和测试）
+            if (window.location.search.includes('debug=true')) {
+                document.addEventListener('DOMContentLoaded', function () {
+                    const debugPanel = document.createElement('div');
+                    debugPanel.style.cssText = `
+                    position: fixed;
+                    top: 10px;
+                    left: 10px;
+                    z-index: 10000;
+                    background: rgba(0,0,0,0.9);
+                    color: white;
+                    padding: 15px;
+                    border-radius: 8px;
+                    font-size: 12px;
+                    font-family: monospace;
+                    max-width: 300px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                `;
+                    debugPanel.innerHTML = `
+                    <div style="font-weight: bold; margin-bottom: 10px;">🔧 CallCenter 调试面板</div>
+                    <div style="margin-bottom: 8px;">
+                        <button onclick="switchDataSource(false)" style="margin: 2px; padding: 4px 8px;">样本数据</button>
+                        <button onclick="switchDataSource(true)" style="margin: 2px; padding: 4px 8px;">CallCenter API</button>
+                    </div>
+                    <div style="margin-bottom: 8px;">
+                        <button onclick="debugCallCenter()" style="margin: 2px; padding: 4px 8px;">诊断信息</button>
+                        <button onclick="testCallCenterLogin()" style="margin: 2px; padding: 4px 8px;">测试登录</button>
+                    </div>
+                    <div style="font-size: 10px; color: #ccc;">
+                        打开控制台查看详细日志
+                    </div>
+                `;
+                    document.body.appendChild(debugPanel);
+                });
+            }
     </script>
 </body>
+
 </html> 

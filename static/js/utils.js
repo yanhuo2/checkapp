@@ -27,11 +27,11 @@ function formatDateShort(dateString) {
     const day = date.getDate();
     const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const weekDay = weekDays[date.getDay()];
-    
+
     // 判断是否为今年
     const currentYear = new Date().getFullYear();
     const dateYear = date.getFullYear();
-    
+
     if (currentYear === dateYear) {
         return `${month}月${day}日 ${weekDay}`;
     } else {
@@ -41,14 +41,14 @@ function formatDateShort(dateString) {
 
 function getNextCallTime(task) {
     // 模拟下次拨打时间逻辑
-    const baseTime = new Date();
+    const baseTime = new Date(task.scheduledDateTime);
     baseTime.setMinutes(baseTime.getMinutes() + Math.floor(Math.random() * 120) + 30);
     return baseTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
 
 function getLastCallTime(task) {
     // 模拟上次拨打时间逻辑
-    const baseTime = new Date();
+    const baseTime = new Date(task.lastContactedDateTime);
     baseTime.setMinutes(baseTime.getMinutes() - Math.floor(Math.random() * 240) - 15);
     return baseTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
@@ -76,8 +76,8 @@ function hasCriticalPositiveDiagnosis(customer) {
         '甲状腺功能减退', '前列腺增生', '肺结节', '血尿酸高',
         'HPV阳性', '子宫肌瘤', '乳腺增生', '宫颈糜烂'
     ];
-    
-    return customer.diagnosisResult.some(diagnosis => 
+
+    return customer.diagnosisResult.some(diagnosis =>
         criticalDiagnoses.includes(diagnosis)
     );
 }
@@ -113,18 +113,18 @@ function showSuccessMessage(message) {
             <span>${message}</span>
         </div>
     `;
-    
+
     // 添加到页面
     document.body.appendChild(alertDiv);
-    
+
     // 添加进入动画
     alertDiv.style.transform = 'translateX(100%)';
     alertDiv.style.transition = 'transform 0.3s ease';
-    
+
     setTimeout(() => {
         alertDiv.style.transform = 'translateX(0)';
     }, 10);
-    
+
     // 3秒后自动移除
     setTimeout(() => {
         alertDiv.style.transform = 'translateX(100%)';
@@ -184,15 +184,15 @@ function showMessage(message, type = 'info', duration = 3000) {
         min-width: 300px;
         max-width: 500px;
     `;
-    
+
     messageEl.innerHTML = `
         ${message}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
-    
+
     // 添加到页面
     document.body.appendChild(messageEl);
-    
+
     // 自动移除
     setTimeout(() => {
         if (messageEl.parentNode) {
@@ -211,9 +211,15 @@ function showError(message) {
     showMessage(message, 'error');
 }
 
+// 信息提示
+function showInfo(message) {
+    showMessage(message, 'info');
+}
+
 // 打开客户健康管理页面
-function openCustomerHealth(customerId, fromPage = 'customers') {
-    const url = `customer-health.html?customerId=${customerId}&from=${fromPage}`;
+function openCustomerHealth(customerId, fromPage = 'customers', rawId) {
+    console.log(customerId, 'customerId')
+    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}`;
     window.open(url, '_blank');
 }
 
@@ -221,4 +227,5 @@ function openCustomerHealth(customerId, fromPage = 'customers') {
 window.formatDate = formatDate;
 window.addDays = addDays;
 window.formatDateChinese = formatDateChinese;
-window.formatDateShort = formatDateShort; 
+window.formatDateShort = formatDateShort;
+window.openCustomerHealth = openCustomerHealth; // 将健康管理函数暴露到全局 
