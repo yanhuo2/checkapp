@@ -42,8 +42,9 @@ export class CallController {
       SdkAppId: +sdkAppId,
       SeatUserId: userId,
     };
-    client.CreateSDKLoginToken(params).then(
+    return client.CreateSDKLoginToken(params).then(
       (data) => {
+        console.log(data,'datata')
         return {
           token: data.Token,
           sdkUrl: data.SdkURL,
