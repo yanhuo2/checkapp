@@ -503,6 +503,150 @@ class CallCenter {
 
         return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     }
+
+    /**
+     * 完成任务
+     * @param {string} jobId - 任务ID
+     * @param {string} [jobSessionId] - 会话ID（可选）
+     * @param {string} [remark] - 备注信息
+     * @param {number} [coopLevel] - 合作度级别，0-5
+     */
+    async completeJob(jobId, jobSessionId = null, remark = '', coopLevel = 5) {
+        await this.ensureAuthenticated();
+
+        if (!jobId) {
+            throw new Error('任务ID不能为空');
+        }
+
+        const requestData = {
+            jobId: jobId,
+            jobSessionId: jobSessionId,
+            remark: remark,
+            coopLevel: coopLevel
+        };
+
+        try {
+            const response = await this.makeRequest(
+                `${this.callCenterUrl}/complete-job?api-version=${this.apiVersion}`,
+                'POST',
+                requestData
+            );
+
+            console.log(`任务完成: ${jobId}`);
+            return response;
+        } catch (error) {
+            console.error('完成任务失败:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 取消任务
+     * @param {string} jobId - 任务ID
+     * @param {string} [jobSessionId] - 会话ID（可选）
+     * @param {string} [reason] - 取消原因
+     */
+    async cancelJob(jobId, jobSessionId = null, reason = '客户不配合') {
+        await this.ensureAuthenticated();
+
+        if (!jobId) {
+            throw new Error('任务ID不能为空');
+        }
+
+        const requestData = {
+            jobId: jobId,
+            jobSessionId: jobSessionId,
+            reason: reason
+        };
+
+        try {
+            const response = await this.makeRequest(
+                `${this.callCenterUrl}/cancel-job?api-version=${this.apiVersion}`,
+                'POST',
+                requestData
+            );
+
+            console.log(`任务取消: ${jobId}`);
+            return response;
+        } catch (error) {
+            console.error('取消任务失败:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 延迟任务
+     * @param {string} jobId - 任务ID
+     * @param {string} scheduledDateTime - 预定的延迟时间
+     * @param {string} [jobSessionId] - 会话ID（可选）
+     * @param {string} [remark] - 备注信息
+     * @param {number} [coopLevel] - 合作度级别，0-5
+     */
+    async delayJob(jobId, scheduledDateTime, jobSessionId = null, remark = '客户要求稍后再联系', coopLevel = 3) {
+        await this.ensureAuthenticated();
+
+        if (!jobId) {
+            throw new Error('任务ID不能为空');
+        }
+
+        if (!scheduledDateTime) {
+            throw new Error('延迟时间不能为空');
+        }
+
+        const requestData = {
+            jobId: jobId,
+            jobSessionId: jobSessionId,
+            remark: remark,
+            coopLevel: coopLevel,
+            scheduledDateTime: scheduledDateTime
+        };
+
+        try {
+            const response = await this.makeRequest(
+                `${this.callCenterUrl}/delay-job?api-version=${this.apiVersion}`,
+                'POST',
+                requestData
+            );
+
+            console.log(`任务延迟: ${jobId}, 延迟到: ${scheduledDateTime}`);
+            return response;
+        } catch (error) {
+            console.error('延迟任务失败:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 批量取消任务
+     * @param {Array<string>} jobIds - 任务ID数组
+     * @param {string} [reason] - 取消原因
+     */
+    async cancelJobs(jobIds, reason = '批量取消任务') {
+        await this.ensureAuthenticated();
+
+        if (!jobIds || !Array.isArray(jobIds) || jobIds.length === 0) {
+            throw new Error('任务ID数组不能为空');
+        }
+
+        const requestData = {
+            jobIds: jobIds,
+            reason: reason
+        };
+
+        try {
+            const response = await this.makeRequest(
+                `${this.callCenterUrl}/cancel-jobs?api-version=${this.apiVersion}`,
+                'POST',
+                requestData
+            );
+
+            console.log(`批量取消任务: ${jobIds.length}个任务`);
+            return response;
+        } catch (error) {
+            console.error('批量取消任务失败:', error);
+            throw error;
+        }
+    }
 }
 
 // 将TaskProgress和LipidRiskLevel暴露给全局作用域
