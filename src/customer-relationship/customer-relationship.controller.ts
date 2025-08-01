@@ -248,6 +248,25 @@ export class CustomerRelationshipController {
   }
 
   /**
+   * 获取指定客户相关的所有操作日志（包括已删除关系的记录）
+   */
+  @Get('logs/customer/:customerId')
+  async findCustomerOperationLogs(@Param('customerId', ParseIntPipe) customerId: number) {
+    try {
+      const result = await this.customerRelationshipService.findCustomerOperationLogs(customerId);
+
+      return {
+        success: true,
+        message: '查询成功',
+        data: result,
+      };
+    } catch (error) {
+      this.logger.error(`获取客户操作日志失败: 客户ID ${customerId}`, error);
+      throw error;
+    }
+  }
+
+  /**
    * 获取所有启用的关系类型
    */
   @Get('types/all')

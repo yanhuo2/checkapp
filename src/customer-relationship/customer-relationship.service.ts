@@ -201,10 +201,14 @@ export class CustomerRelationshipService {
     await queryRunner.startTransaction();
 
     try {
+      this.logger.debug(`开始删除客户关系: ID=${id}, 操作人=${operatorInfo.name}`);
+      
       const relationship = await this.findById(id);
       if (!relationship) {
         throw new NotFoundException('客户关系不存在');
       }
+
+      this.logger.debug(`找到待删除关系: ${relationship.customerId} -> ${relationship.relatedCustomerId}`);
 
       // 获取相关客户信息并记录删除前的数据
       const relatedCustomer = await this.customerService.findOne(relationship.relatedCustomerId);
@@ -212,6 +216,8 @@ export class CustomerRelationshipService {
         ...relationship,
         relatedCustomerName: relatedCustomer?.name || '未知客户'
       };
+
+      this.logger.debug(`准备记录删除操作日志: 客户=${oldData.relatedCustomerName}`);
 
       // 记录操作日志
       await this.createOperationLog(
@@ -223,6 +229,8 @@ export class CustomerRelationshipService {
         operationReason || '删除客户关系',
         queryRunner,
       );
+
+      this.logger.debug(`删除操作日志记录完成`);
 
       // 删除关系记录
       await queryRunner.manager.delete(CustomerRelationship, id);
@@ -609,6 +617,32 @@ export class CustomerRelationshipService {
   }
 
   /**
+   * 获取指定客户相关的所有操作日志（包括已删除关系的记录）
+   */
+  async findCustomerOperationLogs(customerId: number): Promise<RelationshipOperationLog[]> {
+    try {
+      // 通过查询操作日志表，找出所有与该客户相关的操作记录
+      // 这里需要通过oldData或newData中的客户信息来匹配
+      const logs = await this.operationLogRepository
+        .createQueryBuilder('log')
+        .where(
+          `(JSON_EXTRACT(log.old_data, '$.customerId') = :customerId OR 
+            JSON_EXTRACT(log.old_data, '$.relatedCustomerId') = :customerId OR
+            JSON_EXTRACT(log.new_data, '$.customerId') = :customerId OR
+            JSON_EXTRACT(log.new_data, '$.relatedCustomerId') = :customerId)`,
+          { customerId }
+        )
+        .orderBy('log.create_time', 'DESC')
+        .getMany();
+
+      return logs;
+    } catch (error) {
+      this.logger.error(`获取客户操作日志失败: 客户ID ${customerId}`, error);
+      throw error;
+    }
+  }
+
+  /**
    * 验证关系数据
    */
   private async validateRelationshipData(createDto: CreateCustomerRelationshipDto, skipDuplicateCheck: boolean = false): Promise<void> {
@@ -883,12 +917,19 @@ export class CustomerRelationshipService {
 
       const savedReverseRelationship = await queryRunner.manager.save(reverseRelationship);
 
+      // 获取相关客户信息用于日志记录
+      const reverseRelatedCustomer = await this.customerService.findOne(savedReverseRelationship.relatedCustomerId);
+      const reverseLogData = {
+        ...savedReverseRelationship,
+        relatedCustomerName: reverseRelatedCustomer?.name || '未知客户'
+      };
+
       await this.createOperationLog(
         savedReverseRelationship.id,
         'create',
         operatorInfo,
         null,
-        savedReverseRelationship,
+        reverseLogData,
         '自动创建反向关系',
         queryRunner,
       );
@@ -931,20 +972,54 @@ export class CustomerRelationshipService {
       关联客户: ${relatedCustomer.name}(${relatedCustomer.gender})
     `);
 
-    // 根据关系类型和性别确定反向关系
+    // 使用公共的反向关系映射逻辑
+    return this.calculateReverseRelationshipType(
+      relationshipTypeId,
+      customer.gender,
+      relatedCustomer.gender
+    );
+  }
+
+  /**
+   * 计算反向关系类型ID（公共方法）
+   * 
+   * 业务逻辑说明：
+   * - 当用户设置 "A是B的X关系" 时，反向关系就是 "B是A的Y关系"
+   * - 对于父母子女关系，需要根据发起人（A）的性别来确定反向关系
+   * 
+   * @param relationshipTypeId 正向关系类型ID
+   * @param initiatorGender 发起人性别（设置关系的人）
+   * @param targetGender 目标人性别（被设置关系的人）
+   * @returns 反向关系类型ID
+   */
+  public calculateReverseRelationshipType(
+    relationshipTypeId: number,
+    initiatorGender: string,
+    targetGender: string
+  ): number | null {
     switch (relationshipTypeId) {
-      case 1: // 父亲 -> 根据关联客户性别决定是儿子还是女儿
-        return relatedCustomer.gender === '男' ? 3 : 4; // 儿子 : 女儿
-      case 2: // 母亲 -> 根据关联客户性别决定是儿子还是女儿  
-        return relatedCustomer.gender === '男' ? 3 : 4; // 儿子 : 女儿
-      case 3: // 儿子 -> 根据发起客户性别决定是父亲还是母亲
-        return customer.gender === '男' ? 1 : 2; // 父亲 : 母亲
-      case 4: // 女儿 -> 根据发起客户性别决定是父亲还是母亲
-        return customer.gender === '男' ? 1 : 2; // 父亲 : 母亲
+      case 1: // 父亲 -> 根据发起人性别决定是儿子还是女儿
+        // 例如：曾哲宇(男)设置熊志文为父亲 -> 熊志文的儿子是曾哲宇
+        return initiatorGender === '男' ? 3 : 4; // 儿子 : 女儿
+      
+      case 2: // 母亲 -> 根据发起人性别决定是儿子还是女儿  
+        // 例如：曾哲宇(男)设置李母亲为母亲 -> 李母亲的儿子是曾哲宇
+        return initiatorGender === '男' ? 3 : 4; // 儿子 : 女儿
+      
+      case 3: // 儿子 -> 根据发起人性别决定是父亲还是母亲
+        // 例如：丁红梅(女)设置曾哲宇为儿子 -> 曾哲宇的母亲是丁红梅
+        return initiatorGender === '男' ? 1 : 2; // 父亲 : 母亲
+      
+      case 4: // 女儿 -> 根据发起人性别决定是父亲还是母亲
+        // 例如：丁红梅(女)设置小女孩为女儿 -> 小女孩的母亲是丁红梅
+        return initiatorGender === '男' ? 1 : 2; // 父亲 : 母亲
+      
       case 5: // 配偶 -> 配偶（对称关系）
         return 5;
+      
       case 6: // 其他 -> 其他（对称关系）
         return 6;
+      
       default:
         this.logger.warn(`未知的关系类型ID: ${relationshipTypeId}`);
         return null;
@@ -1101,8 +1176,12 @@ export class CustomerRelationshipService {
     operationReason: string,
     queryRunner: any,
   ): Promise<void> {
+    this.logger.debug(`创建操作日志: relationshipId=${relationshipId}, operationType=${operationType}, operator=${operatorInfo.name}`);
+    
     // 生成详细的操作描述
     const operationDetails = this.generateDetailedOperationDescription(operationType, oldData, newData);
+    
+    this.logger.debug(`生成的操作描述: ${operationDetails}`);
     
     const log = this.operationLogRepository.create({
       relationshipId,
@@ -1111,13 +1190,17 @@ export class CustomerRelationshipService {
       operatorName: operatorInfo.name,
       operatorRole: operatorInfo.role,
       operationDetails,
-      oldData: oldData ? JSON.stringify(oldData) : null,
-      newData: newData ? JSON.stringify(newData) : null,
+      oldData: oldData,
+      newData: newData,
       operationReason,
       clientIp: operatorInfo.ip,
     });
 
-    await queryRunner.manager.save(log);
+    this.logger.debug(`准备保存操作日志到数据库`);
+    
+    const savedLog = await queryRunner.manager.save(log);
+    
+    this.logger.debug(`操作日志保存成功: ID=${savedLog.id}`);
   }
 
   /**
