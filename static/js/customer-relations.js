@@ -11,7 +11,16 @@ let relationSearchTimeout = null;
 // 客户关系管理类
 class CustomerRelationsManager {
     constructor() {
+        this.hasDataLoaded = false; // 数据加载状态标志
         this.initializeEventListeners();
+        
+        // 如果页面已经设置了客户ID，立即尝试加载数据
+        setTimeout(() => {
+            if (window.currentCustomerId && !this.hasDataLoaded) {
+                console.log('CustomerRelations已加载，自动刷新客户关系数据，客户ID:', window.currentCustomerId);
+                this.refreshCustomerRelations();
+            }
+        }, 100); // 短暂延迟确保DOM已就绪
     }
 
     /**
@@ -19,6 +28,30 @@ class CustomerRelationsManager {
      */
     initializeEventListeners() {
         // 可以在这里添加全局事件监听器
+    }
+
+    /**
+     * 显示客户关系列表loading状态
+     */
+    showRelationsLoading() {
+        const container = document.getElementById('customer-relations-list');
+        if (container) {
+            container.innerHTML = `
+                <div class="text-center p-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <div class="mt-2 text-muted">正在加载客户关系数据...</div>
+                </div>
+            `;
+        }
+    }
+
+    /**
+     * 隐藏客户关系列表loading状态
+     */
+    hideRelationsLoading() {
+        // loading状态会在fillCustomerRelations方法中被替换，无需额外操作
     }
 
     /**
@@ -395,6 +428,9 @@ class CustomerRelationsManager {
      */
     async refreshCustomerRelations() {
         try {
+            // 显示loading状态
+            this.showRelationsLoading();
+            
             // 确保使用全局的currentCustomerId
             const customerId = window.currentCustomerId;
             console.log('正在获取客户关系数据，客户ID:', customerId);
@@ -451,6 +487,10 @@ class CustomerRelationsManager {
             } else {
                 this.fillCustomerRelations([]);
             }
+        } finally {
+            // 无论成功或失败都隐藏loading状态并标记数据已加载
+            this.hideRelationsLoading();
+            this.hasDataLoaded = true;
         }
     }
 

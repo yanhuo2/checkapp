@@ -54,6 +54,24 @@
             
             // 调用后端接口获取客户关系数据
             CustomerRelations.refreshCustomerRelations();
+        } else if (customer.id) {
+            // 如果CustomerRelations还没加载，先显示loading状态
+            console.log('UI Manager: CustomerRelations尚未加载，显示loading状态');
+            const container = document.getElementById('customer-relations-list');
+            if (container) {
+                container.innerHTML = `
+                    <div class="text-center p-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <div class="mt-2 text-muted">正在加载客户关系数据...</div>
+                    </div>
+                `;
+            }
+            
+            // 设置全局客户ID，等待CustomerRelations加载完成后使用
+            window.currentCustomerId = customer.id;
+            window.currentCustomer = customer;
         }
     };
 
