@@ -8236,19 +8236,72 @@ ${record.transcription}
 
         
         // 显示操作日志模态框
-        function showOperationLog(moduleId) {
+        async function showOperationLog(moduleId) {
+            console.log('showOperationLog 被调用，moduleId:', moduleId);
             const moduleName = moduleNames[moduleId] || moduleId;
-            const logs = operationLogs[moduleId] || [];
             
             // 设置标题
             document.getElementById('logModalTitle').textContent = moduleName;
             
-            // 渲染日志表格
-            renderOperationLogTable(logs);
+            if (moduleId === 'customer-relations') {
+                console.log('处理客户关系模块的操作记录');
+                // 客户关系模块：获取当前客户的所有关系操作记录
+                await showAllCustomerRelationLogs();
+            } else {
+                console.log('使用静态数据，moduleId:', moduleId);
+                // 其他模块：使用静态数据
+                const logs = operationLogs[moduleId] || [];
+                renderOperationLogTable(logs);
+            }
             
             // 显示模态框
             new bootstrap.Modal(document.getElementById('operationLogModal')).show();
         }
+
+        // 显示当前客户的所有关系操作记录
+        async function showAllCustomerRelationLogs() {
+            try {
+                console.log('showAllCustomerRelationLogs 开始执行');
+                console.log('当前客户ID:', window.currentCustomerId);
+                
+                if (!window.currentCustomerId) {
+                    console.log('没有客户ID，显示空数据');
+                    renderOperationLogTable([]);
+                    return;
+                }
+
+                // 直接获取当前客户相关的所有操作记录（包括已删除关系的记录）
+                console.log('获取客户所有操作记录，URL:', `/customer-relationship/logs/customer/${window.currentCustomerId}`);
+                const allLogsResponse = await fetch(`/customer-relationship/logs/customer/${window.currentCustomerId}`);
+                const allLogsResult = await allLogsResponse.json();
+                
+                console.log('操作日志查询响应:', allLogsResult);
+
+                if (!allLogsResponse.ok) {
+                    throw new Error(allLogsResult.message || '获取客户操作记录失败');
+                }
+
+                const allLogs = (allLogsResult.data || []).map(log => ({
+                    content: log.operationDetails || log.operation_details || '无操作详情',
+                    timestamp: log.createTime || log.create_time,
+                    operator: log.operatorName || log.operator_name || '未知操作员',
+                    role: log.operatorRole || log.operator_role || '未知角色'
+                }));
+                
+                console.log('获取到操作日志数量:', allLogs.length);
+
+                // 按时间排序
+                allLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                renderOperationLogTable(allLogs);
+
+            } catch (error) {
+                console.error('获取客户关系操作记录失败:', error);
+                renderOperationLogTable([]);
+            }
+        }
+
+
         
         // 渲染操作日志表格
         function renderOperationLogTable(logs) {
@@ -8272,13 +8325,13 @@ ${record.transcription}
                         <span>${log.content}</span>
                     </td>
                     <td>
+                        <small class="text-muted">${formatLogTimestamp(log.timestamp)}</small>
+                    </td>
+                    <td>
                         <span class="fw-medium">${log.operator}</span>
                     </td>
                     <td>
                         <span>${log.role}</span>
-                    </td>
-                    <td>
-                        <small class="text-muted">${formatLogTimestamp(log.timestamp)}</small>
                     </td>
                 </tr>
             `).join('');
@@ -8288,17 +8341,38 @@ ${record.transcription}
         function formatLogTimestamp(timestamp) {
             const date = new Date(timestamp);
             const now = new Date();
-            const diffMs = now - date;
-            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            
+            // 获取数据库实际存储的日期（假设数据库存储的是UTC+8本地时间）
+            // 从UTC时间戳还原数据库的本地日期
+            const utcDate = new Date(timestamp);
+            const timezoneOffset = 8 * 60 * 60 * 1000; // UTC+8 偏移量（毫秒）
+            const dbLocalDate = new Date(utcDate.getTime() - timezoneOffset);
+            
+            // 获取今天的日期（本地时间）
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const targetDate = new Date(dbLocalDate.getFullYear(), dbLocalDate.getMonth(), dbLocalDate.getDate());
+            
+            // 计算日期差异（以天为单位）
+            const diffTime = today.getTime() - targetDate.getTime();
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            // 格式化时间为 HH:MM（使用本地显示时间）
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const timeStr = hours + ':' + minutes;
             
             if (diffDays === 0) {
-                return '今天 ' + date.toTimeString().slice(0, 5);
+                return '今天 ' + timeStr;
             } else if (diffDays === 1) {
-                return '昨天 ' + date.toTimeString().slice(0, 5);
+                return '昨天 ' + timeStr;
             } else if (diffDays < 7) {
-                return diffDays + '天前';
+                return diffDays + '天前 ' + timeStr;
             } else {
-                return date.toLocaleDateString() + ' ' + date.toTimeString().slice(0, 5);
+                // 显示完整日期
+                const year = dbLocalDate.getFullYear();
+                const month = String(dbLocalDate.getMonth() + 1).padStart(2, '0');
+                const day = String(dbLocalDate.getDate()).padStart(2, '0');
+                return year + '/' + month + '/' + day + ' ' + timeStr;
             }
         }
         

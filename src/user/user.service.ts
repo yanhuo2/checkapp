@@ -139,6 +139,10 @@ export class UserService {
     });
   }
 
+  async findOneWithPosition(id: number): Promise<User> {
+    return this.findOne(id);
+  }
+
   async findByUsername(username: string): Promise<User> {
     return this.userRepository.findOne({
       where: { username },

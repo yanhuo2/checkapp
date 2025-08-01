@@ -42,8 +42,13 @@ export class RelationshipOperationLog {
 
   /**
    * 关联的关系记录
+   * 注意：这里不使用外键约束，因为操作日志需要永久保存用于审计
+   * 即使关系记录被删除，日志也应该保留
    */
-  @ManyToOne(() => CustomerRelationship, { nullable: true })
+  @ManyToOne(() => CustomerRelationship, { 
+    nullable: true,
+    createForeignKeyConstraints: false  // 明确禁用外键约束
+  })
   @JoinColumn({ name: 'relationship_id' })
   relationship: CustomerRelationship;
 

@@ -15,6 +15,7 @@ import {
 import { Request } from 'express';
 import { CustomerRelationshipService } from './customer-relationship.service';
 import { RelationshipTypeService } from './relationship-type.service';
+import { UserService } from '../user/user.service';
 import { CreateCustomerRelationshipDto } from './dto/create-customer-relationship.dto';
 import { UpdateCustomerRelationshipDto } from './dto/update-customer-relationship.dto';
 import { QueryCustomerRelationshipDto } from './dto/query-customer-relationship.dto';
@@ -32,6 +33,7 @@ export class CustomerRelationshipController {
   constructor(
     private readonly customerRelationshipService: CustomerRelationshipService,
     private readonly relationshipTypeService: RelationshipTypeService,
+    private readonly userService: UserService,
   ) {}
 
   /**
@@ -41,7 +43,7 @@ export class CustomerRelationshipController {
   async create(@Body() createDto: CreateCustomerRelationshipDto, @Req() req: Request) {
     try {
       // 从请求中获取操作员信息
-      const operatorInfo = this.extractOperatorInfo(req);
+      const operatorInfo = await this.extractOperatorInfo(req);
       
       const result = await this.customerRelationshipService.create(createDto, operatorInfo);
       
@@ -183,7 +185,7 @@ export class CustomerRelationshipController {
     @Req() req: Request,
   ) {
     try {
-      const operatorInfo = this.extractOperatorInfo(req);
+      const operatorInfo = await this.extractOperatorInfo(req);
       
       const result = await this.customerRelationshipService.update(id, updateDto, operatorInfo);
 
@@ -210,7 +212,7 @@ export class CustomerRelationshipController {
     @Req() req: Request,
   ) {
     try {
-      const operatorInfo = this.extractOperatorInfo(req);
+      const operatorInfo = await this.extractOperatorInfo(req);
       
       await this.customerRelationshipService.remove(id, operatorInfo, operationReason);
 
@@ -241,6 +243,25 @@ export class CustomerRelationshipController {
       };
     } catch (error) {
       this.logger.error(`获取操作日志失败: 关系ID ${id}`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取指定客户相关的所有操作日志（包括已删除关系的记录）
+   */
+  @Get('logs/customer/:customerId')
+  async findCustomerOperationLogs(@Param('customerId', ParseIntPipe) customerId: number) {
+    try {
+      const result = await this.customerRelationshipService.findCustomerOperationLogs(customerId);
+
+      return {
+        success: true,
+        message: '查询成功',
+        data: result,
+      };
+    } catch (error) {
+      this.logger.error(`获取客户操作日志失败: 客户ID ${customerId}`, error);
       throw error;
     }
   }
@@ -298,7 +319,7 @@ export class CustomerRelationshipController {
   async initializeRelationshipTypes(@Req() req: Request) {
     try {
       // 检查管理员权限（这里简化处理，实际应该检查用户角色）
-      const operatorInfo = this.extractOperatorInfo(req);
+      const operatorInfo = await this.extractOperatorInfo(req);
       if (operatorInfo.role !== 'admin') {
         return {
           success: false,
@@ -392,20 +413,55 @@ export class CustomerRelationshipController {
   /**
    * 从请求中提取操作员信息
    */
-  private extractOperatorInfo(req: Request): { id: number; name: string; role: string; ip?: string } {
-    // 这里应该从JWT token或session中获取用户信息
-    // 目前简化处理，实际应该与认证系统集成
-    const user = (req as any).user || {
-      id: 1,
-      name: '系统管理员',
-      role: 'admin',
-    };
-
-    return {
-      id: user.id,
-      name: user.name || user.username,
-      role: user.role,
-      ip: req.ip || req.connection.remoteAddress,
-    };
+  private async extractOperatorInfo(req: Request): Promise<{ id: number; name: string; role: string; ip?: string }> {
+    try {
+      // 从session中获取用户ID
+      const userId = (req.session as any)?.userId;
+      
+      if (userId) {
+        // 从数据库获取用户详细信息，包括关联的职位信息
+        const user = await this.userService.findOneWithPosition(userId);
+        
+        if (user) {
+          return {
+            id: user.ID,
+            name: user.name,
+            role: user.position?.name || '未知角色',
+            ip: req.ip || req.connection.remoteAddress,
+          };
+        }
+      }
+      
+      // 如果无法获取用户信息，使用session中的信息作为备选
+      const sessionUserName = (req.session as any)?.userName;
+      const sessionUserRole = (req.session as any)?.userRole;
+      
+      if (sessionUserName) {
+        return {
+          id: userId || 0,
+          name: sessionUserName,
+          role: sessionUserRole || '未知角色',
+          ip: req.ip || req.connection.remoteAddress,
+        };
+      }
+      
+      // 最后的备选方案
+      return {
+        id: 0,
+        name: '系统用户',
+        role: '系统',
+        ip: req.ip || req.connection.remoteAddress,
+      };
+    } catch (error) {
+      this.logger.error('获取操作员信息失败:', error);
+      
+      // 出错时的备选方案
+      return {
+        id: 0,
+        name: '系统用户',
+        role: '系统',
+        ip: req.ip || req.connection.remoteAddress,
+      };
+    }
   }
 } 
