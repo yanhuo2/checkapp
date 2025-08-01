@@ -1235,9 +1235,9 @@
                 try {
                     await window.tccc.Call.startOutboundCall({ phoneNumber: number.value })
                     console.log('呼叫成功')
-                  } catch (error) {
-                    console.error(`呼出失败：${error.message}`)
-                  }
+                } catch (error) {
+                    showMessage(`呼出失败：${error.message}`, 'error')
+                }
                 // setTimeout(() => {
                 //     if (Math.random() > 0.3) { // 70% 概率接通
                 //         showMessage('通话已接通，正在记录通话内容...', 'success');
