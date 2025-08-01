@@ -108,6 +108,45 @@
                             </select>
                         </div>
                     </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">职业</label>
+                            <input type="text" class="form-control" id="edit-occupation" placeholder="请输入职业">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">血型</label>
+                            <select class="form-select" id="edit-bloodtype">
+                                <option value="">请选择血型</option>
+                                <option value="A">A型</option>
+                                <option value="B">B型</option>
+                                <option value="AB">AB型</option>
+                                <option value="O">O型</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">医保类型</label>
+                            <select class="form-select" id="edit-insurance">
+                                <option value="">请选择医保类型</option>
+                                <option value="1">城镇职工基本医疗保险</option>
+                                <option value="2">城镇居民基本医疗保险</option>
+                                <option value="3">新型农村合作医疗</option>
+                                <option value="4">商业医疗保险</option>
+                                <option value="5">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">紧急联系人</label>
+                            <input type="text" class="form-control" id="edit-emergency-contact" placeholder="请输入紧急联系人姓名">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">紧急联系电话</label>
+                            <input type="tel" class="form-control" id="edit-emergency-phone" placeholder="请输入紧急联系电话">
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">地址</label>
                         <textarea class="form-control" id="edit-address" rows="2" placeholder="请输入详细地址"></textarea>
@@ -459,4 +498,66 @@
     </div>
 </div>
 
-<!-- 其他模态框可以在这里添加 -->
+<!-- 健康信息编辑模态框 -->
+<div class="modal fade" id="healthInfoModal" tabindex="-1" aria-labelledby="healthInfoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="healthInfoModalLabel">编辑健康信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="healthInfoForm">
+                    <div class="mb-3">
+                        <label for="health-info-type" class="form-label">信息类型</label>
+                        <input type="text" class="form-control" id="health-info-type" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="health-info-content" class="form-label">详细内容</label>
+                        <textarea class="form-control" id="health-info-content" rows="4" placeholder="请输入详细信息..." required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="health-info-operator" class="form-label">操作人员</label>
+                        <input type="text" class="form-control" id="health-info-operator" placeholder="请输入操作人员姓名">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveHealthInfo()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 生活方式编辑模态框 -->
+<div class="modal fade" id="lifestyleModal" tabindex="-1" aria-labelledby="lifestyleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lifestyleModalLabel">编辑生活方式</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="lifestyleForm">
+                    <div class="mb-3">
+                        <label for="lifestyle-type" class="form-label">生活方式类型</label>
+                        <input type="text" class="form-control" id="lifestyle-type" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lifestyle-content" class="form-label">详细描述</label>
+                        <textarea class="form-control" id="lifestyle-content" rows="3" placeholder="请详细描述..." required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lifestyle-operator" class="form-label">操作人员</label>
+                        <input type="text" class="form-control" id="lifestyle-operator" placeholder="请输入操作人员姓名">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveLifestyle()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>

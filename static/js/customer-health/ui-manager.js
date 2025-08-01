@@ -9,7 +9,10 @@
     window.fillCustomerBasicInfo = function(customer) {
         if (!customer) return;
 
+        console.log('fillCustomerBasicInfo被调用，客户数据:', customer);
+
         // 填充基本信息 - 兼容API数据格式和sample数据格式
+        // 只在元素为空或显示"加载中"、"未知"时才更新
         const elements = {
             'customer-name': customer.name || '未知',
             'customer-gender': customer.gender || '未知',
@@ -21,13 +24,30 @@
             'customer-weight': customer.weight ? (customer.weight.toString().includes('kg') ? customer.weight : `${customer.weight}kg`) : '未知',
             'customer-marital': (customer.maritalStatus && customer.maritalStatus !== '-') ? customer.maritalStatus : '未知',
             'customer-email': (customer.email && customer.email !== '-') ? customer.email : '未知',
-            'customer-address': (customer.address && customer.address !== '-') ? customer.address : '未知'
+            'customer-address': (customer.address && customer.address !== '-') ? customer.address : '未知',
+            'customer-occupation': (customer.occupation && customer.occupation !== '-') ? customer.occupation : '-',
+            'customer-blood-type': (customer.bloodType && customer.bloodType !== '-') ? customer.bloodType : '-',
+            'customer-insurance-type': (customer.insuranceType && customer.insuranceType !== '-' && customer.insuranceType !== '未知') ? customer.insuranceType : '未知',
+            'customer-emergency-contact': (customer.emergencyContact && customer.emergencyContact !== '-') ? customer.emergencyContact : '-',
+            'customer-emergency-phone': (customer.emergencyPhone && customer.emergencyPhone !== '-') ? customer.emergencyPhone : '-'
         };
 
         Object.entries(elements).forEach(([id, value]) => {
             const element = document.getElementById(id);
             if (element) {
-                element.textContent = value;
+                const currentText = element.textContent.trim();
+                // 只在当前为空、"加载中"、"未知"或明显错误的情况下才更新
+                if (!currentText || 
+                    currentText === '' || 
+                    currentText === '加载中...' || 
+                    currentText === '加载中' ||
+                    (currentText === '未知' && value !== '未知') ||
+                    (currentText === '-' && value !== '-')) {
+                    console.log(`更新${id}: "${currentText}" -> "${value}"`);
+                    element.textContent = value;
+                } else {
+                    console.log(`保持${id}现有值: "${currentText}"`);
+                }
             }
         });
 

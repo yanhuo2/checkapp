@@ -52,8 +52,10 @@ export class CustomerService {
           c.address,
           c.occupation,
           CASE 
-            WHEN c.marital_status = 1 THEN '已婚'
-            WHEN c.marital_status = 0 THEN '未婚'
+            WHEN c.marital_status = 1 THEN '未婚'
+            WHEN c.marital_status = 2 THEN '已婚'
+            WHEN c.marital_status = 3 THEN '离异'
+            WHEN c.marital_status = 4 THEN '丧偶'
             ELSE '未知'
           END as maritalStatus,
           CASE 
@@ -70,20 +72,18 @@ export class CustomerService {
           -- 从最新的体检记录中获取身高体重
           (
             SELECT per.height 
-            FROM Orders o 
-            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
-            WHERE o.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
+            FROM Physical_Exam_Record per
+            WHERE per.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
             AND per.height IS NOT NULL 
-            ORDER BY o.Order_Time DESC 
+            ORDER BY per.exam_date DESC 
             LIMIT 1
           ) as height,
           (
             SELECT per.weight 
-            FROM Orders o 
-            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
-            WHERE o.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
+            FROM Physical_Exam_Record per
+            WHERE per.Customer_ID = (SELECT ID FROM Customer WHERE Customer_Number = ?)
             AND per.weight IS NOT NULL 
-            ORDER BY o.Order_Time DESC 
+            ORDER BY per.exam_date DESC 
             LIMIT 1
           ) as weight
         FROM Customer c
@@ -138,8 +138,10 @@ export class CustomerService {
           c.address,
           c.occupation,
           CASE 
-            WHEN c.marital_status = 1 THEN '已婚'
-            WHEN c.marital_status = 0 THEN '未婚'
+            WHEN c.marital_status = 1 THEN '未婚'
+            WHEN c.marital_status = 2 THEN '已婚'
+            WHEN c.marital_status = 3 THEN '离异'
+            WHEN c.marital_status = 4 THEN '丧偶'
             ELSE '未知'
           END as maritalStatus,
           CASE 
@@ -156,20 +158,18 @@ export class CustomerService {
           -- 从最新的体检记录中获取身高体重
           (
             SELECT per.height 
-            FROM Orders o 
-            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
-            WHERE o.Customer_ID = ?
+            FROM Physical_Exam_Record per
+            WHERE per.Customer_ID = ?
             AND per.height IS NOT NULL 
-            ORDER BY o.Order_Time DESC 
+            ORDER BY per.exam_date DESC 
             LIMIT 1
           ) as height,
           (
             SELECT per.weight 
-            FROM Orders o 
-            LEFT JOIN Physical_Exam_Record per ON o.ID = per.order_id
-            WHERE o.Customer_ID = ?
+            FROM Physical_Exam_Record per
+            WHERE per.Customer_ID = ?
             AND per.weight IS NOT NULL 
-            ORDER BY o.Order_Time DESC 
+            ORDER BY per.exam_date DESC 
             LIMIT 1
           ) as weight
         FROM Customer c

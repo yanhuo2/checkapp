@@ -28,6 +28,11 @@ export class CustomerEditService {
       marital_status,
       email,
       address,
+      occupation,
+      blood_type,
+      insurance_type,
+      emergency_contact,
+      emergency_phone,
     } = updateCustomerDto;
 
     try {
@@ -168,8 +173,16 @@ export class CustomerEditService {
       
       // 添加新字段的更新
       if (marital_status) {
+        // 将婚姻状况字符串转换为数值
+        const maritalStatusMap: { [key: string]: number } = {
+          '未婚': 1,
+          '已婚': 2,
+          '离异': 3,
+          '丧偶': 4
+        };
+        
         updates.push('marital_status = ?');
-        values.push(marital_status);
+        values.push(maritalStatusMap[marital_status] || 0);
       }
       
       if (email) {
@@ -180,6 +193,31 @@ export class CustomerEditService {
       if (address) {
         updates.push('address = ?');
         values.push(address);
+      }
+      
+      if (occupation) {
+        updates.push('occupation = ?');
+        values.push(occupation);
+      }
+      
+      if (blood_type) {
+        updates.push('blood_type = ?');
+        values.push(blood_type);
+      }
+      
+      if (insurance_type !== undefined && insurance_type !== null) {
+        updates.push('insurance_type = ?');
+        values.push(insurance_type);
+      }
+      
+      if (emergency_contact) {
+        updates.push('emergency_contact = ?');
+        values.push(emergency_contact);
+      }
+      
+      if (emergency_phone) {
+        updates.push('emergency_phone = ?');
+        values.push(emergency_phone);
       }
 
       // 优化身高和体重的更新逻辑

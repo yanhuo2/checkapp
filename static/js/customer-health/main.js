@@ -63,6 +63,12 @@
 
     // 初始化各功能模块
     function initializeModules() {
+        // 获取当前客户ID
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = parseInt(urlParams.get('customerId'));
+
+        // 健康信息管理模块由customer-health.js统一初始化，避免重复调用
+
         // 初始化健康管理模块
         if (window.initializeHealthManagement) {
             window.initializeHealthManagement();
