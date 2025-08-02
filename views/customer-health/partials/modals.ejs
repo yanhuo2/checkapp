@@ -140,7 +140,8 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">紧急联系人</label>
-                            <input type="text" class="form-control" id="edit-emergency-contact" placeholder="请输入紧急联系人姓名">
+                            <input type="text" class="form-control" id="edit-emergency-contact"
+                                placeholder="请输入紧急联系人姓名">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">紧急联系电话</label>
@@ -258,8 +259,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">补充要求</label>
-                        <textarea class="form-control" id="ai-script-requirements" rows="3" 
-                                placeholder="请输入特殊要求或补充信息，例如：重点关注血脂管理、需要考虑患者年龄等..."></textarea>
+                        <textarea class="form-control" id="ai-script-requirements" rows="3"
+                            placeholder="请输入特殊要求或补充信息，例如：重点关注血脂管理、需要考虑患者年龄等..."></textarea>
                     </div>
                     <!-- 添加缺失的元素 -->
                     <div class="mb-3">
@@ -284,7 +285,8 @@
                 <button type="button" class="btn btn-primary" id="generate-ai-script-btn" onclick="generateAIScript()">
                     <i class="fas fa-robot me-1"></i>生成话术
                 </button>
-                <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()" style="display: none;">
+                <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()"
+                    style="display: none;">
                     <i class="fas fa-check me-1"></i>使用此话术
                 </button>
             </div>
@@ -328,8 +330,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">话术内容</label>
-                        <textarea class="form-control" id="custom-script-content" rows="10" 
-                                placeholder="请输入自定义话术内容..."></textarea>
+                        <textarea class="form-control" id="custom-script-content" rows="10"
+                            placeholder="请输入自定义话术内容..."></textarea>
                     </div>
                 </form>
             </div>
@@ -404,7 +406,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">内容</label>
-                        <textarea class="form-control" id="edit-health-content" rows="4" placeholder="请输入健康信息内容"></textarea>
+                        <textarea class="form-control" id="edit-health-content" rows="4"
+                            placeholder="请输入健康信息内容"></textarea>
                     </div>
                     <div class="mb-3" id="health-date-field" style="display: none;">
                         <label class="form-label">日期</label>
@@ -416,7 +419,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">备注</label>
-                        <textarea class="form-control" id="health-item-notes" rows="3" placeholder="可选：添加备注信息"></textarea>
+                        <textarea class="form-control" id="health-item-notes" rows="3"
+                            placeholder="可选：添加备注信息"></textarea>
                     </div>
                 </form>
             </div>
@@ -494,6 +498,226 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                 <button type="button" class="btn btn-primary" onclick="saveCheckinGoal()">保存目标</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 任务确认模态框 -->
+<div class="modal fade" id="taskConfirmModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>确认完成任务</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="task-confirm-info">
+                    <div class="task-info-item">
+                        <div class="task-info-label">客户</div>
+                        <div class="task-info-value" id="confirm-customer-name">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">任务ID</div>
+                        <div class="task-info-value" id="confirm-task-id">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">备注</div>
+                        <div class="task-info-value" id="confirm-task-remarks">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">客户配合度</div>
+                        <div class="task-info-value" id="confirm-task-cooperation">
+                            <div class="cooperation-stars">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="task-confirm-warning mt-4">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    确认完成后，任务将被标记为已完成，并生成随访记录。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-primary" id="confirm-complete-task-btn">
+                    <i class="fas fa-check me-1"></i>确认完成
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 输入信息模态框 -->
+<div class="modal fade" id="inputPromptModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="inputPromptTitle">输入信息</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="inputPromptField" class="form-label" id="inputPromptLabel">请输入信息</label>
+                    <input type="text" class="form-control" id="inputPromptField">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                    id="inputPromptCancelBtn">取消</button>
+                <button type="button" class="btn btn-primary" id="inputPromptConfirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 评分模态框 -->
+<div class="modal fade" id="ratingPromptModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ratingPromptTitle">客户配合度评分</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="ratingPromptField" class="form-label" id="ratingPromptLabel">请评价客户配合度 (1-5):</label>
+                    <div class="rating-stars-container text-center py-3">
+                        <div class="rating-stars">
+                            <i class="far fa-star rating-star" data-rating="1"></i>
+                            <i class="far fa-star rating-star" data-rating="2"></i>
+                            <i class="far fa-star rating-star" data-rating="3"></i>
+                            <i class="far fa-star rating-star" data-rating="4"></i>
+                            <i class="far fa-star rating-star" data-rating="5"></i>
+                        </div>
+                        <div class="selected-rating mt-2">
+                            <span id="selectedRatingText">未选择</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                    id="ratingPromptCancelBtn">取消</button>
+                <button type="button" class="btn btn-primary" id="ratingPromptConfirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 日期选择模态框 -->
+<div class="modal fade" id="datePromptModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="datePromptTitle">选择日期</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="datePromptField" class="form-label" id="datePromptLabel">请选择日期:</label>
+                    <input type="date" class="form-control" id="datePromptField">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                    id="datePromptCancelBtn">取消</button>
+                <button type="button" class="btn btn-primary" id="datePromptConfirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 任务延迟确认模态框 -->
+<div class="modal fade" id="delayTaskConfirmModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="fas fa-clock me-2"></i>确认延迟任务</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="task-confirm-info">
+                    <div class="task-info-item">
+                        <div class="task-info-label">客户</div>
+                        <div class="task-info-value" id="delay-customer-name">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">任务ID</div>
+                        <div class="task-info-value" id="delay-task-id">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">延迟原因</div>
+                        <div class="task-info-value" id="delay-task-remarks">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">客户配合度</div>
+                        <div class="task-info-value" id="delay-task-cooperation">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">延迟时间</div>
+                        <div class="task-info-value" id="delay-task-datetime">-</div>
+                    </div>
+                </div>
+                <div class="task-confirm-warning mt-4">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                    确认延迟后，此任务将被安排到指定时间执行，并生成随访记录。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-warning" id="confirm-delay-task-btn">
+                    <i class="fas fa-check me-1"></i>确认延迟
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 任务取消确认模态框 -->
+<div class="modal fade" id="cancelTaskConfirmModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-times-circle me-2"></i>确认取消任务</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="task-confirm-info">
+                    <div class="task-info-item">
+                        <div class="task-info-label">客户</div>
+                        <div class="task-info-value" id="cancel-customer-name">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">任务ID</div>
+                        <div class="task-info-value" id="cancel-task-id">-</div>
+                    </div>
+                    <div class="task-info-item">
+                        <div class="task-info-label">取消原因</div>
+                        <div class="task-info-value" id="cancel-task-reason">-</div>
+                    </div>
+                </div>
+                <div class="task-confirm-warning mt-4">
+                    <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                    <strong>警告：</strong>确认取消后，此任务将被永久终止，无法恢复。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>返回
+                </button>
+                <button type="button" class="btn btn-danger" id="confirm-cancel-task-btn">
+                    <i class="fas fa-check me-1"></i>确认取消
+                </button>
             </div>
         </div>
     </div>

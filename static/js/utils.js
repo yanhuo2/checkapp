@@ -2,7 +2,8 @@
 function formatDate(date) {
     if (!date) return '';
     const d = new Date(date);
-    return d.toISOString().split('T')[0];
+    // 使用本地时间格式化，避免时区问题
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function addDays(date, days) {
@@ -216,10 +217,10 @@ function showInfo(message) {
     showMessage(message, 'info');
 }
 
-// 打开客户健康管理页面
-function openCustomerHealth(customerId, fromPage = 'customers', rawId) {
+// 打开客户健康管理页面         
+function openCustomerHealth(customerId, fromPage = 'customers', rawId, jobId) {
     console.log(customerId, 'customerId')
-    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}`;
+    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}&jobId=${jobId}`;
     window.open(url, '_blank');
 }
 

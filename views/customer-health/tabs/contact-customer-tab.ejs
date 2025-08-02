@@ -60,13 +60,43 @@
             </button>
         </div>
     </div>
-    
+
+    <!-- 任务状态管理 -->
+    <div class="contact-section task-management-section">
+        <div class="section-header">
+            <h4><i class="fas fa-tasks me-2"></i>任务状态管理</h4>
+        </div>
+        <div class="task-management-actions">
+            <button class="contact-btn success" onclick="completeCurrentTask()">
+                <div class="btn-content">
+                    <i class="fas fa-check-circle"></i>
+                    <span>完成任务</span>
+                </div>
+                <div class="btn-subtitle">标记为已完成</div>
+            </button>
+            <!-- <button class="contact-btn warning" onclick="delayCurrentTask()">
+                <div class="btn-content">
+                    <i class="fas fa-clock"></i>
+                    <span>延迟任务</span>
+                </div>
+                <div class="btn-subtitle">安排后续时间</div>
+            </button>
+            <button class="contact-btn danger" onclick="cancelCurrentTask()">
+                <div class="btn-content">
+                    <i class="fas fa-times-circle"></i>
+                    <span>取消任务</span>
+                </div>
+                <div class="btn-subtitle">终止当前任务</div>
+            </button> -->
+        </div>
+    </div>
+
     <!-- 手动拨号 -->
     <div class="manual-dial-section">
         <div class="section-header">
             <h4><i class="fas fa-phone me-2"></i>手动联系</h4>
         </div>
-        <div class="manual-dial-actions">
+        <div class="manual-dial-actions flex">
             <button class="contact-btn manual" onclick="manualCall()">
                 <div class="btn-content">
                     <i class="fas fa-phone-alt"></i>
@@ -83,7 +113,7 @@
             </button>
         </div>
     </div>
-    
+
     <!-- 手机拨打联系 -->
     <div class="contact-section">
         <div class="section-header">
@@ -96,7 +126,7 @@
                     <i class="fas fa-eye"></i>
                 </button>
             </div>
-            
+
             <div class="qr-code-section">
                 <div class="qr-container" id="phone-qr-container">
                     <div id="phone-qr-code"></div>
