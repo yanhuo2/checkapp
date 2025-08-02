@@ -2,7 +2,8 @@
 function formatDate(date) {
     if (!date) return '';
     const d = new Date(date);
-    return d.toISOString().split('T')[0];
+    // 使用本地时间格式化，避免时区问题
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function addDays(date, days) {

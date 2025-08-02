@@ -2,7 +2,7 @@
  * 客户健康管理页面 - 客户档案API模块
  */
 
-(function() {
+(function () {
     'use strict';
 
     // API基础URL
@@ -16,7 +16,7 @@
     async function fetchCustomerProfile(customerNumber) {
         try {
             console.log('开始获取客户档案信息, 客户编号:', customerNumber);
-            
+
             const response = await fetch(`${API_BASE_URL}/customer-profile/${customerNumber}`, {
                 method: 'GET',
                 headers: {
@@ -33,7 +33,7 @@
 
             const profileData = await response.json();
             console.log('成功获取客户档案信息:', profileData);
-            
+
             return profileData;
         } catch (error) {
             console.error('获取客户档案信息失败:', error);
@@ -49,7 +49,7 @@
     async function fetchCustomerProfileById(customerId) {
         try {
             console.log('开始获取客户档案信息, 客户ID:', customerId);
-            
+
             const response = await fetch(`${API_BASE_URL}/customer-profile-by-id/${customerId}`, {
                 method: 'GET',
                 headers: {
@@ -66,7 +66,7 @@
 
             const profileData = await response.json();
             console.log('成功获取客户档案信息:', profileData);
-            
+
             return profileData;
         } catch (error) {
             console.error('获取客户档案信息失败:', error);
@@ -99,6 +99,17 @@
             window.setInfoItemContent('customer-emergency-contact', profile.emergencyContact || '-');
             window.setInfoItemContent('customer-emergency-phone', profile.emergencyPhone || '-');
             window.setInfoItemContent('customer-insurance-type', profile.insuranceType || '-');
+            window.setInfoItemContent('contact-customer-name', profile.name || '-');
+            window.setInfoItemContent('contact-customer-phone', profile.phone || '-');
+
+            // 更新联系客户标签页中显示的电话号码
+            const phoneDisplayEl = document.getElementById('customer-phone-display');
+            if (phoneDisplayEl && profile.phone) {
+                // 检查是否有格式化电话号码的函数
+                const formattedPhone = typeof window.formatPhone === 'function' ?
+                    window.formatPhone(profile.phone) : profile.phone;
+                phoneDisplayEl.textContent = formattedPhone;
+            }
         } else {
             console.warn('setInfoItemContent函数不存在，使用直接DOM操作');
             // 备用方案：直接操作DOM
@@ -118,7 +129,9 @@
                 'customer-blood-type': profile.bloodType,
                 'customer-emergency-contact': profile.emergencyContact,
                 'customer-emergency-phone': profile.emergencyPhone,
-                'customer-insurance-type': profile.insuranceType
+                'customer-insurance-type': profile.insuranceType,
+                'contact-customer-name': profile.name,
+                'contact-customer-phone': profile.phone,
             };
 
             Object.entries(fields).forEach(([id, value]) => {
@@ -127,6 +140,15 @@
                     element.textContent = value || '-';
                 }
             });
+
+            // 更新联系客户标签页中显示的电话号码
+            const phoneDisplayEl = document.getElementById('customer-phone-display');
+            if (phoneDisplayEl && profile.phone) {
+                // 检查是否有格式化电话号码的函数
+                const formattedPhone = typeof window.formatPhone === 'function' ?
+                    window.formatPhone(profile.phone) : profile.phone;
+                phoneDisplayEl.textContent = formattedPhone;
+            }
         }
 
         console.log('客户基本信息填充完成');
@@ -141,12 +163,12 @@
             // 显示加载状态
             const loadingElement = document.getElementById('loading');
             const mainContent = document.getElementById('main-content');
-            
+
             if (loadingElement) loadingElement.style.display = 'block';
             if (mainContent) mainContent.style.display = 'none';
 
             let profile;
-            
+
             // 判断是ID还是身份证号
             if (customerIdOrNumber && customerIdOrNumber.toString().length > 10) {
                 // 身份证号，使用原有方法
@@ -155,7 +177,7 @@
                 // 数字ID，使用新方法
                 profile = await fetchCustomerProfileById(customerIdOrNumber);
             }
-            
+
             // 填充到页面
             fillCustomerBasicInfo(profile);
 
@@ -169,10 +191,13 @@
                 pageTitle.innerHTML = `<i class="fas fa-user-circle me-2 text-primary"></i>客户档案 - ${profile.name}`;
             }
 
+            // 更新随访操作面板信息
+            updateFollowupPanelInfo(profile);
+
             return profile;
         } catch (error) {
             console.error('加载客户档案失败:', error);
-            
+
             // 隐藏加载状态
             const loadingElement = document.getElementById('loading');
             if (loadingElement) loadingElement.style.display = 'none';
@@ -183,7 +208,7 @@
             } else {
                 alert(`加载客户档案失败: ${error.message}`);
             }
-            
+
             throw error;
         }
     }
@@ -193,11 +218,11 @@
      */
     function initializeCustomerProfile() {
         console.log('初始化客户档案模块');
-        
+
         // 从URL参数获取客户ID
         const urlParams = new URLSearchParams(window.location.search);
         const customerId = urlParams.get('customerId');
-        
+
         if (!customerId) {
             console.error('缺少客户ID参数');
             if (typeof window.showMessage === 'function') {
@@ -207,11 +232,48 @@
         }
 
         console.log('客户ID:', customerId);
-        
+
         // 加载客户档案
         loadCustomerProfile(customerId).catch(error => {
             console.error('初始化客户档案失败:', error);
         });
+    }
+
+    /**
+     * 更新随访操作面板中的客户信息
+     * @param {Object} profile 客户档案信息
+     */
+    function updateFollowupPanelInfo(profile) {
+        console.log('更新随访操作面板的客户信息:', profile);
+
+        // 检查是否有updateCustomerContactInfo函数（在customer-health.js中定义）
+        if (typeof window.updateCustomerContactInfo === 'function') {
+            // 调用现有函数更新随访操作面板
+            window.updateCustomerContactInfo();
+        } else {
+            console.warn('updateCustomerContactInfo函数不存在，使用直接DOM操作');
+
+            // 直接更新联系客户标签页中的客户信息
+            const nameEl = document.getElementById('contact-customer-name');
+            const phoneEl = document.getElementById('contact-customer-phone');
+            const phoneDisplayEl = document.getElementById('customer-phone-display');
+
+            if (nameEl && profile.name) nameEl.textContent = profile.name;
+
+            if (phoneEl && profile.phone) {
+                // 检查是否有格式化电话号码的函数
+                const formattedPhone = typeof window.formatPhone === 'function' ?
+                    window.formatPhone(profile.phone) : profile.phone;
+                phoneEl.textContent = formattedPhone;
+            }
+
+            if (phoneDisplayEl && profile.phone) {
+                // 检查是否有格式化电话号码的函数
+                const formattedPhone = typeof window.formatPhone === 'function' ?
+                    window.formatPhone(profile.phone) : profile.phone;
+                phoneDisplayEl.textContent = formattedPhone;
+            }
+        }
     }
 
     // 暴露API到全局
@@ -220,6 +282,7 @@
         fetchCustomerProfileById,
         fillCustomerBasicInfo,
         loadCustomerProfile,
+        updateFollowupPanelInfo,
         initializeCustomerProfile
     };
 

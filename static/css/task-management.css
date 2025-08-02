@@ -167,3 +167,77 @@
         margin-bottom: 10px;
     }
 }
+
+/* 任务确认模态框样式 */
+.task-confirm-info {
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.task-info-item {
+    display: flex;
+    margin-bottom: 12px;
+    align-items: flex-start;
+}
+
+.task-info-item:last-child {
+    margin-bottom: 0;
+}
+
+.task-info-label {
+    font-weight: 600;
+    color: #495057;
+    width: 100px;
+    flex-shrink: 0;
+}
+
+.task-info-value {
+    color: #212529;
+    flex-grow: 1;
+}
+
+.cooperation-stars {
+    color: #ffc107;
+    font-size: 1.1em;
+    letter-spacing: 2px;
+}
+
+.task-confirm-warning {
+    font-size: 14px;
+    color: #6c757d;
+    padding: 10px;
+    background-color: #fff8e6;
+    border-left: 3px solid #ffc107;
+    border-radius: 4px;
+}
+
+/* 评分模态框样式 */
+.rating-stars-container {
+    padding: 10px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+}
+
+.rating-stars {
+    font-size: 2em;
+    letter-spacing: 5px;
+    color: #dee2e6;
+}
+
+.rating-star {
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.rating-star:hover,
+.rating-star.selected {
+    color: #ffc107;
+}
+
+.selected-rating {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #495057;
+}

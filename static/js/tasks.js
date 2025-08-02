@@ -121,11 +121,24 @@ function renderCallCenterTaskCategories() {
         return;
     }
 
-    // 按日期分组任务
+    // 按startDateTime字段分组任务
     const tasksByDate = {};
     Object.values(callCenterTaskCategories).forEach(task => {
+        // 确保正确处理时区，避免日期偏差
+        if (!task.startDateTime) return;
+
+        // 解析并创建Date对象
         const startDate = new Date(task.startDateTime);
-        const dateKey = formatDate(startDate);
+
+        // 获取本地化的年月日
+        const localYear = startDate.getFullYear();
+        const localMonth = startDate.getMonth() + 1;
+        const localDay = startDate.getDate();
+
+        // 生成日期键名
+        const dateKey = `${localYear}-${String(localMonth).padStart(2, '0')}-${String(localDay).padStart(2, '0')}`;
+
+        console.log(`处理任务: ${task.name}, startDateTime: ${task.startDateTime}, 本地日期: ${dateKey}`);
 
         if (!tasksByDate[dateKey]) {
             tasksByDate[dateKey] = [];
@@ -145,9 +158,14 @@ function renderCallCenterTaskCategories() {
     sortedDates.forEach(date => {
         const tasks = tasksByDate[date];
         const dateObj = new Date(date);
-        const isToday = date === formatDate(new Date());
-        const isTomorrow = date === formatDate(addDays(new Date(), 1));
-        const isYesterday = date === formatDate(addDays(new Date(), -1));
+        const today = new Date();
+        const todayStr = formatDate(today);
+        const tomorrowStr = formatDate(addDays(today, 1));
+        const yesterdayStr = formatDate(addDays(today, -1));
+
+        const isToday = date === todayStr;
+        const isTomorrow = date === tomorrowStr;
+        const isYesterday = date === yesterdayStr;
 
         let displayDate;
         if (isToday) {
@@ -157,7 +175,9 @@ function renderCallCenterTaskCategories() {
         } else if (isYesterday) {
             displayDate = '昨天';
         } else {
-            displayDate = formatDateShort(date);
+            // 使用dateObj显示日期，确保显示的是与键名相匹配的日期
+            displayDate = `${dateObj.getMonth() + 1}月${dateObj.getDate()}日 周${['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()]}`;
+            console.log(`日期 ${date} 的显示文本: ${displayDate}`);
         }
 
         html += `<div class="date-group ${isToday ? 'date-today' : ''}">`;
@@ -331,8 +351,15 @@ async function loadCallCenterCustomerList(taskGroupId) {
 
         console.log(`获取到 ${response.items.length} 个客户记录`);
 
-        // 直接使用原始 JobOutput 数据
-        const jobOutputList = response.items;
+        // 直接使用原始 JobOutput 数据并按startDateTime排序
+        const jobOutputList = response.items.sort((a, b) => {
+            // 按startDateTime字段排序，从新到旧
+            const dateA = a.startDateTime ? new Date(a.startDateTime) : new Date(0);
+            const dateB = b.startDateTime ? new Date(b.startDateTime) : new Date(0);
+            return dateB - dateA;
+        });
+
+        console.log('客户数据已按startDateTime排序');
 
         // 渲染客户列表
         console.log('开始渲染客户列表...');
@@ -401,7 +428,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                 console.log(`客户 ${customerName} 的字段处理完成`);
 
                 return `
-                    <tr class="task-row" onclick="openCustomerDetail(${customerId})">
+                    <tr class="task-row" onclick="openCustomerDetail('${customerId}')">
                         <td><strong>${customerName}</strong></td>
                         <td>
                             <span class="task-phone-display">
@@ -429,7 +456,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                             </div>
                         </td>
                         <td class="actions">
-                            <button class="btn btn-primary btn-sm" onclick="getCustomerId('${customerId}', '${jobOutput.customer.idNumber}', '${jobOutput.id}')">
+                            <button class="btn btn-primary btn-sm" onclick="getCustomerId('${customerId}', '${jobOutput.customer.idNumber}', '${jobOutput.id}', '${customerName}')">
                                 <i class="fas fa-user-md"></i> 健康管理
                             </button>
                         </td>
@@ -493,12 +520,18 @@ function applyCallCenterDateFilter(jobOutputList) {
     return jobOutputList;
 }
 
-function getCustomerId(customerId, idNumber, jobId) {
+function getCustomerId(customerId, idNumber, jobId, customerName) {
     fetch(`/by-customer-number/${idNumber}`)
         .then(response => response.json())
         .then(data => {
-            console.log(data.ID, 'res.data.ID')
-            openCustomerHealth(data.ID, 'customers', customerId, jobId)
+            console.log(data, 'res.data.ID')
+            if (!data.ID) {
+                showMessage(customerName + '客户数据未同步', 'error')
+            } else {
+                openCustomerHealth(data.ID, 'customers', customerId, jobId)
+            }
+        }).catch(e => {
+            console.log(e, 'eee')
         });
 }
 
@@ -604,13 +637,15 @@ function getLastContactedDateTime(jobOutput) {
     if (!jobOutput.lastContactedDateTime) return '从未联系';
 
     const date = new Date(jobOutput.lastContactedDateTime);
-    return date.toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+
+    // 手动格式化以避免时区问题
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 /**
@@ -628,13 +663,14 @@ function getScheduledDateTime(jobOutput) {
         return '立即';
     }
 
-    return date.toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+    // 手动格式化以避免时区问题
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 /**
@@ -801,12 +837,8 @@ async function switchDataSource(useAPI = false) {
             processCallCenterTaskCategories(tasks);
             renderCallCenterTaskCategories();
 
-            // 自动选择第一个任务并加载客户数据
-            const firstTaskId = Object.keys(callCenterTaskCategories)[0];
-            if (firstTaskId) {
-                console.log(`自动选择第一个任务: ${callCenterTaskCategories[firstTaskId].name}`);
-                await selectCallCenterTaskGroup(firstTaskId);
-            }
+            // 不在这里自动选择任务和加载客户数据，避免重复API调用
+            // 让renderCallCenterTaskCategories函数中的逻辑处理第一次选择
 
             // 显示成功消息
             if (typeof showSuccessMessage === 'function') {

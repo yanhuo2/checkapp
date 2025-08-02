@@ -7,6 +7,29 @@
 let currentJobId = null;
 let currentCustomerId = null;
 
+// 依赖的全局函数引用
+let globalFunctions = {
+    getCustomerData: null,
+    formatPhone: null
+};
+
+/**
+ * 初始化全局函数引用
+ */
+function initGlobalFunctions() {
+    // 检查并获取全局函数引用
+    globalFunctions.getCustomerData = typeof window.getCustomerData === 'function' ?
+        window.getCustomerData : null;
+
+    globalFunctions.formatPhone = typeof window.formatPhone === 'function' ?
+        window.formatPhone : null;
+
+    console.log('全局函数初始化状态：', {
+        getCustomerData: !!globalFunctions.getCustomerData,
+        formatPhone: !!globalFunctions.formatPhone
+    });
+}
+
 /**
  * 设置当前客户和任务ID
  * @param {string} jobId - 任务ID
@@ -18,32 +41,37 @@ function setCurrentTaskIds(jobId, customerId) {
     console.log(`当前任务ID: ${currentJobId}, 客户ID: ${currentCustomerId}`);
 }
 
+// 全局变量存储任务完成相关的数据
+let taskCompletionData = null;
+
 /**
- * 完成当前任务
+ * 处理任务完成确认按钮点击事件
  */
-async function completeCurrentTask() {
-    if (!validateTaskIds('完成任务')) return;
+async function executeTaskCompletion() {
+    console.log('执行任务完成操作');
+
+    if (!taskCompletionData) {
+        console.error('任务完成数据不存在');
+        showMessage('操作失败：任务数据不完整', 'error');
+        return;
+    }
+
+    // 隐藏模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('taskConfirmModal'));
+    if (modal) modal.hide();
 
     try {
-        const remarks = await promptForInput('请输入任务完成备注:', '任务已完成，客户已确认');
-        if (remarks === null) return; // 用户取消了操作
-
-        const coopLevel = await promptForCooperationLevel('请评价客户配合度 (1-5):', 4);
-        if (coopLevel === null) return; // 用户取消了操作
-
-        // 显示确认对话框
-        if (!confirm(`确认要完成该任务吗？\n客户ID: ${currentCustomerId}\n任务ID: ${currentJobId}\n备注: ${remarks}\n配合度: ${coopLevel}/5`)) {
-            return;
-        }
-
         // 显示加载状态
         showLoading('正在更新任务状态...');
+
+        // 提取任务数据
+        const { jobId, remarks, coopLevel } = taskCompletionData;
 
         // 调用CallCenter API完成任务
         const callCenter = window.CallCenter ? window.CallCenter.getInstance() : null;
         if (!callCenter) throw new Error('CallCenter API未初始化');
 
-        const response = await callCenter.completeJob(currentJobId, null, remarks, coopLevel);
+        const response = await callCenter.completeJob(jobId, null, remarks, coopLevel);
         console.log('任务完成结果:', response);
 
         // 隐藏加载状态，显示成功消息
@@ -54,10 +82,153 @@ async function completeCurrentTask() {
         if (typeof refreshTasks === 'function') {
             setTimeout(() => refreshTasks(), 1000);
         }
+
+        // 清理数据
+        taskCompletionData = null;
+
+        return true;
     } catch (error) {
         hideLoading();
         console.error('完成任务失败:', error);
         showMessage(`完成任务失败: ${error.message}`, 'error');
+        return false;
+    }
+}
+
+/**
+ * 完成当前任务
+ */
+async function completeCurrentTask() {
+    console.log('完成当前任务');
+    if (!validateTaskIds('完成任务')) return;
+
+    try {
+        const remarks = await promptForInput('请输入任务完成备注:', '任务已完成，客户已确认');
+        if (remarks === null) return; // 用户取消了操作
+
+        const coopLevel = await promptForCooperationLevel('请评价客户配合度 (1-5):', 4);
+        if (coopLevel === null) return; // 用户取消了操作
+
+        // 获取客户信息
+        let customer = { name: '客户', id: currentCustomerId };
+        try {
+            if (typeof window.getCustomerData === 'function') {
+                const customerData = window.getCustomerData(currentCustomerId);
+                if (customerData) {
+                    customer = customerData;
+                } else {
+                    console.warn('客户数据不存在，使用默认值');
+                }
+            } else {
+                console.warn('getCustomerData 函数不存在，使用默认值');
+            }
+        } catch (err) {
+            console.error('获取客户数据时出错:', err);
+        }
+
+        // 保存任务完成数据到全局变量
+        taskCompletionData = {
+            jobId: currentJobId,
+            customerId: currentCustomerId,
+            customerName: customer.name || `客户 ${currentCustomerId}`,
+            remarks: remarks,
+            coopLevel: coopLevel
+        };
+
+        console.log('任务完成数据:', taskCompletionData);
+
+        // 填充模态框内容
+        document.getElementById('confirm-customer-name').textContent = customer.name || `客户 ${currentCustomerId}`;
+        document.getElementById('confirm-task-id').textContent = currentJobId;
+        document.getElementById('confirm-task-remarks').textContent = remarks;
+
+        // 设置星星评分显示
+        const starsContainer = document.getElementById('confirm-task-cooperation');
+        if (starsContainer) {
+            const starsHtml = Array.from({ length: 5 }, (_, i) =>
+                `<i class="${i < coopLevel ? 'fas' : 'far'} fa-star"></i>`
+            ).join('');
+            starsContainer.innerHTML = `
+                <div class="cooperation-stars">
+                    ${starsHtml}
+                    <span class="ms-2">${coopLevel}/5</span>
+                </div>
+            `;
+        }
+
+        // 确保模态框确认按钮绑定了执行函数
+        const confirmBtn = document.getElementById('confirm-complete-task-btn');
+        if (confirmBtn) {
+            confirmBtn.onclick = executeTaskCompletion;
+        } else {
+            console.error('未找到确认按钮');
+            throw new Error('模态框未正确加载');
+        }
+
+        // 创建并显示模态框
+        const taskConfirmModal = new bootstrap.Modal(document.getElementById('taskConfirmModal'));
+        taskConfirmModal.show();
+
+        // 返回true表示流程已开始
+        return true;
+    } catch (error) {
+        console.error('准备完成任务时出错:', error);
+        showMessage(`操作失败: ${error.message}`, 'error');
+        return false;
+    }
+}
+
+// 全局变量存储任务延迟相关数据
+let taskDelayData = null;
+
+/**
+ * 执行任务延迟操作
+ */
+async function executeTaskDelay() {
+    console.log('执行任务延迟操作');
+
+    if (!taskDelayData) {
+        console.error('任务延迟数据不存在');
+        showMessage('操作失败：任务数据不完整', 'error');
+        return;
+    }
+
+    // 隐藏模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('delayTaskConfirmModal'));
+    if (modal) modal.hide();
+
+    try {
+        // 显示加载状态
+        showLoading('正在更新任务状态...');
+
+        // 提取任务数据
+        const { jobId, scheduledDateTime, remarks, coopLevel, scheduledDate, scheduledTime } = taskDelayData;
+
+        // 调用CallCenter API延迟任务
+        const callCenter = window.CallCenter ? window.CallCenter.getInstance() : null;
+        if (!callCenter) throw new Error('CallCenter API未初始化');
+
+        const response = await callCenter.delayJob(jobId, scheduledDateTime, null, remarks, coopLevel);
+        console.log('任务延迟结果:', response);
+
+        // 隐藏加载状态，显示成功消息
+        hideLoading();
+        showMessage(`任务已成功延迟到 ${scheduledDate} ${scheduledTime}`, 'success');
+
+        // 刷新任务列表（如果在任务列表页面）
+        if (typeof refreshTasks === 'function') {
+            setTimeout(() => refreshTasks(), 1000);
+        }
+
+        // 清理数据
+        taskDelayData = null;
+
+        return true;
+    } catch (error) {
+        hideLoading();
+        console.error('延迟任务失败:', error);
+        showMessage(`延迟任务失败: ${error.message}`, 'error');
+        return false;
     }
 }
 
@@ -84,33 +255,130 @@ async function delayCurrentTask() {
         // 组合日期和时间
         const scheduledDateTime = `${scheduledDate}T${scheduledTime}:00`;
 
-        // 显示确认对话框
-        if (!confirm(`确认要延迟该任务吗？\n客户ID: ${currentCustomerId}\n任务ID: ${currentJobId}\n备注: ${remarks}\n配合度: ${coopLevel}/5\n延迟到: ${scheduledDate} ${scheduledTime}`)) {
-            return;
+        // 获取客户信息
+        let customer = { name: '客户', id: currentCustomerId };
+        try {
+            if (typeof window.getCustomerData === 'function') {
+                const customerData = window.getCustomerData(currentCustomerId);
+                if (customerData) {
+                    customer = customerData;
+                } else {
+                    console.warn('客户数据不存在，使用默认值');
+                }
+            } else {
+                console.warn('getCustomerData 函数不存在，使用默认值');
+            }
+        } catch (err) {
+            console.error('获取客户数据时出错:', err);
         }
 
+        // 保存任务延迟数据到全局变量
+        taskDelayData = {
+            jobId: currentJobId,
+            customerId: currentCustomerId,
+            customerName: customer.name || `客户 ${currentCustomerId}`,
+            remarks: remarks,
+            coopLevel: coopLevel,
+            scheduledDate: scheduledDate,
+            scheduledTime: scheduledTime,
+            scheduledDateTime: scheduledDateTime
+        };
+
+        console.log('任务延迟数据:', taskDelayData);
+
+        // 填充模态框内容
+        document.getElementById('delay-customer-name').textContent = customer.name || `客户 ${currentCustomerId}`;
+        document.getElementById('delay-task-id').textContent = currentJobId;
+        document.getElementById('delay-task-remarks').textContent = remarks;
+        document.getElementById('delay-task-datetime').textContent = `${scheduledDate} ${scheduledTime}`;
+
+        // 设置星星评分显示
+        const starsContainer = document.getElementById('delay-task-cooperation');
+        if (starsContainer) {
+            const starsHtml = Array.from({ length: 5 }, (_, i) =>
+                `<i class="${i < coopLevel ? 'fas' : 'far'} fa-star"></i>`
+            ).join('');
+            starsContainer.innerHTML = `
+                <div class="cooperation-stars">
+                    ${starsHtml}
+                    <span class="ms-2">${coopLevel}/5</span>
+                </div>
+            `;
+        }
+
+        // 确保模态框确认按钮绑定了执行函数
+        const confirmBtn = document.getElementById('confirm-delay-task-btn');
+        if (confirmBtn) {
+            confirmBtn.onclick = executeTaskDelay;
+        } else {
+            console.error('未找到确认按钮');
+            throw new Error('模态框未正确加载');
+        }
+
+        // 创建并显示模态框
+        const taskConfirmModal = new bootstrap.Modal(document.getElementById('delayTaskConfirmModal'));
+        taskConfirmModal.show();
+
+        // 返回true表示流程已开始
+        return true;
+    } catch (error) {
+        console.error('准备延迟任务时出错:', error);
+        showMessage(`操作失败: ${error.message}`, 'error');
+        return false;
+    }
+}
+
+// 全局变量存储任务取消相关数据
+let taskCancelData = null;
+
+/**
+ * 执行任务取消操作
+ */
+async function executeTaskCancel() {
+    console.log('执行任务取消操作');
+
+    if (!taskCancelData) {
+        console.error('任务取消数据不存在');
+        showMessage('操作失败：任务数据不完整', 'error');
+        return;
+    }
+
+    // 隐藏模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('cancelTaskConfirmModal'));
+    if (modal) modal.hide();
+
+    try {
         // 显示加载状态
         showLoading('正在更新任务状态...');
 
-        // 调用CallCenter API延迟任务
+        // 提取任务数据
+        const { jobId, reason } = taskCancelData;
+
+        // 调用CallCenter API取消任务
         const callCenter = window.CallCenter ? window.CallCenter.getInstance() : null;
         if (!callCenter) throw new Error('CallCenter API未初始化');
 
-        const response = await callCenter.delayJob(currentJobId, scheduledDateTime, null, remarks, coopLevel);
-        console.log('任务延迟结果:', response);
+        const response = await callCenter.cancelJob(jobId, null, reason);
+        console.log('任务取消结果:', response);
 
         // 隐藏加载状态，显示成功消息
         hideLoading();
-        showMessage(`任务已成功延迟到 ${scheduledDate} ${scheduledTime}`, 'success');
+        showMessage('任务已成功取消', 'success');
 
         // 刷新任务列表（如果在任务列表页面）
         if (typeof refreshTasks === 'function') {
             setTimeout(() => refreshTasks(), 1000);
         }
+
+        // 清理数据
+        taskCancelData = null;
+
+        return true;
     } catch (error) {
         hideLoading();
-        console.error('延迟任务失败:', error);
-        showMessage(`延迟任务失败: ${error.message}`, 'error');
+        console.error('取消任务失败:', error);
+        showMessage(`取消任务失败: ${error.message}`, 'error');
+        return false;
     }
 }
 
@@ -124,33 +392,57 @@ async function cancelCurrentTask() {
         const reason = await promptForInput('请输入取消原因:', '客户不配合');
         if (reason === null) return; // 用户取消了操作
 
-        // 显示确认对话框
-        if (!confirm(`确认要取消该任务吗？\n客户ID: ${currentCustomerId}\n任务ID: ${currentJobId}\n取消原因: ${reason}`)) {
-            return;
+        // 获取客户信息
+        let customer = { name: '客户', id: currentCustomerId };
+        try {
+            if (typeof window.getCustomerData === 'function') {
+                const customerData = window.getCustomerData(currentCustomerId);
+                if (customerData) {
+                    customer = customerData;
+                } else {
+                    console.warn('客户数据不存在，使用默认值');
+                }
+            } else {
+                console.warn('getCustomerData 函数不存在，使用默认值');
+            }
+        } catch (err) {
+            console.error('获取客户数据时出错:', err);
         }
 
-        // 显示加载状态
-        showLoading('正在更新任务状态...');
+        // 保存任务取消数据到全局变量
+        taskCancelData = {
+            jobId: currentJobId,
+            customerId: currentCustomerId,
+            customerName: customer.name || `客户 ${currentCustomerId}`,
+            reason: reason
+        };
 
-        // 调用CallCenter API取消任务
-        const callCenter = window.CallCenter ? window.CallCenter.getInstance() : null;
-        if (!callCenter) throw new Error('CallCenter API未初始化');
+        console.log('任务取消数据:', taskCancelData);
 
-        const response = await callCenter.cancelJob(currentJobId, null, reason);
-        console.log('任务取消结果:', response);
+        // 填充模态框内容
+        document.getElementById('cancel-customer-name').textContent = customer.name || `客户 ${currentCustomerId}`;
+        document.getElementById('cancel-task-id').textContent = currentJobId;
+        document.getElementById('cancel-task-reason').textContent = reason;
 
-        // 隐藏加载状态，显示成功消息
-        hideLoading();
-        showMessage('任务已成功取消', 'success');
-
-        // 刷新任务列表（如果在任务列表页面）
-        if (typeof refreshTasks === 'function') {
-            setTimeout(() => refreshTasks(), 1000);
+        // 确保模态框确认按钮绑定了执行函数
+        const confirmBtn = document.getElementById('confirm-cancel-task-btn');
+        if (confirmBtn) {
+            confirmBtn.onclick = executeTaskCancel;
+        } else {
+            console.error('未找到确认按钮');
+            throw new Error('模态框未正确加载');
         }
+
+        // 创建并显示模态框
+        const taskConfirmModal = new bootstrap.Modal(document.getElementById('cancelTaskConfirmModal'));
+        taskConfirmModal.show();
+
+        // 返回true表示流程已开始
+        return true;
     } catch (error) {
-        hideLoading();
-        console.error('取消任务失败:', error);
-        showMessage(`取消任务失败: ${error.message}`, 'error');
+        console.error('准备取消任务时出错:', error);
+        showMessage(`操作失败: ${error.message}`, 'error');
+        return false;
     }
 }
 
@@ -218,20 +510,82 @@ function validateTaskIds(actionName) {
 }
 
 /**
- * 提示用户输入信息
+ * 使用模态框提示用户输入文本
  * @param {string} message - 提示消息
  * @param {string} defaultValue - 默认值
- * @returns {Promise<string|null>} 用户输入的值，或null表示取消
+ * @returns {Promise<string|null>} 用户输入的文本
  */
 function promptForInput(message, defaultValue = '') {
     return new Promise((resolve) => {
-        const input = prompt(message, defaultValue);
-        resolve(input); // input可能是null（用户点击取消）
+        // 设置模态框内容
+        const titleEl = document.getElementById('inputPromptTitle');
+        const labelEl = document.getElementById('inputPromptLabel');
+        const inputEl = document.getElementById('inputPromptField');
+        const confirmBtn = document.getElementById('inputPromptConfirmBtn');
+        const cancelBtn = document.getElementById('inputPromptCancelBtn');
+
+        if (!titleEl || !labelEl || !inputEl || !confirmBtn || !cancelBtn) {
+            console.error('输入模态框元素不存在，回退到原生prompt');
+            const input = prompt(message, defaultValue);
+            resolve(input);
+            return;
+        }
+
+        // 设置标题和标签
+        titleEl.textContent = '输入信息';
+        labelEl.textContent = message;
+        inputEl.value = defaultValue;
+
+        // 创建并显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('inputPromptModal'));
+
+        // 处理确认按钮点击
+        const handleConfirm = () => {
+            const value = inputEl.value.trim();
+            modal.hide();
+            resolve(value);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 处理取消按钮点击
+        const handleCancel = () => {
+            modal.hide();
+            resolve(null);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 绑定事件监听
+        confirmBtn.addEventListener('click', handleConfirm);
+        cancelBtn.addEventListener('click', handleCancel);
+
+        // 处理模态框关闭事件
+        const handleModalHidden = () => {
+            resolve(null);
+
+            // 清理事件监听
+            document.getElementById('inputPromptModal').removeEventListener('hidden.bs.modal', handleModalHidden);
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        document.getElementById('inputPromptModal').addEventListener('hidden.bs.modal', handleModalHidden, { once: true });
+
+        // 显示模态框
+        modal.show();
+
+        // 自动聚焦输入框
+        inputEl.focus();
     });
 }
 
 /**
- * 提示用户输入日期
+ * 使用模态框提示用户输入日期
  * @param {string} message - 提示消息
  * @returns {Promise<string|null>} 用户输入的日期，格式：YYYY-MM-DD
  */
@@ -242,35 +596,186 @@ function promptForDate(message) {
         tomorrow.setDate(tomorrow.getDate() + 1);
         const defaultDate = formatDateForInput(tomorrow);
 
-        const input = prompt(message, defaultDate);
-        resolve(input); // input可能是null（用户点击取消）
+        // 设置模态框内容
+        const titleEl = document.getElementById('datePromptTitle');
+        const labelEl = document.getElementById('datePromptLabel');
+        const inputEl = document.getElementById('datePromptField');
+        const confirmBtn = document.getElementById('datePromptConfirmBtn');
+        const cancelBtn = document.getElementById('datePromptCancelBtn');
+
+        if (!titleEl || !labelEl || !inputEl || !confirmBtn || !cancelBtn) {
+            console.error('日期模态框元素不存在，回退到原生prompt');
+            const input = prompt(message, defaultDate);
+            resolve(input);
+            return;
+        }
+
+        // 设置标题和标签
+        titleEl.textContent = '选择日期';
+        labelEl.textContent = message;
+        inputEl.value = defaultDate;
+
+        // 创建并显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('datePromptModal'));
+
+        // 处理确认按钮点击
+        const handleConfirm = () => {
+            const value = inputEl.value;
+            modal.hide();
+            resolve(value);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 处理取消按钮点击
+        const handleCancel = () => {
+            modal.hide();
+            resolve(null);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 绑定事件监听
+        confirmBtn.addEventListener('click', handleConfirm);
+        cancelBtn.addEventListener('click', handleCancel);
+
+        // 处理模态框关闭事件
+        const handleModalHidden = () => {
+            resolve(null);
+
+            // 清理事件监听
+            document.getElementById('datePromptModal').removeEventListener('hidden.bs.modal', handleModalHidden);
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        document.getElementById('datePromptModal').addEventListener('hidden.bs.modal', handleModalHidden, { once: true });
+
+        // 显示模态框
+        modal.show();
     });
 }
 
 /**
- * 提示用户输入配合度等级
+ * 使用模态框提示用户输入配合度等级
  * @param {string} message - 提示消息
  * @param {number} defaultLevel - 默认等级
  * @returns {Promise<number|null>} 用户输入的配合度等级
  */
 function promptForCooperationLevel(message, defaultLevel = 3) {
     return new Promise((resolve) => {
-        let level = prompt(message, defaultLevel);
+        // 设置模态框内容
+        const titleEl = document.getElementById('ratingPromptTitle');
+        const labelEl = document.getElementById('ratingPromptLabel');
+        const confirmBtn = document.getElementById('ratingPromptConfirmBtn');
+        const cancelBtn = document.getElementById('ratingPromptCancelBtn');
+        const ratingTextEl = document.getElementById('selectedRatingText');
 
-        if (level === null) {
-            resolve(null); // 用户取消了操作
+        if (!titleEl || !labelEl || !confirmBtn || !cancelBtn || !ratingTextEl) {
+            console.error('评分模态框元素不存在，回退到原生prompt');
+            let level = prompt(message, defaultLevel);
+
+            if (level === null) {
+                resolve(null); // 用户取消了操作
+                return;
+            }
+
+            // 转换为数字并验证范围
+            level = parseInt(level);
+            if (isNaN(level) || level < 1 || level > 5) {
+                alert('请输入1到5之间的数字');
+                resolve(promptForCooperationLevel(message, defaultLevel)); // 重试
+                return;
+            }
+
+            resolve(level);
             return;
         }
 
-        // 转换为数字并验证范围
-        level = parseInt(level);
-        if (isNaN(level) || level < 1 || level > 5) {
-            alert('请输入1到5之间的数字');
-            resolve(promptForCooperationLevel(message, defaultLevel)); // 重试
-            return;
-        }
+        // 设置标题和标签
+        titleEl.textContent = '评价客户配合度';
+        labelEl.textContent = message;
 
-        resolve(level);
+        // 当前选中的评分
+        let selectedRating = defaultLevel;
+        ratingTextEl.textContent = `已选择: ${selectedRating} 星`;
+
+        // 更新星星显示
+        const updateStars = (rating) => {
+            const stars = document.querySelectorAll('.rating-star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.remove('far');
+                    star.classList.add('fas');
+                    star.classList.add('selected');
+                } else {
+                    star.classList.remove('fas');
+                    star.classList.add('far');
+                    star.classList.remove('selected');
+                }
+            });
+
+            ratingTextEl.textContent = `已选择: ${rating} 星`;
+            selectedRating = rating;
+        };
+
+        // 初始化星星显示
+        updateStars(defaultLevel);
+
+        // 绑定星星点击事件
+        const stars = document.querySelectorAll('.rating-star');
+        stars.forEach(star => {
+            star.onclick = function () {
+                const rating = parseInt(this.getAttribute('data-rating'));
+                updateStars(rating);
+            };
+        });
+
+        // 创建并显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('ratingPromptModal'));
+
+        // 处理确认按钮点击
+        const handleConfirm = () => {
+            modal.hide();
+            resolve(selectedRating);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 处理取消按钮点击
+        const handleCancel = () => {
+            modal.hide();
+            resolve(null);
+
+            // 清理事件监听
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        // 绑定事件监听
+        confirmBtn.addEventListener('click', handleConfirm);
+        cancelBtn.addEventListener('click', handleCancel);
+
+        // 处理模态框关闭事件
+        const handleModalHidden = () => {
+            resolve(null);
+
+            // 清理事件监听
+            document.getElementById('ratingPromptModal').removeEventListener('hidden.bs.modal', handleModalHidden);
+            confirmBtn.removeEventListener('click', handleConfirm);
+            cancelBtn.removeEventListener('click', handleCancel);
+        };
+
+        document.getElementById('ratingPromptModal').addEventListener('hidden.bs.modal', handleModalHidden, { once: true });
+
+        // 显示模态框
+        modal.show();
     });
 }
 
@@ -318,8 +823,36 @@ function hideLoading() {
     }
 }
 
+// 初始化模态框确认按钮事件
+function initTaskConfirmModal() {
+    console.log('初始化任务确认模态框...');
+
+    // 检查模态框是否存在
+    const modalElement = document.getElementById('taskConfirmModal');
+    if (!modalElement) {
+        console.error('任务确认模态框元素不存在！');
+        return;
+    }
+
+    // 确保模态框加载后绑定确认按钮事件
+    modalElement.addEventListener('shown.bs.modal', function () {
+        const confirmBtn = document.getElementById('confirm-complete-task-btn');
+        if (confirmBtn && taskCompletionData) {
+            console.log('模态框显示后，重新绑定确认按钮事件');
+            confirmBtn.onclick = executeTaskCompletion;
+        }
+    });
+
+    console.log('任务确认模态框初始化完成');
+}
+
 // 初始化监听器
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('任务管理模块加载完成');
+
+    // 初始化全局函数引用
+    initGlobalFunctions();
+
     // 当URL中包含任务ID和客户ID参数时，自动设置当前ID
     const urlParams = new URLSearchParams(window.location.search);
     const jobId = urlParams.get('jobId');
@@ -328,6 +861,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (jobId && customerId) {
         setCurrentTaskIds(jobId, customerId);
     }
+
+    // 初始化模态框
+    setTimeout(() => {
+        initTaskConfirmModal();
+
+        // 延迟再次尝试初始化全局函数，确保 customer-health.js 已加载
+        setTimeout(() => {
+            initGlobalFunctions();
+            console.log('重新检查全局函数可用性');
+        }, 1000);
+    }, 500); // 延迟初始化，确保DOM元素已加载
 });
 
 // 如果页面中已有showMessage函数，就使用现有的；否则定义一个简单版本
@@ -367,4 +911,10 @@ if (typeof module !== 'undefined' && module.exports) {
         cancelCurrentTask,
         batchCancelTasks
     };
+} else {
+    window.setCurrentTaskIds = setCurrentTaskIds;
+    window.completeCurrentTask = completeCurrentTask;
+    window.delayCurrentTask = delayCurrentTask;
+    window.cancelCurrentTask = cancelCurrentTask;
+    window.batchCancelTasks = batchCancelTasks;
 }
