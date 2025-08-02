@@ -4767,6 +4767,11 @@
     white-space: nowrap;
 }
 
+.flex {
+    display: flex;
+    gap: 10px;
+}
+
 /* 小屏幕适配 */
 @media (max-width: 768px) {
     .pending-task-item {

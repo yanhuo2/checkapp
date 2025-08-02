@@ -216,10 +216,10 @@ function showInfo(message) {
     showMessage(message, 'info');
 }
 
-// 打开客户健康管理页面
-function openCustomerHealth(customerId, fromPage = 'customers', rawId) {
+// 打开客户健康管理页面         
+function openCustomerHealth(customerId, fromPage = 'customers', rawId, jobId) {
     console.log(customerId, 'customerId')
-    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}`;
+    const url = `customer-health?customerId=${customerId}&from=${fromPage}&rawId=${rawId}&jobId=${jobId}`;
     window.open(url, '_blank');
 }
 

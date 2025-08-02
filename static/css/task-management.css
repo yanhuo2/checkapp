@@ -1,0 +1,169 @@
+/* 任务管理相关样式 */
+
+.task-management-section {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid #dcdfe6;
+    border-radius: 8px;
+    padding: 1rem;
+    background-color: #f8f9fa;
+}
+
+.task-management-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #eaedf0;
+    padding-bottom: 0.75rem;
+}
+
+.task-management-section .section-header h4 {
+    font-size: 1.1rem;
+    margin: 0;
+    color: #333;
+}
+
+.task-management-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+/* 任务管理按钮样式 */
+.contact-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+    padding: 0.75rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background-color: #f5f7f9;
+    color: #333;
+    flex: 1;
+    text-align: center;
+}
+
+.contact-btn .btn-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.contact-btn .btn-content i {
+    font-size: 1.2rem;
+}
+
+.contact-btn .btn-subtitle {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+/* 主要按钮 */
+.contact-btn.primary {
+    background-color: #e6f7ff;
+    color: #1890ff;
+    border: 1px solid #91d5ff;
+}
+
+.contact-btn.primary:hover {
+    background-color: #cceeff;
+}
+
+/* 次要按钮 */
+.contact-btn.secondary {
+    background-color: #f0f2f5;
+    color: #595959;
+    border: 1px solid #d9d9d9;
+}
+
+.contact-btn.secondary:hover {
+    background-color: #e6e8eb;
+}
+
+/* 成功按钮 */
+.contact-btn.success {
+    background-color: #e6f8e6;
+    color: #52c41a;
+    border: 1px solid #b7eb8f;
+}
+
+.contact-btn.success:hover {
+    background-color: #d4f3d4;
+}
+
+/* 警告按钮 */
+.contact-btn.warning {
+    background-color: #fff7e6;
+    color: #fa8c16;
+    border: 1px solid #ffd591;
+}
+
+.contact-btn.warning:hover {
+    background-color: #fff1d2;
+}
+
+/* 危险按钮 */
+.contact-btn.danger {
+    background-color: #fff1f0;
+    color: #ff4d4f;
+    border: 1px solid #ffccc7;
+}
+
+.contact-btn.danger:hover {
+    background-color: #ffe7e6;
+}
+
+/* 加载状态遮罩层 */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.loading-message {
+    margin-top: 15px;
+    color: white;
+    font-weight: bold;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 媒体查询 - 响应式调整 */
+@media (max-width: 768px) {
+    .task-management-actions {
+        flex-direction: column;
+    }
+    
+    .contact-btn {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+}

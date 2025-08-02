@@ -1,75 +1,81 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>客户健康管理 - 健康管理系统</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    
+
     <!-- 基础样式库 -->
     <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
-    
+
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
+    <link rel="stylesheet" href="/static/css/task-management.css">
 </head>
+
 <body>
     <!-- 导航栏 -->
     <%- include('customer-health/partials/navigation', { user: user }) %>
-    
-    <!-- 加载页面 -->
-    <%- include('customer-health/partials/loading') %>
-    
-    <!-- 主内容 -->
-    <div id="main-content" style="display: none;">
-        <div class="health-layout">
-            <!-- 左栏：客户档案 -->
-            <%- include('customer-health/partials/customer-archive') %>
-            
-            <!-- 第一个拖拽分隔线 -->
-            <div class="resizer" id="resizer1"></div>
-            
-            <!-- 中栏：健康管理 -->
-            <%- include('customer-health/partials/health-management') %>
-            
-            <!-- 第二个拖拽分隔线 -->
-            <div class="resizer" id="resizer2"></div>
-            
-            <!-- 右栏：随访操作 -->
-            <%- include('customer-health/partials/followup-operations') %>
-        </div>
-    </div>
 
-    <!-- 模态框区域 -->
-    <%- include('customer-health/partials/modals') %>
+        <!-- 加载页面 -->
+        <%- include('customer-health/partials/loading') %>
 
-    <!-- JavaScript库 -->
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/tinymce/tinymce.min.js"></script>
-    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
-    
-    <!-- 基础数据和工具 -->
-    <script src="/static/js/config.js"></script>
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/sample-data.js"></script>
-    <script src="/static/js/questionnaire-data.js"></script>
-    <script src="/static/js/medical-exam-data.js"></script>
-    <script src="/static/js/data-manager.js"></script>
-    <script src="/static/js/followup-script-data.js"></script>
-    <script src="/static/js/enhanced-followup-data.js"></script>
-    
-    <!-- 原始功能脚本(主要功能) -->
-    <script src="/static/js/customer-health.js"></script>
-    
-    <!-- 客户健康管理模块(增强功能) -->
-    <script src="/static/js/customer-health/customer-profile-api.js"></script>
-    <script src="/static/js/customer-health/navigation.js"></script>
-    <script src="/static/js/customer-health/data-loader.js"></script>
-    <script src="/static/js/customer-health/ui-manager.js"></script>
-    <script src="/static/js/customer-health/modal-functions.js"></script>
-    <script src="/static/js/customer-health/call.js"></script>
+            <!-- 主内容 -->
+            <div id="main-content" style="display: none;">
+                <div class="health-layout">
+                    <!-- 左栏：客户档案 -->
+                    <%- include('customer-health/partials/customer-archive') %>
+
+                        <!-- 第一个拖拽分隔线 -->
+                        <div class="resizer" id="resizer1"></div>
+
+                        <!-- 中栏：健康管理 -->
+                        <%- include('customer-health/partials/health-management') %>
+
+                            <!-- 第二个拖拽分隔线 -->
+                            <div class="resizer" id="resizer2"></div>
+
+                            <!-- 右栏：随访操作 -->
+                            <%- include('customer-health/partials/followup-operations') %>
+                </div>
+            </div>
+
+            <!-- 模态框区域 -->
+            <%- include('customer-health/partials/modals') %>
+
+                <!-- JavaScript库 -->
+                <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+                <script src="/static/vendor/tinymce/tinymce.min.js"></script>
+                <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+
+                <!-- 基础数据和工具 -->
+                <script src="/static/js/config.js"></script>
+                <script src="/static/js/utils.js"></script>
+                <script src="/static/js/sample-data.js"></script>
+                <script src="/static/js/questionnaire-data.js"></script>
+                <script src="/static/js/medical-exam-data.js"></script>
+                <script src="/static/js/data-manager.js"></script>
+                <script src="/static/js/followup-script-data.js"></script>
+                <script src="/static/js/enhanced-followup-data.js"></script>
+
+                <!-- 原始功能脚本(主要功能) -->
+                <script src="/static/js/customer-health.js"></script>
+
+                <!-- 客户健康管理模块(增强功能) -->
+                <script src="/static/js/customer-health/customer-profile-api.js"></script>
+                <script src="/static/js/customer-health/navigation.js"></script>
+                <script src="/static/js/customer-health/data-loader.js"></script>
+                <script src="/static/js/customer-health/ui-manager.js"></script>
+                <script src="/static/js/customer-health/modal-functions.js"></script>
+                <script src="/static/js/customer-health/call.js"></script>
+                <script src="/static/js/template/callcenter.js"></script>
+                <script src="/static/js/customer-health/task-management.js"></script>
 </body>
-</html> 
+
+</html>

@@ -429,7 +429,7 @@ function renderCallCenterCustomerList(jobOutputList, taskGroup) {
                             </div>
                         </td>
                         <td class="actions">
-                            <button class="btn btn-primary btn-sm" onclick="getCustomerId('${customerId}', '${jobOutput.customer.idNumber}')">
+                            <button class="btn btn-primary btn-sm" onclick="getCustomerId('${customerId}', '${jobOutput.customer.idNumber}', '${jobOutput.id}')">
                                 <i class="fas fa-user-md"></i> 健康管理
                             </button>
                         </td>
@@ -493,12 +493,12 @@ function applyCallCenterDateFilter(jobOutputList) {
     return jobOutputList;
 }
 
-function getCustomerId(customerId, idNumber) {
+function getCustomerId(customerId, idNumber, jobId) {
     fetch(`/by-customer-number/${idNumber}`)
         .then(response => response.json())
         .then(data => {
             console.log(data.ID, 'res.data.ID')
-            openCustomerHealth(data.ID, 'customers', customerId)
+            openCustomerHealth(data.ID, 'customers', customerId, jobId)
         });
 }
 
