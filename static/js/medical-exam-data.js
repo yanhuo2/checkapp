@@ -3,10 +3,10 @@ const medicalExamData = {
     // 体检记录数据
     medicalExams: [
         {
-            customerId: 1,
-            examId: 'E20240115001',
-            packageName: '高端全身体检套餐',
-            hospital: '北京协和医院',
+            customerId: 1646,
+            examId: 'E20240815001',
+            packageName: '女性专项体检套餐',
+            hospital: '黄冈市中医院',
             orderNo: 'ORDER20240115001',
             examDate: '2024-01-15',
             reportUrl: 'https://example.com/reports/20240115001.pdf',

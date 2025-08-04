@@ -1,15 +1,12 @@
 <!-- 体检记录选项卡 -->
-<div class="tab-pane fade" id="exam-records-tab">
-    <div class="info-section">
-        <div class="section-header">
-            <h4><i class="fas fa-clipboard-list me-2"></i>体检记录</h4>
-            <div class="ms-auto">
-                <button class="btn-icon-only me-1" onclick="showOperationLog('exam-records')" title="查看操作日志">
-                    <i class="fas fa-list text-secondary"></i>
-                </button>
-                <button class="btn-icon-only" onclick="addExamRecord()" title="添加体检记录">
-                    <i class="fas fa-plus text-primary"></i>
-                </button>
+<div class="tab-pane fade" id="exam-records-tab" role="tabpanel">
+    <div class="exam-records-panel">
+        <div class="exam-records-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-clipboard-list me-2"></i>体检记录
+                </h5>
+
             </div>
         </div>
         <div id="exam-records-list">
@@ -17,3 +14,6 @@
         </div>
     </div>
 </div>
+
+<!-- 体检记录功能的JavaScript已迁移到 /static/js/customer-medical-records.js -->
+<script src="/static/js/customer-medical-records.js"></script>

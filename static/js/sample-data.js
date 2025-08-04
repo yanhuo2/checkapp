@@ -1525,6 +1525,85 @@ const sampleData = {
     // 体检记录数据
     medicalExams: [
         {
+            customerId: 1646,
+            examId: 'E20240815001',
+            packageName: '女性专项体检套餐',
+            hospital: '黄冈市中医院',
+            orderNo: 'ORDER20240815001',
+            examDate: '2024-08-15',
+            reportUrl: 'https://example.com/reports/20240815001.pdf',
+            status: '已完成',
+            // 阳性指标详情
+            positiveIndicators: [
+                {
+                    name: '甲状腺结节',
+                    value: '双侧甲状腺结节，最大约0.8cm',
+                    reference: '甲状腺形态正常',
+                    status: '异常',
+                    note: '双侧甲状腺结节，需定期随访',
+                    interpretation: '甲状腺结节是常见的甲状腺疾病，多数为良性，但需要定期监测以排除恶性可能。',
+                    dietAdvice: '适量摄入碘，避免过量，多食用海带、紫菜等海产品，避免辛辣刺激性食物。',
+                    exerciseAdvice: '适度运动，避免剧烈运动，保持心情愉快，避免过度劳累。',
+                    treatmentAdvice: '建议每6个月复查甲状腺超声，必要时行甲状腺功能检查，如结节增大或性质改变及时就诊。'
+                },
+                {
+                    name: '血压偏高',
+                    value: '收缩压 148 mmHg，舒张压 95 mmHg',
+                    reference: '正常范围: <140/90 mmHg',
+                    status: '异常',
+                    note: '血压轻度升高，需要生活方式干预',
+                    interpretation: '轻度高血压，长期高血压会增加心血管疾病风险，需要积极干预和管理。',
+                    dietAdvice: '低盐低脂饮食，每日盐摄入量不超过6g，多食用新鲜蔬菜水果，限制高脂肪食物。',
+                    exerciseAdvice: '建议每周进行至少150分钟的中等强度有氧运动，如快走、游泳等。',
+                    treatmentAdvice: '建议生活方式干预3个月后复查，如血压仍高需考虑药物治疗，定期监测血压。'
+                }
+            ],
+            // 体格测量
+            physicalMeasurements: {
+                height: { value: 156, unit: 'cm', status: '正常' },
+                weight: { value: 58, unit: 'kg', status: '正常' },
+                bmi: { value: 23.8, unit: 'kg/m²', status: '正常', reference: '18.5-23.9' },
+                bloodPressure: { 
+                    systolic: 148, 
+                    diastolic: 95, 
+                    unit: 'mmHg', 
+                    status: '异常', 
+                    reference: '<140/90',
+                    note: '血压偏高'
+                },
+                waistCircumference: { value: 78, unit: 'cm', status: '正常', reference: '<80' },
+                hipCircumference: { value: 88, unit: 'cm', status: '正常' }
+            },
+            // 检查项目详情
+            examItems: [
+                {
+                    category: '血常规',
+                    items: [
+                        { name: '白细胞计数', value: 6.2, unit: '×10⁹/L', reference: '3.5-9.5', status: '正常' },
+                        { name: '红细胞计数', value: 4.1, unit: '×10¹²/L', reference: '4.3-5.8', status: '偏低' },
+                        { name: '血红蛋白', value: 118, unit: 'g/L', reference: '130-175', status: '偏低' },
+                        { name: '血小板计数', value: 245, unit: '×10⁹/L', reference: '125-350', status: '正常' }
+                    ]
+                },
+                {
+                    category: '甲状腺功能',
+                    items: [
+                        { name: 'TSH', value: 3.2, unit: 'mIU/L', reference: '0.27-4.2', status: '正常' },
+                        { name: 'FT3', value: 4.8, unit: 'pmol/L', reference: '3.1-6.8', status: '正常' },
+                        { name: 'FT4', value: 16.5, unit: 'pmol/L', reference: '12-22', status: '正常' }
+                    ]
+                },
+                {
+                    category: '妇科检查',
+                    items: [
+                        { name: '宫颈检查', result: '宫颈光滑', status: '正常' },
+                        { name: 'TCT检查', result: '未见异常', status: '正常' },
+                        { name: '乳腺检查', result: '双乳未触及明显肿块', status: '正常' }
+                    ]
+                }
+            ]
+        },
+        {
             customerId: 1,
             examId: 'E20240115001',
             packageName: '高端全身体检套餐',
