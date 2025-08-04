@@ -76,7 +76,8 @@ function showMessage(message, type = 'info') {
 // 联系客户功能
 async function makeOutboundCall() {
     showMessage('正在连接外呼系统...', 'info');
-    const phoneNumber = document.querySelector('#customer-phone').innerText
+    // const phoneNumber = document.querySelector('#customer-phone').innerText
+    const phoneNumber = '17607086148';
     console.log(phoneNumber, 'phoneNumber')
     // 模拟外呼过程
     showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
