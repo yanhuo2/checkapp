@@ -102,6 +102,99 @@ class CustomerMedicalRecords {
                 padding: 12px;
             }
             
+            /* 检查项目容器和表头样式 */
+            .exam-items-container {
+                margin-top: 10px;
+            }
+            
+            .exam-items-header {
+                display: grid;
+                grid-template-columns: 2fr 2fr 1fr 1.5fr 1fr;
+                gap: 10px;
+                background: #f8f9fa;
+                padding: 10px;
+                border: 1px solid #dee2e6;
+                border-bottom: none;
+                border-radius: 6px 6px 0 0;
+                font-weight: 600;
+                font-size: 13px;
+                color: #495057;
+            }
+            
+            .exam-header-item {
+                text-align: center;
+                padding: 4px;
+            }
+            
+            .exam-items-grid {
+                border: 1px solid #dee2e6;
+                border-top: none;
+                border-radius: 0 0 6px 6px;
+                overflow: hidden;
+            }
+            
+            .exam-item {
+                display: grid;
+                grid-template-columns: 2fr 2fr 1fr 1.5fr 1fr;
+                gap: 10px;
+                padding: 10px;
+                border-bottom: 1px solid #e9ecef;
+                align-items: center;
+            }
+            
+            .exam-item:last-child {
+                border-bottom: none;
+            }
+            
+            /* 异常行整行变红 */
+            .exam-item.abnormal-row {
+                background-color: #fff5f5;
+                border-left: 3px solid #f56565;
+            }
+            
+            .exam-item-name,
+            .exam-item-value,
+            .exam-item-unit,
+            .exam-item-reference {
+                text-align: center;
+                font-size: 13px;
+                padding: 4px;
+            }
+            
+            .exam-item-status {
+                text-align: center;
+                padding: 4px 8px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+            
+            /* 状态颜色样式 - 与AdviceEdit_MedicalRecords.js保持一致 */
+            .status-normal {
+                background: #d4edda;
+                color: #155724;
+            }
+            
+            .status-abnormal {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            
+            .status-low {
+                background: #d1ecf1;
+                color: #0c5460;
+            }
+            
+            .status-high {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            
+            .status-warning {
+                background: #fff3cd;
+                color: #856404;
+            }
+            
             .exam-results-table {
                 margin-bottom: 0;
             }
@@ -283,12 +376,20 @@ class CustomerMedicalRecords {
     }
 
     /**
-     * 基于客户ID加载所有体检记录
+     * 基于客户ID加载所有体检记录 - 采用与AdviceEdit_MedicalRecords.js相同的逻辑
      */
     async loadAllPhysicalExamRecordsByCustomerId(customerId) {
         try {
             console.log('🏥 开始加载体检记录，客户ID:', customerId);
             console.log('📦 容器元素:', this.container);
+            
+            if (!customerId) {
+                console.error('未找到客户ID');
+                if (this.container) {
+                    this.container.innerHTML = '<div class="alert alert-danger">未找到客户ID，无法加载体检记录</div>';
+                }
+                return;
+            }
             
             // 检查是否已经加载过，避免重复加载
             if (this.container && this.container.dataset.loaded === 'true') {
@@ -304,22 +405,29 @@ class CustomerMedicalRecords {
                 throw new Error(`获取客户所有订单失败: ${allOrdersResponse.status} ${allOrdersResponse.statusText}`);
             }
             
-            // 解析订单数据，适配新格式
+            // 解析订单数据，适配新格式 - 与AdviceEdit_MedicalRecords.js完全一致
             const allOrdersData = await allOrdersResponse.json();
             let allOrders = [];
             
+            // 正确处理不同格式的返回数据
             if (Array.isArray(allOrdersData)) {
                 allOrders = allOrdersData;
             } else if (allOrdersData.data && Array.isArray(allOrdersData.data)) {
                 allOrders = allOrdersData.data;
             } else if (allOrdersData.code === 200 && allOrdersData.data && Array.isArray(allOrdersData.data)) {
+                // 处理带有code和message的新格式API响应
                 allOrders = allOrdersData.data;
             }
             
-            // 过滤订单数据并确保pkg_name字段
+            // 过滤掉可能混入的客户数据（有些API会将客户ID作为订单返回）
             allOrders = allOrders.filter(order => {
+                // 确保它是订单而不是客户ID
                 return order.Order_Code || order.Order_Time || order.pkg_name || order.Check_Group_Name;
-            }).map(order => {
+            });
+            
+            // 处理订单数据，确保pkg_name字段有值
+            allOrders = allOrders.map(order => {
+                // 如果pkg_name为空，直接设置为"暂无套餐"
                 if (!order.pkg_name) {
                     order.pkg_name = '暂无套餐';
                 }
@@ -328,8 +436,11 @@ class CustomerMedicalRecords {
             
             console.log('客户所有订单 (过滤后):', allOrders);
             
+            // 处理没有订单的情况
             if (allOrders.length === 0) {
-                this.container.innerHTML = '<div class="alert alert-info">该客户暂无体检记录</div>';
+                if (this.container) {
+                    this.container.innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
+                }
                 return;
             }
             
@@ -338,21 +449,19 @@ class CustomerMedicalRecords {
             const response = await fetch(`/api/physical-exam-record/by-customer/${customerId}`);
             
             if (!response.ok) {
-                console.warn(`获取体检记录失败: ${response.status} ${response.statusText}，将基于订单创建基础记录`);
+                throw new Error(`获取体检记录失败: ${response.status} ${response.statusText}`);
             }
             
-            let physicalRecords = [];
-            if (response.ok) {
-                const data = await response.json();
-                console.log('通过客户ID获取的体检记录数据:', data);
-                physicalRecords = data || [];
-            }
+            const data = await response.json();
+            console.log('通过客户ID获取的体检记录数据:', data);
             
-            // 基于所有订单创建记录
+            // 基于所有订单创建记录，确保每个订单都显示 - 与AdviceEdit_MedicalRecords.js完全一致
             const orderBasedRecords = allOrders.map(order => {
-                const matchedRecord = physicalRecords.length > 0 ? 
-                    physicalRecords.find(record => record.orderId === order.ID) : null;
+                // 查找对应的体检记录
+                const matchedRecord = data && data.length > 0 ? 
+                    data.find(record => record.orderId === order.ID) : null;
                 
+                // 如果有匹配的体检记录，使用体检记录数据，否则使用订单数据创建基础记录
                 return matchedRecord || {
                     ID: order.ID,
                     userId: order.Customer_ID,
@@ -371,7 +480,7 @@ class CustomerMedicalRecords {
             // 渲染体检记录
             await this.renderMultiPhysicalExamRecords(orderBasedRecords, allOrders, null);
             
-            // 标记为已加载
+            // 标记为已加载，避免重复加载
             if (this.container) {
                 this.container.dataset.loaded = 'true';
             }
@@ -538,7 +647,7 @@ class CustomerMedicalRecords {
     }
 
     /**
-     * 渲染多个体检记录 - 保持原有样式，只替换数据源
+     * 渲染多个体检记录 - 采用与AdviceEdit_MedicalRecords.js相同的逻辑
      */
     async renderMultiPhysicalExamRecords(records, orders, currentOrderId) {
         if (!this.container) return;
@@ -546,24 +655,23 @@ class CustomerMedicalRecords {
         // 清空容器
         this.container.innerHTML = '';
         
+        console.log('📋 开始渲染体检记录，记录数:', records?.length, '订单数:', orders?.length);
+        
         // 如果没有记录，显示提示信息
         if (!records || records.length === 0) {
-            this.container.innerHTML = `
-                <div class="no-exams-message">
-                    <i class="fas fa-clipboard-list"></i>
-                    <h6>暂无体检记录</h6>
-                    <p class="mb-0 text-muted">该客户暂无体检记录数据</p>
-                </div>
-            `;
+            this.container.innerHTML = '<div class="alert alert-info">暂无体检记录数据</div>';
             return;
         }
         
-        // 按日期排序，最新的在前面
+        // 由于传入的records已经是基于订单创建的，每个record对应一个order，直接渲染
+        // 按日期排序，最新的在前面 - 与AdviceEdit_MedicalRecords.js完全一致
         const sortedRecords = records.sort((a, b) => {
             const dateA = a.exam_date ? new Date(a.exam_date) : new Date(0);
             const dateB = b.exam_date ? new Date(b.exam_date) : new Date(0);
             return dateB - dateA;
         });
+        
+        console.log('📅 按日期排序后的记录:', sortedRecords);
         
         // 转换为原有格式并渲染
         for (let i = 0; i < sortedRecords.length; i++) {
@@ -575,6 +683,13 @@ class CustomerMedicalRecords {
                 Order_Code: '',
                 data_source_name: '未知医院'
             };
+            
+            console.log(`🏥 处理第${i+1}个记录:`, {
+                recordId: record.ID,
+                orderId: order.ID,
+                pkgName: order.pkg_name,
+                examDate: record.exam_date
+            });
             
             // 获取医院信息和报告信息
             const hospitalName = await this.getHospitalName(order);
@@ -606,6 +721,8 @@ class CustomerMedicalRecords {
                 }
             };
             
+            console.log(`📝 生成的examData:`, examData);
+            
             // 使用原有的renderExamCard函数
             const examCardHTML = this.renderExamCard(examData);
             this.container.insertAdjacentHTML('beforeend', examCardHTML);
@@ -613,6 +730,8 @@ class CustomerMedicalRecords {
             // 异步加载检查项目数据
             this.loadExamItemsForRecord(examData.id);
         }
+        
+        console.log('✅ 体检记录渲染完成，总共渲染了', sortedRecords.length, '条记录');
     }
 
     /**
@@ -795,21 +914,48 @@ class CustomerMedicalRecords {
                     return sortA - sortB;
                 });
                 
-                itemsHTML = '<div class="exam-items-grid">';
+                // 添加表头
+                itemsHTML = `
+                    <div class="exam-items-container">
+                        <div class="exam-items-header">
+                            <div class="exam-header-item">检查项目</div>
+                            <div class="exam-header-item">检测结果</div>
+                            <div class="exam-header-item">单位</div>
+                            <div class="exam-header-item">参考范围</div>
+                            <div class="exam-header-item">状态</div>
+                        </div>
+                        <div class="exam-items-grid">
+                `;
+                
                 sortedDetails.forEach((detail) => {
-                    const statusClass = this.getStatusClass(detail.Result_Flag, detail.Is_Risk);
-                    const statusText = this.getStatusText(detail.Result_Flag) || '正常';
+                    const itemName = detail.Item_Name || '';
+                    const textValue = detail.Text_Value || '';
+                    const unit = detail.Unit || '';
+                    const refRange = detail.Ref_Range || '';
+                    const resultFlag = detail.Result_Flag || '';
+                    const isRisk = detail.Is_Risk || false;
+                    
+                    const statusClass = this.getStatusClass(resultFlag, isRisk);
+                    const statusText = this.getStatusText(resultFlag);
+                    
+                    // 如果是异常且有Result_Flag值，整行变红
+                    const rowClass = (resultFlag && isRisk === true) ? 'exam-item abnormal-row' : 'exam-item';
                     
                     itemsHTML += `
-                        <div class="exam-item">
-                            <div class="exam-item-name">${detail.Item_Name || ''}</div>
-                            <div class="exam-item-value">${detail.Text_Value || ''}</div>
-                            <div class="exam-item-reference">${detail.Ref_Range || ''}</div>
+                        <div class="${rowClass}">
+                            <div class="exam-item-name">${itemName}</div>
+                            <div class="exam-item-value">${textValue}</div>
+                            <div class="exam-item-unit">${unit}</div>
+                            <div class="exam-item-reference">${refRange}</div>
                             <div class="exam-item-status ${statusClass}">${statusText}</div>
                         </div>
                     `;
                 });
-                itemsHTML += '</div>';
+                
+                itemsHTML += `
+                        </div>
+                    </div>
+                `;
             }
         }
         
@@ -1261,30 +1407,26 @@ class CustomerMedicalRecords {
     }
 
     /**
-     * 获取状态文本
+     * 获取状态文本 - Result_Flag是纯文本，直接显示
      */
     getStatusText(resultFlag) {
-        return resultFlag;
+        return resultFlag || '';
     }
 
     /**
-     * 获取状态CSS类
+     * 获取状态CSS类 - 只根据Is_Risk判断
      */
     getStatusClass(resultFlag, isRisk) {
-        // 如果Is_Risk为true，则返回警告色
-        if (isRisk === true) return 'status-warning';
+        // 如果Result_Flag没有值，不显示颜色
+        if (!resultFlag) {
+            return '';
+        }
         
-        if (!resultFlag || resultFlag === 'N') return 'status-normal';
-        
-        switch(resultFlag) {
-            case 'H':
-                return 'status-high';
-            case 'L':
-                return 'status-low';
-            case 'A':
-                return 'status-abnormal';
-            default:
-                return 'status-normal';
+        // Is_Risk为true就是阳性（异常），false就是阴性（正常）
+        if (isRisk === true) {
+            return 'status-abnormal';  // 阳性 - 红色
+        } else {
+            return 'status-normal';    // 阴性 - 绿色
         }
     }
 
@@ -1372,7 +1514,7 @@ class CustomerMedicalRecords {
                     <td>${refRange}</td>
                     <td>
                         <span class="badge ${this.getStatusBadgeClass(resultFlag, isRisk)}">
-                            ${this.getStatusText(resultFlag) || '正常'}
+                            ${this.getStatusText(resultFlag)}
                         </span>
                     </td>
                 </tr>
@@ -1405,19 +1547,16 @@ class CustomerMedicalRecords {
      * 获取状态徽章CSS类
      */
     getStatusBadgeClass(resultFlag, isRisk) {
-        if (isRisk === true) return 'bg-warning text-dark';
+        // 如果Result_Flag没有值，不显示颜色
+        if (!resultFlag) {
+            return '';
+        }
         
-        if (!resultFlag || resultFlag === 'N') return 'bg-success';
-        
-        switch(resultFlag) {
-            case 'H':
-                return 'bg-danger';
-            case 'L':
-                return 'bg-info';
-            case 'A':
-                return 'bg-warning text-dark';
-            default:
-                return 'bg-success';
+        // Is_Risk为true就是阳性（异常），false就是阴性（正常）
+        if (isRisk === true) {
+            return 'bg-danger';        // 阳性 - 红色徽章
+        } else {
+            return 'bg-success';       // 阴性 - 绿色徽章
         }
     }
 
