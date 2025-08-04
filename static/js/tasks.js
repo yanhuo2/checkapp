@@ -205,10 +205,10 @@ function renderCallCenterTaskCategories() {
             }
 
             html += `
-                <div class="task-category-item ${isActive}" onclick="selectCallCenterTaskGroup('${task.id}', '${date}')" style="border-left: 4px solid #007bff;">
+                <div class="task-category-item ${isActive}" onclick="selectCallCenterTaskGroup('${task.id}', '${date}')" style="border-left: 4px solid ${getTaskTypeColor(task.name)};">
                     <div class="category-header">
-                        <div class="category-icon" style="color: #007bff;">
-                            <i class="fas fa-phone-alt"></i>
+                        <div class="category-icon">
+                            ${getTaskTypeIcon(task.name)}
                         </div>
                         <div class="category-content">
                             <h6 class="category-title">${task.name}</h6>
@@ -857,6 +857,58 @@ async function switchDataSource(useAPI = false) {
 
 
 // 依赖检查和初始化
+/**
+ * 获取任务类型对应的图标
+ * @param {string} taskTypeName - 任务类型名称
+ * @returns {string} - 对应的图标HTML
+ */
+function getTaskTypeIcon(taskTypeName) {
+    // 使用全局taskTypeConfig来获取图标
+    if (window.taskTypeConfig) {
+        // 尝试直接匹配
+        if (window.taskTypeConfig[taskTypeName]) {
+            const typeConfig = window.taskTypeConfig[taskTypeName];
+            return `<i class="${typeConfig.icon}" style="color: ${typeConfig.color || '#6c757d'}"></i>`;
+        }
+
+        // 如果没有直接匹配，尝试部分匹配
+        for (const key in window.taskTypeConfig) {
+            if (taskTypeName.includes(key) || key.includes(taskTypeName)) {
+                const typeConfig = window.taskTypeConfig[key];
+                return `<i class="${typeConfig.icon}" style="color: ${typeConfig.color || '#6c757d'}"></i>`;
+            }
+        }
+    }
+
+    // 默认图标
+    return '<i class="fas fa-phone-alt"></i>';
+}
+
+/**
+ * 获取任务类型对应的颜色
+ * @param {string} taskTypeName - 任务类型名称
+ * @returns {string} - 颜色值
+ */
+function getTaskTypeColor(taskTypeName) {
+    // 使用全局taskTypeConfig来获取颜色
+    if (window.taskTypeConfig) {
+        // 尝试直接匹配
+        if (window.taskTypeConfig[taskTypeName]) {
+            return window.taskTypeConfig[taskTypeName].color || '#007bff';
+        }
+
+        // 如果没有直接匹配，尝试部分匹配
+        for (const key in window.taskTypeConfig) {
+            if (taskTypeName.includes(key) || key.includes(taskTypeName)) {
+                return window.taskTypeConfig[key].color || '#007bff';
+            }
+        }
+    }
+
+    // 默认颜色
+    return '#007bff';
+}
+
 function initTasksModule() {
     // 始终返回true，API模式不依赖样本数据
     return true;

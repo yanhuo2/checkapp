@@ -3,7 +3,7 @@ const taskTypes = [
     '重大阳性检后随访',
     '重大阳性复查提醒',
     'VIP检后随访',
-    '重点公司检后随访', 
+    '重点公司检后随访',
     '常规检后随访',
     '检前提醒',
     '预约确认',
@@ -12,53 +12,54 @@ const taskTypes = [
 
 // 任务类型图标和颜色配置
 const taskTypeConfig = {
-    '重大阳性检后随访': { 
-        icon: 'fas fa-exclamation-triangle', 
-        color: '#dc3545', 
+    '重大阳性随访': {
+        // '重大阳性检后随访': { 
+        icon: 'fas fa-exclamation-triangle',
+        color: '#dc3545',
         bgColor: '#fff5f5',
-        priority: 1 
+        priority: 1
     },
-    '重大阳性复查提醒': { 
-        icon: 'fas fa-bell', 
-        color: '#fd7e14', 
+    '重大阳性复查提醒': {
+        icon: 'fas fa-bell',
+        color: '#fd7e14',
         bgColor: '#fff8f3',
-        priority: 2 
+        priority: 2
     },
-    'VIP检后随访': { 
-        icon: 'fas fa-crown', 
-        color: '#6f42c1', 
+    'VIP检后随访': {
+        icon: 'fas fa-crown',
+        color: '#6f42c1',
         bgColor: '#f8f7ff',
-        priority: 3 
+        priority: 3
     },
-    '重点公司检后随访': { 
-        icon: 'fas fa-building', 
-        color: '#0d6efd', 
+    '重点公司检后随访': {
+        icon: 'fas fa-building',
+        color: '#0d6efd',
         bgColor: '#f0f8ff',
-        priority: 4 
+        priority: 4
     },
-    '常规检后随访': { 
-        icon: 'fas fa-stethoscope', 
-        color: '#198754', 
+    '常规检后随访': {
+        icon: 'fas fa-stethoscope',
+        color: '#198754',
         bgColor: '#f0fff4',
-        priority: 5 
+        priority: 5
     },
-    '检前提醒': { 
-        icon: 'fas fa-calendar-plus', 
-        color: '#0dcaf0', 
+    '检前提醒': {
+        icon: 'fas fa-calendar-plus',
+        color: '#0dcaf0',
         bgColor: '#f0fcff',
-        priority: 6 
+        priority: 6
     },
-    '预约确认': { 
-        icon: 'fas fa-calendar-check', 
-        color: '#6c757d', 
+    '预约确认': {
+        icon: 'fas fa-calendar-check',
+        color: '#6c757d',
         bgColor: '#f8f9fa',
-        priority: 7 
+        priority: 7
     },
-    '年度复查提醒': { 
-        icon: 'fas fa-calendar-alt', 
-        color: '#adb5bd', 
+    '年度复查提醒': {
+        icon: 'fas fa-calendar-alt',
+        color: '#adb5bd',
         bgColor: '#f8f9fa',
-        priority: 8 
+        priority: 8
     }
 };
 
@@ -86,7 +87,7 @@ const contactResultConfig = {
 // 管理模块配置
 const managementModules = [
     'BMI管理',
-    '血脂管理', 
+    '血脂管理',
     '围绝经期管理',
     '血压管理',
     '血糖管理',
@@ -105,10 +106,10 @@ const hospitals = [
 
 // 常见诊断结果
 const commonDiagnosis = [
-    '血压偏高', '血脂异常', '脂肪肝', '宫颈糜烂', '乳腺增生', 
+    '血压偏高', '血脂异常', '脂肪肝', '宫颈糜烂', '乳腺增生',
     '子宫肌瘤', '冠心病', '糖尿病前期', '高血压', '甲状腺功能减退',
     '贫血', '前列腺增生', '骨质疏松', '白内障', '胃炎', '颈椎病',
-    '肺结节', '血尿酸高', 'HPV阳性', '卵巢囊肿', '肝囊肿', 
+    '肺结节', '血尿酸高', 'HPV阳性', '卵巢囊肿', '肝囊肿',
     '胆结石', '高血脂', '子宫内膜厚', '乳腺结节', '骨密度低',
     '血糖异常', '肾结石', '乳腺纤维瘤', '宫颈炎'
 ];
