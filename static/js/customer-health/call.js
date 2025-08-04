@@ -73,3 +73,18 @@ function showMessage(message, type = 'info') {
         }
     }, 3000);
 }
+// 联系客户功能
+async function makeOutboundCall() {
+    showMessage('正在连接外呼系统...', 'info');
+    const phoneNumber = document.querySelector('#customer-phone').innerText
+    console.log(phoneNumber, 'phoneNumber')
+    // 模拟外呼过程
+    showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
+    try {
+        await window.tccc.Call.startOutboundCall({ phoneNumber: phoneNumber })
+        console.log('呼叫成功')
+    } catch (error) {
+        console.error(error)
+        showMessage(`呼出失败：${error.message}`, 'error')
+    }
+}

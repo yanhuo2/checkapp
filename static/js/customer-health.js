@@ -1226,31 +1226,6 @@ const followupPlansData = [
     }
 ];
 
-// 联系客户功能
-function makeOutboundCall() {
-    showMessage('正在连接外呼系统...', 'info');
-
-    // 模拟外呼过程
-    setTimeout(async () => {
-        showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
-        try {
-            await window.tccc.Call.startOutboundCall({ phoneNumber: number.value })
-            console.log('呼叫成功')
-        } catch (error) {
-            showMessage(`呼出失败：${error.message}`, 'error')
-        }
-        // setTimeout(() => {
-        //     if (Math.random() > 0.3) { // 70% 概率接通
-        //         showMessage('通话已接通，正在记录通话内容...', 'success');
-        //         startCallRecording();
-        //     } else {
-        //         showMessage('客户未接听，已自动记录未接随访记录', 'warning');
-        //         addCallRecord('no_answer', 0, '客户未接听电话');
-        //     }
-        // }, 2000);
-    }, 1000);
-}
-
 function startCallRecording() {
     // 更新外呼系统状态
     const statusIndicator = document.getElementById('outbound-system-status');
