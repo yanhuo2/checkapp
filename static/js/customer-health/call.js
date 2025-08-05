@@ -12,6 +12,7 @@ const statusMap = {
 }
 let status = ''
 let seat = ''
+let callPhone = ''
 
 document.addEventListener('DOMContentLoaded', () => {
     fetch('/call/loginTCCC').then(res => res.json()).then(res => {
@@ -44,12 +45,26 @@ const injectTCCC = ({ token, sdkAppId, userId, sdkUrl }) => {
             const statusVal = window.tccc.Agent.getStatus()
             status = statusVal;
             seat = userId;
+            // 设置下线，避免长期占线，导致无法登录
+            window.tccc.Agent.offline()
         })
-        // 以下为Demo逻辑，非接入必须
-        setInterval(() => {
-            const statusVal = window.tccc.Agent.getStatus()
-            status = statusVal;
-        }, 200)
+        window.tccc.on(window.tccc.events.sessionEnded, () => {
+            showMessage('通话结束')
+            callPhone = ''
+        })
+        window.tccc.on(window.tccc.events.statusChanged, (options) => {
+            let { status } = options
+            if (status === 'free' && callPhone) {
+                // 模拟外呼过程
+                showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
+                try {
+                    window.tccc.Call.startOutboundCall({ phoneNumber: callPhone })
+                } catch (error) {
+                    console.error(error)
+                    showMessage(`呼出失败：${error.message}`, 'error')
+                }
+            }
+        })
     })
 }
 
@@ -76,16 +91,8 @@ function showMessage(message, type = 'info') {
 // 联系客户功能
 async function makeOutboundCall() {
     showMessage('正在连接外呼系统...', 'info');
-    // const phoneNumber = document.querySelector('#customer-phone').innerText
-    const phoneNumber = '17607086148';
-    console.log(phoneNumber, 'phoneNumber')
-    // 模拟外呼过程
-    showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
-    try {
-        await window.tccc.Call.startOutboundCall({ phoneNumber: phoneNumber })
-        console.log('呼叫成功')
-    } catch (error) {
-        console.error(error)
-        showMessage(`呼出失败：${error.message}`, 'error')
-    }
+    const phoneNumber = document.querySelector('#customer-phone').innerText
+    callPhone = phoneNumber
+    // 设置上线
+    window.tccc.Agent.online()
 }
