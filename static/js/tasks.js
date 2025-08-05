@@ -53,7 +53,10 @@ async function loadCallCenterTaskGroups() {
         // 获取任务列表
         const response = await callCenter.fetchTaskList();
         if (response && response.items && response.items.length > 0) {
-            return response.items;
+            let nowDate = formatDate(new Date())
+            return response.items.filter(t => {
+                return formatDate(t.startDateTime) !== nowDate
+            });
         }
         return null;
     } catch (error) {
@@ -154,12 +157,7 @@ function renderCallCenterTaskCategories() {
 
     // 按日期排序
     const sortedDates = Object.keys(tasksByDate).sort((a, b) => new Date(b) - new Date(a));
-    let nowDate = new Date();
-    nowDate = formatDate(nowDate);
     sortedDates.forEach(date => {
-        if (date === nowDate) {
-            return;
-        }
         const tasks = tasksByDate[date];
         const dateObj = new Date(date);
         const today = new Date();
