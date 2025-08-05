@@ -61,7 +61,7 @@ async function testCallCenterLogin() {
         const callCenter = window.CallCenter.getInstance();
         console.log('开始测试登录...');
 
-        const success = await callCenter.login('15083508310', '000000');
+        const success = await callCenter.login();
         console.log('登录结果:', success);
 
         if (success) {
