@@ -52,6 +52,8 @@ const injectTCCC = ({ token, sdkAppId, userId, sdkUrl }) => {
             console.log('通话结束')
             showMessage('通话结束')
             callPhone = ''
+            // 设置下线，避免长期占线，导致无法登录
+            window.tccc.Agent.offline()
         })
         window.tccc.on(window.tccc.events.statusChanged, (options) => {
             let { status } = options
