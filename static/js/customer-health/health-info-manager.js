@@ -10,7 +10,9 @@
 
     // 初始化健康信息管理
     window.initHealthInfoManager = function(customerId) {
+        debugger
         currentCustomerId = customerId;
+        debugger
         loadHealthInfo();
     };
 
@@ -18,6 +20,8 @@
      * 加载健康信息
      */
     async function loadHealthInfo() {
+
+        debugger
         if (!currentCustomerId) {
             console.error('客户ID不能为空');
             return;
@@ -521,4 +525,17 @@
         }
     };
 
+
+    initHealthInfoManager(getCustomerIdFromCurrentUrl())
 })();
+
+function getCustomerIdFromCurrentUrl() {
+    // 获取当前页面的 URL 的查询参数部分
+    const params = new URLSearchParams(window.location.search);
+  
+    // 获取 customerId 的值
+    const customerId = params.get('customerId');
+  
+    // 如果 customerId 不存在，返回 null 或者一个默认值
+    return customerId || null;
+  }
