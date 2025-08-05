@@ -99,6 +99,9 @@ class CallCenter {
         CallCenter.instance = this;
     }
 
+    tenantId = '0ec5303d-b5d3-1191-1d3b-3a116cba0bf9';
+    phone = '15083508310'
+
     /**
      * 获取单例实例
      */
@@ -121,18 +124,17 @@ class CallCenter {
      * @param {string} phoneNumber - 手机号码
      * @param {string} verificationCode - 验证码
      */
-    async login(phoneNumber = '15155121779', verificationCode = '000000') {
+    async login(phoneNumber = this.phone, verificationCode = '000000') {
         try {
             const loginData = {
                 systemId: 'callcenter',
                 clientId: 'client-institution-admin',
                 phoneNumber: phoneNumber,
                 verificationCode: verificationCode,
-                // __tenant: '3a0f6e2a-bf07-45f8-f228-776103260605'
             };
 
             const response = await this.makeRequest(
-                `${this.identityUrl}?api-version=${this.apiVersion}&__tenant=3a0f6e2a-bf07-45f8-f228-776103260605`,
+                `${this.identityUrl}?api-version=${this.apiVersion}&__tenant=${this.tenantId}`,
                 'POST',
                 loginData,
                 false // 登录请求不需要认证头
@@ -264,7 +266,7 @@ class CallCenter {
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                '__tenant': '3a0f6e2a-bf07-45f8-f228-776103260605'
+                '__tenant': this.tenantId
             }
         };
 

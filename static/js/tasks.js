@@ -21,7 +21,7 @@ async function loginCallCenter() {
         }
 
         // 使用默认账号和验证码登录
-        await callCenter.login('15155121779', '000000');
+        await callCenter.login();
         return true;
     } catch (error) {
         console.error('CallCenter 登录失败:', error);
