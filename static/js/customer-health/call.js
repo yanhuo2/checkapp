@@ -49,11 +49,13 @@ const injectTCCC = ({ token, sdkAppId, userId, sdkUrl }) => {
             window.tccc.Agent.offline()
         })
         window.tccc.on(window.tccc.events.sessionEnded, () => {
+            console.log('通话结束')
             showMessage('通话结束')
             callPhone = ''
         })
         window.tccc.on(window.tccc.events.statusChanged, (options) => {
             let { status } = options
+            console.log(status, 'status')
             if (status === 'free' && callPhone) {
                 // 模拟外呼过程
                 showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
@@ -94,5 +96,6 @@ async function makeOutboundCall() {
     const phoneNumber = document.querySelector('#customer-phone').innerText
     callPhone = phoneNumber
     // 设置上线
+    console.log('设置坐席上线')
     window.tccc.Agent.online()
 }
