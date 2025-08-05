@@ -1,11 +1,21 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { CustomerHealthInfoService } from './customer-health-info.service';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Order } from '../order/entities/order.entity';
 
 @ApiTags('customer-health-info')
 @Controller('api/customer-health-info')
 export class CustomerHealthInfoController {
-  constructor(private readonly healthInfoService: CustomerHealthInfoService) {}
+  constructor(
+    private readonly healthInfoService: CustomerHealthInfoService,
+    private readonly httpService: HttpService,
+    @InjectRepository(Order)
+    private readonly orderRepository: Repository<Order>
+  ) {}
 
   /**
    * 获取客户健康信息汇总
@@ -121,5 +131,75 @@ export class CustomerHealthInfoController {
     @Param('itemId') itemId: string
   ) {
     return this.healthInfoService.deleteHealthItem(category, parseInt(itemId));
+  }
+
+  /**
+   * 获取阳性指标解读
+   */
+  @Get('interpretation/:customerId')
+  @ApiOperation({ summary: '获取阳性指标解读' })
+  @ApiParam({ name: 'customerId', description: '客户ID' })
+  @ApiResponse({ status: 200, description: '成功获取阳性指标解读' })
+  async getPositiveInterpretation(
+    @Param('customerId') customerId: string,
+    @Query('key') key: string,
+    @Query('orderNumber') orderNumber?: string
+  ) {
+    try {
+      // 如果没有提供orderNumber，尝试从数据库获取客户的最新订单号
+      let orderSuffix = '';
+      if (orderNumber) {
+        // 获取订单号后6位
+        orderSuffix = orderNumber.slice(-6);
+      } else {
+        // 根据customerId查询数据库获取最新订单号
+        const latestOrder = await this.orderRepository.findOne({
+          where: { userId: parseInt(customerId) },
+          order: { orderTime: 'DESC' }
+        });
+        
+        if (latestOrder && latestOrder.orderCode) {
+          // 获取订单号后6位
+          orderSuffix = latestOrder.orderCode.slice(-6);
+          console.log(`找到客户 ${customerId} 的最新订单: ${latestOrder.orderCode}, 使用后6位: ${orderSuffix}`);
+        } else {
+          // 如果没有找到订单，使用默认值
+          orderSuffix = '230038';
+          console.log(`客户 ${customerId} 没有找到订单记录，使用默认订单号后缀: ${orderSuffix}`);
+        }
+      }
+
+      const encodedKey = encodeURIComponent(key);
+      const apiUrl = `https://healthcheck.dev.hygeian.com.cn/ConceptualProducts/SumReportInterpretation/GetSumReportInterpretation?key=${encodedKey}&number=${orderSuffix}`;
+
+      console.log(`调用外部解读API: ${apiUrl}`);
+      
+      const response = await firstValueFrom(this.httpService.get(apiUrl));
+      
+      return {
+        success: true,
+        data: response.data
+      };
+    } catch (error) {
+      console.error('获取阳性指标解读失败:', error);
+      return {
+        success: false,
+        error: '获取解读信息失败，请稍后重试',
+        data: {
+          message: {
+            content: '暂时无法获取详细解读信息，请稍后重试。'
+          },
+          medicalAdvice: {
+            interval: 6,
+            checkItem: '相关检查',
+            department: '专科门诊'
+          },
+          lifeAdvice: {
+            food: '请保持均衡饮食，避免高脂高糖食物。',
+            exercise: '建议进行适量有氧运动，如散步、游泳等。'
+          }
+        }
+      };
+    }
   }
 }
