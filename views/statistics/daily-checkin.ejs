@@ -336,7 +336,12 @@
     </style>
 </head>
 <body>
-    <%- include('../header.ejs'); %>
+    <div id="session-data" 
+      data-position-id="<%= session.positionId %>"
+      data-user-id="<%= session.userId %>"
+      style="display:none"></div>
+      
+    <%- include('../partials/header-helper.ejs'); %>
 
     <div class="container mt-4">
         <h2 class="mb-4">每日打卡客户统计</h2>

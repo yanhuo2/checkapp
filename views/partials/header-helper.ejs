@@ -1,0 +1,17 @@
+<div id="session-data" 
+  data-position-id="<%= session.positionId %>"
+  data-user-id="<%= session.userId %>"
+  style="display:none"></div>
+
+<%- include('./navigation', { 
+  currentPage: '', 
+  user: { 
+    name: '',
+    role: '' 
+  },
+  session: session 
+}) %>
+
+<script src="/static/js/jquery.min.js"></script>
+<script src="/public/js/session-check.js"></script>
+<script src="/public/js/update-navigation.js"></script> 

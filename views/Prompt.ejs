@@ -6,27 +6,67 @@
     <title>Prompt 管理</title>
     <!-- 引入 Bootstrap CSS -->
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/public/css/Prompt.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f5f7fa;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+    </style>
 </head>
 <body>
-    <!-- 引入公共头部文件 -->
-    <%- include('header.ejs'); %>
+    <div id="session-data" 
+      data-position-id="<%= session.positionId %>"
+      data-user-id="<%= session.userId %>"
+      style="display:none"></div>
+      
+    <!-- 直接使用导航组件 -->
+    <%- include('partials/navigation', { 
+      currentPage: 'prompt', 
+      user: { 
+        name: '',
+        role: '' 
+      },
+      session: session 
+    }) %>
 
-    <h1>提示词管理</h1>
-    <div id="prompt-form">
-        <input type="hidden" id="prompt-id">
-        <label for="advice-module-id">管理模块:</label>
-        <select id="advice-module-id" required class="form-select marage-model" >
-            <option value="">选择管理模块</option>
-        </select>
-        <img id="loading-gif" src="/static/pics/loading.gif" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000;">
-        <div id="advice-type-container">
-            <!-- 动态生成的 advice-type 输入框将放在这里 -->
+    <div class="container">
+        <h1>提示词管理</h1>
+        <div id="prompt-form">
+            <input type="hidden" id="prompt-id">
+            <label for="advice-module-id">管理模块:</label>
+            <select id="advice-module-id" required class="form-select marage-model" >
+                <option value="">选择管理模块</option>
+            </select>
+            <img id="loading-gif" src="/static/pics/loading.gif" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000;">
+            <div id="advice-type-container">
+                <!-- 动态生成的 advice-type 输入框将放在这里 -->
+            </div>
+            <button id="save-prompt">保存</button>
         </div>
-        <button id="save-prompt">保存</button>
+        <div id="prompt-list"></div>
     </div>
-    <div id="prompt-list"></div>
+
+    <script src="/static/js/jquery.min.js"></script>
     <script src="/public/common/message.js"></script>
+    <script src="/public/js/session-check.js"></script>
+    <script src="/public/js/update-navigation.js"></script>
     <script src="/public/js/Prompt.js"></script>
 </body>
 </html>
