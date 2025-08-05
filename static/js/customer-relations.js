@@ -12,12 +12,15 @@ let relationSearchTimeout = null;
 class CustomerRelationsManager {
     constructor() {
         this.hasDataLoaded = false; // 数据加载状态标志
+
+        this.currentCustomerId = null;
+
         this.initializeEventListeners();
         
         // 如果页面已经设置了客户ID，立即尝试加载数据
         setTimeout(() => {
-            if (window.currentCustomerId && !this.hasDataLoaded) {
-                console.log('CustomerRelations已加载，自动刷新客户关系数据，客户ID:', window.currentCustomerId);
+            if (this.currentCustomerId && !this.hasDataLoaded) {
+                console.log('CustomerRelations已加载，自动刷新客户关系数据，客户ID:', this.currentCustomerId);
                 this.refreshCustomerRelations();
             }
         }, 100); // 短暂延迟确保DOM已就绪
@@ -28,7 +31,20 @@ class CustomerRelationsManager {
      */
     initializeEventListeners() {
         // 可以在这里添加全局事件监听器
+        this.currentCustomerId = this.getCustomerIdFromCurrentUrl();
+        console.log('当前客户ID:', this.currentCustomerId);
     }
+
+     getCustomerIdFromCurrentUrl() {
+        // 获取当前页面的 URL 的查询参数部分
+        const params = new URLSearchParams(window.location.search);
+      
+        // 获取 customerId 的值
+        const customerId = params.get('customerId');
+      
+        // 如果 customerId 不存在，返回 null 或者一个默认值
+        return customerId || null;
+      }
 
     /**
      * 显示客户关系列表loading状态
@@ -237,8 +253,8 @@ class CustomerRelationsManager {
         }
         
         // 方法2：尝试从全局变量获取
-        if (window.sampleData && window.sampleData.customers && window.currentCustomerId) {
-            const customer = window.sampleData.customers.find(c => c.id === window.currentCustomerId);
+        if (window.sampleData && window.sampleData.customers && this.currentCustomerId) {
+            const customer = window.sampleData.customers.find(c => c.id === this.currentCustomerId);
             if (customer) return customer;
         }
         
@@ -254,7 +270,7 @@ class CustomerRelationsManager {
                 const gender = element.textContent.trim();
                 if (gender === '男' || gender === '女') {
                     return { 
-                        id: window.currentCustomerId, 
+                        id: this.currentCustomerId, 
                         gender: gender 
                     };
                 }
@@ -269,7 +285,7 @@ class CustomerRelationsManager {
                 const match = text.match(/[男女]/);
                 if (match) {
                     return { 
-                        id: window.currentCustomerId, 
+                        id: this.currentCustomerId, 
                         gender: match[0] 
                     };
                 }
@@ -385,7 +401,7 @@ class CustomerRelationsManager {
                 // 例如：用户选择"儿子"，表示所选客户是当前客户的儿子
                 
                 const requestData = {
-                    customerId: window.currentCustomerId,            // 当前客户
+                    customerId: this.currentCustomerId,            // 当前客户
                     relatedCustomerId: selectedRelationCustomer.id,  // 所选客户
                     relationshipTypeId: parseInt(relationshipTypeId), // 直接使用用户选择的关系类型
                     isPrimary: false,
@@ -432,7 +448,7 @@ class CustomerRelationsManager {
             this.showRelationsLoading();
             
             // 确保使用全局的currentCustomerId
-            const customerId = window.currentCustomerId;
+            const customerId = this.currentCustomerId;
             console.log('正在获取客户关系数据，客户ID:', customerId);
             
             if (!customerId) {
@@ -476,7 +492,7 @@ class CustomerRelationsManager {
             console.error('刷新客户关系列表失败:', error);
             // 降级处理，使用原有的示例数据
             if (window.sampleData && window.sampleData.customers) {
-                const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
+                const customer = sampleData.customers.find(c => c.id === this.currentCustomerId);
                 if (customer && customer.familyMembers) {
                     console.log('使用示例数据作为降级处理');
                     this.fillCustomerRelations(customer.familyMembers);
@@ -535,7 +551,7 @@ class CustomerRelationsManager {
     deleteRelation(index) {
         if (!confirm('确定要删除这条客户关系记录吗？')) return;
         
-        const customer = sampleData.customers.find(c => c.id === window.currentCustomerId);
+        const customer = sampleData.customers.find(c => c.id === this.currentCustomerId);
         if (!customer || !customer.familyMembers || index >= customer.familyMembers.length) return;
         
         customer.familyMembers.splice(index, 1);
@@ -602,7 +618,7 @@ class CustomerRelationsManager {
             const matchedCustomers = result.data || [];
             
             // 排除当前客户
-            const availableCustomers = matchedCustomers.filter(c => c.id !== window.currentCustomerId);
+            const availableCustomers = matchedCustomers.filter(c => c.id !== this.currentCustomerId);
             
             // 显示搜索结果
             if (availableCustomers.length === 0) {
@@ -753,8 +769,8 @@ class CustomerRelationsManager {
                 {
                     name: '返回原客户',
                     relationship: '关系客户',
-                    idCard: sampleData.customers.find(c => c.id === window.currentCustomerId)?.idCard || '000000000000000000',
-                    phone: sampleData.customers.find(c => c.id === window.currentCustomerId)?.phone || '未知'
+                    idCard: sampleData.customers.find(c => c.id === this.currentCustomerId)?.idCard || '000000000000000000',
+                    phone: sampleData.customers.find(c => c.id === this.currentCustomerId)?.phone || '未知'
                 }
             ],
             medicalHistory: {
@@ -789,6 +805,7 @@ window.CustomerRelations = CustomerRelations;
 
 // 兼容性：导出全局函数供EJS模板调用
 window.addRelation = () => CustomerRelations.addRelation();
+window.addCustomerRelation = () => CustomerRelations.addRelation(); // 兼容性别名
 window.editRelation = (index) => CustomerRelations.editRelation(index);
 window.deleteRelation = (index) => CustomerRelations.deleteRelation(index);
 window.deleteRelationById = (relationId) => CustomerRelations.deleteRelationById(relationId);
