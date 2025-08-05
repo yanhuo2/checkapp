@@ -15,6 +15,17 @@
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
+    <link rel="stylesheet" href="/static/css/task-management.css">
+
+
+                <!-- 原始功能脚本(主要功能) -->
+                <script src="/static/js/customer-health.js"></script>
+
+
+
+                <script src="/static/js/customer-health/health-info-manager.js"></script>
+
+                <script src="/static/js/customer-relations.js"></script>
 </head>
 <body>
     <!-- 导航栏 -->
@@ -46,88 +57,58 @@
     <!-- 模态框区域 -->
     <%- include('customer-health/partials/modals') %>
 
-    <!-- JavaScript库 -->
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/tinymce/tinymce.min.js"></script>
-    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
-    
-    <!-- 基础数据和工具 -->
-    <script src="/static/js/config.js"></script>
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/sample-data.js"></script>
-    <script src="/static/js/questionnaire-data.js"></script>
-    <script src="/static/js/medical-exam-data.js"></script>
-    <script src="/static/js/data-manager.js"></script>
-    <script src="/static/js/followup-script-data.js"></script>
-    <script src="/static/js/enhanced-followup-data.js"></script>
-    
-    <!-- 原始功能脚本(主要功能) -->
-    <script src="/static/js/customer-health.js"></script>
-    
-    <!-- 客户关系管理模块 -->
-    <script src="/static/js/customer-relations.js"></script>
-    
-    <!-- 测试客户关系功能 -->
-    <script>
-        // 页面加载完成后测试客户关系功能
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('=== DOMContentLoaded 事件触发 ===');
-            console.log('页面加载完成，准备测试客户关系功能');
-            
-            // 延迟执行，确保所有脚本都已加载
-            setTimeout(function() {
-                console.log('=== 延迟测试开始 ===');
-                console.log('CustomerRelations:', window.CustomerRelations);
-                console.log('currentCustomerId:', window.currentCustomerId);
-                console.log('DOM容器检查:', document.getElementById('customer-relations-list'));
-                
-                // 确保客户ID已设置
-                if (!window.currentCustomerId) {
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const customerId = parseInt(urlParams.get('customerId'));
-                    if (customerId && !isNaN(customerId)) {
-                        window.currentCustomerId = customerId;
-                        console.log('从URL参数设置客户ID:', customerId);
-                    } else {
-                        console.warn('无法从URL获取有效的客户ID');
-                        return;
-                    }
-                }
-                
-                if (window.CustomerRelations) {
-                    console.log('开始初始化客户关系功能，客户ID:', window.currentCustomerId);
-                    CustomerRelations.refreshCustomerRelations();
-                } else {
-                    console.warn('CustomerRelations模块未加载');
-                }
-                
-                // 添加控制台测试函数
-                window.testCustomerRelations = function() {
-                    console.log('=== 手动测试客户关系功能 ===');
-                    console.log('CustomerRelations:', window.CustomerRelations);
-                    console.log('currentCustomerId:', window.currentCustomerId);
-                    console.log('DOM容器:', document.getElementById('customer-relations-list'));
-                    
-                    if (window.CustomerRelations && window.currentCustomerId) {
-                        console.log('调用 refreshCustomerRelations...');
-                        window.CustomerRelations.refreshCustomerRelations();
-                    } else {
-                        console.error('缺少必要的对象或变量');
-                    }
-                };
-                
-                console.log('=== 可以在控制台运行 testCustomerRelations() 来手动测试 ===');
-            }, 3000); // 增加延迟时间，确保所有模块都已加载
-        });
-    </script>
-    
-    <!-- 客户健康管理模块(增强功能) -->
-    <script src="/static/js/customer-health/customer-profile-api.js"></script>
-    <script src="/static/js/customer-health/navigation.js"></script>
-    <script src="/static/js/customer-health/data-loader.js"></script>
-    <script src="/static/js/customer-health/ui-manager.js"></script>
-    <script src="/static/js/customer-health/modal-functions.js"></script>
-    <script src="/static/js/customer-health/health-info-manager.js"></script>
-    <script src="/static/js/customer-health/main.js"></script>
+            <!-- 主内容 -->
+            <div id="main-content" style="display: none;">
+                <div class="health-layout">
+                    <!-- 左栏：客户档案 -->
+                    <%- include('customer-health/partials/customer-archive') %>
+
+                        <!-- 第一个拖拽分隔线 -->
+                        <div class="resizer" id="resizer1"></div>
+
+                        <!-- 中栏：健康管理 -->
+                        <%- include('customer-health/partials/health-management') %>
+
+                            <!-- 第二个拖拽分隔线 -->
+                            <div class="resizer" id="resizer2"></div>
+
+                            <!-- 右栏：随访操作 -->
+                            <%- include('customer-health/partials/followup-operations') %>
+                </div>
+            </div>
+
+            <!-- 模态框区域 -->
+            <%- include('customer-health/partials/modals') %>
+            <script src="/static/js/customer-health/task-management.js"></script>
+
+                <!-- JavaScript库 -->
+                <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+                <script src="/static/vendor/tinymce/tinymce.min.js"></script>
+                <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+
+                <!-- 基础数据和工具 -->
+                <script src="/static/js/config.js"></script>
+                <script src="/static/js/utils.js"></script>
+                <script src="/static/js/sample-data.js"></script>
+                <script src="/static/js/questionnaire-data.js"></script>
+                <script src="/static/js/medical-exam-data.js"></script>
+                <script src="/static/js/data-manager.js"></script>
+                <script src="/static/js/followup-script-data.js"></script>
+                <script src="/static/js/enhanced-followup-data.js"></script>
+
+           
+
+                <!-- 客户健康管理模块(增强功能) -->
+                <script src="/static/js/customer-health/customer-profile-api.js"></script>
+                <script src="/static/js/customer-health/navigation.js"></script>
+                <script src="/static/js/customer-health/data-loader.js"></script>
+                <script src="/static/js/customer-health/ui-manager.js"></script>
+                <script src="/static/js/customer-health/modal-functions.js"></script>
+                <script src="/static/js/customer-health/call.js"></script>
+                <script src="/static/js/template/callcenter.js"></script>
+
+
+
+
 </body>
 </html> 
