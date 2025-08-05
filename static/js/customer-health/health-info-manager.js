@@ -10,9 +10,7 @@
 
     // 初始化健康信息管理
     window.initHealthInfoManager = function(customerId) {
-        debugger
         currentCustomerId = customerId;
-        debugger
         loadHealthInfo();
     };
 
@@ -21,7 +19,6 @@
      */
     async function loadHealthInfo() {
 
-        debugger
         if (!currentCustomerId) {
             console.error('客户ID不能为空');
             return;

@@ -7,20 +7,20 @@
 let currentEditingRelationIndex = -1;
 let selectedRelationCustomer = null;
 let relationSearchTimeout = null;
+// 当前客户ID 避免冲突
+let currentCustomerIdOne = null;
 
 // 客户关系管理类
 class CustomerRelationsManager {
     constructor() {
         this.hasDataLoaded = false; // 数据加载状态标志
 
-        this.currentCustomerId = null;
-
         this.initializeEventListeners();
         
         // 如果页面已经设置了客户ID，立即尝试加载数据
         setTimeout(() => {
-            if (this.currentCustomerId && !this.hasDataLoaded) {
-                console.log('CustomerRelations已加载，自动刷新客户关系数据，客户ID:', this.currentCustomerId);
+            if (currentCustomerIdOne && !this.hasDataLoaded) {
+                console.log('CustomerRelations已加载，自动刷新客户关系数据，客户ID:', currentCustomerIdOne);
                 this.refreshCustomerRelations();
             }
         }, 100); // 短暂延迟确保DOM已就绪
@@ -31,8 +31,8 @@ class CustomerRelationsManager {
      */
     initializeEventListeners() {
         // 可以在这里添加全局事件监听器
-        this.currentCustomerId = this.getCustomerIdFromCurrentUrl();
-        console.log('当前客户ID:', this.currentCustomerId);
+        currentCustomerIdOne = this.getCustomerIdFromCurrentUrl();
+        console.log('当前客户ID:', currentCustomerIdOne);
     }
 
      getCustomerIdFromCurrentUrl() {
@@ -253,8 +253,8 @@ class CustomerRelationsManager {
         }
         
         // 方法2：尝试从全局变量获取
-        if (window.sampleData && window.sampleData.customers && this.currentCustomerId) {
-            const customer = window.sampleData.customers.find(c => c.id === this.currentCustomerId);
+        if (window.sampleData && window.sampleData.customers && currentCustomerIdOne) {
+            const customer = window.sampleData.customers.find(c => c.id === currentCustomerIdOne);
             if (customer) return customer;
         }
         
@@ -270,7 +270,7 @@ class CustomerRelationsManager {
                 const gender = element.textContent.trim();
                 if (gender === '男' || gender === '女') {
                     return { 
-                        id: this.currentCustomerId, 
+                        id: currentCustomerIdOne, 
                         gender: gender 
                     };
                 }
@@ -285,7 +285,7 @@ class CustomerRelationsManager {
                 const match = text.match(/[男女]/);
                 if (match) {
                     return { 
-                        id: this.currentCustomerId, 
+                        id: currentCustomerIdOne, 
                         gender: match[0] 
                     };
                 }
@@ -401,7 +401,7 @@ class CustomerRelationsManager {
                 // 例如：用户选择"儿子"，表示所选客户是当前客户的儿子
                 
                 const requestData = {
-                    customerId: this.currentCustomerId,            // 当前客户
+                    customerId: currentCustomerIdOne,            // 当前客户
                     relatedCustomerId: selectedRelationCustomer.id,  // 所选客户
                     relationshipTypeId: parseInt(relationshipTypeId), // 直接使用用户选择的关系类型
                     isPrimary: false,
@@ -447,8 +447,8 @@ class CustomerRelationsManager {
             // 显示loading状态
             this.showRelationsLoading();
             
-            // 确保使用全局的currentCustomerId
-            const customerId = this.currentCustomerId;
+            // 确保使用全局的currentCustomerIdOne
+            const customerId = currentCustomerIdOne;
             console.log('正在获取客户关系数据，客户ID:', customerId);
             
             if (!customerId) {
@@ -492,7 +492,7 @@ class CustomerRelationsManager {
             console.error('刷新客户关系列表失败:', error);
             // 降级处理，使用原有的示例数据
             if (window.sampleData && window.sampleData.customers) {
-                const customer = sampleData.customers.find(c => c.id === this.currentCustomerId);
+                const customer = sampleData.customers.find(c => c.id === currentCustomerIdOne);
                 if (customer && customer.familyMembers) {
                     console.log('使用示例数据作为降级处理');
                     this.fillCustomerRelations(customer.familyMembers);
@@ -551,7 +551,7 @@ class CustomerRelationsManager {
     deleteRelation(index) {
         if (!confirm('确定要删除这条客户关系记录吗？')) return;
         
-        const customer = sampleData.customers.find(c => c.id === this.currentCustomerId);
+        const customer = sampleData.customers.find(c => c.id === currentCustomerIdOne);
         if (!customer || !customer.familyMembers || index >= customer.familyMembers.length) return;
         
         customer.familyMembers.splice(index, 1);
@@ -618,7 +618,7 @@ class CustomerRelationsManager {
             const matchedCustomers = result.data || [];
             
             // 排除当前客户
-            const availableCustomers = matchedCustomers.filter(c => c.id !== this.currentCustomerId);
+            const availableCustomers = matchedCustomers.filter(c => c.id !== currentCustomerIdOne);
             
             // 显示搜索结果
             if (availableCustomers.length === 0) {
@@ -769,8 +769,8 @@ class CustomerRelationsManager {
                 {
                     name: '返回原客户',
                     relationship: '关系客户',
-                    idCard: sampleData.customers.find(c => c.id === this.currentCustomerId)?.idCard || '000000000000000000',
-                    phone: sampleData.customers.find(c => c.id === this.currentCustomerId)?.phone || '未知'
+                    idCard: sampleData.customers.find(c => c.id === currentCustomerIdOne)?.idCard || '000000000000000000',
+                    phone: sampleData.customers.find(c => c.id === currentCustomerIdOne)?.phone || '未知'
                 }
             ],
             medicalHistory: {
@@ -796,6 +796,191 @@ class CustomerRelationsManager {
 
 
 }
+
+
+
+/**
+ * 客户关系操作日志功能
+ */
+
+// 显示客户关系操作日志模态框
+async function showCustomerRelationOperationLog() {
+    console.log('showCustomerRelationOperationLog 被调用');
+    
+    try {
+        // 检查必要的DOM元素是否存在
+        const logModalTitle = document.getElementById('logModalTitle');
+        const operationLogModal = document.getElementById('operationLogModal');
+        
+        if (!logModalTitle) {
+            console.error('找不到 logModalTitle 元素');
+            return;
+        }
+        
+        if (!operationLogModal) {
+            console.error('找不到 operationLogModal 元素');
+            return;
+        }
+        
+        // 设置标题
+        logModalTitle.textContent = '客户关系';
+        
+        console.log('处理客户关系模块的操作记录');
+        // 获取当前客户的所有关系操作记录
+        await showAllCustomerRelationLogs();
+        
+        // 显示模态框
+        new bootstrap.Modal(operationLogModal).show();
+    } catch (error) {
+        console.error('showCustomerRelationOperationLog 执行出错:', error);
+        alert('操作日志功能暂时不可用，请稍后重试');
+    }
+}
+
+// 显示当前客户的所有关系操作记录
+async function showAllCustomerRelationLogs() {
+    try {
+        console.log('showAllCustomerRelationLogs 开始执行');
+        console.log('当前客户ID:', currentCustomerIdOne);
+        
+        if (!currentCustomerIdOne) {
+            console.log('没有客户ID，显示空数据');
+            renderOperationLogTable([]);
+            return;
+        }
+
+        // 直接获取当前客户相关的所有操作记录（包括已删除关系的记录）
+        console.log('获取客户所有操作记录，URL:', `/customer-relationship/logs/customer/${currentCustomerIdOne}`);
+        const allLogsResponse = await fetch(`/customer-relationship/logs/customer/${currentCustomerIdOne}`);
+        const allLogsResult = await allLogsResponse.json();
+        
+        console.log('操作日志查询响应:', allLogsResult);
+
+        if (!allLogsResponse.ok) {
+            throw new Error(allLogsResult.message || '获取客户操作记录失败');
+        }
+
+        const allLogs = (allLogsResult.data || []).map(log => ({
+            content: log.operationDetails || log.operation_details || '无操作详情',
+            timestamp: log.createTime || log.create_time,
+            operator: log.operatorName || log.operator_name || '未知操作员',
+            role: log.operatorRole || log.operator_role || '未知角色'
+        }));
+        
+        console.log('获取到操作日志数量:', allLogs.length);
+
+        // 按时间排序
+        allLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        renderOperationLogTable(allLogs);
+
+    } catch (error) {
+        console.error('获取客户关系操作记录失败:', error);
+        renderOperationLogTable([]);
+    }
+}
+
+// 渲染操作日志表格
+function renderOperationLogTable(logs) {
+    const tableBody = document.getElementById('operationLogTableBody');
+    const noDataDiv = document.getElementById('noLogData');
+    
+    if (!tableBody) {
+        console.error('找不到 operationLogTableBody 元素');
+        return;
+    }
+    
+    if (!noDataDiv) {
+        console.error('找不到 noLogData 元素');
+        return;
+    }
+    
+    if (!logs || logs.length === 0) {
+        tableBody.innerHTML = '';
+        noDataDiv.style.display = 'block';
+        return;
+    }
+    
+    noDataDiv.style.display = 'none';
+    
+    // 按时间倒序排列
+    const sortedLogs = logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    
+    tableBody.innerHTML = sortedLogs.map(log => `
+        <tr>
+            <td>
+                <span>${log.content}</span>
+            </td>
+            <td>
+                <small class="text-muted">${formatLogTimestamp(log.timestamp)}</small>
+            </td>
+            <td>
+                <span class="fw-medium">${log.operator}</span>
+            </td>
+            <td>
+                <span>${log.role}</span>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// 格式化时间戳
+function formatLogTimestamp(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    
+    // 获取数据库实际存储的日期（假设数据库存储的是UTC+8本地时间）
+    // 从UTC时间戳还原数据库的本地日期
+    const utcDate = new Date(timestamp);
+    const timezoneOffset = 8 * 60 * 60 * 1000; // UTC+8 偏移量（毫秒）
+    const dbLocalDate = new Date(utcDate.getTime() - timezoneOffset);
+    
+    // 获取今天的日期（本地时间）
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const targetDate = new Date(dbLocalDate.getFullYear(), dbLocalDate.getMonth(), dbLocalDate.getDate());
+    
+    // 计算日期差异（以天为单位）
+    const diffTime = today.getTime() - targetDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    // 格式化时间为 HH:MM（使用本地显示时间）
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const timeStr = hours + ':' + minutes;
+    
+    if (diffDays === 0) {
+        return '今天 ' + timeStr;
+    } else if (diffDays === 1) {
+        return '昨天 ' + timeStr;
+    } else if (diffDays < 7) {
+        return diffDays + '天前 ' + timeStr;
+    } else {
+        // 显示完整日期
+        const year = dbLocalDate.getFullYear();
+        const month = String(dbLocalDate.getMonth() + 1).padStart(2, '0');
+        const day = String(dbLocalDate.getDate()).padStart(2, '0');
+        return year + '/' + month + '/' + day + ' ' + timeStr;
+    }
+}
+
+
+
+// 导出客户关系操作日志函数
+window.showCustomerRelationOperationLog = showCustomerRelationOperationLog;
+
+// 立即确保函数可用性
+(function() {
+    console.log('customer-relations.js 正在初始化...');
+    console.log('showCustomerRelationOperationLog 函数类型:', typeof showCustomerRelationOperationLog);
+    console.log('window.showCustomerRelationOperationLog 函数类型:', typeof window.showCustomerRelationOperationLog);
+    
+    // 如果函数没有正确导出，重新导出
+    if (typeof window.showCustomerRelationOperationLog !== 'function') {
+        console.warn('重新导出 showCustomerRelationOperationLog 函数');
+        window.showCustomerRelationOperationLog = showCustomerRelationOperationLog;
+    }
+})();
+
 
 // 创建全局实例
 const CustomerRelations = new CustomerRelationsManager();
