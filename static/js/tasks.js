@@ -157,10 +157,9 @@ function renderCallCenterTaskCategories() {
     let nowDate = new Date();
     nowDate = formatDate(nowDate);
     sortedDates.forEach(date => {
-        console.log('date', date);
-        // if (date === nowDate) {
-        //     return;
-        // }
+        if (date === nowDate) {
+            return;
+        }
         const tasks = tasksByDate[date];
         const dateObj = new Date(date);
         const today = new Date();
