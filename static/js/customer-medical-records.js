@@ -1954,17 +1954,90 @@ class CustomerMedicalRecords {
     }
 
     /**
-     * 阳性指标解读功能
+     * 阳性指标解读功能 - 调用外部API获取解读
      */
-    toggleInterpretation(buttonElement) {
+    async toggleInterpretation(buttonElement) {
         const interpretationContent = buttonElement.closest('.positive-indicator').querySelector('.interpretation-content');
-        if (interpretationContent.style.display === 'none' || !interpretationContent.style.display) {
-            interpretationContent.style.display = 'block';
-            buttonElement.textContent = '收起解读';
-        } else {
+        const indicatorElement = buttonElement.closest('.positive-indicator');
+        const indicatorName = indicatorElement.querySelector('.indicator-name').textContent.trim();
+        
+        // 如果已经展开，则收起
+        if (interpretationContent.style.display === 'block') {
             interpretationContent.style.display = 'none';
             buttonElement.textContent = '查看解读';
+            return;
         }
+
+        // 显示加载状态
+        buttonElement.textContent = '加载中...';
+        buttonElement.disabled = true;
+
+        try {
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId') || '1646';
+            
+            // 调用后端API获取解读
+            const response = await fetch(`/api/customer-health-info/interpretation/${customerId}?key=${encodeURIComponent(indicatorName)}`);
+            const result = await response.json();
+
+            if (result.success && result.data) {
+                // 更新解读内容
+                this.updateInterpretationContent(interpretationContent, result.data, indicatorName);
+                interpretationContent.style.display = 'block';
+                buttonElement.textContent = '收起解读';
+            } else {
+                // 显示错误信息或使用默认内容
+                this.updateInterpretationContent(interpretationContent, result.data || {}, indicatorName);
+                interpretationContent.style.display = 'block';
+                buttonElement.textContent = '收起解读';
+            }
+        } catch (error) {
+            console.error('获取解读失败:', error);
+            // 显示错误提示
+            interpretationContent.innerHTML = `
+                <div class="interpretation-section">
+                    <div class="interpretation-title">获取解读失败</div>
+                    <div class="interpretation-text">暂时无法获取详细解读信息，请稍后重试。</div>
+                </div>
+            `;
+            interpretationContent.style.display = 'block';
+            buttonElement.textContent = '收起解读';
+        } finally {
+            buttonElement.disabled = false;
+        }
+    }
+
+    /**
+     * 更新解读内容显示
+     */
+    updateInterpretationContent(container, apiData, indicatorName) {
+        const message = apiData.message || {};
+        const medicalAdvice = apiData.medicalAdvice || {};
+        const lifeAdvice = apiData.lifeAdvice || {};
+
+        container.innerHTML = `
+            <div class="interpretation-section">
+                <div class="interpretation-title">${indicatorName}</div>
+                <div class="interpretation-text">${message.content || '暂无详细解释'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">饮食建议</div>
+                <div class="interpretation-text">${lifeAdvice.food || '请遵医嘱，保持均衡饮食'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">运动建议</div>
+                <div class="interpretation-text">${lifeAdvice.exercise || '建议适量运动'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">治疗建议</div>
+                <div class="interpretation-text">
+                    复查时间：${medicalAdvice.interval || 6}个月<br>
+                    复查项目：${medicalAdvice.checkItem || '相关检查'}<br>
+                    推荐科室：${medicalAdvice.department || '专科门诊'}
+                </div>
+            </div>
+        `;
     }
 
 
@@ -2020,8 +2093,8 @@ window.toggleCollapseCard = function(headerElement) {
     return window.customerMedicalRecords.toggleCollapseCard(headerElement);
 };
 
-window.toggleInterpretation = function(buttonElement) {
-    return window.customerMedicalRecords.toggleInterpretation(buttonElement);
+window.toggleInterpretation = async function(buttonElement) {
+    return await window.customerMedicalRecords.toggleInterpretation(buttonElement);
 };
 
 
