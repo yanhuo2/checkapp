@@ -107,58 +107,6 @@ function initializeCustomerHealth() {
 
     // 注释掉fallback逻辑，因为我们现在依赖API数据而不是sample数据
     // 如果在sample数据中找不到客户，这是正常的，因为我们会从API加载数据
-    if (!customer) {
-        console.log(`客户ID ${currentCustomerId} 在示例数据中不存在，将通过API加载数据`);
-        // 创建一个临时的客户对象，真实数据会通过API加载
-        customer = {
-            id: currentCustomerId,
-            name: '加载中...',
-            loading: true
-        };
-    }
-
-    // 模拟加载
-    setTimeout(() => {
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('main-content').style.display = 'block';
-
-        // 设置页面标题
-        const titleElement = document.querySelector('.subtitle');
-        if (titleElement) {
-            titleElement.textContent = `${customer.name} • 健康档案管理`;
-        }
-
-        // 填充客户基本信息 - 由customer-profile-api.js处理，避免覆盖API数据
-        // fillCustomerBasicInfo(customer);
-
-        // 填充健康信息
-        fillHealthInfo(customer);
-
-
-        // 加载健康问卷
-        loadHealthQuestionnairesWithCollapse(customer);
-
-        // 初始化健康管理方案
-        initializeHealthPlans();
-
-        // 设置默认的下次随访日期为一周后
-        const nextWeek = new Date();
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        const dateElement = document.getElementById('next-follow-up-date');
-        if (dateElement) {
-            dateElement.value = nextWeek.toISOString().split('T')[0];
-        }
-
-        // 初始化拖拽功能
-        initializeResizers();
-
-        // 延迟初始化随访面板，确保数据文件已加载
-        setTimeout(() => {
-            initializeFollowupPanel();
-            // 初始化归属管理显示
-            updateAssignmentDisplay();
-        }, 300);
-    }, 500);
 }
 
 // 安全设置元素内容
