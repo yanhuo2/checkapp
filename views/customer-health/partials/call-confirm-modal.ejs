@@ -1,0 +1,22 @@
+<!-- 外呼确认弹窗 -->
+<div class="modal fade" id="callConfirmModal" tabindex="-1" aria-labelledby="callConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="callConfirmModalLabel">确认呼叫</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <i class="fas fa-phone-alt text-primary fa-3x"></i>
+                </div>
+                <p class="text-center fs-5">您确定要呼叫客户 <span id="confirmCallName" class="fw-bold"></span> 吗？</p>
+                <p class="text-center">电话号码: <span id="confirmCallPhone" class="fw-bold"></span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmCallBtn">确认呼叫</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -92,11 +92,31 @@ function showMessage(message, type = 'info') {
         }
     }, 3000);
 }
+// 显示呼叫确认对话框
+function showCallConfirmDialog() {
+    const customerName = document.querySelector('#contact-customer-name').innerText;
+    const phoneNumber = document.querySelector('#contact-customer-phone').innerText;
+
+    // 设置对话框中的客户信息
+    document.querySelector('#confirmCallName').innerText = customerName;
+    document.querySelector('#confirmCallPhone').innerText = phoneNumber;
+
+    // 显示确认对话框
+    const callConfirmModal = new bootstrap.Modal(document.getElementById('callConfirmModal'));
+    callConfirmModal.show();
+
+    // 绑定确认按钮事件
+    document.getElementById('confirmCallBtn').onclick = function () {
+        callConfirmModal.hide();
+        makeOutboundCall();
+    };
+}
+
 // 联系客户功能
 async function makeOutboundCall() {
     showMessage('正在连接外呼系统...', 'info');
-    const phoneNumber = document.querySelector('#customer-phone').innerText
-    callPhone = phoneNumber
+    const phoneNumber = document.querySelector('#contact-customer-phone').innerText;
+    callPhone = phoneNumber;
     // 设置上线
     console.log('设置坐席上线')
     window.tccc.Agent.online()
