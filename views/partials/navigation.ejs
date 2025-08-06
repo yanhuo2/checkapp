@@ -1,36 +1,26 @@
 <!-- 与图中红框一致的导航栏 -->
-<div class="top-header">
-  <div class="container-fluid d-flex justify-content-between align-items-center">
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+  <div class="container-fluid px-4">
     <!-- 左侧 Logo 和标题 -->
-    <div class="d-flex align-items-center">
-      <div class="app-logo">
-        <!-- 完全匹配图2的心形心电图图标 -->
-        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
-          <rect width="40" height="40" rx="10" fill="#7162d0"/>
-          <path d="M31,15c0-3.5-2.5-6.5-6-6.5c-2.5,0-4.5,1.5-6,3.5c-1.5-2-3.5-3.5-6-3.5c-3.5,0-6,3-6,6.5c0,6.5,7,11,12,16.5C24,26,31,21.5,31,15z" 
-                fill="white" stroke="none"/>
-          <path d="M10,20h5l2,-4l3,8l3,-8l2,4h5" 
-                stroke="#7162d0" 
-                stroke-width="2.5" 
-                fill="none" 
-                stroke-linecap="round"/>
-        </svg>
+    <a class="navbar-brand d-flex align-items-center" href="/followup-tasks">
+      <div class="brand-icon me-3">
+        <i class="fas fa-heartbeat"></i>
       </div>
-      <div class="app-title">
-        <div class="title">健康管理系统</div>
-        <div class="subtitle">Health Management System</div>
+      <div>
+        <h5 class="mb-0 brand-title">健康管理系统</h5>
+        <small class="text-muted">Health Management System</small>
       </div>
-    </div>
+    </a>
 
     <!-- 右侧导航和用户信息 -->
     <div class="d-flex align-items-center">
       <!-- 主导航 -->
-      <div class="main-nav">
-        <a href="/followup-tasks" class="nav-btn <%= currentPage === 'followup-tasks' ? 'active' : '' %>">
-          <i class="fas fa-clipboard-list"></i> 随访任务
+      <div class="nav-pills">
+        <a href="/followup-tasks" class="nav-pill <%= currentPage === 'followup-tasks' ? 'active' : '' %>">
+          <i class="fas fa-tasks me-2"></i>随访任务
         </a>
-        <a href="/CustomerList" class="nav-btn <%= currentPage === 'customer-management' ? 'active' : '' %>">
-          <i class="fas fa-users"></i> 客户管理
+        <a href="/CustomerList" class="nav-pill <%= currentPage === 'customer-management' ? 'active' : '' %>">
+          <i class="fas fa-users me-2"></i>客户管理
         </a>
 
         <% 
@@ -47,60 +37,23 @@
         if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) { 
         %>
         <div class="dropdown">
-          <a href="/excel-import-v2" class="nav-btn dropdown-toggle <%= currentPage === 'tools' ? 'active' : '' %>" role="button">
-            <!-- 确保工具图标总是显示 -->
-            <span class="nav-icon-wrapper tool-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M21.7 18.6V17h-5.4v2.4h1.2v-1.2h3v.4h-1.2l-1.2 1.2 1.2 1.2h1.2v.4h-3v-1.2h-1.2V22h5.4v-1.6h-1.2l-1.2-1.2 1.2-1.2h1.2ZM9.7 15.4V8.2h5.6v7.2l-2.8-2.4-2.8 2.4ZM8.5 2h8.2L19.1 4h1.5c.77 0 1.4.63 1.4 1.4v3.1h-2V6.2h-16v12.6h9.1v2H4.4c-.77 0-1.4-.63-1.4-1.4V5.4c0-.77.63-1.4 1.4-1.4h1.2L8.5 2Z"/>
-              </svg>
-            </span>
-            工具
+          <a class="nav-pill dropdown-toggle" href="#" role="button">
+            <i class="fas fa-tools me-2"></i>工具
           </a>
-          <div class="dropdown-menu animated">
-            <a href="/excel-import-v2" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm-2 16c-2.05 0-3.81-1.24-4.58-3h1.71c.63.9 1.68 1.5 2.87 1.5 1.93 0 3.5-1.57 3.5-3.5S13.93 9.5 12 9.5c-1.35 0-2.52.78-3.1 1.9l1.6 1.6h-4V9l1.3 1.3C8.69 8.92 10.23 8 12 8c2.76 0 5 2.24 5 5s-2.24 5-5 5z"/>
-              </svg>
-              客户数据导入
-            </a>
-            <a href="/bmi-calculator" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2V9h-2V7h4v10zm6-5h-2v5h-2V7h4v5z"/>
-              </svg>
-              BMI计算器
-            </a>
+          <div class="dropdown-menu">
+            <a class="dropdown-item" href="/excel-import-v2">客户数据导入</a>
+            <a class="dropdown-item" href="/bmi-calculator">BMI计算器</a>
           </div>
         </div>
 
         <div class="dropdown">
-          <a href="/statistics/daily-checkin" class="nav-btn dropdown-toggle <%= currentPage === 'statistics' ? 'active' : '' %>" role="button">
-            <!-- 确保统计数据图标总是显示 -->
-            <span class="nav-icon-wrapper">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>
-              </svg>
-            </span>
-            统计数据
+          <a class="nav-pill dropdown-toggle" href="#" role="button">
+            <i class="fas fa-chart-bar me-2"></i>统计数据
           </a>
-          <div class="dropdown-menu animated">
-            <a href="/statistics/daily-checkin" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V9h14v10zM5 7V5h14v2H5zm5.56 10.46l5.93-5.93-1.06-1.06-4.87 4.87-2.11-2.11-1.06 1.06z"/>
-              </svg>
-              每日打卡客户统计
-            </a>
-            <a href="/statistics/checkin-record" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
-              </svg>
-              打卡数据统计详情
-            </a>
-            <a href="/Statistics" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/>
-              </svg>
-              活跃度统计
-            </a>
+          <div class="dropdown-menu">
+            <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
+            <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
+            <a class="dropdown-item" href="/Statistics">活跃度统计</a>
           </div>
         </div>
         <% } %>
@@ -110,181 +63,182 @@
         if (positionId === POSITION.SUPER_ADMIN) { 
         %>
         <div class="dropdown">
-          <a href="/Setup" class="nav-btn dropdown-toggle <%= currentPage === 'admin' ? 'active' : '' %>" role="button">
-            <!-- 确保管理后台图标总是显示 -->
-            <span class="nav-icon-wrapper admin-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
-              </svg>
-            </span>
-            管理后台
+          <a class="nav-pill dropdown-toggle" href="#" role="button">
+            <i class="fas fa-cogs me-2"></i>管理后台
           </a>
-          <div class="dropdown-menu animated">
-            <a href="/Setup" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>
-              </svg>
-              后台配置
-            </a>
-            <a href="/Users" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M9 11.75c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm6 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8 0-.29.02-.58.05-.86 2.36-1.05 4.23-2.98 5.21-5.37C11.07 8.33 14.05 10 17.42 10c.78 0 1.53-.09 2.25-.26.21.71.33 1.47.33 2.26 0 4.41-3.59 8-8 8z"/>
-              </svg>
-              用户管理
-            </a>
-            <a href="/api/batch-sync/page" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
-              </svg>
-              批量数据同步
-            </a>
+          <div class="dropdown-menu">
+            <a class="dropdown-item" href="/Setup">后台配置</a>
+            <a class="dropdown-item" href="/Users">用户管理</a>
+            <a class="dropdown-item" href="/api/batch-sync/page">批量数据同步</a>
           </div>
         </div>
         <% } %>
       </div>
 
       <!-- 用户信息 -->
-      <div class="user-profile">
+      <div class="user-info ms-4">
         <div class="user-avatar">
-          <!-- 用户头像使用绿色背景 -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="#FFFFFF">
-            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-          </svg>
+          <i class="fas fa-user-md"></i>
         </div>
         <div class="dropdown">
-          <div class="user-info dropdown-toggle" role="button">
+          <div class="user-details ms-2 dropdown-toggle">
             <div class="user-name"><%= user?.name || 'setup' %></div>
-            <div class="user-role"><%= user?.role || '系统管理员' %></div>
+            <small class="user-role"><%= user?.role || '系统管理员' %></small>
           </div>
-          <div class="dropdown-menu dropdown-menu-right animated">
-            <a href="/profile" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-              </svg>
-              个人资料
-            </a>
-            <a href="/Prompt" class="dropdown-item">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-              </svg>
-              编辑提示词
-            </a>
-            <a href="/profile#password" class="dropdown-item" id="change-password-link">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
-              </svg>
-              修改密码
-            </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <a class="dropdown-item" href="/profile"><i class="fas fa-user me-2"></i>个人资料</a>
+            <a class="dropdown-item" href="/Prompt"><i class="fas fa-edit me-2"></i>编辑提示词</a>
+            <a class="dropdown-item" href="/profile#password" id="change-password-link"><i class="fas fa-key me-2"></i>修改密码</a>
             <div class="dropdown-divider"></div>
-            <a href="/logout" class="dropdown-item" id="logout-link">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="#1a73e8">
-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
-              </svg>
-              退出登录
-            </a>
+            <a class="dropdown-item" href="#" id="logout-link"><i class="fas fa-sign-out-alt me-2"></i>退出登录</a>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</nav>
 
-<!-- 完全匹配图中样式的CSS -->
 <style>
-.top-header {
-  background-color: #f8f9fa;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  height: 60px;
-  z-index: 1020;
-  position: relative;
+/* 导航栏样式 */
+.navbar {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 1rem 0;
 }
 
-.top-header .container-fluid {
-  height: 100%;
-  padding-left: 15px;
-  padding-right: 15px;
-}
-
-.app-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: none;
+.brand-icon {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 10px;
-  flex-shrink: 0;
-  padding: 0;
-  overflow: hidden;
+  color: white;
+  font-size: 1.5rem;
 }
 
-.app-title .title {
-  font-weight: 600;
-  font-size: 16px;
-  color: #333;
-  line-height: 1.2;
+.brand-title {
+  color: #2d3748;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
-.app-title .subtitle {
-  color: #777;
-  font-size: 13px;
-  line-height: 1.1;
+/* 导航按钮 */
+.nav-pills {
+  display: flex;
+  gap: 0.5rem;
+  background: #f7fafc;
+  padding: 0.25rem;
+  border-radius: 12px;
 }
 
-.main-nav {
+.nav-pill {
+  background: transparent;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  color: #64748b;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  text-decoration: none;
   display: flex;
   align-items: center;
-  gap: 8px;
 }
 
-.nav-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 15px;
-  color: #1a73e8;
-  font-size: 14px;
+.nav-pill:hover {
+  background: #e2e8f0;
+  color: #475569;
   text-decoration: none;
-  border-radius: 4px;
-  transition: all 0.2s;
+}
+
+.nav-pill.active {
+  background: #667eea;
+  color: white;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.nav-pill.dropdown-toggle::after {
+  margin-left: 0.5rem;
+}
+
+/* 用户信息 */
+.user-info {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid #e0e0e0;
+  padding-left: 1.5rem;
   white-space: nowrap;
 }
 
-.nav-btn i, .nav-btn svg {
-  margin-right: 6px;
-  font-size: 16px;
-}
-
-.nav-icon-wrapper {
-  display: inline-flex;
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  border-radius: 10px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 6px;
-}
-
-.tool-icon, .admin-icon {
-  vertical-align: middle;
-  display: inline-block;
-}
-
-.nav-btn:hover {
-  color: #174ea6;
-  background-color: rgba(26, 115, 232, 0.05);
-}
-
-.nav-btn.active {
   color: white;
-  background-color: #1a73e8;
+  font-size: 1.1rem;
 }
 
-.nav-btn.active svg {
-  fill: white !important;
+.user-name {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 0.95rem;
 }
 
-/* Dropdown Styles - Start */
+.user-role {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+/* 响应式适配 */
+@media (max-width: 991.98px) {
+  .navbar-nav {
+    flex-direction: column !important;
+  }
+  
+  .nav-pills {
+    flex-direction: column;
+    background: transparent;
+    padding: 0;
+  }
+  
+  .user-info {
+    border-left: none;
+    padding-left: 0;
+    margin-top: 1rem;
+  }
+}
+
+/* 确保用户名和角色正确显示 */
+.user-details {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+/* 移除下拉箭头 */
+.user-details.dropdown-toggle::after {
+  display: none !important;
+}
+
+/* 登出按钮样式 */
+#logout-link {
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+#logout-link:hover {
+  color: #dc3545 !important;
+  text-decoration: none;
+}
+
+/* 下拉菜单样式 */
 .dropdown {
   position: relative;
   z-index: 1030;
@@ -306,34 +260,33 @@
 }
 
 .dropdown-menu {
-  position: absolute !important;
-  top: calc(100% + 5px) !important;
-  left: 0 !important;
-  z-index: 1031 !important;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1031;
   min-width: 180px;
   padding: 8px 0;
-  margin: 0;
+  margin-top: 8px;
   background-color: white;
   border: none;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
   border-radius: 8px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-  display: block !important;
+  display: block;
   opacity: 0;
-  transform: translateY(-10px) scale(0.98);
   visibility: hidden;
-  overflow: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
 }
 
-.dropdown-menu.animated {
-  transition-property: opacity, transform, visibility;
-  transition-duration: 0.2s;
-  transition-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+.dropdown-menu-end {
+  left: auto;
+  right: 0;
 }
 
 .dropdown:hover .dropdown-menu {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
 }
 
 .dropdown-menu::before {
@@ -348,6 +301,11 @@
   box-shadow: -2px -2px 5px rgba(0,0,0,0.04);
 }
 
+.dropdown-menu-end::before {
+  left: auto;
+  right: 15px;
+}
+
 .dropdown-item {
   display: flex;
   align-items: center;
@@ -358,93 +316,12 @@
   transition: all 0.15s ease;
   position: relative;
   border-left: 3px solid transparent;
-  margin: 2px 0;
 }
 
 .dropdown-item:hover {
-  background-color: #f5f9ff;
-  color: #1a73e8;
-  border-left-color: #1a73e8;
-}
-
-.dropdown-item svg {
-  margin-right: 10px;
-  min-width: 16px;
-  height: 16px;
-}
-/* Dropdown Styles - End */
-
-.user-profile {
-  display: flex;
-  align-items: center;
-  margin-left: 20px;
-  padding-left: 20px;
-  border-left: 1px solid #eee;
-}
-
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-color: #4caf50;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 10px;
-  font-size: 16px;
-}
-
-.user-info {
-  display: flex;
-  flex-direction: column;
-  margin-right: 10px;
-  cursor: pointer;
-}
-
-/* 移除用户信息下拉菜单的三角形图标 */
-.user-info.dropdown-toggle::after {
-  display: none !important;
-}
-
-.user-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: #333;
-  line-height: 1.2;
-}
-
-.user-role {
-  font-size: 12px;
-  color: #777;
-  line-height: 1.1;
-}
-
-.settings-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  color: #555;
-  cursor: pointer;
-  font-size: 16px;
-  border-radius: 4px;
-}
-
-.settings-btn:hover {
-  background-color: #f0f0f0;
-}
-
-/* 右侧下拉菜单样式 */
-.dropdown-menu-right {
-  left: auto !important;
-  right: 0 !important;
-}
-
-.dropdown-menu-right::before {
-  left: auto;
-  right: 15px;
+  background: #f8f9fa;
+  color: #667eea;
+  border-left-color: #667eea;
 }
 
 .dropdown-divider {
@@ -453,115 +330,11 @@
   overflow: hidden;
   border-top: 1px solid #e9ecef;
 }
-
-/* 移动设备适配 */
-@media (max-width: 991.98px) {
-  .main-nav {
-    display: none;
-  }
-
-  .user-profile {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
-  }
-
-  .dropdown-menu {
-    position: static !important;
-    transform: none !important;
-    box-shadow: none !important;
-    background-color: #f8f9fa;
-    border-radius: 0;
-    padding: 0 0 0 15px;
-    margin-top: 5px;
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease, opacity 0.3s ease !important;
-    opacity: 0;
-  }
-  
-  .dropdown-menu::before {
-    display: none;
-  }
-
-  .dropdown.show .dropdown-menu {
-    max-height: 300px;
-    opacity: 1;
-  }
-}
 </style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // 确保Bootstrap的样式不会干扰我们的自定义下拉菜单
-  if (typeof $ !== 'undefined') {
-    $('.dropdown-toggle').off('click');
-  }
-  
-  // 确保图标永远显示 (这个是关键修复)
-  function fixIcons() {
-    document.querySelectorAll('.nav-icon-wrapper svg, .dropdown-item svg').forEach(function(icon) {
-      if (icon && icon.parentNode) {
-        const isActive = icon.closest('.nav-btn.active') !== null;
-        if (icon.closest('.nav-btn')) {
-          icon.style.fill = isActive ? 'white' : '#1a73e8';
-        }
-        icon.style.display = 'inline-block';
-      }
-    });
-  }
-  
-  // 在页面加载时立即修复图标
-  fixIcons();
-  
-  // 定期检查图标是否仍然可见（以防其他脚本修改它们）
-  setInterval(fixIcons, 500);
-  
-  // 添加移动设备专用的点击事件处理
-  const dropdownToggles = document.querySelectorAll('.dropdown-toggle');
-  dropdownToggles.forEach(function(toggle) {
-    toggle.addEventListener('click', function(e) {
-      // 只在移动设备上阻止默认行为
-      if (window.innerWidth < 992) {
-        e.preventDefault();
-        e.stopPropagation();
-        
-        const dropdown = this.closest('.dropdown');
-        dropdown.classList.toggle('show');
-        
-        // 关闭其他下拉菜单
-        document.querySelectorAll('.dropdown.show').forEach(function(openDropdown) {
-          if (openDropdown !== dropdown) {
-            openDropdown.classList.remove('show');
-          }
-        });
-      }
-    });
-  });
-  
-  // 点击外部关闭下拉菜单（移动设备）
-  document.addEventListener('click', function(e) {
-    if (window.innerWidth < 992) {
-      const dropdowns = document.querySelectorAll('.dropdown.show');
-      dropdowns.forEach(function(dropdown) {
-        if (!dropdown.contains(e.target)) {
-          dropdown.classList.remove('show');
-        }
-      });
-    }
-  });
-  
-  // 为移动设备添加菜单切换
-  const toggleBtn = document.querySelector('.navbar-toggler');
-  const mainNav = document.querySelector('.main-nav');
-
-  if (toggleBtn && mainNav) {
-    toggleBtn.addEventListener('click', function() {
-      mainNav.classList.toggle('show');
-    });
-  }
-  
-  // 修改密码链接处理 - 直接转到profile页面的password标签页
+  // 修改密码链接处理
   const changePasswordLink = document.getElementById('change-password-link');
   if (changePasswordLink) {
     changePasswordLink.addEventListener('click', function(e) {
