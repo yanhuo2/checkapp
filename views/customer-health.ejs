@@ -23,11 +23,8 @@
     <!-- 导航栏 -->
     <%- include('customer-health/partials/navigation', { user: user }) %>
 
-        <!-- 加载页面 -->
-        <%- include('customer-health/partials/loading') %>
-
             <!-- 主内容 -->
-            <div id="main-content" style="display: none;">
+            <div id="main-content">
                 <div class="health-layout">
                     <!-- 左栏：客户档案 -->
                     <%- include('customer-health/partials/customer-archive') %>
@@ -48,6 +45,7 @@
 
             <!-- 模态框区域 -->
             <%- include('customer-health/partials/modals') %>
+                <%- include('customer-health/partials/call-confirm-modal') %>
             <script src="/static/js/customer-health/task-management.js"></script>
 
                 <!-- JavaScript库 -->
