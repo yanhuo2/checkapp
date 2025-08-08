@@ -293,7 +293,6 @@ class CustomerMedicalRecords {
             }
             
             .collapse-card-body.expanded {
-                max-height: 2000px;
                 opacity: 1;
                 border-top: 1px solid rgba(0, 0, 0, 0.04);
             }
