@@ -401,7 +401,7 @@
     </style>
 </head>
 <body>
-    <%- include('header') %>
+    <%- include('header', { path: typeof path === 'string' ? path : '/excel-import-v2' }) %>
 
     <div class="container mt-4">
         <div class="row">
@@ -1086,6 +1086,16 @@
             // 确保冲突UI初始状态为隐藏
             const conflictOptionsUI = document.getElementById('conflictOptions');
             conflictOptionsUI.classList.add('d-none');
+
+            // 确保工具菜单被选中
+            const toolsNav = document.querySelector('.nav-pill[data-page="tools"]');
+            if (toolsNav) {
+                toolsNav.classList.add('active');
+                const toolsIcon = toolsNav.querySelector('i');
+                if (toolsIcon) {
+                    toolsIcon.style.color = 'white';
+                }
+            }
         });
         
         // 生成预览表格

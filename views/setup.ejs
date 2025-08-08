@@ -44,7 +44,7 @@
     </div>
     
     <!-- 引入公共头部文件 -->
-    <%- include('header.ejs'); %>
+    <%- include('header', { path: typeof path === 'string' ? path : '/Setup' }) %>
 
     <div class="d-flex min-vh-100">
       <!-- 左侧导航栏 -->
@@ -134,7 +134,7 @@
       </nav>
 
       <!-- 右侧内容区域 -->
-      <div class="flex-grow p-4" style="flex: 1;background-color: #F3F4F6;">
+      <div class="col-md-9 py-4 px-4">
         <h1 id="department-title" class="text-2xl font-bold mb-4"></h1>
 
         <!-- 表单区域 -->
@@ -251,5 +251,18 @@
     <script src="/static/js/jquery.min.js"></script>
     <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/public/js/Setup.js"></script>
+    <script>
+        // 确保管理后台菜单被选中
+        document.addEventListener('DOMContentLoaded', function() {
+            const adminNav = document.querySelector('.nav-pill[data-page="admin"]');
+            if (adminNav) {
+                adminNav.classList.add('active');
+                const adminIcon = adminNav.querySelector('i');
+                if (adminIcon) {
+                    adminIcon.style.color = 'white';
+                }
+            }
+        });
+    </script>
   </body>
 </html>

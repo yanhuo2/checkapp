@@ -7,6 +7,7 @@
     <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
     <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <style>
         /* 卡片样式 */
         .card {
@@ -332,8 +333,8 @@
     </style>
 </head>
 <body>
-    <%- include('../header.ejs'); %>
-
+    <%- include('../header', { path: typeof path === 'string' ? path : '/Statistics' }) %>
+    
     <div class="container mt-4">
         <h2 class="mb-4">打卡统计报表</h2>
         
@@ -866,7 +867,11 @@
             var serverName = '<%= name %>';
             var serverStartDate = '<%= startDate %>';
             var serverEndDate = '<%= endDate %>';
-            var autoQuery = <%= (typeof autoQuery !== 'undefined' && autoQuery) ? 'true' : 'false' %>;
+            <% if (typeof autoQuery !== 'undefined' && autoQuery) { %>
+            var autoQuery = true;
+            <% } else { %>
+            var autoQuery = false;
+            <% } %>
             
             console.log('服务器传递的参数:', {
                 phone: serverPhone,
@@ -925,6 +930,18 @@
                 $(this).removeClass('is-invalid');
                 $('#formError').hide();
             });
+        });
+
+        // 确保统计数据菜单被选中
+        document.addEventListener('DOMContentLoaded', function() {
+            const statsNav = document.querySelector('.nav-pill[data-page="statistics"]');
+            if (statsNav) {
+                statsNav.classList.add('active');
+                const statsIcon = statsNav.querySelector('i');
+                if (statsIcon) {
+                    statsIcon.style.color = 'white';
+                }
+            }
         });
     </script>
 </body>

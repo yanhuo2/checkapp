@@ -1,7 +1,8 @@
 <div id="session-data" 
   data-position-id="<%= session.positionId %>"
   data-user-id="<%= session.userId %>"
-  style="display:none"></div>
+  style="display:none"
+  data-current-path="<%= typeof path === 'string' ? path : '' %>"></div>
 
 <%- include('partials/navigation', { 
   currentPage: '', 
@@ -15,3 +16,4 @@
 <script src="/static/js/jquery.min.js"></script>
 <script src="/public/js/session-check.js"></script>
 <script src="/public/js/update-navigation.js"></script>
+<script src="/public/js/nav-icon-fixer.js"></script>

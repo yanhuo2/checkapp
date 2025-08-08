@@ -12,7 +12,7 @@
 
   </head>
   <body>
-        <%- include('partials/navigation', { currentPage: 'customer-management', user: typeof user !== 'undefined' ? user : { name: '李医生', role: '健康管理师' } }) %>
+        <%- include('header', { path: '/CustomerList' }) %>
   
     <!-- 主要内容区域 -->
     <div class="main-container">
@@ -652,6 +652,20 @@
         loadCustomersFromAPI(page, pageSize);
         return false;
       }
+    </script>
+    
+    <script>
+        // 确保客户管理导航项被选中
+        document.addEventListener('DOMContentLoaded', function() {
+            const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
+            if (customerNav) {
+                customerNav.classList.add('active');
+                const icon = customerNav.querySelector('i');
+                if (icon) {
+                    icon.style.color = 'white';
+                }
+            }
+        });
     </script>
   </body>
 </html>

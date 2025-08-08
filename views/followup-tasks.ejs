@@ -14,7 +14,7 @@
 </head>
 
 <body>
-    <%- include('partials/navigation', { currentPage: 'followup-tasks' , user: user }) %>
+    <%- include('header', { path: '/followup-tasks' }) %>
 
     <!-- 主要内容区域 -->
     <div class="main-container">
@@ -667,6 +667,19 @@
                     document.body.appendChild(debugPanel);
                 });
             }
+    </script>
+    <script>
+        // 确保随访任务导航项被选中
+        document.addEventListener('DOMContentLoaded', function() {
+            const taskNav = document.querySelector('.nav-pill[href="/followup-tasks"]');
+            if (taskNav) {
+                taskNav.classList.add('active');
+                const icon = taskNav.querySelector('i');
+                if (icon) {
+                    icon.style.color = 'white';
+                }
+            }
+        });
     </script>
 </body>
 

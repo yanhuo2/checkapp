@@ -37,7 +37,7 @@
         if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) { 
         %>
         <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button">
+          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">
             <i class="fas fa-tools me-2"></i>工具
           </a>
           <div class="dropdown-menu">
@@ -47,7 +47,7 @@
         </div>
 
         <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button">
+          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
             <i class="fas fa-chart-bar me-2"></i>统计数据
           </a>
           <div class="dropdown-menu">
@@ -63,7 +63,7 @@
         if (positionId === POSITION.SUPER_ADMIN) { 
         %>
         <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button">
+          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="admin">
             <i class="fas fa-cogs me-2"></i>管理后台
           </a>
           <div class="dropdown-menu">
@@ -148,6 +148,12 @@
   align-items: center;
 }
 
+/* 确保图标颜色正确 */
+.nav-pill i {
+  color: #1a73e8 !important;
+  transition: color 0.3s ease;
+}
+
 .nav-pill:hover {
   background: #e2e8f0;
   color: #475569;
@@ -156,8 +162,13 @@
 
 .nav-pill.active {
   background: #667eea;
-  color: white;
+  color: white !important;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+/* 确保活动状态下图标为白色 */
+.nav-pill.active i {
+  color: white !important;
 }
 
 .nav-pill.dropdown-toggle::after {
