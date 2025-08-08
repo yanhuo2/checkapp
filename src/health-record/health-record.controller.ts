@@ -1,0 +1,91 @@
+import { 
+  Controller, 
+  Get, 
+  Query, 
+  HttpException, 
+  HttpStatus, 
+  Logger,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
+import { 
+  ApiTags, 
+  ApiOperation, 
+  ApiQuery,
+  ApiResponse
+} from '@nestjs/swagger';
+import { HealthRecordService } from './health-record.service';
+import { HealthRecordQueryDto } from './dto/health-record-query.dto';
+import { HealthRecordResponseDto } from './dto/health-record-response.dto';
+
+@ApiTags('health-record')
+@Controller('api/health-record')
+export class HealthRecordController {
+  private readonly logger = new Logger(HealthRecordController.name);
+
+  constructor(private readonly healthRecordService: HealthRecordService) {}
+
+  @Get()
+  @ApiOperation({ summary: '获取客户的健康档案', description: '根据客户身份证号和姓名获取健康档案' })
+  @ApiQuery({ name: 'customerNumber', description: '客户身份证号', required: true })
+  @ApiQuery({ name: 'name', description: '客户姓名', required: true })
+  @ApiQuery({ name: 'includeBasicInfo', description: '是否包含个人基本信息', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeMedicalHistory', description: '是否包含既往病史', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeMedication', description: '是否包含用药信息', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeLifestyle', description: '是否包含生活方式信息', required: false, type: Boolean })
+  @ApiQuery({ name: 'includePhysicalExam', description: '是否包含体检记录', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeExam', description: '是否包含检查项目', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeSurvey', description: '是否包含问卷信息', required: false, type: Boolean })
+  @ApiResponse({
+    status: 200,
+    description: '成功获取健康档案',
+    type: HealthRecordResponseDto,
+  })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async getHealthRecord(@Query() query: HealthRecordQueryDto): Promise<HealthRecordResponseDto> {
+    try {
+      this.logger.log(`获取客户健康档案，身份证号：${query.customerNumber}，姓名：${query.name}`);
+
+      // 处理查询参数
+      const options = {
+        includeBasicInfo: query.includeBasicInfo !== undefined ? Boolean(query.includeBasicInfo) : true,
+        includeMedicalHistory: query.includeMedicalHistory !== undefined ? Boolean(query.includeMedicalHistory) : true,
+        includeMedication: query.includeMedication !== undefined ? Boolean(query.includeMedication) : true,
+        includeLifestyle: query.includeLifestyle !== undefined ? Boolean(query.includeLifestyle) : true,
+        includePhysicalExam: query.includePhysicalExam !== undefined ? Boolean(query.includePhysicalExam) : true,
+        includeExam: query.includeExam !== undefined ? Boolean(query.includeExam) : true,
+        includeSurvey: query.includeSurvey !== undefined ? Boolean(query.includeSurvey) : true,
+      };
+
+      const data = await this.healthRecordService.getHealthRecord(
+        query.customerNumber,
+        query.name,
+        options
+      );
+
+      return {
+        code: 200,
+        message: '获取健康档案成功',
+        data,
+      };
+    } catch (error) {
+      this.logger.error(`获取健康档案失败: ${error.message}`, error.stack);
+      
+      if (error.status === HttpStatus.NOT_FOUND) {
+        throw new HttpException({
+          code: 404,
+          message: error.message,
+          data: null,
+        }, HttpStatus.NOT_FOUND);
+      }
+
+      throw new HttpException({
+        code: 500,
+        message: '获取健康档案失败：' + error.message,
+        data: null,
+      }, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+} 

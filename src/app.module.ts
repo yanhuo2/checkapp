@@ -65,6 +65,7 @@ import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
 import { CallModule } from './call/call.module';
+import { HealthRecordModule } from './health-record/health-record.module';
 
 @Module({
   imports: [
@@ -143,6 +144,7 @@ import { CallModule } from './call/call.module';
     FollowupModule,
     CustomerRelationshipModule,
     CallModule,
+    HealthRecordModule,
   ],
   controllers: [
     AppController,
