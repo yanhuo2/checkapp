@@ -5,13 +5,11 @@ import { ccc } from "tencentcloud-sdk-nodejs";
 @Controller("call")
 export class CallController {
   private config = {
-    // 请预先确认是否已经创建过云呼叫中心实例(应用)，创建成功后在接到的短信中可以看到SDKAppID
-    sdkAppId: "1400802616",
-    // 此即购买的(赠送的)座席账号
-    userId: "3dd272d78778baf52cf33a1755be28a1@hcc.cn",
-    // secretId及secretKey在访问管理页面获取：https://console.cloud.tencent.com/cam/capi
-    secretId: "AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle",
-    secretKey: "lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY",
+    // 腾讯云呼叫配置 - 从环境变量读取
+    sdkAppId: process.env.TENCENT_CALL_SDK_APP_ID,
+    userId: process.env.TENCENT_CALL_USER_ID,
+    secretId: process.env.TENCENT_CALL_SECRET_ID,
+    secretKey: process.env.TENCENT_CALL_SECRET_KEY,
   };
   constructor(private readonly callService: CallService) {}
 

@@ -6,6 +6,10 @@ import { join } from 'path';
 import * as express from 'express';
 import session from 'express-session';
 import { Logger, ValidationPipe } from '@nestjs/common';
+import * as dotenv from 'dotenv';
+
+// 加载环境变量
+dotenv.config();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
