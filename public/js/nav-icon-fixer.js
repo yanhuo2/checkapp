@@ -65,7 +65,7 @@
         
         // 重置所有图标颜色
         document.querySelectorAll('.nav-pill i').forEach(icon => {
-            icon.style.color = '#1a73e8';
+            icon.style.color = '#64748b'; // 修改为与字体相同的颜色
         });
         
         // 设置活动项的图标颜色为白色
