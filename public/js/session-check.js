@@ -131,13 +131,16 @@ function createLoginModal() {
                 <input type="password" class="form-control" id="session-password" placeholder="请输入密码" required>
               </div>
             </div>
+            <div class="remember-me">
+              <input type="checkbox" id="session-remember-me" name="rememberMe">
+              <label for="session-remember-me">记住密码</label>
+            </div>
             <div id="session-login-error" class="alert alert-danger d-none" role="alert">
               登录失败，请检查用户名和密码
             </div>
           </form>
         </div>
-        <div class="modal-footer justify-content-between">
-          <button type="button" class="btn btn-secondary" onclick="window.location.href='/login'">前往登录页</button>
+        <div class="modal-footer justify-content-end">
           <button type="button" class="btn btn-primary" id="session-login-submit">登录</button>
         </div>
       </div>
@@ -207,16 +210,13 @@ function createLoginModal() {
       background-color: #0056b3;
       transform: translateY(-1px);
     }
-    #session-login-modal .btn-secondary {
-      padding: 0.5rem 1.5rem;
-      font-size: 1rem;
-      background-color: #6c757d;
-      border: none;
-      border-radius: 5px;
-      transition: all 0.3s;
+    #session-login-modal .remember-me {
+      display: flex;
+      align-items: center;
+      margin: 1rem 0;
     }
-    #session-login-modal .btn-secondary:hover {
-      background-color: #5a6268;
+    #session-login-modal .remember-me input {
+      margin-right: 0.5rem;
     }
     /* 登录按钮加载状态样式 */
     #session-login-modal .btn-loading {
@@ -283,6 +283,7 @@ function createLoginModal() {
     document.getElementById('session-login-submit').addEventListener('click', function() {
       const username = document.getElementById('session-username').value;
       const password = document.getElementById('session-password').value;
+      const rememberMe = document.getElementById('session-remember-me').checked;
       const errorElement = document.getElementById('session-login-error');
 
       if (!username || !password) {
@@ -301,6 +302,19 @@ function createLoginModal() {
       submitButton.classList.add('btn-loading');
       
       debugLog('发送登录请求');
+      
+      // 如果选择记住密码，保存登录信息
+      if (rememberMe) {
+        debugLog('保存登录信息到本地存储');
+        localStorage.setItem('savedUsername', username);
+        localStorage.setItem('savedPassword', password);
+        localStorage.setItem('rememberMe', 'true');
+      } else {
+        debugLog('从本地存储中移除登录信息');
+        localStorage.removeItem('savedUsername');
+        localStorage.removeItem('savedPassword');
+        localStorage.removeItem('rememberMe');
+      }
       
       // 使用超时处理，避免请求无响应
       const loginTimeout = setTimeout(() => {
@@ -487,10 +501,25 @@ async function showLoginModal() {
     const usernameInput = document.getElementById('session-username');
     const passwordInput = document.getElementById('session-password');
     const errorElement = document.getElementById('session-login-error');
+    const rememberMeCheckbox = document.getElementById('session-remember-me');
     
-    if (usernameInput) usernameInput.value = '';
-    if (passwordInput) passwordInput.value = '';
     if (errorElement) errorElement.classList.add('d-none');
+    
+    // 检查是否有保存的登录信息
+    const savedUsername = localStorage.getItem('savedUsername');
+    const savedPassword = localStorage.getItem('savedPassword');
+    const rememberMe = localStorage.getItem('rememberMe');
+    
+    if (rememberMe === 'true' && savedUsername && savedPassword) {
+      debugLog('发现保存的登录信息，自动填充');
+      if (usernameInput) usernameInput.value = savedUsername;
+      if (passwordInput) passwordInput.value = savedPassword;
+      if (rememberMeCheckbox) rememberMeCheckbox.checked = true;
+    } else {
+      if (usernameInput) usernameInput.value = '';
+      if (passwordInput) passwordInput.value = '';
+      if (rememberMeCheckbox) rememberMeCheckbox.checked = false;
+    }
     
     // 显示模态框
     debugLog('显示登录模态框');
