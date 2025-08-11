@@ -460,6 +460,9 @@ async function showLoginModal() {
   }
   
   try {
+    // 确保导航栏显示完整（与管理员账号登录后一致）
+    updateNavigationForModal();
+    
     // 确保Bootstrap已加载
     await ensureBootstrapLoaded();
     
@@ -528,6 +531,91 @@ async function showLoginModal() {
   } catch (error) {
     debugLog('显示登录模态框时出错，重定向到登录页面', error);
     window.location.href = '/login';
+  }
+}
+
+// 更新导航栏，使其与管理员账号登录后显示的导航栏一致
+function updateNavigationForModal() {
+  debugLog('更新导航栏，使其与管理员账号登录后显示的导航栏一致');
+  
+  // 获取导航栏容器
+  const navPillsContainer = document.querySelector('.nav-pills');
+  if (!navPillsContainer) {
+    debugLog('找不到导航栏容器');
+    return;
+  }
+  
+  // 检查是否已经有完整导航
+  const hasToolsNav = navPillsContainer.querySelector('.nav-pill[data-page="tools"]');
+  const hasStatsNav = navPillsContainer.querySelector('.nav-pill[data-page="statistics"]');
+  const hasAdminNav = navPillsContainer.querySelector('.nav-pill[data-page="admin"]');
+  
+  // 如果已经有完整导航，不需要再添加
+  if (hasToolsNav && hasStatsNav && hasAdminNav) {
+    debugLog('导航栏已经是完整状态');
+    return;
+  }
+  
+  // 添加工具导航
+  if (!hasToolsNav) {
+    const toolsNav = document.createElement('div');
+    toolsNav.className = 'dropdown';
+    toolsNav.innerHTML = `
+      <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">
+        <i class="fas fa-tools me-2"></i>工具
+      </a>
+      <div class="dropdown-menu">
+        <a class="dropdown-item" href="/excel-import-v2">客户数据导入</a>
+        <a class="dropdown-item" href="/bmi-calculator">BMI计算器</a>
+      </div>
+    `;
+    navPillsContainer.appendChild(toolsNav);
+  }
+  
+  // 添加统计数据导航
+  if (!hasStatsNav) {
+    const statsNav = document.createElement('div');
+    statsNav.className = 'dropdown';
+    statsNav.innerHTML = `
+      <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
+        <i class="fas fa-chart-bar me-2"></i>统计数据
+      </a>
+      <div class="dropdown-menu">
+        <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
+        <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
+        <a class="dropdown-item" href="/Statistics">活跃度统计</a>
+      </div>
+    `;
+    navPillsContainer.appendChild(statsNav);
+  }
+  
+  // 添加管理后台导航
+  if (!hasAdminNav) {
+    const adminNav = document.createElement('div');
+    adminNav.className = 'dropdown';
+    adminNav.innerHTML = `
+      <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="admin">
+        <i class="fas fa-cogs me-2"></i>管理后台
+      </a>
+      <div class="dropdown-menu">
+        <a class="dropdown-item" href="/Setup">后台配置</a>
+        <a class="dropdown-item" href="/Users">用户管理</a>
+        <a class="dropdown-item" href="/api/batch-sync/page">批量数据同步</a>
+      </div>
+    `;
+    navPillsContainer.appendChild(adminNav);
+  }
+  
+  // 确保用户名显示为"未知用户"
+  const userNameElement = document.querySelector('.user-name');
+  if (userNameElement) {
+    userNameElement.textContent = '未知用户';
+  }
+  
+  // 确保角色显示为空
+  const userRoleElement = document.querySelector('.user-role');
+  if (userRoleElement) {
+    userRoleElement.textContent = '';
   }
 }
 

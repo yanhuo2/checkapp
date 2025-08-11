@@ -17,7 +17,11 @@
         const userId = sessionData.getAttribute('data-user-id');
         const positionId = sessionData.getAttribute('data-position-id');
         
-        if (!userId) return;
+        if (!userId) {
+            // 如果没有用户ID，设置为"未知用户"
+            setDefaultUserInfo('未知用户', '');
+            return;
+        }
         
         // 调用用户API获取用户详细信息
         fetch('/api/users')
@@ -58,7 +62,7 @@
             })
             .catch(error => {
                 console.error('Error fetching user info:', error);
-                setDefaultUserInfo('', '');
+                setDefaultUserInfo('未知用户', '');
             });
         
         // 设置默认用户信息的辅助函数
