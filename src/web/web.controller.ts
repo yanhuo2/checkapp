@@ -139,6 +139,7 @@ export class WebController {
     return res.render('customer-health', {
       title: '客户健康管理 - 健康管理系统',
       session: req.session,
+      path: '/CustomerList',
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',

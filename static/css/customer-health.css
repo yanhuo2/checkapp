@@ -9,7 +9,7 @@
         .health-layout {
             display: flex;
             height: calc(100vh - 100px);
-            margin-top: 90px;
+            margin-top: 70px;
             padding: 10px;
             gap: 0;
         }

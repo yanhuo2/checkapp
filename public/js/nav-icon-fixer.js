@@ -37,8 +37,8 @@
             if (taskNav) {
                 taskNav.classList.add('active');
             }
-        } else if (pathname.includes('/CustomerList')) {
-            // 客户管理页面
+        } else if (pathname.includes('/CustomerList') || pathname.includes('/customer-health')) {
+            // 客户管理页面和客户详情页面
             const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
             if (customerNav) {
                 customerNav.classList.add('active');
@@ -72,5 +72,16 @@
         document.querySelectorAll('.nav-pill.active i').forEach(icon => {
             icon.style.color = 'white';
         });
+
+        // 特别处理客户详情页面
+        if (pathname.includes('/customer-health')) {
+            // 确保所有Font Awesome图标都正确显示
+            document.querySelectorAll('.fas, .fa, .far').forEach(icon => {
+                // 如果图标在活动导航项中，设置为白色，否则保持原样
+                if (icon.closest('.nav-pill.active')) {
+                    icon.style.color = 'white';
+                }
+            });
+        }
     }
 })(); 
