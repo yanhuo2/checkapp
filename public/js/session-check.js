@@ -351,6 +351,10 @@ function createLoginModal() {
           submitButton.classList.remove('btn-loading');
           submitButton.textContent = originalText;
           
+          // 触发会话恢复事件
+          const sessionRestoredEvent = new Event('sessionRestored');
+          document.dispatchEvent(sessionRestoredEvent);
+          
           // 刷新当前页面，确保获取最新数据
           window.location.reload();
         } else {
@@ -835,5 +839,6 @@ if (typeof window.__sessionCheckInitialized === 'undefined') {
 window.sessionCheck = {
   checkSession: checkSession,
   showLoginModal: showLoginModal,
-  debug: debugLog
+  debug: debugLog,
+  get isSessionValid() { return isSessionValid; }
 }; 
