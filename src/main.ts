@@ -6,6 +6,10 @@ import { join } from 'path';
 import * as express from 'express';
 import session from 'express-session';
 import { Logger, ValidationPipe } from '@nestjs/common';
+import * as dotenv from 'dotenv';
+
+// 加载环境变量
+dotenv.config();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -48,6 +52,27 @@ async function bootstrap() {
     origin: true, // 在生产环境中应该设置为具体的域名
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
+  });
+
+  // 添加会话检查脚本注入中间件
+  app.use((req, res, next) => {
+    // 保存原始的 send 方法
+    const originalSend = res.send;
+    
+    // 重写 send 方法
+    res.send = function(body) {
+      // 只处理HTML响应
+      if (typeof body === 'string' && res.getHeader('content-type')?.toString().includes('text/html')) {
+        // 在</body>标签前注入脚本
+        const scriptTag = '<script src="/public/js/auto-session-check.js"></script>';
+        body = body.replace('</body>', `${scriptTag}</body>`);
+      }
+      
+      // 调用原始的 send 方法
+      return originalSend.call(this, body);
+    };
+    
+    next();
   });
 
   // Swagger配置
