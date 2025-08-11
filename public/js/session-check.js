@@ -8,33 +8,85 @@ let isSessionValid = true;
 let loginModalInstance = null;
 // 存储被拦截的请求队列
 let pendingRequests = [];
+// 添加标志，防止重复加载和重复请求
+let isCheckingSession = false;
+let isLoadingBootstrap = false;
+
+// 添加调试日志函数
+function debugLog(message, data = null) {
+  const timestamp = new Date().toISOString().substr(11, 8);
+  console.log(`[SessionCheck ${timestamp}] ${message}`, data || '');
+}
 
 // 确保Bootstrap已加载
 function ensureBootstrapLoaded() {
-  return new Promise((resolve) => {
-    if (typeof bootstrap !== 'undefined') {
-      resolve();
-      return;
-    }
+  if (isLoadingBootstrap) {
+    debugLog('Bootstrap正在加载中，等待完成');
+    return new Promise((resolve) => {
+      const checkInterval = setInterval(() => {
+        if (!isLoadingBootstrap) {
+          clearInterval(checkInterval);
+          resolve();
+        }
+      }, 100);
+    });
+  }
+  
+  if (typeof bootstrap !== 'undefined') {
+    debugLog('Bootstrap已加载');
+    return Promise.resolve();
+  }
 
-    console.log('Bootstrap not loaded, attempting to load it dynamically');
+  debugLog('Bootstrap未加载，尝试动态加载');
+  isLoadingBootstrap = true;
+  
+  // 检查jQuery是否已加载
+  if (typeof jQuery === 'undefined') {
+    debugLog('错误：jQuery未加载，尝试动态加载jQuery');
     
-    // 检查jQuery是否已加载
-    if (typeof jQuery === 'undefined') {
-      console.error('jQuery is required for Bootstrap but not loaded');
-      resolve();
-      return;
-    }
-    
+    return new Promise((resolve) => {
+      // 动态加载jQuery
+      const jqueryScript = document.createElement('script');
+      jqueryScript.src = '/static/js/jquery.min.js';
+      jqueryScript.onload = () => {
+        debugLog('jQuery动态加载成功，继续加载Bootstrap');
+        
+        // jQuery加载成功后加载Bootstrap
+        const bootstrapScript = document.createElement('script');
+        bootstrapScript.src = '/static/vendor/bootstrap/js/bootstrap.bundle.min.js';
+        bootstrapScript.onload = () => {
+          debugLog('Bootstrap动态加载成功');
+          isLoadingBootstrap = false;
+          resolve();
+        };
+        bootstrapScript.onerror = () => {
+          debugLog('错误：Bootstrap动态加载失败');
+          isLoadingBootstrap = false;
+          resolve();
+        };
+        document.head.appendChild(bootstrapScript);
+      };
+      jqueryScript.onerror = () => {
+        debugLog('错误：jQuery动态加载失败');
+        isLoadingBootstrap = false;
+        resolve();
+      };
+      document.head.appendChild(jqueryScript);
+    });
+  }
+  
+  return new Promise((resolve) => {
     // 动态加载Bootstrap
     const script = document.createElement('script');
-    script.src = '/static/js/bootstrap.bundle.min.js';
+    script.src = '/static/vendor/bootstrap/js/bootstrap.bundle.min.js';
     script.onload = () => {
-      console.log('Bootstrap loaded dynamically');
+      debugLog('Bootstrap动态加载成功');
+      isLoadingBootstrap = false;
       resolve();
     };
     script.onerror = () => {
-      console.error('Failed to load Bootstrap dynamically');
+      debugLog('错误：Bootstrap动态加载失败');
+      isLoadingBootstrap = false;
       resolve();
     };
     document.head.appendChild(script);
@@ -45,12 +97,14 @@ function ensureBootstrapLoaded() {
 function createLoginModal() {
   // 检查是否已存在模态框
   if (document.getElementById('session-login-modal')) {
+    debugLog('登录模态框已存在');
     return loginModalInstance;
   }
 
+  debugLog('创建登录模态框');
   const modalHtml = `
   <div class="modal fade" id="session-login-modal" tabindex="-1" aria-labelledby="sessionLoginModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="sessionLoginModalLabel">会话已过期</h5>
@@ -58,13 +112,13 @@ function createLoginModal() {
         <div class="modal-body">
           <div class="login-header text-center mb-4">
             <h1>健康管理系统</h1>
-            <p>请重新登录您的账号</p>
+            <p>请重新登录</p>
           </div>
           <form id="session-login-form">
             <div class="mb-3">
               <div class="input-group">
                 <span class="input-group-text">
-                  <span class="user-icon">👤</span>
+                  <i class="fas fa-user"></i>
                 </span>
                 <input type="text" class="form-control" id="session-username" placeholder="请输入用户名" required>
               </div>
@@ -72,7 +126,7 @@ function createLoginModal() {
             <div class="mb-3">
               <div class="input-group">
                 <span class="input-group-text">
-                  <span class="lock-icon">🔒</span>
+                  <i class="fas fa-lock"></i>
                 </span>
                 <input type="password" class="form-control" id="session-password" placeholder="请输入密码" required>
               </div>
@@ -82,8 +136,9 @@ function createLoginModal() {
             </div>
           </form>
         </div>
-        <div class="modal-footer justify-content-center">
-          <button type="button" class="btn btn-login btn-primary w-100" id="session-login-submit">登录</button>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='/login'">前往登录页</button>
+          <button type="button" class="btn btn-primary" id="session-login-submit">登录</button>
         </div>
       </div>
     </div>
@@ -130,6 +185,9 @@ function createLoginModal() {
       background-color: transparent;
       border-right: none;
     }
+    #session-login-modal .input-group-text i {
+      color: #007bff;
+    }
     #session-login-modal .form-control:not(:first-child) {
       border-left: none;
     }
@@ -137,115 +195,193 @@ function createLoginModal() {
       box-shadow: none;
       border-color: #80bdff;
     }
-    #session-login-modal .btn-login {
-      padding: 0.75rem;
+    #session-login-modal .btn-primary {
+      padding: 0.5rem 1.5rem;
       font-size: 1rem;
       background-color: #007bff;
       border: none;
       border-radius: 5px;
       transition: all 0.3s;
     }
-    #session-login-modal .btn-login:hover {
+    #session-login-modal .btn-primary:hover {
       background-color: #0056b3;
       transform: translateY(-1px);
+    }
+    #session-login-modal .btn-secondary {
+      padding: 0.5rem 1.5rem;
+      font-size: 1rem;
+      background-color: #6c757d;
+      border: none;
+      border-radius: 5px;
+      transition: all 0.3s;
+    }
+    #session-login-modal .btn-secondary:hover {
+      background-color: #5a6268;
+    }
+    /* 登录按钮加载状态样式 */
+    #session-login-modal .btn-loading {
+      position: relative;
+      color: transparent !important;
+    }
+    #session-login-modal .btn-loading::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      top: 50%;
+      left: 50%;
+      margin-top: -8px;
+      margin-left: -8px;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s infinite linear;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
   `;
   document.head.appendChild(styleElement);
 
-  // 获取模态框实例
-  loginModalInstance = new bootstrap.Modal(document.getElementById('session-login-modal'), {
-    backdrop: 'static',
-    keyboard: false
-  });
-
-  // 添加回车键提交登录表单的功能
-  document.getElementById('session-username').addEventListener('keydown', function(event) {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      document.getElementById('session-password').focus();
+  try {
+    // 获取模态框实例
+    if (typeof bootstrap === 'undefined') {
+      debugLog('错误：无法创建模态框实例，Bootstrap未加载');
+      return null;
     }
-  });
-  
-  document.getElementById('session-password').addEventListener('keydown', function(event) {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      document.getElementById('session-login-submit').click();
-    }
-  });
-
-  // 添加登录表单提交事件
-  document.getElementById('session-login-submit').addEventListener('click', function() {
-    const username = document.getElementById('session-username').value;
-    const password = document.getElementById('session-password').value;
-    const errorElement = document.getElementById('session-login-error');
-
-    if (!username || !password) {
-      errorElement.textContent = '请输入用户名和密码';
-      errorElement.classList.remove('d-none');
-      return;
-    }
-
-    // 隐藏错误信息
-    errorElement.classList.add('d-none');
     
-    // 显示加载状态
-    const submitButton = document.getElementById('session-login-submit');
-    const originalText = submitButton.textContent;
-    submitButton.disabled = true;
-    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 登录中...';
+    const modalElement = document.getElementById('session-login-modal');
+    if (!modalElement) {
+      debugLog('错误：无法找到模态框元素');
+      return null;
+    }
+    
+    loginModalInstance = new bootstrap.Modal(modalElement, {
+      backdrop: 'static',
+      keyboard: false
+    });
+    
+    debugLog('模态框实例创建成功');
 
-    // 发送登录请求
-    fetch('/api/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        userName: username,
-        password: password
-      })
-    })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error('登录失败');
+    // 添加回车键提交登录表单的功能
+    document.getElementById('session-username').addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('session-password').focus();
       }
-      return response.json();
-    })
-    .then(data => {
-      if (data.redirect) {
-        // 登录成功，恢复会话状态
-        isSessionValid = true;
+    });
+    
+    document.getElementById('session-password').addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('session-login-submit').click();
+      }
+    });
+
+    // 添加登录表单提交事件
+    document.getElementById('session-login-submit').addEventListener('click', function() {
+      const username = document.getElementById('session-username').value;
+      const password = document.getElementById('session-password').value;
+      const errorElement = document.getElementById('session-login-error');
+
+      if (!username || !password) {
+        errorElement.textContent = '请输入用户名和密码';
+        errorElement.classList.remove('d-none');
+        return;
+      }
+
+      // 隐藏错误信息
+      errorElement.classList.add('d-none');
+      
+      // 显示加载状态 - 使用更简洁的加载样式
+      const submitButton = document.getElementById('session-login-submit');
+      const originalText = submitButton.textContent;
+      submitButton.disabled = true;
+      submitButton.classList.add('btn-loading');
+      
+      debugLog('发送登录请求');
+      
+      // 使用超时处理，避免请求无响应
+      const loginTimeout = setTimeout(() => {
+        debugLog('登录请求超时');
+        errorElement.textContent = '登录请求超时，请重试';
+        errorElement.classList.remove('d-none');
+        submitButton.disabled = false;
+        submitButton.classList.remove('btn-loading');
+        submitButton.textContent = originalText;
+      }, 15000); // 15秒超时
+      
+      // 发送登录请求
+      fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userName: username,
+          password: password
+        }),
+        // 添加凭据，确保Cookie能被正确发送和接收
+        credentials: 'same-origin'
+      })
+      .then(response => {
+        // 清除超时
+        clearTimeout(loginTimeout);
         
-        // 执行所有被挂起的请求
-        executePendingRequests();
+        if (!response.ok) {
+          throw new Error(`登录失败: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.redirect) {
+          debugLog('登录成功，重置会话状态');
+          // 登录成功，恢复会话状态
+          isSessionValid = true;
+          
+          // 执行所有被挂起的请求
+          executePendingRequests();
+          
+          // 隐藏登录模态框
+          loginModalInstance.hide();
+          
+          // 恢复按钮状态
+          submitButton.disabled = false;
+          submitButton.classList.remove('btn-loading');
+          submitButton.textContent = originalText;
+          
+          // 刷新当前页面，确保获取最新数据
+          window.location.reload();
+        } else {
+          throw new Error('登录成功但未返回重定向信息');
+        }
+      })
+      .catch(error => {
+        // 清除超时（如果尚未清除）
+        clearTimeout(loginTimeout);
         
-        // 隐藏登录模态框
-        loginModalInstance.hide();
+        debugLog('登录错误', error);
+        errorElement.textContent = '登录失败，请检查用户名和密码';
+        errorElement.classList.remove('d-none');
         
         // 恢复按钮状态
         submitButton.disabled = false;
+        submitButton.classList.remove('btn-loading');
         submitButton.textContent = originalText;
-      } else {
-        throw new Error('登录失败');
-      }
-    })
-    .catch(error => {
-      console.error('Error:', error);
-      errorElement.textContent = '登录失败，请检查用户名和密码';
-      errorElement.classList.remove('d-none');
-      
-      // 恢复按钮状态
-      submitButton.disabled = false;
-      submitButton.textContent = originalText;
+      });
     });
-  });
-
-  return loginModalInstance;
+    
+    return loginModalInstance;
+  } catch (error) {
+    debugLog('创建模态框时出错', error);
+    return null;
+  }
 }
 
 // 执行被挂起的请求
 function executePendingRequests() {
-  console.log(`执行 ${pendingRequests.length} 个被挂起的请求`);
+  debugLog(`执行 ${pendingRequests.length} 个被挂起的请求`);
   
   // 复制并清空挂起的请求队列
   const requests = [...pendingRequests];
@@ -256,51 +392,145 @@ function executePendingRequests() {
     try {
       request();
     } catch (error) {
-      console.error('执行挂起的请求时出错:', error);
+      debugLog('执行挂起的请求时出错:', error);
     }
   });
 }
 
 // 检查会话状态
 function checkSession() {
-  // 如果会话已经被标记为无效，不再进行检查
-  if (!isSessionValid) {
+  // 如果已经在检查会话，不再重复检查
+  if (isCheckingSession) {
+    debugLog('会话检查正在进行中，跳过重复检查');
     return Promise.resolve(false);
   }
+  
+  // 如果会话已经被标记为无效，不再进行检查
+  if (!isSessionValid) {
+    debugLog('会话已标记为无效，跳过检查');
+    return Promise.resolve(false);
+  }
+
+  isCheckingSession = true;
+  debugLog('开始检查会话状态');
 
   return fetch('/api/users/current')
     .then(response => {
       if (!response.ok) {
         if (response.status === 401) {
+          debugLog('会话已过期（401响应）');
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
           // 显示登录弹窗
           showLoginModal();
+          isCheckingSession = false;
           return false;
         }
         throw new Error('Network response was not ok');
       }
+      debugLog('会话有效');
+      isCheckingSession = false;
       return response.json().then(() => true);
     })
     .catch(error => {
-      console.error('Session check failed:', error);
+      debugLog('会话检查失败', error);
+      isCheckingSession = false;
       return false;
     });
 }
 
 // 显示登录模态框
 async function showLoginModal() {
-  // 确保Bootstrap已加载
-  await ensureBootstrapLoaded();
+  debugLog('尝试显示登录模态框');
   
-  if (!loginModalInstance) {
-    loginModalInstance = createLoginModal();
+  // 如果当前页面是登录页面，不显示模态框
+  if (window.location.pathname === '/login' || window.location.pathname === '/') {
+    debugLog('当前已在登录页面，不显示模态框');
+    return;
   }
-  loginModalInstance.show();
+  
+  // 如果模态框已经显示，不再重复显示
+  if (document.querySelector('#session-login-modal.show')) {
+    debugLog('登录模态框已经显示，不再重复显示');
+    return;
+  }
+  
+  try {
+    // 确保Bootstrap已加载
+    await ensureBootstrapLoaded();
+    
+    if (typeof bootstrap === 'undefined') {
+      debugLog('Bootstrap加载失败，无法显示模态框，重定向到登录页面');
+      window.location.href = '/login';
+      return;
+    }
+    
+    if (!loginModalInstance) {
+      loginModalInstance = createLoginModal();
+      
+      // 如果模态框创建失败，直接重定向到登录页面
+      if (!loginModalInstance) {
+        debugLog('模态框实例创建失败，重定向到登录页面');
+        window.location.href = '/login';
+        return;
+      }
+    }
+    
+    // 显示模态框前，先清空输入框和错误信息
+    const usernameInput = document.getElementById('session-username');
+    const passwordInput = document.getElementById('session-password');
+    const errorElement = document.getElementById('session-login-error');
+    
+    if (usernameInput) usernameInput.value = '';
+    if (passwordInput) passwordInput.value = '';
+    if (errorElement) errorElement.classList.add('d-none');
+    
+    // 显示模态框
+    debugLog('显示登录模态框');
+    loginModalInstance.show();
+    
+    // 聚焦用户名输入框
+    if (usernameInput) {
+      setTimeout(() => {
+        usernameInput.focus();
+      }, 500);
+    }
+    
+    // 添加超时处理，如果30秒内没有交互，则重定向到登录页面
+    // 但只有在用户没有开始输入的情况下才重定向
+    const timeoutId = setTimeout(() => {
+      if (!isSessionValid && document.querySelector('#session-login-modal.show')) {
+        const currentUsername = document.getElementById('session-username');
+        const currentPassword = document.getElementById('session-password');
+        
+        // 如果用户已经开始输入，则不重定向
+        if (currentUsername && currentPassword && 
+            !currentUsername.value && !currentPassword.value) {
+          debugLog('登录模态框超时未交互，重定向到登录页面');
+          window.location.href = '/login';
+        } else {
+          debugLog('用户已开始输入，不进行重定向');
+        }
+      }
+    }, 30000); // 30秒超时，给用户足够的时间输入
+    
+    // 当模态框关闭时清除超时
+    const modalElement = document.getElementById('session-login-modal');
+    if (modalElement) {
+      modalElement.addEventListener('hidden.bs.modal', () => {
+        clearTimeout(timeoutId);
+      });
+    }
+  } catch (error) {
+    debugLog('显示登录模态框时出错，重定向到登录页面', error);
+    window.location.href = '/login';
+  }
 }
 
 // 拦截 AJAX 请求，检查 401 响应
 function setupAjaxInterceptor() {
+  debugLog('设置AJAX拦截器');
+  
   // 保存原始的 fetch 方法
   const originalFetch = window.fetch;
   
@@ -317,11 +547,11 @@ function setupAjaxInterceptor() {
     
     // 如果会话已经无效，并且不是登录请求
     if (!isSessionValid && !url.includes('/api/auth/login')) {
-      console.log('会话已失效，请求被挂起:', url);
+      debugLog('会话已失效，请求被挂起:', url);
       return new Promise((resolve, reject) => {
         // 将请求添加到挂起队列
         pendingRequests.push(() => {
-          console.log('执行之前被挂起的请求:', url);
+          debugLog('执行之前被挂起的请求:', url);
           originalFetch.apply(window, fetchArgs)
             .then(resolve)
             .catch(reject);
@@ -342,13 +572,13 @@ function setupAjaxInterceptor() {
         if (response.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
-          console.log('检测到401响应，会话已失效:', url);
+          debugLog('检测到401响应，会话已失效:', url);
           
           // 如果不是登录请求，则将其添加到挂起队列
           if (!url.includes('/api/auth/login')) {
             return new Promise((resolve, reject) => {
               pendingRequests.push(() => {
-                console.log('执行之前因401而挂起的请求:', url);
+                debugLog('执行之前因401而挂起的请求:', url);
                 originalFetch.apply(window, fetchArgs)
                   .then(resolve)
                   .catch(reject);
@@ -362,13 +592,15 @@ function setupAjaxInterceptor() {
         return response;
       })
       .catch(error => {
-        console.error('Fetch error:', error);
+        debugLog('Fetch错误:', error);
         return Promise.reject(error);
       });
   };
 
   // 如果使用 jQuery，也拦截 jQuery 的 AJAX 请求
   if (window.jQuery) {
+    debugLog('设置jQuery AJAX拦截器');
+    
     // 保存原始的 jQuery ajax 方法
     const originalAjax = $.ajax;
     
@@ -390,12 +622,12 @@ function setupAjaxInterceptor() {
       
       // 如果会话已经无效，并且不是登录请求
       if (!isSessionValid && !(requestUrl && requestUrl.includes('/api/auth/login'))) {
-        console.log('会话已失效，jQuery请求被挂起:', requestUrl);
+        debugLog('会话已失效，jQuery请求被挂起:', requestUrl);
         const deferred = $.Deferred();
         
         // 将请求添加到挂起队列
         pendingRequests.push(() => {
-          console.log('执行之前被挂起的jQuery请求:', requestUrl);
+          debugLog('执行之前被挂起的jQuery请求:', requestUrl);
           originalAjax.apply($, [url, options])
             .done(deferred.resolve)
             .fail(deferred.reject);
@@ -424,7 +656,7 @@ function setupAjaxInterceptor() {
         if (jqXHR.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
-          console.log('检测到401响应，会话已失效 (jQuery):', requestUrl);
+          debugLog('检测到401响应，会话已失效 (jQuery):', requestUrl);
           
           // 如果不是登录请求，则将其添加到挂起队列
           if (!(requestUrl && requestUrl.includes('/api/auth/login'))) {
@@ -463,14 +695,14 @@ function setupAjaxInterceptor() {
         if (jqXHR.status === 401) {
           // 会话已过期，标记会话状态为无效
           isSessionValid = false;
-          console.log('检测到401响应，会话已失效 (jQuery error):', requestUrl);
+          debugLog('检测到401响应，会话已失效 (jQuery error):', requestUrl);
           
           // 如果不是登录请求，则将其添加到挂起队列
           if (!(requestUrl && requestUrl.includes('/api/auth/login'))) {
             const deferred = $.Deferred();
             
             pendingRequests.push(() => {
-              console.log('执行之前因401而挂起的jQuery请求:', requestUrl);
+              debugLog('执行之前因401而挂起的jQuery请求:', requestUrl);
               originalAjax.apply($, [url, options])
                 .done(deferred.resolve)
                 .fail(function(jqXHR, textStatus, errorThrown) {
@@ -503,6 +735,8 @@ function setupAjaxInterceptor() {
 
 // 拦截用户交互事件
 function setupUserInteractionInterceptor() {
+  debugLog('设置用户交互拦截器');
+  
   // 需要拦截的事件类型
   const eventTypes = [
     'click', 'mousedown', 'mouseup', 'keydown', 'keyup', 'submit', 'change', 'input'
@@ -546,33 +780,60 @@ function setupUserInteractionInterceptor() {
         return;
       }
       
-      // 移除对 AI 建议模态框的特殊处理，让模态框内的元素继续触发会话检查
-      
       // 如果会话被认为是有效的，检查会话状态
       debouncedCheckSession();
     }, true); // 使用捕获阶段，确保在事件到达目标之前拦截
   });
 }
 
-// 初始化
-document.addEventListener('DOMContentLoaded', async function() {
-  // 确保Bootstrap已加载
-  await ensureBootstrapLoaded();
-  
-  if (typeof bootstrap === 'undefined') {
-    console.error('Bootstrap is not loaded. Session check requires Bootstrap for modal functionality.');
-    return;
-  }
-  
-  // 初始检查会话状态
-  checkSession();
-  
-  // 设置 AJAX 拦截器
-  setupAjaxInterceptor();
-  
-  // 设置用户交互拦截器
-  setupUserInteractionInterceptor();
-  
-  // 定期检查会话状态（每5分钟）
-  setInterval(checkSession, 5 * 60 * 1000);
-}); 
+// 确保脚本只执行一次的标志
+if (typeof window.__sessionCheckInitialized === 'undefined') {
+  window.__sessionCheckInitialized = true;
+  debugLog('初始化会话检查');
+
+  // 初始化
+  document.addEventListener('DOMContentLoaded', async function() {
+    debugLog('DOM加载完成，开始初始化会话检查');
+    
+    try {
+      // 确保Bootstrap已加载
+      await ensureBootstrapLoaded();
+      
+      if (typeof bootstrap === 'undefined') {
+        debugLog('错误：Bootstrap未加载，会话检查需要Bootstrap提供模态框功能');
+        return;
+      }
+      
+      // 检查页面是否标记为需要登录
+      const needLoginElement = document.getElementById('need-login');
+      if (needLoginElement && needLoginElement.value === 'true') {
+        debugLog('页面标记为需要登录，显示登录模态框');
+        isSessionValid = false;
+        showLoginModal();
+      } else {
+        // 初始检查会话状态
+        checkSession();
+      }
+      
+      // 设置 AJAX 拦截器
+      setupAjaxInterceptor();
+      
+      // 设置用户交互拦截器
+      setupUserInteractionInterceptor();
+      
+      // 定期检查会话状态（每5分钟）
+      setInterval(checkSession, 5 * 60 * 1000);
+      
+      debugLog('会话检查初始化完成');
+    } catch (error) {
+      debugLog('会话检查初始化失败', error);
+    }
+  });
+}
+
+// 导出公共方法，以便其他脚本可以使用
+window.sessionCheck = {
+  checkSession: checkSession,
+  showLoginModal: showLoginModal,
+  debug: debugLog
+}; 

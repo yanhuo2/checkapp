@@ -11,6 +11,10 @@
     <link href="/static/css/fonts.css" rel="stylesheet">
     <link href="/static/css/dashboard.css" rel="stylesheet">
     <link href="/static/css/callcenter.css" rel="stylesheet">
+    
+    <!-- 预加载关键脚本 -->
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 </head>
 
 <body>
@@ -463,7 +467,7 @@
             document.addEventListener('DOMContentLoaded', async function () {
                 try {
                     // 显示加载中状态
-                    showLoadingState();
+                    showLoading('正在初始化数据源...', true, 3000);
 
                     // 等待脚本加载完成
                     await new Promise(resolve => setTimeout(resolve, 500));
@@ -492,7 +496,7 @@
                     }
 
                     // 隐藏加载状态
-                    hideLoadingState();
+                    hideLoading();
 
                     // 数据源初始化完成后，显示页面
             const hash = window.location.hash.substring(1); // 去掉 # 号
@@ -509,7 +513,7 @@
 
                 } catch (error) {
                     console.error('初始化过程出现错误:', error);
-                    hideLoadingState();
+                    hideLoading();
                     showErrorState('系统初始化失败，请刷新页面重试');
                 }
             });
@@ -520,117 +524,6 @@
                     showPage(event.data.page);
                 }
             });
-
-            // 加载状态管理函数
-            function showLoadingState() {
-                // 创建全局加载遮罩
-                const loadingOverlay = document.createElement('div');
-                loadingOverlay.id = 'global-loading-overlay';
-                loadingOverlay.style.cssText = `
-                position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(255, 255, 255, 0.9);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 10000;
-                    backdrop-filter: blur(2px);
-                `;
-                loadingOverlay.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="
-                            width: 40px;
-                            height: 40px;
-                            border: 4px solid #f3f3f3;
-                            border-top: 4px solid #007bff;
-                            border-radius: 50%;
-                            animation: spin 1s linear infinite;
-                            margin: 0 auto 15px;
-                        "></div>
-                        <div style="font-size: 16px; color: #666;">
-                            正在初始化数据源...
-                        </div>
-                </div>
-            `;
-            
-                // 添加旋转动画
-                if (!document.querySelector('#loading-styles')) {
-                const style = document.createElement('style');
-                    style.id = 'loading-styles';
-                style.textContent = `
-                        @keyframes spin {
-                            0% { transform: rotate(0deg); }
-                            100% { transform: rotate(360deg); }
-                    }
-                `;
-                document.head.appendChild(style);
-            }
-            
-                document.body.appendChild(loadingOverlay);
-            }
-
-            function hideLoadingState() {
-                const loadingOverlay = document.getElementById('global-loading-overlay');
-                if (loadingOverlay) {
-                    loadingOverlay.remove();
-                }
-            }
-
-            function showErrorState(message) {
-                const errorOverlay = document.createElement('div');
-                errorOverlay.id = 'global-error-overlay';
-                errorOverlay.style.cssText = `
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(255, 255, 255, 0.95);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 10001;
-                `;
-                errorOverlay.innerHTML = `
-                    <div style="text-align: center; max-width: 400px; padding: 30px;">
-                        <div style="
-                            width: 60px;
-                            height: 60px;
-                            background: #dc3545;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            margin: 0 auto 20px;
-                            color: white;
-                            font-size: 24px;
-                        ">
-                            <i class="fas fa-exclamation-triangle"></i>
-                        </div>
-                        <h4 style="color: #dc3545; margin-bottom: 15px;">初始化失败</h4>
-                        <p style="color: #666; margin-bottom: 20px;">${message}</p>
-                        <button 
-                            onclick="window.location.reload()" 
-                            style="
-                                background: #007bff;
-                                color: white;
-                                border: none;
-                                padding: 10px 20px;
-                                border-radius: 5px;
-                                cursor: pointer;
-                                font-size: 14px;
-                            "
-                        >
-                            <i class="fas fa-redo me-2"></i>重新加载
-                        </button>
-                    </div>
-                `;
-
-                document.body.appendChild(errorOverlay);
-            }
 
             // 添加数据源切换按钮（用于调试和测试）
             if (window.location.search.includes('debug=true')) {
