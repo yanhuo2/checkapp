@@ -85,8 +85,11 @@
             if (window.globalLoading) window.globalLoading.hide();
         }
         
-        // 根据当前路径高亮菜单
-        highlightCurrentMenu();
+        // 等待CSS过渡完成后再处理导航高亮，确保平滑过渡
+        setTimeout(() => {
+            // 根据当前路径高亮菜单
+            highlightCurrentMenu();
+        }, 100);
     });
     
     // 根据当前路径高亮对应的导航菜单
@@ -101,7 +104,7 @@
         // 根据路径设置活动菜单
         if (pathname.includes('/followup-tasks')) {
             setActive('followup-tasks');
-        } else if (pathname.includes('/CustomerList')) {
+        } else if (pathname.includes('/CustomerList') || pathname.includes('/customer-health')) {
             setActive('customer-management');
         } else if (pathname.includes('/Prompt')) {
             setActive('prompt');
@@ -154,7 +157,7 @@
     function fixIconColors() {
         // 重置所有图标颜色
         document.querySelectorAll('.nav-pill i').forEach(icon => {
-            icon.style.color = '#1a73e8';
+            icon.style.color = '#64748b';
         });
         
         // 设置活动项的图标颜色为白色

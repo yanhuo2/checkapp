@@ -11,15 +11,53 @@
     <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
-
+    
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
     <link rel="stylesheet" href="/static/css/task-management.css">
+    
+    <!-- 简单预加载样式 -->
+    <style>
+        body {
+            background-color: #f5f7fa !important;
+        }
+        
+        #main-content {
+            opacity: 1;
+        }
+        
+        .navbar {
+            margin-bottom: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        
+        .health-layout {
+            margin-top: 0 !important;
+        }
+        
+        /* 登录模态框样式 */
+        .input-group-text {
+            background-color: transparent;
+            border-right: none;
+            color: #6c757d;
+            transition: color 0.3s, border-color 0.3s;
+        }
+        .input-group:focus-within .input-group-text {
+            color: #007bff;
+            border-color: #80bdff;
+        }
+        .input-group:focus-within .fas {
+            color: #007bff;
+        }
+        .input-group {
+            flex-direction: row;
+        }
+    </style>
 </head>
 
-<body>
+<body style="overflow-x: hidden; margin: 0; padding: 0;">
     <!-- 使用统一的header组件 -->
     <%- include('header', { path: '/CustomerList' }) %>
 
@@ -27,7 +65,7 @@
     <%- include('customer-health/partials/loading') %>
 
     <!-- 主内容 -->
-    <div id="main-content" style="display: none;">
+    <div id="main-content" style="display: block; margin-top: 0;">
         <div class="health-layout">
             <!-- 左栏：客户档案 -->
             <%- include('customer-health/partials/customer-archive') %>
@@ -55,6 +93,9 @@
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/vendor/tinymce/tinymce.min.js"></script>
     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+    
+    <!-- 页面过渡控制 -->
+    <script src="/public/js/page-transition.js"></script>
 
     <!-- 基础数据和工具 -->
     <script src="/static/js/config.js"></script>
@@ -82,7 +123,36 @@
     
     <!-- 确保客户管理导航项被选中 -->
     <script>
+        // 添加调试语句，帮助排查白屏问题
+        console.log('页面初始化开始...');
+        
+        // 直接显示主内容，不等待DOMContentLoaded
+        (function() {
+            console.log('立即执行显示主内容');
+            var mainContent = document.getElementById('main-content');
+            var loading = document.getElementById('loading');
+            
+            if (mainContent) {
+                console.log('找到main-content元素');
+                mainContent.style.display = 'block';
+                mainContent.style.opacity = '1';
+            } else {
+                console.error('未找到main-content元素!');
+            }
+            
+            if (loading && loading.style) {
+                console.log('隐藏loading元素');
+                loading.style.display = 'none';
+            }
+        })();
+        
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOMContentLoaded事件触发');
+            
+            // 确保背景颜色立即设置
+            document.body.style.backgroundColor = '#f5f7fa';
+            
+            // 确保导航栏高亮显示
             const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
             if (customerNav) {
                 customerNav.classList.add('active');
@@ -90,6 +160,20 @@
                 if (icon) {
                     icon.style.color = 'white';
                 }
+            }
+            
+            // 再次确保内容显示
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) {
+                console.log('DOMContentLoaded中处理main-content');
+                mainContent.style.display = 'block';
+                mainContent.style.opacity = '1';
+            }
+            
+            // 隐藏加载页面
+            const loadingElement = document.getElementById('loading');
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
             }
         });
     </script>
