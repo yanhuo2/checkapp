@@ -66,6 +66,8 @@ import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
 import { CallModule } from './call/call.module';
 import { HealthRecordModule } from './health-record/health-record.module';
+import { FollowupTaskNewModule } from './followup-task-new/followup-task-new.module';
+import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
 
 @Module({
   imports: [
@@ -145,6 +147,8 @@ import { HealthRecordModule } from './health-record/health-record.module';
     CustomerRelationshipModule,
     CallModule,
     HealthRecordModule,
+    FollowupTaskNewModule,
+    FollowupTaskDictModule,
   ],
   controllers: [
     AppController,

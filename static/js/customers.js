@@ -22,10 +22,19 @@ async function loadCustomers() {
     try {
         console.log('loadCustomers被调用，开始加载客户数据...');
 
-        // 强制只使用CallCenter API - 不再使用任何模拟数据
-        await loadCallCenterCustomers();
+        // 先尝试使用本地API数据源
+        if (window.useLocalAPI) {
+            await loadLocalAPICustomers();
+        } 
+        // 最后尝试示例数据
+        else {
+            // 使用默认示例数据
+            console.log('使用示例客户数据...');
+            allCustomers = sampleCustomers || [];
+            filteredCustomers = [...allCustomers];
+        }
 
-        console.log('loadCallCenterCustomers完成，allCustomers数量:', allCustomers.length);
+        console.log('客户数据加载完成，allCustomers数量:', allCustomers.length);
         console.log('filteredCustomers数量:', filteredCustomers.length);
 
         // 渲染客户列表
@@ -40,7 +49,7 @@ async function loadCustomers() {
                 <td colspan="9" class="text-center py-5">
                     <div class="empty-state text-danger">
                         <i class="fas fa-exclamation-triangle"></i>
-                        <p>无法连接到CallCenter API</p>
+                        <p>无法加载客户数据</p>
                         <p class="text-muted small">请检查网络连接或联系技术支持</p>
                         <button class="btn btn-sm btn-outline-primary mt-2" onclick="loadCustomers()">
                             <i class="fas fa-redo"></i> 重试
@@ -52,41 +61,47 @@ async function loadCustomers() {
     }
 }
 
-// 注意：已移除loadSampleDataCustomers()函数 - 只使用CallCenter API数据
 
-// 加载CallCenter API客户数据（优化版：使用缓存数据）
-async function loadCallCenterCustomers() {
+
+// 从本地API加载客户数据
+async function loadLocalAPICustomers() {
     try {
-        // 等待数据缓存完成，最多等待10秒
-        let retryCount = 0;
-        const maxRetries = 20; // 20次 * 500ms = 10秒
-
-        while (retryCount < maxRetries) {
-            if (window.callCenterAllCustomersCache && window.callCenterAllCustomersCache.length > 0) {
-                console.log(`使用缓存的客户数据: ${window.callCenterAllCustomersCache.length} 个`);
-                console.log('缓存数据示例:', window.callCenterAllCustomersCache[0]);
-
-                // 转换JobOutput数据为客户管理页面格式
-                allCustomers = convertJobOutputsToCustomers(window.callCenterAllCustomersCache);
-                filteredCustomers = [...allCustomers];
-
-                console.log('已加载CallCenter客户数据（来自缓存）:', allCustomers.length, '个');
-                console.log('转换后的客户数据示例:', allCustomers[0]);
-                return;
-            }
-
-            console.log(`等待数据缓存完成... (${retryCount + 1}/${maxRetries})`);
-            await new Promise(resolve => setTimeout(resolve, 500)); // 等待500ms
-            retryCount++;
+        console.log('从本地API加载客户数据...');
+        
+        // 使用fetch API调用本地客户数据接口
+        const response = await fetch('/customer');
+        if (!response.ok) {
+            throw new Error(`API请求失败: ${response.status}`);
         }
-
-        // 超时后仍然没有缓存数据
-        console.error('等待超时，缓存数据仍不存在');
-        throw new Error('数据加载超时，请刷新页面重试');
-
+        
+        const customerData = await response.json();
+        console.log(`从API获取到 ${customerData.length} 个客户记录`);
+        
+        // 将API返回的数据转换为前端所需格式
+        allCustomers = customerData.map(customer => ({
+            id: customer.id,
+            name: customer.name || '未知客户',
+            phone: customer.mobile_phone || '未知电话',
+            gender: customer.gender || '未知',
+            age: customer.age || calculateAge(customer.dob) || '未知',
+            birthday: customer.dob || '',
+            orderTime: customer.last_order_time || new Date().toISOString().split('T')[0],
+            orderType: customer.last_order_type || '体检',
+            organization: customer.organization || '未知单位',
+            dataSource: customer.data_source || '本地数据',
+            diagnosisResult: customer.diagnosis ? (typeof customer.diagnosis === 'string' ? 
+                [customer.diagnosis] : customer.diagnosis) : ['待检查'],
+            managementModule: customer.management_modules || ['健康管理'],
+            // 添加原始数据引用
+            _rawData: customer,
+            _isLocalData: true
+        }));
+        
+        filteredCustomers = [...allCustomers];
+        console.log('本地API客户数据加载完成');
+        
     } catch (error) {
-        console.error('加载CallCenter客户数据失败:', error);
-        // 不再使用任何回退机制，抛出错误让上层处理
+        console.error('从本地API加载客户数据失败:', error);
         throw error;
     }
 }
@@ -122,7 +137,7 @@ function convertJobOutputsToCustomers(jobOutputs) {
 
             // 使用安全的字段访问方式，避免依赖外部函数
             const customerData = {
-                id: jobOutput.customerId || jobOutput.id || `callcenter_${index}`,
+                id: jobOutput.customerId || jobOutput.id || `customer_${index}`,
                 name: jobOutput.customer?.name || '未知客户',
                 phone: jobOutput.customer?.mobilePhone || '未知电话',
                 gender: jobOutput.customer?.gender || '未知',
@@ -133,12 +148,11 @@ function convertJobOutputsToCustomers(jobOutputs) {
                     new Date().toISOString().split('T')[0],
                 orderType: contentData.PackageName || '体检',
                 organization: contentData.OrgnazitionName || '未知单位',
-                dataSource: jobOutput.institution?.name || 'CallCenter',
+                dataSource: jobOutput.institution?.name || '本地系统',
                 diagnosisResult: extractDiagnosisFromContent(contentData),
-                managementModule: ['CallCenter健康管理'],
+                managementModule: ['健康管理'],
                 // 添加原始数据引用
-                _jobOutput: jobOutput,
-                _isCallCenterData: true
+                _jobOutput: jobOutput
             };
 
             // 调试：输出转换后的数据
@@ -200,7 +214,7 @@ function renderCustomerList() {
     console.log('=== renderCustomerList 开始执行 ===');
     console.log('filteredCustomers数量:', filteredCustomers.length);
     console.log('allCustomers数量:', allCustomers.length);
-    console.log('缓存数据数量:', window.callCenterAllCustomersCache?.length || 0);
+
 
     const tbody = document.getElementById('customers-table');
 
@@ -309,4 +323,3 @@ function searchCustomers() {
 async function refreshCustomers() {
     await loadCustomers();
 }
-

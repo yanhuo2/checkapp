@@ -131,70 +131,51 @@ function showPage(pageId) {
 // 设置日期范围
 function setDateRange(range) {
     const today = new Date();
-    const startDateEl = document.getElementById('start-date');
-    const endDateEl = document.getElementById('end-date');
+    const startTimeEl = document.getElementById('filter-start-time');
+    const endTimeEl = document.getElementById('filter-end-time');
 
     let startDate, endDate;
 
     switch (range) {
         case 'today':
-            startDate = endDate = today;
+            startDate = new Date(today);
+            startDate.setHours(0, 0, 0, 0);
+            endDate = new Date(today);
+            endDate.setHours(23, 59, 59, 999);
             break;
         case 'yesterday':
-            startDate = endDate = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+            startDate = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+            startDate.setHours(0, 0, 0, 0);
+            endDate = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+            endDate.setHours(23, 59, 59, 999);
             break;
         case 'recent3':
             startDate = new Date(today.getTime() - 2 * 24 * 60 * 60 * 1000);
-            endDate = today;
+            startDate.setHours(0, 0, 0, 0);
+            endDate = new Date(today);
+            endDate.setHours(23, 59, 59, 999);
             break;
         case 'week':
             const weekStart = new Date(today);
             weekStart.setDate(today.getDate() - today.getDay());
+            weekStart.setHours(0, 0, 0, 0);
             startDate = weekStart;
-            endDate = today;
+            endDate = new Date(today);
+            endDate.setHours(23, 59, 59, 999);
             break;
         case 'month':
             startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-            endDate = today;
+            startDate.setHours(0, 0, 0, 0);
+            endDate = new Date(today);
+            endDate.setHours(23, 59, 59, 999);
             break;
     }
 
-    if (startDateEl) startDateEl.value = startDate.toISOString().split('T')[0];
-    if (endDateEl) endDateEl.value = endDate.toISOString().split('T')[0];
+    if (startTimeEl) startTimeEl.value = startDate.toISOString().slice(0, 16);
+    if (endTimeEl) endTimeEl.value = endDate.toISOString().slice(0, 16);
 
-    // 不在这里更新按钮状态，由onclick事件处理
-
-    // 触发筛选
-    filterTasksByDateRange();
-}
-
-// 按日期范围筛选任务
-function filterTasksByDateRange() {
-    const startDate = document.getElementById('start-date')?.value;
-    const endDate = document.getElementById('end-date')?.value;
-
-    if (!startDate || !endDate) {
-        console.warn('开始日期或结束日期未设置');
-        return;
-    }
-
-    // 更新当前显示的日期范围
-    const currentDateDisplay = document.getElementById('current-date-display');
-    if (currentDateDisplay) {
-        if (startDate === endDate) {
-            currentDateDisplay.textContent = formatDateChinese(startDate);
-        } else {
-            currentDateDisplay.textContent = `${formatDateChinese(startDate)} - ${formatDateChinese(endDate)}`;
-        }
-    }
-
-    // 确保在调用函数之前检查是否已定义
-    if (typeof selectedTaskType !== 'undefined') {
-        selectedTaskType = '';
-    }
-
-    // 数据已在初始化时加载，这里只需要重新渲染界面
-    console.log('日期范围已更新，数据由初始化时加载，无需重复调用API');
+    // 不自动应用筛选，等待用户点击筛选按钮
+    console.log('时间范围已设置，请点击筛选按钮应用筛选条件');
 }
 
 // 设置日期范围并更新按钮状态
