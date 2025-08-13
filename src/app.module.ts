@@ -65,6 +65,8 @@ import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
 import { CallModule } from './call/call.module';
+import { FollowupTaskNewModule } from './followup-task-new/followup-task-new.module';
+import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
 
 @Module({
   imports: [
@@ -143,6 +145,8 @@ import { CallModule } from './call/call.module';
     FollowupModule,
     CustomerRelationshipModule,
     CallModule,
+    FollowupTaskNewModule,
+    FollowupTaskDictModule,
   ],
   controllers: [
     AppController,

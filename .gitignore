@@ -1,7 +1,7 @@
 /node_modules
 /dist
 /nestjs
-.env
+.env*
 package-lock.json
 .DS_Store
 server.log
