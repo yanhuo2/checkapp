@@ -262,21 +262,24 @@
                         <textarea class="form-control" id="ai-script-requirements" rows="3"
                             placeholder="请输入特殊要求或补充信息，例如：重点关注血脂管理、需要考虑患者年龄等..."></textarea>
                     </div>
-                    <!-- 添加缺失的元素 -->
-                    <div class="mb-3">
-                        <label class="form-label">接收人姓名</label>
-                        <input type="text" class="form-control" id="sms-recipient-name" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">接收人电话</label>
-                        <input type="text" class="form-control" id="sms-recipient-phone" readonly>
-                    </div>
+
                 </form>
-                <div id="ai-script-preview" style="display: none;">
+                <div id="ai-script-preview">
                     <hr>
-                    <h6><i class="fas fa-eye me-2"></i>生成预览</h6>
+                    <h6><i class="fas fa-eye me-2"></i>话术预览</h6>
                     <div class="border rounded p-3 bg-light">
-                        <div id="ai-script-content" style="white-space: pre-line;"></div>
+                        <div id="ai-script-content" style="white-space: pre-line;">您好！我是您的健康管理师，很高兴为您提供检后随访服务。
+
+根据您的体检报告，我注意到您的体重和血脂指标需要关注。建议您：
+
+1. 控制饮食，减少高脂肪、高糖分食物的摄入
+2. 增加运动量，每周至少进行150分钟中等强度运动
+3. 定期监测体重和血脂指标
+4. 如有不适，请及时就医
+
+我们将定期跟进您的健康状况，为您提供个性化的健康建议。您有任何问题都可以随时联系我们。
+
+祝您身体健康！</div>
                     </div>
                 </div>
             </div>
@@ -288,6 +291,10 @@
                 <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()"
                     style="display: none;">
                     <i class="fas fa-check me-1"></i>使用此话术
+                </button>
+                <button type="button" class="btn btn-info" id="submit-ai-script-btn" onclick="submitAIScript()"
+                    >
+                    <i class="fas fa-paper-plane me-1"></i>提交随访话术
                 </button>
             </div>
         </div>

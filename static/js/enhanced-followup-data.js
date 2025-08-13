@@ -1101,5 +1101,10 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = enhancedFollowupData;
 }
 
+// 浏览器环境下的全局变量暴露
+if (typeof window !== 'undefined') {
+    window.enhancedFollowupData = enhancedFollowupData;
+}
+
 // 注意：随访操作面板所需的全局变量 followupMethods、callRecordsData、followupPlansData 
 // 已在 customer-health.html 中定义，此处不再重复定义以避免冲突 

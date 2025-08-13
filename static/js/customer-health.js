@@ -56,6 +56,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // 初始化打卡管理（延迟初始化确保页面加载完成）
         initializeCheckinManagement();
+        
+        // 初始化随访话术管理器
+        if (window.followupScriptManager) {
+            console.log('随访话术管理器已初始化');
+            // 设置当前客户ID
+            if (window.currentCustomerId) {
+                window.followupScriptManager.setCustomerId(window.currentCustomerId);
+            }
+        } else {
+            console.warn('随访话术管理器未找到，可能脚本未正确加载');
+        }
     }, 1000);
 });
 
@@ -70,8 +81,13 @@ function initializeCustomerHealth() {
     fromPage = urlParams.get('from') || 'customers';
     const mockDataParam = urlParams.get('mockData');
 
+    // 设置全局客户ID
+    window.currentCustomerId = currentCustomerId;
+
+
     console.log('解析的客户ID:', currentCustomerId);
     console.log('来源页面:', fromPage);
+    console.log('全局客户ID已设置:', window.currentCustomerId);
 
     // 检查sampleData是否正确加载
     if (!window.sampleData || !sampleData.customers) {
@@ -84,8 +100,10 @@ function initializeCustomerHealth() {
     console.log('客户ID列表:', sampleData.customers.map(c => c.id));
 
     if (!currentCustomerId) {
-        console.warn('缺少客户ID参数，使用默认客户ID 1646');
-        currentCustomerId = 1646;
+        console.warn('缺少客户ID参数，使用默认客户ID 3980');
+        currentCustomerId = 3980;
+        // 设置全局客户ID
+        window.currentCustomerId = currentCustomerId;
         // 更新URL参数
         const newUrl = new URL(window.location);
         newUrl.searchParams.set('customerId', currentCustomerId);

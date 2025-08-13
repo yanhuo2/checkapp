@@ -144,7 +144,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-      customerId: (req.query.customerId as string) || '1646'
+              customerId: (req.query.customerId as string) || '3981'
     });
   }
 

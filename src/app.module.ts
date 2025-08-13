@@ -65,6 +65,7 @@ import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
 import { CallModule } from './call/call.module';
+import { AiScriptModule } from './ai-script/ai-script.module';
 
 @Module({
   imports: [
@@ -143,6 +144,7 @@ import { CallModule } from './call/call.module';
     FollowupModule,
     CustomerRelationshipModule,
     CallModule,
+    AiScriptModule,
   ],
   controllers: [
     AppController,
