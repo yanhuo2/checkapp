@@ -1,0 +1,70 @@
+### 批量处理订单健康档案 - 测试API
+@baseUrl = http://localhost:3000
+
+### 1. 指定日期范围处理
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "startDate": "2024-01-01",
+  "endDate": "2024-01-31"
+}
+
+### 2. 指定日期范围处理 - 特定医院
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "startDate": "2024-01-01",
+  "endDate": "2024-01-31",
+  "apiId": 1
+}
+
+### 3. 最近7天的订单（包含今天）
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "days": 7,
+  "diffdays": 0
+}
+
+### 4. 最近7天的订单（不包含今天）
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "days": 7,
+  "diffdays": 1
+}
+
+### 5. 最近30天的订单
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "days": 30
+}
+
+### 6. 最近30天的订单 - 特定医院
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "days": 30,
+  "apiId": 2
+}
+
+### 7. 默认处理（昨天的订单）
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{}
+
+### 8. 默认处理 - 特定医院
+POST {{baseUrl}}/api/orders/batch-process-health-records
+Content-Type: application/json
+
+{
+  "apiId": 1
+}

@@ -20,6 +20,7 @@ import {
 import { OrderService } from './order.service';
 import { Order } from './entities/order.entity';
 import { PaginationDto, PaginatedResponseDto } from './dto/pagination.dto';
+import { TimeRangeQueryDto } from './dto/time-range-query.dto';
 
 @ApiTags('order')
 @Controller('api/orders')
@@ -454,6 +455,128 @@ export class OrderController {
         message: error.message || '获取订单信息失败',
         data: null
       };
+    }
+  }
+
+  /**
+   * 批量处理订单健康档案并生成AI分析
+   */
+  @Post('batch-process-health-records')
+  @ApiOperation({ 
+    summary: '批量处理订单健康档案并生成AI分析',
+    description: '根据时间范围获取订单，支持指定特定医院，并为每个订单生成AI健康分析报告'
+  })
+  @ApiBody({
+    description: '时间范围查询参数',
+    type: TimeRangeQueryDto,
+    examples: {
+      '指定日期范围': {
+        value: {
+          startDate: '2024-01-01',
+          endDate: '2024-01-31'
+        }
+      },
+      '指定日期范围-特定医院': {
+        value: {
+          startDate: '2024-01-01',
+          endDate: '2024-01-31',
+          apiId: 1
+        }
+      },
+      '最近7天': {
+        value: {
+          days: 7,
+          diffdays: 0
+        }
+      },
+      '最近7天（不包含今天）': {
+        value: {
+          days: 7,
+          diffdays: 1
+        }
+      },
+      '最近30天-特定医院': {
+        value: {
+          days: 30,
+          diffdays: 0,
+          apiId: 2
+        }
+      },
+      '默认（昨天）-特定医院': {
+        value: {
+          apiId: 1
+        }
+      }
+    }
+  })
+  @ApiResponse({
+    status: 200,
+    description: '批量处理完成',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        data: {
+          type: 'object',
+          properties: {
+            total: { type: 'number', description: '总订单数' },
+            success: { type: 'number', description: '处理成功数' },
+            failed: { type: 'number', description: '处理失败数' },
+            results: {
+              type: 'array',
+              description: '详细结果列表',
+              items: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean' },
+                  orderId: { type: 'string' },
+                  message: { type: 'string' },
+                  error: { type: 'string' }
+                }
+              }
+            }
+          }
+        },
+        message: { type: 'string' }
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: '请求参数无效' })
+  @ApiResponse({ status: 500, description: '服务器内部错误' })
+  async batchProcessHealthRecords(
+    @Body() timeRangeQuery: TimeRangeQueryDto
+  ): Promise<{
+    success: boolean;
+    data: {
+      total: number;
+      success: number;
+      failed: number;
+      results: Array<{
+        success: boolean;
+        orderId: string;
+        message?: string;
+        error?: string;
+      }>;
+    };
+    message: string;
+  }> {
+    try {
+      const result = await this.orderService.batchProcessOrdersHealthRecord(timeRangeQuery);
+      
+      return {
+        success: true,
+        data: result,
+        message: `批量处理完成，总计 ${result.total} 个订单，成功 ${result.success} 个，失败 ${result.failed} 个`
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `批量处理失败: ${error.message}`,
+          error: error.message
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 
