@@ -960,76 +960,98 @@
             // 添加调试日志
             console.log('开始上传新文件，已重置之前的数据和错误信息');
             
-            fetch('/excel-import-v2/parse', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
+            // 使用XMLHttpRequest代替fetch来上传文件
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/excel-import-v2/parse', true);
+            
+            xhr.onload = function() {
                 hideLoading();
-                console.log('服务器响应:', data); // 添加日志
                 
-                if (data.code === 200) {
-                    if (data.data.validationErrors && data.data.validationErrors.length > 0) {
-                        // 显示验证错误
-                        const errorList = document.getElementById('errorList');
-                        errorList.innerHTML = data.data.validationErrors.map(error => 
-                            `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${error}</p>`
-                        ).join('');
-                        document.getElementById('validationErrors').classList.remove('d-none');
-                        return;
-                    }
-                    
-                    // 保存所有数据用于后续导入
-                    parsedData = data.data.rows;
-                    console.log('解析到的总数据条数:', parsedData.length); // 添加日志
-                    
-                    // 处理冲突信息
-                    if (data.data.conflicts && data.data.conflicts.length > 0) {
-                        conflicts = data.data.conflicts;
-                        console.log('发现冲突:', conflicts); // 添加日志
-                        
-                        // 更新冲突标记
-                        const conflictBadge = document.getElementById('conflictBadge');
-                        conflictBadge.textContent = conflicts.length;
-                        conflictBadge.classList.remove('d-none');
-                        
-                        // 生成冲突卡片
-                        generateConflictCards(conflicts);
-                        
-                        // 在生成预览表格后显示冲突提示
-                        setTimeout(() => {
-                            alert('检测到文件中存在数据冲突，请查看"数据冲突"标签页');
-                            // 自动切换到冲突标签页
-                            const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
-                            conflictsTab.show();
-                        }, 500);
-                    }
-                    
+                if (xhr.status >= 200 && xhr.status < 300) {
                     try {
-                        // 显示所有解析到的数据作为预览
-                        console.log('预览全部数据，总条数:', parsedData.length); // 添加日志
-                        console.log('第一条数据的类型:', typeof parsedData[0]); // 添加日志
-                        console.log('第一条数据的内容:', parsedData[0]); // 添加日志
+                        const data = JSON.parse(xhr.responseText);
+                        console.log('服务器响应:', data); // 添加日志
                         
-                        generatePreviewTable(parsedData);
-                        
-                        // 显示第3步
-                        showStep(3);
+                        if (data.code === 200) {
+                            if (data.data.validationErrors && data.data.validationErrors.length > 0) {
+                                // 显示验证错误
+                                const errorList = document.getElementById('errorList');
+                                errorList.innerHTML = data.data.validationErrors.map(error => 
+                                    `<p class="mb-1"><i class="bi bi-x-circle me-2"></i>${error}</p>`
+                                ).join('');
+                                document.getElementById('validationErrors').classList.remove('d-none');
+                                return;
+                            }
+                            
+                            // 保存所有数据用于后续导入
+                            parsedData = data.data.rows;
+                            console.log('解析到的总数据条数:', parsedData.length); // 添加日志
+                            
+                            // 处理冲突信息
+                            if (data.data.conflicts && data.data.conflicts.length > 0) {
+                                conflicts = data.data.conflicts;
+                                console.log('发现冲突:', conflicts); // 添加日志
+                                
+                                // 更新冲突标记
+                                const conflictBadge = document.getElementById('conflictBadge');
+                                conflictBadge.textContent = conflicts.length;
+                                conflictBadge.classList.remove('d-none');
+                                
+                                // 生成冲突卡片
+                                generateConflictCards(conflicts);
+                                
+                                // 在生成预览表格后显示冲突提示
+                                setTimeout(() => {
+                                    alert('检测到文件中存在数据冲突，请查看"数据冲突"标签页');
+                                    // 自动切换到冲突标签页
+                                    const conflictsTab = new bootstrap.Tab(document.getElementById('conflicts-tab'));
+                                    conflictsTab.show();
+                                }, 500);
+                            }
+                            
+                            try {
+                                // 显示所有解析到的数据作为预览
+                                console.log('预览全部数据，总条数:', parsedData.length); // 添加日志
+                                console.log('第一条数据的类型:', typeof parsedData[0]); // 添加日志
+                                console.log('第一条数据的内容:', parsedData[0]); // 添加日志
+                                
+                                generatePreviewTable(parsedData);
+                                
+                                // 显示第3步
+                                showStep(3);
+                            } catch (error) {
+                                console.error('生成预览表格时出错:', error);
+                                showError('生成预览表格时出错: ' + error.message);
+                            }
+                        } else {
+                            // 显示错误信息
+                            showError(data.message || '文件解析失败');
+                        }
                     } catch (error) {
-                        console.error('生成预览表格时出错:', error);
-                        showError('生成预览表格时出错: ' + error.message);
+                        console.error('解析服务器响应时出错:', error);
+                        showError('解析服务器响应时出错: ' + error.message);
                     }
                 } else {
-                    // 显示错误信息
-                    showError(data.message || '文件解析失败');
+                    console.error('服务器响应错误:', xhr.status, xhr.statusText);
+                    showError(`服务器响应错误: ${xhr.status} ${xhr.statusText}`);
                 }
-            })
-            .catch(error => {
+            };
+            
+            xhr.onerror = function() {
                 hideLoading();
-                console.error('解析文件时出错:', error);
-                showError('解析失败: ' + error.message);
-            });
+                console.error('网络请求失败');
+                showError('网络请求失败，请检查网络连接');
+            };
+            
+            xhr.upload.onprogress = function(event) {
+                if (event.lengthComputable) {
+                    const percentComplete = (event.loaded / event.total) * 100;
+                    console.log(`上传进度: ${percentComplete.toFixed(2)}%`);
+                }
+            };
+            
+            // 发送FormData
+            xhr.send(formData);
         }
         
         // 上传文件
