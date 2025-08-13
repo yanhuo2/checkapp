@@ -5,13 +5,13 @@
  Source Server Type    : MySQL
  Source Server Version : 80403 (8.4.3)
  Source Host           : 210.12.11.251:58033
- Source Schema         : check_in_app_beta_b
+ Source Schema         : check_in_app_beta
 
  Target Server Type    : MySQL
  Target Server Version : 80403 (8.4.3)
  File Encoding         : 65001
 
- Date: 04/07/2025 14:52:47
+ Date: 04/08/2025 22:22:03
 */
 
 SET NAMES utf8mb4;
@@ -47,7 +47,7 @@ CREATE TABLE `Advice`  (
   `AI_Created` tinyint NULL DEFAULT NULL,
   `service_notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '服务备注',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 337 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 351 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Advice_Edit_Log
@@ -62,7 +62,7 @@ CREATE TABLE `Advice_Edit_Log`  (
   `Submit_Time` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `Is_AI_Generated` tinyint NULL DEFAULT 0,
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 600 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 605 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Advice_Module
@@ -119,7 +119,7 @@ CREATE TABLE `Checkin_Goal`  (
   `comparison_operator` varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '>=',
   `is_quantity_required` tinyint NULL DEFAULT 1,
   PRIMARY KEY (`ID`, `Customer_ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 256 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 288 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Checkin_Interval
@@ -144,7 +144,7 @@ CREATE TABLE `Checkin_Record`  (
   `Unit_ID` int NOT NULL,
   `Completion_Time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`ID`, `Customer_ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 450 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 920 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Checkin_Type
@@ -156,7 +156,7 @@ CREATE TABLE `Checkin_Type`  (
   `Icon` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT 'icon svg图标',
   `Met` decimal(4, 1) NULL DEFAULT NULL,
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 19 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 25 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Checkin_Unit
@@ -202,7 +202,7 @@ CREATE TABLE `Customer`  (
   `emergency_phone` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '紧急联系电话',
   PRIMARY KEY (`ID`) USING BTREE,
   INDEX `idx_customer_number`(`Customer_Number` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 29684 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 30149 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Customer_Lifestyle
@@ -223,7 +223,7 @@ CREATE TABLE `Customer_Lifestyle`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`lifestyle_id`) USING BTREE,
   UNIQUE INDEX `uk_customer_id`(`customer_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '生活方式表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 11 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '生活方式表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Customer_Lifestyle_Detail
@@ -243,7 +243,7 @@ CREATE TABLE `Customer_Lifestyle_Detail`  (
   INDEX `idx_dict_id`(`dict_id` ASC) USING BTREE,
   CONSTRAINT `FK_Customer_Lifestyle` FOREIGN KEY (`customer_id`) REFERENCES `Customer` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `FK_Lifestyle_Dict` FOREIGN KEY (`dict_id`) REFERENCES `Dictionary` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 45 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户生活质量明细表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 252 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户生活质量明细表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Customer_Medical_History
@@ -263,7 +263,7 @@ CREATE TABLE `Customer_Medical_History`  (
   INDEX `idx_dict_id`(`dict_id` ASC) USING BTREE,
   CONSTRAINT `FK_Customer_Medical_History` FOREIGN KEY (`customer_id`) REFERENCES `Customer` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `FK_Medical_History_Dict` FOREIGN KEY (`dict_id`) REFERENCES `Dictionary` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 19 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户既往病史表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 313 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户既往病史表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Customer_Medication
@@ -283,7 +283,7 @@ CREATE TABLE `Customer_Medication`  (
   INDEX `idx_dict_id`(`dict_id` ASC) USING BTREE,
   CONSTRAINT `FK_Customer_Medication` FOREIGN KEY (`customer_id`) REFERENCES `Customer` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `FK_Medication_Dict` FOREIGN KEY (`dict_id`) REFERENCES `Dictionary` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 8 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户用药信息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 225 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户用药信息表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Customer_Phone
@@ -294,7 +294,7 @@ CREATE TABLE `Customer_Phone`  (
   `Customer_ID` int NOT NULL COMMENT '关联客户主键ID',
   `Phone` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '客户手机号码',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 29670 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户手机号码表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 30133 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户手机号码表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Department
@@ -339,7 +339,7 @@ CREATE TABLE `Diet_Record`  (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 518 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1635 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Exam
@@ -357,7 +357,7 @@ CREATE TABLE `Exam`  (
   `Updated_at` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `ReportURL` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '电子报告',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 317126 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户体检检查项目' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 320544 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户体检检查项目' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Exam_Details
@@ -380,7 +380,7 @@ CREATE TABLE `Exam_Details`  (
   `api_id` int NOT NULL COMMENT '医院系统接口',
   PRIMARY KEY (`ID`) USING BTREE,
   INDEX `idx_exam_details_composite`(`Exam_Main_ID` ASC, `Item_Name` ASC, `hospital_id` ASC, `system_id` ASC, `api_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1901267 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '检查项目详情' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1924097 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '检查项目详情' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Followup
@@ -410,7 +410,7 @@ CREATE TABLE `Followup`  (
   CONSTRAINT `FK_Followup_Customer` FOREIGN KEY (`customer_id`) REFERENCES `Customer` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `FK_Followup_Dict` FOREIGN KEY (`dict_id`) REFERENCES `Followup_Dictionary` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `FK_Followup_Status_Dict` FOREIGN KEY (`status_dict_id`) REFERENCES `Followup_Dictionary` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 20 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户随访记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 190 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户随访记录表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Followup_Dictionary
@@ -535,7 +535,7 @@ CREATE TABLE `Order_Exam`  (
   `api_id` int NULL DEFAULT NULL COMMENT '接口ID',
   PRIMARY KEY (`ID`) USING BTREE,
   UNIQUE INDEX `idx_order_exam`(`OrderID` ASC, `ExamID` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 338036 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户订单与检查项目关联表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 341666 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户订单与检查项目关联表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Order_Review
@@ -549,7 +549,7 @@ CREATE TABLE `Order_Review`  (
   `system_id` int NOT NULL DEFAULT 1 COMMENT '系统ID',
   `api_id` int NULL DEFAULT NULL COMMENT '接口ID',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 32029 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 32424 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Order_Summary
@@ -563,7 +563,7 @@ CREATE TABLE `Order_Summary`  (
   `system_id` int NOT NULL DEFAULT 1 COMMENT '系统ID',
   `api_id` int NULL DEFAULT NULL COMMENT '接口ID',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 148558 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '订单与总检小结表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 142044 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '订单与总检小结表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Orders
@@ -586,7 +586,7 @@ CREATE TABLE `Orders`  (
   PRIMARY KEY (`ID`) USING BTREE,
   INDEX `idx_order_code`(`Order_Code` ASC) USING BTREE,
   INDEX `idx_order_unique`(`Order_Code` ASC, `hospital_id` ASC, `api_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 31356 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 31848 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Phone_Record
@@ -609,7 +609,7 @@ CREATE TABLE `Phone_Record`  (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `unique_job_tenant`(`jobId` ASC, `tenant_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 7260 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 7424 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Physical_Exam_Record
@@ -632,7 +632,7 @@ CREATE TABLE `Physical_Exam_Record`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`ID`) USING BTREE,
   INDEX `idx_exam_date`(`exam_date` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 18184 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '体检记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 18646 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '体检记录表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Prompt
@@ -646,7 +646,7 @@ CREATE TABLE `Prompt`  (
   `Prompt` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `isActive` tinyint NULL DEFAULT 1,
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 17 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 20 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Prompt_migration
@@ -683,7 +683,7 @@ CREATE TABLE `Review`  (
   `version` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '版本',
   `generateDateTime` datetime NULL DEFAULT NULL COMMENT '创建时间',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 32028 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '电子报告表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 32423 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '电子报告表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Staff_Position
@@ -710,7 +710,7 @@ CREATE TABLE `Summary`  (
   `api_id` int NOT NULL COMMENT '接口ID',
   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 136273 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '总检小结表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 137571 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '总检小结表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Survey
@@ -749,7 +749,7 @@ CREATE TABLE `User`  (
   `PositionID` int NULL DEFAULT NULL,
   `Enable` tinyint NULL DEFAULT 1,
   PRIMARY KEY (`ID`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 18 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 22 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for Weight_Target
@@ -763,7 +763,25 @@ CREATE TABLE `Weight_Target`  (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 10 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 19 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Table structure for backup_deleted_advice
+-- ----------------------------
+DROP TABLE IF EXISTS `backup_deleted_advice`;
+CREATE TABLE `backup_deleted_advice`  (
+  `ID` int NOT NULL DEFAULT 0,
+  `Customer_ID` int NULL DEFAULT NULL,
+  `Advice_Module_ID` int NOT NULL,
+  `Advice_Type_ID` int NOT NULL,
+  `Advice_Text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Assign_User_ID` int NOT NULL,
+  `Advice_User_ID` int NOT NULL,
+  `datetime` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `Enable` tinyint NULL DEFAULT 0,
+  `AI_Created` tinyint NULL DEFAULT NULL,
+  `service_notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '服务备注'
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for migrations
@@ -887,7 +905,7 @@ CREATE TABLE `survey_process_status`  (
   CONSTRAINT `survey_process_status_ibfk_2` FOREIGN KEY (`questionnaire_md_id`) REFERENCES `survey_md_files` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `survey_process_status_ibfk_3` FOREIGN KEY (`health_check_md_id`) REFERENCES `survey_md_files` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `survey_process_status_ibfk_4` FOREIGN KEY (`dify_result_id`) REFERENCES `survey_dify_results` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 41 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 47 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for survey_responses
@@ -971,7 +989,7 @@ CREATE TABLE `survey_responses`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `user_id`(`user_id` ASC) USING BTREE,
   CONSTRAINT `survey_responses_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `survey_users` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 134 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 140 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for survey_users
@@ -986,7 +1004,7 @@ CREATE TABLE `survey_users`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `Customer_ID`(`Customer_ID` ASC) USING BTREE,
   CONSTRAINT `Customer_ID` FOREIGN KEY (`Customer_ID`) REFERENCES `Customer` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 28 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 32 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for survey_video
@@ -1000,95 +1018,6 @@ CREATE TABLE `survey_video`  (
   `created_at` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`feedId`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Table structure for xshort_link
--- ----------------------------
-DROP TABLE IF EXISTS `xshort_link`;
-CREATE TABLE `xshort_link`  (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `short_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '短链接代码',
-  `target_type` enum('survey','order','report','custom') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标类型',
-  `target_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标ID或标识符',
-  `target_url` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标URL',
-  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '链接标题',
-  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '链接描述',
-  `status` enum('active','disabled','expired') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active' COMMENT '状态',
-  `created_by` int NOT NULL COMMENT '创建者ID',
-  `click_count` int NOT NULL DEFAULT 0 COMMENT '点击次数',
-  `last_clicked_at` timestamp NULL DEFAULT NULL COMMENT '最后点击时间',
-  `expires_at` timestamp NULL DEFAULT NULL COMMENT '过期时间',
-  `settings` json NULL COMMENT '扩展配置',
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `IDX_SHORT_LINK_CODE`(`short_code` ASC) USING BTREE,
-  INDEX `IDX_SHORT_LINK_TARGET`(`target_type` ASC, `target_id` ASC) USING BTREE,
-  INDEX `IDX_SHORT_LINK_STATUS`(`status` ASC) USING BTREE,
-  INDEX `IDX_SHORT_LINK_CREATED_BY`(`created_by` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '短链接表' ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Table structure for xsurvey
--- ----------------------------
-DROP TABLE IF EXISTS `xsurvey`;
-CREATE TABLE `xsurvey`  (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `survey_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '问卷JSON配置',
-  `short_url` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '短链接标识',
-  `status` enum('draft','published','closed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft' COMMENT '状态',
-  `created_by` int NOT NULL COMMENT '创建者ID',
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `published_at` timestamp NULL DEFAULT NULL COMMENT '发布时间',
-  `closed_at` timestamp NULL DEFAULT NULL COMMENT '关闭时间',
-  `settings` json NULL COMMENT '问卷设置',
-  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '问卷名称(用于列表显示)',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `IDX_SURVEY_SHORT_URL`(`short_url` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '问卷表' ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Table structure for xsurvey_response
--- ----------------------------
-DROP TABLE IF EXISTS `xsurvey_response`;
-CREATE TABLE `xsurvey_response`  (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `survey_id` int NOT NULL COMMENT '问卷ID',
-  `user_identifier` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '用户标识符(如手机号、邮箱等)',
-  `user_id` int NULL DEFAULT NULL COMMENT '用户ID(如果已登录)',
-  `fingerprint` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '浏览器指纹',
-  `response_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '回复JSON数据',
-  `respondent_info` json NULL COMMENT '回复者信息',
-  `ip_address` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'IP地址',
-  `user_agent` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '用户代理',
-  `completed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '完成时间',
-  `duration_seconds` int NULL DEFAULT NULL COMMENT '填写耗时(秒)',
-  PRIMARY KEY (`id`) USING BTREE,
-  INDEX `IDX_SURVEY_RESPONSE_SURVEY_ID`(`survey_id` ASC) USING BTREE,
-  INDEX `IDX_SURVEY_RESPONSE_COMPLETED_AT`(`completed_at` ASC) USING BTREE,
-  INDEX `IDX_SURVEY_RESPONSE_USER_IDENTIFIER`(`survey_id` ASC, `user_identifier` ASC) USING BTREE,
-  INDEX `IDX_SURVEY_RESPONSE_USER_ID`(`survey_id` ASC, `user_id` ASC) USING BTREE,
-  INDEX `IDX_SURVEY_RESPONSE_FINGERPRINT`(`survey_id` ASC, `fingerprint` ASC) USING BTREE,
-  CONSTRAINT `FK_SURVEY_RESPONSE_SURVEY` FOREIGN KEY (`survey_id`) REFERENCES `xsurvey` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '问卷回复表' ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Table structure for xsurvey_statistics
--- ----------------------------
-DROP TABLE IF EXISTS `xsurvey_statistics`;
-CREATE TABLE `xsurvey_statistics`  (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `survey_id` int NOT NULL COMMENT '问卷ID',
-  `total_responses` int NOT NULL DEFAULT 0 COMMENT '总回复数',
-  `completed_responses` int NOT NULL DEFAULT 0 COMMENT '完成回复数',
-  `average_duration` int NULL DEFAULT NULL COMMENT '平均耗时(秒)',
-  `last_response_at` timestamp NULL DEFAULT NULL COMMENT '最后回复时间',
-  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `IDX_SURVEY_STATISTICS_SURVEY_ID`(`survey_id` ASC) USING BTREE,
-  CONSTRAINT `FK_SURVEY_STATISTICS_SURVEY` FOREIGN KEY (`survey_id`) REFERENCES `xsurvey` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '问卷统计表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- View structure for Survey_Combined
