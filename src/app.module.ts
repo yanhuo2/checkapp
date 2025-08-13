@@ -66,6 +66,7 @@ import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
 import { CallModule } from './call/call.module';
 import { AiScriptModule } from './ai-script/ai-script.module';
+import { HealthRecordModule } from './health-record/health-record.module';
 
 @Module({
   imports: [
@@ -145,6 +146,7 @@ import { AiScriptModule } from './ai-script/ai-script.module';
     CustomerRelationshipModule,
     CallModule,
     AiScriptModule,
+    HealthRecordModule,
   ],
   controllers: [
     AppController,

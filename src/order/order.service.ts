@@ -1,15 +1,19 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Connection, SelectQueryBuilder, Brackets } from 'typeorm';
-import { Order } from './entities/order.entity';
-import { PaginatedResponseDto } from './dto/pagination.dto';
-import { FollowupService } from '../followup/followup.service';
-import { OrderCustomPrompt } from './entities/order-custom-prompt.entity';
-import { Customer } from '../customer/entities/customer.entity';
-import { Advice } from '../advice/entities/advice.entity';
-import { AdviceModule } from '../advice-module/entities/advice-module.entity';
-import { User } from '../user/entities/user.entity';
-import { HospitalSystemApi } from '../hospital/entities/hospital-system-api.entity';
+import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository, Connection, SelectQueryBuilder, Brackets } from "typeorm";
+import { Order } from "./entities/order.entity";
+import { PaginatedResponseDto } from "./dto/pagination.dto";
+import { FollowupService } from "../followup/followup.service";
+import { OrderCustomPrompt } from "./entities/order-custom-prompt.entity";
+import { Customer } from "../customer/entities/customer.entity";
+import { Advice } from "../advice/entities/advice.entity";
+import { AdviceModule } from "../advice-module/entities/advice-module.entity";
+import { User } from "../user/entities/user.entity";
+import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
+import { SummaryAiDify } from "./entities/summary-aidify.entity";
+import { DifyApiService } from "./dify-api.service";
+import { HealthRecordService } from "../health-record/health-record.service";
+import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
 
 @Injectable()
 export class OrderService {
@@ -32,8 +36,13 @@ export class OrderService {
     private readonly userRepository: Repository<User>,
     @InjectRepository(HospitalSystemApi)
     private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
+    @InjectRepository(SummaryAiDify)
+    private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     private readonly connection: Connection,
     private readonly followupService: FollowupService,
+    private readonly difyApiService: DifyApiService,
+    @Inject(forwardRef(() => HealthRecordService))
+    private readonly healthRecordService: HealthRecordService
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -74,47 +83,55 @@ export class OrderService {
     hospitalName?: string,
     followupStatus?: string,
     page: number = 1,
-    limit: number = 10,
+    limit: number = 10
   ): Promise<PaginatedResponseDto<Order>> {
     try {
       const startTime = Date.now();
-      this.logger.log(`开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate || '不限'} - ${endDate}`);
+      this.logger.log(
+        `开始查询订单，诊断名称: ${diagnosisName}, 时间范围: ${startDate || "不限"} - ${endDate}`
+      );
 
       // 创建基础查询构建器
       let queryBuilder = this.orderRepository
-        .createQueryBuilder('o')
-        .leftJoin('Customer', 'c', 'o.Customer_ID = c.ID')
-        .leftJoin('Customer_Phone', 'cp', 'c.ID = cp.Customer_ID')
-        .leftJoin('Hospital_System_Api', 'hsa', 'o.api_id = hsa.ID');
+        .createQueryBuilder("o")
+        .leftJoin("Customer", "c", "o.Customer_ID = c.ID")
+        .leftJoin("Customer_Phone", "cp", "c.ID = cp.Customer_ID")
+        .leftJoin("Hospital_System_Api", "hsa", "o.api_id = hsa.ID");
 
       // 添加诊断名称关联查询
       if (diagnosisName) {
         queryBuilder = queryBuilder
-          .leftJoin('Order_Summary', 'os', 'os.OrderID = o.ID')
-          .leftJoin('Summary', 's', 'os.SummaryID = s.ID');
+          .leftJoin("Order_Summary", "os", "os.OrderID = o.ID")
+          .leftJoin("Summary", "s", "os.SummaryID = s.ID");
       }
 
       // 添加随访状态关联查询
       if (followupStatus) {
         queryBuilder = queryBuilder
-          .leftJoin('Followup', 'f', 'f.customer_id = o.Customer_ID')
-          .leftJoin('Followup_Dictionary', 'fd', 'f.status_dict_id = fd.id');
+          .leftJoin("Followup", "f", "f.customer_id = o.Customer_ID")
+          .leftJoin("Followup_Dictionary", "fd", "f.status_dict_id = fd.id");
       }
 
       // 添加基本时间筛选条件
       if (startDate) {
-        queryBuilder = queryBuilder.where('DATE(o.Order_Time) BETWEEN DATE(:startDate) AND DATE(:endDate)', {
-          startDate,
-          endDate
-        });
+        queryBuilder = queryBuilder.where(
+          "DATE(o.Order_Time) BETWEEN DATE(:startDate) AND DATE(:endDate)",
+          {
+            startDate,
+            endDate,
+          }
+        );
       } else {
-        queryBuilder = queryBuilder.where('DATE(o.Order_Time) <= DATE(:endDate)', { endDate });
+        queryBuilder = queryBuilder.where(
+          "DATE(o.Order_Time) <= DATE(:endDate)",
+          { endDate }
+        );
       }
 
       // 添加模块筛选条件
       if (moduleId) {
         queryBuilder = queryBuilder.andWhere(
-          'EXISTS (SELECT 1 FROM Advice a1 WHERE a1.Customer_ID = o.Customer_ID AND a1.Advice_Module_ID = :moduleId AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID))',
+          "EXISTS (SELECT 1 FROM Advice a1 WHERE a1.Customer_ID = o.Customer_ID AND a1.Advice_Module_ID = :moduleId AND a1.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a1.Customer_ID))",
           { moduleId }
         );
       }
@@ -122,56 +139,66 @@ export class OrderService {
       // 添加医生筛选条件 - 需要通过子查询获取最新建议的医生ID
       if (doctorId) {
         queryBuilder = queryBuilder.andWhere(
-          'EXISTS (SELECT 1 FROM Advice a WHERE a.Customer_ID = o.Customer_ID AND a.Advice_User_ID = :doctorId AND a.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a.Customer_ID))',
+          "EXISTS (SELECT 1 FROM Advice a WHERE a.Customer_ID = o.Customer_ID AND a.Advice_User_ID = :doctorId AND a.datetime = (SELECT MAX(datetime) FROM Advice a2 WHERE a2.Customer_ID = a.Customer_ID))",
           { doctorId }
         );
       }
 
       // 添加客户姓名筛选条件
       if (customerName) {
-        queryBuilder = queryBuilder.andWhere('c.name LIKE :customerName', {
-          customerName: `%${customerName}%`
+        queryBuilder = queryBuilder.andWhere("c.name LIKE :customerName", {
+          customerName: `%${customerName}%`,
         });
       }
 
       // 添加客户电话筛选条件
       if (customerPhone) {
-        queryBuilder = queryBuilder.andWhere('cp.Phone LIKE :customerPhone', {
-          customerPhone: `%${customerPhone}%`
+        queryBuilder = queryBuilder.andWhere("cp.Phone LIKE :customerPhone", {
+          customerPhone: `%${customerPhone}%`,
         });
       }
 
       // 添加订单类型筛选条件
       if (orderType) {
-        queryBuilder = queryBuilder.andWhere('o.Order_Type = :orderType', { orderType });
+        queryBuilder = queryBuilder.andWhere("o.Order_Type = :orderType", {
+          orderType,
+        });
       }
 
       // 添加套餐名称筛选条件
       if (groupName) {
-        queryBuilder = queryBuilder.andWhere('o.Check_Group_Name LIKE :groupName', {
-          groupName: `%${groupName}%`
-        });
+        queryBuilder = queryBuilder.andWhere(
+          "o.Check_Group_Name LIKE :groupName",
+          {
+            groupName: `%${groupName}%`,
+          }
+        );
       }
 
       // 添加诊断名称筛选条件
       if (diagnosisName) {
-        queryBuilder = queryBuilder.andWhere('s.diagnosisName LIKE :diagnosisName', {
-          diagnosisName: `%${diagnosisName}%`
-        });
+        queryBuilder = queryBuilder.andWhere(
+          "s.diagnosisName LIKE :diagnosisName",
+          {
+            diagnosisName: `%${diagnosisName}%`,
+          }
+        );
       }
 
       // 添加性别筛选条件
       if (gender) {
         // 移除性别转换，保持原始输入
         const genderValue = gender;
-        queryBuilder = queryBuilder.andWhere('c.gender = :gender', { gender: genderValue });
+        queryBuilder = queryBuilder.andWhere("c.gender = :gender", {
+          gender: genderValue,
+        });
         this.logger.log(`性别筛选: ${gender} 被转换为 ${genderValue}`);
       }
 
       // 添加年龄范围筛选条件
       if (minAge && maxAge) {
         queryBuilder = queryBuilder.andWhere(
-          'TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= :minAge AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= :maxAge',
+          "TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= :minAge AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= :maxAge",
           { minAge: parseInt(minAge), maxAge: parseInt(maxAge) }
         );
         this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
@@ -179,20 +206,22 @@ export class OrderService {
 
       // 添加医院筛选条件
       if (hospitalName) {
-        queryBuilder = queryBuilder.andWhere('hsa.name = :hospitalName', { hospitalName });
+        queryBuilder = queryBuilder.andWhere("hsa.name = :hospitalName", {
+          hospitalName,
+        });
       }
 
       // 添加随访状态筛选条件
       if (followupStatus) {
-        if (followupStatus === 'pending') {
+        if (followupStatus === "pending") {
           queryBuilder = queryBuilder.andWhere(
-            'EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date IS NOT NULL)',
-            { category: 'FOLLOWUP_STATUS', code: 'PENDING', name: '待随访' }
+            "EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date IS NOT NULL)",
+            { category: "FOLLOWUP_STATUS", code: "PENDING", name: "待随访" }
           );
-        } else if (followupStatus === 'today') {
+        } else if (followupStatus === "today") {
           queryBuilder = queryBuilder.andWhere(
-            'EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date = CURDATE())',
-            { category: 'FOLLOWUP_STATUS', code: 'PENDING', name: '待随访' }
+            "EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date = CURDATE())",
+            { category: "FOLLOWUP_STATUS", code: "PENDING", name: "待随访" }
           );
         }
       }
@@ -201,10 +230,10 @@ export class OrderService {
       const countStartTime = Date.now();
       const countQueryBuilder = queryBuilder.clone();
       const total = await countQueryBuilder
-        .select('COUNT(DISTINCT o.ID)', 'total')
+        .select("COUNT(DISTINCT o.ID)", "total")
         .getRawOne()
-        .then(result => parseInt(result.total));
-      
+        .then((result) => parseInt(result.total));
+
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
       const totalPages = Math.ceil(total / limit);
@@ -224,19 +253,16 @@ export class OrderService {
 
       // 获取分页的订单ID列表
       const dataStartTime = Date.now();
-      
+
       const baseQuery = queryBuilder
-        .select([
-          'DISTINCT o.ID as order_id',
-          'o.Order_Time'
-        ])
-        .orderBy('o.Order_Time', 'DESC')
-        .addOrderBy('o.ID', 'DESC')
+        .select(["DISTINCT o.ID as order_id", "o.Order_Time"])
+        .orderBy("o.Order_Time", "DESC")
+        .addOrderBy("o.ID", "DESC")
         .limit(Number(limit))
         .offset((page - 1) * limit);
 
       const orderIds = await baseQuery.getRawMany();
-      
+
       if (!orderIds || orderIds.length === 0) {
         return {
           data: [],
@@ -250,7 +276,9 @@ export class OrderService {
       }
 
       const ids = orderIds.map((row) => row.order_id);
-      this.logger.log(`当前页查询到 ${orderIds.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`);
+      this.logger.log(
+        `当前页查询到 ${orderIds.length} 条记录，IDs: ${JSON.stringify(ids.slice(0, 5))}...`
+      );
 
       // 获取具体数据 - 这部分仍使用原生SQL，因为涉及复杂的聚合和JSON函数
       const query = `
@@ -265,7 +293,7 @@ export class OrderService {
               ROW_NUMBER() OVER (PARTITION BY a.Customer_ID ORDER BY a.datetime DESC) as rn
             FROM Advice a
             JOIN Orders o ON a.Customer_ID = o.Customer_ID
-            WHERE o.ID IN (${ids.join(',')})
+            WHERE o.ID IN (${ids.join(",")})
           ),
           DiagnosisSummary AS (
             SELECT 
@@ -274,7 +302,7 @@ export class OrderService {
             FROM Orders o
             LEFT JOIN Order_Summary os ON o.ID = os.OrderID
             LEFT JOIN Summary s ON os.SummaryID = s.ID
-            WHERE o.ID IN (${ids.join(',')})
+            WHERE o.ID IN (${ids.join(",")})
             GROUP BY o.ID
           )
           SELECT 
@@ -361,7 +389,7 @@ export class OrderService {
           LEFT JOIN Advice_Module am ON la.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON la.Assign_User_ID = u1.ID AND la.Assign_User_ID IS NOT NULL
           LEFT JOIN User u2 ON la.Advice_User_ID = u2.ID AND la.Advice_User_ID IS NOT NULL
-          WHERE o.ID IN (${ids.join(',')})
+          WHERE o.ID IN (${ids.join(",")})
           ORDER BY o.Order_Time DESC, o.ID DESC
       `;
 
@@ -382,7 +410,7 @@ export class OrderService {
         },
       };
     } catch (error) {
-      console.error('Error in getOrdersByDate:', error);
+      console.error("Error in getOrdersByDate:", error);
       this.logger.error(`订单查询失败: ${error.message}`);
       throw error;
     }
@@ -391,7 +419,7 @@ export class OrderService {
   async getDatesWithOrders(): Promise<string[]> {
     try {
       // 使用缓存键
-      const cacheKey = 'dates_with_orders';
+      const cacheKey = "dates_with_orders";
 
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
@@ -415,7 +443,7 @@ export class OrderService {
 
       return dates;
     } catch (error) {
-      console.error('Error getting dates with orders:', error);
+      console.error("Error getting dates with orders:", error);
       throw new Error(`Failed to get dates with orders: ${error.message}`);
     }
   }
@@ -424,7 +452,7 @@ export class OrderService {
     try {
       // 首先判断参数是数字ID还是UUID
       const isNumeric = /^\d+$/.test(orderId);
-      
+
       // 构建更高效的查询
       const query = `
           SELECT 
@@ -501,24 +529,24 @@ export class OrderService {
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           WHERE 
       `;
-      
-      let finalQuery = '';
+
+      let finalQuery = "";
       let queryParams = [];
-      
+
       if (isNumeric) {
-        finalQuery = query + 'o.ID = ?';
+        finalQuery = query + "o.ID = ?";
         queryParams = [orderId];
       } else {
-        finalQuery = query + 'o.Order_Code = ?';
+        finalQuery = query + "o.Order_Code = ?";
         queryParams = [orderId];
       }
-      
+
       const result = await this.orderRepository.query(finalQuery, queryParams);
-      
+
       if (!result || result.length === 0) {
         throw new Error(`未找到ID为 ${orderId} 的订单`);
       }
-      
+
       return result;
     } catch (error) {
       this.logger.error(`订单查询失败: ${error.message}`);
@@ -529,7 +557,7 @@ export class OrderService {
   async getDiagnosisNames(): Promise<string[]> {
     try {
       // 使用缓存键
-      const cacheKey = 'diagnosis_names';
+      const cacheKey = "diagnosis_names";
 
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
@@ -552,7 +580,7 @@ export class OrderService {
 
       return diagnosisNames;
     } catch (error) {
-      console.error('Error getting diagnosis names:', error);
+      console.error("Error getting diagnosis names:", error);
       throw new Error(`Failed to get diagnosis names: ${error.message}`);
     }
   }
@@ -560,7 +588,7 @@ export class OrderService {
   async getOrderTypes(): Promise<string[]> {
     try {
       // 使用缓存键
-      const cacheKey = 'order_types';
+      const cacheKey = "order_types";
 
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
@@ -583,7 +611,7 @@ export class OrderService {
 
       return orderTypes;
     } catch (error) {
-      console.error('Error getting order types:', error);
+      console.error("Error getting order types:", error);
       throw new Error(`Failed to get order types: ${error.message}`);
     }
   }
@@ -591,7 +619,7 @@ export class OrderService {
   async getHospitals(): Promise<string[]> {
     try {
       // 使用缓存键
-      const cacheKey = 'hospitals';
+      const cacheKey = "hospitals";
 
       // 检查缓存
       const cachedData = this.cache.get(cacheKey);
@@ -602,10 +630,10 @@ export class OrderService {
       // 根据需求，返回指定的医院列表（修正名称）
       const hospitals = [
         "Excel数据导入", // 添加 Excel数据导入 选项
-        "黄冈市中心医院（袋鼠）", 
-        "黄冈市中心医院（体软）", 
-        "黄冈市中医院（体软）", 
-        "余干县人民医院（体软）"
+        "黄冈市中心医院（袋鼠）",
+        "黄冈市中心医院（体软）",
+        "黄冈市中医院（体软）",
+        "余干县人民医院（体软）",
       ];
 
       // 存入缓存
@@ -614,7 +642,7 @@ export class OrderService {
       this.logger.log(`获取到 ${hospitals.length} 家医院`);
       return hospitals;
     } catch (error) {
-      console.error('Error getting hospitals:', error);
+      console.error("Error getting hospitals:", error);
       throw new Error(`Failed to get hospitals: ${error.message}`);
     }
   }
@@ -629,17 +657,20 @@ export class OrderService {
             SELECT ID FROM Orders
             WHERE ID IN (?)
           `;
-          
-          const idsResult = await transactionalEntityManager.query(getIdsQuery, [orderIds]);
-          
+
+          const idsResult = await transactionalEntityManager.query(
+            getIdsQuery,
+            [orderIds]
+          );
+
           if (!idsResult || idsResult.length === 0) {
-            throw new Error(`找不到指定的订单: ${orderIds.join(', ')}`);
+            throw new Error(`找不到指定的订单: ${orderIds.join(", ")}`);
           }
-          
-          const numericIds = idsResult.map(row => row.ID);
-          
-          this.logger.log(`找到的订单数字ID: ${numericIds.join(', ')}`);
-          
+
+          const numericIds = idsResult.map((row) => row.ID);
+
+          this.logger.log(`找到的订单数字ID: ${numericIds.join(", ")}`);
+
           // 先删除建议编辑历史
           const deleteAdviceEditLogQuery = `
             DELETE ael FROM Advice_Edit_Log ael
@@ -655,14 +686,16 @@ export class OrderService {
             WHERE o.ID IN (?)
           `;
 
-          await transactionalEntityManager.query(deleteAdviceEditLogQuery, [numericIds]);
-          await transactionalEntityManager.query(deleteAdviceQuery, [numericIds]);
-        },
+          await transactionalEntityManager.query(deleteAdviceEditLogQuery, [
+            numericIds,
+          ]);
+          await transactionalEntityManager.query(deleteAdviceQuery, [
+            numericIds,
+          ]);
+        }
       );
 
-      this.logger.log(
-        `成功取消订单的分配: ${orderIds.join(', ')}`,
-      );
+      this.logger.log(`成功取消订单的分配: ${orderIds.join(", ")}`);
     } catch (error) {
       this.logger.error(`取消订单分配失败: ${error.message}`, error.stack);
       throw new Error(`Failed to cancel assignments: ${error.message}`);
@@ -672,12 +705,14 @@ export class OrderService {
   // 执行任意SQL查询的通用方法
   async executeQuery(query: string, params: any[] = []): Promise<any[]> {
     try {
-      this.logger.log(`执行SQL查询: ${query.replace(/\s+/g, ' ')}`);
+      this.logger.log(`执行SQL查询: ${query.replace(/\s+/g, " ")}`);
       this.logger.log(`查询参数: ${JSON.stringify(params)}`);
-      
+
       const result = await this.connection.query(query, params);
-      
-      this.logger.log(`查询结果: ${JSON.stringify(result).substring(0, 200)}${result && result.length > 0 ? '...' : ''}`);
+
+      this.logger.log(
+        `查询结果: ${JSON.stringify(result).substring(0, 200)}${result && result.length > 0 ? "..." : ""}`
+      );
       return result;
     } catch (error) {
       this.logger.error(`查询执行失败: ${error.message}`);
@@ -692,13 +727,13 @@ export class OrderService {
         FROM Orders
         WHERE Order_Code = ?
       `;
-      
+
       const result = await this.orderRepository.query(query, [uuid]);
-      
+
       if (!result || result.length === 0) {
         throw new Error(`未找到UUID为 ${uuid} 的订单`);
       }
-      
+
       return result[0];
     } catch (error) {
       this.logger.error(`通过UUID获取订单失败: ${error.message}`, error.stack);
@@ -737,13 +772,445 @@ export class OrderService {
         WHERE o.Customer_ID = ?
         ORDER BY o.Order_Time DESC
       `;
-      
+
       return this.orderRepository.query(query, [parseInt(customerId)]);
     } catch (error) {
-      this.logger.error(`通过客户ID获取订单失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `通过客户ID获取订单失败: ${error.message}`,
+        error.stack
+      );
       throw error;
     }
   }
 
+  /**
+   * 智能处理时间范围参数
+   * @param startDate 开始日期
+   * @param endDate 结束日期
+   * @param days 天数（最近几天）
+   * @param diffdays 往前推几天（默认0表示包含今天，1表示到昨天）
+   * @returns 包含startDate和endDate的完整时间戳对象
+   */
+  private processTimeRange(
+    startDate?: string,
+    endDate?: string,
+    days?: number,
+    diffdays: number = 0
+  ): { startDate: string; endDate: string } {
+    // 优先级1: 如果明确传入了起始和结束日期，直接使用
+    if (startDate && endDate) {
+      let processedStartDate = startDate;
+      let processedEndDate = endDate;
 
+      // 检查是否只有日期部分（没有时间精度），添加时间部分
+      if (/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+        processedStartDate = startDate + " 00:00:00";
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+        processedEndDate = endDate + " 23:59:59";
+      }
+
+      this.logger.log(
+        `[时间范围] 使用传入的日期范围: ${processedStartDate} 到 ${processedEndDate}`
+      );
+      return {
+        startDate: processedStartDate,
+        endDate: processedEndDate,
+      };
+    }
+
+    // 优先级2: 如果传入了天数参数，计算最近N天的时间范围
+    if (days && days > 0) {
+      const numDays = Math.floor(days);
+      const numDiffdays = Math.floor(diffdays);
+
+      // 根据diffdays参数计算结束日期
+      // diffdays=0: 今天 23:59:59, diffdays=1: 昨天 23:59:59, diffdays=3: 3天前 23:59:59
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() - numDiffdays);
+      const calculatedEndDate = this.formatDateTime(endDate, "23:59:59");
+
+      // 从结束日期往前推(N-1)天作为开始日期，确保总共是N天数据
+      // 例如：15天数据应该是从结束日期往前推14天，这样包含结束日期当天总共15天
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - (numDays - 1));
+      const calculatedStartDate = this.formatDateTime(startDate, "00:00:00");
+
+      this.logger.log(
+        `[时间范围] 使用天数参数 ${numDays} 天，往前推 ${numDiffdays} 天，计算范围: ${calculatedStartDate} 到 ${calculatedEndDate}`
+      );
+      return {
+        startDate: calculatedStartDate,
+        endDate: calculatedEndDate,
+      };
+    }
+
+    // 优先级3: 默认情况，使用昨天的时间范围
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const defaultStartDate = this.formatDateTime(yesterday, "00:00:00");
+    const defaultEndDate = this.formatDateTime(yesterday, "23:59:59");
+
+    this.logger.log(
+      `[时间范围] 使用默认时间范围（昨天）: ${defaultStartDate} 到 ${defaultEndDate}`
+    );
+    return {
+      startDate: defaultStartDate,
+      endDate: defaultEndDate,
+    };
+  }
+
+  /**
+   * 格式化日期时间
+   * @param date 日期对象
+   * @param time 时间部分，如 '00:00:00' 或 '23:59:59'
+   * @returns 格式化后的日期时间字符串
+   */
+  private formatDateTime(date: Date, time: string): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day} ${time}`;
+  }
+
+  /**
+   * 根据时间范围获取订单列表
+   * @param startDate 开始日期
+   * @param endDate 结束日期
+   * @param apiId 医院API ID（可选，不传则获取所有医院的订单）
+   * @returns 订单列表
+   */
+  async getOrdersByTimeRange(
+    startDate: string,
+    endDate: string,
+    apiId?: number
+  ): Promise<Order[]> {
+    try {
+      let logMessage = `获取时间范围 ${startDate} 到 ${endDate} 的订单`;
+      if (apiId) {
+        logMessage += `，医院API ID: ${apiId}`;
+      } else {
+        logMessage += `，所有医院`;
+      }
+      this.logger.log(logMessage);
+
+      const query = this.orderRepository
+        .createQueryBuilder("order")
+        .where("order.Order_Time >= :startDate", { startDate })
+        .andWhere("order.Order_Time <= :endDate", { endDate });
+
+      // 如果指定了医院API ID，添加过滤条件
+      if (apiId) {
+        query.andWhere("order.api_id = :apiId", { apiId });
+      }
+
+      query.orderBy("order.Order_Time", "ASC");
+
+      const orders = await query.getMany();
+      this.logger.log(`找到 ${orders.length} 个订单`);
+
+      return orders;
+    } catch (error) {
+      this.logger.error(`获取订单列表失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 处理单个订单的健康档案数据并生成AI分析
+   * @param order 订单对象
+   * @returns AI分析结果和保存状态
+   */
+  private async processOrderHealthRecord(order: Order): Promise<{
+    success: boolean;
+    orderId: string;
+    message?: string;
+    error?: string;
+  }> {
+    try {
+      this.logger.log(`开始处理订单 ${order.ID} 的健康档案`);
+
+      // 1. 通过订单ID获取健康档案数据
+      const healthRecordOptions = {
+        includeBasicInfo: true,
+        includeMedicalHistory: true,
+        includeMedication: true,
+        includeLifestyle: true,
+        includePhysicalExam: true,
+        includeExam: true,
+        includeSurvey: true,
+      };
+
+      const healthRecordData =
+        await this.healthRecordService.getHealthRecordByOrder(
+          order.ID.toString(),
+          healthRecordOptions
+        );
+
+      if (!healthRecordData) {
+        this.logger.warn(`订单 ${order.ID} 没有健康档案数据，跳过处理`);
+        return {
+          success: false,
+          orderId: order.ID.toString(),
+          message: "没有健康档案数据",
+        };
+      }
+
+      if ((healthRecordData?.summaries?.length ?? 0) === 0) {
+        this.logger.warn(`订单 ${order.ID} 没有阳性小结数据，跳过处理`);
+        return {
+          success: false,
+          orderId: order.ID.toString(),
+          message: "没有阳性小结数据",
+        };
+      }
+
+      // 2. 调用Dify API处理健康档案
+      const aiResult = await this.difyApiService.processHealthRecord(
+        healthRecordData,
+        order.ID.toString()
+      );
+
+      // 3. 解析AI结果并保存到数据库
+      await this.saveAiAnalysisResults(aiResult, order.ID.toString());
+
+      this.logger.log(`订单 ${order.ID} 处理完成`);
+      return {
+        success: true,
+        orderId: order.ID.toString(),
+        message: "处理成功",
+      };
+    } catch (error) {
+      this.logger.error(
+        `处理订单 ${order.ID} 失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        success: false,
+        orderId: order.ID.toString(),
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * 保存AI分析结果到Summary_AiDify表
+   * @param aiResult AI分析结果
+   * @param orderId 订单ID
+   */
+  private async saveAiAnalysisResults(
+    aiResult: any,
+    orderId: string
+  ): Promise<void> {
+    try {
+      this.logger.log(`保存订单 ${orderId} 的AI分析结果`);
+
+      // 解析AI结果，期望格式与out.json一致
+      let analysisData = aiResult;
+
+      // 如果是字符串，尝试解析
+      if (typeof analysisData === "string") {
+        try {
+          analysisData = JSON.parse(analysisData);
+        } catch (parseError) {
+          this.logger.error(`解析AI结果失败: ${parseError.message}`);
+          throw new Error("AI结果格式无效");
+        }
+      }
+
+      // 检查数据格式
+      if (!analysisData.summaries || !Array.isArray(analysisData.summaries)) {
+        this.logger.error("AI结果缺少summaries字段或格式不正确");
+        return;
+      }
+
+      // 先根据SummaryID数组删除旧记录
+      const summaryIds: number[] = analysisData.summaries
+        .map((s: any) => parseInt(s.summaryId))
+        .filter((id: number) => Number.isFinite(id));
+
+      if (summaryIds.length > 0) {
+        this.logger.log(
+          `检测到 ${summaryIds.length} 个SummaryID，开始删除旧记录`
+        );
+        await this.summaryAiDifyRepository
+          .createQueryBuilder()
+          .delete()
+          .from(SummaryAiDify)
+          .where("SummaryID IN (:...summaryIds)", { summaryIds })
+          .execute();
+        this.logger.log(`已删除旧记录，SummaryID集合: ${summaryIds.join(",")}`);
+      }
+
+      // 批量保存到数据库
+      const summaryEntities: SummaryAiDify[] = [];
+
+      for (const summary of analysisData.summaries) {
+        const entity = new SummaryAiDify();
+        entity.summaryId = parseInt(summary.summaryId);
+        entity.diagnosisName = summary.diagnosisName;
+        entity.content = summary.content;
+
+        // 处理医疗建议
+        if (summary.medicalAdvice) {
+          entity.interval = summary.medicalAdvice.interval;
+          entity.checkItem = summary.medicalAdvice.checkItem;
+        }
+
+        // 处理生活建议
+        if (summary.lifeAdvice) {
+          entity.food = summary.lifeAdvice.food;
+          entity.exercise = summary.lifeAdvice.exercise;
+        }
+
+        summaryEntities.push(entity);
+      }
+
+      if (summaryEntities.length > 0) {
+        await this.summaryAiDifyRepository.save(summaryEntities);
+        this.logger.log(
+          `订单 ${orderId} 保存了 ${summaryEntities.length} 条AI分析记录`
+        );
+      }
+    } catch (error) {
+      this.logger.error(`保存AI分析结果失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 批量处理时间范围内的订单健康档案
+   * @param timeRangeQuery 时间范围查询参数
+   * @returns 处理结果统计
+   */
+  async batchProcessOrdersHealthRecord(
+    timeRangeQuery: TimeRangeQueryDto
+  ): Promise<{
+    total: number;
+    success: number;
+    failed: number;
+    results: Array<{
+      success: boolean;
+      orderId: string;
+      message?: string;
+      error?: string;
+    }>;
+  }> {
+    try {
+      this.logger.log("开始批量处理订单健康档案");
+
+      // 1. 处理时间范围参数
+      const { startDate, endDate } = this.processTimeRange(
+        timeRangeQuery.startDate,
+        timeRangeQuery.endDate,
+        timeRangeQuery.days,
+        timeRangeQuery.diffdays || 0
+      );
+
+      this.logger.log(`处理时间范围: ${startDate} 到 ${endDate}`);
+
+      // 2. 获取该时间段内的所有订单
+      const orders = await this.getOrdersByTimeRange(
+        startDate,
+        endDate,
+        timeRangeQuery.apiId
+      );
+
+      if (orders.length === 0) {
+        this.logger.warn("指定时间范围内没有找到订单");
+        return {
+          total: 0,
+          success: 0,
+          failed: 0,
+          results: [],
+        };
+      }
+
+      // 3. 批量处理每个订单，支持并发或顺序处理
+      this.logger.log(`开始处理 ${orders.length} 个订单}`);
+
+      let results: PromiseSettledResult<{
+        success: boolean;
+        orderId: string;
+        message?: string;
+        error?: string;
+      }>[];
+
+      const concurrency = Math.max(1, timeRangeQuery.concurrency ?? 5);
+      this.logger.log(`并发数量: ${concurrency}`);
+
+      const runWithConcurrency = async <T>(
+        items: Order[],
+        limit: number,
+        task: (item: Order) => Promise<T>
+      ): Promise<Array<PromiseSettledResult<T>>> => {
+        const settledResults: Array<PromiseSettledResult<T>> = new Array(
+          items.length
+        );
+        let nextIndex = 0;
+
+        const worker = async () => {
+          while (true) {
+            const currentIndex = nextIndex++;
+            if (currentIndex >= items.length) {
+              break;
+            }
+            try {
+              const value = await task(items[currentIndex]);
+              settledResults[currentIndex] = {
+                status: "fulfilled",
+                value,
+              } as PromiseFulfilledResult<T>;
+            } catch (reason: any) {
+              settledResults[currentIndex] = {
+                status: "rejected",
+                reason,
+              } as PromiseRejectedResult;
+            }
+          }
+        };
+
+        const workerCount = Math.min(limit, items.length);
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        return settledResults;
+      };
+
+      results = await runWithConcurrency(orders, concurrency, (order) =>
+        this.processOrderHealthRecord(order)
+      );
+
+      // 4. 统计结果
+      const processResults = results.map((result) => {
+        if (result.status === "fulfilled") {
+          return result.value;
+        } else {
+          return {
+            success: false,
+            orderId: "unknown",
+            error: result.reason?.message || "未知错误",
+          };
+        }
+      });
+
+      const successCount = processResults.filter((r) => r.success).length;
+      const failedCount = processResults.filter((r) => !r.success).length;
+
+      this.logger.log(
+        `批量处理完成: 总计 ${orders.length}, 成功 ${successCount}, 失败 ${failedCount}`
+      );
+
+      return {
+        total: orders.length,
+        success: successCount,
+        failed: failedCount,
+        results: processResults,
+      };
+    } catch (error) {
+      this.logger.error(
+        `批量处理订单健康档案失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
 }
