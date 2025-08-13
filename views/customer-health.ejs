@@ -37,22 +37,48 @@
             margin-top: 0 !important;
         }
         
-        /* 登录模态框样式 */
-        .input-group-text {
-            background-color: transparent;
-            border-right: none;
-            color: #6c757d;
-            transition: color 0.3s, border-color 0.3s;
+        /* 登录模态框样式 - 移除自定义样式，使用session-check.js中的样式 */
+        
+        /* 确保会话登录模态框头部没有蓝色背景 */
+        #session-login-modal .modal-header {
+            background-color: transparent !important;
+            border-bottom: none !important;
+            padding-bottom: 0 !important;
+            justify-content: center !important;
+            padding-top: 2rem !important;
+            color: #212529 !important; /* 恢复默认文本颜色 */
         }
-        .input-group:focus-within .input-group-text {
-            color: #007bff;
-            border-color: #80bdff;
+        
+        #session-login-modal .modal-header .btn-close {
+            color: #212529 !important;
+            filter: none !important;
         }
-        .input-group:focus-within .fas {
-            color: #007bff;
+        
+        #session-login-modal .modal-title {
+            display: none !important;
         }
-        .input-group {
-            flex-direction: row;
+        
+        /* 确保任务模态框保持彩色头部 */
+        .task-modal-header.bg-primary {
+            background-color: #0d6efd !important;
+            border-bottom: 1px solid #0d6efd !important;
+            color: white !important;
+        }
+        
+        .task-modal-header.bg-warning {
+            background-color: #ffc107 !important;
+            border-bottom: 1px solid #ffc107 !important;
+            color: white !important;
+        }
+        
+        .task-modal-header.bg-danger {
+            background-color: #dc3545 !important;
+            border-bottom: 1px solid #dc3545 !important;
+            color: white !important;
+        }
+        
+        .task-modal-header .btn-close-white {
+            filter: invert(1) grayscale(100%) brightness(200%) !important;
         }
     </style>
 </head>
@@ -95,7 +121,7 @@
     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
     
     <!-- 页面过渡控制 -->
-    <script src="/public/js/page-transition.js"></script>
+    <script src="/js/page-transition.js"></script>
 
     <!-- 基础数据和工具 -->
     <script src="/static/js/config.js"></script>
@@ -175,7 +201,312 @@
             if (loadingElement) {
                 loadingElement.style.display = 'none';
             }
+            
+            // 添加标记，表示需要登录验证
+            const needLoginInput = document.createElement('input');
+            needLoginInput.type = 'hidden';
+            needLoginInput.id = 'need-login';
+            needLoginInput.value = 'true';
+            document.body.appendChild(needLoginInput);
+            
+            // 动态处理模态框头部样式
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.type === 'childList') {
+                        const loginModal = document.getElementById('session-login-modal');
+                        if (loginModal) {
+                            const modalHeader = loginModal.querySelector('.modal-header');
+                            if (modalHeader) {
+                                modalHeader.style.backgroundColor = 'transparent';
+                                modalHeader.style.borderBottom = 'none';
+                                modalHeader.style.paddingBottom = '0';
+                                modalHeader.style.justifyContent = 'center';
+                                modalHeader.style.paddingTop = '2rem';
+                                modalHeader.classList.remove('bg-primary');
+                            }
+                        }
+                    }
+                });
+            });
+            
+            // 开始观察document.body的变化
+            observer.observe(document.body, { childList: true, subtree: true });
         });
+    </script>
+    
+    <!-- 专门处理登录模态框样式的脚本 -->
+    <script>
+        // 立即执行函数，处理模态框样式
+        (function() {
+            // 创建一个样式元素，使用!important确保最高优先级
+            const styleEl = document.createElement('style');
+            styleEl.textContent = `
+                /* 强制覆盖登录模态框样式 - 使用更高特异性选择器 */
+                body #session-login-modal .modal-header,
+                html body #session-login-modal .modal-header,
+                #session-login-modal .modal-header.bg-primary,
+                #session-login-modal .modal-header.bg-warning,
+                #session-login-modal .modal-header.bg-danger {
+                    background-color: transparent !important;
+                    background: none !important;
+                    border-bottom: none !important;
+                    padding-bottom: 0 !important;
+                    justify-content: center !important;
+                    padding-top: 2rem !important;
+                    color: #212529 !important;
+                }
+                
+                body #session-login-modal .modal-title,
+                html body #session-login-modal .modal-title {
+                    display: none !important;
+                }
+                
+                /* 确保整个模态框背景一致 */
+                body #session-login-modal .modal-content,
+                html body #session-login-modal .modal-content {
+                    background-color: #fff !important;
+                }
+                
+                /* 确保模态框底部与主体区域背景色一致 */
+                body #session-login-modal .modal-footer,
+                html body #session-login-modal .modal-footer {
+                    background-color: #fff !important;
+                    border-top: none !important;
+                    padding: 0 2rem 2rem 2rem !important;
+                }
+                
+                /* 确保任务模态框保持彩色头部 */
+                .task-modal-header.bg-primary {
+                    background-color: #0d6efd !important;
+                    border-bottom: 1px solid #0d6efd !important;
+                    color: white !important;
+                }
+                
+                .task-modal-header.bg-warning {
+                    background-color: #ffc107 !important;
+                    border-bottom: 1px solid #ffc107 !important;
+                    color: white !important;
+                }
+                
+                .task-modal-header.bg-danger {
+                    background-color: #dc3545 !important;
+                    border-bottom: 1px solid #dc3545 !important;
+                    color: white !important;
+                }
+            `;
+            document.head.appendChild(styleEl);
+            
+            // 设置一个间隔，定期检查并修复模态框样式
+            const fixLoginModalStyle = function() {
+                const loginModal = document.getElementById('session-login-modal');
+                if (loginModal) {
+                    const modalHeader = loginModal.querySelector('.modal-header');
+                    if (modalHeader) {
+                        // 直接应用内联样式
+                        modalHeader.style.backgroundColor = 'transparent';
+                        modalHeader.style.background = 'none';
+                        modalHeader.style.borderBottom = 'none';
+                        modalHeader.style.paddingBottom = '0';
+                        modalHeader.style.justifyContent = 'center';
+                        modalHeader.style.paddingTop = '2rem';
+                        modalHeader.classList.remove('bg-primary');
+                        modalHeader.classList.remove('bg-warning');
+                        modalHeader.classList.remove('bg-danger');
+                        
+                        // 处理标题
+                        const modalTitle = modalHeader.querySelector('.modal-title');
+                        if (modalTitle) {
+                            modalTitle.style.display = 'none';
+                        }
+                        
+                        // 处理关闭按钮
+                        const closeBtn = modalHeader.querySelector('.btn-close');
+                        if (closeBtn) {
+                            closeBtn.classList.remove('btn-close-white');
+                        }
+                    }
+                    
+                    // 修复模态框底部样式
+                    const modalFooter = loginModal.querySelector('.modal-footer');
+                    if (modalFooter) {
+                        modalFooter.style.backgroundColor = '#fff';
+                        modalFooter.style.borderTop = 'none';
+                        modalFooter.style.padding = '0 2rem 2rem 2rem';
+                    }
+                    
+                    // 确保整个模态框内容区域背景一致
+                    const modalContent = loginModal.querySelector('.modal-content');
+                    if (modalContent) {
+                        modalContent.style.backgroundColor = '#fff';
+                    }
+                }
+            };
+            
+            // 立即执行一次
+            fixLoginModalStyle();
+            
+            // 定期执行
+            setInterval(fixLoginModalStyle, 100);
+            
+            // 监听DOM变化
+            const observer = new MutationObserver(function(mutations) {
+                fixLoginModalStyle();
+            });
+            
+            // 开始观察document.body的变化
+            observer.observe(document.body, { childList: true, subtree: true });
+        })();
+    </script>
+
+    <!-- 修改Bootstrap模态框默认行为的脚本 -->
+    <script>
+        // 立即执行函数，修改Bootstrap模态框默认行为
+        (function() {
+            // 等待Bootstrap加载完成
+            const waitForBootstrap = function(callback) {
+                if (typeof bootstrap !== 'undefined') {
+                    callback();
+                } else {
+                    setTimeout(function() {
+                        waitForBootstrap(callback);
+                    }, 100);
+                }
+            };
+            
+            waitForBootstrap(function() {
+                // 保存原始的Modal构造函数
+                const originalModal = bootstrap.Modal;
+                
+                // 重写Modal构造函数
+                bootstrap.Modal = function(element, options) {
+                    // 调用原始构造函数
+                    const modal = new originalModal(element, options);
+                    
+                    // 如果是登录模态框，修改其样式
+                    if (element && element.id === 'session-login-modal') {
+                        const modalHeader = element.querySelector('.modal-header');
+                        if (modalHeader) {
+                            // 直接应用内联样式
+                            modalHeader.style.backgroundColor = 'transparent';
+                            modalHeader.style.background = 'none';
+                            modalHeader.style.borderBottom = 'none';
+                            modalHeader.style.paddingBottom = '0';
+                            modalHeader.style.justifyContent = 'center';
+                            modalHeader.style.paddingTop = '2rem';
+                            modalHeader.classList.remove('bg-primary');
+                            modalHeader.classList.remove('bg-warning');
+                            modalHeader.classList.remove('bg-danger');
+                            
+                            // 处理标题
+                            const modalTitle = modalHeader.querySelector('.modal-title');
+                            if (modalTitle) {
+                                modalTitle.style.display = 'none';
+                            }
+                            
+                            // 处理关闭按钮
+                            const closeBtn = modalHeader.querySelector('.btn-close');
+                            if (closeBtn) {
+                                closeBtn.classList.remove('btn-close-white');
+                            }
+                        }
+                        
+                        // 修复模态框底部样式
+                        const modalFooter = element.querySelector('.modal-footer');
+                        if (modalFooter) {
+                            modalFooter.style.backgroundColor = '#fff';
+                            modalFooter.style.borderTop = 'none';
+                            modalFooter.style.padding = '0 2rem 2rem 2rem';
+                        }
+                        
+                        // 确保整个模态框内容区域背景一致
+                        const modalContent = element.querySelector('.modal-content');
+                        if (modalContent) {
+                            modalContent.style.backgroundColor = '#fff';
+                        }
+                    }
+                    
+                    return modal;
+                };
+                
+                // 复制原型和静态方法
+                bootstrap.Modal.prototype = originalModal.prototype;
+                Object.keys(originalModal).forEach(function(key) {
+                    bootstrap.Modal[key] = originalModal[key];
+                });
+                
+                console.log('Bootstrap Modal构造函数已被重写，以修复登录模态框样式');
+            });
+        })();
+    </script>
+
+    <!-- 直接修改模态框HTML结构的脚本 -->
+    <script>
+        // 立即执行函数，直接修改模态框HTML结构
+        (function() {
+            // 监听DOM变化，在模态框创建时立即修改其结构
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                        // 检查是否添加了登录模态框
+                        for (let i = 0; i < mutation.addedNodes.length; i++) {
+                            const node = mutation.addedNodes[i];
+                            if (node.nodeType === Node.ELEMENT_NODE) {
+                                // 直接检查是否是登录模态框
+                                if (node.id === 'session-login-modal') {
+                                    fixLoginModal(node);
+                                } else {
+                                    // 检查子元素中是否有登录模态框
+                                    const loginModal = node.querySelector('#session-login-modal');
+                                    if (loginModal) {
+                                        fixLoginModal(loginModal);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+            
+            // 开始观察document.body的变化
+            observer.observe(document.body, { childList: true, subtree: true });
+            
+            // 修复登录模态框函数
+            function fixLoginModal(modalElement) {
+                console.log('登录模态框被添加到DOM，立即修复其结构');
+                
+                // 修改模态框头部样式
+                const modalHeader = modalElement.querySelector('.modal-header');
+                if (modalHeader) {
+                    modalHeader.style.backgroundColor = 'transparent';
+                    modalHeader.style.background = 'none';
+                    modalHeader.style.borderBottom = 'none';
+                    modalHeader.style.paddingBottom = '0';
+                    modalHeader.style.justifyContent = 'center';
+                    modalHeader.style.paddingTop = '2rem';
+                    modalHeader.classList.remove('bg-primary');
+                    
+                    // 处理标题
+                    const modalTitle = modalHeader.querySelector('.modal-title');
+                    if (modalTitle) {
+                        modalTitle.style.display = 'none';
+                    }
+                }
+                
+                // 修复模态框底部样式
+                const modalFooter = modalElement.querySelector('.modal-footer');
+                if (modalFooter) {
+                    modalFooter.style.backgroundColor = '#fff';
+                    modalFooter.style.borderTop = 'none';
+                    modalFooter.style.padding = '0 2rem 2rem 2rem';
+                }
+                
+                // 确保整个模态框内容区域背景一致
+                const modalContent = modalElement.querySelector('.modal-content');
+                if (modalContent) {
+                    modalContent.style.backgroundColor = '#fff';
+                }
+            }
+        })();
     </script>
 </body>
 
