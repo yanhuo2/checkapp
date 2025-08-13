@@ -956,6 +956,15 @@ export class OrderService {
         };
       }
 
+      if ((healthRecordData?.summaries?.length ?? 0) === 0) {
+        this.logger.warn(`订单 ${order.ID} 没有阳性小结数据，跳过处理`);
+        return {
+          success: false,
+          orderId: order.ID.toString(),
+          message: "没有阳性小结数据",
+        };
+      }
+
       // 2. 调用Dify API处理健康档案
       const aiResult = await this.difyApiService.processHealthRecord(
         healthRecordData,
@@ -1118,10 +1127,7 @@ export class OrderService {
       }
 
       // 3. 批量处理每个订单，支持并发或顺序处理
-      const isConcurrent = timeRangeQuery.isConcurrent !== false; // 默认并发
-      this.logger.log(
-        `开始处理 ${orders.length} 个订单，处理模式: ${isConcurrent ? "并发" : "顺序"}`
-      );
+      this.logger.log(`开始处理 ${orders.length} 个订单}`);
 
       let results: PromiseSettledResult<{
         success: boolean;
@@ -1130,27 +1136,48 @@ export class OrderService {
         error?: string;
       }>[];
 
-      if (isConcurrent) {
-        results = await Promise.allSettled(
-          orders.map((order) => this.processOrderHealthRecord(order))
+      const concurrency = Math.max(1, timeRangeQuery.concurrency ?? 5);
+      this.logger.log(`并发数量: ${concurrency}`);
+
+      const runWithConcurrency = async <T>(
+        items: Order[],
+        limit: number,
+        task: (item: Order) => Promise<T>
+      ): Promise<Array<PromiseSettledResult<T>>> => {
+        const settledResults: Array<PromiseSettledResult<T>> = new Array(
+          items.length
         );
-      } else {
-        results = [];
-        for (const order of orders) {
-          try {
-            const r = await this.processOrderHealthRecord(order);
-            results.push({
-              status: "fulfilled",
-              value: r,
-            } as PromiseFulfilledResult<any>);
-          } catch (err: any) {
-            results.push({
-              status: "rejected",
-              reason: err,
-            } as PromiseRejectedResult);
+        let nextIndex = 0;
+
+        const worker = async () => {
+          while (true) {
+            const currentIndex = nextIndex++;
+            if (currentIndex >= items.length) {
+              break;
+            }
+            try {
+              const value = await task(items[currentIndex]);
+              settledResults[currentIndex] = {
+                status: "fulfilled",
+                value,
+              } as PromiseFulfilledResult<T>;
+            } catch (reason: any) {
+              settledResults[currentIndex] = {
+                status: "rejected",
+                reason,
+              } as PromiseRejectedResult;
+            }
           }
-        }
-      }
+        };
+
+        const workerCount = Math.min(limit, items.length);
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        return settledResults;
+      };
+
+      results = await runWithConcurrency(orders, concurrency, (order) =>
+        this.processOrderHealthRecord(order)
+      );
 
       // 4. 统计结果
       const processResults = results.map((result) => {

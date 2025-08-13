@@ -504,32 +504,28 @@ export class OrderController {
           apiId: 1,
         },
       },
-      "最近7天（并发）": {
+      "最近7天": {
         value: {
           days: 7,
-          diffdays: 0,
-          isConcurrent: true,
+          diffdays: 0
         },
       },
-      "最近7天（不包含今天，顺序处理）": {
+      "最近7天（不包含今天）": {
         value: {
           days: 7,
-          diffdays: 1,
-          isConcurrent: false,
+          diffdays: 1
         },
       },
       "最近30天-特定医院": {
         value: {
           days: 30,
           diffdays: 0,
-          apiId: 2,
-          isConcurrent: true,
+          apiId: 2
         },
       },
       "默认（昨天）-特定医院": {
         value: {
-          apiId: 1,
-          isConcurrent: false,
+          apiId: 1
         },
       },
     },

@@ -442,6 +442,7 @@ export class HealthRecordService {
       includePhysicalExam?: boolean;
       includeExam?: boolean;
       includeSurvey?: boolean;
+      includeSummaries?: boolean;
     }
   ): Promise<any> {
     try {
