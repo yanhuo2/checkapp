@@ -1,10 +1,11 @@
-
-
-
-let currentScript = null;
 let scriptGenerator = null;
 let currentAIScript = null;
 let selectedPresetScript = null;
+
+// 全局随访类型映射表
+let globalFollowupTypeMap = {};
+
+
 
 /**
  * 检查是否可以执行随访话术功能
@@ -306,12 +307,23 @@ document.addEventListener('DOMContentLoaded', function() {
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
         aiScriptModal.addEventListener('shown.bs.modal', function() {
-            console.log('AI话术模态框已显示，开始加载随访类型');
+            console.log('AI话术模态框已显示，开始加载随访类型和最新记录');
             // 延迟一点时间确保DOM完全准备好
-            setTimeout(() => {
-                loadFollowupTypeOptions().catch(error => {
-                    console.error('模态框显示时加载随访类型失败:', error);
-                });
+            setTimeout(async () => {
+                try {
+                    // 加载随访类型
+                    await loadFollowupTypeOptions();
+                    
+                    // 获取当前客户ID并加载最新记录
+                    const customerId = getCustomerIdFromUrl();
+                    if (customerId) {
+                        await loadLatestScriptRecord(customerId);
+                    } else {
+                        console.log('客户ID未设置，跳过加载最新记录');
+                    }
+                } catch (error) {
+                    console.error('模态框显示时加载数据失败:', error);
+                }
             }, 100);
         });
         
@@ -370,11 +382,18 @@ async function loadFollowupTypeOptions() {
         // 如果API接口失败，使用默认选项
         if (followupTypes.length === 0) {
             followupTypes = [
-                { id: 1, name: '重大阳性检后随访任务', value: '重大阳性检后随访任务' },
-                { id: 2, name: '普通检后随访任务', value: '普通检后随访任务' }
+                { id: 1, name: '重大阳性检后随访', value: '重大阳性检后随访' },
+                { id: 2, name: '常规检后随访', value: '常规检后随访' }
             ];
             console.log('使用默认随访类型选项');
         }
+        
+        // 更新全局随访类型映射表
+        globalFollowupTypeMap = {};
+        followupTypes.forEach(type => {
+            globalFollowupTypeMap[type.name] = type.id;
+        });
+        console.log('全局随访类型映射表已更新:', globalFollowupTypeMap);
         
         // 更新随访类型选择器
         const followupTypeSelect = document.getElementById('ai-script-followup-type');
@@ -467,10 +486,21 @@ async function prefillScriptForm(customer) {
         
         if (followupType) {
             // 根据客户健康状况选择合适的随访类型
+            const availableTypes = Object.keys(globalFollowupTypeMap);
+            if (availableTypes.length > 0) {
             if (customer.healthStatus && customer.healthStatus.includes('异常')) {
-                followupType.value = '重大阳性检后随访';
+                    // 查找包含"重大阳性"或"异常"的随访类型
+                    const criticalType = availableTypes.find(type => 
+                        type.includes('重大阳性') || type.includes('异常') || type.includes('阳性')
+                    );
+                    followupType.value = criticalType || availableTypes[0];
             } else {
-                followupType.value = '常规检后随访';
+                    // 查找包含"常规"或"普通"的随访类型
+                    const regularType = availableTypes.find(type => 
+                        type.includes('常规') || type.includes('普通') || type.includes('一般')
+                    );
+                    followupType.value = regularType || availableTypes[0];
+                }
             }
         }
         
@@ -490,6 +520,12 @@ async function prefillScriptForm(customer) {
             }
             requirements.value = personalizedRequirements;
         }
+
+        const customerId = getCustomerIdFromUrl()
+
+        // 获取最新随访话术记录
+        await loadLatestScriptRecord(customerId);
+        
     } catch (error) {
         console.error('预填充表单失败:', error);
         showToast('预填充表单失败，请稍后重试', 'error');
@@ -497,9 +533,185 @@ async function prefillScriptForm(customer) {
 }
 
 /**
+ * 获取客户最新随访话术记录
+ */
+async function loadLatestScriptRecord(customerId) {
+    try {
+        console.log('开始获取客户最新随访话术记录，客户ID:', customerId);
+        
+        const response = await fetch(`/ai-script/customer/${customerId}/scripts`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            console.log('获取到随访话术记录:', data);
+
+            if (data.success && data.data) {
+                // 获取最新的一条记录
+                const latestRecord = data.data;
+                console.log('最新随访话术记录:', latestRecord);
+
+                
+                // 检查是否有 generatedContent 字段
+                if (latestRecord.generatedContent) {
+                    try {
+                        // 解析 generatedContent 中的 JSON 数据
+                        const contentData = (latestRecord.generatedContent);
+                        
+                         // 提取 script 字段
+                         if (contentData) {
+                             // 显示话术预览
+                             const scriptContent = document.getElementById('ai-script-content');
+                             if (scriptContent) {
+                                 scriptContent.value = contentData;
+                                 console.log('✅ 话术预览已显示');
+                                 
+                                 // 更新按钮状态
+                                 checkDefaultScriptAndShowButtons();
+                             } else {
+                                 console.error('❌ 找不到 ai-script-content 元素');
+                             }
+                        } else {
+                            console.log('generatedContent 中没有 script 字段');
+                            hideScriptPreview();
+                        }
+                    } catch (parseError) {
+                        console.error('解析 generatedContent JSON 失败:', parseError);
+                        console.log('generatedContent 内容:', latestRecord.generatedContent);
+                        hideScriptPreview();
+                    }
+                } else {
+                    console.log('记录中没有 generatedContent 字段');
+                    hideScriptPreview();
+                }
+            } else {
+                console.log('没有找到随访话术记录');
+                hideScriptPreview();
+            }
+        } else {
+            console.warn(`获取随访话术记录失败，状态码: ${response.status}`);
+            hideScriptPreview();
+        }
+    } catch (error) {
+        console.error('获取随访话术记录时发生错误:', error);
+        hideScriptPreview();
+    }
+}
+
+/**
+ * 隐藏话术预览区域
+ */
+function hideScriptPreview() {
+    const scriptContent = document.getElementById('ai-script-content');
+    if (scriptContent) {
+        scriptContent.value = '';
+        console.log('话术预览已清空');
+        
+        // 更新按钮状态
+        checkDefaultScriptAndShowButtons();
+    } else {
+        console.error('❌ 找不到 ai-script-content 元素');
+    }
+}
+
+/**
+ * 调用AI生成话术接口
+ * @param {object} params - 生成参数
+ * @param {string} params.followupType - 随访类型
+ * @param {string} params.tone - 话术语调
+ * @param {string} params.length - 话术长度
+ * @param {string} params.focus - 重点内容
+ * @param {string} params.requirements - 补充要求
+ * @returns {Promise<string>} 生成的话术内容
+ */
+async function callAIGenerateScript(params) {
+    try {
+        console.log('调用AI生成话术接口，参数:', params);
+        
+        // 获取当前客户信息
+        const customerId = getCustomerIdFromUrl();
+        const customer = getCustomerInfoFromPage(customerId);
+        
+        if (!customer) {
+            throw new Error('无法获取客户信息');
+        }
+        
+        // 使用全局随访类型映射表
+        const followupTypeMap = globalFollowupTypeMap;
+        
+        // 准备请求数据，匹配后端DTO结构
+        const requestData = {
+            customerId: customerId,
+            followupType: params.followupType,
+            typeId: followupTypeMap[params.followupType] || 1, // 添加typeId字段
+            scriptTone: params.tone,
+            scriptLength: params.length,
+            keyContent: params.focus,
+            supplementaryRequirements: params.requirements
+        };
+        
+        console.log('发送到AI接口的数据:', requestData);
+        
+        // 调用AI生成接口
+        const response = await fetch('/ai-script/generate-followup-script', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(requestData)
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `AI生成失败，状态码: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('AI接口返回结果:', result);
+        
+        // 检查是否有 generatedContent 字段
+        if (result.success && result.data && result.data.generatedContent) {
+            try {
+                // 解析 generatedContent 中的 JSON 数据
+                const contentData = JSON.parse(result.data.generatedContent);
+                console.log('解析后的 generatedContent:', contentData);
+                
+                // 提取 script 字段
+                if (contentData.script) {
+                    return contentData.script;
+                } else {
+                    throw new Error('generatedContent 中没有 script 字段');
+                }
+            } catch (parseError) {
+                console.error('解析 generatedContent JSON 失败:', parseError);
+                throw new Error('解析生成内容失败: ' + parseError.message);
+            }
+        } else if (result.success && result.data && result.data.script) {
+            return result.data.script;
+        } else if (result.script) {
+            // 兼容直接返回话术的格式
+            return result.script;
+        } else if (result.data && typeof result.data === 'string') {
+            // 如果data直接是话术字符串
+            return result.data;
+        } else {
+            throw new Error(result.message || 'AI生成的话术格式不正确');
+        }
+        
+    } catch (error) {
+        console.error('调用AI生成话术接口失败:', error);
+        throw error;
+    }
+}
+
+/**
  * 生成AI话术
  */
-function generateAIScript() {
+function generateAIScripta() {
     console.log('开始生成AI话术...');
     
     // 获取表单数据
@@ -521,32 +733,26 @@ function generateAIScript() {
     generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>生成中...';
     generateBtn.disabled = true;
     
-    // 显示预览区域
-    const previewArea = document.getElementById('ai-script-preview');
+        // 显示生成中状态
     const scriptContent = document.getElementById('ai-script-content');
-    previewArea.style.display = 'block';
+    if (scriptContent) {
+        scriptContent.value = '正在生成随访话术，请稍候...';
+    }
     
-    // 显示生成中状态
-    scriptContent.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>正在生成随访话术...</div>';
-    
-    // 模拟AI生成过程
-    setTimeout(() => {
-        // 生成个性化随访话术
-        const script = generatePersonalizedScript({
+    // 调用AI生成话术接口
+    callAIGenerateScript({
             followupType,
             tone,
             length,
             focus,
             requirements
-        });
-        
-        scriptContent.innerHTML = script;
-        
-        // 显示使用按钮和提交按钮
-        const useBtn = document.getElementById('ai-script-use-btn');
-        const submitBtn = document.getElementById('submit-ai-script-btn');
-        if (useBtn) useBtn.style.display = 'inline-block';
-        if (submitBtn) submitBtn.style.display = 'inline-block';
+    }).then(async (script) => {
+        // 显示生成的话术在最新记录区域
+        const scriptContent = document.getElementById('ai-script-content');
+        if (scriptContent) {
+            scriptContent.value = script;
+            console.log('✅ 话术预览已显示');
+        }
         
         // 恢复生成按钮
         generateBtn.innerHTML = originalText;
@@ -554,26 +760,291 @@ function generateAIScript() {
         
         showToast('随访话术生成成功！', 'success');
         console.log('话术生成完成:', script);
-    }, 2000);
+        
+        // 刷新最新记录
+        try {
+            const customerId = getCustomerIdFromUrl();
+            if (customerId) {
+                await loadLatestScriptRecord(customerId);
+                console.log('✅ 最新记录已刷新');
+            }
+        } catch (error) {
+            console.error('刷新最新记录失败:', error);
+        }
+    }).catch(error => {
+        console.error('AI生成话术失败:', error);
+        
+        // 生成失败时，使用本地生成的话术作为备选
+        const fallbackScript = generatePersonalizedScript({
+            followupType,
+            tone,
+            length,
+            focus,
+            requirements
+        });
+        
+        // 显示备选话术
+        const scriptContent = document.getElementById('ai-script-content');
+        if (scriptContent) {
+            scriptContent.value = fallbackScript;
+        }
+        
+        // 恢复生成按钮
+        generateBtn.innerHTML = originalText;
+        generateBtn.disabled = false;
+        
+        showToast('AI生成失败，使用本地生成的话术', 'warning');
+        console.log('使用本地生成的话术:', fallbackScript);
+    });
 }
 
 /**
  * 使用AI生成的话术
  */
 function useAIScript() {
-    const scriptContent = document.getElementById('ai-script-content');
-    if (scriptContent && scriptContent.textContent.trim()) {
-        // 复制话术到剪贴板
-        navigator.clipboard.writeText(scriptContent.textContent.trim()).then(() => {
-            showToast('话术已复制到剪贴板', 'success');
-        }).catch(() => {
-            showToast('复制失败，请手动复制', 'error');
-        });
+    // 从最新记录区域获取话术内容
+    const scriptText = document.getElementById('ai-script-content');
+    if (scriptText && scriptText.value.trim()) {
+        const scriptContent = scriptText.value.trim();
         
-        // 显示提交按钮
-        const submitBtn = document.getElementById('submit-ai-script-btn');
-        if (submitBtn) {
-            submitBtn.style.display = 'inline-block';
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
+        if (modal) {
+            modal.hide();
+        }
+        
+        // 创建浮动话术元素
+        createFloatingScript(scriptContent);
+        
+        console.log('✅ 话术已使用，模态框已关闭，浮动元素已创建');
+    } else {
+        showToast('没有可使用的话术内容', 'error');
+    }
+}
+
+/**
+ * 创建浮动话术元素
+ * @param {string} scriptContent - 话术内容
+ */
+function createFloatingScript(scriptContent) {
+    // 移除已存在的浮动话术元素
+    const existingFloat = document.getElementById('floating-script');
+    if (existingFloat) {
+        existingFloat.remove();
+    }
+    
+    // 创建浮动元素
+    const floatingElement = document.createElement('div');
+    floatingElement.id = 'floating-script';
+    
+    // 使用行内样式确保样式生效
+    floatingElement.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        width: 350px;
+        max-height: 500px;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        z-index: 9999;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 14px;
+        animation: slideInFromRight 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    `;
+    
+    // 设置HTML内容
+    floatingElement.innerHTML = `
+        <div id="floating-script-handle" style="
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px 8px 0 0;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        ">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-grip-vertical" style="opacity: 0.8;"></i>
+                <span style="font-weight: 600;">随访话术</span>
+            </div>
+            <button onclick="closeFloatingScript()" style="
+                background: rgba(255, 255, 255, 0.2);
+                border: none;
+                color: white;
+                width: 24px;
+                height: 24px;
+                border-radius: 4px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: background-color 0.2s;
+            " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div style="
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            background: #fafafa;
+            border-radius: 0 0 8px 8px;
+        ">
+            <div style="
+                line-height: 1.6;
+                color: #333;
+                background: white;
+                padding: 16px;
+                border-radius: 6px;
+                border: 1px solid #e8e8e8;
+                white-space: pre-wrap;
+            ">${scriptContent.replace(/\n/g, '<br>')}</div>
+        </div>
+    `;
+    
+    // 添加动画样式
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideInFromRight {
+            from {
+                transform: translateX(100%) scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0) scale(1);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOutToRight {
+            from {
+                transform: translateX(0) scale(1);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%) scale(0.9);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // 添加到页面
+    document.body.appendChild(floatingElement);
+    
+    // 初始化拖拽功能
+    initializeDragFunctionality(floatingElement);
+    
+    console.log('✅ 浮动话术元素已创建');
+}
+
+/**
+ * 关闭浮动话术元素
+ */
+function closeFloatingScript() {
+    const floatingElement = document.getElementById('floating-script');
+    if (floatingElement) {
+        // 添加关闭动画
+        floatingElement.classList.add('closing');
+        
+        // 等待动画完成后移除元素
+        setTimeout(() => {
+            floatingElement.remove();
+            console.log('✅ 浮动话术元素已关闭');
+        }, 300); // 与动画时长一致
+    }
+}
+
+/**
+ * 初始化拖拽功能
+ * @param {HTMLElement} element - 要拖拽的元素
+ */
+function initializeDragFunctionality(element) {
+    const handle = element.querySelector('#floating-script-handle');
+    let isDragging = false;
+    let currentX;
+    let currentY;
+    let initialX;
+    let initialY;
+    let xOffset = 0;
+    let yOffset = 0;
+    
+    // 确保初始位置正确设置
+    element.style.position = 'fixed';
+    element.style.zIndex = '99999';
+    
+    // 设置初始位置在右上角
+    const initialTop = 50;
+    const initialRight = 20;
+    const initialLeft = window.innerWidth - element.offsetWidth - initialRight;
+    
+    element.style.top = initialTop + 'px';
+    element.style.left = initialLeft + 'px';
+    element.style.right = 'auto';
+    
+    handle.addEventListener('mousedown', dragStart);
+    document.addEventListener('mousemove', drag);
+    document.addEventListener('mouseup', dragEnd);
+    
+    // 触摸事件支持
+    handle.addEventListener('touchstart', dragStart);
+    document.addEventListener('touchmove', drag);
+    document.addEventListener('touchend', dragEnd);
+    
+    function dragStart(e) {
+        // 获取当前元素的位置
+        const rect = element.getBoundingClientRect();
+        
+        if (e.type === 'touchstart') {
+            initialX = e.touches[0].clientX - rect.left;
+            initialY = e.touches[0].clientY - rect.top;
+        } else {
+            initialX = e.clientX - rect.left;
+            initialY = e.clientY - rect.top;
+        }
+        
+        if (e.target === handle || handle.contains(e.target)) {
+            isDragging = true;
+            handle.style.cursor = 'grabbing';
+        }
+    }
+    
+    function drag(e) {
+        if (isDragging) {
+            e.preventDefault();
+            
+            if (e.type === 'touchmove') {
+                currentX = e.touches[0].clientX - initialX;
+                currentY = e.touches[0].clientY - initialY;
+            } else {
+                currentX = e.clientX - initialX;
+                currentY = e.clientY - initialY;
+            }
+            
+            // 确保元素不会拖拽到视窗外
+            const elementWidth = element.offsetWidth;
+            const elementHeight = element.offsetHeight;
+            const maxX = window.innerWidth - elementWidth;
+            const maxY = window.innerHeight - elementHeight;
+            
+            currentX = Math.max(0, Math.min(currentX, maxX));
+            currentY = Math.max(0, Math.min(currentY, maxY));
+            
+            // 使用left和top定位，清除right定位
+            element.style.left = currentX + 'px';
+            element.style.top = currentY + 'px';
+            element.style.right = 'auto';
+        }
+    }
+    
+    function dragEnd() {
+        if (isDragging) {
+            isDragging = false;
+            handle.style.cursor = 'grab';
         }
     }
 }
@@ -592,13 +1063,20 @@ async function submitAIScript() {
 
         
         // 获取话术内容
-        const scriptContent = document.getElementById('ai-script-content');
-        if (!scriptContent || !scriptContent.textContent.trim()) {
+        const scriptPreview = document.getElementById('ai-script-preview');
+        if (!scriptPreview) {
+            showToast('找不到话术预览区域', 'error');
+            return;
+        }
+        
+        const scriptText = document.getElementById('ai-script-content');
+
+        if (!scriptText || !scriptText.value.trim()) {
             showToast('没有可提交的话术内容', 'error');
             return;
         }
-
-        debugger
+        
+        const scriptContent = scriptText.value.trim();
         
         // 获取表单数据
         const followupTypeElement = document.getElementById('ai-script-followup-type');
@@ -606,7 +1084,6 @@ async function submitAIScript() {
         const lengthElement = document.getElementById('ai-script-length');
         const focusElement = document.getElementById('ai-script-focus');
         const requirementsElement = document.getElementById('ai-script-requirements');
- debugger       
         // 验证表单元素是否存在
         if (!followupTypeElement || !toneElement || !lengthElement || !focusElement) {
             console.error('表单元素缺失:', {
@@ -657,16 +1134,8 @@ async function submitAIScript() {
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>提交中...';
         submitBtn.disabled = true;
         
-        // 随访类型映射表 - 中文名称到数据库ID的映射
-        const followupTypeMap = {
-            '重大阳性检后随访': 1,
-            '常规检后随访': 2,
-            'VIP检后随访': 3,
-            '重大阳性复查提醒': 4,
-            '生活方式指导': 5,
-            '用药随访': 6,
-            '康复随访': 7
-        };
+        // 使用全局随访类型映射表
+        const followupTypeMap = globalFollowupTypeMap;
         
         // 获取当前用户信息
         const currentUser = getCurrentUserInfo();
@@ -681,7 +1150,7 @@ async function submitAIScript() {
         const submitData = {
             customerId: parseInt(customerId),
             followupTypeId: followupTypeMap[followupType] || 1, // 默认使用ID 1
-            generatedContent: scriptContent.textContent.trim(),
+            generatedContent: scriptContent,
             operatorId: currentUser?.id || '1',
             operatorName: currentUser?.name || '系统用户'
         };
@@ -705,10 +1174,10 @@ async function submitAIScript() {
             showToast('随访话术提交成功！', 'success');
             
             // 提交成功后可以关闭模态框或清空表单
-            const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
-            if (modal) {
-                modal.hide();
-            }
+        const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
+        if (modal) {
+            modal.hide();
+        }
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `提交失败，状态码: ${response.status}`);
@@ -747,20 +1216,20 @@ function generatePersonalizedScript(params) {
     script += `您好${customer.name}，我是您的健康管理师。`;
     
     // 根据随访类型生成内容
-    switch (followupType) {
-        case '重大阳性检后随访':
+    const availableTypes = Object.keys(globalFollowupTypeMap);
+    if (availableTypes.length > 0) {
+        if (followupType.includes('重大阳性') || followupType.includes('异常') || followupType.includes('阳性')) {
             script += `根据您最近的体检报告，发现了一些需要关注的健康指标。我想了解一下您的身体状况恢复得如何？有什么不适的地方吗？`;
-            break;
-        case '重大阳性复查提醒':
+        } else if (followupType.includes('复查') || followupType.includes('提醒')) {
             script += `根据您的体检结果，建议您进行复查。我想提醒您安排时间进行相关检查，确保及时发现和处理健康问题。`;
-            break;
-        case 'VIP检后随访':
+        } else if (followupType.includes('VIP') || followupType.includes('vip')) {
             script += `作为我们的VIP客户，我想了解一下您最近的健康状况。有什么需要特别关注的地方吗？`;
-            break;
-        case '常规检后随访':
+        } else if (followupType.includes('常规') || followupType.includes('普通') || followupType.includes('一般')) {
             script += `根据您最近的体检报告，我想了解一下您的身体状况。有什么需要咨询或关注的地方吗？`;
-            break;
-        default:
+        } else {
+            script += `我想了解一下您最近的健康状况。有什么需要咨询的地方吗？`;
+        }
+    } else {
             script += `我想了解一下您最近的健康状况。有什么需要咨询的地方吗？`;
     }
     
@@ -791,6 +1260,12 @@ function generatePersonalizedScript(params) {
 
 // 使用预设话术
 function usePresetScript() {
+    // 显示待开发中提示
+    showToast('预设话术功能待开发中，敬请期待！', 'info');
+    return;
+
+    // TODO: 以下为预设话术的完整实现代码，待后续开发完成后启用
+    /*
     if (!scriptGenerator) {
         initializeScriptGenerator();
     }
@@ -801,6 +1276,7 @@ function usePresetScript() {
     
     // 加载默认预设话术
     loadPresetScripts();
+    */
 }
 
 // 加载预设话术
@@ -912,6 +1388,12 @@ function useSelectedPresetScript() {
 
 // 自定义话术
 function customScript() {
+    // 显示待开发中提示
+    showToast('自定义话术功能待开发中，敬请期待！', 'info');
+    return;
+
+    // TODO: 以下为自定义话术的完整实现代码，待后续开发完成后启用
+    /*
     // 显示自定义话术模态框
     new bootstrap.Modal(document.getElementById('customScriptModal')).show();
     
@@ -919,6 +1401,7 @@ function customScript() {
     document.getElementById('custom-script-name').value = '';
     document.getElementById('custom-script-content').value = '';
     document.getElementById('custom-script-notes').value = '';
+    */
 }
 
 // 保存自定义话术
@@ -1002,23 +1485,6 @@ function displayCurrentScript(content, scriptType = '话术') {
     section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-// 复制当前话术
-function copyCurrentScript() {
-    if (currentScript) {
-        navigator.clipboard.writeText(currentScript).then(() => {
-            showMessage('话术已复制到剪贴板', 'success');
-        }).catch(() => {
-            // 降级处理
-            const textArea = document.createElement('textarea');
-            textArea.value = currentScript;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            showMessage('话术已复制到剪贴板', 'success');
-        });
-    }
-}
 
 // 清除当前话术
 function clearCurrentScript() {
@@ -1034,7 +1500,7 @@ function clearCurrentScript() {
 
 // ==================== 导出新添加的函数到全局作用域 ====================
 window.generateFollowUpScript = generateFollowUpScript;
-window.generateAIScript = generateAIScript;
+window.generateAIScripta = generateAIScripta;
 window.useAIScript = useAIScript;
 window.submitAIScript = submitAIScript;
 window.usePresetScript = usePresetScript;
@@ -1046,6 +1512,14 @@ window.saveCustomScript = saveCustomScript;
 window.useCustomScript = useCustomScript;
 window.displayCurrentScript = displayCurrentScript;
 window.initializeScriptGenerator = initializeScriptGenerator;
+window.callAIGenerateScript = callAIGenerateScript;
+window.loadLatestScriptRecord = loadLatestScriptRecord;
+window.displayLatestScriptRecord = displayLatestScriptRecord;
+window.formatScriptRecord = formatScriptRecord;
+window.clearScriptPreview = clearScriptPreview;
+window.createFloatingScript = createFloatingScript;
+window.closeFloatingScript = closeFloatingScript;
+window.initializeDragFunctionality = initializeDragFunctionality;
 
 /**
  * 复制随访话术到剪贴板
@@ -1105,7 +1579,7 @@ function regenerateScript() {
 function showToast(message, type = 'info') {
     // 创建提示元素
     const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
+    toast.className = `custom-toast custom-toast-${type}`;
     toast.style.cssText = `
         position: fixed;
         top: 20px;
@@ -1119,6 +1593,8 @@ function showToast(message, type = 'info') {
         word-wrap: break-word;
         box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         animation: slideIn 0.3s ease-out;
+        display: block !important;
+        opacity: 1 !important;
     `;
     
     // 根据类型设置样式
@@ -1187,7 +1663,7 @@ class FollowupScriptManager {
         // 绑定AI生成按钮事件
         $(document).on('click', '#generateAIScriptBtn', (e) => {
             e.preventDefault();
-            this.generateAIScript();
+            this.generateAIScripta();
         });
 
         // 绑定保存按钮事件
@@ -1333,65 +1809,6 @@ class FollowupScriptManager {
             `;
             container.append(scriptHtml);
         });
-    }
-
-    // 3. AI生成随访话术接口调用
-    async generateAIScript() {
-        const followupTypeId = $('#followupTypeSelect').val();
-        const customerInfo = $('#customerInfo').val();
-        const additionalNotes = $('#additionalNotes').val();
-
-        if (!followupTypeId) {
-            this.showError('请先选择随访类型');
-            return;
-        }
-
-        if (!customerInfo.trim()) {
-            this.showError('请填写客户基本信息');
-            return;
-        }
-
-        // 显示加载状态
-        const generateBtn = $('#generateAIScriptBtn');
-        const originalText = generateBtn.html();
-        generateBtn.html('<i class="fas fa-spinner fa-spin"></i> 生成中...');
-        generateBtn.prop('disabled', true);
-
-        try {
-            const response = await fetch('/api/followup/scripts/generate-ai', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
-                },
-                body: JSON.stringify({
-                    customerId: this.currentCustomerId,
-                    followupTypeId: followupTypeId,
-                    customerInfo: customerInfo,
-                    additionalNotes: additionalNotes
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            
-            if (data.success) {
-                $('#generatedScript').val(data.data.script);
-                this.showSuccess('AI随访话术生成成功！');
-            } else {
-                throw new Error(data.message || '生成失败');
-            }
-        } catch (error) {
-            console.error('AI生成随访话术失败:', error);
-            this.showError('AI生成随访话术失败: ' + error.message);
-        } finally {
-            // 恢复按钮状态
-            generateBtn.html(originalText);
-            generateBtn.prop('disabled', false);
-        }
     }
 
     // 随访类型变化处理
@@ -1581,7 +1998,13 @@ function testScriptDisplay() {
         const focus = document.getElementById('ai-script-focus');
         const requirements = document.getElementById('ai-script-requirements');
         
-        if (followupType) followupType.value = '常规检后随访';
+        if (followupType) {
+            // 使用全局映射表中的第一个可用类型
+            const availableTypes = Object.keys(globalFollowupTypeMap);
+            if (availableTypes.length > 0) {
+                followupType.value = availableTypes[0];
+            }
+        }
         if (tone) tone.value = 'friendly';
         if (length) length.value = 'short';
         if (focus) focus.value = 'lifestyle';
@@ -1615,6 +2038,9 @@ document.addEventListener('DOMContentLoaded', function() {
         console.error('页面加载时加载随访类型选项失败:', error);
     });
     
+    // 初始化最新记录区域
+    initializeLatestRecordArea();
+    
     // 监听AI话术模态框显示事件，检查是否有默认话术
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
@@ -1637,32 +2063,47 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 /**
+ * 初始化最新记录区域
+ */
+function initializeLatestRecordArea() {
+    console.log('=== 初始化最新记录区域开始 ===');
+    
+    const scriptContent = document.getElementById('ai-script-content');
+    if (scriptContent) {
+        // 设置初始状态
+        scriptContent.value = '';
+        scriptContent.placeholder = '暂无记录，请生成新的随访话术';
+        console.log('✅ 最新记录区域已初始化');
+    } else {
+        console.warn('❌ 找不到最新记录区域元素');
+    }
+    
+    console.log('=== 初始化最新记录区域结束 ===');
+}
+
+/**
  * 检查是否有默认话术，如果有则显示按钮
  */
 function checkDefaultScriptAndShowButtons() {
-    const scriptContent = document.getElementById('ai-script-content');
     const useBtn = document.getElementById('use-ai-script-btn');
     const submitBtn = document.getElementById('submit-ai-script-btn');
     const previewArea = document.getElementById('ai-script-preview');
     
     console.log('=== 检查默认话术开始 ===');
-    console.log('话术内容元素:', scriptContent);
     
-    if (scriptContent) {
-        const content = scriptContent.textContent || scriptContent.innerText || '';
-        const trimmedContent = content.trim();
-        console.log('话术内容:', content);
-        console.log('话术内容长度:', content.length);
-        console.log('去除空格后长度:', trimmedContent.length);
-        console.log('话术内容是否为空:', !trimmedContent);
+    // 检查预览区域是否有内容（不是默认的"暂无记录"状态）
+    if (previewArea) {
+        const hasContent = previewArea.innerHTML && 
+                          !previewArea.innerHTML.includes('暂无记录') &&
+                          !previewArea.innerHTML.includes('alert-light');
         
-        if (trimmedContent) {
-            console.log('✅ 发现默认话术，显示按钮和预览区域');
-            // 确保预览区域可见
-            if (previewArea) {
-                previewArea.style.display = 'block';
-                console.log('预览区域已设置为可见');
-            }
+        console.log('预览区域内容检查:', {
+            hasContent: hasContent,
+            innerHTML: previewArea.innerHTML.substring(0, 100) + '...'
+        });
+        
+        if (hasContent) {
+            console.log('✅ 发现话术内容，显示按钮');
             // 显示按钮
             if (useBtn) {
                 useBtn.style.display = 'inline-block';
@@ -1677,12 +2118,12 @@ function checkDefaultScriptAndShowButtons() {
                 console.error('❌ 找不到提交按钮元素');
             }
         } else {
-            console.log('❌ 话术内容为空，隐藏按钮');
+            console.log('❌ 话术内容为空或为默认状态，隐藏按钮');
             if (useBtn) useBtn.style.display = 'none';
             if (submitBtn) submitBtn.style.display = 'none';
         }
     } else {
-        console.error('❌ 找不到话术内容元素');
+        console.error('❌ 找不到预览区域元素');
     }
     
     console.log('=== 检查默认话术结束 ===');

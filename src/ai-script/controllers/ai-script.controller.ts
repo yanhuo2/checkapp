@@ -1,13 +1,24 @@
-import { Controller, Get, Post, Body, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, ParseIntPipe, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 import { AiScriptService } from '../services/ai-script.service';
 import { CreateAiScriptRecordDto } from '../dto/create-ai-script-record.dto';
+import { GenerateFollowupScriptDto } from '../dto/generate-followup-script.dto';
+import { DifyApiService } from '../../order/dify-api.service';
 
 /**
  * AI话术控制器
  */
 @Controller('ai-script')
 export class AiScriptController {
-  constructor(private readonly aiScriptService: AiScriptService) {}
+  private readonly logger = new Logger(AiScriptController.name);
+
+  constructor(
+    private readonly aiScriptService: AiScriptService,
+    private readonly difyApiService: DifyApiService,
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService
+  ) {}
 
   /**
    * 获取所有随访类型
@@ -27,15 +38,15 @@ export class AiScriptController {
   }
 
   /**
-   * 根据客户ID获取历史随访话术记录
+   * 根据客户ID获取最新一条随访话术记录
    */
   @Get('customer/:customerId/scripts')
   async getCustomerScripts(@Param('customerId', ParseIntPipe) customerId: number) {
     try {
-      const scripts = await this.aiScriptService.getCustomerScripts(customerId);
+      const latestScript = await this.aiScriptService.getLatestCustomerScript(customerId);
       return {
         success: true,
-        data: scripts
+        data: latestScript
       };
     } catch (error) {
       return {
@@ -108,6 +119,91 @@ export class AiScriptController {
       return {
         success: false,
         message: `获取记录失败: ${error.message}`,
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * 生成AI随访话术
+   */
+  @Post('generate-followup-script')
+  async generateFollowupScript(@Body() generateScriptDto: GenerateFollowupScriptDto) {
+    try {
+      const {
+        customerId,
+        followupType,
+        typeId,
+        scriptTone,
+        scriptLength,
+        keyContent,
+        supplementaryRequirements
+      } = generateScriptDto;
+
+      // 1. 获取客户健康记录数据
+      const healthRecordResponse = await this.httpService.axiosRef.get(
+        `http://localhost:3000/api/health-record?customerId=${customerId}`
+      );
+      
+      if (healthRecordResponse.status !== 200) {
+        throw new Error(`获取健康记录失败: ${healthRecordResponse.statusText}`);
+      }
+      
+      const healthRecordData = healthRecordResponse?.data?.data;
+
+
+      // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
+      const scriptApiKey = this.configService.get('DIFY_API_KEY_Script_AiDify');
+      
+      // 1. 上传健康记录数据
+      const fileId = await this.difyApiService.uploadFile(
+        healthRecordData,
+        `ai-script-${customerId}.json`,
+        scriptApiKey
+      );
+
+      // 2. 执行工作流
+      const inputs = {
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: fileId,
+          type: "custom",
+        },
+        order_id: customerId.toString(),
+        task_type: 'followup_script_generation',
+        script_config: {
+          followupType,
+          scriptTone,
+          scriptLength,
+          keyContent,
+          supplementaryRequirements
+        }
+      };
+      
+      // 工作流输出参数
+      const workflowResult = await this.difyApiService.runWorkflow(inputs, scriptApiKey);
+
+      // 3. 解析结果
+      let aiResult = workflowResult?.text;
+
+      // 4. 保存话术记录
+      const scriptRecord = await this.aiScriptService.create({
+        customerId: parseInt(customerId),
+        followupTypeId: typeId, // 使用typeId而不是转换followupType
+        generatedContent: aiResult,
+        operatorId: 1, // 默认操作员ID，可以根据需要调整
+        operatorName: '系统'
+      });
+
+      return {
+        success: true,
+        message: 'AI随访话术生成成功',
+        data: aiResult
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `生成随访话术失败: ${error.message}`,
         error: error.message
       };
     }

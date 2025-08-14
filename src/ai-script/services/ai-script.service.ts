@@ -35,6 +35,16 @@ export class AiScriptService {
   }
 
   /**
+   * 根据客户ID获取最新一条随访话术记录
+   */
+  async getLatestCustomerScript(customerId: number): Promise<AiScriptRecord | null> {
+    return await this.aiScriptRecordRepository.findOne({ 
+      where: { customerId },
+      order: { createdAt: 'DESC' }
+    });
+  }
+
+  /**
    * 创建AI话术记录
    */
   async create(createAiScriptRecordDto: CreateAiScriptRecordDto): Promise<AiScriptRecord> {

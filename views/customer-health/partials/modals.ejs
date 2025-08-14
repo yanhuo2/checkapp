@@ -265,27 +265,15 @@
 
                 </form>
                 <div id="ai-script-preview">
-                    <hr>
-                    <h6><i class="fas fa-eye me-2"></i>话术预览</h6>
-                    <div class="border rounded p-3 bg-light">
-                        <div id="ai-script-content" style="white-space: pre-line;">您好！我是您的健康管理师，很高兴为您提供检后随访服务。
-
-根据您的体检报告，我注意到您的体重和血脂指标需要关注。建议您：
-
-1. 控制饮食，减少高脂肪、高糖分食物的摄入
-2. 增加运动量，每周至少进行150分钟中等强度运动
-3. 定期监测体重和血脂指标
-4. 如有不适，请及时就医
-
-我们将定期跟进您的健康状况，为您提供个性化的健康建议。您有任何问题都可以随时联系我们。
-
-祝您身体健康！</div>
+                    <div class="mb-3">
+                        <label class="form-label"><i class="fas fa-eye me-2"></i>随访话术</label>
+                        <textarea class="form-control" id="ai-script-content" rows="8" readonly style="white-space: pre-line; resize: vertical;"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                <button type="button" class="btn btn-primary" id="generate-ai-script-btn" onclick="generateAIScript()">
+                <button type="button" class="btn btn-primary" id="generate-ai-script-btn" onclick="generateAIScripta()">
                     <i class="fas fa-robot me-1"></i>生成话术
                 </button>
                 <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()"
