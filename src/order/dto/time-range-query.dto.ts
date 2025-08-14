@@ -59,15 +59,16 @@ export class TimeRangeQueryDto {
   apiId?: number;
 
   @ApiProperty({
-    description: "是否并发处理（true则并发，false则顺序处理）",
-    example: true,
+    description: "并发处理时的并发数量",
+    example: 5,
     required: false,
-    default: true,
+    default: 5,
   })
   @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  isConcurrent?: boolean = false;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  concurrency?: number;
 }
 
 /**

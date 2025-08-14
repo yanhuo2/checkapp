@@ -7,8 +7,16 @@ export class DifyApiService {
   private readonly logger = new Logger(DifyApiService.name);
   private readonly apiKey: string;
   private readonly apiBaseUrl: string;
+  private readonly httpClient: any;
 
-  constructor(private configService: ConfigService) {
+  constructor(private readonly configService: ConfigService) {
+    this.httpClient = axios.create({
+      timeout: 280000, // 280秒超时
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    
     this.apiKey = this.configService.get<string>('DIFY_API_KEY');
     this.apiBaseUrl = this.configService.get<string>('DIFY_API_URL');
   }
@@ -38,7 +46,7 @@ export class DifyApiService {
       };
 
       // 调用Dify API
-      const response = await axios.post(
+      const response = await this.httpClient.post(
         `${this.apiBaseUrl}/chat-messages`,
         requestData,
         {
