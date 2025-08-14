@@ -486,6 +486,7 @@ async function showLoginModal() {
       return;
     }
     
+    // 1. 创建或获取模态框实例
     if (!loginModalInstance) {
       loginModalInstance = createLoginModal();
       
@@ -497,12 +498,13 @@ async function showLoginModal() {
       }
     }
     
-    // 显示模态框前，先清空输入框和错误信息
+    // 2. 处理登录表单
     const usernameInput = document.getElementById('session-username');
     const passwordInput = document.getElementById('session-password');
     const errorElement = document.getElementById('session-login-error');
     const rememberMeCheckbox = document.getElementById('session-remember-me');
     
+    // 清空错误信息
     if (errorElement) errorElement.classList.add('d-none');
     
     // 检查是否有保存的登录信息
@@ -510,6 +512,7 @@ async function showLoginModal() {
     const savedPassword = localStorage.getItem('savedPassword');
     const rememberMe = localStorage.getItem('rememberMe');
     
+    // 填充保存的登录信息
     if (rememberMe === 'true' && savedUsername && savedPassword) {
       debugLog('发现保存的登录信息，自动填充');
       if (usernameInput) usernameInput.value = savedUsername;
@@ -521,19 +524,41 @@ async function showLoginModal() {
       if (rememberMeCheckbox) rememberMeCheckbox.checked = false;
     }
     
-    // 显示模态框
+    // 3. 处理UI层级
+    // 隐藏所有加载遮罩层
+    const loadingOverlays = document.querySelectorAll('[id$="-loading-overlay"], [id^="global-loading"]');
+    loadingOverlays.forEach(overlay => {
+      if (overlay && overlay.style) {
+        overlay.style.display = 'none';
+      }
+    });
+    
+    // 设置模态框z-index
+    const loginModal = document.getElementById('session-login-modal');
+    if (loginModal) {
+      loginModal.style.zIndex = '9999';
+    }
+    
+    // 确保模态框背景也有较高的z-index
+    setTimeout(() => {
+      const modalBackdrops = document.querySelectorAll('.modal-backdrop');
+      modalBackdrops.forEach(backdrop => {
+        backdrop.style.zIndex = '9998';
+      });
+    }, 10);
+    
+    // 4. 显示模态框
     debugLog('显示登录模态框');
     loginModalInstance.show();
     
-    // 聚焦用户名输入框
+    // 5. 聚焦用户名输入框
     if (usernameInput) {
       setTimeout(() => {
         usernameInput.focus();
       }, 500);
     }
     
-    // 添加超时处理，如果30秒内没有交互，则重定向到登录页面
-    // 但只有在用户没有开始输入的情况下才重定向
+    // 6. 添加超时处理
     const timeoutId = setTimeout(() => {
       if (!isSessionValid && document.querySelector('#session-login-modal.show')) {
         const currentUsername = document.getElementById('session-username');
@@ -553,12 +578,13 @@ async function showLoginModal() {
     // 当模态框关闭时清除超时
     const modalElement = document.getElementById('session-login-modal');
     if (modalElement) {
-      modalElement.addEventListener('hidden.bs.modal', () => {
+      modalElement.addEventListener('hidden.bs.modal', function() {
         clearTimeout(timeoutId);
       });
     }
   } catch (error) {
-    debugLog('显示登录模态框时出错，重定向到登录页面', error);
+    debugLog('显示登录模态框时出错', error);
+    // 如果显示模态框失败，重定向到登录页面
     window.location.href = '/login';
   }
 }

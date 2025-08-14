@@ -636,7 +636,7 @@
                     display: flex;
                     justify-content: center;
                     align-items: center;
-                    z-index: 10000;
+                    z-index: 1050;
                     backdrop-filter: blur(2px);
                 `;
                 loadingOverlay.innerHTML = `
@@ -670,6 +670,23 @@
             }
             
                 document.body.appendChild(loadingOverlay);
+                
+                // 监听登录模态框的显示事件，如果登录模态框显示，则隐藏加载遮罩
+                const observer = new MutationObserver(function(mutations) {
+                    mutations.forEach(function(mutation) {
+                        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                            if (document.querySelector('#session-login-modal.show')) {
+                                console.log('检测到登录模态框显示，隐藏加载遮罩');
+                                hideLoadingState();
+                            }
+                        }
+                    });
+                });
+                
+                const loginModal = document.getElementById('session-login-modal');
+                if (loginModal) {
+                    observer.observe(loginModal, { attributes: true });
+                }
             }
 
             function hideLoadingState() {
