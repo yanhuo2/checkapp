@@ -196,7 +196,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-      customerId: (req.query.customerId as string) || '1646'
+              customerId: (req.query.customerId as string) || '3981'
     });
   }
 
@@ -246,6 +246,67 @@ export class WebController {
         error: true,
         message: `AI服务暂时不可用: ${error.message}`,
         AdviceTypeID,
+      };
+    }
+  }
+
+  /**
+   * AI生成随访话术
+   */
+  @Post('/api/ai/generate-script')
+  async generateFollowupScript(@Body() body: any) {
+    try {
+      const { customerId, customerName, customerPhone, purpose, context } = body;
+      
+      if (!customerId || !customerName) {
+        return {
+          success: false,
+          message: '缺少必要参数'
+        };
+      }
+
+      // 构建AI提示词
+      const systemPrompt = `你是一位专业的健康管理师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
+      
+      const userPrompt = `请为以下客户生成随访话术：
+客户姓名：${customerName}
+客户电话：${customerPhone || '未知'}
+随访目的：${purpose || '健康管理随访'}
+随访背景：${context || '定期健康随访'}
+
+要求：
+1. 话术要专业、友好、自然
+2. 体现对客户的关心和重视
+3. 语言要简洁明了，易于理解
+4. 适合电话沟通使用
+5. 包含适当的问候和结束语
+
+请生成一段完整的随访话术：`;
+
+      // 调用AI服务
+      const result = await this.webService.AI_query(systemPrompt, userPrompt, 'followup-script');
+      
+      if (result.error) {
+        return {
+          success: false,
+          message: result.message || 'AI服务暂时不可用'
+        };
+      }
+
+      return {
+        success: true,
+        data: {
+          script: result.Result,
+          customerId: customerId,
+          timestamp: new Date().toISOString()
+        }
+      };
+
+    } catch (error) {
+      console.error('生成随访话术失败:', error);
+      return {
+        success: false,
+        message: '生成随访话术失败，请稍后重试'
       };
     }
   }

@@ -313,9 +313,9 @@ function selectCustomer(id, name, phone) {
     console.log('选择客户:', { id, name, phone });
 }
 
-// 生成AI话术
-function generateAIScript() {
-    console.log('生成AI话术');
+// 生成AI话术（模态框版本）
+function generateAIScriptModal() {
+    console.log('生成AI话术（模态框版本）');
     
     const formData = {
         followupType: document.getElementById('ai-script-followup-type').value,
@@ -340,28 +340,16 @@ function generateAIScript() {
 如果您有任何疑问，随时可以联系我们。祝您身体健康！`;
     
     // 显示预览
-    const previewDiv = document.getElementById('ai-script-preview');
     const contentDiv = document.getElementById('ai-script-content');
     
-    contentDiv.textContent = mockScript;
-    previewDiv.style.display = 'block';
+    if (contentDiv) {
+        contentDiv.value = mockScript;
+    }
     
     // 显示使用按钮
     document.getElementById('use-ai-script-btn').style.display = 'inline-block';
 }
 
-// 使用AI话术
-function useAIScript() {
-    console.log('使用AI话术');
-    
-    const script = document.getElementById('ai-script-content').textContent;
-    
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
-    modal.hide();
-    
-    alert('话术已应用！');
-}
 
 // 保存自定义话术
 function saveCustomScript() {
@@ -416,8 +404,7 @@ window.saveCheckinGoal = saveCheckinGoal;
 window.saveRelation = saveRelation;
 window.saveHealthItem = saveHealthItem;
 window.saveBasicInfo = saveBasicInfo;
-window.generateAIScript = generateAIScript;
-window.useAIScript = useAIScript;
+window.generateAIScriptModal = generateAIScriptModal;
 window.saveCustomScript = saveCustomScript;
 window.confirmTransfer = confirmTransfer;
 window.setupCustomerSearch = setupCustomerSearch;

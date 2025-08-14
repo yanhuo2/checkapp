@@ -4936,3 +4936,89 @@
     color: #495057;
     font-weight: 600;
 }
+
+/* 随访话术显示区域样式 */
+.script-display-area {
+    margin-top: 20px;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    background: #f8f9fa;
+    overflow: hidden;
+    position: relative;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.script-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: #e3f2fd;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.script-header h5 {
+    margin: 0;
+    color: #1976d2;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.script-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.script-actions .btn {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.script-content {
+    padding: 20px;
+    background: white;
+    min-height: 120px;
+    line-height: 1.6;
+    color: #333;
+    white-space: pre-wrap;
+    font-size: 14px;
+}
+
+.script-content .text-center {
+    text-align: center;
+}
+
+.script-content .text-muted {
+    color: #6c757d;
+}
+
+/* 话术按钮样式优化 */
+.action-buttons .action-btn {
+    transition: all 0.3s ease;
+}
+
+.action-buttons .action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .script-header {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+    
+    .script-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+    
+    .script-content {
+        padding: 15px;
+        font-size: 13px;
+    }
+}
