@@ -83,6 +83,12 @@ export class Order {
   // 虚拟列，存储数据来源名称
   data_source_name?: string;
 
+  // 虚拟列，存储诊断摘要数组
+  summaries?: Array<{
+    summaryId: number;
+    diagnosisName: string;
+  }>;
+
   @ManyToOne(() => Customer, (customer) => customer.orders)
   @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
   customer: Customer;

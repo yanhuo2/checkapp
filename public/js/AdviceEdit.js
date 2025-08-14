@@ -315,28 +315,19 @@ document.addEventListener('DOMContentLoaded', () => {
         orderIdDisplayElement.textContent = orderData.Order_Code || '-';
       }
 
-      // 填充诊断名称 - 检查多个可能的字段名
-      const diagnosisNames =
-        orderData.diagnosis_names ||
-        orderData.diagnosisNames ||
-        orderData.DiagnosisNames ||
-        orderData.diagnosis_name ||
-        '';
+      // 填充诊断名称 - 使用新的summaries数组格式
+      const summaries = orderData.summaries || [];
       
-      // 首先将英文逗号统一转换为中文逗号
-      const normalizedDiagnosisNames = diagnosisNames.replace(/,/g, '，');
-      
-      // 然后按中文逗号分割，同时支持旧的|||分隔符
-      const diagnosisArray = normalizedDiagnosisNames
-        ? normalizedDiagnosisNames
-            .split(/，|\|\|\|/)  // 同时支持中文逗号和|||分隔符
-            .map((name) => name.trim())
-            .filter(Boolean)
-        : [];
+      // 从summaries数组中提取诊断信息
+      const diagnosisArray = summaries
+        .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
+        .map(summary => ({
+          name: summary.diagnosisName,
+          summaryId: summary.summaryId
+        }));
 
-      console.log('Diagnosis names data:', {
-        original: diagnosisNames,
-        normalized: normalizedDiagnosisNames,
+      console.log('Diagnosis data:', {
+        summaries: summaries,
         processed: diagnosisArray,
         orderData: orderData,
       });
@@ -346,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (diagnosisNamesElement) {
         if (diagnosisArray.length > 0) {
           diagnosisNamesElement.innerHTML = diagnosisArray
-            .map((name) => `<div class="diagnosis-badge">${name}</div>`)
+            .map((item) => `<div class="diagnosis-badge" data-summary-id="${item.summaryId}">${item.name}</div>`)
             .join('');
         } else {
           diagnosisNamesElement.innerHTML =

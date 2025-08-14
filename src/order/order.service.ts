@@ -492,11 +492,7 @@ export class OrderService {
              JOIN Review r ON or_r.ReviewID = r.ID 
              WHERE or_r.OrderID = o.ID 
              LIMIT 1) as ReviewID,
-            -- 诊断名称直接从关联表查询，避免子查询
-            (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
-             FROM Order_Summary os 
-             JOIN Summary s ON os.SummaryID = s.ID 
-             WHERE os.OrderID = o.ID) as diagnosisNames,
+            -- 诊断名称将通过summaries数组返回
             -- 最新的建议模块ID和相关信息
             (SELECT a.Advice_Module_ID 
              FROM Advice a 
@@ -547,7 +543,29 @@ export class OrderService {
         throw new Error(`未找到ID为 ${orderId} 的订单`);
       }
 
-      return result;
+      // 为每个订单添加summaries数组
+      const ordersWithSummaries = await Promise.all(
+        result.map(async (order) => {
+          const summariesQuery = `
+            SELECT 
+              s.ID as summaryId,
+              s.diagnosisName
+            FROM Order_Summary os 
+            JOIN Summary s ON os.SummaryID = s.ID 
+            WHERE os.OrderID = ? AND s.diagnosisName IS NOT NULL AND s.diagnosisName != ''
+            ORDER BY s.ID
+          `;
+          
+          const summaries = await this.orderRepository.query(summariesQuery, [order.ID]);
+          
+          return {
+            ...order,
+            summaries: summaries || []
+          };
+        })
+      );
+
+      return ordersWithSummaries;
     } catch (error) {
       this.logger.error(`订单查询失败: ${error.message}`);
       throw error;
@@ -744,7 +762,8 @@ export class OrderService {
   // 通过客户ID获取订单信息
   async findByCustomerId(customerId: string): Promise<any[]> {
     try {
-      const query = `
+      // 先获取订单基本信息
+      const orderQuery = `
         SELECT 
           o.ID,
           o.Customer_ID,
@@ -761,11 +780,7 @@ export class OrderService {
           c.birthday AS customer_birthday,
           c.Customer_Number AS customer_number,
           (SELECT Phone FROM Customer_Phone WHERE Customer_ID = c.ID LIMIT 1) AS customer_phone,
-          COALESCE(hsa.name, '-') AS data_source_name,
-          (SELECT GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') 
-           FROM Order_Summary os 
-           JOIN Summary s ON os.SummaryID = s.ID 
-           WHERE os.OrderID = o.ID) AS diagnosisNames
+          COALESCE(hsa.name, '-') AS data_source_name
         FROM Orders o
         LEFT JOIN Customer c ON o.Customer_ID = c.ID
         LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
@@ -773,7 +788,48 @@ export class OrderService {
         ORDER BY o.Order_Time DESC
       `;
 
-      return this.orderRepository.query(query, [parseInt(customerId)]);
+      const orders = await this.orderRepository.query(orderQuery, [parseInt(customerId)]);
+      
+      if (!orders || orders.length === 0) {
+        return [];
+      }
+
+      // 获取所有订单ID
+      const orderIds = orders.map(order => order.ID);
+
+      // 获取订单对应的summaries信息
+      const summariesQuery = `
+        SELECT 
+          os.OrderID,
+          s.ID as summaryId,
+          s.diagnosisName
+        FROM Order_Summary os 
+        JOIN Summary s ON os.SummaryID = s.ID 
+        WHERE os.OrderID IN (${orderIds.map(() => '?').join(',')})
+        ORDER BY os.OrderID, s.ID
+      `;
+
+      const summariesData = await this.orderRepository.query(summariesQuery, orderIds);
+
+      // 将summaries数据按订单ID分组
+      const summariesByOrderId = summariesData.reduce((acc, summary) => {
+        if (!acc[summary.OrderID]) {
+          acc[summary.OrderID] = [];
+        }
+        acc[summary.OrderID].push({
+          summaryId: summary.summaryId,
+          diagnosisName: summary.diagnosisName
+        });
+        return acc;
+      }, {});
+
+      // 为每个订单添加summaries数组
+      const result = orders.map(order => ({
+        ...order,
+        summaries: summariesByOrderId[order.ID] || []
+      }));
+
+      return result;
     } catch (error) {
       this.logger.error(
         `通过客户ID获取订单失败: ${error.message}`,
