@@ -37,7 +37,6 @@
     "class-validator": "^0.14.1",
     "connect-sqlite3": "^0.9.15",
     "crypto": "^1.0.1",
-    "form-data": "^4.0.1",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "exceljs": "^4.4.0",
