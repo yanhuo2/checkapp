@@ -1,202 +1,66 @@
-import { Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import axios, { AxiosInstance } from "axios";
-import FormData = require("form-data");
+import { Injectable, Logger } from '@nestjs/common';
+import axios from 'axios';
+import { ConfigService } from '@nestjs/config';
 
-/**
- * Dify API调用服务
- */
 @Injectable()
 export class DifyApiService {
   private readonly logger = new Logger(DifyApiService.name);
-  private readonly httpClient: AxiosInstance;
+  private readonly apiKey: string;
+  private readonly apiBaseUrl: string;
 
-  constructor(private readonly configService: ConfigService) {
-    this.httpClient = axios.create({
-      timeout: 180000, // 180秒超时
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+  constructor(private configService: ConfigService) {
+    this.apiKey = this.configService.get<string>('DIFY_API_KEY');
+    this.apiBaseUrl = this.configService.get<string>('DIFY_API_URL');
   }
 
   /**
-   * 上传文件到Dify，实现无文件落地上传
-   * @param jsonData 要上传的JSON数据
-   * @param filename 文件名（可选，默认为health-record.json）
-   * @returns 文件ID
-   */
-  async uploadFile(
-    jsonData: any,
-    filename: string = "health-record.json",
-    apiKey?: string
-  ): Promise<string> {
-    try {
-      this.logger.log(`开始上传文件到Dify: ${filename}`);
-
-      // 将JSON数据转换为Buffer
-      const jsonBuffer = Buffer.from(
-        JSON.stringify(jsonData, null, 2),
-        "utf-8"
-      );
-
-      // 创建FormData
-      const formData = new FormData();
-      formData.append("file", jsonBuffer, {
-        filename,
-        contentType: "application/json",
-      });
-      formData.append("user", "system"); // 默认用户
-
-      const uploadUrl = this.configService.get(
-        "DIFY_UPLOAD_URL",
-        "https://api.dify.ai/v1/files/upload"
-      );
-
-      const effectiveApiKey = apiKey;
-      const response = await this.httpClient.post(uploadUrl, formData, {
-        headers: {
-          ...formData.getHeaders(),
-          Authorization: `Bearer ${effectiveApiKey}`,
-        },
-      });
-
-      if (response.data && response.data.id) {
-        this.logger.log(`文件上传成功，文件ID: ${response.data.id}`);
-        return response.data.id;
-      } else {
-        throw new Error("上传响应中没有文件ID");
-      }
-    } catch (error) {
-      this.logger.error(`上传文件到Dify失败: ${error.message}`, error.stack);
-      if (error.response) {
-        this.logger.error(
-          `Dify API响应: ${JSON.stringify(error.response.data)}`
-        );
-      }
-      throw new HttpException(
-        `文件上传失败: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
-
-  /**
-   * 执行Dify工作流（外部传入完整inputs与API Key）
-   * @param inputs 已拼接好的工作流输入
-   * @param apiKey Dify工作流对应的API Key
-   * @returns 工作流执行结果
-   */
-  async runWorkflow(inputs: Record<string, any>, apiKey: string): Promise<any> {
-    try {
-      const resolvedWorkflowUrl = this.configService.get(
-        "DIFY_WORKFLOW_URL",
-        "https://api.dify.ai/v1/workflows/run"
-      );
-
-      this.logger.log(`开始执行Dify工作流，URL: ${resolvedWorkflowUrl}`);
-
-      const requestData = {
-        inputs,
-        response_mode: "blocking",
-        user: "system",
-      };
-
-      const response = await this.httpClient.post(
-        resolvedWorkflowUrl,
-        requestData,
-        {
-          headers: { Authorization: `Bearer ${apiKey}` },
-        }
-      );
-
-      if (response.data) {
-        this.logger.log(`工作流执行完成`);
-
-        // 尝试解析返回的数据
-        let result = response.data;
-
-        
-        //返回输出参数
-        return result.data.outputs;
-      } else {
-        throw new Error("工作流执行响应为空");
-      }
-    } catch (error) {
-      this.logger.error(`执行Dify工作流失败: ${error.message}`, error.stack);
-      if (error.response) {
-        this.logger.error(
-          `Dify API响应: ${JSON.stringify(error.response.data)}`
-        );
-      }
-      throw new HttpException(
-        `工作流执行失败: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
-
-  /**
-   * 处理健康记录数据并生成AI分析
-   * @param healthRecordData 健康记录数据
+   * 处理健康档案并生成AI分析
+   * @param healthRecordData 健康档案数据
    * @param orderId 订单ID
    * @returns AI分析结果
    */
-  async processHealthRecord(
-    healthRecordData: any,
-    orderId: string,
-    options?: {
-      extraInputs?: Record<string, any>;
-    }
-  ): Promise<any> {
+  async processHealthRecord(healthRecordData: any, orderId: string): Promise<any> {
     try {
-      this.logger.log(`开始处理订单 ${orderId} 的健康记录数据`);
+      this.logger.log(`开始处理订单 ${orderId} 的健康档案数据`);
 
-      // 1. 上传健康记录数据
-      const effectiveApiKey = this.configService.get(
-        "DIFY_API_KEY_Summary_AiDify",
-        ""
-      );
-      const fileId = await this.uploadFile(
-        healthRecordData,
-        `health-record-${orderId}.json`,
-        effectiveApiKey
-      );
-
-      // 2. 执行工作流
-      const inputs = {
-        // 由调用方可完全覆盖/传入，但此处提供常用文件输入封装
-        customerFileJson: {
-          transfer_method: "local_file",
-          upload_file_id: fileId,
-          type: "custom",
-        },
-        order_id: orderId,
-        ...(options?.extraInputs || {}),
-      };
-      //工作流输出参数
-      const workflowResult = await this.runWorkflow(inputs, effectiveApiKey);
-
-      // 3. 解析结果
-      let analysisResult = workflowResult?.text;
-
-      // 4. 如果结果是字符串，尝试解析为JSON
-      if (typeof analysisResult === "string") {
-        try {
-          analysisResult = JSON.parse(analysisResult);
-        } catch (parseError) {
-          this.logger.warn("无法解析工作流结果为JSON，保持原始格式");
-        }
+      if (!this.apiKey || !this.apiBaseUrl) {
+        throw new Error('Dify API配置缺失，请检查环境变量');
       }
 
-      this.logger.log(`订单 ${orderId} 的健康记录处理完成`);
-      return analysisResult;
-    } catch (error) {
-      this.logger.error(
-        `处理订单 ${orderId} 的健康记录失败: ${error.message}`,
-        error.stack
+      // 准备请求数据
+      const requestData = {
+        inputs: {
+          healthRecord: JSON.stringify(healthRecordData)
+        },
+        query: "请分析这份健康档案并生成健康建议",
+        response_mode: "blocking",
+        user: `order_${orderId}`
+      };
+
+      // 调用Dify API
+      const response = await axios.post(
+        `${this.apiBaseUrl}/chat-messages`,
+        requestData,
+        {
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json'
+          }
+        }
       );
+
+      // 处理响应
+      if (response.status !== 200) {
+        throw new Error(`Dify API请求失败: ${response.status} ${response.statusText}`);
+      }
+
+      const result = response.data;
+      this.logger.log(`订单 ${orderId} 的健康档案处理完成`);
+
+      return result;
+    } catch (error) {
+      this.logger.error(`处理健康档案失败: ${error.message}`, error.stack);
       throw error;
     }
   }
-}
+} 

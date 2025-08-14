@@ -1,15 +1,15 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, Connection } from "typeorm";
-import { Customer } from "../customer/entities/customer.entity";
-import { CustomerMedicalHistory } from "../medical-history/entities/medical-history.entity";
-import { CustomerMedication } from "../medication/entities/medication.entity";
-import { CustomerLifestyleDetail } from "../lifestyle/entities/lifestyle.entity";
-import { PhysicalExamRecordEntity } from "../data-sync/entities/physical-exam-record.entity";
-import { Exam } from "../exam/entities/exam.entity";
-import { ExamDetails } from "../exam/entities/exam-details.entity";
-import { SurveyResponse } from "../survey-response/entities/survey-response.entity";
-import { Dictionary } from "../dictionary/entities/dictionary.entity";
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, Connection } from 'typeorm';
+import { Customer } from '../customer/entities/customer.entity';
+import { CustomerMedicalHistory } from '../medical-history/entities/medical-history.entity';
+import { CustomerMedication } from '../medication/entities/medication.entity';
+import { CustomerLifestyleDetail } from '../lifestyle/entities/lifestyle.entity';
+import { PhysicalExamRecordEntity } from '../data-sync/entities/physical-exam-record.entity';
+import { Exam } from '../exam/entities/exam.entity';
+import { ExamDetails } from '../exam/entities/exam-details.entity';
+import { SurveyResponse } from '../survey-response/entities/survey-response.entity';
+import { Dictionary } from '../dictionary/entities/dictionary.entity';
 
 @Injectable()
 export class HealthRecordService {
@@ -34,23 +34,18 @@ export class HealthRecordService {
     private readonly surveyRepository: Repository<SurveyResponse>,
     @InjectRepository(Dictionary)
     private readonly dictionaryRepository: Repository<Dictionary>,
-    private readonly connection: Connection
+    private readonly connection: Connection,
   ) {}
 
-  async findCustomerByNumberAndName(
-    customerNumber: string,
-    name: string
-  ): Promise<Customer> {
+  async findCustomerByNumberAndName(customerNumber: string, name: string): Promise<Customer> {
     const customer = await this.customerRepository
-      .createQueryBuilder("c")
-      .where("c.Customer_Number = :customerNumber", { customerNumber })
-      .andWhere("c.name = :name", { name })
+      .createQueryBuilder('c')
+      .where('c.Customer_Number = :customerNumber', { customerNumber })
+      .andWhere('c.name = :name', { name })
       .getOne();
 
     if (!customer) {
-      throw new NotFoundException(
-        `未找到身份证号为 ${customerNumber} 且姓名为 ${name} 的客户`
-      );
+      throw new NotFoundException(`未找到身份证号为 ${customerNumber} 且姓名为 ${name} 的客户`);
     }
 
     return customer;
@@ -58,8 +53,8 @@ export class HealthRecordService {
 
   async findCustomerById(customerId: number): Promise<Customer> {
     const customer = await this.customerRepository
-      .createQueryBuilder("c")
-      .where("c.ID = :customerId", { customerId })
+      .createQueryBuilder('c')
+      .where('c.ID = :customerId', { customerId })
       .getOne();
 
     if (!customer) {
@@ -72,26 +67,26 @@ export class HealthRecordService {
   async getBasicInfo(customerId: number): Promise<any> {
     try {
       const basicInfo = await this.customerRepository
-        .createQueryBuilder("c")
-        .leftJoinAndSelect("Customer_Phone", "cp", "cp.Customer_ID = c.ID")
+        .createQueryBuilder('c')
+        .leftJoinAndSelect('Customer_Phone', 'cp', 'cp.Customer_ID = c.ID')
         .select([
-          "c.ID as ID",
-          "c.Customer_Number as customerNumber",
-          "c.name as name",
-          "c.gender as gender",
-          "c.birthday as birthday",
-          "c.status as status",
-          "c.email as email",
-          "c.address as address",
-          "c.occupation as occupation",
-          "c.marital_status as maritalStatus",
-          "c.insurance_type as insuranceType",
-          "c.blood_type as bloodType",
-          "c.emergency_contact as emergencyContact",
-          "c.emergency_phone as emergencyPhone",
-          "cp.Phone as phone",
+          'c.ID as ID',
+          'c.Customer_Number as customerNumber',
+          'c.name as name',
+          'c.gender as gender',
+          'c.birthday as birthday',
+          'c.status as status',
+          'c.email as email',
+          'c.address as address',
+          'c.occupation as occupation',
+          'c.marital_status as maritalStatus',
+          'c.insurance_type as insuranceType',
+          'c.blood_type as bloodType',
+          'c.emergency_contact as emergencyContact',
+          'c.emergency_phone as emergencyPhone',
+          'cp.Phone as phone'
         ])
-        .where("c.ID = :id", { id: customerId })
+        .where('c.ID = :id', { id: customerId })
         .getRawOne();
 
       return basicInfo;
@@ -104,20 +99,20 @@ export class HealthRecordService {
   async getMedicalHistory(customerId: number): Promise<any[]> {
     try {
       const medicalHistory = await this.medicalHistoryRepository
-        .createQueryBuilder("mh")
-        .leftJoinAndSelect("mh.dictionary", "dict")
+        .createQueryBuilder('mh')
+        .leftJoinAndSelect('mh.dictionary', 'dict')
         .select([
-          "mh.historyId as historyId",
-          "mh.customerId as customerId",
-          "mh.dictId as dictId",
-          "mh.content as content",
-          "mh.operator as operator",
-          "mh.createTime as createTime",
-          "dict.name as typeName",
-          "dict.code as typeCode",
-          "dict.description as typeDescription",
+          'mh.historyId as historyId',
+          'mh.customerId as customerId',
+          'mh.dictId as dictId',
+          'mh.content as content',
+          'mh.operator as operator',
+          'mh.createTime as createTime',
+          'dict.name as typeName',
+          'dict.code as typeCode',
+          'dict.description as typeDescription'
         ])
-        .where("mh.customerId = :customerId", { customerId })
+        .where('mh.customerId = :customerId', { customerId })
         .getRawMany();
 
       return medicalHistory;
@@ -130,20 +125,20 @@ export class HealthRecordService {
   async getMedication(customerId: number): Promise<any[]> {
     try {
       const medication = await this.medicationRepository
-        .createQueryBuilder("med")
-        .leftJoinAndSelect("med.dictionary", "dict")
+        .createQueryBuilder('med')
+        .leftJoinAndSelect('med.dictionary', 'dict')
         .select([
-          "med.medicationId as medicationId",
-          "med.customerId as customerId",
-          "med.dictId as dictId",
-          "med.content as content",
-          "med.operator as operator",
-          "med.createTime as createTime",
-          "dict.name as typeName",
-          "dict.code as typeCode",
-          "dict.description as typeDescription",
+          'med.medicationId as medicationId',
+          'med.customerId as customerId',
+          'med.dictId as dictId',
+          'med.content as content',
+          'med.operator as operator',
+          'med.createTime as createTime',
+          'dict.name as typeName',
+          'dict.code as typeCode',
+          'dict.description as typeDescription'
         ])
-        .where("med.customerId = :customerId", { customerId })
+        .where('med.customerId = :customerId', { customerId })
         .getRawMany();
 
       return medication;
@@ -156,28 +151,25 @@ export class HealthRecordService {
   async getLifestyle(customerId: number): Promise<any[]> {
     try {
       const lifestyle = await this.lifestyleRepository
-        .createQueryBuilder("ls")
-        .leftJoinAndSelect("ls.dictionary", "dict")
+        .createQueryBuilder('ls')
+        .leftJoinAndSelect('ls.dictionary', 'dict')
         .select([
-          "ls.detailId as detailId",
-          "ls.customerId as customerId",
-          "ls.dictId as dictId",
-          "ls.content as content",
-          "ls.operator as operator",
-          "ls.createTime as createTime",
-          "dict.name as typeName",
-          "dict.code as typeCode",
-          "dict.description as typeDescription",
+          'ls.detailId as detailId',
+          'ls.customerId as customerId',
+          'ls.dictId as dictId',
+          'ls.content as content',
+          'ls.operator as operator',
+          'ls.createTime as createTime',
+          'dict.name as typeName',
+          'dict.code as typeCode',
+          'dict.description as typeDescription'
         ])
-        .where("ls.customerId = :customerId", { customerId })
+        .where('ls.customerId = :customerId', { customerId })
         .getRawMany();
 
       return lifestyle;
     } catch (error) {
-      this.logger.error(
-        `获取客户生活方式信息失败: ${error.message}`,
-        error.stack
-      );
+      this.logger.error(`获取客户生活方式信息失败: ${error.message}`, error.stack);
       throw error;
     }
   }
@@ -185,22 +177,22 @@ export class HealthRecordService {
   async getPhysicalExam(customerId: number): Promise<any[]> {
     try {
       const physicalExam = await this.physicalExamRepository
-        .createQueryBuilder("pe")
+        .createQueryBuilder('pe')
         .select([
-          "pe.ID as id",
-          "pe.exam_date as examDate",
-          "pe.height as height",
-          "pe.weight as weight",
-          "pe.bmi as bmi",
-          "pe.bust as bust",
-          "pe.waist as waist",
-          "pe.hip as hip",
-          "pe.systolic_pressure as systolicPressure",
-          "pe.diastolic_pressure as diastolicPressure",
-          "pe.create_time as createTime",
+          'pe.ID as id',
+          'pe.exam_date as examDate',
+          'pe.height as height',
+          'pe.weight as weight',
+          'pe.bmi as bmi',
+          'pe.bust as bust',
+          'pe.waist as waist',
+          'pe.hip as hip',
+          'pe.systolic_pressure as systolicPressure',
+          'pe.diastolic_pressure as diastolicPressure',
+          'pe.create_time as createTime'
         ])
-        .where("pe.userId = :customerId", { customerId })
-        .orderBy("pe.exam_date", "DESC")
+        .where('pe.userId = :customerId', { customerId })
+        .orderBy('pe.exam_date', 'DESC')
         .getRawMany();
 
       return physicalExam;
@@ -210,32 +202,22 @@ export class HealthRecordService {
     }
   }
 
-  async getExam(customerId: number, orderId?: string): Promise<any[]> {
+  async getExam(customerId: number): Promise<any[]> {
     try {
-      let orderIds: number[];
+      // 查询客户的所有订单
+      const orders = await this.connection.query(
+        `SELECT ID FROM Orders WHERE Customer_ID = ?`,
+        [customerId]
+      );
 
-      if (orderId) {
-        // 如果传入了订单ID，直接使用
-        orderIds = [parseInt(orderId)];
-        this.logger.debug(`使用指定订单ID: ${orderId}`);
-      } else {
-        // 查询客户的所有订单
-        const orders = await this.connection.query(
-          `SELECT ID FROM Orders WHERE Customer_ID = ?`,
-          [customerId]
-        );
-
-        this.logger.debug(
-          `客户ID ${customerId} 的订单数量: ${orders?.length || 0}`
-        );
-
-        if (!orders || orders.length === 0) {
-          return [];
-        }
-
-        orderIds = orders.map((order) => order.ID);
-        this.logger.debug(`订单IDs: ${orderIds.join(", ")}`);
+      this.logger.debug(`客户ID ${customerId} 的订单数量: ${orders?.length || 0}`);
+      
+      if (!orders || orders.length === 0) {
+        return [];
       }
+
+      const orderIds = orders.map(order => order.ID);
+      this.logger.debug(`订单IDs: ${orderIds.join(', ')}`);
 
       // 查询订单关联的检查项目
       const orderExams = await this.connection.query(
@@ -248,37 +230,33 @@ export class HealthRecordService {
       );
 
       this.logger.debug(`检查项目数量: ${orderExams?.length || 0}`);
-
+      
       if (!orderExams || orderExams.length === 0) {
         return [];
       }
 
-      const examIds = orderExams.map((oe) => oe.ExamID);
-      this.logger.debug(`检查项目IDs: ${examIds.join(", ")}`);
+      const examIds = orderExams.map(oe => oe.ExamID);
+      this.logger.debug(`检查项目IDs: ${examIds.join(', ')}`);
 
       // 查询检查项目的详细信息 - 这里直接用原生SQL查询替代TypeORM查询
       const examDetailsQuery = `
         SELECT * FROM Exam_Details 
-        WHERE Exam_Main_ID IN (${examIds.join(",")})
+        WHERE Exam_Main_ID IN (${examIds.join(',')})
       `;
-
+      
       const examDetails = await this.connection.query(examDetailsQuery);
-
+      
       this.logger.debug(`查询到的检查详情数量: ${examDetails?.length || 0}`);
-
+      
       if (examDetails?.length === 0) {
-        this.logger.warn(`未找到检查项目 ${examIds.join(",")} 的详细信息`);
+        this.logger.warn(`未找到检查项目 ${examIds.join(',')} 的详细信息`);
       }
 
       // 组织数据结构
-      const examResults = orderExams.map((oe) => {
-        const details = examDetails.filter(
-          (ed) => ed.Exam_Main_ID == oe.ExamID
-        );
-        this.logger.debug(
-          `检查项目 ${oe.ExamID} (${oe.Exam_Name}) 的详情数量: ${details?.length || 0}`
-        );
-
+      const examResults = orderExams.map(oe => {
+        const details = examDetails.filter(ed => ed.Exam_Main_ID == oe.ExamID);
+        this.logger.debug(`检查项目 ${oe.ExamID} (${oe.Exam_Name}) 的详情数量: ${details?.length || 0}`);
+        
         return {
           examId: oe.ExamID,
           examName: oe.Exam_Name,
@@ -287,7 +265,7 @@ export class HealthRecordService {
           orderId: oe.OrderID,
           orderCode: oe.Order_Code,
           orderTime: oe.Order_Time,
-          details: details.map((d) => ({
+          details: details.map(d => ({
             id: d.ID,
             itemName: d.Item_Name,
             textValue: d.Text_Value,
@@ -297,69 +275,14 @@ export class HealthRecordService {
             hint: d.Hint,
             resultFlag: d.Result_Flag,
             isRisk: d.Is_Risk,
-            sort: d.Sort,
-          })),
+            sort: d.Sort
+          }))
         };
       });
 
       return examResults;
     } catch (error) {
       this.logger.error(`获取客户检查项目失败: ${error.message}`, error.stack);
-      throw error;
-    }
-  }
-
-  async getSummaries(customerId: number, orderId?: string): Promise<any[]> {
-    try {
-      let orderIds: number[];
-
-      if (orderId) {
-        // 如果传入了订单ID，直接使用
-        orderIds = [parseInt(orderId)];
-        this.logger.debug(`使用指定订单ID: ${orderId}`);
-      } else {
-        // 查询客户的所有订单
-        const orders = await this.connection.query(
-          `SELECT ID FROM Orders WHERE Customer_ID = ?`,
-          [customerId]
-        );
-
-        this.logger.debug(
-          `客户ID ${customerId} 的订单数量: ${orders?.length || 0}`
-        );
-
-        if (!orders || orders.length === 0) {
-          return [];
-        }
-
-        orderIds = orders.map((order) => order.ID);
-        this.logger.debug(`订单IDs: ${orderIds.join(", ")}`);
-      }
-
-      // 查询订单关联的阳性小结
-      const orderSummarys = await this.connection.query(
-        `SELECT b.ID,b.diagnosisName FROM Order_Summary a  LEFT JOIN Summary b on a. SummaryID=b.ID 
-         WHERE a.OrderID IN (?)`,
-        [orderIds]
-      );
-
-      this.logger.debug(`阳性小结数量: ${orderSummarys?.length || 0}`);
-
-      if (!orderSummarys || orderSummarys.length === 0) {
-        return [];
-      }
-
-      // 组织数据结构
-      const examResults = orderSummarys.map((oe) => {
-        return {
-          id: oe.ID,
-          diagnosisName: oe.diagnosisName,
-        };
-      });
-
-      return examResults;
-    } catch (error) {
-      this.logger.error(`获取客户阳性小结失败: ${error.message}`, error.stack);
       throw error;
     }
   }
@@ -380,8 +303,8 @@ export class HealthRecordService {
 
       // 查询问卷回答
       const surveyResponse = await this.surveyRepository
-        .createQueryBuilder("sr")
-        .where("sr.user_id = :userId", { userId: surveyUserId })
+        .createQueryBuilder('sr')
+        .where('sr.user_id = :userId', { userId: surveyUserId })
         .getOne();
 
       if (!surveyResponse) {
@@ -400,7 +323,7 @@ export class HealthRecordService {
 
       return {
         surveyResponse: surveyResponse,
-        surveyAnalysis: surveyAnalysis || [],
+        surveyAnalysis: surveyAnalysis || []
       };
     } catch (error) {
       this.logger.error(`获取客户问卷信息失败: ${error.message}`, error.stack);
@@ -408,64 +331,7 @@ export class HealthRecordService {
     }
   }
 
-  async findCustomerByOrderId(orderId: string): Promise<Customer> {
-    const order = await this.connection.query(
-      `SELECT Customer_ID FROM Orders WHERE ID = ?`,
-      [orderId]
-    );
-
-    if (!order || order.length === 0) {
-      throw new NotFoundException(`未找到订单ID为 ${orderId} 的订单`);
-    }
-
-    const customerId = order[0].Customer_ID;
-    const customer = await this.customerRepository.findOne({
-      where: { ID: customerId },
-    });
-
-    if (!customer) {
-      throw new NotFoundException(
-        `未找到订单关联的客户，客户ID：${customerId}`
-      );
-    }
-
-    return customer;
-  }
-
-  async getHealthRecordByOrder(
-    orderId: string,
-    options: {
-      includeBasicInfo?: boolean;
-      includeMedicalHistory?: boolean;
-      includeMedication?: boolean;
-      includeLifestyle?: boolean;
-      includePhysicalExam?: boolean;
-      includeExam?: boolean;
-      includeSurvey?: boolean;
-    }
-  ): Promise<any> {
-    try {
-      this.logger.log(`根据订单ID ${orderId} 获取健康档案`);
-
-      // 通过订单ID找到客户
-      const customer = await this.findCustomerByOrderId(orderId);
-
-      // 调用现有的健康档案获取方法，但直接传入客户ID和订单ID
-      return await this.getHealthRecordByCustomerId(
-        customer.ID,
-        options,
-        orderId
-      );
-    } catch (error) {
-      this.logger.error(
-        `根据订单ID获取健康档案失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
-  }
-
-  private async getHealthRecordByCustomerId(
+  async getHealthRecordById(
     customerId: number,
     options: {
       includeBasicInfo?: boolean;
@@ -475,9 +341,7 @@ export class HealthRecordService {
       includePhysicalExam?: boolean;
       includeExam?: boolean;
       includeSurvey?: boolean;
-      includeSummaries?: boolean;
-    },
-    orderId?: string
+    }
   ): Promise<any> {
     try {
       // 默认所有选项都为true
@@ -489,13 +353,12 @@ export class HealthRecordService {
         includePhysicalExam: true,
         includeExam: true,
         includeSurvey: true,
-        includeSummaries: true,
-        ...options,
+        ...options
       };
 
       // 先找到客户
       const customer = await this.findCustomerById(customerId);
-
+      
       const result: any = {};
 
       // 根据选项获取不同类型的数据
@@ -519,31 +382,24 @@ export class HealthRecordService {
         result.physicalExam = await this.getPhysicalExam(customerId);
       }
 
+      if (defaultOptions.includeExam) {
+        result.exam = await this.getExam(customerId);
+      }
+
       if (defaultOptions.includeSurvey) {
         result.survey = await this.getSurvey(customerId);
       }
 
-      if (defaultOptions.includeExam) {
-        result.exam = await this.getExam(customerId, orderId);
-      }
-
-      if (defaultOptions.includeSummaries) {
-        result.summaries = await this.getSummaries(customerId, orderId);
-      }
-
       return result;
     } catch (error) {
-      this.logger.error(
-        `通过ID获取健康档案失败: ${error.message}`,
-        error.stack
-      );
+      this.logger.error(`通过ID获取健康档案失败: ${error.message}`, error.stack);
       throw error;
     }
   }
 
   // 修改原有的getHealthRecord方法，使其支持通过ID或者身份证号+姓名查询
   async getHealthRecord(
-    customerNumber?: string,
+    customerNumber?: string, 
     name?: string,
     customerId?: number,
     options?: {
@@ -566,7 +422,7 @@ export class HealthRecordService {
         includePhysicalExam: true,
         includeExam: true,
         includeSurvey: true,
-        ...options,
+        ...options
       };
 
       // 根据提供的参数选择查询方式
@@ -576,11 +432,11 @@ export class HealthRecordService {
       } else if (customerNumber && name) {
         customer = await this.findCustomerByNumberAndName(customerNumber, name);
       } else {
-        throw new Error("缺少必要的查询参数，请提供客户ID或者身份证号+姓名");
+        throw new Error('缺少必要的查询参数，请提供客户ID或者身份证号+姓名');
       }
-
+      
       const id = customer.ID;
-
+      
       const result: any = {};
 
       // 根据选项获取不同类型的数据
@@ -618,4 +474,44 @@ export class HealthRecordService {
       throw error;
     }
   }
-}
+
+  /**
+   * 通过订单ID获取健康档案
+   * @param orderId 订单ID
+   * @param options 选项配置
+   * @returns 健康档案数据
+   */
+  async getHealthRecordByOrder(
+    orderId: string,
+    options?: {
+      includeBasicInfo?: boolean;
+      includeMedicalHistory?: boolean;
+      includeMedication?: boolean;
+      includeLifestyle?: boolean;
+      includePhysicalExam?: boolean;
+      includeExam?: boolean;
+      includeSurvey?: boolean;
+    }
+  ): Promise<any> {
+    try {
+      this.logger.log(`通过订单ID获取健康档案: ${orderId}`);
+
+      // 1. 先通过订单ID获取客户ID
+      const orderQuery = `SELECT Customer_ID FROM Orders WHERE ID = ?`;
+      const orderResult = await this.connection.query(orderQuery, [orderId]);
+
+      if (!orderResult || orderResult.length === 0) {
+        throw new NotFoundException(`未找到订单: ${orderId}`);
+      }
+
+      const customerId = orderResult[0].Customer_ID;
+      this.logger.log(`订单 ${orderId} 对应的客户ID: ${customerId}`);
+
+      // 2. 使用客户ID获取健康档案
+      return this.getHealthRecordById(customerId, options);
+    } catch (error) {
+      this.logger.error(`通过订单ID获取健康档案失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+} 

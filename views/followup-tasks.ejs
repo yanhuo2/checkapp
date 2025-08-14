@@ -11,10 +11,14 @@
     <link href="/static/css/fonts.css" rel="stylesheet">
     <link href="/static/css/dashboard.css" rel="stylesheet">
     <link href="/static/css/callcenter.css" rel="stylesheet">
+    
+    <!-- 预加载关键脚本 -->
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 </head>
 
 <body>
-    <%- include('partials/navigation', { currentPage: 'followup-tasks' , user: user }) %>
+    <%- include('header', { path: '/followup-tasks' }) %>
 
     <!-- 主要内容区域 -->
     <div class="main-container">
@@ -462,57 +466,93 @@
             // 页面加载时优先初始化数据源，然后显示页面
             document.addEventListener('DOMContentLoaded', async function () {
                 try {
-                    // 显示加载中状态
-                    showLoadingState();
-
-                    // 等待脚本加载完成
-                    await new Promise(resolve => setTimeout(resolve, 500));
-
-                    // 优先尝试 CallCenter API
-                    let dataSourceInitialized = false;
-
-                    if (window.CallCenter && typeof switchDataSource === 'function') {
-                        console.log('检测到 CallCenter API，正在初始化...');
-                        try {
-                            await switchDataSource(true);
-                            console.log('CallCenter API 初始化成功');
-                            dataSourceInitialized = true;
-                        } catch (error) {
-                            console.error('CallCenter API 初始化失败:', error);
-                            console.log('回退到样本数据');
-                        }
+                    // 检查会话状态，如果会话有效则初始化数据源
+                    // 如果会话无效，等待登录成功后再初始化
+                    if (window.sessionCheck && typeof window.sessionCheck.isSessionValid === 'undefined') {
+                        // 确保 sessionCheck 已完全加载
+                        await new Promise(resolve => setTimeout(resolve, 300));
                     }
 
-                    // 如果 API 初始化失败，使用样本数据
-                    if (!dataSourceInitialized) {
-                        console.log('使用样本数据作为后备方案');
-                        if (typeof switchDataSource === 'function') {
-                            await switchDataSource(false);
-                        }
+                    // 标记应用尚未初始化
+                    window.isAppInitialized = false;
+
+                    // 如果会话有效或 sessionCheck 不可用，则直接初始化
+                    if (!window.sessionCheck || window.sessionCheck.isSessionValid !== false) {
+                        await initializeApplication();
+                    } else {
+                        console.log('检测到会话无效，等待用户登录后再初始化应用');
+                        hideLoadingState();
+                        
+                        // 监听会话恢复事件
+                        document.addEventListener('sessionRestored', async function() {
+                            console.log('会话已恢复，开始初始化应用');
+                            if (!window.isAppInitialized) {
+                                await initializeApplication();
+                            }
+                        }, { once: true });
                     }
-
-                    // 隐藏加载状态
-                    hideLoadingState();
-
-                    // 数据源初始化完成后，显示页面
-            const hash = window.location.hash.substring(1); // 去掉 # 号
-            if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
-                        if (typeof showPage === 'function') {
-                showPage(hash);
-                        }
-            } else {
-                // 默认显示随访任务页面
-                        if (typeof showPage === 'function') {
-                showPage('tasks');
-            }
-                    }
-
                 } catch (error) {
                     console.error('初始化过程出现错误:', error);
                     hideLoadingState();
                     showErrorState('系统初始化失败，请刷新页面重试');
                 }
             });
+
+            // 应用初始化函数
+            async function initializeApplication() {
+                if (window.isAppInitialized) {
+                    console.log('应用已初始化，跳过');
+                    return;
+                }
+                
+                // 显示加载中状态
+                showLoadingState('正在初始化数据源...');
+
+                // 等待脚本加载完成
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                // 优先尝试 CallCenter API
+                let dataSourceInitialized = false;
+
+                if (window.CallCenter && typeof switchDataSource === 'function') {
+                    console.log('检测到 CallCenter API，正在初始化...');
+                    try {
+                        await switchDataSource(true);
+                        console.log('CallCenter API 初始化成功');
+                        dataSourceInitialized = true;
+                    } catch (error) {
+                        console.error('CallCenter API 初始化失败:', error);
+                        console.log('回退到样本数据');
+                    }
+                }
+
+                // 如果 API 初始化失败，使用样本数据
+                if (!dataSourceInitialized) {
+                    console.log('使用样本数据作为后备方案');
+                    if (typeof switchDataSource === 'function') {
+                        await switchDataSource(false);
+                    }
+                }
+
+                // 隐藏加载状态
+                hideLoadingState();
+
+                // 标记应用已初始化
+                window.isAppInitialized = true;
+
+                // 数据源初始化完成后，显示页面
+                const hash = window.location.hash.substring(1); // 去掉 # 号
+                if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
+                    if (typeof showPage === 'function') {
+                        showPage(hash);
+                    }
+                } else {
+                    // 默认显示随访任务页面
+                    if (typeof showPage === 'function') {
+                        showPage('tasks');
+                    }
+                }
+            }
 
             // 监听来自其他页面的消息
             window.addEventListener('message', function (event) {
@@ -522,7 +562,13 @@
             });
 
             // 加载状态管理函数
-            function showLoadingState() {
+            function showLoadingState(message = '正在初始化数据源...') {
+                // 如果登录模态框正在显示，不显示加载遮罩
+                if (document.querySelector('#session-login-modal.show')) {
+                    console.log('登录模态框正在显示，不显示加载遮罩');
+                    return;
+                }
+                
                 // 创建全局加载遮罩
                 const loadingOverlay = document.createElement('div');
                 loadingOverlay.id = 'global-loading-overlay';
@@ -551,7 +597,7 @@
                             margin: 0 auto 15px;
                         "></div>
                         <div style="font-size: 16px; color: #666;">
-                            正在初始化数据源...
+                            ${message}
                         </div>
                 </div>
             `;
@@ -667,6 +713,19 @@
                     document.body.appendChild(debugPanel);
                 });
             }
+    </script>
+    <script>
+        // 确保随访任务导航项被选中
+        document.addEventListener('DOMContentLoaded', function() {
+            const taskNav = document.querySelector('.nav-pill[href="/followup-tasks"]');
+            if (taskNav) {
+                taskNav.classList.add('active');
+                const icon = taskNav.querySelector('i');
+                if (icon) {
+                    icon.style.color = 'white';
+                }
+            }
+        });
     </script>
 </body>
 
