@@ -90,28 +90,52 @@
 
     // 显示加载页面
     window.showLoading = function() {
+        console.log('调用showLoading函数');
         const loadingElement = document.getElementById('loading');
         const mainContent = document.getElementById('main-content');
         
-        if (loadingElement) {
-            loadingElement.style.display = 'block';
-        }
         if (mainContent) {
+            console.log('显示loading，隐藏main-content');
             mainContent.style.display = 'none';
+        }
+        
+        if (loadingElement) {
+            loadingElement.style.opacity = '1';
+            loadingElement.style.display = 'block';
+        } else {
+            console.error('找不到loading元素!');
         }
     };
 
     // 隐藏加载页面
     window.hideLoading = function() {
+        console.log('调用hideLoading函数');
         const loadingElement = document.getElementById('loading');
         const mainContent = document.getElementById('main-content');
         
+        // 淡出加载指示器
         if (loadingElement) {
+            console.log('隐藏loading元素');
             loadingElement.style.display = 'none';
+        } else {
+            console.error('找不到loading元素!');
         }
+        
+        // 显示主内容
         if (mainContent) {
+            console.log('显示main-content元素');
+            // 直接显示内容
             mainContent.style.display = 'block';
+            mainContent.style.opacity = '1';
+        } else {
+            console.error('找不到main-content元素!');
         }
     };
+
+    // 在文档加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        // 确保背景颜色一致
+        document.body.style.backgroundColor = '#f5f7fa';
+    });
 
 })();

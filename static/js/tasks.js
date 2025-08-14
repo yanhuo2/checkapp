@@ -1063,6 +1063,15 @@ function initTasksModule() {
 // API相关全局变量
 // (其他变量已删除，只保留API模式需要的变量)
 
+/**
+ * 筛选CallCenter任务
+ */
+function filterCallCenterTasks() {
+    console.log('筛选CallCenter任务');
+    // 这个函数应该返回一个空数组，因为CallCenter API的筛选逻辑在其他地方处理
+    return [];
+}
+
 // 加载任务分类
 async function loadTaskCategories() {
     const container = document.getElementById('task-categories');

@@ -22,20 +22,68 @@ export class HealthRecordController {
   constructor(private readonly healthRecordService: HealthRecordService) {}
 
   @Get()
-  @ApiOperation({ 
-    summary: '获取客户的健康档案', 
-    description: '可通过客户ID或者身份证号+姓名获取健康档案' 
+  @ApiOperation({
+    summary: "获取客户的健康档案",
+    description: "可通过客户ID或者身份证号+姓名获取健康档案",
   })
-  @ApiQuery({ name: 'customerId', description: '客户ID（主键）', required: false, type: Number })
-  @ApiQuery({ name: 'customerNumber', description: '客户身份证号（当未提供客户ID时必填）', required: false })
-  @ApiQuery({ name: 'name', description: '客户姓名（当未提供客户ID时必填）', required: false })
-  @ApiQuery({ name: 'includeBasicInfo', description: '是否包含个人基本信息', required: false, type: Boolean })
-  @ApiQuery({ name: 'includeMedicalHistory', description: '是否包含既往病史', required: false, type: Boolean })
-  @ApiQuery({ name: 'includeMedication', description: '是否包含用药信息', required: false, type: Boolean })
-  @ApiQuery({ name: 'includeLifestyle', description: '是否包含生活方式信息', required: false, type: Boolean })
-  @ApiQuery({ name: 'includePhysicalExam', description: '是否包含体检记录', required: false, type: Boolean })
-  @ApiQuery({ name: 'includeExam', description: '是否包含检查项目', required: false, type: Boolean })
-  @ApiQuery({ name: 'includeSurvey', description: '是否包含问卷信息', required: false, type: Boolean })
+  @ApiQuery({
+    name: "customerId",
+    description: "客户ID（主键）",
+    required: false,
+    type: Number,
+  })
+  @ApiQuery({
+    name: "customerNumber",
+    description: "客户身份证号（当未提供客户ID时必填）",
+    required: false,
+  })
+  @ApiQuery({
+    name: "name",
+    description: "客户姓名（当未提供客户ID时必填）",
+    required: false,
+  })
+  @ApiQuery({
+    name: "includeBasicInfo",
+    description: "是否包含个人基本信息",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includeMedicalHistory",
+    description: "是否包含既往病史",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includeMedication",
+    description: "是否包含用药信息",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includeLifestyle",
+    description: "是否包含生活方式信息",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includePhysicalExam",
+    description: "是否包含体检记录",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includeExam",
+    description: "是否包含检查项目",
+    required: false,
+    type: Boolean,
+  })
+  @ApiQuery({
+    name: "includeSurvey",
+    description: "是否包含问卷信息",
+    required: false,
+    type: Boolean,
+  })
   @ApiResponse({
     status: 200,
     description: "成功获取健康档案",
@@ -52,7 +100,9 @@ export class HealthRecordController {
       if (query.customerId) {
         this.logger.log(`获取客户健康档案，客户ID：${query.customerId}`);
       } else {
-        this.logger.log(`获取客户健康档案，身份证号：${query.customerNumber}，姓名：${query.name}`);
+        this.logger.log(
+          `获取客户健康档案，身份证号：${query.customerNumber}，姓名：${query.name}`
+        );
       }
 
       // 处理查询参数

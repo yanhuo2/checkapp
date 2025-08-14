@@ -19,7 +19,8 @@ body {
     background: rgba(255, 255, 255, 0.95) !important;
     backdrop-filter: blur(10px);
     border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 1rem 0;
+    padding: 1rem 0 0 0; /* 移除底部内边距 */
+    margin-bottom: 0 !important; /* 确保没有底部外边距 */
 }
 
 .brand-icon {

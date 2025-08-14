@@ -17,7 +17,11 @@
         const userId = sessionData.getAttribute('data-user-id');
         const positionId = sessionData.getAttribute('data-position-id');
         
-        if (!userId) return;
+        if (!userId) {
+            // 如果没有用户ID，设置为"未知用户"
+            setDefaultUserInfo('未知用户', '');
+            return;
+        }
         
         // 调用用户API获取用户详细信息
         fetch('/api/users')
@@ -58,7 +62,7 @@
             })
             .catch(error => {
                 console.error('Error fetching user info:', error);
-                setDefaultUserInfo('', '');
+                setDefaultUserInfo('未知用户', '');
             });
         
         // 设置默认用户信息的辅助函数
@@ -81,22 +85,26 @@
             if (window.globalLoading) window.globalLoading.hide();
         }
         
-        // 根据当前路径高亮菜单
-        highlightCurrentMenu();
+        // 等待CSS过渡完成后再处理导航高亮，确保平滑过渡
+        setTimeout(() => {
+            // 根据当前路径高亮菜单
+            highlightCurrentMenu();
+        }, 100);
     });
     
     // 根据当前路径高亮对应的导航菜单
     function highlightCurrentMenu() {
         const pathname = window.location.pathname;
+        console.log('当前路径:', pathname);
         
         // 清除所有活动状态
-        const allNavItems = document.querySelectorAll('.nav-btn');
+        const allNavItems = document.querySelectorAll('.nav-pill');
         allNavItems.forEach(item => item.classList.remove('active'));
         
         // 根据路径设置活动菜单
         if (pathname.includes('/followup-tasks')) {
             setActive('followup-tasks');
-        } else if (pathname.includes('/CustomerList')) {
+        } else if (pathname.includes('/CustomerList') || pathname.includes('/customer-health')) {
             setActive('customer-management');
         } else if (pathname.includes('/Prompt')) {
             setActive('prompt');
@@ -106,23 +114,55 @@
             setActive('statistics');
         } else if (pathname.includes('/Setup') || pathname.includes('/Users') || pathname.includes('/api/batch-sync')) {
             setActive('admin');
+        } else if (pathname.includes('/profile')) {
+            setActive('profile');
         }
+        
+        // 确保图标颜色正确
+        fixIconColors();
     }
     
     // 设置活动菜单的辅助函数
     function setActive(currentPage) {
-        const hrefMap = {
-            'followup-tasks': '/followup-tasks',
-            'customer-management': '/CustomerList',
-            'prompt': '/Prompt',
-            'tools': '/excel-import-v2',
-            'statistics': '/statistics/daily-checkin',
-            'admin': '/Setup'
-        };
-        
-        const navItems = document.querySelectorAll(`.nav-btn[href="${hrefMap[currentPage]}"]`);
-        if (navItems.length > 0) {
+        if (currentPage === 'followup-tasks') {
+            const navItems = document.querySelectorAll('.nav-pill[href="/followup-tasks"]');
             navItems.forEach(item => item.classList.add('active'));
+        } else if (currentPage === 'customer-management') {
+            const navItems = document.querySelectorAll('.nav-pill[href="/CustomerList"]');
+            navItems.forEach(item => item.classList.add('active'));
+        } else if (currentPage === 'prompt') {
+            const navItems = document.querySelectorAll('.nav-pill[href="/Prompt"]');
+            navItems.forEach(item => item.classList.add('active'));
+        } else if (currentPage === 'tools') {
+            // 查找工具下拉菜单并激活
+            const toolsNav = document.querySelector('.nav-pill.dropdown-toggle:has(i.fa-tools)') || 
+                             document.querySelector('.nav-pill.dropdown-toggle i.fa-tools')?.closest('.nav-pill');
+            if (toolsNav) toolsNav.classList.add('active');
+        } else if (currentPage === 'statistics') {
+            // 查找统计数据下拉菜单并激活
+            const statsNav = document.querySelector('.nav-pill.dropdown-toggle:has(i.fa-chart-bar)') || 
+                             document.querySelector('.nav-pill.dropdown-toggle i.fa-chart-bar')?.closest('.nav-pill');
+            if (statsNav) statsNav.classList.add('active');
+        } else if (currentPage === 'admin') {
+            // 查找管理后台下拉菜单并激活
+            const adminNav = document.querySelector('.nav-pill.dropdown-toggle:has(i.fa-cogs)') || 
+                             document.querySelector('.nav-pill.dropdown-toggle i.fa-cogs')?.closest('.nav-pill');
+            if (adminNav) adminNav.classList.add('active');
+        } else if (currentPage === 'profile') {
+            // 个人资料页面不需要高亮导航项
         }
+    }
+    
+    // 修复图标颜色
+    function fixIconColors() {
+        // 重置所有图标颜色
+        document.querySelectorAll('.nav-pill i').forEach(icon => {
+            icon.style.color = '#64748b';
+        });
+        
+        // 设置活动项的图标颜色为白色
+        document.querySelectorAll('.nav-pill.active i').forEach(icon => {
+            icon.style.color = 'white';
+        });
     }
 })(); 
