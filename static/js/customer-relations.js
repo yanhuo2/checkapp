@@ -13,10 +13,11 @@ let currentCustomerIdOne = null;
 // 客户关系管理类
 class CustomerRelationsManager {
     constructor() {
+        this.currentCustomerId = null;
         this.hasDataLoaded = false; // 数据加载状态标志
-
         this.initializeEventListeners();
         
+
         // 如果页面已经设置了客户ID，立即尝试加载数据
         setTimeout(() => {
             if (currentCustomerIdOne && !this.hasDataLoaded) {
@@ -344,6 +345,17 @@ class CustomerRelationsManager {
         });
     }
 
+     getCustomerIdFromCurrentUrl() {
+        // 获取当前页面的 URL 的查询参数部分
+        const params = new URLSearchParams(window.location.search);
+      
+        // 获取 customerId 的值
+        const customerId = params.get('customerId');
+      
+        // 如果 customerId 不存在，返回 null 或者一个默认值
+        return customerId || null;
+      }
+
     /**
      * 保存客户关系
      */
@@ -584,8 +596,8 @@ class CustomerRelationsManager {
         const searchResults = document.getElementById('customer-search-results');
         
         // 清除之前的搜索延时
-        if (relationSearchTimeout) {
-            clearTimeout(relationSearchTimeout);
+        if (this.relationSearchTimeout) {
+            clearTimeout(this.relationSearchTimeout);
         }
         
         if (query.length < 1) {
@@ -594,7 +606,7 @@ class CustomerRelationsManager {
         }
         
         // 延时搜索（防抖）
-        relationSearchTimeout = setTimeout(() => {
+        this.relationSearchTimeout = setTimeout(() => {
             this.performCustomerSearch(query);
         }, 300);
     }
