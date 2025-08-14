@@ -20,4 +20,8 @@ export class CreateAiScriptRecordDto {
   @IsOptional()
   @IsString()
   operatorName?: string;
+
+  @IsOptional()
+  @IsString()
+  fieldsInfo?: string;
 }

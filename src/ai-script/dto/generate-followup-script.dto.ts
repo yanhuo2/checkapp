@@ -31,6 +31,10 @@ export class GenerateFollowupScriptDto {
   @IsOptional()
   @IsString()
   supplementaryRequirements?: string;
+
+  @IsOptional()
+  @IsString()
+  fieldsInfo?: string;
 }
 
 

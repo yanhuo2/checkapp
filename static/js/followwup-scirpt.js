@@ -669,7 +669,8 @@ async function callAIGenerateScript(params) {
             scriptTone: params.tone,
             scriptLength: params.length,
             keyContent: params.focus,
-            supplementaryRequirements: params.requirements
+            supplementaryRequirements: params.requirements,
+            fieldsInfo: params.fieldsInfo // 传递拼接后的字段信息给后端AI服务使用
         };
         
         console.log('发送到AI接口的数据:', requestData);
@@ -727,16 +728,29 @@ async function callAIGenerateScript(params) {
 }
 
 /**
+ * 获取选中选项的显示文本
+ * @param {string} selectId - select元素的ID
+ * @returns {string} 选中选项的显示文本
+ */
+function getSelectedText(selectId) {
+    const selectElement = document.getElementById(selectId);
+    if (selectElement && selectElement.selectedIndex !== -1) {
+        return selectElement.options[selectElement.selectedIndex].text;
+    }
+    return selectElement ? selectElement.value : '';
+}
+
+/**
  * 生成AI话术
  */
 function generateAIScripta() {
     console.log('开始生成AI话术...');
     
-    // 获取表单数据
+    // 获取表单数据 - 对于语调、长度、重点内容获取显示文本而不是value
     const followupType = document.getElementById('ai-script-followup-type').value;
-    const tone = document.getElementById('ai-script-tone').value;
-    const length = document.getElementById('ai-script-length').value;
-    const focus = document.getElementById('ai-script-focus').value;
+    const tone = getSelectedText('ai-script-tone');
+    const length = getSelectedText('ai-script-length');
+    const focus = getSelectedText('ai-script-focus');
     const requirements = document.getElementById('ai-script-requirements').value;
     
     // 验证必填字段
@@ -744,6 +758,17 @@ function generateAIScripta() {
         showToast('请填写完整的生成参数', 'error');
         return;
     }
+    
+    // 使用字段拼接函数
+    const fieldsInfo = concatenateAIScriptFields({
+        followupType: followupType,
+        scriptTone: tone,
+        scriptLength: length,
+        keyContent: focus,
+        supplementaryRequirements: requirements
+    });
+    
+    console.log('字段拼接结果:', fieldsInfo);
     
     // 显示生成中状态
     const generateBtn = document.getElementById('generate-ai-script-btn');
@@ -757,13 +782,14 @@ function generateAIScripta() {
         scriptContent.value = '正在生成随访话术，请稍候...';
     }
     
-    // 调用AI生成话术接口
+    // 调用AI生成话术接口，传递拼接后的字段信息
     callAIGenerateScript({
             followupType,
             tone,
             length,
             focus,
-            requirements
+            requirements,
+            fieldsInfo // 传递拼接后的字段信息
     }).then(async (script) => {
         // 显示生成的话术在最新记录区域
         const scriptContent = document.getElementById('ai-script-content');
@@ -1112,9 +1138,9 @@ async function submitAIScript() {
         }
         
         const followupType = followupTypeElement.value;
-        const tone = toneElement.value;
-        const length = lengthElement.value;
-        const focus = focusElement.value;
+        const tone = getSelectedText('ai-script-tone');
+        const length = getSelectedText('ai-script-length');
+        const focus = getSelectedText('ai-script-focus');
         const requirements = requirementsElement ? requirementsElement.value : '';
         
         // 验证必填字段
@@ -1136,6 +1162,17 @@ async function submitAIScript() {
         }
         
         console.log('表单数据验证通过:', { followupType, tone, length, focus, requirements });
+        
+        // 使用字段拼接函数
+        const fieldsInfo = concatenateAIScriptFields({
+            followupType: followupType,
+            scriptTone: tone,
+            scriptLength: length,
+            keyContent: focus,
+            supplementaryRequirements: requirements
+        });
+        
+        console.log('字段拼接结果:', fieldsInfo);
         
         // 显示提交中状态
         submitBtn = document.getElementById('submit-ai-script-btn');
@@ -1167,7 +1204,8 @@ async function submitAIScript() {
             followupTypeId: followupTypeMap[followupType] || 1, // 默认使用ID 1
             generatedContent: scriptContent,
             operatorId: currentUser?.id || '1',
-            operatorName: currentUser?.name || '系统用户'
+            operatorName: currentUser?.name || '系统用户',
+            fieldsInfo: fieldsInfo // 添加拼接后的字段信息
         };
 
         
@@ -1247,17 +1285,25 @@ function generatePersonalizedScript(params) {
     }
     
     // 根据语调调整语言风格
-    if (tone === 'friendly') {
+    if (tone === '亲切友好') {
         script += `\n\n我们一直很关心您的健康，希望您能保持良好的生活习惯。`;
-    } else if (tone === 'reassuring') {
+    } else if (tone === '安抚鼓励') {
         script += `\n\n请不要太担心，我们会一起制定合适的健康管理方案。`;
+    } else if (tone === '专业医学') {
+        script += `\n\n根据医学建议，建议您按照医嘱进行相关检查和治疗。`;
+    } else if (tone === '通俗易懂') {
+        script += `\n\n用简单的话来说，就是要注意身体健康，有问题及时处理。`;
     }
     
     // 根据重点内容添加建议
-    if (focus === 'lifestyle') {
+    if (focus === '生活方式') {
         script += `\n\n建议您注意饮食均衡，适量运动，保持充足的睡眠。`;
-    } else if (focus === 'emotional') {
+    } else if (focus === '情绪关怀') {
         script += `\n\n保持积极乐观的心态对健康也很重要，有什么困扰可以随时和我们沟通。`;
+    } else if (focus === '医学重点') {
+        script += `\n\n从医学角度来看，建议您定期复查，密切关注相关指标变化。`;
+    } else if (focus === '实用建议') {
+        script += `\n\n给您一些实用的建议：注意日常保健，有异常情况及时就医。`;
     }
     
     // 添加个性化要求
@@ -1560,6 +1606,7 @@ window.createFloatingScript = createFloatingScript;
 window.closeFloatingScript = closeFloatingScript;
 window.initializeDragFunctionality = initializeDragFunctionality;
 window.safeCloseModal = safeCloseModal;
+window.getSelectedText = getSelectedText;
 
 /**
  * 复制随访话术到剪贴板
@@ -2157,6 +2204,109 @@ function testScriptDisplay() {
 
 // 暴露测试函数到全局
 window.testScriptDisplay = testScriptDisplay;
+
+/**
+ * 测试字段传值功能
+ */
+function testFieldValues() {
+    console.log('=== 测试字段传值功能开始 ===');
+    
+    // 检查表单元素是否存在
+    const toneSelect = document.getElementById('ai-script-tone');
+    const lengthSelect = document.getElementById('ai-script-length');
+    const focusSelect = document.getElementById('ai-script-focus');
+    
+    if (!toneSelect || !lengthSelect || !focusSelect) {
+        console.error('表单元素不存在，请先打开AI话术模态框');
+        showToast('请先打开AI话术模态框再进行测试', 'error');
+        return;
+    }
+    
+    // 设置测试值
+    toneSelect.value = 'professional';  // 专业医学
+    lengthSelect.value = 'medium';      // 中等（3-5分钟）
+    focusSelect.value = 'lifestyle';    // 生活方式
+    
+    // 获取传值结果
+    const toneText = getSelectedText('ai-script-tone');
+    const lengthText = getSelectedText('ai-script-length');
+    const focusText = getSelectedText('ai-script-focus');
+    
+    console.log('字段传值测试结果:');
+    console.log('话术语调:', toneText, '(应该是: 专业医学)');
+    console.log('话术长度:', lengthText, '(应该是: 中等（3-5分钟）)');
+    console.log('重点内容:', focusText, '(应该是: 生活方式)');
+    
+    // 验证结果
+    const results = [];
+    if (toneText === '专业医学') {
+        results.push('✅ 话术语调传值正确');
+    } else {
+        results.push('❌ 话术语调传值错误: ' + toneText);
+    }
+    
+    if (lengthText === '中等（3-5分钟）') {
+        results.push('✅ 话术长度传值正确');
+    } else {
+        results.push('❌ 话术长度传值错误: ' + lengthText);
+    }
+    
+    if (focusText === '生活方式') {
+        results.push('✅ 重点内容传值正确');
+    } else {
+        results.push('❌ 重点内容传值错误: ' + focusText);
+    }
+    
+    console.log('测试结果汇总:');
+    results.forEach(result => console.log(result));
+    
+    const successCount = results.filter(r => r.includes('✅')).length;
+    const totalCount = results.length;
+    
+    if (successCount === totalCount) {
+        showToast('字段传值测试全部通过！', 'success');
+    } else {
+        showToast(`字段传值测试: ${successCount}/${totalCount} 通过`, 'warning');
+    }
+    
+    console.log('=== 测试字段传值功能结束 ===');
+}
+
+window.testFieldValues = testFieldValues;
+
+/**
+ * 拼接AI话术字段信息
+ * @param {Object} fields - 字段对象
+ * @param {string} fields.followupType - 随访类型
+ * @param {string} fields.scriptTone - 话术语调
+ * @param {string} fields.scriptLength - 话术长度
+ * @param {string} fields.keyContent - 重点内容
+ * @param {string} fields.supplementaryRequirements - 补充要求
+ * @returns {string} 拼接后的字符串
+ */
+function concatenateAIScriptFields(fields) {
+    const fieldMappings = [
+        { key: 'followupType', label: '随访类型是' },
+        { key: 'scriptTone', label: '话术语调是' },
+        { key: 'scriptLength', label: '话术长度是' },
+        { key: 'keyContent', label: '重点内容是' },
+        { key: 'supplementaryRequirements', label: '补充要求是' }
+    ];
+    
+    const result = [];
+    
+    fieldMappings.forEach(mapping => {
+        const value = fields[mapping.key];
+        // 检查字段是否有值（不为空、null、undefined或纯空格）
+        if (value && typeof value === 'string' && value.trim() !== '') {
+            result.push(`${mapping.label}: ${value.trim()}`);
+        }
+    });
+    
+    return result.join(', ');
+}
+
+window.concatenateAIScriptFields = concatenateAIScriptFields;
 
 // 暴露调试函数到全局
 window.debugCustomerId = debugCustomerId;

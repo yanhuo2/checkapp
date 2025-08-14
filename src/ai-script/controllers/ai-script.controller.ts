@@ -1,15 +1,23 @@
-import { Controller, Get, Post, Body, Param, ParseIntPipe, Logger } from '@nestjs/common';
-import { HttpService } from '@nestjs/axios';
-import { ConfigService } from '@nestjs/config';
-import { AiScriptService } from '../services/ai-script.service';
-import { CreateAiScriptRecordDto } from '../dto/create-ai-script-record.dto';
-import { GenerateFollowupScriptDto } from '../dto/generate-followup-script.dto';
-import { DifyApiService } from '../../order/dify-api.service';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  ParseIntPipe,
+  Logger,
+} from "@nestjs/common";
+import { HttpService } from "@nestjs/axios";
+import { ConfigService } from "@nestjs/config";
+import { AiScriptService } from "../services/ai-script.service";
+import { CreateAiScriptRecordDto } from "../dto/create-ai-script-record.dto";
+import { GenerateFollowupScriptDto } from "../dto/generate-followup-script.dto";
+import { DifyApiService } from "../../order/dify-api.service";
 
 /**
  * AI话术控制器
  */
-@Controller('ai-script')
+@Controller("ai-script")
 export class AiScriptController {
   private readonly logger = new Logger(AiScriptController.name);
 
@@ -23,7 +31,7 @@ export class AiScriptController {
   /**
    * 获取所有随访类型
    */
-  @Get('followup-types')
+  @Get("followup-types")
   async getFollowupTypes() {
     try {
       const followupTypes = await this.aiScriptService.getFollowupTypes();
@@ -32,7 +40,7 @@ export class AiScriptController {
       return {
         success: false,
         message: `获取随访类型失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -40,19 +48,22 @@ export class AiScriptController {
   /**
    * 根据客户ID获取最新一条随访话术记录
    */
-  @Get('customer/:customerId/scripts')
-  async getCustomerScripts(@Param('customerId', ParseIntPipe) customerId: number) {
+  @Get("customer/:customerId/scripts")
+  async getCustomerScripts(
+    @Param("customerId", ParseIntPipe) customerId: number
+  ) {
     try {
-      const latestScript = await this.aiScriptService.getLatestCustomerScript(customerId);
+      const latestScript =
+        await this.aiScriptService.getLatestCustomerScript(customerId);
       return {
         success: true,
-        data: latestScript
+        data: latestScript,
       };
     } catch (error) {
       return {
         success: false,
         message: `获取客户话术记录失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -60,20 +71,20 @@ export class AiScriptController {
   /**
    * 保存AI话术记录
    */
-  @Post('save')
+  @Post("save")
   async save(@Body() createAiScriptRecordDto: CreateAiScriptRecordDto) {
     try {
       const result = await this.aiScriptService.create(createAiScriptRecordDto);
       return {
         success: true,
-        message: 'AI话术记录保存成功',
-        data: result
+        message: "AI话术记录保存成功",
+        data: result,
       };
     } catch (error) {
       return {
         success: false,
         message: `保存失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -87,13 +98,13 @@ export class AiScriptController {
       const records = await this.aiScriptService.findAll();
       return {
         success: true,
-        data: records
+        data: records,
       };
     } catch (error) {
       return {
         success: false,
         message: `获取记录失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -101,25 +112,25 @@ export class AiScriptController {
   /**
    * 根据ID获取AI话术记录
    */
-  @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get(":id")
+  async findOne(@Param("id", ParseIntPipe) id: number) {
     try {
       const record = await this.aiScriptService.findOne(id);
       if (!record) {
         return {
           success: false,
-          message: '记录不存在'
+          message: "记录不存在",
         };
       }
       return {
         success: true,
-        data: record
+        data: record,
       };
     } catch (error) {
       return {
         success: false,
         message: `获取记录失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -127,8 +138,10 @@ export class AiScriptController {
   /**
    * 生成AI随访话术
    */
-  @Post('generate-followup-script')
-  async generateFollowupScript(@Body() generateScriptDto: GenerateFollowupScriptDto) {
+  @Post("generate-followup-script")
+  async generateFollowupScript(
+    @Body() generateScriptDto: GenerateFollowupScriptDto
+  ) {
     try {
       const {
         customerId,
@@ -137,24 +150,24 @@ export class AiScriptController {
         scriptTone,
         scriptLength,
         keyContent,
-        supplementaryRequirements
+        supplementaryRequirements,
+        fieldsInfo,
       } = generateScriptDto;
 
       // 1. 获取客户健康记录数据
       const healthRecordResponse = await this.httpService.axiosRef.get(
         `http://localhost:3000/api/health-record?customerId=${customerId}`
       );
-      
+
       if (healthRecordResponse.status !== 200) {
         throw new Error(`获取健康记录失败: ${healthRecordResponse.statusText}`);
       }
-      
+
       const healthRecordData = healthRecordResponse?.data?.data;
 
-
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
-      const scriptApiKey = this.configService.get('DIFY_API_KEY_Script_AiDify');
-      
+      const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
+
       // 1. 上传健康记录数据
       const fileId = await this.difyApiService.uploadFile(
         healthRecordData,
@@ -170,18 +183,15 @@ export class AiScriptController {
           type: "custom",
         },
         order_id: customerId.toString(),
-        task_type: 'followup_script_generation',
-        script_config: {
-          followupType,
-          scriptTone,
-          scriptLength,
-          keyContent,
-          supplementaryRequirements
-        }
+        task_type: "followup_script_generation",
+        fieldsInfo, // 传递字段信息给AI服务
       };
-      
+
       // 工作流输出参数
-      const workflowResult = await this.difyApiService.runWorkflow(inputs, scriptApiKey);
+      const workflowResult = await this.difyApiService.runWorkflow(
+        inputs,
+        scriptApiKey
+      );
 
       // 3. 解析结果
       let aiResult = workflowResult?.text;
@@ -192,19 +202,19 @@ export class AiScriptController {
         followupTypeId: typeId, // 使用typeId而不是转换followupType
         generatedContent: aiResult,
         operatorId: 1, // 默认操作员ID，可以根据需要调整
-        operatorName: '系统'
+        operatorName: "系统",
       });
 
       return {
         success: true,
-        message: 'AI随访话术生成成功',
-        data: aiResult
+        message: "AI随访话术生成成功",
+        data: aiResult,
       };
     } catch (error) {
       return {
         success: false,
         message: `生成随访话术失败: ${error.message}`,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -212,10 +222,10 @@ export class AiScriptController {
   /**
    * 冒烟测试接口
    */
-  @Get('admin/test')
+  @Get("admin/test")
   async test(): Promise<{ message: string; timestamp: string }> {
     return {
-      message: 'AI话术模块运行正常',
+      message: "AI话术模块运行正常",
       timestamp: new Date().toISOString(),
     };
   }
