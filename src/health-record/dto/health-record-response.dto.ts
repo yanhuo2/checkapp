@@ -1,20 +1,20 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty } from "@nestjs/swagger";
 
 export class HealthRecordResponseDto {
   @ApiProperty({
-    description: '状态码',
+    description: "状态码",
     example: 200,
   })
   code: number;
 
   @ApiProperty({
-    description: '响应消息',
-    example: '获取健康档案成功',
+    description: "响应消息",
+    example: "获取健康档案成功",
   })
   message: string;
 
   @ApiProperty({
-    description: '健康档案数据',
+    description: "健康档案数据",
     type: Object,
   })
   data: {
@@ -26,4 +26,4 @@ export class HealthRecordResponseDto {
     exam?: any[];
     survey?: any;
   };
-} 
+}
