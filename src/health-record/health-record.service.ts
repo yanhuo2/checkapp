@@ -555,6 +555,7 @@ export class HealthRecordService {
       includePhysicalExam?: boolean;
       includeExam?: boolean;
       includeSurvey?: boolean;
+      includeSummaries?: boolean;
     }
   ): Promise<any> {
     try {
@@ -567,6 +568,7 @@ export class HealthRecordService {
         includePhysicalExam: true,
         includeExam: true,
         includeSurvey: true,
+        includeSummaries: true,
         ...options,
       };
 
@@ -611,6 +613,10 @@ export class HealthRecordService {
 
       if (defaultOptions.includeSurvey) {
         result.survey = await this.getSurvey(id);
+      }
+
+      if (defaultOptions.includeSummaries) {
+        result.summaries = await this.getSummaries(id);
       }
 
       return result;
