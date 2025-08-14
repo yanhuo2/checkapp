@@ -432,8 +432,29 @@
                 
                 // 复制原型和静态方法
                 bootstrap.Modal.prototype = originalModal.prototype;
-                Object.keys(originalModal).forEach(function(key) {
-                    bootstrap.Modal[key] = originalModal[key];
+                
+                // 确保复制所有静态方法，包括 getInstance
+                Object.getOwnPropertyNames(originalModal).forEach(function(key) {
+                    if (key !== 'prototype' && key !== 'name' && key !== 'length') {
+                        try {
+                            bootstrap.Modal[key] = originalModal[key];
+                        } catch (e) {
+                            // 忽略无法复制的属性
+                            console.warn('无法复制属性:', key, e);
+                        }
+                    }
+                });
+                
+                // 特别确保 getInstance 方法存在
+                if (typeof originalModal.getInstance === 'function') {
+                    bootstrap.Modal.getInstance = originalModal.getInstance;
+                }
+                
+                // 确保其他重要的静态方法
+                ['getOrCreateInstance', 'jQueryInterface', 'clearMenus'].forEach(function(methodName) {
+                    if (typeof originalModal[methodName] === 'function') {
+                        bootstrap.Modal[methodName] = originalModal[methodName];
+                    }
                 });
                 
                 console.log('Bootstrap Modal构造函数已被重写，以修复登录模态框样式');

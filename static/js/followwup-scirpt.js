@@ -1,5 +1,6 @@
 let currentAIScript = null;
 let selectedPresetScript = null;
+let aiScriptModalInstance = null; // 存储AI话术模态框实例
 
 // 全局随访类型映射表
 let globalFollowupTypeMap = {};
@@ -302,9 +303,7 @@ function initializeScriptGenerator() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM加载完成，设置模态框事件监听器');
     
-    debugger
-
-    // 监听AI话术模态框的显示事件
+    // 监听AI话术模态框的显示和隐藏事件
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
         aiScriptModal.addEventListener('shown.bs.modal', async function() {
@@ -335,6 +334,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('❌ 模态框显示时加载数据失败:', error);
                 showToast('加载数据失败，请刷新页面重试', 'error');
             }
+        });
+        
+        // 监听模态框隐藏事件，用于清理资源
+        aiScriptModal.addEventListener('hidden.bs.modal', function() {
+            console.log('AI话术模态框已隐藏');
+            // 清理全局实例引用（可选）
+            // aiScriptModalInstance = null;
         });
         
         console.log('AI话术模态框事件监听器已设置');
@@ -461,9 +467,11 @@ function generateFollowUpScript() {
     // 使用已有的AI话术模态框
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
-        // 显示模态框
-        const modal = new bootstrap.Modal(aiScriptModal);
-        modal.show();
+        // 创建或重用模态框实例
+        if (!aiScriptModalInstance) {
+            aiScriptModalInstance = new bootstrap.Modal(aiScriptModal);
+        }
+        aiScriptModalInstance.show();
         
         // 预填充客户信息到表单（包括加载随访类型）
         prefillScriptForm(customer).then(() => {
@@ -818,10 +826,7 @@ function useAIScript() {
         const scriptContent = scriptText.value.trim();
         
         // 关闭模态框
-        const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
-        if (modal) {
-            modal.hide();
-        }
+        safeCloseModal('aiScriptModal');
         
         // 创建浮动话术元素
         createFloatingScript(scriptContent);
@@ -1165,7 +1170,6 @@ async function submitAIScript() {
             operatorName: currentUser?.name || '系统用户'
         };
 
-        debugger
         
         console.log('准备提交随访话术:', submitData);
         
@@ -1184,10 +1188,9 @@ async function submitAIScript() {
             showToast('随访话术提交成功！', 'success');
             
             // 提交成功后可以关闭模态框或清空表单
-        const modal = bootstrap.Modal.getInstance(document.getElementById('aiScriptModal'));
-        if (modal) {
-            modal.hide();
-        }
+            console.log('准备关闭AI话术模态框');
+            safeCloseModal('aiScriptModal');
+            console.log('已调用safeCloseModal');
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `提交失败，状态码: ${response.status}`);
@@ -1388,10 +1391,10 @@ function useSelectedPresetScript() {
         // 复制到剪贴板
         navigator.clipboard.writeText(selectedPresetScript).then(() => {
             showMessage('话术已显示在页面上并复制到剪贴板', 'success');
-            bootstrap.Modal.getInstance(document.getElementById('presetScriptModal')).hide();
+            safeCloseModal('presetScriptModal');
         }).catch(() => {
             showMessage('话术已显示在页面上', 'success');
-            bootstrap.Modal.getInstance(document.getElementById('presetScriptModal')).hide();
+            safeCloseModal('presetScriptModal');
         });
     }
 }
@@ -1446,7 +1449,7 @@ function saveCustomScript() {
     localStorage.setItem('customScripts', JSON.stringify(customScripts));
 
     showMessage('自定义话术保存成功', 'success');
-    bootstrap.Modal.getInstance(document.getElementById('customScriptModal')).hide();
+    safeCloseModal('customScriptModal');
 }
 
 // 保存并使用自定义话术
@@ -1468,10 +1471,36 @@ function useCustomScript() {
     // 复制内容
     navigator.clipboard.writeText(content).then(() => {
         showMessage('话术已显示在页面上并复制到剪贴板', 'success');
-        bootstrap.Modal.getInstance(document.getElementById('customScriptModal')).hide();
+        try {
+            const modalElement = document.getElementById('customScriptModal');
+            if (modalElement && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                } else {
+                    const newModal = new bootstrap.Modal(modalElement);
+                    newModal.hide();
+                }
+            }
+        } catch (error) {
+            console.error('关闭自定义话术模态框失败:', error);
+        }
     }).catch(() => {
         showMessage('话术已显示在页面上', 'success');
-        bootstrap.Modal.getInstance(document.getElementById('customScriptModal')).hide();
+        try {
+            const modalElement = document.getElementById('customScriptModal');
+            if (modalElement && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                } else {
+                    const newModal = new bootstrap.Modal(modalElement);
+                    newModal.hide();
+                }
+            }
+        } catch (error) {
+            console.error('关闭自定义话术模态框失败:', error);
+        }
     });
 }
 
@@ -1530,6 +1559,7 @@ window.clearScriptPreview = clearScriptPreview;
 window.createFloatingScript = createFloatingScript;
 window.closeFloatingScript = closeFloatingScript;
 window.initializeDragFunctionality = initializeDragFunctionality;
+window.safeCloseModal = safeCloseModal;
 
 /**
  * 复制随访话术到剪贴板
@@ -1579,6 +1609,101 @@ function regenerateScript() {
     
     // 重新调用AI生成话术
     generateFollowUpScript();
+}
+
+/**
+ * 安全关闭Bootstrap模态框
+ * @param {string} modalId - 模态框ID
+ */
+function safeCloseModal(modalId) {
+    console.log(`尝试关闭模态框: ${modalId}`);
+    try {
+        const modalElement = document.getElementById(modalId);
+        console.log('模态框元素:', modalElement);
+        
+        if (!modalElement) {
+            console.log('模态框元素不存在');
+            return;
+        }
+        
+        // 方法1: 尝试使用Bootstrap Modal API
+        if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+            console.log('Bootstrap可用，尝试使用Modal API');
+            
+            let modal = null;
+            
+            // 如果是AI话术模态框，优先使用全局存储的实例
+            if (modalId === 'aiScriptModal' && aiScriptModalInstance) {
+                console.log('使用全局存储的AI话术模态框实例');
+                modal = aiScriptModalInstance;
+            } else {
+                // 尝试获取现有实例
+                modal = bootstrap.Modal.getInstance(modalElement);
+                console.log('获取到的现有实例:', modal);
+                
+                if (!modal) {
+                    // 如果没有现有实例，创建一个新的
+                    console.log('没有现有实例，创建新实例');
+                    modal = new bootstrap.Modal(modalElement);
+                }
+            }
+            
+            // 尝试隐藏模态框
+            modal.hide();
+            console.log('已调用modal.hide()');
+            
+            // 等待一小段时间后检查是否成功关闭
+            setTimeout(() => {
+                if (modalElement.classList.contains('show')) {
+                    console.log('Bootstrap方法失败，使用备用方案');
+                    forceCloseModal(modalElement);
+                }
+            }, 300);
+            
+        } else {
+            console.log('Bootstrap不可用，直接使用备用方案');
+            forceCloseModal(modalElement);
+        }
+        
+    } catch (error) {
+        console.error(`关闭模态框 ${modalId} 失败:`, error);
+        const modalElement = document.getElementById(modalId);
+        if (modalElement) {
+            console.log('异常处理：使用强制关闭方案');
+            forceCloseModal(modalElement);
+        }
+    }
+}
+
+/**
+ * 强制关闭模态框（备用方案）
+ * @param {HTMLElement} modalElement - 模态框元素
+ */
+function forceCloseModal(modalElement) {
+    console.log('执行强制关闭模态框');
+    
+    // 移除Bootstrap相关的类
+    modalElement.classList.remove('show');
+    modalElement.classList.remove('fade');
+    modalElement.style.display = 'none';
+    modalElement.setAttribute('aria-hidden', 'true');
+    modalElement.removeAttribute('aria-modal');
+    
+    // 清理body类
+    document.body.classList.remove('modal-open');
+    
+    // 移除backdrop
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => {
+        console.log('移除backdrop:', backdrop);
+        backdrop.remove();
+    });
+    
+    // 重置body样式
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    console.log('强制关闭完成');
 }
 
 /**
@@ -1997,9 +2122,11 @@ function testScriptDisplay() {
     if (aiScriptModal) {
         console.log('测试 - 找到AI话术模态框');
         
-        // 显示模态框
-        const modal = new bootstrap.Modal(aiScriptModal);
-        modal.show();
+        // 创建或重用模态框实例
+        if (!aiScriptModalInstance) {
+            aiScriptModalInstance = new bootstrap.Modal(aiScriptModal);
+        }
+        aiScriptModalInstance.show();
         
         // 预填充测试数据
         const followupType = document.getElementById('ai-script-followup-type');
