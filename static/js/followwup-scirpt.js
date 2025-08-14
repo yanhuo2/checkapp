@@ -1,4 +1,3 @@
-let scriptGenerator = null;
 let currentAIScript = null;
 let selectedPresetScript = null;
 
@@ -303,28 +302,39 @@ function initializeScriptGenerator() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM加载完成，设置模态框事件监听器');
     
+    debugger
+
     // 监听AI话术模态框的显示事件
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
-        aiScriptModal.addEventListener('shown.bs.modal', function() {
-            console.log('AI话术模态框已显示，开始加载随访类型和最新记录');
-            // 延迟一点时间确保DOM完全准备好
-            setTimeout(async () => {
-                try {
-                    // 加载随访类型
-                    await loadFollowupTypeOptions();
-                    
-                    // 获取当前客户ID并加载最新记录
-                    const customerId = getCustomerIdFromUrl();
-                    if (customerId) {
-                        await loadLatestScriptRecord(customerId);
-                    } else {
-                        console.log('客户ID未设置，跳过加载最新记录');
-                    }
-                } catch (error) {
-                    console.error('模态框显示时加载数据失败:', error);
+        aiScriptModal.addEventListener('shown.bs.modal', async function() {
+            console.log('AI话术模态框已显示，开始加载数据...');
+
+            
+            try {
+                // 1. 加载随访类型选项
+                console.log('步骤1: 加载随访类型选项');
+                
+                // 2. 获取当前客户ID并加载最新记录
+                console.log('步骤2: 加载最新随访记录');
+                const customerId = getCustomerIdFromUrl();
+                if (customerId) {
+                    await loadLatestScriptRecord(customerId);
+                } else {
+                    console.log('客户ID未设置，跳过加载最新记录');
                 }
-            }, 100);
+                
+                // 3. 检查默认话术并显示按钮
+                console.log('步骤3: 检查默认话术');
+                setTimeout(() => {
+                    checkDefaultScriptAndShowButtons();
+                }, 100);
+                
+                console.log('✅ AI话术模态框数据加载完成');
+            } catch (error) {
+                console.error('❌ 模态框显示时加载数据失败:', error);
+                showToast('加载数据失败，请刷新页面重试', 'error');
+            }
         });
         
         console.log('AI话术模态框事件监听器已设置');
@@ -475,7 +485,7 @@ function generateFollowUpScript() {
 async function prefillScriptForm(customer) {
     try {
         // 随访类型已经在模态框显示时加载，这里不需要重复加载
-        // await loadFollowupTypeOptions();
+        await loadFollowupTypeOptions();
         
         // 根据客户信息预填充表单
         const followupType = document.getElementById('ai-script-followup-type');
@@ -2034,32 +2044,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // 初始化客户ID
     initializeCustomerId();
     
-    loadFollowupTypeOptions().catch(error => {
-        console.error('页面加载时加载随访类型选项失败:', error);
-    });
+    // 随访类型选项将在AI话术模态框显示时加载，无需在页面加载时重复调用
     
     // 初始化最新记录区域
     initializeLatestRecordArea();
     
-    // 监听AI话术模态框显示事件，检查是否有默认话术
-    const aiScriptModal = document.getElementById('aiScriptModal');
-    if (aiScriptModal) {
-        console.log('找到AI话术模态框，添加事件监听器');
-        aiScriptModal.addEventListener('shown.bs.modal', function() {
-            console.log('AI话术模态框已显示，检查默认话术...');
-            // 延迟一点时间确保DOM完全渲染
-            setTimeout(() => {
-                checkDefaultScriptAndShowButtons();
-            }, 100);
-        });
-        
-        // 也监听模态框打开事件
-        aiScriptModal.addEventListener('show.bs.modal', function() {
-            console.log('AI话术模态框正在打开...');
-        });
-    } else {
-        console.error('找不到AI话术模态框元素');
-    }
+    // AI话术模态框的事件监听器已在上面的DOMContentLoaded中统一处理
 });
 
 /**
