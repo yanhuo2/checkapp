@@ -3,15 +3,42 @@
             font-family: 'Microsoft YaHei', Arial, sans-serif;
             margin: 0;
             padding: 0;
+            min-height: 100vh; /* 确保body高度填满整个视口 */
+        }
+        
+        /* 加载中覆盖层样式 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.3s ease;
+        }
+        
+        .loading-content {
+            text-align: center;
+        }
+        
+        .loading-text {
+            margin-top: 1rem;
+            color: #4b5563;
+            font-weight: 500;
         }
         
         /* 三栏布局样式 */
         .health-layout {
             display: flex;
-            height: calc(100vh - 100px);
-            margin-top: 90px;
-            padding: 10px;
+            height: calc(100vh - 60px); /* 更贴近导航栏的高度 */
+            margin-top: 0; /* 移除顶部间距，与导航栏贴合 */
+            padding: 0 10px 10px 10px; /* 保留水平内边距，移除顶部内边距 */
             gap: 0;
+            background-color: #f5f7fa; /* 确保背景色一致 */
         }
         
         .health-column {
@@ -1053,6 +1080,7 @@
 
 .collapse-card-body.expanded {
     max-height: 20000000000px;
+    padding: 24px;
     opacity: 1;
     border-top: 1px solid rgba(0, 0, 0, 0.04);
 }

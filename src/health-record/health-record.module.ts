@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { HealthRecordController } from './health-record.controller';
 import { HealthRecordService } from './health-record.service';
@@ -11,6 +11,7 @@ import { Exam } from '../exam/entities/exam.entity';
 import { ExamDetails } from '../exam/entities/exam-details.entity';
 import { SurveyResponse } from '../survey-response/entities/survey-response.entity';
 import { Dictionary } from '../dictionary/entities/dictionary.entity';
+import { OrderModule } from '../order/order.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { Dictionary } from '../dictionary/entities/dictionary.entity';
       SurveyResponse,
       Dictionary,
     ]),
+    forwardRef(() => OrderModule),
   ],
   controllers: [HealthRecordController],
   providers: [HealthRecordService],

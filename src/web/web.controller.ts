@@ -29,17 +29,45 @@ export class WebController {
   }
 
   @Get('/CustomerList')
-  @Render('CustomerList')
-  customerList(@Req() req: Request) {
-    return {
+  customerList(@Req() req: Request, @Res() res: Response) {
+    console.log('[WebController] 访问客户列表页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+    
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      console.log('[WebController] 用户未登录，返回401状态码');
+      
+      // 检查是否是XHR请求
+      const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
+      
+      if (isXHR) {
+        // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
+        return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
+      } else {
+        // 对于普通页面请求，返回带有空session的渲染页面
+        // 前端脚本会检测到未登录状态并弹出登录模态框
+        return res.render('CustomerList', {
+          title: '客户列表 - 健康管理系统',
+          session: { userId: null },
+          user: {
+            id: null,
+            name: '',
+            role: ''
+          },
+          needLogin: true // 标记需要登录
+        });
+      }
+    }
+
+    // 用户已登录，渲染页面
+    return res.render('CustomerList', {
       title: '客户列表 - 健康管理系统',
       session: req.session,
       user: {
-        id: req.session?.['userId'] || 'guest',
-        name: req.session?.['userName'] || '李医生',
-        role: req.session?.['userRole'] || '健康管理师'
+        id: req.session['userId'],
+        name: req.session['userName'] || '李医生',
+        role: req.session['userRole'] || '健康管理师'
       }
-    };
+    });
   }
 
   @Get('/ExcelImport')
@@ -110,14 +138,37 @@ export class WebController {
   }
 
   @Get('/followup-tasks')
-  @Render('followup-tasks')
-  followupTasks(@Req() req: Request) {
+  followupTasks(@Req() req: Request, @Res() res: Response) {
+    console.log('[WebController] 访问随访任务页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+    
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
-      return { redirect: '/login' };
+      console.log('[WebController] 用户未登录，返回401状态码');
+      
+      // 检查是否是XHR请求
+      const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
+      
+      if (isXHR) {
+        // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
+        return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
+      } else {
+        // 对于普通页面请求，返回带有空session的渲染页面
+        // 前端脚本会检测到未登录状态并弹出登录模态框
+        return res.render('followup-tasks', {
+          title: '健康管理系统 - 随访任务',
+          session: { userId: null },
+          user: {
+            id: null,
+            name: '',
+            role: ''
+          },
+          needLogin: true // 标记需要登录
+        });
+      }
     }
 
-    return {
+    // 用户已登录，渲染页面
+    return res.render('followup-tasks', {
       title: '健康管理系统 - 随访任务',
       session: req.session,
       user: {
@@ -125,7 +176,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       }
-    };
+    });
   }
 
   @Get('/customer-health')
@@ -139,6 +190,7 @@ export class WebController {
     return res.render('customer-health', {
       title: '客户健康管理 - 健康管理系统',
       session: req.session,
+      path: '/CustomerList',
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',

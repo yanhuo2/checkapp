@@ -1,7 +1,17 @@
 <!-- 加载页面 -->
-<div id="loading" class="loading-overlay">
+<div id="loading" class="loading-overlay" style="background-color: #f5f7fa;">
     <div class="loading-content">
         <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
         <div class="loading-text">正在加载客户信息...</div>
     </div>
 </div>
+<script>
+    // 确保加载页面不会永久显示
+    setTimeout(function() {
+        var loading = document.getElementById('loading');
+        if (loading) {
+            console.log('自动隐藏loading元素');
+            loading.style.display = 'none';
+        }
+    }, 2000);
+</script>
