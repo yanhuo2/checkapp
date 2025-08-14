@@ -9,10 +9,11 @@ import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity'
 import { CheckinGoal } from '../checkin-goal/entities/checkin-goal.entity';
 import { Customer } from '../customer/entities/customer.entity';
 import { Order } from '../order/entities/order.entity';
+import { SummaryAiDify } from '../order/entities/summary-aidify.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([CheckinRecord, CheckinGoal, Customer, Order]),
+    TypeOrmModule.forFeature([CheckinRecord, CheckinGoal, Customer, Order, SummaryAiDify]),
     HttpModule
   ],
   controllers: [HealthSummaryController, CustomerHealthInfoController],

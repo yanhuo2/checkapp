@@ -218,11 +218,11 @@ export class OrderController {
         throw new HttpException("Order not found", HttpStatus.NOT_FOUND);
       }
 
-      // 确保诊断名称字段始终有值并添加必要的方法
+      // 确保数据字段始终有值并添加必要的方法
       return orders.map((order) => ({
         ...order,
-        diagnosisNames: order.diagnosisNames || "-",
         data_source_name: order.data_source_name || "-",
+        summaries: order.summaries || [], // 确保summaries数组始终存在
         updateOrderIdAfterLoad: function () {
           // 实现必要的方法
           if (this.ID) {

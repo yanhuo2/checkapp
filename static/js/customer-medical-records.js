@@ -985,28 +985,20 @@ class CustomerMedicalRecords {
             ? orderData.data[0] || {}
             : orderData;
 
-        // 获取诊断情况
-        const diagnosisNames =
-          orderInfo.diagnosis_names ||
-          orderInfo.diagnosisNames ||
-          orderInfo.DiagnosisNames ||
-          orderInfo.diagnosis_name ||
-          "";
+        // 获取诊断情况 - 使用新的summaries数组格式
+        const summaries = orderInfo.summaries || [];
 
-        if (diagnosisNames) {
-          const normalizedDiagnosisNames = diagnosisNames.replace(/,/g, "，");
-          const diagnosisArray = normalizedDiagnosisNames
-            .split(/，|\|\|\|/)
-            .map((name) => name.trim())
-            .filter(Boolean);
-
-          // 转换为原有格式
-          return diagnosisArray.map((name) => ({
-            name: name,
-            value: "阳性",
-            note: "请注意相关指标",
-            interpretation: "建议咨询医生获取详细解释",
-          }));
+        if (summaries.length > 0) {
+          // 转换为原有格式，并添加summaryId
+          return summaries
+            .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
+            .map((summary) => ({
+              name: summary.diagnosisName,
+              value: "阳性",
+              note: "请注意相关指标",
+              interpretation: "建议咨询医生获取详细解释",
+              summaryId: summary.summaryId
+            }));
         }
       }
     } catch (error) {
@@ -1221,23 +1213,14 @@ class CustomerMedicalRecords {
           ? orderData.data[0] || {}
           : orderData;
 
-      // 获取诊断情况
-      const diagnosisNames =
-        orderInfo.diagnosis_names ||
-        orderInfo.diagnosisNames ||
-        orderInfo.DiagnosisNames ||
-        orderInfo.diagnosis_name ||
-        "";
+      // 获取诊断情况 - 使用新的summaries数组格式
+      const summaries = orderInfo.summaries || [];
 
-      const normalizedDiagnosisNames = diagnosisNames
-        ? diagnosisNames.replace(/,/g, "，")
-        : "";
-      const diagnosisArray = normalizedDiagnosisNames
-        ? normalizedDiagnosisNames
-            .split(/，|\|\|\|/)
-            .map((name) => name.trim())
-            .filter(Boolean)
-        : [];
+      // 从summaries数组中提取诊断信息
+      const diagnosisArray = summaries.map(summary => ({
+        name: summary.diagnosisName,
+        summaryId: summary.summaryId
+      })).filter(item => item.name && item.name.trim());
 
       // 获取检查项目
       let exams = [];
@@ -1278,8 +1261,8 @@ class CustomerMedicalRecords {
                           diagnosisArray.length > 0
                             ? diagnosisArray
                                 .map(
-                                  (name) =>
-                                    `<span class="badge bg-danger-soft text-danger me-1 mb-1">${name}</span>`
+                                  (item) =>
+                                    `<span class="badge bg-danger-soft text-danger me-1 mb-1" data-summary-id="${item.summaryId}">${item.name}</span>`
                                 )
                                 .join("")
                             : '<span class="text-muted">暂无诊断信息</span>'
@@ -1883,7 +1866,7 @@ class CustomerMedicalRecords {
                 ${positiveIndicators
                   .map(
                     (indicator) => `
-                    <div class="positive-indicator">
+                    <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
                         <div class="indicator-header">
                             <span class="indicator-name">${indicator.name}</span>
                             <span class="indicator-value">${indicator.value}</span>
@@ -2245,8 +2228,18 @@ class CustomerMedicalRecords {
       const urlParams = new URLSearchParams(window.location.search);
       const customerId = urlParams.get('customerId') || '1646';
       
+      // 获取summaryId
+      const summaryId = indicatorElement.getAttribute('data-summary-id');
+      console.log(`获取解读: 客户ID=${customerId}, 指标=${indicatorName}, summaryId=${summaryId}`);
+      
+      // 构建API URL，如果有summaryId则传递
+      let apiUrl = `/api/customer-health-info/interpretation/${customerId}?key=${encodeURIComponent(indicatorName)}`;
+      if (summaryId && summaryId.trim()) {
+        apiUrl += `&summaryId=${summaryId}`;
+      }
+      
       // 调用后端API获取解读
-      const response = await fetch(`/api/customer-health-info/interpretation/${customerId}?key=${encodeURIComponent(indicatorName)}`);
+      const response = await fetch(apiUrl);
       const result = await response.json();
 
       if (result.success && result.data) {
