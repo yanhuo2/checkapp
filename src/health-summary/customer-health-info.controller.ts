@@ -159,8 +159,7 @@ export class CustomerHealthInfoController {
         
         const summaryAiDifyData = await this.summaryAiDifyRepository.findOne({
           where: { 
-            summaryId: parseInt(summaryId),
-            diagnosisName: key
+            summaryId: parseInt(summaryId)
           }
         });
 
