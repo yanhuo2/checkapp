@@ -144,6 +144,7 @@ export class HealthRecordController {
         query.customerNumber,
         query.name,
         query.customerId,
+        null,
         options
       );
 

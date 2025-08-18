@@ -1,16 +1,17 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString, IsOptional, IsBoolean } from "class-validator";
+import { IsNotEmpty, IsNumber, IsOptional, IsBoolean } from "class-validator";
 import { Type } from "class-transformer";
 
 export class HealthRecordOrderQueryDto {
   @ApiProperty({
     description: "订单ID",
-    example: "1",
-    required: true,
+    example: 1,
+    required: false,
   })
-  @IsNotEmpty({ message: "订单ID不能为空" })
-  @IsString({ message: "订单ID必须是字符串" })
-  orderId: string;
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: "订单ID必须是数字" })
+  orderId: number;
 
   @ApiProperty({
     description: "是否包含个人基本信息",

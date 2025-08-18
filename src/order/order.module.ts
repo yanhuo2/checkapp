@@ -13,8 +13,9 @@ import { OrderController } from './order.controller';
 import { OrderCustomPromptService } from './order-custom-prompt.service';
 import { OrderCustomPromptController } from './order-custom-prompt.controller';
 import { FollowupModule } from '../followup/followup.module';
-import { DifyApiService } from './dify-api.service';
+import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
+import { AiScriptModule } from '../ai-script/ai-script.module';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
@@ -32,10 +33,12 @@ import { ConfigModule } from '@nestjs/config';
     ]),
     FollowupModule,
     forwardRef(() => HealthRecordModule),
+    forwardRef(() => AiScriptModule),
+    DifyModule,
     ConfigModule,
   ],
   controllers: [OrderController, OrderCustomPromptController],
-  providers: [OrderService, OrderCustomPromptService, DifyApiService],
+  providers: [OrderService, OrderCustomPromptService],
   exports: [TypeOrmModule, OrderService],
 })
 export class OrderModule {}

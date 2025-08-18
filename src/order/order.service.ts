@@ -1,4 +1,5 @@
 import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection, SelectQueryBuilder, Brackets } from "typeorm";
 import { Order } from "./entities/order.entity";
@@ -11,8 +12,9 @@ import { AdviceModule } from "../advice-module/entities/advice-module.entity";
 import { User } from "../user/entities/user.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
 import { SummaryAiDify } from "./entities/summary-aidify.entity";
-import { DifyApiService } from "./dify-api.service";
+import { DifyApiService } from "../dify/dify-api.service";
 import { HealthRecordService } from "../health-record/health-record.service";
+import { AiScriptService } from "../ai-script/services/ai-script.service";
 import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
 
 @Injectable()
@@ -41,8 +43,11 @@ export class OrderService {
     private readonly connection: Connection,
     private readonly followupService: FollowupService,
     private readonly difyApiService: DifyApiService,
+    private readonly configService: ConfigService,
     @Inject(forwardRef(() => HealthRecordService))
-    private readonly healthRecordService: HealthRecordService
+    private readonly healthRecordService: HealthRecordService,
+    @Inject(forwardRef(() => AiScriptService))
+    private readonly aiScriptService: AiScriptService
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -1014,11 +1019,13 @@ export class OrderService {
         includePhysicalExam: true,
         includeExam: true,
         includeSurvey: true,
+        includeSummaries: true,
+        includeSummariesAiDify: false,
       };
 
       const healthRecordData =
         await this.healthRecordService.getHealthRecordByOrder(
-          order.ID.toString(),
+          order.ID,
           healthRecordOptions
         );
 
@@ -1040,14 +1047,29 @@ export class OrderService {
         };
       }
 
-      // 2. 调用Dify API处理健康档案
-      const aiResult = await this.difyApiService.processHealthRecord(
+      // 2. 调用AI分析处理健康档案
+      const aiResult = await this.processHealthRecord(
         healthRecordData,
         order.ID.toString()
       );
 
       // 3. 解析AI结果并保存到数据库
       await this.saveAiAnalysisResults(aiResult, order.ID.toString());
+
+      // 4. 自动生成随访话术
+      try {
+        this.logger.log(`为订单 ${order.ID} 自动生成随访话术`);
+        const scriptResult = await this.aiScriptService.generateFollowupScriptForOrder(order.ID);
+        
+        if (scriptResult.success) {
+          this.logger.log(`订单 ${order.ID} 的随访话术生成成功`);
+        } else {
+          this.logger.warn(`订单 ${order.ID} 的随访话术生成失败: ${scriptResult.error}`);
+        }
+      } catch (scriptError) {
+        // 随访话术生成失败不影响整个流程，只记录警告
+        this.logger.warn(`订单 ${order.ID} 的随访话术生成出现异常: ${scriptError.message}`);
+      }
 
       this.logger.log(`订单 ${order.ID} 处理完成`);
       return {
@@ -1283,6 +1305,70 @@ export class OrderService {
     } catch (error) {
       this.logger.error(
         `批量处理订单健康档案失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * 处理健康记录数据并生成AI分析
+   * @param healthRecordData 健康记录数据
+   * @param orderId 订单ID
+   * @returns AI分析结果
+   */
+  private async processHealthRecord(
+    healthRecordData: any,
+    orderId: string,
+    options?: {
+      extraInputs?: Record<string, any>;
+    }
+  ): Promise<any> {
+    try {
+      this.logger.log(`开始处理订单 ${orderId} 的健康记录数据`);
+
+      // 1. 上传健康记录数据
+      const effectiveApiKey = this.configService.get(
+        "DIFY_API_KEY_Summary_AiDify",
+        ""
+      );
+      const fileId = await this.difyApiService.uploadFile(
+        healthRecordData,
+        `health-record-${orderId}.json`,
+        effectiveApiKey
+      );
+
+      // 2. 执行工作流
+      const inputs = {
+        // 由调用方可完全覆盖/传入，但此处提供常用文件输入封装
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: fileId,
+          type: "custom",
+        },
+        order_id: orderId,
+        ...(options?.extraInputs || {}),
+      };
+      //工作流输出参数
+      const workflowResult = await this.difyApiService.runWorkflow(inputs, effectiveApiKey);
+
+      // 3. 解析结果
+      let analysisResult = workflowResult?.text;
+
+      // 4. 如果结果是字符串，尝试解析为JSON
+      if (typeof analysisResult === "string") {
+        try {
+          analysisResult = JSON.parse(analysisResult);
+        } catch (parseError) {
+          this.logger.warn("无法解析工作流结果为JSON，保持原始格式");
+        }
+      }
+
+      this.logger.log(`订单 ${orderId} 的健康记录处理完成`);
+      return analysisResult;
+    } catch (error) {
+      this.logger.error(
+        `处理订单 ${orderId} 的健康记录失败: ${error.message}`,
         error.stack
       );
       throw error;

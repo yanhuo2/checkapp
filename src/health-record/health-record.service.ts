@@ -210,13 +210,13 @@ export class HealthRecordService {
     }
   }
 
-  async getExam(customerId: number, orderId?: string): Promise<any[]> {
+  async getExam(customerId: number, orderId?: number): Promise<any[]> {
     try {
       let orderIds: number[];
 
       if (orderId) {
         // 如果传入了订单ID，直接使用
-        orderIds = [parseInt(orderId)];
+        orderIds = [orderId];
         this.logger.debug(`使用指定订单ID: ${orderId}`);
       } else {
         // 查询客户的所有订单
@@ -309,13 +309,13 @@ export class HealthRecordService {
     }
   }
 
-  async getSummaries(customerId: number, orderId?: string): Promise<any[]> {
+  async getSummaries(customerId: number, orderId?: number): Promise<any[]> {
     try {
       let orderIds: number[];
 
       if (orderId) {
         // 如果传入了订单ID，直接使用
-        orderIds = [parseInt(orderId)];
+        orderIds = [orderId];
         this.logger.debug(`使用指定订单ID: ${orderId}`);
       } else {
         // 查询客户的所有订单
@@ -364,6 +364,69 @@ export class HealthRecordService {
     }
   }
 
+  async getSummariesAiDify(customerId: number, orderId?: number): Promise<any[]> {
+    try {
+      let orderIds: number[];
+
+      if (orderId) {
+        // 如果传入了订单ID，直接使用
+        orderIds = [orderId];
+        this.logger.debug(`使用指定订单ID: ${orderId}`);
+      } else {
+        // 查询客户的所有订单
+        const orders = await this.connection.query(
+          `SELECT ID FROM Orders WHERE Customer_ID = ?`,
+          [customerId]
+        );
+
+        this.logger.debug(
+          `客户ID ${customerId} 的订单数量: ${orders?.length || 0}`
+        );
+
+        if (!orders || orders.length === 0) {
+          return [];
+        }
+
+        orderIds = orders.map((order) => order.ID);
+        this.logger.debug(`订单IDs: ${orderIds.join(", ")}`);
+      }
+
+      // 查询订单关联的AI分析小结
+      const orderSummaryAiDifys = await this.connection.query(
+        `SELECT sa.id, sa.SummaryID, sa.DiagnosisName, sa.Content, sa.Interval, sa.CheckItem, sa.Food, sa.Exercise
+         FROM Order_Summary os
+         LEFT JOIN Summary_AiDify sa ON os.SummaryID = sa.SummaryID
+         WHERE os.OrderID IN (?) AND sa.id IS NOT NULL`,
+        [orderIds]
+      );
+
+      this.logger.debug(`AI分析小结数量: ${orderSummaryAiDifys?.length || 0}`);
+
+      if (!orderSummaryAiDifys || orderSummaryAiDifys.length === 0) {
+        return [];
+      }
+
+      // 组织数据结构
+      const summariesAiDify = orderSummaryAiDifys.map((oa) => {
+        return {
+          id: oa.id,
+          summaryId: oa.SummaryID,
+          diagnosisName: oa.DiagnosisName,
+          content: oa.Content,
+          interval: oa.Interval,
+          checkItem: oa.CheckItem,
+          food: oa.Food,
+          exercise: oa.Exercise,
+        };
+      });
+
+      return summariesAiDify;
+    } catch (error) {
+      this.logger.error(`获取客户AI分析小结失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
   async getSurvey(customerId: number): Promise<any> {
     try {
       // 查询客户是否有关联的survey_users记录
@@ -408,7 +471,7 @@ export class HealthRecordService {
     }
   }
 
-  async findCustomerByOrderId(orderId: string): Promise<Customer> {
+  async findCustomerByOrderId(orderId: number): Promise<Customer> {
     const order = await this.connection.query(
       `SELECT Customer_ID FROM Orders WHERE ID = ?`,
       [orderId]
@@ -433,7 +496,7 @@ export class HealthRecordService {
   }
 
   async getHealthRecordByOrder(
-    orderId: string,
+    orderId: number,
     options: {
       includeBasicInfo?: boolean;
       includeMedicalHistory?: boolean;
@@ -443,6 +506,7 @@ export class HealthRecordService {
       includeExam?: boolean;
       includeSurvey?: boolean;
       includeSummaries?: boolean;
+      includeSummariesAiDify?: boolean;
     }
   ): Promise<any> {
     try {
@@ -452,10 +516,12 @@ export class HealthRecordService {
       const customer = await this.findCustomerByOrderId(orderId);
 
       // 调用现有的健康档案获取方法，但直接传入客户ID和订单ID
-      return await this.getHealthRecordByCustomerId(
+      return await this.getHealthRecord(
+        null,
+        null,
         customer.ID,
-        options,
-        orderId
+        orderId,
+        options
       );
     } catch (error) {
       this.logger.error(
@@ -466,87 +532,13 @@ export class HealthRecordService {
     }
   }
 
-  private async getHealthRecordByCustomerId(
-    customerId: number,
-    options: {
-      includeBasicInfo?: boolean;
-      includeMedicalHistory?: boolean;
-      includeMedication?: boolean;
-      includeLifestyle?: boolean;
-      includePhysicalExam?: boolean;
-      includeExam?: boolean;
-      includeSurvey?: boolean;
-      includeSummaries?: boolean;
-    },
-    orderId?: string
-  ): Promise<any> {
-    try {
-      // 默认所有选项都为true
-      const defaultOptions = {
-        includeBasicInfo: true,
-        includeMedicalHistory: true,
-        includeMedication: true,
-        includeLifestyle: true,
-        includePhysicalExam: true,
-        includeExam: true,
-        includeSurvey: true,
-        includeSummaries: true,
-        ...options,
-      };
-
-      // 先找到客户
-      const customer = await this.findCustomerById(customerId);
-
-      const result: any = {};
-
-      // 根据选项获取不同类型的数据
-      if (defaultOptions.includeBasicInfo) {
-        result.basicInfo = await this.getBasicInfo(customerId);
-      }
-
-      if (defaultOptions.includeMedicalHistory) {
-        result.medicalHistory = await this.getMedicalHistory(customerId);
-      }
-
-      if (defaultOptions.includeMedication) {
-        result.medication = await this.getMedication(customerId);
-      }
-
-      if (defaultOptions.includeLifestyle) {
-        result.lifestyle = await this.getLifestyle(customerId);
-      }
-
-      if (defaultOptions.includePhysicalExam) {
-        result.physicalExam = await this.getPhysicalExam(customerId);
-      }
-
-      if (defaultOptions.includeSurvey) {
-        result.survey = await this.getSurvey(customerId);
-      }
-
-      if (defaultOptions.includeExam) {
-        result.exam = await this.getExam(customerId, orderId);
-      }
-
-      if (defaultOptions.includeSummaries) {
-        result.summaries = await this.getSummaries(customerId, orderId);
-      }
-
-      return result;
-    } catch (error) {
-      this.logger.error(
-        `通过ID获取健康档案失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
-  }
 
   // 修改原有的getHealthRecord方法，使其支持通过ID或者身份证号+姓名查询
   async getHealthRecord(
     customerNumber?: string,
     name?: string,
     customerId?: number,
+    orderId?: number,
     options?: {
       includeBasicInfo?: boolean;
       includeMedicalHistory?: boolean;
@@ -556,6 +548,7 @@ export class HealthRecordService {
       includeExam?: boolean;
       includeSurvey?: boolean;
       includeSummaries?: boolean;
+      includeSummariesAiDify?: boolean;
     }
   ): Promise<any> {
     try {
@@ -569,6 +562,7 @@ export class HealthRecordService {
         includeExam: true,
         includeSurvey: true,
         includeSummaries: true,
+        includeSummariesAiDify: true,
         ...options,
       };
 
@@ -616,7 +610,11 @@ export class HealthRecordService {
       }
 
       if (defaultOptions.includeSummaries) {
-        result.summaries = await this.getSummaries(id);
+        result.summaries = await this.getSummaries(id, orderId);
+      }
+
+      if (defaultOptions.includeSummariesAiDify) {
+        result.summariesAiDify = await this.getSummariesAiDify(id, orderId);
       }
 
       return result;

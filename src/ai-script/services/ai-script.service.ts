@@ -1,20 +1,31 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
 import { AiScriptRecord } from '../entities/ai-script-record.entity';
 import { FollowupTaskDict } from '../entities/followup-task-dict.entity';
 import { CreateAiScriptRecordDto } from '../dto/create-ai-script-record.dto';
+import { GenerateFollowupScriptDto } from '../dto/generate-followup-script.dto';
+import { DifyApiService } from '../../dify/dify-api.service';
+import { HealthRecordService } from '../../health-record/health-record.service';
+import { OrderService } from '../../order/order.service';
 
 /**
  * AI话术服务类
  */
 @Injectable()
 export class AiScriptService {
+  private readonly logger = new Logger(AiScriptService.name);
+
   constructor(
     @InjectRepository(AiScriptRecord)
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
     @InjectRepository(FollowupTaskDict)
     private readonly followupTaskDictRepository: Repository<FollowupTaskDict>,
+    private readonly difyApiService: DifyApiService,
+    private readonly configService: ConfigService,
+    private readonly healthRecordService: HealthRecordService,
+    private readonly orderService: OrderService
   ) {}
 
   /**
@@ -71,5 +82,163 @@ export class AiScriptService {
    */
   async findByCustomerId(customerId: number): Promise<AiScriptRecord[]> {
     return await this.aiScriptRecordRepository.find({ where: { customerId } });
+  }
+
+  /**
+   * 生成AI随访话术
+   */
+  async generateFollowupScript(
+    generateScriptDto: GenerateFollowupScriptDto
+  ): Promise<{ success: boolean; data?: string; message?: string; error?: string }> {
+    try {
+      const {
+        customerId,
+        followupType,
+        typeId,
+        scriptTone,
+        scriptLength,
+        keyContent,
+        supplementaryRequirements,
+        fieldsInfo,
+      } = generateScriptDto;
+
+      // 1. 获取客户的最新订单
+      const latestOrder = await this.orderService.getLatestOrderByCustomerId(
+        parseInt(customerId)
+      );
+
+      if (!latestOrder) {
+        throw new Error('未找到订单记录');
+      }
+
+      // 2. 根据最新订单ID获取健康记录数据
+      const healthRecordResult = await this.healthRecordService.getHealthRecordByOrder(
+        latestOrder.ID, // 订单ID转换为字符串
+        {
+          includeBasicInfo: true,
+          includeMedicalHistory: true,
+          includeMedication: true,
+          includeLifestyle: true,
+          includePhysicalExam: true,
+          includeExam: true,
+          includeSurvey: true,
+          includeSummaries: true,
+          includeSummariesAiDify: true,
+        }
+      );
+      
+      // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
+      const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
+
+      // 1. 上传健康记录数据
+      const fileId = await this.difyApiService.uploadFile(
+        healthRecordResult,
+        `ai-script-${customerId}.json`,
+        scriptApiKey
+      );
+
+      // 2. 执行工作流
+      const inputs = {
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: fileId,
+          type: "custom",
+        },
+        order_id: customerId.toString(),
+        task_type: "followup_script_generation",
+        fieldsInfo, // 传递字段信息给AI服务
+      };
+
+      // 工作流输出参数
+      const workflowResult = await this.difyApiService.runWorkflow(
+        inputs,
+        scriptApiKey
+      );
+
+      // 3. 解析结果
+      let aiResult = workflowResult?.text;
+
+      // 4. 保存话术记录
+      const scriptRecord = await this.create({
+        customerId: parseInt(customerId),
+        followupTypeId: typeId, // 使用typeId而不是转换followupType
+        generatedContent: aiResult,
+        operatorId: 1, // 默认操作员ID，可以根据需要调整
+        operatorName: "系统",
+      });
+
+      return {
+        success: true,
+        data: aiResult,
+        message: "AI随访话术生成成功",
+      };
+    } catch (error) {
+      this.logger.error(`生成随访话术失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        error: error.message,
+        message: `生成随访话术失败: ${error.message}`,
+      };
+    }
+  }
+
+  /**
+   * 为订单自动生成随访话术
+   * @param orderId 订单ID
+   * @param customerId 客户ID（可选，如果不提供会从订单中查找）
+   * @returns 生成结果
+   */
+  async generateFollowupScriptForOrder(
+    orderId: number,
+    customerId?: number
+  ): Promise<{ success: boolean; data?: string; message?: string; error?: string }> {
+    try {
+      this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
+
+      // 1. 如果没有提供客户ID，从订单中查找
+      let targetCustomerId = customerId;
+      if (!targetCustomerId) {
+        const customer = await this.healthRecordService.findCustomerByOrderId(orderId);
+        targetCustomerId = customer.ID;
+      }
+
+      // 2. 获取默认的随访类型（假设使用第一个随访类型或者有一个默认的）
+      const followupTypes = await this.getFollowupTypes();
+      if (!followupTypes || followupTypes.length === 0) {
+        throw new Error('未找到可用的随访类型');
+      }
+
+      const defaultFollowupType = followupTypes[0]; // 使用第一个随访类型作为默认
+
+      // 3. 构造生成话术的DTO
+      const generateScriptDto: GenerateFollowupScriptDto = {
+        customerId: targetCustomerId.toString(),
+        followupType: defaultFollowupType.name,
+        typeId: defaultFollowupType.id,
+        scriptTone: '专业',
+        scriptLength: '中等',
+        keyContent: '健康管理建议',
+        supplementaryRequirements: '根据检查结果生成针对性的随访话术',
+        fieldsInfo: '自动生成',
+      };
+
+      // 4. 调用生成方法
+      const result = await this.generateFollowupScript(generateScriptDto);
+
+      if (result.success) {
+        this.logger.log(`订单 ${orderId} 的随访话术生成成功`);
+      } else {
+        this.logger.error(`订单 ${orderId} 的随访话术生成失败: ${result.error}`);
+      }
+
+      return result;
+    } catch (error) {
+      this.logger.error(`为订单 ${orderId} 生成随访话术失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        error: error.message,
+        message: `为订单生成随访话术失败: ${error.message}`,
+      };
+    }
   }
 }
