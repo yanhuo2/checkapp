@@ -506,6 +506,73 @@ export class OrderController {
   }
 
   /**
+   * 根据订单ID获取随访任务字典信息
+   */
+  @Get("followup-task-dict/:orderId")
+  @ApiOperation({
+    summary: "根据订单ID获取随访任务字典信息",
+    description: "通过订单ID查询对应的随访任务字典ID和名称"
+  })
+  @ApiParam({
+    name: "orderId",
+    description: "订单ID",
+    required: true,
+    type: "number",
+    example: 12345
+  })
+  @ApiResponse({
+    status: 200,
+    description: "成功获取随访任务字典信息",
+    schema: {
+      type: "object",
+      properties: {
+        success: { type: "boolean" },
+        data: {
+          type: "object",
+          properties: {
+            orderId: { type: "number", description: "订单ID" },
+            dictId: { type: "number", description: "字典ID" },
+            dictName: { type: "string", description: "字典名称" }
+          }
+        },
+        message: { type: "string" }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: "未找到对应的随访任务记录或字典记录" })
+  @ApiResponse({ status: 500, description: "服务器内部错误" })
+  async getFollowupTaskDictByOrderId(@Param("orderId") orderId: string): Promise<{
+    success: boolean;
+    data: {
+      orderId: number;
+      dictId: number;
+      dictName: string;
+    } | null;
+    message: string;
+  }> {
+    try {
+      const result = await this.orderService.getFollowupTaskDictByOrderId(parseInt(orderId));
+      
+      return {
+        success: true,
+        data: result,
+        message: "获取随访任务字典信息成功"
+      };
+    } catch (error) {
+      const statusCode = error.message.includes("未找到") ? HttpStatus.NOT_FOUND : HttpStatus.INTERNAL_SERVER_ERROR;
+      
+      throw new HttpException(
+        {
+          success: false,
+          data: null,
+          message: error.message || "获取随访任务字典信息失败"
+        },
+        statusCode
+      );
+    }
+  }
+
+  /**
    * 批量处理订单健康档案并生成AI分析
    */
   @Post("batch-process-health-records")

@@ -1154,6 +1154,68 @@ export class OrderService {
   }
 
   /**
+   * 根据订单ID获取随访任务字典信息
+   * @param orderId 订单ID
+   * @returns 包含字典ID和名称的对象
+   */
+  async getFollowupTaskDictByOrderId(orderId: number): Promise<{
+    orderId: number;
+    dictId: number;
+    dictName: string;
+  }> {
+    try {
+      this.logger.log(`开始查询订单ID ${orderId} 的随访任务字典信息`);
+
+      // 1. 从 Followup_Task_New 表中根据 order_id 查找 dict_id
+      const followupTaskQuery = `
+        SELECT dict_id 
+        FROM Followup_Task_New 
+        WHERE order_id = ? 
+        LIMIT 1
+      `;
+
+      const followupTaskResult = await this.orderRepository.query(followupTaskQuery, [orderId]);
+
+      if (!followupTaskResult || followupTaskResult.length === 0) {
+        throw new Error(`未找到订单ID ${orderId} 对应的随访任务记录`);
+      }
+
+      const dictId = followupTaskResult[0].dict_id;
+      this.logger.log(`订单ID ${orderId} 对应的字典ID: ${dictId}`);
+
+      // 2. 从 Followup_Task_Dict 表中根据 dict_id 查找 name
+      const dictQuery = `
+        SELECT id, name 
+        FROM Followup_Task_Dict 
+        WHERE id = ?
+      `;
+
+      const dictResult = await this.orderRepository.query(dictQuery, [dictId]);
+
+      if (!dictResult || dictResult.length === 0) {
+        throw new Error(`未找到字典ID ${dictId} 对应的字典记录`);
+      }
+
+      const dictName = dictResult[0].name;
+      this.logger.log(`字典ID ${dictId} 对应的名称: ${dictName}`);
+
+      // 3. 返回组合对象
+      const result = {
+        orderId: orderId,
+        dictId: dictId,
+        dictName: dictName
+      };
+
+      this.logger.log(`查询完成，返回结果: ${JSON.stringify(result)}`);
+      return result;
+
+    } catch (error) {
+      this.logger.error(`查询订单ID ${orderId} 的随访任务字典信息失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
    * 批量处理时间范围内的订单健康档案
    * @param timeRangeQuery 时间范围查询参数
    * @returns 处理结果统计
