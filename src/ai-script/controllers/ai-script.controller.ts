@@ -13,6 +13,7 @@ import { AiScriptService } from "../services/ai-script.service";
 import { CreateAiScriptRecordDto } from "../dto/create-ai-script-record.dto";
 import { GenerateFollowupScriptDto } from "../dto/generate-followup-script.dto";
 import { DifyApiService } from "../../order/dify-api.service";
+import { HealthRecordService } from "../../health-record/health-record.service";
 
 /**
  * AI话术控制器
@@ -25,7 +26,8 @@ export class AiScriptController {
     private readonly aiScriptService: AiScriptService,
     private readonly difyApiService: DifyApiService,
     private readonly httpService: HttpService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly healthRecordService: HealthRecordService
   ) {}
 
   /**
@@ -154,16 +156,14 @@ export class AiScriptController {
         fieldsInfo,
       } = generateScriptDto;
 
-      // 1. 获取客户健康记录数据
-      const healthRecordResponse = await this.httpService.axiosRef.get(
-        `http://localhost:3000/api/health-record?customerId=${customerId}`
+      // 1. 获取客户健康记录数据 - 使用依赖注入的服务
+      const healthRecordResult = await this.healthRecordService.getHealthRecord(
+        undefined, // customerNumber
+        undefined, // name  
+        parseInt(customerId)// customerId - 转换为数字类型
       );
 
-      if (healthRecordResponse.status !== 200) {
-        throw new Error(`获取健康记录失败: ${healthRecordResponse.statusText}`);
-      }
-
-      const healthRecordData = healthRecordResponse?.data?.data;
+      const healthRecordData = healthRecordResult;
 
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
       const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
