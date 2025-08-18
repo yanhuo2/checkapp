@@ -894,7 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const humanIcon = `<i class="fas fa-user status-icon ${customer.ai_created === false ? 'active' : 'inactive'}"></i>`;
 
       // 格式化最近体检时间为年月日时分
-      const orderTime = new Date(customer.Order_Time);
+      const orderTime = new Date(customer.Check_Date || customer.Order_Time);
       const formattedTime =
         orderTime.getFullYear() +
         '-' +
