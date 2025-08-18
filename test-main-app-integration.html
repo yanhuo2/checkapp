@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主应用AI生成功能集成测试</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-success { background-color: #d4edda; color: #155724; }
+        .test-error { background-color: #f8d7da; color: #721c24; }
+        .test-info { background-color: #d1ecf1; color: #0c5460; }
+        
+        /* AI生成相关样式 */
+        .ai-generating-status {
+            display: none;
+        }
+        
+        .ai-loading-animation {
+            text-align: center;
+        }
+        
+        .ai-robot-icon {
+            animation: robot-bounce 2s infinite;
+        }
+        
+        @keyframes robot-bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        
+        .progress {
+            height: 8px;
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">主应用AI生成功能集成测试</h1>
+        
+        <div class="test-section">
+            <h3>测试状态</h3>
+            <div id="test-results"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>功能测试</h3>
+            <button class="btn btn-primary me-2" onclick="testOpenAIModal()">测试打开AI模态框</button>
+            <button class="btn btn-success me-2" onclick="testAIGeneration()">测试AI生成流程</button>
+            <button class="btn btn-info me-2" onclick="testParentModalClose()">测试父级模态框关闭</button>
+        </div>
+        
+        <!-- 模拟父级模态框 -->
+        <div class="modal fade" id="parent-test-modal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">父级测试模态框</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>这是一个父级模态框，用于测试AI生成模态框的打开和关闭。</p>
+                        <button class="btn btn-primary" onclick="openAIGenerateModal('test-plan-123')">打开AI生成模态框</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI生成模态框 -->
+        <div class="modal fade" id="ai-generate-modal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-robot me-2"></i>AI生成健康管理方案</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- 配置表单 -->
+                        <form id="ai-generate-form" class="ai-config-form">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">AI模型选择</label>
+                                        <select class="form-select" id="ai-model-select">
+                                            <option value="qwen-plus">通义千问 Plus (推荐)</option>
+                                            <option value="qwen-turbo">通义千问 Turbo</option>
+                                            <option value="deepseek-r1">DeepSeek R1</option>
+                                        </select>
+                                        <small class="form-text text-muted">所有模型均基于阿里云DashScope服务，确保稳定可用</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">生成选项</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="include-diagnosis" checked>
+                                            <label class="form-check-label" for="include-diagnosis">
+                                                诊断结果分析
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="include-lifestyle" checked>
+                                            <label class="form-check-label" for="include-lifestyle">
+                                                生活方式建议
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="include-followup" checked>
+                                            <label class="form-check-label" for="include-followup">
+                                                随访计划安排
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">补充提示词</label>
+                                <textarea class="form-control" id="ai-prompt-text" rows="3" 
+                                    placeholder="可选：添加特定的生成要求，如重点关注某些健康指标、特定的生活方式建议等"></textarea>
+                            </div>
+                        </form>
+
+                        <!-- 等待动画和进度显示 -->
+                        <div id="ai-generating-status" class="ai-generating-status">
+                            <div class="text-center py-4">
+                                <div class="ai-loading-animation mb-3">
+                                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                                        <span class="visually-hidden">AI生成中...</span>
+                                    </div>
+                                    <div class="ai-robot-icon mt-2">
+                                        <i class="fas fa-robot fa-2x text-primary"></i>
+                                    </div>
+                                </div>
+                                <h5 class="text-primary mb-2">AI正在生成健康管理方案</h5>
+                                <p class="text-muted mb-3">正在使用 <span id="current-model-name" class="fw-bold"></span> 模型生成内容...</p>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                         role="progressbar" style="width: 0%" id="ai-progress-bar"></div>
+                                </div>
+                                <div class="ai-status-text text-muted">
+                                    <small id="ai-status-message">正在分析客户数据...</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="ai-modal-cancel-btn">取消</button>
+                        <button type="button" class="btn btn-primary" onclick="startAIGeneration()" id="ai-generate-btn">
+                            <i class="fas fa-robot me-2"></i>开始AI生成
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="cancelAIGeneration()" id="ai-cancel-generation-btn" style="display: none;">
+                            <i class="fas fa-stop me-2"></i>停止生成
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 测试状态管理
+        let testResults = [];
+        let aiGenerationInProgress = false;
+        let aiGenerationAbortController = null;
+        let aiProgressInterval = null;
+
+        // 添加测试结果
+        function addTestResult(message, type = 'info') {
+            const result = {
+                message: message,
+                type: type,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            testResults.push(result);
+            updateTestResultsDisplay();
+        }
+
+        // 更新测试结果显示
+        function updateTestResultsDisplay() {
+            const container = document.getElementById('test-results');
+            container.innerHTML = testResults.map(result => 
+                `<div class="test-result test-${result.type}">
+                    <strong>[${result.timestamp}]</strong> ${result.message}
+                </div>`
+            ).join('');
+        }
+
+        // 测试打开AI模态框
+        function testOpenAIModal() {
+            addTestResult('开始测试打开AI模态框功能', 'info');
+            
+            try {
+                openAIGenerateModal('test-plan-123');
+                addTestResult('AI模态框打开成功', 'success');
+            } catch (error) {
+                addTestResult(`AI模态框打开失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 测试AI生成流程
+        function testAIGeneration() {
+            addTestResult('开始测试AI生成流程', 'info');
+            
+            try {
+                startAIGeneration();
+                addTestResult('AI生成流程启动成功', 'success');
+            } catch (error) {
+                addTestResult(`AI生成流程启动失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 测试父级模态框关闭
+        function testParentModalClose() {
+            addTestResult('开始测试父级模态框关闭功能', 'info');
+            
+            try {
+                // 先打开父级模态框
+                const parentModal = new bootstrap.Modal(document.getElementById('parent-test-modal'));
+                parentModal.show();
+                
+                setTimeout(() => {
+                    // 然后打开AI生成模态框
+                    openAIGenerateModal('test-plan-123');
+                    addTestResult('父级模态框和AI模态框都已打开，准备测试关闭功能', 'info');
+                }, 500);
+                
+            } catch (error) {
+                addTestResult(`父级模态框关闭测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 模拟showMessage函数
+        function showMessage(message, type = 'info') {
+            addTestResult(`消息: ${message}`, type);
+        }
+
+        // 模拟健康计划数据
+        const healthPlans = {
+            'test-plan-123': {
+                id: 'test-plan-123',
+                title: '测试健康管理方案',
+                content: '测试内容',
+                status: 'draft',
+                lastUpdate: new Date().toISOString()
+            }
+        };
+
+        // 模拟TinyMCE编辑器
+        const tinymceEditors = {
+            'test-plan-123': {
+                setContent: function(content) {
+                    addTestResult(`编辑器内容已更新: ${content.substring(0, 50)}...`, 'success');
+                }
+            }
+        };
+
+        // 模拟sampleData
+        const sampleData = {
+            customers: [
+                {
+                    id: 'customer-123',
+                    name: '测试客户'
+                }
+            ]
+        };
+
+        // 模拟currentCustomerId
+        const currentCustomerId = 'customer-123';
+
+        // 打开AI生成模态框
+        function openAIGenerateModal(planId) {
+            try {
+                const modalElement = document.getElementById('ai-generate-modal');
+                if (modalElement) {
+                    // 存储当前编辑的方案ID
+                    modalElement.setAttribute('data-plan-id', planId);
+                    
+                    // 识别并记录父级模态框
+                    const parentModal = findParentModal();
+                    if (parentModal) {
+                        modalElement.setAttribute('data-parent-modal', parentModal.id);
+                        addTestResult(`识别到父级模态框: ${parentModal.id}`, 'info');
+                    }
+                    
+                    // 使用Bootstrap显示模态框
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                } else {
+                    addTestResult('找不到AI生成模态框元素', 'error');
+                }
+            } catch (error) {
+                addTestResult(`打开AI生成模态框时出错: ${error.message}`, 'error');
+            }
+        }
+
+        // 查找父级模态框
+        function findParentModal() {
+            // 查找当前可见的自定义模态框
+            const visibleCustomModals = document.querySelectorAll('.custom-modal[style*="display: block"]');
+            if (visibleCustomModals.length > 0) {
+                return visibleCustomModals[visibleCustomModals.length - 1];
+            }
+            
+            // 查找当前可见的Bootstrap模态框
+            const visibleBootstrapModals = document.querySelectorAll('.modal.show');
+            if (visibleBootstrapModals.length > 0) {
+                return visibleBootstrapModals[visibleBootstrapModals.length - 1];
+            }
+            
+            return null;
+        }
+
+        // 开始AI生成
+        function startAIGeneration() {
+            try {
+                const model = document.getElementById('ai-model-select')?.value || 'qwen-plus';
+                const prompt = document.getElementById('ai-prompt-text')?.value || '';
+                const includeDiagnosis = document.getElementById('include-diagnosis')?.checked || false;
+                const includeLifestyle = document.getElementById('include-lifestyle')?.checked || false;
+                const includeFollowup = document.getElementById('include-followup')?.checked || false;
+                
+                const modalElement = document.getElementById('ai-generate-modal');
+                const planId = modalElement?.getAttribute('data-plan-id');
+
+                if (!planId) {
+                    addTestResult('无法获取方案ID，请重试', 'error');
+                    return;
+                }
+
+                // 设置AI生成状态
+                aiGenerationInProgress = true;
+                aiGenerationAbortController = new AbortController();
+
+                // 显示等待动画和进度
+                showAIGeneratingStatus(model);
+                
+                addTestResult('AI生成参数设置完成', 'info');
+
+                // 模拟AI生成过程
+                setTimeout(() => {
+                    handleAIGeneratedContent(planId, '这是AI生成的测试健康管理方案内容...', model);
+                }, 3000);
+
+            } catch (error) {
+                addTestResult(`AI生成过程中出错: ${error.message}`, 'error');
+                resetAIGenerationStatus();
+            }
+        }
+
+        // 获取模型显示名称
+        function getModelDisplayName(model) {
+            const modelNames = {
+                'qwen-plus': '通义千问 Plus',
+                'qwen-turbo': '通义千问 Turbo',
+                'deepseek-r1': 'DeepSeek R1'
+            };
+            return modelNames[model] || model;
+        }
+
+        // 显示AI生成等待状态
+        function showAIGeneratingStatus(model) {
+            document.getElementById('ai-generate-form').style.display = 'none';
+            document.getElementById('ai-generating-status').style.display = 'block';
+            
+            document.getElementById('current-model-name').textContent = getModelDisplayName(model);
+            
+            document.getElementById('ai-generate-btn').style.display = 'none';
+            document.getElementById('ai-cancel-generation-btn').style.display = 'inline-block';
+            document.getElementById('ai-modal-cancel-btn').style.display = 'none';
+            
+            startAIProgressAnimation();
+        }
+
+        // 开始AI进度条动画
+        function startAIProgressAnimation() {
+            const progressBar = document.getElementById('ai-progress-bar');
+            const statusMessages = [
+                '正在分析客户数据...',
+                '正在生成诊断分析...',
+                '正在生成生活方式建议...',
+                '正在生成随访计划...',
+                '正在优化内容结构...',
+                '即将完成...'
+            ];
+            
+            let currentStep = 0;
+            let progress = 0;
+            
+            aiProgressInterval = setInterval(() => {
+                if (!aiGenerationInProgress) {
+                    clearInterval(aiProgressInterval);
+                    return;
+                }
+                
+                progress += Math.random() * 15;
+                if (progress > 95) progress = 95;
+                
+                progressBar.style.width = progress + '%';
+                
+                if (progress > (currentStep + 1) * 15 && currentStep < statusMessages.length - 1) {
+                    currentStep++;
+                    document.getElementById('ai-status-message').textContent = statusMessages[currentStep];
+                }
+            }, 800);
+        }
+
+        // 取消AI生成
+        function cancelAIGeneration() {
+            if (aiGenerationAbortController) {
+                aiGenerationAbortController.abort();
+            }
+            
+            addTestResult('AI生成已取消', 'warning');
+            resetAIGenerationStatus();
+        }
+
+        // 重置AI生成状态
+        function resetAIGenerationStatus() {
+            aiGenerationInProgress = false;
+            aiGenerationAbortController = null;
+            
+            if (aiProgressInterval) {
+                clearInterval(aiProgressInterval);
+                aiProgressInterval = null;
+            }
+            
+            document.getElementById('ai-generate-form').style.display = 'block';
+            document.getElementById('ai-generating-status').style.display = 'none';
+            
+            document.getElementById('ai-progress-bar').style.width = '0%';
+            
+            document.getElementById('ai-generate-btn').style.display = 'inline-block';
+            document.getElementById('ai-cancel-generation-btn').style.display = 'none';
+            document.getElementById('ai-modal-cancel-btn').style.display = 'inline-block';
+        }
+
+        // 处理AI生成内容
+        function handleAIGeneratedContent(planId, content, model) {
+            try {
+                const plan = healthPlans[planId];
+                const editor = tinymceEditors[planId];
+
+                if (!plan || !editor) {
+                    addTestResult('方案或编辑器不存在', 'error');
+                    return;
+                }
+
+                // 更新方案内容
+                plan.content = content;
+                plan.lastUpdate = new Date().toISOString();
+
+                // 更新编辑器内容
+                editor.setContent(content);
+
+                addTestResult(`AI方案生成完成！使用模型：${getModelDisplayName(model)}`, 'success');
+                
+                // 获取父级模态框信息
+                const aiModalElement = document.getElementById('ai-generate-modal');
+                const parentModalId = aiModalElement?.getAttribute('data-parent-modal');
+                
+                // 自动关闭AI生成模态框
+                setTimeout(() => {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('ai-generate-modal'));
+                    if (modal) {
+                        modal.hide();
+                        addTestResult('AI生成模态框已自动关闭', 'success');
+                    }
+                    
+                    // 关闭父级模态框
+                    if (parentModalId) {
+                        addTestResult(`正在关闭父级模态框: ${parentModalId}`, 'info');
+                        closeModal(parentModalId);
+                    }
+                }, 2000);
+                
+                // 重置AI生成状态
+                resetAIGenerationStatus();
+                
+            } catch (error) {
+                addTestResult(`处理AI生成内容时出错: ${error.message}`, 'error');
+                resetAIGenerationStatus();
+            }
+        }
+
+        // 关闭模态框
+        function closeModal(modalId) {
+            try {
+                const modalElement = document.getElementById(modalId);
+                if (modalElement) {
+                    if (modalElement.classList.contains('custom-modal')) {
+                        modalElement.style.display = 'none';
+                        setTimeout(() => {
+                            try {
+                                if (modalElement.parentNode) {
+                                    modalElement.parentNode.removeChild(modalElement);
+                                }
+                            } catch (removeError) {
+                                addTestResult(`移除模态框元素时出错: ${removeError.message}`, 'warning');
+                            }
+                        }, 100);
+                    } else {
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+                        if (modal) {
+                            modal.hide();
+                            addTestResult(`Bootstrap模态框 ${modalId} 已关闭`, 'success');
+                        } else {
+                            modalElement.style.display = 'none';
+                            addTestResult(`模态框 ${modalId} 已隐藏`, 'info');
+                        }
+                    }
+                }
+            } catch (error) {
+                addTestResult(`关闭模态框时出错: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            addTestResult('测试页面加载完成，可以开始测试', 'info');
+        });
+    </script>
+</body>
+</html>

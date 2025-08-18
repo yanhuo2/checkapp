@@ -1,4 +1,5 @@
 
+
 // 客户健康管理页面独立功能
 
 window.currentCustomerId = null;  // 确保全局可访问
@@ -6,6 +7,11 @@ let fromPage = 'customers';
 let currentEditingHealthCategory = '';
 let currentEditingHealthIndex = -1;
 // 客户关系相关变量已迁移到 customer-relations.js
+
+// AI生成状态管理
+let aiGenerationInProgress = false;
+let aiGenerationAbortController = null;
+let aiProgressInterval = null;
 
 // 立即定义全局导航函数，确保按钮点击时可用
 window.goToPage = function (pageName) {
@@ -4740,7 +4746,14 @@ function addNewPlan() {
 }
 
 function showPlanTypeSelectionModal() {
-    const modalHtml = `
+    try {
+        // 先检查是否已经存在模态框，如果存在则移除
+        const existingModal = document.getElementById('plan-type-modal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        const modalHtml = `
                  <div id="plan-type-modal" class="custom-modal">
                      <div class="custom-modal-content" style="max-width: 900px;">
                          <div class="custom-modal-header">
@@ -4771,39 +4784,59 @@ function showPlanTypeSelectionModal() {
                  </div>
              `;
 
-    // 添加到页面
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    document.getElementById('plan-type-modal').style.display = 'block';
+        // 添加到页面
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // 使用setTimeout确保DOM完全准备好后再显示
+        setTimeout(() => {
+            const modalElement = document.getElementById('plan-type-modal');
+            if (modalElement) {
+                modalElement.style.display = 'block';
+                console.log('方案类型选择模态框已显示');
+            } else {
+                console.error('无法找到方案类型选择模态框元素');
+            }
+        }, 10);
+    } catch (error) {
+        console.error('显示方案类型选择模态框时出错:', error);
+        showMessage('显示方案类型选择界面时出现错误', 'error');
+    }
 }
 
 function createNewPlan(planType) {
-    const planId = `plan_${Date.now()}`;
-    const plan = {
-        id: planId,
-        type: planType,
-        title: planTypes[planType].name,
-        content: '',
-        status: 'draft',
-        createTime: new Date().toISOString(),
-        lastUpdate: new Date().toISOString(),
-        history: []
-    };
+    try {
+        const planId = `plan_${Date.now()}`;
+        const plan = {
+            id: planId,
+            type: planType,
+            title: planTypes[planType].name,
+            content: '',
+            status: 'draft',
+            createTime: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(),
+            history: []
+        };
 
-    // 保存到healthPlans
-    healthPlans[planId] = plan;
+        // 保存到healthPlans
+        healthPlans[planId] = plan;
 
-    // 关闭选择模态框
-    closeModal('plan-type-modal');
-    document.getElementById('plan-type-modal').remove();
+        // 关闭选择模态框（closeModal函数会处理移除）
+        closeModal('plan-type-modal');
 
-    // 重新渲染方案列表
-    renderHealthPlans();
+        // 重新渲染方案列表
+        renderHealthPlans();
 
-    // 自动展开新创建的方案并进入编辑模式
-    setTimeout(() => {
-        togglePlanCard(planId);
-        editPlan(planId);
-    }, 100);
+        // 自动展开新创建的方案并进入编辑模式
+        setTimeout(() => {
+            togglePlanCard(planId);
+            editPlan(planId);
+        }, 100);
+
+        console.log('新方案创建成功:', planId);
+    } catch (error) {
+        console.error('创建新方案时出错:', error);
+        showMessage('创建新方案时出现错误', 'error');
+    }
 }
 
 function renderHealthPlans() {
@@ -6038,114 +6071,309 @@ function updateViewStatus() {
 
 // AI生成方案相关功能
 function openAIGenerateModal(planId) {
-    document.getElementById('ai-generate-modal').style.display = 'block';
-    // 存储当前编辑的方案ID
-    document.getElementById('ai-generate-modal').setAttribute('data-plan-id', planId);
+    try {
+        console.log('开始打开AI生成模态框，方案ID:', planId);
+        
+        const modalElement = document.getElementById('ai-generate-modal');
+        if (modalElement) {
+            // 存储当前编辑的方案ID
+            modalElement.setAttribute('data-plan-id', planId);
+            console.log('已设置方案ID:', planId);
+            
+            // 识别并记录父级模态框
+            const parentModal = findParentModal();
+            if (parentModal) {
+                modalElement.setAttribute('data-parent-modal', parentModal.id);
+                console.log('识别到父级模态框:', parentModal.id, '类型:', parentModal.classList.contains('custom-modal') ? '自定义' : 'Bootstrap');
+            } else {
+                console.log('未识别到父级模态框');
+            }
+            
+            // 使用Bootstrap显示模态框
+            console.log('使用Bootstrap显示AI生成模态框');
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+            
+            console.log('AI生成模态框已打开');
+        } else {
+            console.error('找不到AI生成模态框元素');
+            showMessage('AI生成功能暂时不可用，请刷新页面重试', 'error');
+        }
+    } catch (error) {
+        console.error('打开AI生成模态框时出错:', error);
+        showMessage('打开AI生成界面时出现错误', 'error');
+    }
+}
+
+// 查找父级模态框
+function findParentModal() {
+    console.log('开始查找父级模态框...');
+    
+    // 查找当前可见的自定义模态框
+    const visibleCustomModals = document.querySelectorAll('.custom-modal[style*="display: block"]');
+    console.log('找到可见的自定义模态框数量:', visibleCustomModals.length);
+    
+    if (visibleCustomModals.length > 0) {
+        const parentModal = visibleCustomModals[visibleCustomModals.length - 1];
+        console.log('返回自定义父级模态框:', parentModal.id);
+        return parentModal;
+    }
+    
+    // 查找当前可见的Bootstrap模态框
+    const visibleBootstrapModals = document.querySelectorAll('.modal.show');
+    console.log('找到可见的Bootstrap模态框数量:', visibleBootstrapModals.length);
+    
+    if (visibleBootstrapModals.length > 0) {
+        const parentModal = visibleBootstrapModals[visibleBootstrapModals.length - 1];
+        console.log('返回Bootstrap父级模态框:', parentModal.id);
+        return parentModal;
+    }
+    
+    // 查找所有模态框（包括可能被隐藏的）
+    const allModals = document.querySelectorAll('.modal, .custom-modal');
+    console.log('页面中所有模态框数量:', allModals.length);
+    
+    // 检查是否有模态框正在显示（通过其他方式）
+    for (let modal of allModals) {
+        if (modal.style.display === 'block' || 
+            modal.classList.contains('show') || 
+            modal.offsetParent !== null) {
+            console.log('找到可能可见的模态框:', modal.id, '显示状态:', modal.style.display, '类:', modal.className);
+            return modal;
+        }
+    }
+    
+    console.log('未找到父级模态框');
+    return null;
 }
 
 function startAIGeneration() {
-    const model = document.getElementById('ai-model-select').value;
-    const prompt = document.getElementById('ai-prompt-text').value;
-    const includeDiagnosis = document.getElementById('include-diagnosis').checked;
-    const includeLifestyle = document.getElementById('include-lifestyle').checked;
-    const includeFollowup = document.getElementById('include-followup').checked;
-    const planId = document.getElementById('ai-generate-modal').getAttribute('data-plan-id');
+    try {
+        const model = document.getElementById('ai-model-select')?.value || 'qwen-plus';
+        const prompt = document.getElementById('ai-prompt-text')?.value || '';
+        const includeDiagnosis = document.getElementById('include-diagnosis')?.checked || false;
+        const includeLifestyle = document.getElementById('include-lifestyle')?.checked || false;
+        const includeFollowup = document.getElementById('include-followup')?.checked || false;
+        
+        const modalElement = document.getElementById('ai-generate-modal');
+        const planId = modalElement?.getAttribute('data-plan-id');
 
-    // 关闭模态框
-    closeModal('ai-generate-modal');
+        if (!planId) {
+            showMessage('无法获取方案ID，请重试', 'error');
+            return;
+        }
 
-    // 显示生成进度
-    showMessage('AI正在生成健康管理方案，请稍候...', 'info');
+        // 验证选择的模型是否可用
+        const availableModels = ['qwen-plus', 'qwen-turbo', 'deepseek-r1'];
+        if (!availableModels.includes(model)) {
+            showMessage('选择的AI模型不可用，请选择其他模型', 'error');
+            return;
+        }
 
-    // 模拟AI生成过程
-    setTimeout(() => {
+        // 设置AI生成状态
+        aiGenerationInProgress = true;
+        aiGenerationAbortController = new AbortController();
+
+        // 显示等待动画和进度
+        showAIGeneratingStatus(model);
+        
+        // 添加调试信息
+        console.log('AI生成参数:', {
+            model: model,
+            planId: planId,
+            includeDiagnosis: includeDiagnosis,
+            includeLifestyle: includeLifestyle,
+            includeFollowup: includeFollowup,
+            customPrompt: prompt
+        });
+
+        // 调用真实的AI生成API
+        callAIGenerationAPI(planId, model, prompt, includeDiagnosis, includeLifestyle, includeFollowup);
+
+    } catch (error) {
+        console.error('AI生成过程中出错:', error);
+        showMessage('AI生成过程中出现错误，请重试', 'error');
+        resetAIGenerationStatus();
+    }
+}
+
+// 获取模型显示名称
+function getModelDisplayName(model) {
+    const modelNames = {
+        'qwen-plus': '通义千问 Plus',
+        'qwen-turbo': '通义千问 Turbo',
+        'deepseek-r1': 'DeepSeek R1'
+    };
+    return modelNames[model] || model;
+}
+
+// 显示AI生成等待状态
+function showAIGeneratingStatus(model) {
+    // 隐藏配置表单，显示等待状态
+    document.getElementById('ai-generate-form').style.display = 'none';
+    document.getElementById('ai-generating-status').style.display = 'block';
+    
+    // 更新模型名称显示
+    document.getElementById('current-model-name').textContent = getModelDisplayName(model);
+    
+    // 更新按钮状态
+    document.getElementById('ai-generate-btn').style.display = 'none';
+    document.getElementById('ai-cancel-generation-btn').style.display = 'inline-block';
+    document.getElementById('ai-modal-cancel-btn').style.display = 'none';
+    
+    // 开始进度条动画
+    startAIProgressAnimation();
+}
+
+// 开始AI进度条动画
+function startAIProgressAnimation() {
+    const progressBar = document.getElementById('ai-progress-bar');
+    const statusMessages = [
+        '正在分析客户数据...',
+        '正在生成诊断分析...',
+        '正在生成生活方式建议...',
+        '正在生成随访计划...',
+        '正在优化内容结构...',
+        '即将完成...'
+    ];
+    
+    let currentStep = 0;
+    let progress = 0;
+    
+    aiProgressInterval = setInterval(() => {
+        if (!aiGenerationInProgress) {
+            clearInterval(aiProgressInterval);
+            return;
+        }
+        
+        // 更新进度条
+        progress += Math.random() * 15;
+        if (progress > 95) progress = 95; // 保持在95%以下，等待实际完成
+        
+        progressBar.style.width = progress + '%';
+        
+        // 更新状态消息
+        if (progress > (currentStep + 1) * 15 && currentStep < statusMessages.length - 1) {
+            currentStep++;
+            document.getElementById('ai-status-message').textContent = statusMessages[currentStep];
+        }
+    }, 800);
+}
+
+// 取消AI生成
+function cancelAIGeneration() {
+    if (aiGenerationAbortController) {
+        aiGenerationAbortController.abort();
+    }
+    
+    showMessage('AI生成已取消', 'warning');
+    resetAIGenerationStatus();
+}
+
+// 重置AI生成状态
+function resetAIGenerationStatus() {
+    aiGenerationInProgress = false;
+    aiGenerationAbortController = null;
+    
+    if (aiProgressInterval) {
+        clearInterval(aiProgressInterval);
+        aiProgressInterval = null;
+    }
+    
+    // 恢复配置表单显示
+    document.getElementById('ai-generate-form').style.display = 'block';
+    document.getElementById('ai-generating-status').style.display = 'none';
+    
+    // 重置进度条
+    document.getElementById('ai-progress-bar').style.width = '0%';
+    
+    // 恢复按钮状态
+    document.getElementById('ai-generate-btn').style.display = 'inline-block';
+    document.getElementById('ai-cancel-generation-btn').style.display = 'none';
+    document.getElementById('ai-modal-cancel-btn').style.display = 'inline-block';
+}
+
+// 调用AI生成API
+async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, includeLifestyle, includeFollowup) {
+    try {
         // 获取当前客户信息
         const customer = sampleData.customers.find(c => c.id === currentCustomerId);
         const customerName = customer ? customer.name : '客户';
 
-        // 基于选项生成模拟内容
-        let generatedContent = `<div class="health-management-plan-container">
-                    <div class="text-center mb-4">
-                        <h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">${customerName}健康管理方案</h1>
-                        <p style="color: #6c757d; font-size: 1.1rem;">客户：<span>${customerName}</span> | 生成时间：${new Date().toLocaleDateString()}</p>
-                    </div>`;
-
+        // 构建AI提示词
+        let systemPrompt = `你是一个专业的健康管理师，请根据客户的体检数据和需求，生成个性化的健康管理方案。`;
+        
+        let userPrompt = `客户姓名：${customerName}\n`;
+        userPrompt += `生成要求：\n`;
+        
         if (includeDiagnosis) {
-            generatedContent += `
-                    <div class="section-card">
-                        <div class="section-header"><i class="fas fa-stethoscope me-2"></i>诊断结果分析</div>
-                        <div class="section-content">
-                            <p>根据体检报告分析，客户目前健康状况总体良好，但需要关注以下方面：</p>
-                            <ul>
-                                <li>血脂指标需要监控和管理</li>
-                                <li>血压水平建议定期检测</li>
-                                <li>体重控制需要持续关注</li>
-                            </ul>
-                        </div>
-                    </div>`;
+            userPrompt += `- 包含诊断结果分析\n`;
         }
-
         if (includeLifestyle) {
-            generatedContent += `
-                    <div class="section-card">
-                        <div class="section-header"><i class="fas fa-heart me-2"></i>生活方式建议</div>
-                        <div class="section-content">
-                            <h5>饮食建议</h5>
-                            <p>建议采用地中海饮食模式，增加蔬菜水果摄入，减少高盐高糖食物。</p>
-                            
-                            <h5>运动建议</h5>
-                            <p>每周至少150分钟中等强度有氧运动，配合2-3次力量训练。</p>
-                            
-                            <h5>睡眠管理</h5>
-                            <p>保持规律作息，每晚7-8小时优质睡眠。</p>
-                        </div>
-                    </div>`;
+            userPrompt += `- 包含生活方式建议（饮食、运动、睡眠等）\n`;
         }
-
         if (includeFollowup) {
-            generatedContent += `
-                    <div class="section-card">
-                        <div class="section-header"><i class="fas fa-calendar-check me-2"></i>随访计划</div>
-                        <div class="section-content">
-                            <div class="table-responsive">
-                                <table class="table">
-                                    <thead>
-                                        <tr>
-                                            <th>时间</th>
-                                            <th>项目</th>
-                                            <th>目标</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>1个月后</td>
-                                            <td>生活方式评估</td>
-                                            <td>确认饮食运动计划执行情况</td>
-                                        </tr>
-                                        <tr>
-                                            <td>3个月后</td>
-                                            <td>血脂复查</td>
-                                            <td>评估血脂管理效果</td>
-                                        </tr>
-                                        <tr>
-                                            <td>6个月后</td>
-                                            <td>全面评估</td>
-                                            <td>调整健康管理方案</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>`;
+            userPrompt += `- 包含随访计划安排\n`;
+        }
+        
+        if (prompt.trim()) {
+            userPrompt += `\n特殊要求：${prompt}\n`;
         }
 
-        generatedContent += `</div>`;
+        // 构建请求数据
+        const requestData = {
+            model: model,
+            systemPrompt: systemPrompt,
+            userPrompt: userPrompt,
+            planId: planId
+        };
 
-        if (!planId) {
-            showMessage('未找到方案ID', 'error');
+        // 发送请求到后端AI服务
+        const response = await fetch('/api/ai/generate-health-plan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestData),
+            signal: aiGenerationAbortController.signal
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const result = await response.json();
+
+        if (result.error) {
+            throw new Error(result.message || 'AI生成失败');
+        }
+
+        // 处理AI生成的内容
+        handleAIGeneratedContent(planId, result.data.content, model);
+
+    } catch (error) {
+        console.error('AI API调用失败:', error);
+        
+        // 检查是否是被取消的请求
+        if (error.name === 'AbortError') {
+            console.log('AI生成请求已被取消');
             return;
         }
+        
+        // 如果API调用失败，使用本地模拟生成作为备选方案
+        showMessage('AI服务暂时不可用，使用本地模拟生成', 'warning');
+        const customer = sampleData.customers.find(c => c.id === currentCustomerId);
+        const customerName = customer ? customer.name : '客户';
+        generateLocalFallbackContent(planId, model, includeDiagnosis, includeLifestyle, includeFollowup, customerName);
+        
+        // 重置AI生成状态
+        resetAIGenerationStatus();
+    }
+}
 
+// 处理AI生成的内容
+function handleAIGeneratedContent(planId, content, model) {
+    try {
         const plan = healthPlans[planId];
         const editor = tinymceEditors[planId];
 
@@ -6161,21 +6389,193 @@ function startAIGeneration() {
             content: plan.content,
             status: plan.status,
             timestamp: plan.lastUpdate || new Date().toISOString(),
-            operator: '李医生',
-            action: 'AI生成前备份'
+            operator: 'AI系统',
+            action: `AI生成 (${getModelDisplayName(model)})`
         });
 
         // 更新方案内容
-        plan.content = generatedContent;
+        plan.content = content;
         plan.lastUpdate = new Date().toISOString();
 
         // 更新编辑器内容
-        editor.setContent(generatedContent);
+        editor.setContent(content);
         updateSaveStatus(planId, 'unsaved');
         updatePlanCardMeta(planId);
 
-        showMessage(`AI方案生成完成！使用模型：${model}`, 'success');
-    }, 3000);
+        showMessage(`AI方案生成完成！使用模型：${getModelDisplayName(model)}`, 'success');
+        
+        // 获取父级模态框信息
+        const aiModalElement = document.getElementById('ai-generate-modal');
+        const parentModalId = aiModalElement?.getAttribute('data-parent-modal');
+        
+        console.log('AI生成完成，准备关闭模态框:', {
+            planId: planId,
+            parentModalId: parentModalId,
+            aiModalElement: aiModalElement
+        });
+        
+        // 自动关闭AI生成模态框
+        setTimeout(() => {
+            console.log('开始关闭AI生成模态框...');
+            
+            try {
+                // 方法1：使用Bootstrap API
+                const modal = bootstrap.Modal.getInstance(document.getElementById('ai-generate-modal'));
+                if (modal) {
+                    console.log('使用Bootstrap API关闭模态框');
+                    modal.hide();
+                } else {
+                    console.log('Bootstrap实例不存在，尝试其他方法');
+                    // 方法2：直接隐藏元素
+                    const modalElement = document.getElementById('ai-generate-modal');
+                    if (modalElement) {
+                        modalElement.style.display = 'none';
+                        modalElement.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                        
+                        // 移除模态框背景
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) {
+                            backdrop.remove();
+                        }
+                        
+                        console.log('使用直接隐藏方法关闭模态框');
+                    }
+                }
+                
+                console.log('AI生成模态框已关闭');
+                
+                // 关闭父级模态框
+                if (parentModalId) {
+                    console.log('正在关闭父级模态框:', parentModalId);
+                    setTimeout(() => {
+                        closeModal(parentModalId);
+                    }, 100);
+                }
+                
+            } catch (closeError) {
+                console.error('关闭AI生成模态框时出错:', closeError);
+                
+                // 备用方法：强制关闭
+                try {
+                    const modalElement = document.getElementById('ai-generate-modal');
+                    if (modalElement) {
+                        modalElement.style.display = 'none';
+                        modalElement.classList.remove('show');
+                        document.body.classList.remove('modal-open');
+                        
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) {
+                            backdrop.remove();
+                        }
+                        
+                        console.log('使用备用方法关闭模态框成功');
+                    }
+                } catch (fallbackError) {
+                    console.error('备用关闭方法也失败:', fallbackError);
+                }
+            }
+        }, 2000);
+        
+        // 重置AI生成状态
+        resetAIGenerationStatus();
+        
+    } catch (error) {
+        console.error('处理AI生成内容时出错:', error);
+        showMessage('处理AI生成内容时出错，请重试', 'error');
+        resetAIGenerationStatus();
+    }
+}
+
+// 本地备选生成方案（当AI服务不可用时）
+function generateLocalFallbackContent(planId, model, includeDiagnosis, includeLifestyle, includeFollowup, customerName) {
+    setTimeout(() => {
+        // 基于选项生成模拟内容
+        let generatedContent = `<div class="health-management-plan-container">
+            <div class="text-center mb-4">
+                <h1 style="color: #495057; font-weight: bold; margin-bottom: 10px;">${customerName}健康管理方案</h1>
+                <p style="color: #6c757d; font-size: 1.1rem;">客户：<span>${customerName}</span> | 生成时间：${new Date().toLocaleDateString()}</p>
+                <p style="color: #dc3545; font-size: 0.9rem;"><i class="fas fa-exclamation-triangle me-1"></i>注：此方案为本地模拟生成，AI服务暂时不可用</p>
+            </div>`;
+
+        if (includeDiagnosis) {
+            generatedContent += `
+                <div class="section-card">
+                    <div class="section-header"><i class="fas fa-stethoscope me-2"></i>诊断结果分析</div>
+                    <div class="section-content">
+                        <p>根据体检报告分析，客户目前健康状况总体良好，但需要关注以下方面：</p>
+                        <ul>
+                            <li>血脂指标需要监控和管理</li>
+                            <li>血压水平建议定期检测</li>
+                            <li>体重控制需要持续关注</li>
+                        </ul>
+                    </div>
+                </div>`;
+        }
+
+        if (includeLifestyle) {
+            generatedContent += `
+                <div class="section-card">
+                    <div class="section-header"><i class="fas fa-heart me-2"></i>生活方式建议</div>
+                    <div class="section-content">
+                        <h5>饮食建议</h5>
+                        <p>建议采用地中海饮食模式，增加蔬菜水果摄入，减少高盐高糖食物。</p>
+                        
+                        <h5>运动建议</h5>
+                        <p>每周至少150分钟中等强度有氧运动，配合2-3次力量训练。</p>
+                        
+                        <h5>睡眠管理</h5>
+                        <p>保持规律作息，每晚7-8小时优质睡眠。</p>
+                    </div>
+                </div>`;
+        }
+
+        if (includeFollowup) {
+            generatedContent += `
+                <div class="section-card">
+                    <div class="section-header"><i class="fas fa-calendar-check me-2"></i>随访计划</div>
+                    <div class="section-content">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>项目</th>
+                                        <th>目标</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1个月后</td>
+                                        <td>生活方式评估</td>
+                                        <td>确认饮食运动计划执行情况</td>
+                                    </tr>
+                                    <tr>
+                                        <td>3个月后</td>
+                                        <td>血脂复查</td>
+                                        <td>评估血脂管理效果</td>
+                                    </tr>
+                                    <tr>
+                                        <td>6个月后</td>
+                                        <td>全面评估</td>
+                                        <td>调整健康管理方案</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        generatedContent += `</div>`;
+
+        // 使用相同的处理逻辑
+        handleAIGeneratedContent(planId, generatedContent, model);
+        
+        // 重置AI生成状态（本地生成完成后）
+        resetAIGenerationStatus();
+        
+    }, 2000); // 减少延迟时间
 }
 
 // 方案历史记录功能
@@ -7036,11 +7436,110 @@ function goBack() {
 
 // 关闭模态框
 function closeModal(modalId) {
-    document.getElementById(modalId).style.display = 'none';
+    try {
+        console.log('尝试关闭模态框:', modalId);
+        
+        const modalElement = document.getElementById(modalId);
+        if (modalElement) {
+            console.log('找到模态框元素:', modalElement);
+            
+            // 检查是否是自定义模态框
+            if (modalElement.classList.contains('custom-modal')) {
+                console.log('关闭自定义模态框');
+                // 自定义模态框：先隐藏，然后安全移除
+                modalElement.style.display = 'none';
+                // 使用setTimeout确保动画完成后再移除
+                setTimeout(() => {
+                    try {
+                        if (modalElement.parentNode) {
+                            modalElement.parentNode.removeChild(modalElement);
+                            console.log('自定义模态框已移除');
+                        }
+                    } catch (removeError) {
+                        console.warn('移除模态框元素时出错:', removeError);
+                    }
+                }, 100);
+            } else {
+                console.log('关闭Bootstrap模态框');
+                // Bootstrap模态框：使用Bootstrap方法关闭
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    console.log('使用Bootstrap API关闭模态框');
+                    modal.hide();
+                    
+                    // 确保模态框完全关闭
+                    setTimeout(() => {
+                        if (modalElement.classList.contains('show')) {
+                            console.log('Bootstrap关闭失败，使用强制关闭');
+                            modalElement.style.display = 'none';
+                            modalElement.classList.remove('show');
+                            document.body.classList.remove('modal-open');
+                            
+                            // 移除模态框背景
+                            const backdrop = document.querySelector('.modal-backdrop');
+                            if (backdrop) {
+                                backdrop.remove();
+                            }
+                        }
+                    }, 300);
+                } else {
+                    console.log('Bootstrap实例不存在，使用传统方法');
+                    // 如果没有Bootstrap实例，使用传统方法
+                    modalElement.style.display = 'none';
+                    modalElement.classList.remove('show');
+                    document.body.classList.remove('modal-open');
+                    
+                    // 移除模态框背景
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) {
+                        backdrop.remove();
+                    }
+                }
+            }
+        } else {
+            console.warn('未找到模态框元素:', modalId);
+        }
 
-    // 清理表单数据
-    if (modalId === 'ai-generate-modal') {
-        document.getElementById('ai-prompt-text').value = '';
+        // 清理表单数据
+        if (modalId === 'ai-generate-modal') {
+            const promptText = document.getElementById('ai-prompt-text');
+            if (promptText) promptText.value = '';
+        }
+        
+        console.log('模态框关闭完成:', modalId);
+        
+    } catch (error) {
+        console.error('关闭模态框时出错:', error);
+        // 如果出错，尝试直接移除元素
+        try {
+            const modalElement = document.getElementById(modalId);
+            if (modalElement) {
+                console.log('使用备用方法关闭模态框');
+                modalElement.style.display = 'none';
+                modalElement.classList.remove('show');
+                document.body.classList.remove('modal-open');
+                
+                // 移除模态框背景
+                const backdrop = document.querySelector('.modal-backdrop');
+                if (backdrop) {
+                    backdrop.remove();
+                }
+                
+                // 延迟移除以避免DOM操作冲突
+                setTimeout(() => {
+                    try {
+                        if (modalElement.parentNode) {
+                            modalElement.parentNode.removeChild(modalElement);
+                            console.log('备用方法关闭成功');
+                        }
+                    } catch (fallbackError) {
+                        console.error('备用关闭方法也失败:', fallbackError);
+                    }
+                }, 200);
+            }
+        } catch (fallbackError) {
+            console.error('备用关闭方法也失败:', fallbackError);
+        }
     }
 }
 
