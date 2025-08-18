@@ -50,6 +50,25 @@ export class OrderService {
     return this.orderRepository.save(newOrder);
   }
 
+  /**
+   * 根据客户ID获取最新订单信息
+   * @param customerId 客户ID
+   * @returns 最新的订单信息
+   */
+  async getLatestOrderByCustomerId(customerId: number): Promise<Order> {
+    const order = await this.orderRepository
+      .createQueryBuilder('order')
+      .where('order.Customer_ID = :customerId', { customerId })
+      .orderBy('order.Order_Time', 'DESC')
+      .getOne();
+
+    if (!order) {
+      throw new Error(`未找到客户ID为 ${customerId} 的订单记录`);
+    }
+
+    return order;
+  }
+
   async findAll(): Promise<Order[]> {
     return this.orderRepository.find();
   }

@@ -478,6 +478,33 @@ export class OrderController {
     }
   }
 
+  @Get("latest-by-customer/:customerId")
+  @ApiOperation({ summary: "根据客户ID获取最新订单信息" })
+  @ApiParam({ name: "customerId", description: "客户ID", required: true })
+  @ApiResponse({
+    status: 200,
+    description: "获取最新订单成功",
+    type: Order,
+  })
+  @ApiResponse({ status: 404, description: "未找到订单" })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async getLatestOrderByCustomerId(@Param("customerId") customerId: string) {
+    try {
+      const order = await this.orderService.getLatestOrderByCustomerId(parseInt(customerId));
+      return {
+        code: 200,
+        message: "获取最新订单信息成功",
+        data: order,
+      };
+    } catch (error) {
+      return {
+        code: 500,
+        message: error.message || "获取最新订单信息失败",
+        data: null,
+      };
+    }
+  }
+
   /**
    * 批量处理订单健康档案并生成AI分析
    */

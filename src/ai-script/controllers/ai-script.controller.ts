@@ -14,6 +14,7 @@ import { CreateAiScriptRecordDto } from "../dto/create-ai-script-record.dto";
 import { GenerateFollowupScriptDto } from "../dto/generate-followup-script.dto";
 import { DifyApiService } from "../../order/dify-api.service";
 import { HealthRecordService } from "../../health-record/health-record.service";
+import { OrderService } from "../../order/order.service";
 
 /**
  * AI话术控制器
@@ -27,7 +28,8 @@ export class AiScriptController {
     private readonly difyApiService: DifyApiService,
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
-    private readonly healthRecordService: HealthRecordService
+    private readonly healthRecordService: HealthRecordService,
+    private readonly orderService: OrderService
   ) {}
 
   /**
@@ -156,21 +158,36 @@ export class AiScriptController {
         fieldsInfo,
       } = generateScriptDto;
 
-      // 1. 获取客户健康记录数据 - 使用依赖注入的服务
-      const healthRecordResult = await this.healthRecordService.getHealthRecord(
-        undefined, // customerNumber
-        undefined, // name  
-        parseInt(customerId)// customerId - 转换为数字类型
+      // 1. 获取客户的最新订单
+      const latestOrder = await this.orderService.getLatestOrderByCustomerId(
+        parseInt(customerId)
       );
 
-      const healthRecordData = healthRecordResult;
+      if (!latestOrder) {
+        throw new Error('未找到订单记录');
+      }
 
+      // 2. 根据最新订单ID获取健康记录数据
+      const healthRecordResult = await this.healthRecordService.getHealthRecordByOrder(
+        latestOrder.ID.toString(), // 订单ID转换为字符串
+        {
+          includeBasicInfo: true,
+          includeMedicalHistory: true,
+          includeMedication: true,
+          includeLifestyle: true,
+          includePhysicalExam: true,
+          includeExam: true,
+          includeSurvey: true,
+          includeSummaries: true,
+        }
+      );
+      
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
       const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
 
       // 1. 上传健康记录数据
       const fileId = await this.difyApiService.uploadFile(
-        healthRecordData,
+        healthRecordResult,
         `ai-script-${customerId}.json`,
         scriptApiKey
       );
