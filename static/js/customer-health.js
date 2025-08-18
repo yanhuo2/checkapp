@@ -1,5 +1,6 @@
 
 
+
 // 客户健康管理页面独立功能
 
 window.currentCustomerId = null;  // 确保全局可访问
@@ -6300,9 +6301,14 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         const customer = sampleData.customers.find(c => c.id === currentCustomerId);
         const customerName = customer ? customer.name : '客户';
 
-        // 构建AI提示词
-        let systemPrompt = `你是一个专业的健康管理师，请根据客户的体检数据和需求，生成个性化的健康管理方案。`;
+        // 获取方案类型
+        const plan = healthPlans[planId];
+        const planType = plan ? plan.type : null;
+
+        // 根据方案类型选择专业的系统提示词（前端固定提示词）
+        let systemPrompt = getSystemPromptByPlanType(planType);
         
+        // 构建用户提示词
         let userPrompt = `客户姓名：${customerName}\n`;
         userPrompt += `生成要求：\n`;
         
@@ -6320,11 +6326,34 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
             userPrompt += `\n特殊要求：${prompt}\n`;
         }
 
+        // 获取数据库中的格式调整提示词
+        let formatPrompt = '';
+        try {
+            // 根据方案类型映射到对应的建议模块和类型
+            const promptMapping = getPromptMappingByPlanType(planType);
+            if (promptMapping) {
+                const dbPrompt = await fetchDatabasePrompt(promptMapping.moduleId, promptMapping.typeId);
+                if (dbPrompt) {
+                    formatPrompt = `\n\n格式要求：${dbPrompt}`;
+                    console.log('获取到数据库格式提示词:', dbPrompt);
+                }
+            }
+        } catch (error) {
+            console.warn('获取数据库提示词失败，使用默认格式:', error);
+        }
+
+        // 组合最终提示词
+        const finalSystemPrompt = systemPrompt + formatPrompt;
+        const finalUserPrompt = userPrompt;
+
+        console.log('最终系统提示词:', finalSystemPrompt);
+        console.log('最终用户提示词:', finalUserPrompt);
+
         // 构建请求数据
         const requestData = {
             model: model,
-            systemPrompt: systemPrompt,
-            userPrompt: userPrompt,
+            systemPrompt: finalSystemPrompt,
+            userPrompt: finalUserPrompt,
             planId: planId
         };
 
@@ -6368,6 +6397,76 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         
         // 重置AI生成状态
         resetAIGenerationStatus();
+    }
+}
+
+// 根据方案类型获取专业的系统提示词
+function getSystemPromptByPlanType(planType) {
+    const promptConfigs = {
+        'cardiovascular': {
+            name: '心脑血管健康管理方案',
+            systemPrompt: `你是一个专业的心脑血管疾病健康管理师，请以心脑血管疾病的综合预防、诊疗与康复管理为前提，结合患者的体检数据，生成对应的心脑血管方案。
+
+请确保：
+1. 重点关注心脑血管相关的体检指标异常
+2. 提供针对性的预防措施和康复建议
+3. 制定科学的心脑血管健康管理计划
+4. 使用专业的医学术语，但要让患者容易理解
+5. 结合患者的具体情况给出个性化建议`
+        },
+        'cancer': {
+            name: '肿瘤健康管理方案',
+            systemPrompt: `你是一个专业的肿瘤健康管理师，请以肿瘤的早期筛查、预防与康复管理为前提，结合患者的体检数据，生成对应的肿瘤健康管理方案。
+
+请确保：
+1. 重点关注肿瘤标志物和影像学检查结果
+2. 提供早期筛查和预防建议
+3. 制定科学的肿瘤风险评估和管理计划
+4. 使用专业的医学术语，但要让患者容易理解
+5. 结合患者的具体情况给出个性化建议`
+        },
+        'metabolism': {
+            name: '代谢健康管理方案',
+            systemPrompt: `你是一个专业的代谢性疾病健康管理师，请以糖尿病、肥胖、血脂异常等代谢性疾病管理为前提，结合患者的体检数据，生成对应的代谢健康管理方案。
+
+请确保：
+1. 重点关注血糖、血脂、体重等代谢指标
+2. 提供针对性的饮食和运动建议
+3. 制定科学的代谢健康管理计划
+4. 使用专业的医学术语，但要让患者容易理解
+5. 结合患者的具体情况给出个性化建议`
+        },
+        'musculoskeletal': {
+            name: '骨肌健康管理方案',
+            systemPrompt: `你是一个专业的骨肌健康管理师，请以骨质疏松、关节炎、运动损伤的预防与康复为前提，结合患者的体检数据，生成对应的骨肌健康管理方案。
+
+请确保：
+1. 重点关注骨密度、关节功能等检查结果
+2. 提供针对性的运动和康复建议
+3. 制定科学的骨肌健康管理计划
+4. 使用专业的医学术语，但要让患者容易理解
+5. 结合患者的具体情况给出个性化建议`
+        },
+        'menopause': {
+            name: '妇女健康管理方案',
+            systemPrompt: `你是一个专业的妇女健康管理师，请以妇女健康管理与相关疾病预防为前提，结合患者的体检数据，生成对应的妇女健康管理方案。
+
+请确保：
+1. 重点关注妇科检查、激素水平等检查结果
+2. 提供针对性的妇女健康管理建议
+3. 制定科学的妇女健康管理计划
+4. 使用专业的医学术语，但要让患者容易理解
+5. 结合患者的具体情况给出个性化建议`
+        }
+    };
+
+    // 如果找到对应的配置，返回专业提示词；否则返回通用提示词
+    if (planType && promptConfigs[planType]) {
+        console.log(`使用${promptConfigs[planType].name}的专业提示词`);
+        return promptConfigs[planType].systemPrompt;
+    } else {
+        console.log('使用通用健康管理师提示词');
+        return `你是一个专业的健康管理师，请根据客户的体检数据和需求，生成个性化的健康管理方案。`;
     }
 }
 
@@ -11920,3 +12019,54 @@ window.addQuestionnaire = function () {
     console.log('addQuestionnaire被调用');
     alert('添加健康问卷功能待实现');
 };
+
+// 根据方案类型获取对应的建议模块和类型ID映射
+function getPromptMappingByPlanType(planType) {
+    const promptMappings = {
+        'cardiovascular': {
+            moduleId: 1, // 心脑血管管理模块
+            typeId: 1    // 健康建议类型
+        },
+        'cancer': {
+            moduleId: 2, // 肿瘤管理模块
+            typeId: 1    // 健康建议类型
+        },
+        'metabolism': {
+            moduleId: 3, // 代谢管理模块
+            typeId: 1    // 健康建议类型
+        },
+        'musculoskeletal': {
+            moduleId: 4, // 骨肌管理模块
+            typeId: 1    // 健康建议类型
+        },
+        'menopause': {
+            moduleId: 5, // 妇女健康管理模块
+            typeId: 1    // 健康建议类型
+        }
+    };
+    
+    return promptMappings[planType] || null;
+}
+
+// 从数据库获取提示词
+async function fetchDatabasePrompt(moduleId, typeId) {
+    try {
+        // 先尝试获取当前用户的提示词
+        let response = await fetch(`/api/prompts/user/1/module/${moduleId}/type/${typeId}`);
+        
+        if (!response.ok) {
+            // 如果当前用户没有提示词，尝试获取系统默认提示词
+            response = await fetch(`/api/prompts/user/1/module/${moduleId}/type/${typeId}`);
+        }
+        
+        if (response.ok) {
+            const promptData = await response.json();
+            return promptData.prompt;
+        }
+        
+        return null;
+    } catch (error) {
+        console.error('获取数据库提示词失败:', error);
+        return null;
+    }
+}
