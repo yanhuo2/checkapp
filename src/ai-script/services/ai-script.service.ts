@@ -1,14 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { ConfigService } from '@nestjs/config';
-import { AiScriptRecord } from '../entities/ai-script-record.entity';
-import { FollowupTaskDict } from '../entities/followup-task-dict.entity';
-import { CreateAiScriptRecordDto } from '../dto/create-ai-script-record.dto';
-import { GenerateFollowupScriptDto } from '../dto/generate-followup-script.dto';
-import { DifyApiService } from '../../dify/dify-api.service';
-import { HealthRecordService } from '../../health-record/health-record.service';
-import { OrderService } from '../../order/order.service';
+import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { ConfigService } from "@nestjs/config";
+import { AiScriptRecord } from "../entities/ai-script-record.entity";
+import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
+import { CreateAiScriptRecordDto } from "../dto/create-ai-script-record.dto";
+import { GenerateFollowupScriptDto } from "../dto/generate-followup-script.dto";
+import { DifyApiService } from "../../dify/dify-api.service";
+import { HealthRecordService } from "../../health-record/health-record.service";
+import { OrderService } from "../../order/order.service";
+import concatenateAIScriptFields from "../../../utils/AiDifyScript";
 
 /**
  * AI话术服务类
@@ -25,18 +26,9 @@ export class AiScriptService {
     private readonly difyApiService: DifyApiService,
     private readonly configService: ConfigService,
     private readonly healthRecordService: HealthRecordService,
+    @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService
   ) {}
-
-  /**
-   * 获取所有随访类型
-   */
-  async getFollowupTypes(): Promise<FollowupTaskDict[]> {
-    return await this.followupTaskDictRepository.find({ 
-      where: { isActive: true },
-      order: { sortOrder: 'ASC' }
-    });
-  }
 
   /**
    * 根据客户ID获取历史随访话术记录
@@ -48,18 +40,24 @@ export class AiScriptService {
   /**
    * 根据客户ID获取最新一条随访话术记录
    */
-  async getLatestCustomerScript(customerId: number): Promise<AiScriptRecord | null> {
-    return await this.aiScriptRecordRepository.findOne({ 
+  async getLatestCustomerScript(
+    customerId: number
+  ): Promise<AiScriptRecord | null> {
+    return await this.aiScriptRecordRepository.findOne({
       where: { customerId },
-      order: { createdAt: 'DESC' }
+      order: { createdAt: "DESC" },
     });
   }
 
   /**
    * 创建AI话术记录
    */
-  async create(createAiScriptRecordDto: CreateAiScriptRecordDto): Promise<AiScriptRecord> {
-    const aiScriptRecord = this.aiScriptRecordRepository.create(createAiScriptRecordDto);
+  async create(
+    createAiScriptRecordDto: CreateAiScriptRecordDto
+  ): Promise<AiScriptRecord> {
+    const aiScriptRecord = this.aiScriptRecordRepository.create(
+      createAiScriptRecordDto
+    );
     return await this.aiScriptRecordRepository.save(aiScriptRecord);
   }
 
@@ -89,7 +87,12 @@ export class AiScriptService {
    */
   async generateFollowupScript(
     generateScriptDto: GenerateFollowupScriptDto
-  ): Promise<{ success: boolean; data?: string; message?: string; error?: string }> {
+  ): Promise<{
+    success: boolean;
+    data?: string;
+    message?: string;
+    error?: string;
+  }> {
     try {
       const {
         customerId,
@@ -108,25 +111,26 @@ export class AiScriptService {
       );
 
       if (!latestOrder) {
-        throw new Error('未找到订单记录');
+        throw new Error("未找到订单记录");
       }
 
       // 2. 根据最新订单ID获取健康记录数据
-      const healthRecordResult = await this.healthRecordService.getHealthRecordByOrder(
-        latestOrder.ID, // 订单ID转换为字符串
-        {
-          includeBasicInfo: true,
-          includeMedicalHistory: true,
-          includeMedication: true,
-          includeLifestyle: true,
-          includePhysicalExam: true,
-          includeExam: true,
-          includeSurvey: true,
-          includeSummaries: true,
-          includeSummariesAiDify: true,
-        }
-      );
-      
+      const healthRecordResult =
+        await this.healthRecordService.getHealthRecordByOrder(
+          latestOrder.ID, // 订单ID转换为字符串
+          {
+            includeBasicInfo: true,
+            includeMedicalHistory: true,
+            includeMedication: true,
+            includeLifestyle: true,
+            includePhysicalExam: true,
+            includeExam: true,
+            includeSurvey: true,
+            includeSummaries: true,
+            includeSummariesAiDify: true,
+          }
+        );
+
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
       const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
 
@@ -191,35 +195,45 @@ export class AiScriptService {
   async generateFollowupScriptForOrder(
     orderId: number,
     customerId?: number
-  ): Promise<{ success: boolean; data?: string; message?: string; error?: string }> {
+  ): Promise<{
+    success: boolean;
+    data?: string;
+    message?: string;
+    error?: string;
+  }> {
     try {
       this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
 
       // 1. 如果没有提供客户ID，从订单中查找
       let targetCustomerId = customerId;
       if (!targetCustomerId) {
-        const customer = await this.healthRecordService.findCustomerByOrderId(orderId);
+        const customer =
+          await this.healthRecordService.findCustomerByOrderId(orderId);
         targetCustomerId = customer.ID;
       }
 
-      // 2. 获取默认的随访类型（假设使用第一个随访类型或者有一个默认的）
-      const followupTypes = await this.getFollowupTypes();
-      if (!followupTypes || followupTypes.length === 0) {
-        throw new Error('未找到可用的随访类型');
-      }
+      // 使用字段拼接函数
+      const fieldsInfo = concatenateAIScriptFields({
+        followupType: "",
+        scriptTone: "专业医学",
+        scriptLength: "中等（3-5分钟）",
+        keyContent: "医学重点",
+        supplementaryRequirements: "",
+      });
 
-      const defaultFollowupType = followupTypes[0]; // 使用第一个随访类型作为默认
+      const followupTaskInfo =
+        await this.orderService.getFollowupTaskDictByOrderId(orderId);
 
       // 3. 构造生成话术的DTO
       const generateScriptDto: GenerateFollowupScriptDto = {
         customerId: targetCustomerId.toString(),
-        followupType: defaultFollowupType.name,
-        typeId: defaultFollowupType.id,
-        scriptTone: '专业',
-        scriptLength: '中等',
-        keyContent: '健康管理建议',
-        supplementaryRequirements: '根据检查结果生成针对性的随访话术',
-        fieldsInfo: '自动生成',
+        followupType: undefined,
+        typeId: followupTaskInfo.dictId,
+        scriptTone: undefined,
+        scriptLength: undefined,
+        keyContent: undefined,
+        supplementaryRequirements: undefined,
+        fieldsInfo: fieldsInfo,
       };
 
       // 4. 调用生成方法
@@ -228,12 +242,17 @@ export class AiScriptService {
       if (result.success) {
         this.logger.log(`订单 ${orderId} 的随访话术生成成功`);
       } else {
-        this.logger.error(`订单 ${orderId} 的随访话术生成失败: ${result.error}`);
+        this.logger.error(
+          `订单 ${orderId} 的随访话术生成失败: ${result.error}`
+        );
       }
 
       return result;
     } catch (error) {
-      this.logger.error(`为订单 ${orderId} 生成随访话术失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `为订单 ${orderId} 生成随访话术失败: ${error.message}`,
+        error.stack
+      );
       return {
         success: false,
         error: error.message,

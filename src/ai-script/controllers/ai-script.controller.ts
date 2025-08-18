@@ -23,23 +23,6 @@ export class AiScriptController {
   ) {}
 
   /**
-   * 获取所有随访类型
-   */
-  @Get("followup-types")
-  async getFollowupTypes() {
-    try {
-      const followupTypes = await this.aiScriptService.getFollowupTypes();
-      return followupTypes;
-    } catch (error) {
-      return {
-        success: false,
-        message: `获取随访类型失败: ${error.message}`,
-        error: error.message,
-      };
-    }
-  }
-
-  /**
    * 根据客户ID获取最新一条随访话术记录
    */
   @Get("customer/:customerId/scripts")
