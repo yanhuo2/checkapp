@@ -697,7 +697,7 @@ function showEventDetails(event) {
 // 点击日期创建任务
 // 按照原型的 selectCalendarDay 实现
 function selectCalendarDay(dateStr) {
-    const dayTasks = sampleTasksData.filter(task => task.date === dateStr);
+    const dayTasks = sampleData.tasks.filter(task => task.date === dateStr);
     
     if (dayTasks.length === 0) {
         if (confirm(`${dateStr} 当天没有安排的随访任务，是否要创建新任务？`)) {
@@ -943,26 +943,51 @@ function executeEventFromModal(eventId) {
 
 // 执行任务 - 完全按照原型逻辑实现
 function executeTask(taskId) {
-    const task = sampleTasksData.find(t => t.id === taskId);
+    const task = sampleData.tasks.find(t => t.id === taskId);
     if (!task) {
         showMessage('任务不存在', 'error');
         return;
     }
     
     // 显示随访方式选择模态框
-    showFollowupMethodSelection(task);
+    if (typeof showTaskExecutionModal === 'function') {
+        showTaskExecutionModal(task);
+    } else {
+        showFollowupMethodSelection(task);
+    }
 }
 
 // 在当前页面内执行任务（按原型的函数名）
 window.executeTaskInPlace = function(taskId) {
-    const task = sampleTasksData.find(t => t.id === taskId);
+    const task = sampleData.tasks.find(t => t.id === taskId);
     if (!task) {
         showMessage('任务不存在', 'error');
         return;
     }
     
     // 显示随访方式选择模态框
-    showFollowupMethodSelection(task);
+    if (typeof showTaskExecutionModal === 'function') {
+        showTaskExecutionModal(task);
+    } else {
+        showFollowupMethodSelection(task);
+    }
+};
+
+// 查看任务详情 - 调用customer-health.js中的函数
+function viewTaskDetails(taskId) {
+    // 直接调用customer-health.js中的实现
+    const task = sampleData.tasks.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 调用详情模态框函数
+    if (typeof showTaskDetailsModal === 'function') {
+        showTaskDetailsModal(task);
+    } else {
+        showMessage('查看任务详情功能开发中...', 'info');
+    }
 }
 
 // 显示随访方式选择模态框 - 完全按照原型实现
@@ -1057,7 +1082,7 @@ function showFollowupMethodSelection(task) {
 
 // 使用指定方式执行任务
 function executeTaskWithMethod(taskId, method) {
-    const task = sampleTasksData.find(t => t.id === taskId);
+    const task = sampleData.tasks.find(t => t.id === taskId);
     if (!task) {
         showMessage('任务不存在', 'error');
         return;

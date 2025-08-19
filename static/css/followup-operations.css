@@ -1078,6 +1078,75 @@
     text-align: center;
 }
 
+/* 任务执行方式选择样式 */
+.contact-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.method-option {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.method-option:hover {
+    border-color: #007bff;
+    background: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
+}
+
+.method-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    margin-right: 16px;
+    flex-shrink: 0;
+}
+
+.method-icon i {
+    font-size: 20px;
+}
+
+.method-info {
+    flex: 1;
+}
+
+.method-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 4px;
+}
+
+.method-desc {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.method-option .fa-chevron-right {
+    flex-shrink: 0;
+    color: #ccc;
+    font-size: 14px;
+}
+
+.method-option:hover .fa-chevron-right {
+    color: #007bff;
+    transform: translateX(2px);
+}
+
 /* 响应式调整 */
 @media (max-width: 768px) {
     .task-nav-buttons {
@@ -1110,6 +1179,28 @@
     .unified-tasks-list .task-record-item .record-actions {
         flex-wrap: wrap;
         gap: 6px;
+    }
+    
+    .method-option {
+        padding: 12px;
+    }
+    
+    .method-icon {
+        width: 40px;
+        height: 40px;
+        margin-right: 12px;
+    }
+    
+    .method-icon i {
+        font-size: 16px;
+    }
+    
+    .method-name {
+        font-size: 14px;
+    }
+    
+    .method-desc {
+        font-size: 12px;
     }
 }
 
@@ -1422,6 +1513,112 @@
     z-index: 20;
 }
 
+/* 事件类型和状态样式 - 与原型同步 */
+#fullcalendar-container .fc-event[data-event-type="plan"] {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+}
+
+#fullcalendar-container .fc-event[data-event-type="record"] {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    color: #495057;
+}
+
+#fullcalendar-container .fc-event[data-status="completed"] {
+    background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+    color: #155724;
+}
+
+#fullcalendar-container .fc-event[data-status="overdue"] {
+    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+    color: #721c24;
+}
+
+#fullcalendar-container .fc-event[data-status="today"] {
+    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+    color: #856404;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+/* 按钮组间距优化 */
+#fullcalendar-container .fc-toolbar-chunk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#fullcalendar-container .fc-button-group {
+    display: flex;
+    gap: 2px;
+}
+
+/* 事件详细样式 */
+#fullcalendar-container .fc-daygrid-day-number {
+    padding: 4px 8px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 14px;
+}
+
+#fullcalendar-container .fc-col-header-cell {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    padding: 8px 4px;
+    text-align: center;
+}
+
+#fullcalendar-container .fc-event-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.2;
+    padding: 1px 0;
+}
+
+#fullcalendar-container .fc-event:hover .fc-event-title {
+    text-decoration: none;
+    opacity: 0.9;
+}
+
+#fullcalendar-container .fc-daygrid-event-harness {
+    margin: 0 1px 2px 1px;
+}
+
+#fullcalendar-container .fc-daygrid-event {
+    border-radius: 4px;
+}
+
+#fullcalendar-container .fc-daygrid-day-events {
+    margin-top: 2px;
+    min-height: 0;
+}
+
+#fullcalendar-container .fc-more-link {
+    color: #007bff;
+    font-weight: 600;
+    font-size: 10px;
+    padding: 2px 4px;
+    border-radius: 3px;
+    background: #e3f2fd;
+    text-decoration: none;
+    margin: 1px;
+}
+
+#fullcalendar-container .fc-more-link:hover {
+    background: #bbdefb;
+    color: #0056b3;
+    text-decoration: none;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
     .customer-info-card {
@@ -1477,4 +1674,91 @@
         flex-direction: column;
         gap: 4px;
     }
+}
+
+/* 随访方式选择模态框样式 - 与原型同步 */
+.method-selection .method-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.method-option {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    gap: 15px;
+}
+
+.method-option:hover {
+    border-color: #007bff;
+    background: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
+}
+
+.method-option .method-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.method-option:hover .method-icon {
+    background: white;
+}
+
+.method-option .method-info {
+    flex: 1;
+}
+
+.method-option .method-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: #495057;
+    margin-bottom: 4px;
+}
+
+.method-option .method-desc {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.method-option .fas.fa-chevron-right {
+    color: #6c757d;
+    font-size: 14px;
+}
+
+.method-option:hover .fas.fa-chevron-right {
+    color: #007bff;
+}
+
+.task-info-summary {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 15px;
+    border-left: 4px solid #007bff;
+}
+
+.task-info-summary h6 {
+    margin-bottom: 8px;
+    color: #495057;
+}
+
+.task-info-summary p {
+    margin-bottom: 8px;
+    line-height: 1.5;
+}
+
+.task-info-summary small {
+    font-size: 0.875rem;
 }

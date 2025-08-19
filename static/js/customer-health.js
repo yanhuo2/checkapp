@@ -2025,27 +2025,342 @@ function executeTask(taskId) {
         return;
     }
 
+    // 显示执行方式选择模态框
+    showTaskExecutionModal(task);
+}
+
+// 显示任务执行模态框
+function showTaskExecutionModal(task) {
+    const modalHtml = `
+        <div class="modal fade" id="followupMethodModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-play-circle me-2"></i>
+                            执行随访任务
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="task-info-summary mb-3">
+                            <h6><i class="fas fa-tasks me-2"></i>${task.type}</h6>
+                            <p class="text-muted mb-1">${task.taskDetails?.description || '请联系客户进行随访'}</p>
+                            <small class="text-info">
+                                <i class="fas fa-clock me-1"></i>计划时间：${task.date} ${task.dueTime || ''}
+                            </small>
+                        </div>
+                        
+                        <div class="method-selection">
+                            <h6 class="mb-3">请选择随访方式：</h6>
+                            <div class="method-options">
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'phone')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-phone text-success"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">电话随访</div>
+                                        <div class="method-desc">通过电话进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'video')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-video text-primary"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">视频随访</div>
+                                        <div class="method-desc">通过视频通话进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'message')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-comment text-info"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">短信随访</div>
+                                        <div class="method-desc">通过短信进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'visit')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-user-md text-warning"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">面访随访</div>
+                                        <div class="method-desc">面对面进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除已存在的模态框
+    const existingModal = document.getElementById('followupMethodModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // 添加新模态框到页面
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 显示模态框
+    const modalElement = document.getElementById('followupMethodModal');
+    const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: false
+    });
+    modal.show();
+}
+
+// 使用指定方式执行任务
+function executeTaskWithMethod(taskId, method) {
+    const task = sampleData.tasks.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    const methodNames = {
+        'phone': '电话随访',
+        'video': '视频通话',
+        'message': '短信随访',
+        'visit': '面访'
+    };
+    
+    // 关闭执行模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('followupMethodModal'));
+    if (modal) {
+        modal.hide();
+    }
+    
     // 标记任务为执行中
     task.status = 'in_progress';
     task.startExecutionTime = new Date().toLocaleString();
+    task.executionMethod = method;
+    
+    // 显示执行提示
+    showMessage(`正在执行${methodNames[method]}：${task.type}`, 'info');
+    
+    // 根据选择的方式执行不同逻辑
+    switch (method) {
+        case 'phone':
+            executePhoneFollowup(task);
+            break;
+        case 'video':
+            executeVideoFollowup(task);
+            break;
+        case 'message':
+            executeSmsFollowup(task);
+            break;
+        case 'visit':
+            executeVisitFollowup(task);
+            break;
+    }
+}
 
+// 执行电话随访
+function executePhoneFollowup(task) {
     // 切换到联系客户选项卡
     const contactTab = document.querySelector('a[href="#contact-tab"]');
     if (contactTab) {
         contactTab.click();
     }
-
-    // 显示执行任务提示
-    showMessage(`开始执行任务：${task.type}`, 'info');
-
-    // 更新待办任务显示
-    renderPendingTasks();
-
+    
     // 保存当前执行的任务
     window.currentExecutingTask = task;
-
+    
     // 显示任务执行引导
     showTaskExecutionGuide(task);
+    
+    // 模拟外呼通话
+    setTimeout(() => {
+        const callRecord = {
+            id: Date.now(),
+            customerId: 1,
+            callTime: new Date().toLocaleString(),
+            duration: Math.floor(Math.random() * 20) + 5, // 5-25分钟
+            result: 'success',
+            hasRecording: true,
+            recordingId: 'rec_' + Date.now(),
+            content: `执行任务：${task.type}\n${task.taskDetails?.description || '随访内容'}，客户理解并配合。`,
+            transcription: '医生：您好，我是您的健康管理师...\n客户：好的，我最近按照建议在执行...',
+            operator: '当前用户',
+            method: 'phone',
+            satisfaction: 4
+        };
+        
+        // 添加到通话记录
+        if (!sampleData.callRecords) {
+            sampleData.callRecords = [];
+        }
+        sampleData.callRecords.unshift(callRecord);
+        
+        // 显示任务完成处理模态框
+        showTaskCompletionModal(callRecord, task);
+    }, 3000);
+}
+
+// 执行短信随访
+function executeSmsFollowup(task) {
+    setTimeout(() => {
+        const callRecord = {
+            id: Date.now(),
+            customerId: 1,
+            callTime: new Date().toLocaleString(),
+            duration: 1,
+            result: 'success',
+            hasRecording: false,
+            content: `执行任务：${task.type}\n发送短信内容：${task.taskDetails?.description || '健康随访提醒短信已发送'}`,
+            operator: '当前用户',
+            method: 'sms',
+            satisfaction: 4
+        };
+        
+        // 添加到通话记录
+        if (!sampleData.callRecords) {
+            sampleData.callRecords = [];
+        }
+        sampleData.callRecords.unshift(callRecord);
+        
+        showMessage('短信随访完成，记录已保存', 'success');
+        
+        // 完成任务
+        completeTask(task.id);
+    }, 1000);
+}
+
+// 执行视频随访
+function executeVideoFollowup(task) {
+    setTimeout(() => {
+        const callRecord = {
+            id: Date.now(),
+            customerId: 1,
+            callTime: new Date().toLocaleString(),
+            duration: Math.floor(Math.random() * 15) + 10, // 10-25分钟
+            result: 'success',
+            hasRecording: true,
+            recordingId: 'rec_' + Date.now(),
+            content: `执行任务：${task.type}\n视频通话内容：${task.taskDetails?.description || '视频随访内容'}，通过视频详细展示了注意事项。`,
+            transcription: '医生：通过视频能更好地看到您的状态...\n客户：谢谢医生，这样更清楚了。',
+            operator: '当前用户',
+            method: 'video',
+            satisfaction: 5
+        };
+        
+        // 添加到通话记录
+        if (!sampleData.callRecords) {
+            sampleData.callRecords = [];
+        }
+        sampleData.callRecords.unshift(callRecord);
+        
+        showMessage('视频随访完成，记录已保存', 'success');
+        completeTask(task.id);
+    }, 2000);
+}
+
+// 执行面访
+function executeVisitFollowup(task) {
+    setTimeout(() => {
+        const callRecord = {
+            id: Date.now(),
+            customerId: 1,
+            callTime: new Date().toLocaleString(),
+            duration: Math.floor(Math.random() * 30) + 30, // 30-60分钟
+            result: 'success',
+            hasRecording: false,
+            content: `执行任务：${task.type}\n面访地点：医院门诊部\n面访内容：${task.taskDetails?.description || '面访随访内容'}，客户理解并配合。`,
+            transcription: '面访记录：详细沟通了健康管理方案，客户表示理解并愿意配合执行。',
+            operator: '当前用户',
+            method: 'visit',
+            satisfaction: 5
+        };
+        
+        // 添加到通话记录
+        if (!sampleData.callRecords) {
+            sampleData.callRecords = [];
+        }
+        sampleData.callRecords.unshift(callRecord);
+        
+        showMessage('面访随访完成，记录已保存', 'success');
+        completeTask(task.id);
+    }, 2000);
+}
+
+// 完成任务
+function completeTask(taskId) {
+    const task = sampleData.tasks.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 标记任务为已完成
+    task.status = 'completed';
+    task.completionTime = new Date().toLocaleString();
+    
+    // 清除当前执行任务
+    window.currentExecutingTask = null;
+    
+    // 关闭任务执行引导
+    closeTaskGuide();
+    
+    // 刷新任务显示
+    renderPendingTasks();
+    renderCompletedRecords();
+    
+    showMessage(`任务"${task.type}"已完成`, 'success');
+}
+
+// 重新安排任务时间
+function rescheduleTask(taskId) {
+    const task = sampleData.tasks.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 弹出时间选择对话框
+    const newDate = prompt('请输入新的计划日期 (YYYY-MM-DD):', task.date || new Date().toISOString().split('T')[0]);
+    if (!newDate) return;
+    
+    const newTime = prompt('请输入新的计划时间 (HH:MM):', task.dueTime || '09:00');
+    if (!newTime) return;
+    
+    // 更新任务时间
+    task.date = newDate;
+    task.dueTime = newTime;
+    
+    // 刷新显示
+    renderPendingTasks();
+    renderFutureTasks();
+    
+    showMessage('任务时间已更新', 'success');
+}
+
+// 关闭任务执行引导
+function closeTaskGuide() {
+    const guide = document.querySelector('.task-execution-guide');
+    if (guide) {
+        guide.remove();
+    }
+    
+    // 如果有正在执行的任务，恢复其状态为待处理
+    if (window.currentExecutingTask) {
+        window.currentExecutingTask.status = 'pending';
+        window.currentExecutingTask = null;
+        showMessage('已取消任务执行', 'info');
+    }
 }
 
 // 显示任务执行引导
@@ -2126,8 +2441,235 @@ function viewTaskDetails(taskId) {
         showMessage('任务不存在', 'error');
         return;
     }
+    
+    showTaskDetailsModal(task);
+}
 
-    showMessage('查看任务详情功能开发中...', 'info');
+// 显示任务详情编辑模态框
+function showTaskDetailsModal(task) {
+    const priorityOptions = [
+        { value: 'low', text: '低优先级', color: '#6c757d' },
+        { value: 'medium', text: '中优先级', color: '#ffc107' },
+        { value: 'high', text: '高优先级', color: '#dc3545' }
+    ];
+    
+    // 计算逾期状态
+    const now = new Date();
+    const taskDate = new Date(task.date + ' ' + (task.dueTime || '09:00'));
+    const isOverdue = taskDate < now;
+    const timeDiff = Math.abs(taskDate - now);
+    const diffDays = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    let timeStatusText = '';
+    let timeStatusClass = '';
+    if (isOverdue) {
+        if (diffDays > 0) {
+            timeStatusText = `已逾期 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+        } else if (diffHours > 0) {
+            timeStatusText = `已逾期 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+        } else {
+            timeStatusText = `已逾期 ${diffMinutes}分钟`;
+        }
+        timeStatusClass = 'text-danger fw-bold';
+    } else {
+        if (diffDays > 0) {
+            timeStatusText = `还有 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''} 开始执行`;
+        } else if (diffHours > 0) {
+            timeStatusText = `还有 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''} 开始执行`;
+        } else {
+            timeStatusText = `还有 ${diffMinutes}分钟开始执行`;
+        }
+        timeStatusClass = 'text-success';
+    }
+    
+    const modalHtml = `
+        <div class="modal fade" id="taskDetailsModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-tasks me-2"></i>编辑任务
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="time-status-alert mb-3">
+                            <div class="alert alert-info">
+                                <i class="fas fa-clock me-2"></i>
+                                <span class="${timeStatusClass}">${timeStatusText}</span>
+                            </div>
+                        </div>
+                        <form id="taskDetailsForm">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">任务类型</label>
+                                        <select class="form-select" id="taskType" name="type" required>
+                                            <option value="">请选择任务类型</option>
+                                            <option value="重大阳性检后随访" ${task.type === '重大阳性检后随访' ? 'selected' : ''}>重大阳性检后随访</option>
+                                            <option value="重大阳性复查提醒" ${task.type === '重大阳性复查提醒' ? 'selected' : ''}>重大阳性复查提醒</option>
+                                            <option value="VIP检后随访" ${task.type === 'VIP检后随访' ? 'selected' : ''}>VIP检后随访</option>
+                                            <option value="重点公司检后随访" ${task.type === '重点公司检后随访' ? 'selected' : ''}>重点公司检后随访</option>
+                                            <option value="常规检后随访" ${task.type === '常规检后随访' ? 'selected' : ''}>常规检后随访</option>
+                                            <option value="检前提醒" ${task.type === '检前提醒' ? 'selected' : ''}>检前提醒</option>
+                                            <option value="预约确认" ${task.type === '预约确认' ? 'selected' : ''}>预约确认</option>
+                                            <option value="年度复查提醒" ${task.type === '年度复查提醒' ? 'selected' : ''}>年度复查提醒</option>
+                                            <option value="健康教育随访" ${task.type === '健康教育随访' ? 'selected' : ''}>健康教育随访</option>
+                                            <option value="营养指导随访" ${task.type === '营养指导随访' ? 'selected' : ''}>营养指导随访</option>
+                                            <option value="用药指导随访" ${task.type === '用药指导随访' ? 'selected' : ''}>用药指导随访</option>
+                                            <option value="定期随访" ${task.type === '定期随访' ? 'selected' : ''}>定期随访</option>
+                                            <option value="生活方式指导" ${task.type === '生活方式指导' ? 'selected' : ''}>生活方式指导</option>
+                                            <option value="其他" ${task.type === '其他' ? 'selected' : ''}>其他</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">优先级</label>
+                                        <select class="form-select" id="taskPriority" name="priority">
+                                            <option value="low" ${task.priority === 'low' ? 'selected' : ''}>低优先级</option>
+                                            <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>中优先级</option>
+                                            <option value="high" ${task.priority === 'high' ? 'selected' : ''}>高优先级</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">计划日期</label>
+                                        <input type="date" class="form-control" id="taskDate" name="date" value="${task.date || new Date().toISOString().split('T')[0]}" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">计划时间</label>
+                                        <input type="time" class="form-control" id="taskTime" name="dueTime" value="${task.dueTime || '09:00'}" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group mb-3">
+                                <label class="form-label">负责人</label>
+                                <input type="text" class="form-control" id="taskAssignee" name="assignee" value="${task.assignee || ''}" placeholder="请输入负责人姓名">
+                            </div>
+                            
+                            <div class="form-group mb-3">
+                                <label class="form-label">任务标题</label>
+                                <input type="text" class="form-control" id="taskTitle" name="title" value="${task.title || task.type || ''}" placeholder="请输入任务标题" required>
+                            </div>
+                            
+                            <div class="form-group mb-3">
+                                <label class="form-label">任务描述</label>
+                                <textarea class="form-control" id="taskDescription" name="description" rows="4" placeholder="请详细描述任务内容和要求">${task.taskDetails?.description || '请联系客户进行随访'}</textarea>
+                            </div>
+                            
+                            <div class="form-group mb-3">
+                                <label class="form-label">备注</label>
+                                <textarea class="form-control" id="taskNotes" name="notes" rows="2" placeholder="其他备注信息">${task.taskDetails?.notes || ''}</textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger me-2" onclick="cancelTask('${task.id}')">
+                            <i class="fas fa-trash me-1"></i>删除任务
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>关闭
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="saveTaskDetails('${task.id}')">
+                            <i class="fas fa-save me-1"></i>保存修改
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除已存在的模态框
+    const existingModal = document.getElementById('taskDetailsModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // 添加新模态框到页面
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 显示模态框
+    const modalElement = document.getElementById('taskDetailsModal');
+    const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: false
+    });
+    modal.show();
+}
+
+// 保存任务详情修改
+window.saveTaskDetails = function(taskId) {
+    const task = sampleData.tasks.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 获取表单数据
+    const form = document.getElementById('taskDetailsForm');
+    const formData = new FormData(form);
+    
+    // 更新任务信息
+    task.type = formData.get('type');
+    task.priority = formData.get('priority');
+    task.date = formData.get('date');
+    task.dueTime = formData.get('dueTime');
+    task.assignee = formData.get('assignee');
+    task.title = formData.get('title');
+    
+    if (!task.taskDetails) {
+        task.taskDetails = {};
+    }
+    task.taskDetails.description = formData.get('description');
+    task.taskDetails.notes = formData.get('notes');
+    
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+    modal.hide();
+    
+    // 刷新任务显示
+    renderPendingTasks();
+    renderFutureTasks();
+    
+    showMessage('任务信息已更新', 'success');
+}
+
+// 取消/删除任务
+window.cancelTask = function(taskId) {
+    if (!confirm('确定要删除这个任务吗？')) {
+        return;
+    }
+    
+    const taskIndex = sampleData.tasks.findIndex(t => t.id === taskId);
+    if (taskIndex === -1) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 删除任务
+    sampleData.tasks.splice(taskIndex, 1);
+    
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+    if (modal) {
+        modal.hide();
+    }
+    
+    // 刷新任务显示
+    renderPendingTasks();
+    renderFutureTasks();
+    
+    showMessage('任务已删除', 'success');
 }
 
 // 显示任务完成处理模态框
@@ -11345,4 +11887,12 @@ window.saveBasicInfo = function () {
 window.addQuestionnaire = function () {
     console.log('addQuestionnaire被调用');
     alert('添加健康问卷功能待实现');
+};
+
+// 导出函数到window对象，供其他文件使用
+if (typeof window !== 'undefined') {
+    window.showTaskExecutionModal = showTaskExecutionModal;
+    window.showTaskDetailsModal = showTaskDetailsModal;
+    window.viewTaskDetails = viewTaskDetails;
+    window.executeTask = executeTask;
 };
