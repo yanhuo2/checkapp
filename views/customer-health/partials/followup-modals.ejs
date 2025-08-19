@@ -460,3 +460,95 @@
         </div>
     </div>
 </div>
+
+<!-- 客户归属调整模态框 -->
+<div class="modal fade" id="assignmentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-exchange-alt me-2"></i>调整客户归属
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="current-assignment mb-3">
+                    <h6 class="text-muted">当前归属</h6>
+                    <div class="assignment-card" id="current-assignment-display">
+                        <!-- 当前归属信息将通过JS动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="new-assignment">
+                    <h6 class="text-muted">选择新的归属客服</h6>
+                    <div class="staff-selection" id="staff-selection">
+                        <!-- 客服选择列表将通过JS动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="assignment-reason mt-3">
+                    <label for="assignment-reason-input" class="form-label">调整原因</label>
+                    <textarea class="form-control" id="assignment-reason-input" rows="3" 
+                              placeholder="请输入调整归属的原因..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmAssignmentChange()">
+                    <i class="fas fa-check me-1"></i>确认调整
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 微信状态更新模态框 -->
+<div class="modal fade" id="wechatStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fab fa-weixin me-2"></i>更新微信状态
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="current-wechat-status mb-3">
+                    <h6 class="text-muted">当前微信状态</h6>
+                    <div class="status-display" id="current-wechat-display">
+                        <!-- 当前微信状态将通过JS动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="wechat-status-form">
+                    <div class="mb-3">
+                        <label for="wechat-status-select" class="form-label">微信状态</label>
+                        <select class="form-select" id="wechat-status-select" onchange="toggleWechatIdInput(this.value)">
+                            <option value="not_added">未添加微信</option>
+                            <option value="pending">微信待确认</option>
+                            <option value="added">已添加微信</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3" id="wechat-id-group" style="display: none;">
+                        <label for="wechat-id-input" class="form-label">微信号</label>
+                        <input type="text" class="form-control" id="wechat-id-input" 
+                               placeholder="请输入客户微信号">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="wechat-notes" class="form-label">备注说明</label>
+                        <textarea class="form-control" id="wechat-notes" rows="2" 
+                                  placeholder="请输入相关说明..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" onclick="confirmWechatStatusUpdate()">
+                    <i class="fas fa-check me-1"></i>确认更新
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

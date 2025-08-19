@@ -1490,20 +1490,21 @@
 
 #fullcalendar-container .fc-event {
     border-radius: 4px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
-    padding: 3px 5px;
+    padding: 4px 6px;
     cursor: pointer;
     transition: all 0.3s ease;
     border: none;
     margin: 1px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-    min-height: 26px;
+    min-height: 22px;
+    height: auto !important;
     display: block;
-    line-height: 1.2;
+    line-height: 1.3;
     word-wrap: break-word;
     white-space: normal;
-    overflow: hidden;
+    overflow: visible;
     position: relative;
 }
 
@@ -1577,11 +1578,12 @@
 
 #fullcalendar-container .fc-event-title {
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    line-height: 1.2;
+    overflow: visible;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.3;
     padding: 1px 0;
+    display: block;
 }
 
 #fullcalendar-container .fc-event:hover .fc-event-title {
@@ -1761,4 +1763,135 @@
 
 .task-info-summary small {
     font-size: 0.875rem;
+}
+
+/* 调整归属和微信状态模态框样式 */
+.assignment-info, .status-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.staff-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.staff-details, .status-details {
+    flex: 1;
+}
+
+.staff-name {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 2px;
+}
+
+.staff-role, .assignment-time {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.staff-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.staff-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.staff-option:hover {
+    border-color: #007bff;
+    background: #f8f9ff;
+}
+
+.staff-option.selected {
+    border-color: #007bff;
+    background: #e3f2fd;
+}
+
+.staff-info {
+    flex: 1;
+}
+
+.staff-workload {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 4px;
+}
+
+.workload-label {
+    font-weight: 500;
+}
+
+.workload-value {
+    color: #007bff;
+    font-weight: 600;
+}
+
+.selection-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    transition: all 0.3s ease;
+}
+
+.staff-option.selected .selection-indicator {
+    background: #007bff;
+    border-color: #007bff;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.not-added {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-badge.added {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.status-badge.pending {
+    background: #fff3cd;
+    color: #856404;
 }

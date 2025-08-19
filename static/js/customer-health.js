@@ -11891,8 +11891,184 @@ window.addQuestionnaire = function () {
 
 // 导出函数到window对象，供其他文件使用
 if (typeof window !== 'undefined') {
+    // 模拟团队成员数据
+    const teamMembers = [
+        { id: 'user1', name: '张医生', role: '健康管理师', assignedCustomers: 15, currentWorkload: 75 },
+        { id: 'user2', name: '李护士', role: '护士', assignedCustomers: 12, currentWorkload: 60 },
+        { id: 'user3', name: '王医生', role: '医生', assignedCustomers: 18, currentWorkload: 90 },
+        { id: 'user4', name: '陈管理师', role: '健康管理师', assignedCustomers: 10, currentWorkload: 50 }
+    ];
+
+    let selectedStaffId = null;
+
+    // 调整归属功能
+    function changeAssignment() {
+        // 显示当前归属信息
+        const currentAssignmentDisplay = document.getElementById('current-assignment-display');
+        if (currentAssignmentDisplay) {
+            currentAssignmentDisplay.innerHTML = `
+                <div class="assignment-info">
+                    <div class="staff-avatar">张</div>
+                    <div class="staff-details">
+                        <div class="staff-name">张医生</div>
+                        <div class="staff-role">健康管理师</div>
+                        <div class="assignment-time">归属时间：2024-01-15 09:30</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 渲染客服选择列表
+        renderStaffSelection();
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('assignmentModal'), {
+            backdrop: 'static',
+            keyboard: false
+        });
+        modal.show();
+    }
+
+    // 渲染客服选择列表
+    function renderStaffSelection() {
+        const staffSelection = document.getElementById('staff-selection');
+        if (!staffSelection) return;
+        
+        staffSelection.innerHTML = teamMembers.map(member => `
+            <div class="staff-option ${member.id === selectedStaffId ? 'selected' : ''}" 
+                 data-staff-id="${member.id}" onclick="selectStaff('${member.id}')">
+                <div class="staff-avatar">${member.name.charAt(0)}</div>
+                <div class="staff-info">
+                    <div class="staff-name">${member.name}</div>
+                    <div class="staff-role">${member.role}</div>
+                    <div class="staff-workload">
+                        <span class="workload-label">负载：</span>
+                        <span class="workload-value">${member.assignedCustomers}个客户</span>
+                    </div>
+                </div>
+                <div class="selection-indicator">
+                    <i class="fas fa-check"></i>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 选择客服
+    function selectStaff(staffId) {
+        selectedStaffId = staffId;
+        
+        // 更新选中状态
+        document.querySelectorAll('.staff-option').forEach(option => {
+            option.classList.remove('selected');
+        });
+        
+        const selectedOption = document.querySelector(`[data-staff-id="${staffId}"]`);
+        if (selectedOption) {
+            selectedOption.classList.add('selected');
+        }
+    }
+
+    // 确认归属调整
+    function confirmAssignmentChange() {
+        if (!selectedStaffId) {
+            showMessage('请先选择要归属的客服', 'warning');
+            return;
+        }
+        
+        const reason = document.getElementById('assignment-reason-input').value.trim();
+        if (!reason) {
+            showMessage('请填写调整原因', 'warning');
+            return;
+        }
+        
+        const newStaff = teamMembers.find(member => member.id === selectedStaffId);
+        if (!newStaff) {
+            showMessage('数据错误，请重试', 'error');
+            return;
+        }
+        
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('assignmentModal'));
+        modal.hide();
+        
+        // 清空表单
+        document.getElementById('assignment-reason-input').value = '';
+        selectedStaffId = null;
+        
+        showMessage(`客户已成功调整归属给 ${newStaff.name}`, 'success');
+    }
+
+    // 更新微信状态
+    function updateWechatStatus() {
+        // 显示当前微信状态
+        const currentWechatDisplay = document.getElementById('current-wechat-display');
+        if (currentWechatDisplay) {
+            currentWechatDisplay.innerHTML = `
+                <div class="status-info">
+                    <div class="status-badge not-added">
+                        <i class="fab fa-weixin"></i>
+                        <span>未添加微信</span>
+                    </div>
+                    <div class="status-details">
+                        <small class="text-muted">该客户尚未添加微信联系方式</small>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('wechatStatusModal'), {
+            backdrop: 'static',
+            keyboard: false
+        });
+        modal.show();
+    }
+
+    // 切换微信号输入框显示
+    function toggleWechatIdInput(status) {
+        const wechatIdGroup = document.getElementById('wechat-id-group');
+        if (wechatIdGroup) {
+            wechatIdGroup.style.display = status === 'added' ? 'block' : 'none';
+        }
+    }
+
+    // 确认微信状态更新
+    function confirmWechatStatusUpdate() {
+        const newStatus = document.getElementById('wechat-status-select').value;
+        const wechatId = document.getElementById('wechat-id-input').value.trim();
+        const notes = document.getElementById('wechat-notes').value.trim();
+        
+        // 验证输入
+        if (newStatus === 'added' && !wechatId) {
+            showMessage('添加微信状态时需要填写微信号', 'warning');
+            return;
+        }
+        
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('wechatStatusModal'));
+        modal.hide();
+        
+        // 清空表单
+        document.getElementById('wechat-notes').value = '';
+        
+        const statusText = {
+            'not_added': '未添加微信',
+            'pending': '微信待确认',
+            'added': '已添加微信'
+        };
+        
+        showMessage(`微信状态已更新为：${statusText[newStatus]}`, 'success');
+    }
+
     window.showTaskExecutionModal = showTaskExecutionModal;
     window.showTaskDetailsModal = showTaskDetailsModal;
     window.viewTaskDetails = viewTaskDetails;
     window.executeTask = executeTask;
+    window.changeAssignment = changeAssignment;
+    window.updateWechatStatus = updateWechatStatus;
+    window.confirmAssignmentChange = confirmAssignmentChange;
+    window.confirmWechatStatusUpdate = confirmWechatStatusUpdate;
+    window.toggleWechatIdInput = toggleWechatIdInput;
+    window.selectStaff = selectStaff;
+    window.renderStaffSelection = renderStaffSelection;
 };
