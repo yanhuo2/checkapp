@@ -1,0 +1,501 @@
+<!-- 随访操作相关模态框 -->
+
+<!-- 手机拨打二维码模态框 -->
+<div class="modal fade" id="phoneQRModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-mobile-alt me-2"></i>手机扫码拨打
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <h6 class="text-muted">客户信息</h6>
+                    <div class="customer-info-card">
+                        <div class="d-flex align-items-center justify-content-center mb-2">
+                            <i class="fas fa-user-circle fa-2x text-primary me-2"></i>
+                            <div>
+                                <div class="fw-bold" id="qr-customer-name">客户姓名</div>
+                                <div class="text-muted" id="qr-customer-phone">客户电话</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="qr-code-container">
+                    <div id="qr-code-display" class="mb-3">
+                        <!-- 二维码将在这里生成 -->
+                    </div>
+                    <p class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        请使用手机扫描上方二维码直接拨打客户电话
+                    </p>
+                </div>
+                
+                <div class="alternative-options">
+                    <hr>
+                    <p class="text-muted mb-2">或者使用以下方式：</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="copyPhoneNumber()">
+                            <i class="fas fa-copy me-1"></i>复制号码
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="directCall()">
+                            <i class="fas fa-phone me-1"></i>直接拨打
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI生成随访话术模态框 -->
+<div class="modal fade" id="aiScriptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-robot me-2"></i>AI生成随访话术</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aiScriptForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">随访类型</label>
+                                <select class="form-select" id="ai-script-followup-type">
+                                    <option value="重大阳性检后随访">重大阳性检后随访</option>
+                                    <option value="重大阳性复查提醒">重大阳性复查提醒</option>
+                                    <option value="VIP检后随访">VIP检后随访</option>
+                                    <option value="重点公司检后随访">重点公司检后随访</option>
+                                    <option value="常规检后随访">常规检后随访</option>
+                                    <option value="检前提醒">检前提醒</option>
+                                    <option value="预约确认">预约确认</option>
+                                    <option value="年度复查提醒">年度复查提醒</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">话术语调</label>
+                                <select class="form-select" id="ai-script-tone">
+                                    <option value="professional">专业医学</option>
+                                    <option value="friendly">亲切友好</option>
+                                    <option value="simple">通俗易懂</option>
+                                    <option value="reassuring">安抚鼓励</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">话术长度</label>
+                                <select class="form-select" id="ai-script-length">
+                                    <option value="short">简短（1-2分钟）</option>
+                                    <option value="medium">中等（3-5分钟）</option>
+                                    <option value="long">详细（5-8分钟）</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">重点内容</label>
+                                <select class="form-select" id="ai-script-focus">
+                                    <option value="medical">医学重点</option>
+                                    <option value="lifestyle">生活方式</option>
+                                    <option value="emotional">情绪关怀</option>
+                                    <option value="practical">实用建议</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">补充要求</label>
+                        <textarea class="form-control" id="ai-script-requirements" rows="3" 
+                                placeholder="请输入特殊要求或补充信息，例如：重点关注血脂管理、需要考虑患者年龄等..."></textarea>
+                    </div>
+                </form>
+                <div id="ai-script-preview" style="display: none;">
+                    <hr>
+                    <h6><i class="fas fa-eye me-2"></i>生成预览</h6>
+                    <div class="border rounded p-3 bg-light">
+                        <div id="ai-script-content" style="white-space: pre-line;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="generate-ai-script-btn" onclick="generateAIScript()">
+                    <i class="fas fa-robot me-1"></i>生成话术
+                </button>
+                <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()" style="display: none;">
+                    <i class="fas fa-check me-1"></i>使用此话术
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 预设话术选择模态框 -->
+<div class="modal fade" id="presetScriptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-list me-2"></i>选择预设话术</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">随访类型</label>
+                    <select class="form-select" id="preset-script-type" onchange="loadPresetScripts()">
+                        <option value="重大阳性检后随访">重大阳性检后随访</option>
+                        <option value="重大阳性复查提醒">重大阳性复查提醒</option>
+                        <option value="VIP检后随访">VIP检后随访</option>
+                        <option value="体检预约确认">体检预约确认</option>
+                    </select>
+                </div>
+                <div id="preset-scripts-list">
+                    <!-- 预设话术列表将在这里动态生成 -->
+                </div>
+                <div id="preset-script-preview" style="display: none;">
+                    <hr>
+                    <h6><i class="fas fa-eye me-2"></i>话术预览</h6>
+                    <div class="border rounded p-3 bg-light">
+                        <div id="preset-script-content" style="white-space: pre-line;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="use-preset-script-btn" onclick="useSelectedPresetScript()" disabled>
+                    <i class="fas fa-check me-1"></i>使用此话术
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 自定义话术编辑模态框 -->
+<div class="modal fade" id="customScriptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-keyboard me-2"></i>自定义话术</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="customScriptForm">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label">话术名称</label>
+                                <input type="text" class="form-control" id="custom-script-name" placeholder="请输入话术名称...">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">适用类型</label>
+                                <select class="form-select" id="custom-script-category">
+                                    <option value="重大阳性检后随访">重大阳性检后随访</option>
+                                    <option value="重大阳性复查提醒">重大阳性复查提醒</option>
+                                    <option value="VIP检后随访">VIP检后随访</option>
+                                    <option value="自定义类型">自定义类型</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">话术内容</label>
+                        <textarea class="form-control" id="custom-script-content" rows="10" 
+                                placeholder="请输入话术内容...可以使用变量如 {customerName}、{hospitalName} 等"></textarea>
+                        <small class="form-text text-muted">
+                            提示：可使用变量如 {customerName}、{hospitalName}、{doctorName}、{examDate} 等，系统会自动替换
+                        </small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">使用说明</label>
+                        <textarea class="form-control" id="custom-script-notes" rows="2" 
+                                placeholder="话术使用说明或注意事项（可选）"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveCustomScript()">
+                    <i class="fas fa-save me-1"></i>保存话术
+                </button>
+                <button type="button" class="btn btn-success" onclick="useCustomScript()">
+                    <i class="fas fa-check me-1"></i>保存并使用
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 客户关系编辑模态框 -->
+<div class="modal fade" id="relationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="relationModalTitle">添加客户关系</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="relationForm">
+                    <div class="mb-3">
+                        <label class="form-label">关系类型</label>
+                        <select class="form-select" id="edit-relation-type">
+                            <option value="父亲">父亲</option>
+                            <option value="母亲">母亲</option>
+                            <option value="配偶">配偶</option>
+                            <option value="子女">子女</option>
+                            <option value="兄弟姐妹">兄弟姐妹</option>
+                            <option value="朋友">朋友</option>
+                            <option value="同事">同事</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">姓名</label>
+                        <input type="text" class="form-control" id="edit-relation-name" placeholder="请输入姓名">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">联系方式</label>
+                        <input type="text" class="form-control" id="edit-relation-phone" placeholder="请输入手机号码">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" id="edit-relation-notes" rows="2" placeholder="备注信息（可选）"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveRelation()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 随访记录详情模态框 -->
+<div class="modal fade" id="recordDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-file-medical me-2"></i>随访记录详情
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左栏：任务计划信息 -->
+                    <div class="col-md-6">
+                        <div class="detail-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-calendar-alt me-2"></i>任务计划信息
+                            </h6>
+                            <div class="form-group">
+                                <label class="form-label">任务类型</label>
+                                <input type="text" class="form-control" id="detail-task-type" readonly>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">计划时间</label>
+                                        <input type="datetime-local" class="form-control" id="detail-planned-time" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">优先级</label>
+                                        <input type="text" class="form-control" id="detail-priority" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">任务描述</label>
+                                <textarea class="form-control" id="detail-task-description" rows="3" readonly></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-user-md me-2"></i>执行信息
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">任务状态</label>
+                                        <input type="text" class="form-control" id="detail-task-status" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">完成时间</label>
+                                        <input type="datetime-local" class="form-control" id="detail-completion-time" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">执行人员</label>
+                                <input type="text" class="form-control" id="detail-executor" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右栏：随访记录内容 -->
+                    <div class="col-md-6">
+                        <div class="detail-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-phone me-2"></i>联系记录
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">联系时间</label>
+                                        <input type="datetime-local" class="form-control" id="detail-contact-time" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">联系方式</label>
+                                        <input type="text" class="form-control" id="detail-contact-method" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">联系结果</label>
+                                        <input type="text" class="form-control" id="detail-contact-result" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">实际时长(分钟)</label>
+                                        <input type="number" class="form-control" id="detail-actual-duration" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">操作人员</label>
+                                <input type="text" class="form-control" id="detail-operator" readonly>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-comments me-2"></i>随访内容详情
+                            </h6>
+                            <div class="form-group">
+                                <label class="form-label">主要内容</label>
+                                <textarea class="form-control" id="detail-main-content" rows="4" readonly></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">客户反馈</label>
+                                <textarea class="form-control" id="detail-customer-feedback" rows="2" readonly></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">健康状况</label>
+                                        <input type="text" class="form-control" id="detail-health-status" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">配合度</label>
+                                        <input type="text" class="form-control" id="detail-compliance" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">关注事项</label>
+                                <textarea class="form-control" id="detail-concerns" rows="2" readonly></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 后续计划部分 -->
+                <div class="detail-section mt-3">
+                    <h6 class="section-title">
+                        <i class="fas fa-clipboard-list me-2"></i>后续计划
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">下次随访时间</label>
+                                <input type="datetime-local" class="form-control" id="detail-next-followup" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">随访类型</label>
+                                <input type="text" class="form-control" id="detail-next-type" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">计划内容</label>
+                        <textarea class="form-control" id="detail-next-plan" rows="2" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>关闭
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="exportRecordDetail()">
+                    <i class="fas fa-download me-1"></i>导出
+                </button>
+                <button type="button" class="btn btn-primary" onclick="editRecordDetail()">
+                    <i class="fas fa-edit me-1"></i>编辑
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 操作日志模态框 -->
+<div class="modal fade" id="operationLogModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-list me-2"></i>操作日志 - <span id="logModalTitle"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50%;">操作内容</th>
+                                <th style="width: 15%;">操作人</th>
+                                <th style="width: 15%;">角色</th>
+                                <th style="width: 20%;">操作时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operationLogTableBody">
+                            <!-- 操作日志数据将在这里动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noLogData" class="text-center text-muted py-4" style="display: none;">
+                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                    <p>暂无操作日志</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>

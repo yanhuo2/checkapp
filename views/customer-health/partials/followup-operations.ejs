@@ -2,14 +2,366 @@
 <div class="health-column right-column">
     <div class="column-header">
         <h3><i class="fas fa-phone-alt me-2 text-warning"></i>随访操作</h3>
-        <div class="subtitle">联系客户 • 随访记录 • 随访管理</div>
+        <div class="subtitle">随访记录 • 联系客户</div>
     </div>
     
-    <!-- 随访操作栏目已移除所有子栏目内容 -->
-    <div class="empty-followup-section">
-        <div class="empty-state">
-            <i class="fas fa-phone-alt empty-icon"></i>
-            <p class="empty-message">随访操作功能正在维护中</p>
+    <!-- 右栏选项卡 -->
+    <ul class="nav nav-tabs-custom" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#call-records-tab">随访记录</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#contact-tab">联系客户</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#referral-tab">
+                <i class="fas fa-hospital-alt me-1"></i>转诊管理
+                <span class="referral-indicator" id="referral-indicator" style="display: none;">建议</span>
+            </a>
+        </li>
+    </ul>
+    
+    <div class="tab-content">
+        <!-- 联系客户选项卡 -->
+        <div class="tab-pane fade" id="contact-tab">
+            <!-- 客户基本信息 -->
+            <div class="customer-contact-info">
+                <div class="customer-info-card">
+                    <div class="customer-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="customer-details">
+                        <h5 id="contact-customer-name">张女士</h5>
+                        <div class="contact-methods">
+                            <span class="phone-number" id="contact-customer-phone">138****8888</span>
+                            <button class="btn-copy-mini" onclick="copyPhoneNumber()" title="复制号码">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                        <div class="last-contact" id="last-contact-info">
+                            <i class="fas fa-clock me-1"></i>上次联系：2024-03-20 14:30
+                        </div>
+                        <div class="compliance-summary" id="compliance-summary">
+                            <span class="compliance-label">配合度：</span>
+                            <div class="compliance-score">
+                                <span class="score-value">4.2</span>
+                                <div class="score-stars">
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star"></i>
+                                    <i class="far fa-star"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 外呼系统联系 -->
+            <div class="contact-section">
+                <div class="section-header">
+                    <h4><i class="fas fa-headset me-2"></i>外呼系统</h4>
+                    <div class="system-status" id="outbound-system-status">
+                        <span class="status-indicator online"></span>
+                        <span class="status-text">系统在线</span>
+                    </div>
+                </div>
+                <div class="contact-actions">
+                    <button class="contact-btn primary" onclick="makeOutboundCall()">
+                        <div class="btn-content">
+                            <i class="fas fa-phone"></i>
+                            <span>发起外呼</span>
+                        </div>
+                        <div class="btn-subtitle">自动记录通话</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 手机拨打联系 -->
+            <div class="contact-section">
+                <div class="section-header">
+                    <h4><i class="fas fa-mobile-alt me-2"></i>手机拨打</h4>
+                </div>
+                <div class="phone-contact-area">
+                    <div class="phone-display">
+                        <span class="phone-number-large" id="customer-phone-display">138****8888</span>
+                        <button class="btn-action-mini" onclick="showFullPhone()" title="显示完整号码">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="qr-code-section">
+                        <div class="qr-container" id="phone-qr-container">
+                            <div id="phone-qr-code"></div>
+                        </div>
+                        <div class="qr-actions">
+                            <button class="btn-qr-generate" onclick="generatePhoneQR()">
+                                <i class="fas fa-qrcode me-2"></i>生成二维码
+                            </button>
+                            <button class="btn-qr-download" onclick="downloadQRCode()" style="display: none;">
+                                <i class="fas fa-download me-2"></i>下载
+                            </button>
+                        </div>
+                        <div class="qr-tip">
+                            <i class="fas fa-info-circle me-1"></i>
+                            扫码即可用个人手机拨打客户电话
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 客户归属信息 -->
+            <div class="customer-assignment-info">
+                <div class="info-section">
+                    <h4><i class="fas fa-user-tie me-2"></i>客户归属</h4>
+                    <div class="assignment-details" id="assignment-details">
+                        <div class="assigned-staff" id="assigned-staff-info">
+                            <!-- 归属信息将通过JS动态生成 -->
+                        </div>
+                        <div class="wechat-status" id="wechat-status-info">
+                            <!-- 微信状态将通过JS动态生成 -->
+                        </div>
+                    </div>
+                    <div class="assignment-actions">
+                        <button class="btn btn-sm btn-outline-primary" onclick="changeAssignment()">
+                            <i class="fas fa-exchange-alt me-1"></i>调整归属
+                        </button>
+                        <button class="btn btn-sm btn-outline-success" onclick="updateWechatStatus()">
+                            <i class="fab fa-weixin me-1"></i>更新微信状态
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 当前使用的话术 -->
+            <div class="current-script-section" id="current-script-section" style="display: none;">
+                <div class="script-header">
+                    <h4><i class="fas fa-comments me-2 text-info"></i>当前话术</h4>
+                    <div class="script-actions">
+                        <button class="btn-script-action" onclick="copyCurrentScript()" title="复制话术">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button class="btn-script-action" onclick="clearCurrentScript()" title="清除话术">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="current-script-content" class="current-script-display">
+                    <!-- 话术内容将在这里显示 -->
+                </div>
+                <div class="script-tip">
+                    <i class="fas fa-info-circle me-1"></i>
+                    话术内容已自动复制到剪贴板，可在通话时参考使用
+                </div>
+            </div>
+        </div>
+        
+        <!-- 转诊管理选项卡 -->
+        <div class="tab-pane fade" id="referral-tab">
+            <!-- 转诊建议提示 -->
+            <div class="alert referral-suggestion" id="referral-suggestion" style="display: none;">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <div>
+                        <strong>系统建议转诊</strong>
+                        <div class="small text-muted mt-1" id="referral-reason"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 转诊操作区 -->
+            <div class="contact-section">
+                <div class="section-header">
+                    <h4><i class="fas fa-hospital-alt me-2"></i>转诊操作</h4>
+                </div>
+                <div class="contact-actions">
+                    <button class="contact-btn primary" id="quick-referral-btn" onclick="openReferralModal()">
+                        <div class="btn-content">
+                            <i class="fas fa-hospital-alt"></i>
+                            <span>一键转诊</span>
+                        </div>
+                        <div class="btn-subtitle">智能分析转诊建议</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 当前异常概览 -->
+            <div class="referral-info-card">
+                <div class="card-header-custom">
+                    <div class="header-content">
+                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                        <h5>体检异常</h5>
+                    </div>
+                    <div class="header-badge" id="abnormal-count-badge">0</div>
+                </div>
+                <div class="card-body-custom">
+                    <div id="abnormal-items-overview" class="abnormal-items-list">
+                        <!-- 动态生成异常项目 -->
+                        <div class="empty-state-mini">
+                            <i class="fas fa-check-circle text-success"></i>
+                            <span>暂无异常项目</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 转诊历史 -->
+            <div class="referral-info-card">
+                <div class="card-header-custom">
+                    <div class="header-content">
+                        <i class="fas fa-history text-info"></i>
+                        <h5>转诊历史</h5>
+                    </div>
+                    <div class="header-actions">
+                        <button class="btn-icon-mini" onclick="showReferralHistory()" title="查看完整历史">
+                            <i class="fas fa-external-link-alt"></i>
+                        </button>
+                        <button class="btn-icon-mini" onclick="refreshReferralHistory()" title="刷新历史">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body-custom">
+                    <div id="referral-history-brief" class="referral-history-list">
+                        <!-- 转诊历史简要 -->
+                        <div class="empty-state-mini">
+                            <i class="fas fa-clock text-muted"></i>
+                            <span>暂无转诊记录</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 随访记录选项卡 -->
+        <div class="tab-pane fade show active" id="call-records-tab">
+            <!-- 随访记录统计 -->
+            <div class="call-stats-section">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-calls">12</div>
+                        <div class="stat-label">总通话次数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-duration">2.5h</div>
+                        <div class="stat-label">总随访时长</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="success-rate">85%</div>
+                        <div class="stat-label">接通成功率</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 随访记录和任务整合区域 -->
+            <div class="followup-records-section">
+                <!-- 视图切换选项卡 -->
+                <div class="view-controls">
+                    <div class="view-switcher">
+                        <button class="view-btn active" id="records-list-view-btn" onclick="switchToRecordsListView()">
+                            <i class="fas fa-list"></i>
+                            <span>列表</span>
+                        </button>
+                        <button class="view-btn" id="records-calendar-view-btn" onclick="switchToRecordsCalendarView()">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>日历</span>
+                        </button>
+                    </div>
+                    <div class="header-actions">
+                        <!-- 添加按钮下拉菜单 -->
+                        <div class="custom-dropdown" id="customDropdown">
+                            <button class="btn-add" type="button" onclick="toggleAddMenu()">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <div class="custom-dropdown-menu" id="addDropdownMenu" style="display: none;">
+                                <div class="dropdown-item" onclick="createFollowupRecord()">
+                                    <i class="fas fa-phone-alt me-2"></i>创建随访记录
+                                </div>
+                                <div class="dropdown-item" onclick="showCreateTaskModal()">
+                                    <i class="fas fa-tasks me-2"></i>创建随访任务
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn-filter" onclick="filterCallRecords()">
+                            <i class="fas fa-filter"></i>
+                        </button>
+                        <button class="btn-refresh" onclick="refreshCallRecords()">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 列表视图 -->
+                <div id="followup-records-list-view" class="view-content">
+                    <!-- 任务/记录类型导航 -->
+                    <div class="task-type-navigation">
+                        <div class="task-nav-buttons">
+                            <button class="task-nav-btn active" id="recent-nav-btn" onclick="window.switchTaskView('recent')">
+                                <span class="nav-label">
+                                    <i class="fas fa-clock me-2"></i>
+                                    待办
+                                </span>
+                                <span class="nav-count" id="recent-nav-count">1</span>
+                            </button>
+                            <button class="task-nav-btn" id="future-nav-btn" onclick="window.switchTaskView('future')">
+                                <span class="nav-label">
+                                    <i class="fas fa-calendar-plus me-2"></i>
+                                    未来
+                                </span>
+                                <span class="nav-count" id="future-nav-count">0</span>
+                            </button>
+                            <button class="task-nav-btn" id="completed-nav-btn" onclick="window.switchTaskView('completed')">
+                                <span class="nav-label">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    已完成
+                                </span>
+                                <span class="nav-count" id="completed-nav-count">7</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 单一内容区域 -->
+                    <div class="unified-content-area">
+                        <!-- 最近需随访任务 -->
+                        <div class="task-content-panel active" id="recent-tasks-panel">
+                            <div class="unified-tasks-list" id="recent-tasks-list">
+                                <!-- 最近需随访的任务 -->
+                            </div>
+                            <div class="task-pagination" id="recent-tasks-pagination">
+                                <!-- 分页控件 -->
+                            </div>
+                        </div>
+
+                        <!-- 未来随访任务 -->
+                        <div class="task-content-panel" id="future-tasks-panel">
+                            <div class="unified-tasks-list" id="future-tasks-list">
+                                <!-- 未来需随访的任务 -->
+                            </div>
+                            <div class="task-pagination" id="future-tasks-pagination">
+                                <!-- 分页控件 -->
+                            </div>
+                        </div>
+
+                        <!-- 已完成记录 -->
+                        <div class="task-content-panel" id="completed-records-panel">
+                            <div class="unified-tasks-list" id="call-records-list">
+                                <!-- 随访记录将在这里动态生成 -->
+                            </div>
+                            <div class="task-pagination" id="completed-records-pagination">
+                                <!-- 分页控件 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 日历视图 -->
+                <div id="followup-records-calendar-view" class="view-content" style="display: none;">
+                    <div id="fullcalendar-container">
+                        <!-- FullCalendar将在这里初始化 -->
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

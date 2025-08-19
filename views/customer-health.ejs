@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
+    <link rel="stylesheet" href="/static/css/followup-operations.css">
     <!-- task-management.css 已删除 -->
     
     <!-- 简单预加载样式 -->
@@ -112,6 +113,7 @@
 
     <!-- 模态框区域 -->
     <%- include('customer-health/partials/modals') %>
+    <%- include('customer-health/partials/followup-modals') %>
     <!-- 呼叫确认模态框已删除 -->
     <!-- 任务管理脚本已删除 -->
 
@@ -119,6 +121,10 @@
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/vendor/tinymce/tinymce.min.js"></script>
     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+    
+    <!-- FullCalendar 依赖 -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales/zh-cn.global.min.js"></script>
     
     <!-- 页面过渡控制 -->
     <script src="/public/js/page-transition.js"></script>
@@ -148,6 +154,8 @@
     <script src="/static/js/customer-relations.js"></script>
     <!-- 随访话术功能脚本 -->
     <script src="/static/js/followwup-scirpt.js"></script>
+    <!-- 随访操作功能脚本 -->
+    <script src="/static/js/followup-operations.js"></script>
     
     <!-- 确保客户管理导航项被选中 -->
     <script>
