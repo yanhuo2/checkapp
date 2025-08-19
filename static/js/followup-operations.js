@@ -197,10 +197,165 @@ function switchToRecordsCalendarView() {
     }
 }
 
+// 初始化日历
+function initCalendar() {
+    const calendarEl = document.getElementById('fullcalendar-container');
+    if (!calendarEl) {
+        console.error('日历容器未找到');
+        showMessage('日历容器未找到', 'error');
+        return;
+    }
+
+    // 检查FullCalendar库是否加载
+    if (typeof FullCalendar === 'undefined') {
+        console.error('FullCalendar库未加载');
+        showMessage('日历库未加载，请检查网络连接', 'error');
+        return;
+    }
+
+    try {
+        // 销毁之前的日历实例
+        if (window.calendar) {
+            window.calendar.destroy();
+        }
+
+        // 准备日历事件数据
+        const events = [];
+        
+        // 从任务数据生成事件
+        if (window.sampleData && window.sampleData.tasks) {
+            window.sampleData.tasks.forEach(task => {
+                let eventColor = '#007bff'; // 默认蓝色
+                let textColor = '#fff';
+                
+                // 根据状态设置颜色
+                switch(task.status) {
+                    case 'completed':
+                        eventColor = '#28a745';
+                        break;
+                    case 'in_progress':
+                        eventColor = '#ffc107';
+                        textColor = '#000';
+                        break;
+                    case 'overdue':
+                        eventColor = '#dc3545';
+                        break;
+                    case 'pending':
+                        eventColor = '#6c757d';
+                        break;
+                }
+                
+                events.push({
+                    id: task.id,
+                    title: task.type || '随访任务',
+                    start: `${task.date}T${task.dueTime || '09:00'}`,
+                    backgroundColor: eventColor,
+                    textColor: textColor,
+                    extendedProps: {
+                        type: 'task',
+                        status: task.status,
+                        description: task.taskDetails?.description || '请联系客户进行随访'
+                    }
+                });
+            });
+        }
+
+        // 创建FullCalendar实例
+        window.calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'zh-cn',
+            headerToolbar: {
+                left: 'prev title next',
+                center: '',
+                right: 'today'
+            },
+            buttonText: {
+                today: '今天',
+                prev: '‹',
+                next: '›'
+            },
+            height: 'auto',
+            eventDisplay: 'block',
+            dayMaxEvents: 3,
+            moreLinkClick: 'day',
+            events: events,
+            dateClick: function(info) {
+                selectCalendarDay(info.dateStr);
+            },
+            eventClick: function(info) {
+                info.jsEvent.preventDefault();
+                const eventId = info.event.id;
+                const eventType = info.event.extendedProps.type;
+                
+                if (eventType === 'task') {
+                    // 查看任务详情
+                    if (typeof window.viewTaskDetails === 'function') {
+                        window.viewTaskDetails(eventId);
+                    }
+                }
+            },
+            eventDidMount: function(info) {
+                // 添加状态标识
+                const status = info.event.extendedProps.status;
+                if (status) {
+                    info.el.setAttribute('data-status', status);
+                    info.el.setAttribute('data-event-type', 'task');
+                }
+            }
+        });
+
+        window.calendar.render();
+        console.log('日历初始化成功');
+        
+    } catch (error) {
+        console.error('日历初始化失败:', error);
+        showMessage('日历初始化失败: ' + error.message, 'error');
+    }
+}
+
+// 选择日历日期
+function selectCalendarDay(dateStr) {
+    console.log('选择日期:', dateStr);
+    
+    // 显示该日期的任务详情
+    if (typeof window.showDayTasksModal === 'function') {
+        window.showDayTasksModal(dateStr);
+    } else {
+        // 简单的日期任务显示
+        const dayTasks = window.sampleData?.tasks?.filter(task => task.date === dateStr) || [];
+        if (dayTasks.length > 0) {
+            let message = `${dateStr} 的任务：\n`;
+            dayTasks.forEach(task => {
+                message += `• ${task.type} (${task.dueTime || '09:00'})\n`;
+            });
+            alert(message);
+        } else {
+            alert(`${dateStr} 暂无任务`);
+        }
+    }
+}
+
 // 打开转诊模态框
 function openReferralModal() {
     console.log('openReferralModal 被调用');
-    showReferralModalContent();
+    
+    // 检查转诊模态框是否存在
+    const referralModal = document.getElementById('referralModal');
+    if (!referralModal) {
+        console.error('转诊模态框未找到');
+        showMessage('转诊功能正在开发中', 'info');
+        return;
+    }
+    
+    // 显示模态框
+    try {
+        const modal = new bootstrap.Modal(referralModal);
+        modal.show();
+        console.log('转诊模态框已显示');
+    } catch (error) {
+        console.error('转诊模态框显示失败:', error);
+        showMessage('转诊功能暂时不可用', 'error');
+    }
 }
 
 // 切换添加菜单 - 完全按照原型实现
