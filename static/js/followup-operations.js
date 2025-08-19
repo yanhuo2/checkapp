@@ -247,7 +247,7 @@ function initCalendar() {
                 
                 events.push({
                     id: task.id,
-                    title: task.type || '随访任务',
+                    title: `<div class="event-name">${task.type || '随访任务'}</div><div class="event-time">${task.dueTime || '09:00'}</div>`,
                     start: `${task.date}T${task.dueTime || '09:00'}`,
                     backgroundColor: eventColor,
                     textColor: textColor,
@@ -279,6 +279,9 @@ function initCalendar() {
             dayMaxEvents: 3,
             moreLinkClick: 'day',
             events: events,
+            eventContent: function(info) {
+                return { html: info.event.title };
+            },
             dateClick: function(info) {
                 selectCalendarDay(info.dateStr);
             },
@@ -1028,4 +1031,16 @@ window.submitReferral = submitReferral;
 window.printReferral = printReferral;
 
 console.log('创建随访记录和任务功能已加载');
+
+// 页面加载完成后自动生成二维码
+document.addEventListener('DOMContentLoaded', function() {
+    // 延迟一点时间确保页面完全加载
+    setTimeout(() => {
+        const qrContainer = document.getElementById('phone-qr-code');
+        if (qrContainer && qrContainer.innerHTML.trim() === '') {
+            console.log('页面加载完成，自动生成二维码');
+            generatePhoneQR();
+        }
+    }, 1000);
+});
 }

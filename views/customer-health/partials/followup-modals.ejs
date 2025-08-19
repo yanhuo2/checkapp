@@ -552,3 +552,195 @@
         </div>
     </div>
 </div>
+
+<!-- 一键转诊模态框 -->
+<div class="modal fade" id="referralModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title text-dark fw-bold">
+                    <i class="fas fa-hospital-alt text-danger me-2"></i>一键转诊
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="row">
+                    <!-- 左侧：转诊分析 -->
+                    <div class="col-md-6">
+                        <!-- 转诊原因分析 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-stethoscope"></i> 转诊原因分析
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="referral-analysis">
+                                    <!-- 系统智能分析的转诊原因 -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 科室选择 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-clinic-medical"></i> 推荐科室选择
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-2" id="department-selection">
+                                    <!-- 动态生成推荐科室 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧：转诊信息 -->
+                    <div class="col-md-6">
+                        <!-- 转诊单信息 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-file-medical"></i> 转诊单信息
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <form id="referral-form">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <label class="form-label">转入科室 <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control auto-filled" id="selected-department" readonly>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">优先级 <span class="text-danger">*</span></label>
+                                            <select class="form-select" id="referral-priority">
+                                                <option value="urgent">紧急</option>
+                                                <option value="high">高</option>
+                                                <option value="normal" selected>正常</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mt-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">期望就诊时间</label>
+                                            <input type="date" class="form-control" id="referral-date">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">转诊医生</label>
+                                            <input type="text" class="form-control auto-filled" value="李医生" readonly>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-3">
+                                        <label class="form-label">转诊描述 <span class="text-danger">*</span></label>
+                                        <textarea class="form-control auto-filled" rows="4" id="referral-description"></textarea>
+                                    </div>
+                                    
+                                    <div class="mt-3">
+                                        <label class="form-label">附加备注</label>
+                                        <textarea class="form-control" rows="2" id="referral-notes" placeholder="患者既往史、用药情况、其他需要说明的情况..."></textarea>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- 预约和通知选项 -->
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-calendar-check"></i> 预约与通知
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="auto-appointment" checked>
+                                    <label class="form-check-label" for="auto-appointment">
+                                        <i class="fas fa-calendar-plus text-primary"></i> 自动预约挂号
+                                        <small class="text-muted d-block">系统将尝试自动为患者预约挂号</small>
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="patient-notification" checked>
+                                    <label class="form-check-label" for="patient-notification">
+                                        <i class="fas fa-sms text-success"></i> 短信通知患者
+                                        <small class="text-muted d-block">发送转诊通知和就诊提醒短信</small>
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="wechat-notification">
+                                    <label class="form-check-label" for="wechat-notification">
+                                        <i class="fas fa-weixin text-success"></i> 微信通知
+                                        <small class="text-muted d-block">通过微信发送转诊信息</small>
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="followup-reminder" checked>
+                                    <label class="form-check-label" for="followup-reminder">
+                                        <i class="fas fa-bell text-warning"></i> 设置随访提醒
+                                        <small class="text-muted d-block">就诊后1周自动设置随访任务</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 取消
+                </button>
+                <button type="button" class="btn btn-primary" onclick="previewReferral()">
+                    <i class="fas fa-eye"></i> 预览转诊单
+                </button>
+                <button type="button" class="btn btn-danger" onclick="submitReferral()">
+                    <i class="fas fa-paper-plane"></i> 提交转诊
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 转诊成功模态框 -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title text-dark fw-bold">
+                    <i class="fas fa-check-circle text-success me-2"></i>转诊成功
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                <h5>转诊单已成功创建</h5>
+                <p class="text-muted">转诊单号：<strong id="success-referral-id">REF1703500000001</strong></p>
+                <div class="alert alert-info">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <div class="text-start">
+                            <div><strong>已完成操作：</strong></div>
+                            <div class="small">
+                                ✓ 转诊单已发送至目标科室<br>
+                                ✓ 已尝试自动预约挂号<br>
+                                ✓ 短信通知已发送给患者<br>
+                                ✓ 随访提醒已设置
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="printReferral()">
+                    <i class="fas fa-print"></i> 打印转诊单
+                </button>
+                <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+                    <i class="fas fa-check"></i> 确定
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

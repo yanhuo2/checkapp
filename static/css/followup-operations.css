@@ -1490,21 +1490,20 @@
 
 #fullcalendar-container .fc-event {
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
-    padding: 4px 6px;
+    padding: 3px 5px;
     cursor: pointer;
     transition: all 0.3s ease;
     border: none;
     margin: 1px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-    min-height: 22px;
-    height: auto !important;
+    min-height: 26px;
     display: block;
-    line-height: 1.3;
+    line-height: 1.2;
     word-wrap: break-word;
     white-space: normal;
-    overflow: visible;
+    overflow: hidden;
     position: relative;
 }
 
@@ -1512,6 +1511,18 @@
     transform: translateY(-1px);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
     z-index: 20;
+    overflow: visible;
+    min-height: auto;
+    max-height: none;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+#fullcalendar-container .fc-event:hover .fc-event-title {
+    max-height: none;
+    overflow: visible;
+    white-space: normal;
+    word-wrap: break-word;
 }
 
 /* 事件类型和状态样式 - 与原型同步 */
@@ -1578,12 +1589,31 @@
 
 #fullcalendar-container .fc-event-title {
     font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    max-height: none;
     overflow: visible;
+    word-wrap: break-word;
     white-space: normal;
-    word-break: break-word;
-    line-height: 1.3;
-    padding: 1px 0;
+    hyphens: auto;
+}
+
+/* 事件名称样式 */
+#fullcalendar-container .event-name {
     display: block;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 1px;
+}
+
+/* 事件时间样式 */
+#fullcalendar-container .event-time {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 500;
+    opacity: 0.9;
+    line-height: 1.1;
 }
 
 #fullcalendar-container .fc-event:hover .fc-event-title {
