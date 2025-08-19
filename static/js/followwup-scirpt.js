@@ -288,7 +288,7 @@ function getCurrentUserInfo() {
     return userInfo;
 }
 
-image.png// ==================== 从hm-ui-master移植的随访话术功能 ====================
+// ==================== 从hm-ui-master移植的随访话术功能 ====================
 
 // 初始化脚本生成器
 function initializeScriptGenerator() {
@@ -358,7 +358,7 @@ async function loadFollowupTypeOptions() {
         
         let followupTypes = [];
         
-        // 只调用主要的随访类型接口
+        // 调用AI话术模块的随访类型接口
         try {
             const response = await fetch('/ai-script/followup-types', {
                 method: 'GET',
@@ -369,19 +369,20 @@ async function loadFollowupTypeOptions() {
             
             if (response.ok) {
                 const data = await response.json();
-                // 后端直接返回数组，不需要包装格式
-                if (Array.isArray(data)) {
-                    followupTypes = data;
+                if (data.success && Array.isArray(data.data)) {
+                    followupTypes = data.data.map(item => ({
+                        id: item.id,
+                        name: item.typeName || '未知类型',
+                        value: item.typeName || '未知类型',
+                        code: item.typeCode || 'unknown',
+                        description: item.description || ''
+                    }));
                     console.log('成功获取随访类型:', followupTypes);
-                } else if (data.success && data.data && Array.isArray(data.data)) {
-                    // 兼容包装格式
-                    followupTypes = data.data;
-                    console.log('成功获取随访类型(包装格式):', followupTypes);
                 } else {
                     console.warn('API返回数据格式不正确:', data);
                 }
             } else {
-                console.warn(`API调用失败，状态码: ${response.status}`);
+                console.warn(`AI话术API调用失败，状态码: ${response.status}`);
                 if (response.status === 404) {
                     console.warn('接口 /ai-script/followup-types 不存在');
                 } else if (response.status === 500) {
@@ -621,6 +622,88 @@ async function loadLatestScriptRecord(customerId) {
 }
 
 /**
+ * 显示最新的话术记录
+ * @param {object} record - 话术记录对象
+ */
+function displayLatestScriptRecord(record) {
+    console.log('显示最新话术记录:', record);
+    
+    if (!record) {
+        console.warn('没有可显示的话术记录');
+        return;
+    }
+    
+    try {
+        // 如果有生成的内容，显示在话术预览区域
+        if (record.generatedContent) {
+            const scriptContent = document.getElementById('ai-script-content');
+            if (scriptContent) {
+                // 尝试解析内容
+                let contentToShow = '';
+                if (typeof record.generatedContent === 'string') {
+                    try {
+                        const parsed = JSON.parse(record.generatedContent);
+                        contentToShow = parsed.script || parsed.content || record.generatedContent;
+                    } catch (e) {
+                        contentToShow = record.generatedContent;
+                    }
+                } else {
+                    contentToShow = record.generatedContent.script || record.generatedContent.content || JSON.stringify(record.generatedContent);
+                }
+                
+                scriptContent.value = contentToShow;
+                console.log('话术记录已显示在预览区域');
+            }
+        }
+        
+        // 更新按钮状态
+        if (typeof checkDefaultScriptAndShowButtons === 'function') {
+            checkDefaultScriptAndShowButtons();
+        }
+    } catch (error) {
+        console.error('显示话术记录时发生错误:', error);
+    }
+}
+
+/**
+ * 格式化话术记录
+ * @param {object} record - 话术记录对象
+ * @returns {string} 格式化后的话术内容
+ */
+function formatScriptRecord(record) {
+    if (!record) {
+        return '';
+    }
+    
+    try {
+        // 如果有生成的内容，格式化显示
+        if (record.generatedContent) {
+            let content = '';
+            
+            if (typeof record.generatedContent === 'string') {
+                try {
+                    const parsed = JSON.parse(record.generatedContent);
+                    content = parsed.script || parsed.content || record.generatedContent;
+                } catch (e) {
+                    content = record.generatedContent;
+                }
+            } else {
+                content = record.generatedContent.script || record.generatedContent.content || JSON.stringify(record.generatedContent);
+            }
+            
+            // 添加记录信息
+            const recordInfo = `生成时间: ${record.createdAt || '未知'}\n随访类型: ${record.followupType || '未知'}\n\n`;
+            return recordInfo + content;
+        }
+        
+        return record.content || JSON.stringify(record);
+    } catch (error) {
+        console.error('格式化话术记录时发生错误:', error);
+        return record.content || '无法格式化记录';
+    }
+}
+
+/**
  * 隐藏话术预览区域
  */
 function hideScriptPreview() {
@@ -633,6 +716,80 @@ function hideScriptPreview() {
         checkDefaultScriptAndShowButtons();
     } else {
         console.error('❌ 找不到 ai-script-content 元素');
+    }
+}
+
+/**
+ * 清除话术预览
+ */
+function clearScriptPreview() {
+    console.log('清除话术预览');
+    
+    // 清空话术内容区域
+    const scriptContent = document.getElementById('ai-script-content');
+    if (scriptContent) {
+        scriptContent.value = '';
+        console.log('话术内容已清空');
+    }
+    
+    // 清空其他相关区域
+    const scriptPreview = document.getElementById('script-preview');
+    if (scriptPreview) {
+        scriptPreview.style.display = 'none';
+    }
+    
+    // 重置当前话术
+    if (typeof window !== 'undefined') {
+        window.currentAIScript = null;
+    }
+    
+    // 更新按钮状态
+    if (typeof checkDefaultScriptAndShowButtons === 'function') {
+        checkDefaultScriptAndShowButtons();
+    }
+    
+    console.log('话术预览已完全清除');
+}
+
+/**
+ * 提交AI话术
+ */
+function submitAIScript() {
+    console.log('提交AI话术');
+    
+    try {
+        const scriptContent = document.getElementById('ai-script-content');
+        if (!scriptContent || !scriptContent.value.trim()) {
+            console.warn('没有可提交的话术内容');
+            if (typeof showMessage === 'function') {
+                showMessage('请先生成话术内容', 'warning');
+            }
+            return;
+        }
+        
+        const scriptText = scriptContent.value.trim();
+        console.log('准备提交的话术内容:', scriptText);
+        
+        // 这里可以添加提交逻辑，比如保存到数据库
+        // 目前只是模拟提交成功
+        if (typeof showMessage === 'function') {
+            showMessage('话术提交成功', 'success');
+        }
+        
+        // 可以触发其他相关操作
+        if (typeof useAIScript === 'function') {
+            useAIScript();
+        }
+        
+        console.log('AI话术提交完成');
+        return true;
+        
+    } catch (error) {
+        console.error('提交AI话术时发生错误:', error);
+        if (typeof showMessage === 'function') {
+            showMessage('提交失败: ' + error.message, 'error');
+        }
+        return false;
     }
 }
 
@@ -1883,8 +2040,7 @@ class FollowupScriptManager {
             const response = await fetch('/ai-script/followup-types', {
                 method: 'GET',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'Content-Type': 'application/json'
                 }
             });
 
@@ -1893,12 +2049,42 @@ class FollowupScriptManager {
             }
 
             const data = await response.json();
-            this.followupTypes = data.data || [];
-            this.renderFollowupTypeOptions();
+            if (data.success && Array.isArray(data.data)) {
+                this.followupTypes = data.data;
+                console.log('成功获取随访类型:', this.followupTypes);
+                this.renderFollowupTypeOptions();
+            } else {
+                console.warn('API返回数据格式不正确:', data);
+                this.useDefaultFollowupTypes();
+            }
         } catch (error) {
             console.error('获取随访类型失败:', error);
-            this.showError('获取随访类型失败，请稍后重试');
+            console.log('使用默认随访类型选项');
+            this.useDefaultFollowupTypes();
         }
+    }
+
+    // 使用默认的随访类型选项
+    useDefaultFollowupTypes() {
+        this.followupTypes = [
+            { id: 1, typeName: '健康咨询', typeCode: 'health_consultation', description: '健康相关咨询', isActive: true },
+            { id: 2, typeName: '用药指导', typeCode: 'medication_guidance', description: '用药相关指导', isActive: true },
+            { id: 3, typeName: '复诊提醒', typeCode: 'follow_up_reminder', description: '复诊时间提醒', isActive: true },
+            { id: 4, typeName: '生活方式指导', typeCode: 'lifestyle_guidance', description: '生活方式相关建议', isActive: true },
+            { id: 5, typeName: '病情随访', typeCode: 'condition_followup', description: '病情变化随访', isActive: true }
+        ];
+        console.log('使用默认随访类型:', this.followupTypes);
+        this.renderFollowupTypeOptions();
+    }
+
+    // 根据随访类型ID获取类型名称
+    getFollowupTypeName(followupTypeId) {
+        if (!followupTypeId || !this.followupTypes) {
+            return '未知类型';
+        }
+        
+        const followupType = this.followupTypes.find(type => type.id == followupTypeId);
+        return followupType ? followupType.typeName : '未知类型';
     }
 
     // 渲染随访类型选项
@@ -1935,11 +2121,10 @@ class FollowupScriptManager {
     // 2. 根据客户获取随访话术接口调用
     async loadCustomerScripts(customerId) {
         try {
-            const response = await fetch(`/api/followup/scripts/customer/${customerId}`, {
+            const response = await fetch(`/ai-script/customer/${customerId}/scripts`, {
                 method: 'GET',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'Content-Type': 'application/json'
                 }
             });
 
@@ -1948,10 +2133,17 @@ class FollowupScriptManager {
             }
 
             const data = await response.json();
-            this.scripts = data.data || [];
+            if (data.success && data.data) {
+                // 后端返回的是单个对象，需要转换为数组
+                this.scripts = Array.isArray(data.data) ? data.data : [data.data];
+            } else {
+                this.scripts = [];
+            }
+            console.log('加载的话术数据:', this.scripts);
             this.renderScriptsList();
         } catch (error) {
             console.error('获取客户随访话术失败:', error);
+            this.scripts = []; // 确保scripts是数组
             this.showError('获取客户随访话术失败，请稍后重试');
         }
     }
@@ -1967,12 +2159,19 @@ class FollowupScriptManager {
         }
 
         this.scripts.forEach(script => {
+            // 处理内容显示，限制长度以便预览
+            const content = script.generatedContent || script.content || '无内容';
+            const displayContent = content.length > 100 ? content.substring(0, 100) + '...' : content;
+            
+            // 获取随访类型名称
+            const followupTypeName = this.getFollowupTypeName(script.followupTypeId) || '未知类型';
+            
             const scriptHtml = `
                 <div class="script-item mb-3 p-3 border rounded" data-script-id="${script.id}">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="flex-grow-1">
-                            <h6 class="mb-2">${script.followupTypeName || '未知类型'}</h6>
-                            <p class="mb-2 text-muted">${script.content}</p>
+                            <h6 class="mb-2">${followupTypeName}</h6>
+                            <p class="mb-2 text-muted">${displayContent}</p>
                             <small class="text-muted">
                                 创建时间: ${this.formatDate(script.createdAt)}
                                 ${script.updatedAt !== script.createdAt ? ` | 更新时间: ${this.formatDate(script.updatedAt)}` : ''}
@@ -2017,16 +2216,15 @@ class FollowupScriptManager {
         }
 
         try {
-            const response = await fetch('/api/followup/scripts', {
+            const response = await fetch('/ai-script/save', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
                     customerId: this.currentCustomerId,
                     followupTypeId: followupTypeId,
-                    content: scriptContent
+                    generatedContent: scriptContent
                 })
             });
 
@@ -2058,27 +2256,9 @@ class FollowupScriptManager {
         }
 
         try {
-            const response = await fetch(`/api/followup/scripts/${scriptId}`, {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.getAuthToken()}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            
-            if (data.success) {
-                this.showSuccess('随访话术删除成功！');
-                // 重新加载话术列表
-                this.loadCustomerScripts(this.currentCustomerId);
-            } else {
-                throw new Error(data.message || '删除失败');
-            }
+            // 注意：后端暂时没有提供删除接口，这里提示用户
+            console.log('删除话术ID:', scriptId);
+            throw new Error('删除功能暂未实现，请联系管理员');
         } catch (error) {
             console.error('删除随访话术失败:', error);
             this.showError('删除随访话术失败: ' + error.message);

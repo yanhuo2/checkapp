@@ -1142,90 +1142,15 @@ function generateRandomRating() {
     };
 }
 
-function showFullPhone() {
-    const phoneDisplay = document.getElementById('customer-phone-display');
-    const currentCustomer = getCustomerData(currentCustomerId);
-
-    if (phoneDisplay && currentCustomer) {
-        if (phoneDisplay.textContent.includes('*')) {
-            phoneDisplay.textContent = currentCustomer.phone;
-            showMessage('已显示完整手机号码', 'info');
-        } else {
-            phoneDisplay.textContent = formatPhone(currentCustomer.phone);
-        }
-    }
-}
+// showFullPhone 函数已删除
 
 // formatPhone 函数已在上面定义，此处移除重复定义
 
-function copyPhoneNumber() {
-    const currentCustomer = getCustomerData(currentCustomerId);
-    if (currentCustomer && currentCustomer.phone) {
-        navigator.clipboard.writeText(currentCustomer.phone).then(() => {
-            showMessage('手机号码已复制到剪贴板', 'success');
-        }).catch(() => {
-            showMessage('复制失败，请手动复制', 'error');
-        });
-    }
-}
+// copyPhoneNumber 函数已删除
 
-function generatePhoneQR() {
-    const currentCustomer = getCustomerData(currentCustomerId);
-    if (!currentCustomer || !currentCustomer.phone || currentCustomer.phone === '-') {
-        console.log('客户手机号码信息不完整，跳过二维码生成');
-        return;
-    }
+// generatePhoneQR 函数已删除
 
-    const qrContainer = document.getElementById('phone-qr-code');
-    const qrDownloadBtn = document.querySelector('.btn-qr-download');
-
-    // 清空容器
-    qrContainer.innerHTML = '';
-
-    // 创建拨号链接
-    const dialUrl = `tel:${currentCustomer.phone}`;
-
-    try {
-        // 使用本地QRCode库
-        if (typeof QRCode !== 'undefined') {
-            new QRCode(qrContainer, {
-                text: dialUrl,
-                width: 120,
-                height: 120,
-                colorDark: '#000000',
-                colorLight: '#ffffff',
-                correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 0
-            });
-
-            if (qrDownloadBtn) {
-                qrDownloadBtn.style.display = 'inline-block';
-            }
-        } else {
-            throw new Error('QRCode库未加载');
-        }
-    } catch (error) {
-        qrContainer.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 120px; color: #6c757d;">
-                        <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
-                        <div style="font-size: 12px; text-align: center;">二维码生成失败<br/>请检查网络连接</div>
-                    </div>
-                `;
-        showMessage('二维码生成失败: ' + error.message, 'error');
-    }
-}
-
-function downloadQRCode() {
-    const canvas = document.querySelector('#phone-qr-code canvas');
-    if (canvas) {
-        const link = document.createElement('a');
-        link.download = `客户电话二维码_${new Date().getTime()}.png`;
-        link.href = canvas.toDataURL();
-        link.click();
-        showMessage('二维码已下载', 'success');
-    } else {
-        showMessage('没有找到二维码，请先生成二维码', 'error');
-    }
-}
+// downloadQRCode 函数已删除
 
 function createFollowupRecord() {
     showCreateFollowupModal();
