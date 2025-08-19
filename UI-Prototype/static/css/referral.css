@@ -1,0 +1,726 @@
+/* 转诊功能专用样式 */
+
+/* 转诊指示器 */
+.referral-indicator {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.referral-indicator.urgent {
+    background-color: #dc3545;
+    color: white;
+    animation: pulse 1.5s infinite;
+}
+
+.referral-indicator.suggested {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.referral-indicator.optional {
+    background-color: #6c757d;
+    color: white;
+}
+
+.referral-indicator.completed {
+    background-color: #28a745;
+    color: white;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+/* 转诊建议提示框 */
+.referral-suggestion {
+    border-left: 4px solid #ffc107;
+    border-radius: 0 4px 4px 0;
+    animation: slideIn 0.5s ease-out;
+}
+
+.referral-suggestion.urgent {
+    border-left-color: #dc3545;
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+    color: #721c24;
+}
+
+.referral-suggestion.completed {
+    border-left-color: #28a745;
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+    color: #155724;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 科室选择卡片 */
+.dept-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    position: relative;
+    overflow: hidden;
+}
+
+.dept-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.dept-card.selected {
+    border-color: #007bff;
+    background-color: #f8f9fa;
+}
+
+.dept-card.selected::before {
+    content: '✓';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: #007bff;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.dept-card .card-body {
+    transition: all 0.3s ease;
+}
+
+.dept-card:hover .card-body {
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+}
+
+/* 异常程度标识 */
+.severity-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+.severity-severe {
+    background-color: #dc3545;
+    color: white;
+}
+
+.severity-moderate {
+    background-color: #fd7e14;
+    color: white;
+}
+
+.severity-mild {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.severity-normal {
+    background-color: #28a745;
+    color: white;
+}
+
+/* 优先级标识 */
+.priority-urgent {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.priority-high {
+    color: #fd7e14;
+    font-weight: bold;
+}
+
+.priority-normal {
+    color: #28a745;
+}
+
+/* 转诊历史项目 */
+.referral-history-item {
+    border-left: 3px solid #dee2e6;
+    padding-left: 12px;
+    margin-bottom: 12px;
+    padding: 8px 0 8px 12px;
+    transition: all 0.3s ease;
+    border-radius: 0 4px 4px 0;
+}
+
+.referral-history-item:hover {
+    background-color: #f8f9fa;
+    transform: translateX(2px);
+}
+
+.referral-history-item.completed {
+    border-left-color: #28a745;
+}
+
+.referral-history-item.pending {
+    border-left-color: #ffc107;
+}
+
+.referral-history-item.urgent {
+    border-left-color: #dc3545;
+}
+
+.referral-history-item.cancelled {
+    border-left-color: #6c757d;
+}
+
+/* 临床发现项目 */
+.clinical-finding-item {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-left: 4px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.clinical-finding-item:hover {
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.clinical-finding-item.severe {
+    border-left-color: #dc3545;
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+}
+
+.clinical-finding-item.moderate {
+    border-left-color: #fd7e14;
+    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+}
+
+.clinical-finding-item.mild {
+    border-left-color: #ffc107;
+    background: linear-gradient(135deg, #fff3cd, #fcf4a3);
+}
+
+/* 自动填充字段 */
+.auto-filled {
+    background-color: #e7f3ff;
+    border-color: #b3d9ff;
+}
+
+.auto-filled::placeholder {
+    color: #007bff;
+    font-style: italic;
+}
+
+.auto-filled:focus {
+    background-color: #ffffff;
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* 模态框样式增强 */
+.modal-header.bg-danger {
+    background: linear-gradient(135deg, #dc3545, #c82333) !important;
+}
+
+.card-header.bg-light {
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef) !important;
+    border-bottom: 1px solid #dee2e6;
+}
+
+/* 风险评估样式 */
+.risk-item {
+    transition: all 0.3s ease;
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.risk-item:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-1px);
+}
+
+.risk-progress {
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+/* 按钮增强效果 */
+.btn-referral-primary {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+    border: none;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.btn-referral-primary:hover {
+    background: linear-gradient(135deg, #c82333, #a71e2a);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+}
+
+.btn-referral-secondary {
+    background: linear-gradient(135deg, #6c757d, #5a6268);
+    border: none;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.btn-referral-secondary:hover {
+    background: linear-gradient(135deg, #5a6268, #495057);
+    transform: translateY(-1px);
+}
+
+/* 快速操作按钮 */
+.quick-referral-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.quick-referral-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s;
+}
+
+.quick-referral-btn:hover::before {
+    left: 100%;
+}
+
+
+
+/* 模态框标题美化 */
+.modal-header.border-0 {
+    border-bottom: 1px solid #e9ecef !important;
+    background: linear-gradient(135deg, #fafbfc, #f8f9fa);
+    border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.modal-title.fw-bold {
+    font-weight: 600 !important;
+    font-size: 1.25rem;
+}
+
+.modal-title i {
+    font-size: 1.1em;
+}
+
+/* 表单标签美化 */
+.form-label.fw-bold {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+}
+
+.form-label i {
+    color: #6c757d;
+}
+
+/* 必填字段标识 */
+.text-danger {
+    font-weight: bold;
+}
+
+/* 操作选项区域 */
+.border-top {
+    border-color: #e9ecef !important;
+}
+
+/* 表单控件增强 */
+.form-control:focus,
+.form-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* 模态框footer美化 */
+.modal-footer.border-0 {
+    border-top: 1px solid #e9ecef !important;
+    background: #fafbfc;
+    border-radius: 0 0 0.375rem 0.375rem;
+}
+
+/* 转诊信息卡片样式 */
+.referral-info-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.referral-info-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    transform: translateY(-1px);
+}
+
+.card-header-custom {
+    background: linear-gradient(135deg, #f8f9fa, #ffffff);
+    padding: 16px 20px;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-content i {
+    font-size: 20px;
+}
+
+.header-content h5 {
+    margin: 0;
+    font-weight: 600;
+    color: #333;
+    font-size: 16px;
+}
+
+.header-badge {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    min-width: 24px;
+    text-align: center;
+}
+
+.header-badge.warning {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+    color: #212529;
+}
+
+.header-badge.success {
+    background: linear-gradient(135deg, #28a745, #1e7e34);
+}
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-icon-mini {
+    background: none;
+    border: none;
+    color: #6c757d;
+    padding: 6px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.btn-icon-mini:hover {
+    background: #f8f9fa;
+    color: #007bff;
+    transform: scale(1.1);
+}
+
+.card-body-custom {
+    padding: 16px 20px;
+}
+
+/* 异常项目列表 */
+.abnormal-items-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.abnormal-items-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.abnormal-items-list::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 2px;
+}
+
+.abnormal-item {
+    background: linear-gradient(135deg, #fff5f5, #fed7d7);
+    border-left: 4px solid #e53e3e;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 0 8px 8px 0;
+    transition: all 0.3s ease;
+}
+
+.abnormal-item:hover {
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(229, 62, 62, 0.15);
+}
+
+.abnormal-item.moderate {
+    background: linear-gradient(135deg, #fffbf0, #fed7aa);
+    border-left-color: #fd7e14;
+}
+
+.abnormal-item.mild {
+    background: linear-gradient(135deg, #fffdf0, #fefcbf);
+    border-left-color: #ffc107;
+}
+
+.abnormal-item-header {
+    display: flex;
+    justify-content: between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.abnormal-item-title {
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+}
+
+.abnormal-item-value {
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 2px;
+}
+
+.abnormal-item-reference {
+    color: #888;
+    font-size: 12px;
+}
+
+/* 转诊历史列表 */
+.referral-history-list {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.referral-history-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.referral-history-list::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 2px;
+}
+
+.referral-history-item-new {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-left: 4px solid #dee2e6;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.referral-history-item-new:hover {
+    background: #e9ecef;
+    transform: translateX(2px);
+}
+
+.referral-history-item-new.completed {
+    border-left-color: #28a745;
+    background: linear-gradient(135deg, #f0fff4, #d4edda);
+}
+
+.referral-history-item-new.pending {
+    border-left-color: #ffc107;
+    background: linear-gradient(135deg, #fffdf0, #fff3cd);
+}
+
+.referral-history-item-new.urgent {
+    border-left-color: #dc3545;
+    background: linear-gradient(135deg, #fff5f5, #f8d7da);
+}
+
+.history-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.history-item-dept {
+    font-weight: 600;
+    color: #333;
+    font-size: 14px;
+}
+
+.history-item-status {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: bold;
+}
+
+.history-item-date {
+    color: #666;
+    font-size: 12px;
+}
+
+.history-item-doctor {
+    color: #888;
+    font-size: 12px;
+}
+
+/* 空状态样式 */
+.empty-state-mini {
+    text-align: center;
+    padding: 24px 16px;
+    color: #6c757d;
+}
+
+.empty-state-mini i {
+    font-size: 24px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.empty-state-mini span {
+    font-size: 14px;
+}
+
+
+
+/* 转诊管理卡片 */
+.referral-management-card {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.referral-management-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+/* 异常项目概览 */
+.abnormal-items-overview {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.abnormal-items-overview::-webkit-scrollbar {
+    width: 4px;
+}
+
+.abnormal-items-overview::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 2px;
+}
+
+/* 转诊状态徽章 */
+.referral-status-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 12px;
+}
+
+.status-pending {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.status-scheduled {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.status-completed {
+    background-color: #28a745;
+    color: white;
+}
+
+.status-cancelled {
+    background-color: #6c757d;
+    color: white;
+}
+
+/* 加载动画 */
+.referral-loading {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #007bff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .dept-card .card-body {
+        padding: 15px 10px;
+    }
+    
+    .dept-card h6 {
+        font-size: 14px;
+    }
+    
+    .clinical-finding-item {
+        padding: 8px;
+        font-size: 14px;
+    }
+    
+    .referral-history-item {
+        padding: 6px 0 6px 10px;
+        font-size: 13px;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .referral-management-card,
+    .referral-suggestion,
+    .quick-referral-btn {
+        display: none !important;
+    }
+}
+
+/* 暗色主题支持 */
+@media (prefers-color-scheme: dark) {
+    .clinical-finding-item {
+        background-color: #2d3748;
+        color: #e2e8f0;
+    }
+    
+    .clinical-finding-item.severe {
+        background-color: #2d1b1b;
+    }
+    
+    .clinical-finding-item.moderate {
+        background-color: #2d2317;
+    }
+    
+    .referral-history-item:hover {
+        background-color: #2d3748;
+    }
+}

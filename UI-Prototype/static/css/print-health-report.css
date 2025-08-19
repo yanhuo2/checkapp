@@ -1,0 +1,382 @@
+/* 简约现代化健康档案打印样式 - 纯纸质档案风格 */
+
+/* 屏幕显示时隐藏打印内容 */
+.print-only {
+    display: none;
+}
+
+.screen-only {
+    display: block;
+}
+
+/* 打印时的样式 */
+@media print {
+    /* 设置打印页面基础样式 */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* 重置body样式 */
+    body {
+        margin: 0 !important;
+        padding: 0 !important;
+        font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        font-size: 10pt;
+        line-height: 1.3;
+        color: #333;
+        background: white;
+    }
+    
+    /* 重置所有页面元素的默认边距 */
+    * {
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+    }
+    
+    /* 给打印内容重新设置适当的间距 */
+    #print-content {
+        padding: 20px !important;
+        margin: 0 !important;
+    }
+    
+    /* 恢复打印内容内部元素的合理间距 */
+    #print-content * {
+        margin: revert !important;
+        padding: revert !important;
+    }
+    
+    /* 隐藏所有系统界面元素 */
+    .navbar,
+    .nav-tabs-custom,
+    .btn,
+    .header-actions,
+    .contact-section,
+    .action-section,
+    .health-column.right-column,
+    .resizer,
+    #loading,
+    .fade:not(.show),
+    .btn-icon-only,
+    .edit-btn,
+    .save-btn,
+    .cancel-btn,
+    .operation-log-btn,
+    .add-btn,
+    .delete-btn,
+    .modify-btn,
+    .dropdown,
+    .dropdown-menu,
+    .form-control,
+    .form-select,
+    input,
+    textarea,
+    select,
+    button,
+    .modal,
+    .tooltip,
+    .popover,
+    .alert,
+    .badge,
+    .progress,
+    .spinner-border,
+    .nav,
+    .nav-pills,
+    .nav-tabs,
+    .tab-content,
+    .tab-pane,
+    .sidebar,
+    .toolbar,
+    .action-bar,
+    .operation-buttons,
+    .edit-mode,
+    .interactive-element,
+    .system-control,
+    .ui-element,
+    [onclick],
+    [data-bs-toggle],
+    [data-bs-target],
+    .clickable,
+    .hoverable,
+    .info-section,
+    .section-header,
+    .column-header {
+        display: none !important;
+    }
+    
+    /* 只显示打印内容 */
+    .print-only {
+        display: block !important;
+        visibility: visible !important;
+    }
+    
+    /* 隐藏屏幕内容 */
+    .screen-only {
+        display: none !important;
+    }
+    
+    /* 页面布局调整 */
+    .health-layout {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        background: white !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    .health-column.left-column {
+        width: 100% !important;
+        max-width: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+    }
+    
+    /* 简约报告头部 */
+    .print-header {
+        text-align: center;
+        border-bottom: 2px solid #4a90e2;
+        padding-bottom: 15px;
+        margin-bottom: 25px;
+        page-break-inside: avoid;
+    }
+    
+    .hospital-name {
+        font-size: 18pt;
+        font-weight: bold;
+        color: #4a90e2;
+        margin: 0 0 8px;
+    }
+    
+    .report-title {
+        font-size: 14pt;
+        font-weight: 600;
+        color: #333;
+        margin: 8px 0 12px;
+    }
+    
+    .report-info {
+        font-size: 9pt;
+        color: #666;
+        margin-top: 12px;
+    }
+    
+    /* 现代化表格样式 */
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 18px 0;
+        font-size: 10pt;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .print-table th {
+        background: #4a90e2;
+        color: white;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 10pt;
+        line-height: 1.5;
+    }
+    
+    .print-table td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #eee;
+        vertical-align: top;
+        line-height: 1.6;
+        min-height: 35px;
+    }
+    
+    .print-table tbody tr {
+        min-height: 40px;
+    }
+    
+    .print-table tbody tr:nth-child(even) {
+        background-color: #f8f9fa;
+    }
+    
+    .print-table tbody tr:hover {
+        background-color: #e3f2fd;
+    }
+    
+    /* 标题样式 */
+    .section-title {
+        font-size: 12pt;
+        font-weight: bold;
+        color: #4a90e2;
+        margin: 25px 0 12px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid #4a90e2;
+    }
+    
+    /* 紧凑的信息展示 */
+    .info-row {
+        display: flex;
+        margin: 3px 0;
+        font-size: 9pt;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #555;
+        min-width: 70px;
+        margin-right: 8px;
+    }
+    
+    .info-value {
+        color: #333;
+        flex: 1;
+    }
+    
+    /* 异常程度颜色 */
+    .status-normal { color: #28a745; font-weight: 600; }
+    .status-mild { color: #ffc107; font-weight: 600; }
+    .status-moderate { color: #fd7e14; font-weight: 600; }
+    .status-severe { color: #dc3545; font-weight: 600; }
+    
+    /* 简约建议列表 */
+    .advice-list {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0;
+    }
+    
+    .advice-list li {
+        padding: 5px 0;
+        font-size: 10pt;
+        color: #555;
+        position: relative;
+        padding-left: 15px;
+        line-height: 1.4;
+    }
+    
+    .advice-list li:before {
+        content: "•";
+        color: #4a90e2;
+        font-weight: bold;
+        position: absolute;
+        left: 0;
+    }
+    
+    /* 健康管理方案样式 */
+    .health-plan-section {
+        margin: 18px 0;
+    }
+    
+    .plan-category {
+        margin: 12px 0;
+        border-left: 3px solid #4a90e2;
+        padding-left: 12px;
+    }
+    
+    .plan-title {
+        font-size: 11pt;
+        font-weight: bold;
+        color: #4a90e2;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+    }
+    
+    .plan-icon {
+        margin-right: 8px;
+        font-size: 12pt;
+    }
+    
+    .plan-content {
+        font-size: 10pt;
+        color: #555;
+        line-height: 1.5;
+        padding: 6px 0;
+    }
+    
+    /* 健康趋势分析 */
+    .trend-analysis {
+        background: #f8f9fa;
+        padding: 12px;
+        border-left: 4px solid #4a90e2;
+        margin: 15px 0;
+        font-size: 10pt;
+        line-height: 1.5;
+    }
+    
+    /* 医生签名区 */
+    .doctor-signature {
+        margin: 30px 0 20px;
+        border: 1px solid #ddd;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 6px;
+    }
+    
+    .signature-row {
+        margin: 6px 0;
+        display: flex;
+        align-items: center;
+        font-size: 9pt;
+    }
+    
+    .signature-label {
+        font-weight: 600;
+        color: #555;
+        margin-right: 8px;
+        min-width: 80px;
+    }
+    
+    .signature-line {
+        color: #333;
+        border-bottom: 1px solid #999;
+        padding: 2px 8px;
+        margin-right: 20px;
+        min-width: 100px;
+        text-align: center;
+    }
+    
+    /* 风险等级颜色 */
+    .risk-low { color: #28a745; font-weight: 600; }
+    .risk-medium { color: #ffc107; font-weight: 600; }
+    .risk-high { color: #fd7e14; font-weight: 600; }
+    .risk-critical { color: #dc3545; font-weight: 600; }
+    
+    /* 页脚 */
+    .print-footer {
+        margin-top: 35px;
+        padding-top: 20px;
+        border-top: 2px solid #4a90e2;
+        text-align: center;
+        font-size: 9pt;
+        color: #666;
+    }
+    
+    .footer-info {
+        margin-bottom: 12px;
+        font-weight: 600;
+    }
+    
+    .footer-disclaimer {
+        font-style: italic;
+        color: #888;
+        border-top: 1px solid #eee;
+        padding-top: 12px;
+        margin-top: 12px;
+        line-height: 1.4;
+    }
+    
+    /* 分页控制 - 减小页边距消除头部空白 */
+    @page {
+        margin: 0.8cm 1cm 1cm 1cm;
+        size: A4;
+    }
+    
+    .page-break-avoid {
+        page-break-inside: avoid;
+    }
+}

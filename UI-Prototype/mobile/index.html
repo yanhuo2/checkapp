@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="健康档案">
+    <title>个人健康档案 - 移动端</title>
+    
+    <!-- PWA支持 -->
+    <link rel="manifest" href="assets/manifest.json">
+    <meta name="theme-color" content="#4F46E5">
+    
+    <!-- 图标 -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="favicon.svg">
+    
+    <!-- CSS -->
+    <link href="static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="static/vendor/font-awesome/css/all.min.css">
+    <link href="static/css/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/mobile.css">
+    
+    <!-- 防止缓存 -->
+    <meta http-equiv="Cache-Control" content="no-cache">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="mobile-header">
+        <div class="header-content">
+            <div class="header-left">
+                <i class="fas fa-user-md header-icon"></i>
+                <span class="header-title">健康档案</span>
+            </div>
+            <div class="header-right">
+                <i class="fas fa-bell notification-bell" id="notificationBell"></i>
+                <div class="notification-badge" id="notificationBadge">3</div>
+                <i class="fas fa-sign-out-alt logout-icon" id="logoutButton" title="退出登录"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 用户信息卡片 -->
+    <div class="user-info-card">
+        <div class="user-avatar">
+            <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="user-details">
+            <h3 class="user-name" id="userName">张女士</h3>
+            <p class="user-subtitle">档案编号: <span id="userCode">HM2024001</span></p>
+            <div class="health-status">
+                <span class="status-indicator status-warning"></span>
+                <span class="status-text">需要关注</span>
+            </div>
+        </div>
+        <div class="user-qr">
+            <i class="fas fa-qrcode"></i>
+        </div>
+    </div>
+
+    <!-- 快速统计 -->
+    <div class="stats-container">
+        <div class="stat-item">
+            <div class="stat-icon health">
+                <i class="fas fa-heartbeat"></i>
+            </div>
+            <div class="stat-text">
+                <div class="stat-number">2</div>
+                <div class="stat-label">异常项目</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon checkup">
+                <i class="fas fa-clipboard-check"></i>
+            </div>
+            <div class="stat-text">
+                <div class="stat-number">5</div>
+                <div class="stat-label">体检次数</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon plan">
+                <i class="fas fa-file-medical"></i>
+            </div>
+            <div class="stat-text">
+                <div class="stat-number">1</div>
+                <div class="stat-label">管理方案</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能菜单 -->
+    <div class="menu-container">
+        <div class="menu-section">
+            <h4 class="section-title">
+                <i class="fas fa-folder-open"></i>
+                档案信息
+            </h4>
+            <div class="menu-grid">
+                <div class="menu-item" data-page="basic-info">
+                    <div class="menu-icon gradient-blue">
+                        <i class="fas fa-id-card"></i>
+                    </div>
+                    <span class="menu-text">基本信息</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-page="health-info">
+                    <div class="menu-icon gradient-green">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <span class="menu-text">健康信息</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-page="checkup-records">
+                    <div class="menu-icon gradient-purple">
+                        <i class="fas fa-file-medical-alt"></i>
+                    </div>
+                    <span class="menu-text">体检记录</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-page="health-plan">
+                    <div class="menu-icon gradient-orange">
+                        <i class="fas fa-prescription"></i>
+                    </div>
+                    <span class="menu-text">健康方案</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <h4 class="section-title">
+                <i class="fas fa-chart-line"></i>
+                健康服务
+            </h4>
+            <div class="menu-grid">
+                <div class="menu-item" data-action="emergency">
+                    <div class="menu-icon gradient-red">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <span class="menu-text">紧急联系</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-action="appointment">
+                    <div class="menu-icon gradient-teal">
+                        <i class="fas fa-calendar-plus"></i>
+                    </div>
+                    <span class="menu-text">预约复查</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-action="consultation">
+                    <div class="menu-icon gradient-indigo">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <span class="menu-text">在线咨询</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+                <div class="menu-item" data-action="help">
+                    <div class="menu-icon gradient-gray">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <span class="menu-text">帮助中心</span>
+                    <i class="fas fa-chevron-right menu-arrow"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-navigation">
+        <div class="nav-item active" data-page="home">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="health" onclick="window.location.href='health-info.html'">
+            <i class="fas fa-heartbeat"></i>
+            <span>健康</span>
+        </div>
+        <div class="nav-item" data-page="reports" onclick="window.location.href='checkup-records.html'">
+            <i class="fas fa-chart-pie"></i>
+            <span>报告</span>
+        </div>
+        <div class="nav-item" data-page="profile" onclick="window.location.href='basic-info.html'">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </div>
+    </nav>
+
+    <!-- 加载动画 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+            <div class="loading-text">加载中...</div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="static/js/config.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script src="static/js/sample-data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/mobile-main.js"></script>
+    <script src="js/pwa.js"></script>
+</body>
+</html>

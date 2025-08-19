@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL跳转调试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .debug-info h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .property {
+            font-family: monospace;
+            background: #e9ecef;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 3px;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐛 URL跳转问题调试</h1>
+    
+    <div class="debug-info">
+        <h3>当前URL信息</h3>
+        <div class="property">href: <span id="href"></span></div>
+        <div class="property">hostname: <span id="hostname"></span></div>
+        <div class="property">port: <span id="port"></span></div>
+        <div class="property">pathname: <span id="pathname"></span></div>
+        <div class="property">search: <span id="search"></span></div>
+        <div class="property">hash: <span id="hash"></span></div>
+        <div class="property">origin: <span id="origin"></span></div>
+    </div>
+    
+    <div class="debug-info">
+        <h3>路径检查结果</h3>
+        <div class="property">是否为主页路径: <span id="isHomePage"></span></div>
+        <div class="property">pathname.endsWith('/'): <span id="endsWithSlash"></span></div>
+        <div class="property">pathname.endsWith('/index.html'): <span id="endsWithIndex"></span></div>
+        <div class="property">pathname.endsWith('mobile'): <span id="endsWithMobile"></span></div>
+    </div>
+    
+    <div class="debug-info">
+        <h3>页面跳转测试</h3>
+        <button class="btn" onclick="testRelativeNavigation()">测试相对路径导航</button>
+        <button class="btn" onclick="testAbsoluteNavigation()">测试绝对路径导航</button>
+        <button class="btn" onclick="simulatePopstate()">模拟浏览器后退</button>
+    </div>
+    
+    <div class="debug-info">
+        <h3>事件监听状态</h3>
+        <div class="property">popstate监听器数量: <span id="popstateListeners"></span></div>
+        <div class="property">是否有自动跳转代码: <span id="hasRedirects"></span></div>
+    </div>
+    
+    <div class="debug-info">
+        <h3>解决建议</h3>
+        <p>如果发现问题，建议检查以下几点：</p>
+        <ul>
+            <li>确认所有路径使用相对路径而非绝对路径</li>
+            <li>检查popstate事件监听器中的路径判断逻辑</li>
+            <li>确认没有自动重定向的代码</li>
+            <li>检查Service Worker的缓存策略</li>
+        </ul>
+    </div>
+    
+    <script>
+        // 显示URL信息
+        function updateUrlInfo() {
+            document.getElementById('href').textContent = window.location.href;
+            document.getElementById('hostname').textContent = window.location.hostname;
+            document.getElementById('port').textContent = window.location.port || '默认端口';
+            document.getElementById('pathname').textContent = window.location.pathname;
+            document.getElementById('search').textContent = window.location.search || '无';
+            document.getElementById('hash').textContent = window.location.hash || '无';
+            document.getElementById('origin').textContent = window.location.origin;
+            
+            // 路径检查
+            const pathname = window.location.pathname;
+            const isHomePage = pathname.endsWith('/') || pathname.endsWith('/index.html') || pathname.endsWith('mobile');
+            document.getElementById('isHomePage').textContent = isHomePage ? '是' : '否';
+            document.getElementById('endsWithSlash').textContent = pathname.endsWith('/') ? '是' : '否';
+            document.getElementById('endsWithIndex').textContent = pathname.endsWith('/index.html') ? '是' : '否';
+            document.getElementById('endsWithMobile').textContent = pathname.endsWith('mobile') ? '是' : '否';
+        }
+        
+        // 检测事件监听器
+        function checkEventListeners() {
+            // 简单的方法来检测是否有popstate监听器
+            const hasPopstateListeners = window.onpopstate !== null || 
+                                       (window.addEventListener.toString().includes('popstate'));
+            document.getElementById('popstateListeners').textContent = hasPopstateListeners ? '有' : '无';
+            
+            // 检查是否有重定向代码
+            const hasRedirects = document.body.innerHTML.includes('window.location.href') ||
+                               document.body.innerHTML.includes('location.href');
+            document.getElementById('hasRedirects').textContent = hasRedirects ? '是' : '否';
+        }
+        
+        // 测试相对路径导航
+        function testRelativeNavigation() {
+            console.log('测试相对路径导航...');
+            console.log('当前URL:', window.location.href);
+            // 不实际跳转，只是记录
+            console.log('相对路径导航到: index.html');
+        }
+        
+        // 测试绝对路径导航
+        function testAbsoluteNavigation() {
+            console.log('测试绝对路径导航...');
+            console.log('当前URL:', window.location.href);
+            console.log('绝对路径导航到: /mobile/index.html');
+        }
+        
+        // 模拟popstate事件
+        function simulatePopstate() {
+            console.log('模拟popstate事件...');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+        }
+        
+        // 页面加载时更新信息
+        document.addEventListener('DOMContentLoaded', function() {
+            updateUrlInfo();
+            checkEventListeners();
+            
+            // 监听URL变化
+            setInterval(updateUrlInfo, 1000);
+        });
+        
+        // 监听popstate事件以便调试
+        window.addEventListener('popstate', function(event) {
+            console.log('🔍 popstate事件触发:', event);
+            console.log('当前pathname:', window.location.pathname);
+            setTimeout(updateUrlInfo, 100);
+        });
+        
+        // 监听beforeunload事件
+        window.addEventListener('beforeunload', function(event) {
+            console.log('⚠️ 页面即将离开:', window.location.href);
+        });
+    </script>
+</body>
+</html>

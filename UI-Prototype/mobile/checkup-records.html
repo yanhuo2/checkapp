@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>体检记录 - 个人健康档案</title>
+    
+    <!-- CSS -->
+    <link href="static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="static/vendor/font-awesome/css/all.min.css">
+    <link href="static/css/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/mobile.css">
+    <link rel="stylesheet" href="css/mobile-pages.css">
+</head>
+<body>
+    <!-- 页面内容 -->
+    <div class="page-content">
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <button class="back-button" onclick="history.back()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="page-title">体检记录</h1>
+            <div style="width: 36px;"></div>
+        </div>
+
+        <!-- 页面主体 -->
+        <div class="page-body">
+            <!-- 体检记录统计 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>体检统计概览</span>
+                </div>
+                <div class="card-body">
+                    <div class="stats-overview">
+                        <div class="stat-box">
+                            <div class="stat-icon total">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">5</div>
+                                <div class="stat-label">总体检次数</div>
+                            </div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-icon abnormal">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">2</div>
+                                <div class="stat-label">当前异常项</div>
+                            </div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-icon last">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">3</div>
+                                <div class="stat-label">月前体检</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最新体检记录 -->
+            <div class="exam-record">
+                <div class="exam-header">
+                    <div class="exam-title">最新体检报告</div>
+                    <div class="exam-date">2024-03-15</div>
+                </div>
+                <div class="exam-body">
+                    <div class="exam-info">
+                        <div class="info-row">
+                            <span class="label">体检医院：</span>
+                            <span class="value">黄冈中医院</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">体检套餐：</span>
+                            <span class="value" id="latest-package">高端全身体检套餐</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">主检医生：</span>
+                            <span class="value">王主任</span>
+                        </div>
+                    </div>
+                    
+                    <div class="exam-summary">
+                        <div class="summary-item">
+                            <div class="summary-number">28</div>
+                            <div class="summary-label">检查项目</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-number">26</div>
+                            <div class="summary-label">正常项目</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-number">2</div>
+                            <div class="summary-label">异常项目</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-number">0</div>
+                            <div class="summary-label">危急项目</div>
+                        </div>
+                    </div>
+                    
+                    <div class="abnormal-items">
+                        <div class="abnormal-title">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            异常项目详情
+                        </div>
+                        <div class="abnormal-list" id="abnormal-items-container">
+                            <!-- 异常项目将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="exam-actions">
+                        <button class="action-btn primary" onclick="viewFullReport()">
+                            <i class="fas fa-file-alt"></i>
+                            查看完整报告
+                        </button>
+                        <button class="action-btn secondary" onclick="downloadReport()">
+                            <i class="fas fa-download"></i>
+                            下载报告
+                        </button>
+                        <button class="action-btn secondary" onclick="shareReport()">
+                            <i class="fas fa-share"></i>
+                            分享报告
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史体检记录 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-history"></i>
+                    <span>历史体检记录</span>
+                </div>
+                <div class="card-body">
+                    <div class="history-timeline" id="timeline-container">
+                        <!-- 历史体检记录将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 健康趋势分析 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-chart-line"></i>
+                    <span>健康趋势分析</span>
+                </div>
+                <div class="card-body">
+                    <div class="trend-analysis">
+                        <div class="trend-item">
+                            <div class="trend-header">
+                                <div class="trend-icon cholesterol">
+                                    <i class="fas fa-tint"></i>
+                                </div>
+                                <div class="trend-info">
+                                    <div class="trend-title">总胆固醇变化</div>
+                                    <div class="trend-subtitle">最近3次体检</div>
+                                </div>
+                                <div class="trend-status up">
+                                    <i class="fas fa-arrow-up"></i>
+                                </div>
+                            </div>
+                            <div class="trend-chart">
+                                <div class="chart-point" style="left: 10%; bottom: 30%;">
+                                    <div class="point normal"></div>
+                                    <div class="point-label">5.1</div>
+                                </div>
+                                <div class="chart-point" style="left: 50%; bottom: 45%;">
+                                    <div class="point warning"></div>
+                                    <div class="point-label">5.8</div>
+                                </div>
+                                <div class="chart-point" style="left: 90%; bottom: 60%;">
+                                    <div class="point abnormal"></div>
+                                    <div class="point-label">6.8</div>
+                                </div>
+                                <div class="reference-line"></div>
+                            </div>
+                            <div class="trend-description">
+                                胆固醇水平呈上升趋势，需要加强控制。
+                            </div>
+                        </div>
+                        
+                        <div class="trend-item">
+                            <div class="trend-header">
+                                <div class="trend-icon bmi">
+                                    <i class="fas fa-weight"></i>
+                                </div>
+                                <div class="trend-info">
+                                    <div class="trend-title">BMI指数变化</div>
+                                    <div class="trend-subtitle">体重管理情况</div>
+                                </div>
+                                <div class="trend-status stable">
+                                    <i class="fas fa-minus"></i>
+                                </div>
+                            </div>
+                            <div class="trend-chart">
+                                <div class="chart-point" style="left: 10%; bottom: 40%;">
+                                    <div class="point normal"></div>
+                                    <div class="point-label">21.1</div>
+                                </div>
+                                <div class="chart-point" style="left: 50%; bottom: 42%;">
+                                    <div class="point normal"></div>
+                                    <div class="point-label">21.3</div>
+                                </div>
+                                <div class="chart-point" style="left: 90%; bottom: 38%;">
+                                    <div class="point normal"></div>
+                                    <div class="point-label">21.0</div>
+                                </div>
+                                <div class="reference-line"></div>
+                            </div>
+                            <div class="trend-description">
+                                BMI指数保持在正常范围内，体重管理良好。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下次体检提醒 -->
+            <div class="reminder-card">
+                <div class="reminder-content">
+                    <div class="reminder-icon">
+                        <i class="fas fa-calendar-plus"></i>
+                    </div>
+                    <div class="reminder-text">
+                        <div class="reminder-title">下次体检提醒</div>
+                        <div class="reminder-subtitle">建议于 2024年9月 进行复查</div>
+                    </div>
+                    <button class="reminder-btn" onclick="scheduleCheckup()">
+                        预约
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-navigation">
+        <div class="nav-item" data-page="home" onclick="window.location.href='index.html'">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="health" onclick="window.location.href='health-info.html'">
+            <i class="fas fa-heartbeat"></i>
+            <span>健康</span>
+        </div>
+        <div class="nav-item active" data-page="reports">
+            <i class="fas fa-chart-pie"></i>
+            <span>报告</span>
+        </div>
+        <div class="nav-item" data-page="profile" onclick="window.location.href='basic-info.html'">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </div>
+    </nav>
+
+    <!-- JavaScript -->
+    <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="static/js/config.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script src="static/js/sample-data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/mobile-main.js"></script>
+    <script src="js/checkup-records.js"></script>
+</body>
+</html>

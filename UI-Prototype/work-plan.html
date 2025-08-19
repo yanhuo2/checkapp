@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康管理系统工作计划</title>
+    <link href="static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="static/css/work-plan.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid h-100">
+        <div class="row h-100">
+            <!-- 头部标题栏 -->
+            <div class="col-12 header-section">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="main-title">
+                        <i class="fas fa-clipboard-list me-3"></i>
+                        健康管理系统工作计划
+                    </h1>
+                    <div class="header-controls">
+                        <div class="version-switcher">
+                            <button class="btn version-btn active" data-version="lightning">
+                                <i class="fas fa-bolt"></i>
+                                光速版
+                            </button>
+                            <button class="btn version-btn" data-version="service">
+                                <i class="fas fa-headset"></i>
+                                客服版
+                            </button>
+                            <button class="btn version-btn" data-version="complete">
+                                <i class="fas fa-check-circle"></i>
+                                完整版
+                            </button>
+                        </div>
+                        <div class="edit-controls">
+                            <button class="btn edit-mode-btn" id="editModeBtn">
+                                <i class="fas fa-edit"></i>
+                                编辑模式
+                            </button>
+                            <button class="btn save-btn" id="saveBtn" style="display: none;">
+                                <i class="fas fa-save"></i>
+                                保存配置
+                            </button>
+                            <button class="btn cancel-btn" id="cancelBtn" style="display: none;">
+                                <i class="fas fa-times"></i>
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 编辑模式标识 -->
+            <div class="edit-mode-indicator">
+                <i class="fas fa-edit"></i>
+                编辑模式已开启
+            </div>
+
+            <!-- 主体内容区域 -->
+            <div class="col-12 main-content">
+                <div class="table-container">
+                    <table class="table work-plan-table">
+                        <thead>
+                            <tr>
+                                <th class="category-col">功能类别</th>
+                                <th class="function-col">功能简称</th>
+                                <th class="description-col">功能描述</th>
+                                <th class="version-col lightning-col">
+                                    <div class="version-header lightning">
+                                        <i class="fas fa-bolt"></i>
+                                        <span>光速版</span>
+                                        <small>2025-08-05 完成</small>
+                                    </div>
+                                </th>
+                                <th class="version-col service-col">
+                                    <div class="version-header service">
+                                        <i class="fas fa-headset"></i>
+                                        <span>客服版</span>
+                                        <small>2025-09-01 完成</small>
+                                    </div>
+                                </th>
+                                <th class="version-col complete-col">
+                                    <div class="version-header complete">
+                                        <i class="fas fa-check-circle"></i>
+                                        <span>完整版</span>
+                                        <small>2025-09-20 完成</small>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- 数据整合与管理 -->
+                            <tr class="category-row" data-category="data-management">
+                                <td class="category-cell" rowspan="4">
+                                    <div class="category-content">
+                                        <i class="fas fa-database"></i>
+                                        <span>数据整合与管理</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">客户档案</td>
+                                <td class="description-cell">整合基础信息、病史、用药记录、家庭关系</td>
+                                <td class="version-cell lightning" data-function="customer-profile" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第1周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="customer-profile" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第2-3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="customer-profile" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6-7周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="data-management">
+                                <td class="function-cell">体检数据</td>
+                                <td class="description-cell">对接医院系统，自动同步体检报告及异常指标</td>
+                                <td class="version-cell lightning not-included" data-function="exam-data" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="exam-data" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="exam-data" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8-9周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="data-management">
+                                <td class="function-cell">问卷管理</td>
+                                <td class="description-cell">收集客户健康调查问卷，支持结构化分析</td>
+                                <td class="version-cell lightning" data-function="questionnaire" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第2周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="questionnaire" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第3-4周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="questionnaire" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第7-8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="data-management">
+                                <td class="function-cell">阳性指标解读</td>
+                                <td class="description-cell">通过AI结合客户所有健康信息，生成专属的阳性解读、饮食运动建议、复查建议</td>
+                                <td class="version-cell lightning not-included" data-function="positive-analysis" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="positive-analysis" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4-5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="positive-analysis" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第7-8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- AI健康管理 -->
+                            <tr class="category-row" data-category="ai-health">
+                                <td class="category-cell" rowspan="3">
+                                    <div class="category-content">
+                                        <i class="fas fa-brain"></i>
+                                        <span>AI健康管理</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">风险预测</td>
+                                <td class="description-cell">基于体检数据生成疾病风险评分（如糖尿病、心血管疾病）</td>
+                                <td class="version-cell lightning not-included" data-function="risk-prediction" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service not-included" data-function="risk-prediction" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="risk-prediction" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第9-10周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="ai-health">
+                                <td class="function-cell">管理方案</td>
+                                <td class="description-cell">自动生成个性化健康方案（饮食、运动、用药建议）</td>
+                                <td class="version-cell lightning not-included" data-function="management-plan" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="management-plan" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="management-plan" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第10-11周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="ai-health">
+                                <td class="function-cell">动态报告</td>
+                                <td class="description-cell">AI生成健康周报/月报，跟踪趋势并提供调整建议</td>
+                                <td class="version-cell lightning not-included" data-function="dynamic-report" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="dynamic-report" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="dynamic-report" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第11-12周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 随访任务自动化 -->
+                            <tr class="category-row" data-category="follow-automation">
+                                <td class="category-cell" rowspan="3">
+                                    <div class="category-content">
+                                        <i class="fas fa-tasks"></i>
+                                        <span>随访任务自动化</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">任务生成</td>
+                                <td class="description-cell">规则触发（阳性指标、年度复查、高风险人群）；手动创建（按客户标签、消费金额、时间筛选）</td>
+                                <td class="version-cell lightning" data-function="task-generation" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第1周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="task-generation" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第2-3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="task-generation" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6-7周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="follow-automation">
+                                <td class="function-cell">智能分配</td>
+                                <td class="description-cell">首次外呼自动绑定客服，支持管理员调整</td>
+                                <td class="version-cell lightning" data-function="smart-assignment" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第2周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="smart-assignment" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="smart-assignment" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第7周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="follow-automation">
+                                <td class="function-cell">任务计划</td>
+                                <td class="description-cell">支持设置周期性随访（如慢性病每月1次）</td>
+                                <td class="version-cell lightning" data-function="task-planning" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第2周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="task-planning" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="task-planning" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 多渠道随访执行 -->
+                            <tr class="category-row" data-category="multi-channel">
+                                <td class="category-cell" rowspan="7">
+                                    <div class="category-content">
+                                        <i class="fas fa-phone-alt"></i>
+                                        <span>多渠道随访执行</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">云呼叫拨打</td>
+                                <td class="description-cell">云呼叫中心集成，自动拨号，拨通提醒，任务管理（优先级排序+快速转派）</td>
+                                <td class="version-cell lightning" data-function="cloud-call" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第1周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="cloud-call" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第2-3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="cloud-call" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">通话语音转录</td>
+                                <td class="description-cell">实时语音转文字，自动生成结构化通话记录，提取关键信息（复查时间、用药变更等）</td>
+                                <td class="version-cell lightning not-included" data-function="voice-transcription" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="voice-transcription" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4-5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="voice-transcription" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第7-8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">AI随访话术</td>
+                                <td class="description-cell">智能话术库，根据客户标签/疾病类型自动推荐话术模板，关键节点标记（如"拒绝复查"）</td>
+                                <td class="version-cell lightning not-included" data-function="ai-script" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="ai-script" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第3-4周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="ai-script" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6-7周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">AI外呼</td>
+                                <td class="description-cell">自动拨号+多轮语音交互，语义分析客户回答并分类（正常/需人工介入）；紧急预警（识别"胸痛"等关键词立即转人工）</td>
+                                <td class="version-cell lightning not-included" data-function="ai-call" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service not-included" data-function="ai-call" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="ai-call" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第9-12周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">短信推送</td>
+                                <td class="description-cell">手动短信发送，复查提醒、健康建议、打卡激励</td>
+                                <td class="version-cell lightning" data-function="sms-push" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="sms-push" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4-5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="sms-push" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">AI随访短信通知</td>
+                                <td class="description-cell">智能短信内容生成，个性化健康提醒，自动触发时机选择，批量发送管理</td>
+                                <td class="version-cell lightning not-included" data-function="ai-sms-notify" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="ai-sms-notify" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5-6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="ai-sms-notify" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8-9周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="multi-channel">
+                                <td class="function-cell">突发通知</td>
+                                <td class="description-cell">医生发起的补检提醒，实时跟踪处理进度</td>
+                                <td class="version-cell lightning" data-function="emergency-notify" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="emergency-notify" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="emergency-notify" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第9周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 客户互动与粘性 -->
+                            <tr class="category-row" data-category="customer-interaction">
+                                <td class="category-cell" rowspan="3">
+                                    <div class="category-content">
+                                        <i class="fas fa-users"></i>
+                                        <span>客户互动与粘性</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">健康打卡</td>
+                                <td class="description-cell">运动/饮食记录，结合AI反馈（如超标提醒）</td>
+                                <td class="version-cell lightning not-included" data-function="health-checkin" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="health-checkin" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5-6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="health-checkin" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第10-11周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="customer-interaction">
+                                <td class="function-cell">家庭共享</td>
+                                <td class="description-cell">绑定亲属账号，共享健康数据（如老年监护）</td>
+                                <td class="version-cell lightning not-included" data-function="family-share" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service not-included" data-function="family-share" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="family-share" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第11-12周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="customer-interaction">
+                                <td class="function-cell">标签管理</td>
+                                <td class="description-cell">动态标记客户类型（普通/VIP/重点），同步企业微信</td>
+                                <td class="version-cell lightning" data-function="tag-management" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge completed">已完成</span>
+                                        <small class="timeline">第2周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="tag-management" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge in-progress">开发中</span>
+                                        <small class="timeline">第3-4周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="tag-management" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第7-8周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 运营与质控 -->
+                            <tr class="category-row" data-category="operations">
+                                <td class="category-cell" rowspan="3">
+                                    <div class="category-content">
+                                        <i class="fas fa-chart-line"></i>
+                                        <span>运营与质控</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">客服绩效</td>
+                                <td class="description-cell">统计人工/AI外呼量、接通率、通话时长、复查转化率</td>
+                                <td class="version-cell lightning" data-function="performance" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第3周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="performance" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第4-5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="performance" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8-9周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="operations">
+                                <td class="function-cell">收益分析</td>
+                                <td class="description-cell">量化随访带来的检查费、诊疗费增收</td>
+                                <td class="version-cell lightning not-included" data-function="revenue-analysis" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="revenue-analysis" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="revenue-analysis" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第10周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="operations">
+                                <td class="function-cell">质控管理</td>
+                                <td class="description-cell">人工外呼录音抽查+AI质检（关键词标记）；满意度评分+完成率监控；异常预警（如AI外呼失败率>15%自动提醒）</td>
+                                <td class="version-cell lightning not-included" data-function="quality-control" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="quality-control" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5-6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="quality-control" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第9-10周</small>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 系统对接与扩展 -->
+                            <tr class="category-row" data-category="integration">
+                                <td class="category-cell" rowspan="3">
+                                    <div class="category-content">
+                                        <i class="fas fa-plug"></i>
+                                        <span>系统对接与扩展</span>
+                                    </div>
+                                </td>
+                                <td class="function-cell">企业微信集成</td>
+                                <td class="description-cell">客户标签、消息推送、客服分配双向同步</td>
+                                <td class="version-cell lightning not-included" data-function="wechat-integration" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="wechat-integration" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第5周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="wechat-integration" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第8-9周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="integration">
+                                <td class="function-cell">HIS/体检系统对接</td>
+                                <td class="description-cell">自动获取诊疗记录、体检报告</td>
+                                <td class="version-cell lightning not-included" data-function="his-integration" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service not-included" data-function="his-integration" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="his-integration" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第10-12周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-category="integration">
+                                <td class="function-cell">开放接口</td>
+                                <td class="description-cell">支持慢性病管理等模块扩展</td>
+                                <td class="version-cell lightning not-included" data-function="api-interface" data-version="lightning">
+                                    <div class="status-content">
+                                        <span class="status-badge not-included">不包含</span>
+                                        <small class="timeline">-</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell service" data-function="api-interface" data-version="service">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第6周</small>
+                                    </div>
+                                </td>
+                                <td class="version-cell complete" data-function="api-interface" data-version="complete">
+                                    <div class="status-content">
+                                        <span class="status-badge pending">待开发</span>
+                                        <small class="timeline">第11-12周</small>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="static/js/work-plan.js"></script>
+</body>
+</html>

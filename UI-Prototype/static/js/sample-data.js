@@ -330,7 +330,7 @@ const sampleData = {
             orderType: '高端体检',
             organization: '某制造业集团',
             dataSource: '上海华山医院',
-            diagnosisResult: ['肺结节', '血尿酸高', '脂肪肝', '胃炎', '肾结石', '乳腺结节'],
+            diagnosisResult: ['肺结节', '血尿酸高', '脂肪肝', '胃炎', '肾结石', '颈椎病'],
             managementModule: ['肿瘤健康管理'],
             healthManager: '王医生',
             doctor: '陈主任',
@@ -808,11 +808,11 @@ const sampleData = {
     
     // 新的任务数据结构（用于待办任务功能）
     tasks: [
-        // 张女士（客户ID: 1）的待办任务
+        // 刘志强（客户ID: 1）的待办任务
         {
             id: 'T001',
             customerId: 1,
-            customerName: '张女士',
+            customerName: '刘志强',
             type: '重大阳性检后随访',
             priority: 'high',
             status: 'pending',
@@ -828,7 +828,7 @@ const sampleData = {
         {
             id: 'T002',
             customerId: 1,
-            customerName: '张女士',
+            customerName: '刘志强',
             type: '重大阳性复查提醒',
             priority: 'high',
             status: 'pending',
@@ -854,8 +854,8 @@ const sampleData = {
             dueTime: '15:00',
             assignee: '李医生',
             taskDetails: {
-                description: 'VIP客户乳腺增生检后随访，关注客户心理状态',
-                requirements: '了解客户对检查结果的理解程度，提供心理支持',
+                description: 'VIP客户血脂异常检后随访，关注客户治疗依从性',
+                requirements: '了解客户对检查结果的理解程度，提供用药指导',
                 expectedDuration: 20
             }
         },
@@ -983,6 +983,104 @@ const sampleData = {
                 description: '下周体检预约确认，提醒准备事项',
                 requirements: '确认预约时间，发送准备清单',
                 expectedDuration: 6
+            }
+        },
+        
+        // 添加更多未来任务
+        {
+            id: 'T011',
+            customerId: 1,
+            customerName: '刘志强',
+            type: '重大阳性复查提醒',
+            priority: 'high',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 7)),
+            dueTime: '09:00',
+            assignee: '李医生',
+            taskDetails: {
+                description: '血脂复查提醒，检查药物治疗效果',
+                requirements: '提醒空腹检查，评估用药依从性',
+                expectedDuration: 15
+            }
+        },
+        {
+            id: 'T012',
+            customerId: 2,
+            customerName: '王美华',
+            type: '年度复查提醒',
+            priority: 'medium',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 10)),
+            dueTime: '14:30',
+            assignee: '张医生',
+            taskDetails: {
+                description: '年度全面体检提醒，特别关注妇科检查',
+                requirements: '安排全套体检，重点关注乳腺和妇科',
+                expectedDuration: 20
+            }
+        },
+        {
+            id: 'T013',
+            customerId: 3,
+            customerName: '陈建国',
+            type: '重大阳性检后随访',
+            priority: 'high',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 14)),
+            dueTime: '10:15',
+            assignee: '李医生',
+            taskDetails: {
+                description: '心血管风险评估后随访，检查生活方式改善情况',
+                requirements: '评估运动计划执行情况，血压监测记录',
+                expectedDuration: 18
+            }
+        },
+        {
+            id: 'T014',
+            customerId: 4,
+            customerName: '李晓敏',
+            type: 'VIP检后随访',
+            priority: 'high',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 21)),
+            dueTime: '15:45',
+            assignee: '王医生',
+            taskDetails: {
+                description: 'VIP客户甲状腺结节专项随访',
+                requirements: '专科会诊结果跟进，心理支持',
+                expectedDuration: 25
+            }
+        },
+        {
+            id: 'T015',
+            customerId: 5,
+            customerName: '孙国华',
+            type: '重点公司检后随访',
+            priority: 'medium',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 28)),
+            dueTime: '11:30',
+            assignee: '张医生',
+            taskDetails: {
+                description: '重点企业员工前列腺健康管理随访',
+                requirements: '职业健康指导，专科治疗跟进',
+                expectedDuration: 16
+            }
+        },
+        {
+            id: 'T016',
+            customerId: 6,
+            customerName: '周雅琳',
+            type: '常规检后随访',
+            priority: 'low',
+            status: 'pending',
+            date: formatDate(addDays(new Date(), 35)),
+            dueTime: '16:20',
+            assignee: '李医生',
+            taskDetails: {
+                description: '常规体检异常指标跟进',
+                requirements: '生活方式指导，定期监测建议',
+                expectedDuration: 12
             }
         }
     ],
@@ -1882,7 +1980,7 @@ const followupNotePriorities = [
 // 更新现有客户数据结构，添加归属信息
 // 为前几个客户添加归属信息示例
 if (sampleData && sampleData.customers) {
-    // 张女士 - 已归属给李医生
+    // 刘志强 - 已归属给李医生
     if (sampleData.customers[0]) {
         sampleData.customers[0].assignment = {
             assignedStaff: 'staff_001',

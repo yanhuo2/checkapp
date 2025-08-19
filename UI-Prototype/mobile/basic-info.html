@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>基本信息 - 个人健康档案</title>
+    
+    <!-- CSS -->
+    <link href="static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="static/vendor/font-awesome/css/all.min.css">
+    <link href="static/css/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/mobile.css">
+    <link rel="stylesheet" href="css/mobile-pages.css">
+</head>
+<body>
+    <!-- 页面内容 -->
+    <div class="page-content">
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <button class="back-button" onclick="history.back()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="page-title">基本信息</h1>
+            <div style="width: 36px;"></div> <!-- 占位符保持居中 -->
+        </div>
+
+        <!-- 页面主体 -->
+        <div class="page-body">
+            <!-- 个人信息卡片 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-user-circle"></i>
+                    <span>个人信息</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>姓名</label>
+                            <span id="patientName">张女士</span>
+                        </div>
+                        <div class="info-item">
+                            <label>性别</label>
+                            <span id="patientGender">女</span>
+                        </div>
+                        <div class="info-item">
+                            <label>年龄</label>
+                            <span id="patientAge">45岁</span>
+                        </div>
+                        <div class="info-item">
+                            <label>生日</label>
+                            <span id="patientBirthday">1978年5月15日</span>
+                        </div>
+                        <div class="info-item full-width">
+                            <label>身份证号</label>
+                            <span id="patientIdCard">320123197805151234</span>
+                        </div>
+                        <div class="info-item">
+                            <label>身高</label>
+                            <span id="patientHeight">165 cm</span>
+                        </div>
+                        <div class="info-item">
+                            <label>体重</label>
+                            <span id="patientWeight">58 kg</span>
+                        </div>
+                        <div class="info-item">
+                            <label>BMI</label>
+                            <span id="patientBMI" class="bmi-normal">21.3</span>
+                        </div>
+                        <div class="info-item">
+                            <label>婚姻状况</label>
+                            <span id="patientMarital">已婚</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 联系信息卡片 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-address-book"></i>
+                    <span>联系信息</span>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item full-width">
+                            <label>手机号码</label>
+                            <div class="contact-item">
+                                <span id="patientPhone">138****5678</span>
+                                <button class="contact-btn" onclick="callPhone()">
+                                    <i class="fas fa-phone"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="info-item full-width">
+                            <label>电子邮箱</label>
+                            <span id="patientEmail">zhang@email.com</span>
+                        </div>
+                        <div class="info-item full-width">
+                            <label>联系地址</label>
+                            <span id="patientAddress">江苏省南京市建邺区江东中路369号</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 健康指标卡片 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>健康指标</span>
+                </div>
+                <div class="card-body">
+                    <div class="health-indicators">
+                        <div class="indicator-item">
+                            <div class="indicator-icon bmi">
+                                <i class="fas fa-weight"></i>
+                            </div>
+                            <div class="indicator-content">
+                                <div class="indicator-label">BMI指数</div>
+                                <div class="indicator-value">21.3</div>
+                                <div class="indicator-status normal">正常范围</div>
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <div class="indicator-icon health">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="indicator-content">
+                                <div class="indicator-label">健康状态</div>
+                                <div class="indicator-value">需要关注</div>
+                                <div class="indicator-status warning">2项异常</div>
+                            </div>
+                        </div>
+                        <div class="indicator-item">
+                            <div class="indicator-icon checkup">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="indicator-content">
+                                <div class="indicator-label">上次体检</div>
+                                <div class="indicator-value">2024-03-15</div>
+                                <div class="indicator-status normal">3个月前</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 归属管理卡片 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-user-md"></i>
+                    <span>医疗团队</span>
+                </div>
+                <div class="card-body">
+                    <div class="team-info">
+                        <div class="team-member primary">
+                            <div class="member-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <div class="member-info">
+                                <div class="member-name">李医生</div>
+                                <div class="member-role">健康管理师</div>
+                                <div class="member-dept">内科 · 副主任医师</div>
+                            </div>
+                            <div class="member-actions">
+                                <button class="action-btn" onclick="contactDoctor()">
+                                    <i class="fas fa-phone"></i>
+                                </button>
+                                <button class="action-btn" onclick="chatWithDoctor()">
+                                    <i class="fas fa-comment"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="assignment-info">
+                            <div class="assignment-item">
+                                <span class="label">分配时间：</span>
+                                <span class="value">2024-03-15 14:30</span>
+                            </div>
+                            <div class="assignment-item">
+                                <span class="label">分配方式：</span>
+                                <span class="value">首次通话后自动分配</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 家庭成员卡片 -->
+            <div class="info-card">
+                <div class="card-header">
+                    <i class="fas fa-users"></i>
+                    <span>家庭成员</span>
+                </div>
+                <div class="card-body">
+                    <div class="family-members">
+                        <div class="family-member">
+                            <div class="member-icon">
+                                <i class="fas fa-male"></i>
+                            </div>
+                            <div class="member-details">
+                                <div class="member-name">李先生</div>
+                                <div class="member-relation">配偶</div>
+                            </div>
+                            <div class="member-contact">
+                                <button class="contact-btn small" onclick="callFamily('13923456789')">
+                                    <i class="fas fa-phone"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="family-member">
+                            <div class="member-icon">
+                                <i class="fas fa-child"></i>
+                            </div>
+                            <div class="member-details">
+                                <div class="member-name">张小明</div>
+                                <div class="member-relation">儿子</div>
+                            </div>
+                            <div class="member-contact">
+                                <button class="contact-btn small" onclick="callFamily('13812345679')">
+                                    <i class="fas fa-phone"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 紧急联系卡片 -->
+            <div class="emergency-card">
+                <div class="emergency-content">
+                    <div class="emergency-icon">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <div class="emergency-text">
+                        <div class="emergency-title">紧急情况联系</div>
+                        <div class="emergency-subtitle">黄冈中医院 24小时热线</div>
+                    </div>
+                    <button class="emergency-btn" onclick="emergencyCall()">
+                        拨打
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-navigation">
+        <div class="nav-item" data-page="home" onclick="window.location.href='index.html'">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="health" onclick="window.location.href='health-info.html'">
+            <i class="fas fa-heartbeat"></i>
+            <span>健康</span>
+        </div>
+        <div class="nav-item" data-page="reports" onclick="window.location.href='checkup-records.html'">
+            <i class="fas fa-chart-pie"></i>
+            <span>报告</span>
+        </div>
+        <div class="nav-item active" data-page="profile">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </div>
+    </nav>
+
+    <!-- JavaScript -->
+    <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="static/js/config.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script src="static/js/sample-data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/mobile-main.js"></script>
+    <script src="js/basic-info.js"></script>
+</body>
+</html>

@@ -460,7 +460,16 @@ const enhancedFollowupData = {
             operator: '李医生',
             operatorType: 'doctor',
             duration: 20,
-            satisfaction: 5
+            satisfaction: 5,
+            hasRecording: true,
+            transcription: '医生：李先生您好，这次主要和您沟通一下体检发现的血脂异常问题。\n客户：好的医生，我确实有点担心，这个严重吗？\n医生：您的总胆固醇6.8，甘油三酯3.2，都超出了正常范围。我们需要进一步检查评估心血管风险。\n客户：那我需要怎么做呢？\n医生：首先安排心血管内科专家门诊，同时开始调整生活方式，饮食要清淡一些。\n客户：好的，我会配合治疗的。谢谢医生！',
+            taskId: 'T001',
+            priority: 'high',
+            taskWeight: 15,
+            expectedDuration: 20,
+            communicationRating: 5,
+            qualityRating: 4,
+            notes: '客户配合度很高，对治疗建议接受度良好'
         },
         {
             id: 'scenario_1_2',
@@ -492,7 +501,16 @@ const enhancedFollowupData = {
             operator: '李医生',
             operatorType: 'doctor',
             duration: 45,
-            satisfaction: 5
+            satisfaction: 5,
+            hasRecording: true,
+            transcription: '医生：李先生，专科检查结果出来了，我们来详细讲解一下。\n客户：好的医生，情况怎么样？\n医生：心电图基本正常，但心脏彩超显示轻度左室肥厚，颈动脉有内膜增厚。\n客户：这严重吗？需要怎么治疗？\n医生：属于中高危，需要开始药物治疗。我给您开阿托伐他汀，每晚睡前服用。\n客户：好的，还有其他需要注意的吗？\n医生：生活方式也很重要，低脂饮食，适量运动，2周后我们再随访。\n客户：明白了，我会严格按医嘱执行的。',
+            taskId: 'T002',
+            priority: 'high',
+            taskWeight: 18,
+            expectedDuration: 45,
+            communicationRating: 5,
+            qualityRating: 5,
+            notes: '专科检查安排顺利，客户对治疗方案接受度高'
         },
         {
             id: 'scenario_1_3',

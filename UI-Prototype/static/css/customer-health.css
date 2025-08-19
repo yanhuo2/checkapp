@@ -24,6 +24,8 @@
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             scroll-behavior: smooth;
+            /* 设置合适的最大高度，避免页面过长 */
+            max-height: calc(100vh - 120px);
         }
         
         .left-column {
@@ -1053,6 +1055,7 @@
 
 .collapse-card-body.expanded {
     max-height: 2000px;
+    padding: 24px;
     opacity: 1;
     border-top: 1px solid rgba(0, 0, 0, 0.04);
 }
@@ -1926,8 +1929,9 @@
         /* 查看模式样式 */
         .view-content {
             padding: 20px;
-            max-height: 600px;
-            overflow-y: auto;
+            /* 移除固定高度限制，让内容自然流动 */
+            /* max-height: 600px; */
+            /* overflow-y: auto; */
         }
         
         /* 方案类型选择模态框样式 */
@@ -2163,7 +2167,8 @@
         
         #plan-content-display {
             padding: 20px;
-            max-height: 600px;
+            /* 减少最大高度，避免在模态框中产生多重滚动 */
+            max-height: 450px;
             overflow-y: auto;
         }
         
@@ -2202,7 +2207,8 @@
         
         .custom-modal-body {
             padding: 20px;
-            max-height: 60vh;
+            /* 减少最大高度，确保与内容滚动区域协调 */
+            max-height: 55vh;
             overflow-y: auto;
         }
         
@@ -3148,12 +3154,513 @@
             padding: 6px 8px;
             cursor: pointer;
             transition: all 0.2s;
+            font-size: 12px;
+            min-height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         
         .btn-filter:hover, .btn-refresh:hover {
             background: #f8f9fa;
             color: #007bff;
         }
+        
+        .btn-filter i, .btn-refresh i {
+            font-size: 11px;
+        }
+        
+        /* 可点击的随访记录事件样式 */
+        .clickable-record {
+    cursor: pointer !important;
+    transition: all 0.2s ease;
+}
+
+.clickable-record:hover {
+    background-color: #007bff !important;
+    color: white !important;
+    transform: scale(1.02);
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+}
+
+.clickable-plan {
+    cursor: pointer !important;
+    transition: all 0.2s ease;
+}
+
+.clickable-plan:hover {
+    transform: scale(1.05) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+    z-index: 10 !important;
+    position: relative !important;
+}
+
+/* 随访记录详情模态框样式 */
+#callDetailsModal .icon-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#callDetailsModal .section-header h6 {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0;
+}
+
+#callDetailsModal .content-section textarea {
+    border: none;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#callDetailsModal .content-section textarea:focus {
+    border: 2px solid #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+#callDetailsModal .rating-card .rating-icon {
+    font-size: 1.5rem;
+}
+
+#callDetailsModal .rating-select:focus {
+    border-color: #ffc107;
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+}
+
+#callDetailsModal .rating-summary {
+    border: 1px solid rgba(255, 193, 7, 0.3);
+}
+
+#callDetailsModal .info-panel {
+    border-left: 1px solid #e9ecef;
+}
+
+#callDetailsModal .info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: white;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    border: 1px solid #f1f3f5;
+}
+
+#callDetailsModal .info-label {
+    font-size: 13px;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+#callDetailsModal .info-value {
+    font-size: 14px;
+    color: #495057;
+    font-weight: 600;
+}
+
+#callDetailsModal .section-title {
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+}
+
+#callDetailsModal .action-buttons .btn {
+    font-weight: 500;
+    border-radius: 6px;
+}
+
+#callDetailsModal .stats-grid {
+    display: flex;
+    gap: 12px;
+    justify-content: space-around;
+}
+
+#callDetailsModal .stat-item {
+    text-align: center;
+    background: white;
+    padding: 12px 8px;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+    flex: 1;
+}
+
+#callDetailsModal .stat-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #007bff;
+    line-height: 1;
+}
+
+#callDetailsModal .stat-label {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 4px;
+    font-weight: 500;
+}
+
+/* 模态框动画效果 */
+#callDetailsModal.fade .modal-dialog {
+    transform: scale(0.9);
+    transition: transform 0.3s ease-out;
+}
+
+#callDetailsModal.show .modal-dialog {
+    transform: scale(1);
+}
+
+/* 响应式设计 */
+@media (max-width: 991px) {
+    #callDetailsModal .col-lg-8,
+    #callDetailsModal .col-lg-4 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    #callDetailsModal .border-end {
+        border-right: none !important;
+    }
+    
+    #callDetailsModal .info-panel {
+        border-left: none;
+        border-top: 1px solid #e9ecef;
+        background: white !important;
+    }
+}
+
+/* FullCalendar 自定义样式 */
+#fullcalendar-container {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    border: 1px solid #e9ecef;
+}
+
+#fullcalendar-container .fc-toolbar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 15px 20px;
+    margin-bottom: 0;
+    border: none;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#fullcalendar-container .fc-toolbar-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: white;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+#fullcalendar-container .fc-button {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    min-width: auto;
+}
+
+#fullcalendar-container .fc-button:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+#fullcalendar-container .fc-button:focus {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+}
+
+#fullcalendar-container .fc-button-active {
+    background: rgba(255, 255, 255, 0.4) !important;
+    border-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* 按钮组间距优化 */
+#fullcalendar-container .fc-toolbar-chunk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#fullcalendar-container .fc-button-group {
+    display: flex;
+    gap: 2px;
+}
+
+#fullcalendar-container .fc-daygrid-day {
+    min-height: 160px;
+    border: 1px solid #f1f3f5;
+    transition: background-color 0.2s ease;
+    padding: 2px;
+}
+
+#fullcalendar-container .fc-daygrid-day:hover {
+    background-color: #f8f9fa;
+}
+
+#fullcalendar-container .fc-day-today {
+    background: linear-gradient(45deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 235, 59, 0.05) 100%) !important;
+    border-color: #ffc107 !important;
+}
+
+#fullcalendar-container .fc-daygrid-day-number {
+    font-weight: 600;
+    color: #495057;
+    padding: 8px;
+    font-size: 14px;
+}
+
+#fullcalendar-container .fc-col-header-cell {
+    background: #f8f9fa;
+    border-color: #e9ecef;
+    font-weight: 600;
+    color: #6c757d;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+#fullcalendar-container .fc-event {
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: none;
+    margin: 1px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    min-height: 26px;
+    display: block;
+    line-height: 1.2;
+    word-wrap: break-word;
+    white-space: normal;
+    overflow: hidden;
+    position: relative;
+}
+
+#fullcalendar-container .fc-event:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    z-index: 20;
+    overflow: visible;
+    min-height: auto;
+    max-height: none;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+#fullcalendar-container .fc-event-title {
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    max-height: none;
+    overflow: visible;
+    word-wrap: break-word;
+    white-space: normal;
+    hyphens: auto;
+}
+
+/* 事件名称样式 */
+#fullcalendar-container .event-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 1px;
+}
+
+/* 事件时间样式 */
+#fullcalendar-container .event-time {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 500;
+    opacity: 0.9;
+    line-height: 1.1;
+}
+
+#fullcalendar-container .fc-event:hover .fc-event-title {
+    max-height: none;
+    overflow: visible;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+/* 让事件在日历格子内更好地排列 */
+#fullcalendar-container .fc-daygrid-event-harness {
+    margin: 1px 0;
+}
+
+#fullcalendar-container .fc-daygrid-event {
+    white-space: normal;
+}
+
+/* 优化日历格子内容区域 */
+#fullcalendar-container .fc-daygrid-day-events {
+    margin-top: 2px;
+    min-height: 100px;
+}
+
+/* 事件类型样式 */
+#fullcalendar-container .fc-event[data-event-type="plan"] {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+}
+
+#fullcalendar-container .fc-event[data-event-type="record"] {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    color: #495057;
+}
+
+#fullcalendar-container .fc-event[data-status="completed"] {
+    background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+    color: #155724;
+}
+
+#fullcalendar-container .fc-event[data-status="overdue"] {
+    background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+    color: #721c24;
+}
+
+#fullcalendar-container .fc-event[data-status="today"] {
+    background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+    color: #856404;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+#fullcalendar-container .fc-more-link {
+    background: #e9ecef;
+    color: #6c757d;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+#fullcalendar-container .fc-more-link:hover {
+    background: #6c757d;
+    color: white;
+    transform: scale(1.05);
+}
+
+/* 响应式优化 */
+@media (max-width: 768px) {
+    #fullcalendar-container .fc-toolbar {
+        flex-direction: column;
+        text-align: center;
+        gap: 8px;
+        padding: 15px;
+    }
+    
+    #fullcalendar-container .fc-toolbar-title {
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+    }
+    
+    #fullcalendar-container .fc-button {
+        padding: 3px 6px;
+        font-size: 11px;
+        margin: 0 2px;
+    }
+    
+    #fullcalendar-container .fc-daygrid-day {
+        min-height: 100px;
+        padding: 1px;
+    }
+    
+    #fullcalendar-container .fc-event {
+        font-size: 9px;
+        padding: 1px 3px;
+        min-height: 16px;
+        margin: 0.5px;
+    }
+    
+    #fullcalendar-container .fc-event-title {
+        max-height: 2em;
+        line-height: 1.2;
+    }
+    
+    #fullcalendar-container .fc-daygrid-day-events {
+        min-height: 80px;
+    }
+}
+
+@media (max-width: 480px) {
+    #fullcalendar-container .fc-daygrid-day {
+        min-height: 80px;
+    }
+    
+    #fullcalendar-container .fc-event {
+        font-size: 8px;
+        padding: 1px 2px;
+        min-height: 14px;
+    }
+    
+    #fullcalendar-container .fc-toolbar-title {
+        font-size: 1rem;
+    }
+    
+    #fullcalendar-container .fc-button {
+        padding: 2px 4px;
+        font-size: 10px;
+    }
+}
+
+/* 星级评价样式 */
+.star-rating {
+    cursor: pointer;
+    font-size: 1.2rem;
+    margin-top: 4px;
+}
+
+.star-rating i {
+    transition: color 0.2s ease;
+    margin: 0 1px;
+    cursor: pointer;
+}
+
+.star-rating i:hover {
+    transform: scale(1.1);
+}
+
+/* 模态框内卡片样式 */
+#callDetailsModal .card {
+    border: 1px solid #e9ecef;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+#callDetailsModal .card-header {
+    border-bottom: 1px solid #e9ecef;
+    background: #f8f9fa;
+}
+
+#callDetailsModal .card-body {
+    padding: 1.5rem;
+}
         
         .call-records-list {
             max-height: 400px;
@@ -3163,21 +3670,38 @@
             border-radius: 8px;
         }
 
-        .call-records-list::-webkit-scrollbar {
+        /* 统一的滚动条样式 */
+        .call-records-list::-webkit-scrollbar,
+        .custom-modal-body::-webkit-scrollbar,
+        #plan-content-display::-webkit-scrollbar,
+        .followup-records-preview::-webkit-scrollbar,
+        .health-column::-webkit-scrollbar {
             width: 6px;
         }
 
-        .call-records-list::-webkit-scrollbar-track {
+        .call-records-list::-webkit-scrollbar-track,
+        .custom-modal-body::-webkit-scrollbar-track,
+        #plan-content-display::-webkit-scrollbar-track,
+        .followup-records-preview::-webkit-scrollbar-track,
+        .health-column::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 3px;
         }
 
-        .call-records-list::-webkit-scrollbar-thumb {
+        .call-records-list::-webkit-scrollbar-thumb,
+        .custom-modal-body::-webkit-scrollbar-thumb,
+        #plan-content-display::-webkit-scrollbar-thumb,
+        .followup-records-preview::-webkit-scrollbar-thumb,
+        .health-column::-webkit-scrollbar-thumb {
             background: #c1c1c1;
             border-radius: 3px;
         }
 
-        .call-records-list::-webkit-scrollbar-thumb:hover {
+        .call-records-list::-webkit-scrollbar-thumb:hover,
+        .custom-modal-body::-webkit-scrollbar-thumb:hover,
+        #plan-content-display::-webkit-scrollbar-thumb:hover,
+        .followup-records-preview::-webkit-scrollbar-thumb:hover,
+        .health-column::-webkit-scrollbar-thumb:hover {
             background: #a8a8a8;
         }
         
@@ -3230,7 +3754,11 @@
         
         .record-actions {
             display: flex;
-            gap: 4px;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+            border-top: 1px solid #f1f3f4;
         }
         
         .btn-record-action {
@@ -3238,12 +3766,17 @@
             border: 1px solid rgba(0, 0, 0, 0.08);
             color: #6c757d;
             border-radius: 6px;
-            padding: 6px 10px;
+            padding: 8px 14px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 500;
             transition: all 0.3s ease;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 32px;
+            white-space: nowrap;
         }
         
         .btn-record-action:hover {
@@ -3252,6 +3785,46 @@
             border-color: #667eea;
             transform: translateY(-1px);
             box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+        }
+        
+        /* 响应式设计：在小屏幕上调整按钮布局 */
+        @media (max-width: 768px) {
+            .record-actions {
+                gap: 6px;
+                margin-top: 10px;
+                padding-top: 6px;
+            }
+            
+            .btn-record-action {
+                padding: 6px 10px;
+                font-size: 12px;
+                min-height: 30px;
+                gap: 4px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .btn-record-action span {
+                display: none;
+            }
+            
+            .btn-record-action {
+                padding: 8px 12px;
+                min-width: 40px;
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .record-actions {
+                gap: 8px;
+                justify-content: center;
+            }
+            
+            .btn-record-action {
+                flex: 1;
+                max-width: 80px;
+            }
         }
         
         .create-followup-section {
@@ -3410,8 +3983,10 @@
         }
         
         .followup-plans-list {
-            max-height: 400px;
-            overflow-y: auto;
+            /* 不固定高度，让列表内容自然流动，避免在有限空间内嵌套滚动 */
+            /* max-height: 400px;
+            overflow-y: auto; */
+            padding: 0;
         }
         
         .plan-item {
@@ -3598,7 +4173,8 @@
         
         .followup-records-preview {
             padding: 16px;
-            max-height: 200px;
+            /* 减少高度限制，避免嵌套滚动 */
+            max-height: 150px;
             overflow-y: auto;
         }
         
@@ -4522,48 +5098,40 @@
     background: linear-gradient(135deg, #fff3cd 0%, #fefefe 100%);
     border: 1px solid #ffc107;
     border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
     transition: all 0.3s ease;
     position: relative;
 }
 
 .pending-task-item:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3);
 }
 
 .pending-task-item .task-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 8px;
-    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
 }
 
 .pending-task-item .task-type {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex: 1;
-    min-width: 0;
+    gap: 8px;
 }
 
 .pending-task-item .task-type-text {
     font-weight: 600;
-    font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 14px;
 }
 
 .pending-task-item .task-priority {
-    padding: 2px 6px;
-    border-radius: 10px;
-    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
     font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
 }
 
 .pending-task-item .task-priority.priority-high {
@@ -4582,41 +5150,42 @@
 }
 
 .pending-task-item .task-details {
-    margin: 8px 0;
+    margin: 10px 0;
 }
 
 .pending-task-item .task-info {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 6px;
-    font-size: 11px;
+    gap: 15px;
+    margin-bottom: 8px;
+    font-size: 12px;
     color: #6c757d;
+    flex-wrap: wrap;
 }
 
-.pending-task-item .task-info > span {
+.task-time-status {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.8);
+}
+
+.time-status-text {
+    font-size: 11px;
+    font-weight: 500;
     white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: 4px;
 }
 
 .pending-task-item .task-description {
     margin: 0;
-    font-size: 12px;
+    font-size: 13px;
     color: #495057;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
 }
 
 .pending-task-item .task-actions {
     display: flex;
-    gap: 6px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .empty-task-state {
@@ -4662,221 +5231,6 @@
 .task-execution-guide .execution-options {
     display: flex;
     gap: 10px;
-}
-
-/* 任务记录预览样式 */
-.task-records-preview {
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 12px;
-    margin-top: 15px;
-}
-
-.task-records-preview .section-header h5 {
-    font-size: 14px;
-    margin: 0;
-    color: #495057;
-    font-weight: 600;
-}
-
-.recent-records-list {
-    margin-top: 8px;
-}
-
-.recent-record-item {
-    background: white;
-    border: 1px solid #e3e6f0;
-    border-radius: 6px;
-    padding: 8px;
-    margin-bottom: 6px;
-    font-size: 12px;
-    transition: all 0.2s ease;
-}
-
-.recent-record-item:hover {
-    transform: translateX(2px);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-}
-
-.recent-record-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-}
-
-.recent-record-title {
-    font-weight: 600;
-    color: #495057;
-    font-size: 11px;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.recent-record-time {
-    color: #6c757d;
-    font-size: 10px;
-    white-space: nowrap;
-    margin-left: 8px;
-}
-
-.recent-record-content {
-    color: #6c757d;
-    font-size: 11px;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-}
-
-/* 优化header actions布局 */
-.section-header .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-.task-count-badge {
-    background: linear-gradient(135deg, #ffc107 0%, #ff8c00 100%);
-    color: white;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
-    min-width: 20px;
-    text-align: center;
-    white-space: nowrap;
-}
-
-/* 小屏幕适配 */
-@media (max-width: 768px) {
-    .pending-task-item {
-        padding: 10px;
-    }
-    
-    .pending-task-item .task-header {
-        flex-direction: column;
-        gap: 6px;
-        align-items: flex-start;
-    }
-    
-    .pending-task-item .task-type {
-        width: 100%;
-    }
-    
-    .pending-task-item .task-type-text {
-        font-size: 12px;
-    }
-    
-    .pending-task-item .task-priority {
-        align-self: flex-start;
-    }
-    
-    .pending-task-item .task-info {
-        flex-direction: column;
-        gap: 4px;
-    }
-    
-    .pending-task-item .task-info > span {
-        font-size: 10px;
-    }
-    
-    .pending-task-item .task-description {
-        font-size: 11px;
-        -webkit-line-clamp: 1;
-    }
-    
-    .pending-task-item .task-actions {
-        justify-content: stretch;
-    }
-    
-    .pending-task-item .task-actions .btn {
-        flex: 1;
-        padding: 6px 8px;
-        font-size: 11px;
-    }
-    
-    .section-header {
-        flex-direction: column;
-        gap: 8px;
-        align-items: flex-start;
-    }
-    
-    .section-header .header-actions {
-        width: 100%;
-        justify-content: space-between;
-    }
-    
-    .task-records-preview {
-        padding: 10px;
-    }
-    
-    .recent-record-item {
-        padding: 6px;
-    }
-    
-    .recent-record-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 2px;
-    }
-    
-    .recent-record-time {
-        margin-left: 0;
-    }
-}
-
-/* 超小屏幕适配 */
-@media (max-width: 480px) {
-    .pending-task-item {
-        padding: 8px;
-        margin-bottom: 8px;
-    }
-    
-    .pending-task-item .task-type-text {
-        font-size: 11px;
-    }
-    
-    .pending-task-item .task-priority {
-        font-size: 9px;
-        padding: 1px 4px;
-    }
-    
-    .pending-task-item .task-info > span {
-        font-size: 9px;
-    }
-    
-    .pending-task-item .task-description {
-        font-size: 10px;
-    }
-    
-    .pending-task-item .task-actions .btn {
-        font-size: 10px;
-        padding: 4px 6px;
-    }
-    
-    .task-count-badge {
-        font-size: 10px;
-        padding: 1px 6px;
-    }
-    
-    .recent-record-title {
-        font-size: 10px;
-    }
-    
-    .recent-record-time {
-        font-size: 9px;
-    }
-    
-    .recent-record-content {
-        font-size: 10px;
-    }
 }
 
 /* 任务完成模态框样式 */
@@ -4937,88 +5291,1143 @@
     font-weight: 600;
 }
 
-/* 随访话术显示区域样式 */
-.script-display-area {
-    margin-top: 20px;
-    border: 1px solid #e9ecef;
+/* 整合随访记录和任务的新样式 */
+.followup-records-section {
+    background: #fff;
+    border: 1px solid #e3e6f0;
     border-radius: 8px;
-    background: #f8f9fa;
-    overflow: hidden;
-    position: relative;
-    z-index: 1000;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    margin-bottom: 20px;
 }
 
-.script-header {
+.followup-records-section .view-controls {
+    background: #f8f9fa;
+    border-bottom: 1px solid #e3e6f0;
+    margin-bottom: 0;
+    border-radius: 8px 8px 0 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 20px;
-    background: #e3f2fd;
-    border-bottom: 1px solid #e9ecef;
+    padding: 12px 16px;
 }
 
-.script-header h5 {
-    margin: 0;
-    color: #1976d2;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.script-actions {
+#followup-plans-tab .view-controls {
     display: flex;
-    gap: 8px;
+    justify-content: flex-end;
+    margin-bottom: 15px;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
 }
 
-.script-actions .btn {
+/* 操作按钮样式 */
+.btn-action {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+    border: 1px solid #007bff;
+    border-radius: 6px;
+    padding: 8px 14px;
+    margin-right: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-action::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.btn-action:hover::before {
+    left: 100%;
+}
+
+.btn-action:hover {
+    background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+    border-color: #0056b3;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+}
+
+.btn-action:active {
+    background: linear-gradient(135deg, #004085 0%, #003064 100%);
+    border-color: #004085;
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+}
+
+.btn-action i {
+    margin-right: 6px;
     font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 4px;
 }
 
-.script-content {
-    padding: 20px;
+/* 随访记录header-actions特殊样式 */
+.followup-records-section .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+
+
+/* 添加按钮样式 */
+.btn-add {
+    background: none !important;
+    color: #6c757d !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    height: auto;
+    min-height: 32px;
+}
+
+.btn-add:hover {
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    color: #007bff !important;
+}
+
+.btn-add:focus,
+.btn-add:active {
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    color: #007bff !important;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
+}
+
+.btn-add.show {
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    color: #007bff !important;
+}
+
+.btn-add::after {
+    display: none !important;
+}
+
+.btn-add i {
+    font-size: 11px;
+}
+
+/* 自定义下拉菜单样式 */
+.custom-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.custom-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1000;
+    min-width: 160px;
+    background-color: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    padding: 4px 0;
+    margin-top: 2px;
+}
+
+.custom-dropdown-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: #495057;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+}
+
+.custom-dropdown-menu .dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.custom-dropdown-menu .dropdown-item:active {
+    background-color: #e9ecef;
+}
+
+.custom-dropdown-menu .dropdown-item i {
+    color: #6c757d;
+    width: 16px;
+    text-align: center;
+    margin-right: 8px;
+}
+
+.followup-records-section .view-content {
+    padding: 15px;
+}
+
+/* 任务类型导航样式 */
+.task-type-navigation {
+    margin-bottom: 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 6px;
+    border: 1px solid #dee2e6;
+    clear: both;
+    overflow: hidden;
+}
+
+.task-nav-buttons {
+    display: flex;
+    gap: 3px;
+}
+
+.task-nav-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
     background: white;
-    min-height: 120px;
-    line-height: 1.6;
-    color: #333;
-    white-space: pre-wrap;
-    font-size: 14px;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    color: #6c757d;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
 }
 
-.script-content .text-center {
+.task-nav-btn .nav-label {
+    display: flex;
+    align-items: center;
+}
+
+.task-nav-btn:hover {
+    background: #e9ecef;
+    color: #495057;
+    border-color: #adb5bd;
+}
+
+.task-nav-btn.active {
+    background: #007bff;
+    color: white;
+    border-color: #007bff;
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+}
+
+.task-nav-btn .nav-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: #495057;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    min-width: 20px;
     text-align: center;
 }
 
-.script-content .text-muted {
+.task-nav-btn.active .nav-count {
+    background: rgba(255, 255, 255, 0.3);
+    color: white;
+}
+
+/* 统一内容区域样式 */
+.unified-content-area {
+    position: relative;
+    min-height: 400px;
+}
+
+.task-content-panel {
+    display: none;
+    animation: fadeIn 0.3s ease;
+}
+
+.task-content-panel.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.content-header {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+}
+
+.content-header h5 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #495057;
+}
+
+.content-header p {
+    margin: 0;
+    font-size: 14px;
     color: #6c757d;
 }
 
-/* 话术按钮样式优化 */
-.action-buttons .action-btn {
-    transition: all 0.3s ease;
+/* 统一任务列表样式 */
+.unified-tasks-list {
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 500px;
+    overflow-y: auto;
 }
 
-.action-buttons .action-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+/* 已完成记录面板中的随访记录列表样式 */
+#completed-records-panel .unified-tasks-list {
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 500px;
+    overflow-y: auto;
 }
 
-/* 响应式设计 */
+#completed-records-panel .call-records-list {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    max-height: none;
+}
+
+.unified-tasks-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 空状态优化 */
+.unified-tasks-list .empty-tasks-state {
+    margin: 40px 0;
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+    background: white;
+    border-radius: 8px;
+    border: 2px dashed #dee2e6;
+}
+
+.unified-tasks-list .empty-tasks-state i {
+    margin-bottom: 15px;
+    opacity: 0.7;
+    font-size: 2.5rem;
+}
+
+.unified-tasks-list .empty-tasks-state p {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.unified-tasks-list .empty-tasks-state small {
+    color: #adb5bd;
+    font-size: 14px;
+}
+
+/* 任务项样式 - 基于随访记录样式调整 */
+.unified-tasks-list .task-record-item {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+    border-left: 4px solid #ffc107;
+    position: relative;
+}
+
+.unified-tasks-list .task-record-item.future-task {
+    border-left-color: #6c757d;
+    opacity: 0.85;
+}
+
+.unified-tasks-list .task-record-item.overdue-task {
+    border-left-color: #dc3545;
+    background: #fff5f5;
+}
+
+.unified-tasks-list .task-record-item:hover {
+    background: #fafbfc;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.unified-tasks-list .task-record-item .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.unified-tasks-list .task-record-item .record-info {
+    flex: 1;
+}
+
+.unified-tasks-list .task-record-item .record-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #495057;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.unified-tasks-list .task-record-item .record-meta {
+    font-size: 12px;
+    color: #6c757d;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.unified-tasks-list .task-record-item .task-status {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-pending {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-urgent {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.unified-tasks-list .task-record-item .record-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.unified-tasks-list .task-record-item .record-actions .btn {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 15px;
+}
+
+/* 已完成记录容器样式 */
+.completed-records-container .group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border-left: 4px solid #28a745;
+}
+
+.completed-records-container .group-header h5 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #495057;
+}
+
+/* 空状态样式 */
+.empty-tasks-state {
+    text-align: center;
+    padding: 30px 20px;
+    color: #6c757d;
+    background: white;
+    border-radius: 6px;
+    border: 1px dashed #dee2e6;
+}
+
+.empty-tasks-state i {
+    margin-bottom: 10px;
+    opacity: 0.7;
+}
+
+/* 日历视图样式调整 */
+#followup-records-calendar-view .calendar-grid {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* 响应式调整 */
 @media (max-width: 768px) {
-    .script-header {
+    .task-nav-buttons {
         flex-direction: column;
-        gap: 10px;
-        align-items: flex-start;
+        gap: 8px;
     }
     
-    .script-actions {
+    .task-nav-btn {
+        justify-content: space-between;
+        text-align: left;
+    }
+    
+    .unified-tasks-list .task-record-item .record-header {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .unified-tasks-list .task-record-item .record-actions {
+        flex-direction: column;
+    }
+    
+    .unified-tasks-list .task-record-item .record-actions .btn {
         width: 100%;
-        justify-content: flex-end;
+        justify-content: center;
     }
     
-    .script-content {
-        padding: 15px;
-        font-size: 13px;
+    .unified-tasks-list {
+        max-height: 400px;
+    }
+}
+
+@media (max-width: 480px) {
+    .task-type-navigation {
+        padding: 6px;
+    }
+    
+            .task-nav-btn {
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        
+        /* 移动端按钮优化 */
+        .btn-action {
+            padding: 6px 10px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+        
+        .followup-records-section .header-actions {
+            gap: 4px;
+        }
+        
+        .followup-records-section .header-actions .btn-filter {
+            margin-left: 6px;
+        }
+        
+        /* 移动端添加按钮优化 */
+        .btn-add {
+            padding: 6px 8px;
+            font-size: 12px;
+            margin-right: 6px;
+            min-height: 32px;
+            background: none !important;
+            color: #6c757d !important;
+            border: 1px solid #dee2e6 !important;
+        }
+    
+    .content-header {
+        padding: 12px;
+    }
+    
+    .content-header h5 {
+        font-size: 15px;
+    }
+}
+
+/* 任务详情编辑模态框样式 */
+.task-status-panel {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    border: 1px solid #dee2e6;
+}
+
+.task-status-panel h6 {
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+.status-item label {
+    font-weight: 500;
+    color: #6c757d;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.time-status .alert {
+    font-size: 12px;
+    margin-bottom: 0;
+}
+
+.task-meta .meta-info {
+    background: white;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+}
+
+.task-actions-panel h6 {
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+.task-actions-panel .btn {
+    font-size: 12px;
+    padding: 8px 12px;
+}
+
+#taskDetailsModal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+#taskDetailsModal .form-label {
+    font-weight: 500;
+    color: #495057;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+#taskDetailsModal .form-control,
+#taskDetailsModal .form-control:focus {
+    font-size: 13px;
+    border-radius: 6px;
+}
+
+#taskDetailsModal textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* 分页控件样式 */
+.task-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    border-top: 1px solid #e9ecef;
+    background: #f8f9fa;
+    border-radius: 0 0 8px 8px;
+    margin-top: 10px;
+}
+
+.pagination-info .pagination-text {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+.pagination-controls {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.pagination-btn {
+    background: white;
+    border: 1px solid #dee2e6;
+    color: #6c757d;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    min-width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background: #007bff;
+    border-color: #007bff;
+    color: white;
+}
+
+.pagination-btn.active {
+    background: #007bff;
+    border-color: #007bff;
+    color: white;
+    font-weight: 500;
+}
+
+.pagination-btn:disabled {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+    color: #6c757d;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.pagination-ellipsis {
+    padding: 6px 8px;
+    color: #6c757d;
+    font-size: 12px;
+}
+
+/* 计划状态面板样式 */
+.plan-status-panel {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    border: 1px solid #dee2e6;
+}
+
+.plan-status-panel h6 {
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+.plan-actions-panel h6 {
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+.plan-actions-panel .btn {
+    font-size: 12px;
+    padding: 8px 12px;
+}
+
+.plan-meta .meta-info {
+    background: white;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+}
+
+#editablePlanDetailsModal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+#editablePlanDetailsModal .form-label {
+    font-weight: 500;
+    color: #495057;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+#editablePlanDetailsModal .form-control,
+#editablePlanDetailsModal .form-control:focus {
+    font-size: 13px;
+    border-radius: 6px;
+}
+
+#editablePlanDetailsModal textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* 随访方式选择模态框样式 */
+.method-selection .method-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.method-option {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    gap: 15px;
+}
+
+.method-option:hover {
+    border-color: #007bff;
+    background: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
+}
+
+.method-option .method-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.method-option:hover .method-icon {
+    background: white;
+}
+
+.method-option .method-info {
+    flex: 1;
+}
+
+.method-option .method-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: #495057;
+    margin-bottom: 4px;
+}
+
+.method-option .method-desc {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.method-option .fas.fa-chevron-right {
+    color: #6c757d;
+    font-size: 14px;
+}
+
+.method-option:hover .fas.fa-chevron-right {
+    color: #007bff;
+}
+
+.task-info-summary {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 15px;
+    border-left: 4px solid #007bff;
+}
+
+.task-info-summary h6 {
+    margin-bottom: 8px;
+    color: #495057;
+    font-weight: 600;
+}
+
+.task-info-summary p {
+    color: #6c757d;
+    font-size: 14px;
+}
+
+/* 日历表格样式 */
+.calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+
+.calendar-table th {
+    padding: 12px 8px;
+    text-align: center;
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.calendar-table td {
+    padding: 0;
+    border: 1px solid #dee2e6;
+    vertical-align: top;
+    height: 100px;
+    width: 14.28%;
+    position: relative;
+}
+
+.calendar-day-cell {
+    height: 100%;
+    padding: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.calendar-day-cell:hover {
+    background: #f8f9fa;
+}
+
+.calendar-day-cell.today {
+    background: #e3f2fd;
+}
+
+.calendar-day-cell.today .day-number {
+    background: #2196f3;
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.calendar-day-cell.other-month {
+    background: #fafafa;
+    color: #bbb;
+}
+
+.calendar-day-cell .day-number {
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+.calendar-day-cell .day-events {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.calendar-event {
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.calendar-event.pending {
+    background: #fff3cd;
+    color: #856404;
+    border-left: 3px solid #ffc107;
+}
+
+.calendar-event.overdue {
+    background: #f8d7da;
+    color: #721c24;
+    border-left: 3px solid #dc3545;
+}
+
+.calendar-event.completed {
+    background: #d1e7dd;
+    color: #0f5132;
+    border-left: 3px solid #198754;
+}
+
+.more-events {
+    font-size: 10px;
+    color: #6c757d;
+    text-align: center;
+    margin-top: 2px;
+    font-weight: 500;
+}
+
+/* ============= 随访记录详情模态框样式 ============= */
+
+/* 详情按钮样式 */
+.btn-record-detail {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+}
+
+.btn-record-detail:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* 详情模态框样式 - 优化视觉层次 */
+#recordDetailModal .modal-dialog {
+    max-width: 1200px;
+}
+
+#recordDetailModal .modal-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid #dee2e6;
+}
+
+#recordDetailModal .modal-title {
+    color: #495057;
+    font-weight: 600;
+}
+
+#recordDetailModal .modal-body {
+    background: #f8f9fa;
+}
+
+/* 详情区块样式 - 增强视觉区分 */
+.detail-section {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+}
+
+/* 任务计划信息区块特殊样式 */
+.detail-section:first-child {
+    border-left: 4px solid #007bff;
+}
+
+/* 随访记录内容区块特殊样式 */  
+.detail-section:last-child {
+    border-left: 4px solid #28a745;
+}
+
+.detail-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e9ecef;
+    display: flex;
+    align-items: center;
+}
+
+.section-title i {
+    margin-right: 10px;
+    width: 20px;
+    text-align: center;
+}
+
+/* 任务计划信息标题 */
+.detail-section:first-child .section-title {
+    color: #0056b3;
+    border-bottom-color: #007bff;
+}
+
+.detail-section:first-child .section-title i {
+    color: #007bff;
+}
+
+/* 随访记录内容标题 */
+.detail-section:last-child .section-title {
+    color: #155724;
+    border-bottom-color: #28a745;
+}
+
+.detail-section:last-child .section-title i {
+    color: #28a745;
+}
+
+/* 表单样式优化 */
+.detail-form .form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+}
+
+.detail-form .form-control,
+.detail-form .form-select {
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    transition: all 0.15s ease;
+    background-color: #fff;
+}
+
+.detail-form .form-control:focus,
+.detail-form .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25);
+    outline: none;
+}
+
+.detail-form .form-control:read-only {
+    background-color: #f8fafc;
+    color: #64748b;
+}
+
+.detail-form textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* 开关按钮样式 */
+.detail-form .form-check-input {
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background-color: #cbd5e1;
+    border: none;
+    transition: all 0.2s ease;
+}
+
+.detail-form .form-check-input:checked {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+.detail-form .form-check-input:focus {
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    border-color: #667eea;
+}
+
+.detail-form .form-check-label {
+    font-size: 13px;
+    color: #374151;
+    margin-left: 8px;
+    font-weight: 500;
+}
+
+/* 移除模态框底部按钮的特殊样式，使用Bootstrap默认样式 */
+
+/* 响应式设计 - 保持基本布局调整 */
+@media (max-width: 768px) {
+    .detail-section {
+        margin-bottom: 24px;
+    }
+    
+    .section-title {
+        font-size: 15px;
+        margin-bottom: 12px;
     }
 }

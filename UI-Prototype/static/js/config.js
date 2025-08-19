@@ -95,6 +95,7 @@ const managementModules = [
 
 // 医院列表
 const hospitals = [
+    '黄冈中医院',
     '北京协和医院',
     '上海华山医院',
     '广州中山医院',

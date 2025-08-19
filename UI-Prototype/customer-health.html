@@ -10,15 +10,16 @@
     <link href="static/css/fonts.css" rel="stylesheet">
     <link rel="stylesheet" href="static/css/style.css">
     <link rel="stylesheet" href="static/css/customer-health.css">
+    <link rel="stylesheet" href="static/css/print-health-report.css">
+    <link rel="stylesheet" href="static/css/referral.css">
+    <link rel="stylesheet" href="static/css/customer-health-custom.css">
+    
+    <!-- FullCalendar CSS and JS -->
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/zh-cn.global.min.js'></script>
+    
     <script src="static/vendor/qrcode/qrcode.min.js"></script>
-    <script>
-        // 检查QRCode库是否加载成功
-        window.addEventListener('load', function() {
-            if (typeof QRCode === 'undefined') {
-                console.error('QRCode库加载失败，请检查本地文件');
-            }
-        });
-    </script>
 </head>
 <body>
     <!-- 顶部导航栏 -->
@@ -70,8 +71,20 @@
             <!-- 左栏：客户相关信息 -->
             <div class="health-column left-column">
                 <div class="column-header">
-                    <h3><i class="fas fa-user-circle me-2 text-primary"></i>客户档案</h3>
-                    <div class="subtitle">基本信息 • 健康状况 • 历史记录</div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h3><i class="fas fa-user-circle me-2 text-primary"></i>客户档案</h3>
+                            <div class="subtitle">基本信息 • 健康状况 • 历史记录</div>
+                        </div>
+                        <div class="header-actions d-flex gap-2">
+                            <button class="btn btn-link btn-sm text-primary p-1" onclick="printCustomerHealthReport()" title="打印健康档案">
+                                <i class="fas fa-print fa-lg"></i>
+                            </button>
+                            <button class="btn btn-link btn-sm text-primary p-1" onclick="console.log('档案扫描按钮被点击'); showDocumentScanModal()" title="上传扫描件">
+                                <i class="fas fa-file-upload fa-lg"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- 左栏选项卡 -->
@@ -171,6 +184,8 @@
                                 <!-- 动态生成客户关系信息 -->
                             </div>
                         </div>
+
+
                     </div>
                     
                     <!-- 健康信息选项卡 -->
@@ -352,6 +367,8 @@
                             </div>
                         </div>
                     </div>
+                    
+
                 </div>
                     </div>
         
@@ -456,7 +473,7 @@
                         <!-- 重新评估按钮 -->
                         <div class="text-center mt-3">
                             <button class="btn btn-primary" onclick="performRiskAssessment()">
-                                <i class="fas fa-sync-alt me-1"></i>重新评估风险
+                                <i class="fas fa-sync-alt me-1"></i>计算健康分数
                             </button>
                         </div>
                     </div>
@@ -774,25 +791,28 @@
         <div class="health-column right-column">
             <div class="column-header">
                 <h3><i class="fas fa-phone-alt me-2 text-warning"></i>随访操作</h3>
-                                    <div class="subtitle">联系客户 • 随访记录 • 随访管理</div>
+                                    <div class="subtitle">随访记录 • 联系客户</div>
             </div>
             
             <!-- 右栏选项卡 -->
             <ul class="nav nav-tabs-custom" role="tablist">
                 <li class="nav-item">
-                    <a class="nav-link active" data-bs-toggle="tab" href="#contact-tab">联系客户</a>
+                    <a class="nav-link active" data-bs-toggle="tab" href="#call-records-tab">随访记录</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-bs-toggle="tab" href="#call-records-tab">随访记录</a>
+                    <a class="nav-link" data-bs-toggle="tab" href="#contact-tab">联系客户</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-bs-toggle="tab" href="#followup-plans-tab">随访管理</a>
+                    <a class="nav-link" data-bs-toggle="tab" href="#referral-tab">
+                        <i class="fas fa-hospital-alt me-1"></i>转诊管理
+                        <span class="referral-indicator" id="referral-indicator" style="display: none;">建议</span>
+                    </a>
                 </li>
             </ul>
             
             <div class="tab-content">
                 <!-- 联系客户选项卡 -->
-                <div class="tab-pane fade show active" id="contact-tab">
+                <div class="tab-pane fade" id="contact-tab">
                     <!-- 客户基本信息 -->
                     <div class="customer-contact-info">
                         <div class="customer-info-card">
@@ -843,13 +863,6 @@
                                     <span>发起外呼</span>
                                 </div>
                                 <div class="btn-subtitle">自动记录通话</div>
-                            </button>
-                            <button class="contact-btn secondary" onclick="viewCallHistory()">
-                                <div class="btn-content">
-                                    <i class="fas fa-history"></i>
-                                    <span>随访记录</span>
-                                </div>
-                                <div class="btn-subtitle">查看历史记录</div>
                             </button>
                         </div>
                     </div>
@@ -910,35 +923,9 @@
                         </div>
                     </div>
 
-                    <!-- 随访备注信息 -->
-                    <div class="followup-notes-section" id="followup-notes-section">
-                        <div class="info-section">
-                            <h4><i class="fas fa-sticky-note me-2"></i>随访备注</h4>
-                            <div class="notes-summary" id="notes-summary">
-                                <!-- 备注概览将通过JS动态生成 -->
-                            </div>
-                            <div class="notes-actions">
-                                <button class="btn btn-sm btn-primary" onclick="addFollowupNote()">
-                                    <i class="fas fa-plus me-1"></i>添加备注
-                                </button>
-                                <button class="btn btn-sm btn-outline-secondary" onclick="viewAllNotes()">
-                                    <i class="fas fa-list me-1"></i>查看全部
-                                </button>
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- 快速操作 -->
-                    <div class="quick-actions">
-                        <button class="quick-action-btn" onclick="createFollowupRecord()">
-                            <i class="fas fa-plus-circle"></i>
-                            <span>建立随访记录</span>
-                        </button>
-                        <button class="quick-action-btn" onclick="scheduleFollowup()">
-                            <i class="fas fa-calendar-plus"></i>
-                            <span>安排随访计划</span>
-                        </button>
-                    </div>
+
+
 
                     <!-- 当前使用的话术 -->
                     <div class="current-script-section" id="current-script-section" style="display: none;">
@@ -963,8 +950,85 @@
                     </div>
                 </div>
                 
+                <!-- 转诊管理选项卡 -->
+                <div class="tab-pane fade" id="referral-tab">
+                    <!-- 转诊建议提示 -->
+                    <div class="alert referral-suggestion" id="referral-suggestion" style="display: none;">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <div>
+                                <strong>系统建议转诊</strong>
+                                <div class="small text-muted mt-1" id="referral-reason"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 转诊操作区 -->
+                    <div class="contact-section">
+                        <div class="section-header">
+                            <h4><i class="fas fa-hospital-alt me-2"></i>转诊操作</h4>
+                        </div>
+                        <div class="contact-actions">
+                            <button class="contact-btn primary" id="quick-referral-btn" onclick="openReferralModal()">
+                                <div class="btn-content">
+                                    <i class="fas fa-hospital-alt"></i>
+                                    <span>一键转诊</span>
+                                </div>
+                                <div class="btn-subtitle">智能分析转诊建议</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 当前异常概览 -->
+                    <div class="referral-info-card">
+                        <div class="card-header-custom">
+                            <div class="header-content">
+                                <i class="fas fa-exclamation-triangle text-warning"></i>
+                                <h5>体检异常</h5>
+                            </div>
+                            <div class="header-badge" id="abnormal-count-badge">0</div>
+                        </div>
+                        <div class="card-body-custom">
+                            <div id="abnormal-items-overview" class="abnormal-items-list">
+                                <!-- 动态生成异常项目 -->
+                                <div class="empty-state-mini">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    <span>暂无异常项目</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 转诊历史 -->
+                    <div class="referral-info-card">
+                        <div class="card-header-custom">
+                            <div class="header-content">
+                                <i class="fas fa-history text-info"></i>
+                                <h5>转诊历史</h5>
+                            </div>
+                            <div class="header-actions">
+                                <button class="btn-icon-mini" onclick="showReferralHistory()" title="查看完整历史">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </button>
+                                <button class="btn-icon-mini" onclick="refreshReferralHistory()" title="刷新历史">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body-custom">
+                            <div id="referral-history-brief" class="referral-history-list">
+                                <!-- 转诊历史简要 -->
+                                <div class="empty-state-mini">
+                                    <i class="fas fa-clock text-muted"></i>
+                                    <span>暂无转诊记录</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- 随访记录选项卡 -->
-                <div class="tab-pane fade" id="call-records-tab">
+                <div class="tab-pane fade show active" id="call-records-tab">
                     <!-- 随访记录统计 -->
                     <div class="call-stats-section">
                         <div class="stats-grid">
@@ -983,11 +1047,35 @@
                         </div>
                     </div>
 
-                    <!-- 随访记录列表 -->
-                    <div class="call-records-section">
-                        <div class="section-header">
-                            <h4><i class="fas fa-phone-alt me-2"></i>随访记录</h4>
+                    <!-- 随访记录和任务整合区域 -->
+                    <div class="followup-records-section">
+                        <!-- 视图切换选项卡 -->
+                        <div class="view-controls">
+                            <div class="view-switcher">
+                                <button class="view-btn active" id="records-list-view-btn" onclick="switchToRecordsListView()">
+                                    <i class="fas fa-list"></i>
+                                    <span>列表</span>
+                                </button>
+                                <button class="view-btn" id="records-calendar-view-btn" onclick="switchToRecordsCalendarView()">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <span>日历</span>
+                                </button>
+                            </div>
                             <div class="header-actions">
+                                <!-- 添加按钮下拉菜单 -->
+                                <div class="custom-dropdown" id="customDropdown">
+                                    <button class="btn-add" type="button" onclick="toggleAddMenu()">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <div class="custom-dropdown-menu" id="addDropdownMenu" style="display: none;">
+                                        <div class="dropdown-item" onclick="createFollowupRecord()">
+                                            <i class="fas fa-phone-alt me-2"></i>创建随访记录
+                                        </div>
+                                        <div class="dropdown-item" onclick="showCreateTaskModal()">
+                                            <i class="fas fa-tasks me-2"></i>创建随访任务
+                                        </div>
+                                    </div>
+                                </div>
                                 <button class="btn-filter" onclick="filterCallRecords()">
                                     <i class="fas fa-filter"></i>
                                 </button>
@@ -996,141 +1084,82 @@
                                 </button>
                             </div>
                         </div>
-                        
-                        <div class="call-records-list" id="call-records-list">
-                            <!-- 随访记录将在这里动态生成 -->
-                        </div>
-                    </div>
 
-                    <!-- 创建随访记录按钮 -->
-                    <div class="create-followup-section">
-                        <button class="create-followup-btn" onclick="createFollowupFromCall()">
-                            <i class="fas fa-plus-circle me-2"></i>
-                            基于随访记录创建随访
-                        </button>
-                    </div>
-                </div>
-                
-                <!-- 随访管理选项卡 -->
-                <div class="tab-pane fade" id="followup-plans-tab">
-                    <!-- 待办随访任务区域 -->
-                    <div class="pending-tasks-section">
-                        <div class="section-header">
-                            <h4><i class="fas fa-tasks me-2 text-warning"></i>待办随访任务</h4>
-                            <div class="header-actions">
-                                <span class="task-count-badge" id="pending-task-count">0</span>
-                                <button class="btn btn-sm btn-outline-primary" onclick="createFollowupRecord()">
-                                    <i class="fas fa-plus me-1"></i>手动记录
-                                </button>
+                        <!-- 列表视图 -->
+                        <div id="followup-records-list-view" class="view-content">
+                            <!-- 任务/记录类型导航 -->
+                            <div class="task-type-navigation">
+                                <div class="task-nav-buttons">
+                                    <button class="task-nav-btn active" id="recent-nav-btn" onclick="window.switchTaskView('recent')">
+                                        <span class="nav-label">
+                                            <i class="fas fa-clock me-2"></i>
+                                            待办
+                                        </span>
+                                        <span class="nav-count" id="recent-nav-count">1</span>
+                                    </button>
+                                    <button class="task-nav-btn" id="future-nav-btn" onclick="window.switchTaskView('future')">
+                                        <span class="nav-label">
+                                            <i class="fas fa-calendar-plus me-2"></i>
+                                            未来
+                                        </span>
+                                        <span class="nav-count" id="future-nav-count">0</span>
+                                    </button>
+                                    <button class="task-nav-btn" id="completed-nav-btn" onclick="window.switchTaskView('completed')">
+                                        <span class="nav-label">
+                                            <i class="fas fa-check-circle me-2"></i>
+                                            已完成
+                                        </span>
+                                        <span class="nav-count" id="completed-nav-count">7</span>
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        
-                        <div class="pending-tasks-list" id="pending-tasks-list">
-                            <!-- 待办任务将在这里动态生成 -->
-                        </div>
-                    </div>
+                            
 
-                    <!-- 任务执行后的随访记录预览 -->
-                    <div class="task-records-preview" id="task-records-preview" style="display: none;">
-                        <div class="section-header">
-                            <h5><i class="fas fa-history me-2 text-info"></i>最近随访记录</h5>
-                            <button class="btn btn-sm btn-outline-secondary" onclick="viewAllRecords()">
-                                <i class="fas fa-eye me-1"></i>查看全部
-                            </button>
-                        </div>
-                        <div class="recent-records-list" id="recent-records-list">
-                            <!-- 最近的随访记录将在这里显示 -->
-                        </div>
-                    </div>
 
-                    <!-- 分隔线 -->
-                    <div class="section-divider"></div>
-                    
-                    <!-- 随访计划概览 -->
-                    <div class="followup-overview">
-                        <div class="overview-stats">
-                            <div class="overview-item overview-card pending">
-                                <div class="overview-count" id="pending-plans">3</div>
-                                <div class="overview-label">待执行</div>
-                            </div>
-                            <div class="overview-item overview-card completed">
-                                <div class="overview-count" id="completed-plans">8</div>
-                                <div class="overview-label">已完成</div>
-                            </div>
-                            <div class="overview-item overview-card overdue">
-                                <div class="overview-count" id="overdue-plans">1</div>
-                                <div class="overview-label">已逾期</div>
-                            </div>
-                        </div>
-                    </div>
+                            <!-- 单一内容区域 -->
+                            <div class="unified-content-area">
+                                <!-- 最近需随访任务 -->
+                                <div class="task-content-panel active" id="recent-tasks-panel">
+                                    <div class="unified-tasks-list" id="recent-tasks-list">
+                                        <!-- 最近需随访的任务 -->
+                                    </div>
+                                    <div class="task-pagination" id="recent-tasks-pagination">
+                                        <!-- 分页控件 -->
+                                    </div>
+                                </div>
 
-                    <!-- 视图切换 -->
-                    <div class="view-controls">
-                        <div class="view-switcher">
-                            <button class="view-btn active" id="list-view-btn" onclick="switchToListView()">
-                                <i class="fas fa-list"></i>
-                                <span>列表</span>
-                            </button>
-                            <button class="view-btn" id="calendar-view-btn" onclick="switchToCalendarView()">
-                                <i class="fas fa-calendar-alt"></i>
-                                <span>日历</span>
-                            </button>
-                        </div>
-                        <button class="add-plan-btn" onclick="createNewFollowupPlan()">
-                            <i class="fas fa-plus"></i>
-                            <span>新增计划</span>
-                        </button>
-                    </div>
-                    
-                    <!-- 列表视图 -->
-                    <div id="followup-list-view" class="view-content">
-                        <div class="followup-plans-list" id="followup-plans-list">
-                            <!-- 随访计划列表将在这里动态生成 -->
-                        </div>
-                    </div>
-                    
-                    <!-- 日历视图 -->
-                    <div id="followup-calendar-view" class="view-content" style="display: none;">
-                        <div class="calendar-controls">
-                            <div class="calendar-navigation">
-                                <button class="nav-btn" onclick="changeCalendarMonth(-1)">
-                                    <i class="fas fa-chevron-left"></i>
-                                </button>
-                                <div class="current-month" id="current-month-year">
-                                    2024年3月
+                                <!-- 未来随访任务 -->
+                                <div class="task-content-panel" id="future-tasks-panel">
+                                    <div class="unified-tasks-list" id="future-tasks-list">
+                                        <!-- 未来需随访的任务 -->
+                                    </div>
+                                    <div class="task-pagination" id="future-tasks-pagination">
+                                        <!-- 分页控件 -->
+                                    </div>
                                 </div>
-                                <button class="nav-btn" onclick="changeCalendarMonth(1)">
-                                    <i class="fas fa-chevron-right"></i>
-                                </button>
-                            </div>
-                            <div class="calendar-legend">
-                                <div class="legend-item">
-                                    <span class="legend-dot completed"></span>
-                                    <span>已完成</span>
-                                </div>
-                                <div class="legend-item">
-                                    <span class="legend-dot pending"></span>
-                                    <span>待执行</span>
-                                </div>
-                                <div class="legend-item">
-                                    <span class="legend-dot overdue"></span>
-                                    <span>已逾期</span>
-                                </div>
-                                <div class="legend-item">
-                                    <span class="legend-dot record"></span>
-                                    <span>随访记录</span>
+
+                                <!-- 已完成记录 -->
+                                <div class="task-content-panel" id="completed-records-panel">
+                                    <div class="unified-tasks-list" id="call-records-list">
+                                        <!-- 随访记录将在这里动态生成 -->
+                                    </div>
+                                    <div class="task-pagination" id="completed-records-pagination">
+                                        <!-- 分页控件 -->
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <div id="calendar-container" class="calendar-grid">
-                            <!-- 日历将在这里动态生成 -->
+
+                        <!-- 日历视图 -->
+                        <div id="followup-records-calendar-view" class="view-content" style="display: none;">
+                            <div id="fullcalendar-container">
+                                <!-- FullCalendar将在这里初始化 -->
+                            </div>
                         </div>
                     </div>
 
 
                 </div>
-                
-
             </div>
         </div>
     </div>
@@ -1355,6 +1384,264 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                     <button type="button" class="btn btn-primary" onclick="saveBasicInfo()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 随访记录详情模态框 -->
+    <div class="modal fade" id="recordDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-file-medical me-2"></i>随访记录详情
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- 左栏：任务计划信息 -->
+                        <div class="col-md-6">
+                            <div class="detail-section">
+                                <h6 class="section-title">
+                                    <i class="fas fa-tasks me-2"></i>任务计划信息
+                                </h6>
+                                <div class="detail-form">
+                                    <div class="mb-3">
+                                        <label class="form-label">随访类型</label>
+                                        <select class="form-select" id="detail-followup-type">
+                                            <option value="">请选择随访类型</option>
+                                            <option value="重大阳性检后随访">重大阳性检后随访</option>
+                                            <option value="重大阳性复查提醒">重大阳性复查提醒</option>
+                                            <option value="VIP检后随访">VIP检后随访</option>
+                                            <option value="重点公司检后随访">重点公司检后随访</option>
+                                            <option value="常规检后随访">常规检后随访</option>
+                                            <option value="检前提醒">检前提醒</option>
+                                            <option value="预约确认">预约确认</option>
+                                            <option value="年度复查提醒">年度复查提醒</option>
+                                            <option value="健康教育随访">健康教育随访</option>
+                                            <option value="营养指导随访">营养指导随访</option>
+                                            <option value="用药指导随访">用药指导随访</option>
+                                            <option value="定期随访">定期随访</option>
+                                            <option value="生活方式指导">生活方式指导</option>
+                                            <option value="其他">其他</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">计划时间</label>
+                                        <input type="datetime-local" class="form-control" id="detail-planned-time">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">优先级</label>
+                                        <select class="form-select" id="detail-priority">
+                                            <option value="high">高</option>
+                                            <option value="medium">中</option>
+                                            <option value="low">低</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">任务权重</label>
+                                        <input type="number" class="form-control" id="detail-task-weight" min="1" max="20">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">预期时长（分钟）</label>
+                                        <input type="number" class="form-control" id="detail-expected-duration" min="1" max="120">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">任务要求</label>
+                                        <textarea class="form-control" id="detail-task-requirements" rows="3"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右栏：随访记录内容 -->
+                        <div class="col-md-6">
+                            <div class="detail-section">
+                                <h6 class="section-title">
+                                    <i class="fas fa-phone me-2"></i>随访记录内容
+                                </h6>
+                                <div class="detail-form">
+                                    <div class="mb-3">
+                                        <label class="form-label">联系时间</label>
+                                        <input type="datetime-local" class="form-control" id="detail-contact-time">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">联系方式</label>
+                                        <select class="form-select" id="detail-contact-method">
+                                            <option value="phone">电话</option>
+                                            <option value="wechat">微信</option>
+                                            <option value="sms">短信</option>
+                                            <option value="email">邮件</option>
+                                            <option value="visit">上门</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">联系结果</label>
+                                        <select class="form-select" id="detail-contact-result">
+                                            <option value="success">成功联系</option>
+                                            <option value="no_answer">未接听</option>
+                                            <option value="busy">占线</option>
+                                            <option value="failed">呼叫失败</option>
+                                            <option value="refused">拒绝沟通</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">实际时长（分钟）</label>
+                                        <input type="number" class="form-control" id="detail-actual-duration" min="0" max="120">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">操作人员</label>
+                                        <input type="text" class="form-control" id="detail-operator" readonly>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">任务负责人</label>
+                                        <select class="form-select" id="detail-assignee">
+                                            <option value="">请选择负责人</option>
+                                            <option value="current_user">当前用户</option>
+                                            <option value="health_manager">健康管理师</option>
+                                            <option value="doctor">医生</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 随访内容详情 -->
+                    <div class="detail-section mt-4">
+                        <h6 class="section-title">
+                            <i class="fas fa-clipboard-list me-2"></i>随访内容详情
+                        </h6>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <label class="form-label">随访主要内容</label>
+                                    <textarea class="form-control" id="detail-main-content" rows="4" placeholder="记录随访过程中的主要沟通内容..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">客户反馈</label>
+                                    <textarea class="form-control" id="detail-customer-feedback" rows="3" placeholder="客户对健康建议的反馈和态度..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">健康状况</label>
+                                    <textarea class="form-control" id="detail-health-status" rows="3" placeholder="客户目前的健康状况描述..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">配合程度</label>
+                                    <select class="form-select" id="detail-compliance">
+                                        <option value="excellent">非常配合</option>
+                                        <option value="good">比较配合</option>
+                                        <option value="moderate">一般配合</option>
+                                        <option value="poor">不太配合</option>
+                                        <option value="very_poor">很不配合</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">关注问题</label>
+                                    <input type="text" class="form-control" id="detail-concerns" placeholder="客户关注的主要健康问题...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 建议和计划 -->
+                    <div class="detail-section mt-4">
+                        <h6 class="section-title">
+                            <i class="fas fa-lightbulb me-2"></i>建议和后续计划
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">生活方式建议</label>
+                                    <textarea class="form-control" id="detail-lifestyle-advice" rows="3" placeholder="关于饮食、运动、作息等建议..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">用药建议</label>
+                                    <textarea class="form-control" id="detail-medication-advice" rows="3" placeholder="用药指导和注意事项..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">检查建议</label>
+                                    <textarea class="form-control" id="detail-examination-advice" rows="3" placeholder="建议的检查项目和时间..."></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">下次联系计划</label>
+                                    <input type="datetime-local" class="form-control" id="detail-next-contact">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 附加信息 -->
+                    <div class="detail-section mt-4">
+                        <h6 class="section-title">
+                            <i class="fas fa-info-circle me-2"></i>附加信息
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">质量评分</label>
+                                    <select class="form-select" id="detail-quality-rating">
+                                        <option value="5">优秀 (5分)</option>
+                                        <option value="4">良好 (4分)</option>
+                                        <option value="3">一般 (3分)</option>
+                                        <option value="2">较差 (2分)</option>
+                                        <option value="1">很差 (1分)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">录音状态</label>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="detail-has-recording">
+                                        <label class="form-check-label" for="detail-has-recording">有录音文件</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">转文字状态</label>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="detail-has-transcription">
+                                        <label class="form-check-label" for="detail-has-transcription">有转文字内容</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <label class="form-label">备注信息</label>
+                                    <textarea class="form-control" id="detail-notes" rows="2" placeholder="其他需要记录的信息..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>关闭
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="exportRecordDetail()">
+                        <i class="fas fa-download me-1"></i>导出
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="saveRecordDetail()">
+                        <i class="fas fa-save me-1"></i>保存修改
+                    </button>
                 </div>
             </div>
         </div>
@@ -1891,6 +2178,198 @@
         </div>
     </div>
     
+    <!-- 打印专用区域（屏幕不显示） -->
+    <div id="print-content" class="print-only">
+        <!-- 简约报告头部 -->
+        <div class="print-header">
+            <div class="hospital-name">黄冈中医院</div>
+            <div class="report-title">客户健康档案</div>
+            <div class="report-info">
+                报告编号：<span id="print-report-number"></span> | 
+                打印日期：<span id="print-date"></span> | 
+                健康管理师：<span id="print-doctor-name"></span>
+            </div>
+        </div>
+        
+        <!-- 基本信息表格 -->
+        <div class="section-title">基本信息</div>
+        <table class="print-table page-break-avoid">
+            <tr>
+                <th width="12%">姓名</th>
+                <td width="20%" id="print-name"></td>
+                <th width="12%">性别</th>
+                <td width="12%" id="print-gender"></td>
+                <th width="12%">年龄</th>
+                <td width="12%" id="print-age"></td>
+                <th width="12%">电话</th>
+                <td width="20%" id="print-phone"></td>
+            </tr>
+            <tr>
+                <th>身份证号</th>
+                <td colspan="3" id="print-idcard"></td>
+                <th>联系地址</th>
+                <td colspan="3" id="print-address"></td>
+            </tr>
+        </table>
+        
+        <!-- 体检信息 -->
+        <div class="section-title">最新体检信息</div>
+        <div class="info-row">
+            <span class="info-label">体检医院:</span>
+            <span class="info-value" id="print-exam-hospital"></span>
+            <span class="info-label">体检日期:</span>
+            <span class="info-value" id="print-exam-date"></span>
+            <span class="info-label">体检套餐:</span>
+            <span class="info-value" id="print-exam-package"></span>
+        </div>
+        
+        <!-- 体检结果表格 -->
+        <table class="print-table page-break-avoid" id="print-exam-table">
+            <thead>
+                <tr>
+                    <th width="18%">检查项目</th>
+                    <th width="22%">检查结果</th>
+                    <th width="20%">参考范围</th>
+                    <th width="12%">异常程度</th>
+                    <th width="28%">建议</th>
+                </tr>
+            </thead>
+            <tbody id="print-exam-tbody">
+                <!-- 体检数据将动态填充 -->
+            </tbody>
+        </table>
+        
+        <!-- 健康状况表格 -->
+        <div class="section-title">健康状况</div>
+        <table class="print-table page-break-avoid">
+            <tr>
+                <th width="15%">既往手术史</th>
+                <td width="35%" id="print-surgery-history"></td>
+                <th width="15%">过敏史</th>
+                <td width="35%" id="print-allergy-history"></td>
+            </tr>
+            <tr>
+                <th>慢性病史</th>
+                <td id="print-chronic-disease"></td>
+                <th>家族病史</th>
+                <td id="print-family-history"></td>
+            </tr>
+            <tr>
+                <th>长期用药</th>
+                <td id="print-medications"></td>
+                <th>生活习惯</th>
+                <td id="print-lifestyle"></td>
+            </tr>
+        </table>
+        
+                    <!-- 健康风险评估 -->
+            <div class="section-title">健康风险评估</div>
+            <table class="print-table page-break-avoid">
+                <tr>
+                    <th width="20%">评估类别</th>
+                    <th width="15%">健康分数</th>
+                    <th width="25%">主要指标</th>
+                    <th width="40%">健康分析</th>
+                </tr>
+                <tbody id="print-risk-tbody">
+                    <!-- 健康评估数据将动态填充 -->
+                </tbody>
+            </table>
+            
+            <!-- 个性化健康管理方案 -->
+            <div class="section-title">个性化健康管理方案</div>
+            <div class="health-plan-section">
+                <div class="plan-category">
+                    <div class="plan-title"><i class="plan-icon">🏃</i> 运动指导方案</div>
+                    <div class="plan-content" id="print-exercise-plan">
+                        <!-- 运动方案将动态填充 -->
+                    </div>
+                </div>
+                
+                <div class="plan-category">
+                    <div class="plan-title"><i class="plan-icon">🥗</i> 营养膳食建议</div>
+                    <div class="plan-content" id="print-nutrition-plan">
+                        <!-- 营养方案将动态填充 -->
+                    </div>
+                </div>
+                
+                <div class="plan-category">
+                    <div class="plan-title"><i class="plan-icon">💊</i> 用药指导</div>
+                    <div class="plan-content" id="print-medication-plan">
+                        <!-- 用药指导将动态填充 -->
+                    </div>
+                </div>
+                
+                <div class="plan-category">
+                    <div class="plan-title"><i class="plan-icon">📅</i> 复查计划</div>
+                    <div class="plan-content" id="print-followup-plan">
+                        <!-- 复查计划将动态填充 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 健康趋势分析 -->
+            <div class="section-title">健康趋势分析</div>
+            <div class="trend-analysis" id="print-trend-analysis">
+                <!-- 趋势分析将动态填充 -->
+            </div>
+            
+            <!-- 健康建议总结 -->
+            <div class="section-title">专业健康建议</div>
+            <ul class="advice-list" id="print-diagnosis-list">
+                <!-- 建议列表将动态填充 -->
+            </ul>
+            
+            <!-- 健康档案总结 -->
+            <div class="section-title">健康档案总结</div>
+            <table class="print-table page-break-avoid">
+                <tr>
+                    <th width="25%">健康状态评价</th>
+                    <td width="75%" id="print-health-summary">
+                        <!-- 健康状态总结将动态填充 -->
+                    </td>
+                </tr>
+                <tr>
+                    <th>重点关注事项</th>
+                    <td id="print-key-concerns">
+                        <!-- 重点关注事项将动态填充 -->
+                    </td>
+                </tr>
+                <tr>
+                    <th>下次体检建议时间</th>
+                    <td id="print-next-checkup">
+                        <!-- 下次体检时间将动态填充 -->
+                    </td>
+                </tr>
+            </table>
+            
+            <!-- 医生签名区 -->
+            <div class="doctor-signature">
+                <div class="signature-row">
+                    <span class="signature-label">健康管理师：</span>
+                    <span class="signature-line" id="print-health-manager">李医生</span>
+                    <span class="signature-label">执业证号：</span>
+                    <span class="signature-line">HGZY20240001</span>
+                </div>
+                <div class="signature-row">
+                    <span class="signature-label">主检医生：</span>
+                    <span class="signature-line" id="print-chief-doctor">王主任</span>
+                    <span class="signature-label">签发日期：</span>
+                    <span class="signature-line" id="print-sign-date"></span>
+                </div>
+            </div>
+            
+            <!-- 页脚 -->
+            <div class="print-footer">
+                <div class="footer-info">
+                    <strong>黄冈中医院健康管理中心</strong>
+                </div>
+                <div class="footer-disclaimer">
+                    本健康档案报告仅供健康管理参考，不作为临床诊断依据。如有身体不适，请及时就医咨询专业医生。
+                </div>
+            </div>
+    </div>
+    
     <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="static/vendor/tinymce/tinymce.min.js"></script>
     <script src="static/js/config.js"></script>
@@ -1902,6 +2381,11 @@
     <script src="static/js/followup-script-data.js"></script>
     <script src="static/js/enhanced-followup-data.js"></script>
     <script src="static/js/customer-health.js"></script>
+    <script src="static/js/referral.js"></script>
+    <script src="static/js/customer-health-core.js"></script>
+    <script src="static/js/customer-health-print.js"></script>
+    <script src="static/js/customer-health-analysis.js"></script>
+    <script src="static/js/customer-health-documents.js"></script>
 
     <!-- 客户归属调整模态框 -->
     <div class="modal fade" id="assignmentModal" tabindex="-1">
@@ -1995,112 +2479,195 @@
         </div>
     </div>
 
-    <!-- 随访备注管理模态框 -->
-    <div class="modal fade" id="followupNotesModal" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+
+
+    <!-- 一键转诊模态框 -->
+    <div class="modal fade" id="referralModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="fas fa-sticky-note me-2"></i>随访备注管理
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title text-dark fw-bold">
+                        <i class="fas fa-hospital-alt text-danger me-2"></i>一键转诊
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
+                
                 <div class="modal-body">
-                    <div class="notes-tabs">
-                        <ul class="nav nav-tabs" id="notes-tab" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="add-note-tab" data-bs-toggle="tab" 
-                                        data-bs-target="#add-note" type="button" role="tab">
-                                    <i class="fas fa-plus me-1"></i>添加备注
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="notes-history-tab" data-bs-toggle="tab" 
-                                        data-bs-target="#notes-history" type="button" role="tab">
-                                    <i class="fas fa-history me-1"></i>备注历史
-                                </button>
-                            </li>
-                        </ul>
-                        
-                        <div class="tab-content" id="notes-tab-content">
-                            <!-- 添加备注选项卡 -->
-                            <div class="tab-pane fade show active" id="add-note" role="tabpanel">
-                                <div class="note-form mt-3">
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label for="note-type-select" class="form-label">备注类型</label>
-                                            <select class="form-select" id="note-type-select">
-                                                <option value="cooperation">客户配合度</option>
-                                                <option value="health_status">健康状况</option>
-                                                <option value="special_case">特殊情况</option>
-                                                <option value="follow_plan">后续计划</option>
-                                                <option value="other">其他</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label for="note-priority-select" class="form-label">重要程度</label>
-                                            <select class="form-select" id="note-priority-select">
-                                                <option value="normal">一般</option>
-                                                <option value="important">重要</option>
-                                                <option value="urgent">紧急</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label for="note-content-textarea" class="form-label">备注内容</label>
-                                        <textarea class="form-control" id="note-content-textarea" rows="4" 
-                                                  placeholder="请填写随访备注内容..."></textarea>
-                                    </div>
-                                    
-                                    <div class="text-end">
-                                        <button type="button" class="btn btn-primary" onclick="saveFollowupNote()">
-                                            <i class="fas fa-save me-1"></i>保存备注
-                                        </button>
+                    <div class="row">
+                        <!-- 左侧：转诊分析 -->
+                        <div class="col-md-6">
+                            <!-- 转诊原因分析 -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-stethoscope"></i> 转诊原因分析
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="referral-analysis">
+                                        <!-- 系统智能分析的转诊原因 -->
                                     </div>
                                 </div>
                             </div>
                             
-                            <!-- 备注历史选项卡 -->
-                            <div class="tab-pane fade" id="notes-history" role="tabpanel">
-                                <div class="notes-filter mt-3 mb-3">
-                                    <div class="row">
-                                        <div class="col-md-4">
-                                            <input type="text" class="form-control" id="notes-search" 
-                                                   placeholder="搜索备注内容...">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <select class="form-select" id="notes-type-filter">
-                                                <option value="">全部类型</option>
-                                                <option value="cooperation">客户配合度</option>
-                                                <option value="health_status">健康状况</option>
-                                                <option value="special_case">特殊情况</option>
-                                                <option value="follow_plan">后续计划</option>
-                                                <option value="other">其他</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <select class="form-select" id="notes-priority-filter">
-                                                <option value="">全部优先级</option>
-                                                <option value="normal">一般</option>
-                                                <option value="important">重要</option>
-                                                <option value="urgent">紧急</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <button class="btn btn-outline-primary w-100" onclick="filterNotes()">
-                                                <i class="fas fa-search"></i>
-                                            </button>
-                                        </div>
+                            <!-- 科室选择 -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-clinic-medical"></i> 推荐科室选择
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-2" id="department-selection">
+                                        <!-- 动态生成推荐科室 -->
                                     </div>
                                 </div>
-                                
-                                <div class="notes-list" id="notes-history-list">
-                                    <!-- 备注历史列表将通过JS动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧：转诊信息 -->
+                        <div class="col-md-6">
+                            <!-- 转诊单信息 -->
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-file-medical"></i> 转诊单信息
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <form id="referral-form">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <label class="form-label">转入科室 <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control auto-filled" id="selected-department" readonly>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">优先级 <span class="text-danger">*</span></label>
+                                                <select class="form-select" id="referral-priority">
+                                                    <option value="urgent">紧急</option>
+                                                    <option value="high">高</option>
+                                                    <option value="normal" selected>正常</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mt-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label">期望就诊时间</label>
+                                                <input type="date" class="form-control" id="referral-date">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">转诊医生</label>
+                                                <input type="text" class="form-control auto-filled" value="李医生" readonly>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <label class="form-label">转诊描述 <span class="text-danger">*</span></label>
+                                            <textarea class="form-control auto-filled" rows="4" id="referral-description"></textarea>
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            <label class="form-label">附加备注</label>
+                                            <textarea class="form-control" rows="2" id="referral-notes" placeholder="患者既往史、用药情况、其他需要说明的情况..."></textarea>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            
+                            <!-- 预约和通知选项 -->
+                            <div class="card">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-calendar-check"></i> 预约与通知
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="auto-appointment" checked>
+                                        <label class="form-check-label" for="auto-appointment">
+                                            <i class="fas fa-calendar-plus text-primary"></i> 自动预约挂号
+                                            <small class="text-muted d-block">系统将尝试自动为患者预约挂号</small>
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="patient-notification" checked>
+                                        <label class="form-check-label" for="patient-notification">
+                                            <i class="fas fa-sms text-success"></i> 短信通知患者
+                                            <small class="text-muted d-block">发送转诊通知和就诊提醒短信</small>
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="wechat-notification">
+                                        <label class="form-check-label" for="wechat-notification">
+                                            <i class="fas fa-weixin text-success"></i> 微信通知
+                                            <small class="text-muted d-block">通过微信发送转诊信息</small>
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="followup-reminder" checked>
+                                        <label class="form-check-label" for="followup-reminder">
+                                            <i class="fas fa-bell text-warning"></i> 设置随访提醒
+                                            <small class="text-muted d-block">就诊后1周自动设置随访任务</small>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> 取消
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="previewReferral()">
+                        <i class="fas fa-eye"></i> 预览转诊单
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="submitReferral()">
+                        <i class="fas fa-paper-plane"></i> 提交转诊
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 转诊成功模态框 -->
+    <div class="modal fade" id="successModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title text-dark fw-bold">
+                        <i class="fas fa-check-circle text-success me-2"></i>转诊成功
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                    <h5>转诊单已成功创建</h5>
+                    <p class="text-muted">转诊单号：<strong id="success-referral-id">REF1703500000001</strong></p>
+                    <div class="alert alert-info">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <div class="text-start">
+                                <div><strong>已完成操作：</strong></div>
+                                <div class="small">
+                                    ✓ 转诊单已发送至目标科室<br>
+                                    ✓ 已尝试自动预约挂号<br>
+                                    ✓ 短信通知已发送给患者<br>
+                                    ✓ 随访提醒已设置
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" onclick="printReferral()">
+                        <i class="fas fa-print"></i> 打印转诊单
+                    </button>
+                    <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+                        <i class="fas fa-check"></i> 确定
+                    </button>
                 </div>
             </div>
         </div>
@@ -2280,5 +2847,122 @@
     </div>
 
     <!-- 客户归属调整模态框 -->
+    
+    <!-- 新增随访任务模态框 -->
+    <div class="modal fade" id="createFollowupTaskModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-tasks me-2"></i>新增随访任务
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createTaskForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">任务类型</label>
+                                    <select class="form-select" id="taskType" required>
+                                        <option value="">请选择任务类型</option>
+                                        <option value="重大阳性检后随访">重大阳性检后随访</option>
+                                        <option value="重大阳性复查提醒">重大阳性复查提醒</option>
+                                        <option value="VIP检后随访">VIP检后随访</option>
+                                        <option value="重点公司检后随访">重点公司检后随访</option>
+                                        <option value="常规检后随访">常规检后随访</option>
+                                        <option value="检前提醒">检前提醒</option>
+                                        <option value="预约确认">预约确认</option>
+                                        <option value="年度复查提醒">年度复查提醒</option>
+                                        <option value="健康教育随访">健康教育随访</option>
+                                        <option value="营养指导随访">营养指导随访</option>
+                                        <option value="用药指导随访">用药指导随访</option>
+                                        <option value="定期随访">定期随访</option>
+                                        <option value="生活方式指导">生活方式指导</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">优先级</label>
+                                    <select class="form-select" id="taskPriority" required>
+                                        <option value="high">高</option>
+                                        <option value="medium" selected>中</option>
+                                        <option value="low">低</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">计划执行时间</label>
+                                    <input type="datetime-local" class="form-control" id="taskScheduleTime" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">负责人</label>
+                                    <select class="form-select" id="taskAssignee" required>
+                                        <option value="">请选择负责人</option>
+                                        <option value="current_user">当前用户</option>
+                                        <option value="health_manager">健康管理师</option>
+                                        <option value="doctor">医生</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">任务权重</label>
+                                    <input type="number" class="form-control" id="taskWeight" min="1" max="20" value="5" placeholder="任务权重(1-20)">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">预期时长（分钟）</label>
+                                    <input type="number" class="form-control" id="taskExpectedDuration" min="1" max="120" value="20" placeholder="预期时长">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">任务标题</label>
+                            <input type="text" class="form-control" id="taskTitle" placeholder="请输入任务标题" required>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">任务描述</label>
+                            <textarea class="form-control" id="taskDescription" rows="4" placeholder="请详细描述任务内容和要求"></textarea>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">任务要求</label>
+                            <textarea class="form-control" id="taskRequirements" rows="3" placeholder="请描述具体的任务要求和注意事项"></textarea>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" id="taskNotes" rows="2" placeholder="其他备注信息"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>取消
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitFollowupTask()">
+                        <i class="fas fa-save me-1"></i>创建任务
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 页面初始化脚本已移动到独立JS文件 -->
 </body>
-</html> 
+</html>

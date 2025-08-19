@@ -34,6 +34,32 @@
             }
         };
 
+        // 全局初始化任务视图函数
+        window.initializeTaskViews = function() {
+            console.log('手动初始化任务视图...');
+            
+            // 确保相关函数已定义
+            if (typeof debugDOMElements === 'function') {
+                debugDOMElements();
+            }
+            
+            if (typeof renderIntegratedTasksAndRecords === 'function') {
+                renderIntegratedTasksAndRecords();
+            }
+            
+            if (typeof window.switchTaskView === 'function') {
+                window.switchTaskView('recent');
+            } else {
+                console.warn('switchTaskView函数未定义，稍后重试...');
+                // 延迟重试
+                setTimeout(() => {
+                    if (typeof window.switchTaskView === 'function') {
+                        window.switchTaskView('recent');
+                    }
+                }, 1000);
+            }
+        };
+
         // 页面加载时初始化
         document.addEventListener('DOMContentLoaded', function() {
             initializeCustomerHealth();
@@ -960,7 +986,10 @@
                 operatorName: '客服小王',
                 followupCreated: false,
                 relatedPlanId: null,
-                planExecuted: false
+                planExecuted: false,
+                relatedTaskId: 'T001',
+                taskTitle: '血压监测随访',
+                taskDescription: '提醒患者每日测量血压并记录数据'
             },
             {
                 id: 4,
@@ -980,7 +1009,10 @@
                 operatorName: '李医生',
                 followupCreated: true,
                 relatedPlanId: null,
-                planExecuted: false
+                planExecuted: false,
+                relatedTaskId: 'T002',
+                taskTitle: '糖尿病饮食指导',
+                taskDescription: '向患者详细说明糖尿病饮食注意事项，制定个性化饮食方案'
             },
             // 增加其他随访方式的示例记录
             {
@@ -1021,7 +1053,10 @@
                 operatorName: '营养师李莉',
                 followupCreated: true,
                 relatedPlanId: 2,
-                planExecuted: true
+                planExecuted: true,
+                relatedTaskId: 'T003',
+                taskTitle: '营养餐单制定',
+                taskDescription: '根据患者身体状况和检查结果，制定个性化营养餐单和运动计划'
             }
         ];
 
@@ -1405,6 +1440,273 @@
             }
         }
 
+        // 查看随访记录详情
+        function viewRecordDetail(recordId) {
+            console.log('查看随访记录详情:', recordId);
+            
+            // 获取记录数据
+            const record = getRecordById(recordId);
+            if (!record) {
+                showMessage('未找到对应的随访记录', 'error');
+                return;
+            }
+            
+            // 填充模态框数据
+            populateRecordDetailModal(record);
+            
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
+            modal.show();
+        }
+        
+        // 根据ID获取记录数据
+        function getRecordById(recordId) {
+            // 先在callRecordsData中查找
+            if (callRecordsData && Array.isArray(callRecordsData)) {
+                const callRecord = callRecordsData.find(record => record.id == recordId);
+                if (callRecord) {
+                    return callRecord;
+                }
+            }
+            
+            // 再在enhancedFollowupData中查找
+            if (typeof enhancedFollowupData !== 'undefined' && enhancedFollowupData.followUpRecords) {
+                const followupRecord = enhancedFollowupData.followUpRecords.find(record => record.id == recordId);
+                if (followupRecord) {
+                    return followupRecord;
+                }
+            }
+            
+            // 最后在sampleData中查找
+            if (typeof sampleData !== 'undefined' && sampleData.followUpRecords) {
+                const sampleRecord = sampleData.followUpRecords.find(record => record.id == recordId);
+                if (sampleRecord) {
+                    return sampleRecord;
+                }
+            }
+            
+            return null;
+        }
+        
+        // 填充模态框数据
+        function populateRecordDetailModal(record) {
+            console.log('填充记录详情:', record);
+            
+            // 任务计划信息
+            document.getElementById('detail-followup-type').value = record.followUpType || record.type || '';
+            document.getElementById('detail-planned-time').value = formatDateTimeForInput(record.followUpDate || record.plannedTime || '');
+            document.getElementById('detail-priority').value = record.priority || 'medium';
+            document.getElementById('detail-task-weight').value = record.taskWeight || record.weight || 5;
+            document.getElementById('detail-expected-duration').value = record.expectedDuration || 20;
+            document.getElementById('detail-task-requirements').value = record.taskRequirements || record.requirements || '';
+            
+            // 随访记录内容
+            document.getElementById('detail-contact-time').value = formatDateTimeForInput(record.callTime || record.contactTime || record.followUpDate || '');
+            document.getElementById('detail-contact-method').value = record.method || record.contactMethod || 'phone';
+            document.getElementById('detail-contact-result').value = record.status || record.contactResult || 'success';
+            document.getElementById('detail-actual-duration').value = record.duration || record.actualDuration || 0;
+            document.getElementById('detail-operator').value = record.operatorName || record.operator || '';
+            document.getElementById('detail-assignee').value = record.assignee || record.taskAssignee || '';
+            
+            // 随访内容详情
+            document.getElementById('detail-main-content').value = record.content || record.mainContent || '';
+            document.getElementById('detail-customer-feedback').value = record.customerFeedback || '';
+            document.getElementById('detail-health-status').value = record.healthStatus || '';
+            document.getElementById('detail-compliance').value = record.compliance || 'good';
+            document.getElementById('detail-concerns').value = record.concerns || '';
+            
+            // 建议和后续计划
+            document.getElementById('detail-lifestyle-advice').value = record.lifestyleAdvice || '';
+            document.getElementById('detail-medication-advice').value = record.medicationAdvice || '';
+            document.getElementById('detail-examination-advice').value = record.examinationAdvice || '';
+            document.getElementById('detail-next-contact').value = formatDateTimeForInput(record.nextFollowUpDate || record.nextContact || '');
+            
+            // 附加信息
+            document.getElementById('detail-quality-rating').value = record.qualityRating || record.quality || 4;
+            document.getElementById('detail-has-recording').checked = record.hasRecording || false;
+            document.getElementById('detail-has-transcription').checked = !!record.transcription;
+            document.getElementById('detail-notes').value = record.notes || '';
+            
+            // 存储当前记录ID供保存时使用
+            window.currentRecordId = record.id;
+        }
+        
+        // 格式化日期时间为input可用格式
+        function formatDateTimeForInput(dateString) {
+            if (!dateString) return '';
+            
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) return '';
+                
+                // 转换为本地时间的ISO字符串 (去掉末尾的Z)
+                const localISOTime = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                return localISOTime;
+            } catch (e) {
+                console.error('日期格式化错误:', e);
+                return '';
+            }
+        }
+        
+        // 保存记录详情修改
+        function saveRecordDetail() {
+            if (!window.currentRecordId) {
+                showMessage('未找到要保存的记录ID', 'error');
+                return;
+            }
+            
+            // 收集表单数据
+            const updatedRecord = {
+                id: window.currentRecordId,
+                // 任务计划信息
+                followUpType: document.getElementById('detail-followup-type').value,
+                plannedTime: document.getElementById('detail-planned-time').value,
+                priority: document.getElementById('detail-priority').value,
+                taskWeight: parseInt(document.getElementById('detail-task-weight').value) || 5,
+                expectedDuration: parseInt(document.getElementById('detail-expected-duration').value) || 20,
+                taskRequirements: document.getElementById('detail-task-requirements').value,
+                
+                // 随访记录内容
+                contactTime: document.getElementById('detail-contact-time').value,
+                contactMethod: document.getElementById('detail-contact-method').value,
+                contactResult: document.getElementById('detail-contact-result').value,
+                actualDuration: parseInt(document.getElementById('detail-actual-duration').value) || 0,
+                operator: document.getElementById('detail-operator').value,
+                assignee: document.getElementById('detail-assignee').value,
+                
+                // 随访内容详情
+                mainContent: document.getElementById('detail-main-content').value,
+                customerFeedback: document.getElementById('detail-customer-feedback').value,
+                healthStatus: document.getElementById('detail-health-status').value,
+                compliance: document.getElementById('detail-compliance').value,
+                concerns: document.getElementById('detail-concerns').value,
+                
+                // 建议和后续计划
+                lifestyleAdvice: document.getElementById('detail-lifestyle-advice').value,
+                medicationAdvice: document.getElementById('detail-medication-advice').value,
+                examinationAdvice: document.getElementById('detail-examination-advice').value,
+                nextContact: document.getElementById('detail-next-contact').value,
+                
+                // 附加信息
+                qualityRating: parseInt(document.getElementById('detail-quality-rating').value) || 4,
+                hasRecording: document.getElementById('detail-has-recording').checked,
+                hasTranscription: document.getElementById('detail-has-transcription').checked,
+                notes: document.getElementById('detail-notes').value,
+                
+                // 更新时间
+                lastUpdated: new Date().toISOString()
+            };
+            
+            console.log('保存记录详情:', updatedRecord);
+            
+            // 这里应该调用API保存数据，现在只是模拟
+            // 在实际环境中，这里会发送到后端API
+            
+            // 模拟保存成功
+            setTimeout(() => {
+                showMessage('随访记录详情保存成功！', 'success');
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
+                if (modal) {
+                    modal.hide();
+                }
+                
+                // 刷新记录列表
+                renderCallRecords();
+                
+                // 清除当前记录ID
+                window.currentRecordId = null;
+            }, 500);
+        }
+        
+        // 导出记录详情
+        function exportRecordDetail() {
+            if (!window.currentRecordId) {
+                showMessage('未找到要导出的记录ID', 'error');
+                return;
+            }
+            
+            const record = getRecordById(window.currentRecordId);
+            if (!record) {
+                showMessage('未找到记录数据', 'error');
+                return;
+            }
+            
+            // 生成导出内容
+            const exportContent = generateRecordExportContent(record);
+            
+            // 创建下载
+            const blob = new Blob([exportContent], { type: 'text/plain;charset=utf-8' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `随访记录详情_${record.followUpType || '记录'}_${formatDate(new Date())}.txt`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            
+            showMessage('记录详情导出成功！', 'success');
+        }
+        
+        // 生成记录导出内容
+        function generateRecordExportContent(record) {
+            const content = `随访记录详情导出
+====================
+
+【任务计划信息】
+随访类型：${record.followUpType || record.type || ''}
+计划时间：${record.plannedTime || record.followUpDate || ''}
+优先级：${record.priority || ''}
+任务权重：${record.taskWeight || record.weight || ''}
+预期时长：${record.expectedDuration || ''}分钟
+任务要求：${record.taskRequirements || record.requirements || ''}
+
+【随访记录内容】
+联系时间：${record.contactTime || record.callTime || record.followUpDate || ''}
+联系方式：${record.contactMethod || record.method || ''}
+联系结果：${record.contactResult || record.status || ''}
+实际时长：${record.actualDuration || record.duration || ''}分钟
+操作人员：${record.operator || record.operatorName || ''}
+
+【随访内容详情】
+随访主要内容：
+${record.mainContent || record.content || ''}
+
+客户反馈：
+${record.customerFeedback || ''}
+
+健康状况：
+${record.healthStatus || ''}
+
+配合程度：${record.compliance || ''}
+关注问题：${record.concerns || ''}
+
+【建议和后续计划】
+生活方式建议：
+${record.lifestyleAdvice || ''}
+
+用药建议：
+${record.medicationAdvice || ''}
+
+检查建议：
+${record.examinationAdvice || ''}
+
+下次联系计划：${record.nextContact || record.nextFollowUpDate || ''}
+
+【附加信息】
+质量评分：${record.qualityRating || record.quality || ''}分
+录音状态：${record.hasRecording ? '有录音文件' : '无录音文件'}
+转文字状态：${record.transcription ? '有转文字内容' : '无转文字内容'}
+备注信息：${record.notes || ''}
+
+导出时间：${new Date().toLocaleString('zh-CN')}
+`;
+            return content;
+        }
+
         function createFollowupRecord() {
             showCreateFollowupModal();
         }
@@ -1433,6 +1735,12 @@
                         <p>请刷新页面重试</p>
                     </div>
                 `;
+                
+                // 隐藏分页控件
+                const paginationContainer = document.getElementById('completed-records-pagination');
+                if (paginationContainer) {
+                    paginationContainer.style.display = 'none';
+                }
                 return;
             }
 
@@ -1446,10 +1754,38 @@
                         <p>点击"发起外呼"开始第一次通话</p>
                     </div>
                 `;
+                
+                // 隐藏分页控件
+                const paginationContainer = document.getElementById('completed-records-pagination');
+                if (paginationContainer) {
+                    paginationContainer.style.display = 'none';
+                }
                 return;
             }
 
-            container.innerHTML = records.map(record => {
+            // 获取分页配置
+            const config = paginationConfig.completed || { currentPage: 1, pageSize: 5 };
+            const { currentPage, pageSize } = config;
+            
+            // 计算分页
+            const totalItems = records.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const currentPageRecords = records.slice(startIndex, endIndex);
+            
+            // 调试信息
+            console.log('已完成记录分页信息:', {
+                totalItems,
+                pageSize,
+                totalPages,
+                currentPage,
+                startIndex,
+                endIndex,
+                currentPageRecordsCount: currentPageRecords.length
+            });
+
+            container.innerHTML = currentPageRecords.map(record => {
                 const methodInfo = followupMethods.find(m => m.id === record.method) || { name: '电话随访', icon: 'fas fa-phone', color: '#28a745' };
                 const relatedPlan = record.relatedPlanId ? followupPlansData.find(p => p.id === record.relatedPlanId) : null;
                 
@@ -1476,38 +1812,40 @@
                                 </div>
                             ` : ''}
                         </div>
-                        <div class="record-actions">
-                            <button class="btn-record-action" onclick="viewCallDetails(${record.id})" title="查看详情">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            ${record.hasRecording ? `
-                                <button class="btn-record-action" onclick="playRecording(${record.id})" title="播放录音">
-                                    <i class="fas fa-play-circle"></i>
-                                </button>
-                            ` : ''}
-                            ${record.transcription ? `
-                                <button class="btn-record-action" onclick="viewTranscription(${record.id})" title="查看录音转文字">
-                                    <i class="fas fa-file-alt"></i>
-                                </button>
-                            ` : ''}
-                            ${!record.relatedPlanId ? `
-                                <button class="btn-record-action" onclick="associateWithPlan(${record.id})" title="关联随访计划">
-                                    <i class="fas fa-link"></i>
-                                </button>
-                            ` : ''}
-                            ${!record.followupCreated ? `
-                                <button class="btn-record-action" onclick="createFollowupFromCallRecord(${record.id})" title="创建随访记录">
-                                    <i class="fas fa-plus"></i>
-                                </button>
-                            ` : ''}
-                        </div>
                     </div>
                     <div class="record-content" style="margin-top: 8px; font-size: 14px; color: #495057;">
                         ${record.content}
                     </div>
+                    <div class="record-actions">
+                        <button class="btn-record-action btn-record-detail" onclick="viewRecordDetail(${record.id})" title="查看详情">
+                            <i class="fas fa-eye"></i>
+                            <span>详情</span>
+                        </button>
+                        ${record.hasRecording ? `
+                            <button class="btn-record-action" onclick="playRecording(${record.id})" title="播放录音">
+                                <i class="fas fa-play-circle"></i>
+                                <span>播放</span>
+                            </button>
+                        ` : ''}
+                        ${record.transcription ? `
+                            <button class="btn-record-action" onclick="viewTranscription(${record.id})" title="查看录音转文字">
+                                <i class="fas fa-file-alt"></i>
+                                <span>转文字</span>
+                            </button>
+                        ` : ''}
+                        ${!record.relatedPlanId ? `
+                            <button class="btn-record-action" onclick="associateWithPlan(${record.id})" title="关联随访计划">
+                                <i class="fas fa-link"></i>
+                                <span>关联计划</span>
+                            </button>
+                        ` : ''}
+                    </div>
                 </div>
                 `;
             }).join('');
+            
+            // 渲染分页控件
+            renderPagination('completed', currentPage, totalPages, totalItems);
         }
 
         function getCallStatusText(status) {
@@ -1552,12 +1890,7 @@
             if (successRateEl) successRateEl.textContent = `${successRate}%`;
         }
 
-        function viewCallDetails(callId) {
-            const record = callRecordsData.find(r => r.id === callId);
-            if (!record) return;
-
-            showCallDetailsModal(record);
-        }
+        // viewCallDetails函数已删除
 
         function viewTranscription(callId) {
             const record = callRecordsData.find(r => r.id === callId);
@@ -2153,12 +2486,526 @@
             return pendingTasks;
         }
 
-        // 渲染待办任务列表
+        // 当前显示的任务视图类型
+        let currentTaskView = 'recent';
+
+        // 调试函数：检查所有必要的DOM元素
+        function debugDOMElements() {
+            const elements = [
+                'recent-nav-btn', 'future-nav-btn', 'completed-nav-btn',
+                'recent-tasks-panel', 'future-tasks-panel', 'completed-records-panel',
+                'recent-tasks-list', 'future-tasks-list', 'call-records-list',
+                'recent-nav-count', 'future-nav-count', 'completed-nav-count'
+            ];
+            
+            console.log('=== DOM元素检查 ===');
+            elements.forEach(id => {
+                const element = document.getElementById(id);
+                console.log(`${id}: ${element ? '✓存在' : '✗缺失'}`);
+            });
+            console.log('==================');
+        }
+
+        // 渲染整合的任务和记录列表
+        function renderIntegratedTasksAndRecords() {
+            try {
+                renderTasksByTimeCategory();
+                renderCallRecords();
+                updateNavigationCounts();
+            } catch (error) {
+                console.error('渲染整合任务和记录时出错:', error);
+            }
+        }
+
+        // 按时间分类渲染任务
+        function renderTasksByTimeCategory() {
+            try {
+                console.log('开始渲染分类任务...');
+                const pendingTasks = getCurrentCustomerPendingTasks(currentCustomerId);
+                console.log('获取到待办任务数量:', pendingTasks.length);
+                
+                // 按时间分类任务
+                const today = new Date();
+                const threeDaysLater = new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000);
+                
+                const recentTasks = [];
+                const futureTasks = [];
+                
+                pendingTasks.forEach(task => {
+                    try {
+                        const taskDate = new Date(task.date);
+                        if (taskDate <= threeDaysLater) {
+                            recentTasks.push(task);
+                        } else {
+                            futureTasks.push(task);
+                        }
+                    } catch (err) {
+                        console.error('处理任务日期时出错:', err, task);
+                    }
+                });
+                
+                console.log('分类结果 - 最近任务:', recentTasks.length, '未来任务:', futureTasks.length);
+                
+                // 渲染最近需随访任务
+                const recentContainer = document.getElementById('recent-tasks-list');
+                if (recentContainer) {
+                    renderTaskGroup('recent-tasks-list', recentTasks, 'recent');
+                } else {
+                    console.error('找不到最近任务容器元素: recent-tasks-list');
+                }
+                
+                // 渲染未来随访任务
+                const futureContainer = document.getElementById('future-tasks-list');
+                if (futureContainer) {
+                    renderTaskGroup('future-tasks-list', futureTasks, 'future');
+                } else {
+                    console.error('找不到未来任务容器元素: future-tasks-list');
+                }
+    
+                // 存储任务数量供导航使用
+                const completedRecords = (typeof callRecordsData !== 'undefined' && callRecordsData) ? 
+                    callRecordsData.filter(record => record.customerId === currentCustomerId) : [];
+                
+                window.taskCounts = {
+                    recent: recentTasks.length,
+                    future: futureTasks.length,
+                    completed: completedRecords.length
+                };
+                
+                console.log('任务分类渲染完成');
+            } catch (error) {
+                console.error('按时间分类渲染任务时出错:', error);
+            }
+        }
+
+        // 更新导航按钮数量显示
+        function updateNavigationCounts() {
+            try {
+                if (window.taskCounts) {
+                    const recentCount = document.getElementById('recent-nav-count');
+                    const futureCount = document.getElementById('future-nav-count');
+                    const completedCount = document.getElementById('completed-nav-count');
+                    
+                    if (recentCount) recentCount.textContent = window.taskCounts.recent || 0;
+                    if (futureCount) futureCount.textContent = window.taskCounts.future || 0;
+                    if (completedCount) completedCount.textContent = window.taskCounts.completed || 0;
+                    
+                    console.log('导航计数更新:', window.taskCounts);
+                }
+            } catch (error) {
+                console.error('更新导航计数时出错:', error);
+            }
+        }
+
+        // 切换任务视图（全局函数）
+        window.switchTaskView = function(viewType) {
+            try {
+                console.log('切换任务视图到:', viewType);
+                currentTaskView = viewType;
+                
+                // 更新导航按钮状态
+                document.querySelectorAll('.task-nav-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const navBtn = document.getElementById(`${viewType}-nav-btn`);
+                if (navBtn) {
+                    navBtn.classList.add('active');
+                } else {
+                    console.warn(`导航按钮 ${viewType}-nav-btn 未找到`);
+                }
+                
+                // 更新内容面板显示
+                document.querySelectorAll('.task-content-panel').forEach(panel => {
+                    panel.classList.remove('active');
+                });
+                
+                let targetPanel = null;
+                if (viewType === 'recent') {
+                    targetPanel = document.getElementById('recent-tasks-panel');
+                } else if (viewType === 'future') {
+                    targetPanel = document.getElementById('future-tasks-panel');
+                } else if (viewType === 'completed') {
+                    targetPanel = document.getElementById('completed-records-panel');
+                }
+                
+                if (targetPanel) {
+                    targetPanel.classList.add('active');
+                    console.log(`已激活面板: ${targetPanel.id}`);
+                } else {
+                    console.warn(`目标面板未找到: ${viewType}`);
+                }
+            } catch (error) {
+                console.error('切换任务视图时出错:', error);
+            }
+        };
+
+        // 分页配置
+        const paginationConfig = {
+            recent: { currentPage: 1, pageSize: 5 },
+            future: { currentPage: 1, pageSize: 5 },
+            completed: { currentPage: 1, pageSize: 5 }
+        };
+
+        // 渲染任务组（带分页功能）
+        function renderTaskGroup(containerId, tasks, type) {
+            try {
+                console.log(`开始渲染${type}任务组...`);
+                const container = document.getElementById(containerId);
+                
+                if (!container) {
+                    console.error(`找不到容器元素: ${containerId}`);
+                    return;
+                }
+                
+                if (!tasks || tasks.length === 0) {
+                    console.log(`${type}任务为空，显示空状态`);
+                    const emptyMessage = {
+                        'recent': {
+                            icon: 'fas fa-clock',
+                            title: '暂无最近随访任务',
+                            desc: '当前没有需要紧急处理的随访任务'
+                        },
+                        'future': {
+                            icon: 'fas fa-calendar-plus',
+                            title: '暂无未来随访任务',
+                            desc: '当前没有计划中的未来随访任务'
+                        }
+                    };
+                    
+                    const msg = emptyMessage[type] || {
+                        icon: 'fas fa-info-circle',
+                        title: '暂无数据',
+                        desc: '没有可显示的内容'
+                    };
+                    
+                    container.innerHTML = `
+                        <div class="empty-tasks-state">
+                            <i class="${msg.icon}"></i>
+                            <p>${msg.title}</p>
+                            <small>${msg.desc}</small>
+                        </div>
+                    `;
+                    
+                    // 隐藏分页控件
+                    const paginationContainer = document.getElementById(`${type}-tasks-pagination`);
+                    if (paginationContainer) {
+                        paginationContainer.style.display = 'none';
+                    }
+                    return;
+                }
+                
+                console.log(`渲染${tasks.length}个${type}任务`);
+                
+                // 获取分页配置
+                const config = paginationConfig[type] || { currentPage: 1, pageSize: 5 };
+                const { currentPage, pageSize } = config;
+                
+                // 计算分页
+                const totalItems = tasks.length;
+                const totalPages = Math.ceil(totalItems / pageSize);
+                const startIndex = (currentPage - 1) * pageSize;
+                const endIndex = startIndex + pageSize;
+                const currentPageTasks = tasks.slice(startIndex, endIndex);
+                
+                try {
+                    const html = currentPageTasks.map(task => renderTaskAsRecord(task, type)).join('');
+                    container.innerHTML = html;
+                    console.log(`${type}任务组渲染完成`);
+                    
+                    // 渲染分页控件
+                    renderPagination(type, currentPage, totalPages, totalItems);
+                    
+                } catch (error) {
+                    console.error(`渲染${type}任务组HTML时出错:`, error);
+                    container.innerHTML = `
+                        <div class="empty-tasks-state">
+                            <i class="fas fa-exclamation-triangle text-danger"></i>
+                            <p>渲染任务时出错</p>
+                            <small>请查看控制台获取详细信息</small>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error(`渲染${type}任务组时出错:`, error);
+            }
+        }
+        
+        // 渲染分页控件
+        function renderPagination(type, currentPage, totalPages, totalItems) {
+            // 根据类型确定正确的分页容器ID
+            let containerId;
+            if (type === 'completed') {
+                containerId = 'completed-records-pagination';
+            } else {
+                containerId = `${type}-tasks-pagination`;
+            }
+            
+            const paginationContainer = document.getElementById(containerId);
+            if (!paginationContainer) {
+                console.log(`分页容器不存在: ${containerId}`);
+                return;
+            }
+            
+            // 如果只有一页或没有数据，隐藏分页控件
+            if (totalPages <= 1) {
+                console.log(`隐藏分页控件: ${type}, totalPages: ${totalPages}`);
+                paginationContainer.style.display = 'none';
+                return;
+            }
+            
+            console.log(`显示分页控件: ${type}, totalPages: ${totalPages}, currentPage: ${currentPage}`);
+            
+            paginationContainer.style.display = 'flex';
+            
+            const startItem = (currentPage - 1) * paginationConfig[type].pageSize + 1;
+            const endItem = Math.min(currentPage * paginationConfig[type].pageSize, totalItems);
+            
+            let paginationHtml = `
+                <div class="pagination-info">
+                    <span class="pagination-text">显示 ${startItem}-${endItem} 项，共 ${totalItems} 项</span>
+                </div>
+                <div class="pagination-controls">
+            `;
+            
+            // 上一页按钮
+            if (currentPage > 1) {
+                paginationHtml += `
+                    <button class="pagination-btn" onclick="changePage('${type}', ${currentPage - 1})">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                `;
+            } else {
+                paginationHtml += `
+                    <button class="pagination-btn" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                `;
+            }
+            
+            // 页码按钮
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+            
+            if (startPage > 1) {
+                paginationHtml += `
+                    <button class="pagination-btn" onclick="changePage('${type}', 1)">1</button>
+                `;
+                if (startPage > 2) {
+                    paginationHtml += `<span class="pagination-ellipsis">...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const isActive = i === currentPage;
+                paginationHtml += `
+                    <button class="pagination-btn ${isActive ? 'active' : ''}" 
+                            onclick="changePage('${type}', ${i})">
+                        ${i}
+                    </button>
+                `;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    paginationHtml += `<span class="pagination-ellipsis">...</span>`;
+                }
+                paginationHtml += `
+                    <button class="pagination-btn" onclick="changePage('${type}', ${totalPages})">${totalPages}</button>
+                `;
+            }
+            
+            // 下一页按钮
+            if (currentPage < totalPages) {
+                paginationHtml += `
+                    <button class="pagination-btn" onclick="changePage('${type}', ${currentPage + 1})">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                `;
+            } else {
+                paginationHtml += `
+                    <button class="pagination-btn" disabled>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                `;
+            }
+            
+            paginationHtml += `
+                </div>
+            `;
+            
+            paginationContainer.innerHTML = paginationHtml;
+        }
+        
+        // 切换页码
+        window.changePage = function(type, page) {
+            if (paginationConfig[type]) {
+                paginationConfig[type].currentPage = page;
+                
+                // 重新渲染对应的任务组
+                if (type === 'recent' || type === 'future') {
+                    renderTasksByTimeCategory();
+                } else if (type === 'completed') {
+                    refreshCallRecords();
+                }
+            }
+        }
+
+        // 将任务渲染为记录样式
+        function renderTaskAsRecord(task, type) {
+            try {
+                if (!task) {
+                    console.error('任务对象为空');
+                    return '';
+                }
+                
+                if (!task.id) {
+                    console.error('任务缺少ID:', task);
+                    task.id = 'task-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+                }
+                
+                // 安全获取任务类型配置
+                const typeConfig = (task.type && taskTypeConfig && taskTypeConfig[task.type]) ? 
+                    taskTypeConfig[task.type] : { icon: 'fas fa-tasks', color: '#6c757d' };
+                
+                // 安全处理日期
+                let taskDate;
+                try {
+                    taskDate = task.date ? new Date(task.date + ' ' + (task.dueTime || '09:00')) : new Date();
+                } catch (e) {
+                    console.error('解析任务日期出错:', e);
+                    taskDate = new Date();
+                }
+                
+                const now = new Date();
+                const isOverdue = taskDate < now;
+                const isToday = taskDate.toDateString() === now.toDateString();
+                
+                // 计算时间差
+                const timeDiff = Math.abs(taskDate - now);
+                const diffDays = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                const diffHours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const diffMinutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+                
+                let taskClass = 'task-record-item';
+                if (type === 'future') {
+                    taskClass += ' future-task';
+                }
+                if (isOverdue) {
+                    taskClass += ' overdue-task';
+                }
+                
+                let statusText = '待随访';
+                let statusClass = 'status-pending';
+                let timeStatusText = '';
+                
+                if (isOverdue) {
+                    statusText = '已逾期';
+                    statusClass = 'status-urgent';
+                    
+                    if (diffDays > 0) {
+                        timeStatusText = `逾期 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                    } else if (diffHours > 0) {
+                        timeStatusText = `逾期 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+                    } else {
+                        timeStatusText = `逾期 ${diffMinutes}分钟`;
+                    }
+                } else if (isToday) {
+                    statusText = '今日任务';
+                    statusClass = 'status-urgent';
+                    
+                    if (diffHours > 0) {
+                        timeStatusText = `${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}后执行`;
+                    } else {
+                        timeStatusText = `${diffMinutes}分钟后执行`;
+                    }
+                } else {
+                    if (diffDays > 0) {
+                        timeStatusText = `还有 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                    } else if (diffHours > 0) {
+                        timeStatusText = `还有 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+                    } else {
+                        timeStatusText = `还有 ${diffMinutes}分钟`;
+                    }
+                }
+                
+                // 安全获取任务描述
+                const taskDescription = (task.taskDetails && task.taskDetails.description) ? 
+                    task.taskDetails.description : '请联系客户进行随访';
+                
+                // 安全获取优先级
+                const priorityText = task.priority === 'high' ? '高优先级' : 
+                                    task.priority === 'medium' ? '中优先级' : '低优先级';
+                
+                return `
+                    <div class="${taskClass}" data-task-id="${task.id}">
+                        <div class="record-header">
+                            <div class="record-info">
+                                <div class="record-title">
+                                    <i class="${typeConfig.icon || 'fas fa-tasks'}" style="color: ${typeConfig.color || '#6c757d'}"></i>
+                                    ${task.type || '未分类任务'}
+                                </div>
+                                <div class="record-meta">
+                                    <span><i class="fas fa-clock me-1"></i>${task.date || '未设置日期'} ${task.dueTime || ''}</span>
+                                    <span class="time-status-text ${isOverdue ? 'text-danger' : (isToday ? 'text-warning' : 'text-success')}">
+                                        <i class="fas fa-hourglass-${isOverdue ? 'end' : 'half'} me-1"></i>${timeStatusText}
+                                    </span>
+                                    <span><i class="fas fa-user me-1"></i>${task.assignee || '未分配'}</span>
+                                    ${task.priority ? `<span><i class="fas fa-flag me-1"></i>${priorityText}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="task-status ${statusClass}">
+                                ${statusText}
+                            </div>
+                        </div>
+                        <div class="record-content">
+                            <p class="mb-2">${taskDescription}</p>
+                        </div>
+                        <div class="record-actions">
+                            <button class="btn btn-primary btn-sm" onclick="window.executeTaskInPlace('${task.id}')">
+                                <i class="fas fa-play me-1"></i>执行任务
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="window.viewTaskDetails('${task.id}')">
+                                <i class="fas fa-eye me-1"></i>查看详情
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('渲染任务记录时出错:', error, task);
+                return `
+                    <div class="task-record-item error-task">
+                        <div class="record-header">
+                            <div class="record-info">
+                                <div class="record-title">
+                                    <i class="fas fa-exclamation-triangle text-danger"></i>
+                                    任务渲染错误
+                                </div>
+                            </div>
+                        </div>
+                        <div class="record-content">
+                            <p class="mb-2 text-danger">此任务数据格式有误，无法正确显示</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // 保留原有的待办任务列表渲染（兼容旧代码）
         function renderPendingTasks() {
             const container = document.getElementById('pending-tasks-list');
             const countBadge = document.getElementById('pending-task-count');
             
-            if (!container) return;
+            if (!container) {
+                // 如果旧容器不存在，跳过旧的渲染逻辑
+                console.log('旧的pending-tasks-list容器不存在，使用新的整合渲染');
+                return;
+            }
             
             const pendingTasks = getCurrentCustomerPendingTasks(currentCustomerId);
             if (countBadge) {
@@ -2180,6 +3027,53 @@
                 const priorityText = task.priority === 'high' ? '高优先级' : 
                                    task.priority === 'medium' ? '中优先级' : '低优先级';
                 
+                // 计算时间状态
+                let taskDate;
+                try {
+                    taskDate = task.date ? new Date(task.date + ' ' + (task.dueTime || '09:00')) : new Date();
+                } catch (e) {
+                    taskDate = new Date();
+                }
+                
+                const now = new Date();
+                const isOverdue = taskDate < now;
+                const isToday = taskDate.toDateString() === now.toDateString();
+                
+                const timeDiff = Math.abs(taskDate - now);
+                const diffDays = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                const diffHours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const diffMinutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+                
+                let timeStatusText = '';
+                let timeStatusClass = '';
+                
+                if (isOverdue) {
+                    timeStatusClass = 'text-danger fw-bold';
+                    if (diffDays > 0) {
+                        timeStatusText = `已逾期 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                    } else if (diffHours > 0) {
+                        timeStatusText = `已逾期 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+                    } else {
+                        timeStatusText = `已逾期 ${diffMinutes}分钟`;
+                    }
+                } else if (isToday) {
+                    timeStatusClass = 'text-warning fw-bold';
+                    if (diffHours > 0) {
+                        timeStatusText = `${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}后执行`;
+                    } else {
+                        timeStatusText = `${diffMinutes}分钟后执行`;
+                    }
+                } else {
+                    timeStatusClass = 'text-success';
+                    if (diffDays > 0) {
+                        timeStatusText = `还有 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                    } else if (diffHours > 0) {
+                        timeStatusText = `还有 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+                    } else {
+                        timeStatusText = `还有 ${diffMinutes}分钟`;
+                    }
+                }
+                
                 return `
                     <div class="pending-task-item" data-task-id="${task.id}">
                         <div class="task-header">
@@ -2194,6 +3088,9 @@
                         <div class="task-details">
                             <div class="task-info">
                                 <span class="task-date">计划时间：${task.date} ${task.dueTime || ''}</span>
+                                <span class="task-time-status ${timeStatusClass}">
+                                    <i class="fas fa-hourglass-${isOverdue ? 'end' : 'half'} me-1"></i>${timeStatusText}
+                                </span>
                                 <span class="task-assignee">负责人：${task.assignee}</span>
                             </div>
                             <div class="task-content">
@@ -2211,66 +3108,231 @@
                     </div>
                 `;
             }).join('');
-            
-            // 渲染相关的随访记录预览
-            renderTaskRecordsPreview();
         }
-        
-        // 渲染任务相关的随访记录预览
-        function renderTaskRecordsPreview() {
-            const previewContainer = document.getElementById('task-records-preview');
-            const recordsList = document.getElementById('recent-records-list');
-            
-            if (!previewContainer || !recordsList) return;
-            
-            // 获取当前客户最近的随访记录
-            const recentRecords = getCurrentCustomerFollowupRecords(currentCustomerId)
-                .sort((a, b) => new Date(b.callTime) - new Date(a.callTime))
-                .slice(0, 3); // 只显示最近3条
-            
-            if (recentRecords.length === 0) {
-                previewContainer.style.display = 'none';
+
+        // 在当前页面内执行任务（新方式）
+        window.executeTaskInPlace = function(taskId) {
+            const task = sampleData.tasks.find(t => t.id === taskId);
+            if (!task) {
+                showMessage('任务不存在', 'error');
                 return;
             }
             
-            previewContainer.style.display = 'block';
-            recordsList.innerHTML = recentRecords.map(record => {
-                const methodName = getMethodName(record.method);
-                const truncatedContent = record.content.length > 50 ? 
-                    record.content.substring(0, 50) + '...' : record.content;
-                
-                return `
-                    <div class="recent-record-item" onclick="viewCallDetails(${record.id})">
-                        <div class="recent-record-header">
-                            <span class="recent-record-title">${methodName} - ${record.result || '已完成'}</span>
-                            <span class="recent-record-time">${record.callTime}</span>
-                        </div>
-                        <div class="recent-record-content">${truncatedContent}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-        
-        // 获取当前客户的随访记录
-        function getCurrentCustomerFollowupRecords(customerId) {
-            if (!callRecordsData) return [];
-            return callRecordsData.filter(record => record.customerId === customerId);
-        }
-        
-        // 查看全部记录（切换到随访记录选项卡）
-        function viewAllRecords() {
-            const recordsTab = document.querySelector('a[href="#call-records-tab"]');
-            if (recordsTab) {
-                recordsTab.click();
-            }
-        }
-        
-        // 创建随访记录的快捷入口（兼容性函数）
-        function createFollowupRecord() {
-            showCreateFollowupModal();
+            // 显示随访方式选择模态框
+            showFollowupMethodSelection(task);
         }
 
-        // 执行待办任务
+        // 显示随访方式选择模态框
+        function showFollowupMethodSelection(task) {
+            const modalHtml = `
+                <div class="modal fade" id="followupMethodModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-play-circle me-2"></i>
+                                    执行随访任务
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="task-info-summary mb-3">
+                                    <h6><i class="fas fa-tasks me-2"></i>${task.type}</h6>
+                                    <p class="text-muted mb-1">${task.taskDetails?.description || '请联系客户进行随访'}</p>
+                                    <small class="text-info">
+                                        <i class="fas fa-clock me-1"></i>计划时间：${task.date} ${task.dueTime || ''}
+                                    </small>
+                                </div>
+                                
+                                <div class="method-selection">
+                                    <h6 class="mb-3">请选择随访方式：</h6>
+                                    <div class="method-options">
+                                        <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'phone')">
+                                            <div class="method-icon">
+                                                <i class="fas fa-phone text-success"></i>
+                                            </div>
+                                            <div class="method-info">
+                                                <div class="method-name">电话随访</div>
+                                                <div class="method-desc">通过电话进行随访</div>
+                                            </div>
+                                            <i class="fas fa-chevron-right"></i>
+                                        </div>
+                                        
+                                        <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'video')">
+                                            <div class="method-icon">
+                                                <i class="fas fa-video text-primary"></i>
+                                            </div>
+                                            <div class="method-info">
+                                                <div class="method-name">视频随访</div>
+                                                <div class="method-desc">通过视频通话进行随访</div>
+                                            </div>
+                                            <i class="fas fa-chevron-right"></i>
+                                        </div>
+                                        
+                                        <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'message')">
+                                            <div class="method-icon">
+                                                <i class="fas fa-comment text-info"></i>
+                                            </div>
+                                            <div class="method-info">
+                                                <div class="method-name">短信随访</div>
+                                                <div class="method-desc">通过短信进行随访</div>
+                                            </div>
+                                            <i class="fas fa-chevron-right"></i>
+                                        </div>
+                                        
+                                        <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'visit')">
+                                            <div class="method-icon">
+                                                <i class="fas fa-user-md text-warning"></i>
+                                            </div>
+                                            <div class="method-info">
+                                                <div class="method-name">面访随访</div>
+                                                <div class="method-desc">面对面进行随访</div>
+                                            </div>
+                                            <i class="fas fa-chevron-right"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 移除旧模态框
+            const oldModal = document.getElementById('followupMethodModal');
+            if (oldModal) {
+                oldModal.remove();
+            }
+            
+            // 添加新模态框
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('followupMethodModal'));
+            modal.show();
+        }
+
+        // 使用指定方式执行任务
+        function executeTaskWithMethod(taskId, method) {
+            const task = sampleData.tasks.find(t => t.id === taskId);
+            if (!task) {
+                showMessage('任务不存在', 'error');
+                return;
+            }
+
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('followupMethodModal'));
+            if (modal) {
+                modal.hide();
+            }
+
+            // 标记任务为执行中
+            task.status = 'in_progress';
+            task.startExecutionTime = new Date().toLocaleString();
+            task.selectedMethod = method;
+
+            // 显示执行提示
+            const methodNames = {
+                'phone': '电话随访',
+                'video': '视频随访', 
+                'message': '短信随访',
+                'visit': '面访随访'
+            };
+            
+            showMessage(`正在执行${methodNames[method]}：${task.type}`, 'info');
+
+            // 根据选择的方式执行不同逻辑
+            switch(method) {
+                case 'phone':
+                    executePhoneFollowup(task);
+                    break;
+                case 'video':
+                    executeVideoFollowup(task);
+                    break;
+                case 'message':
+                    executeMessageFollowup(task);
+                    break;
+                case 'visit':
+                    executeVisitFollowup(task);
+                    break;
+            }
+
+            // 更新任务显示
+            renderIntegratedTasksAndRecords();
+        }
+
+        // 执行电话随访
+        function executePhoneFollowup(task) {
+            showMessage('正在拨打电话...', 'info');
+            
+            setTimeout(() => {
+                const duration = Math.floor(Math.random() * 15) + 5; // 5-20分钟
+                const newRecord = {
+                    id: Date.now(),
+                    customerId: currentCustomerId,
+                    callTime: new Date().toLocaleString(),
+                    duration: duration,
+                    callType: 'followup',
+                    method: 'phone',
+                    status: 'completed',
+                    content: `执行任务：${task.type}\n${task.taskDetails?.description || '随访内容'}，客户理解并配合。`,
+                    transcription: '通话记录：详细说明了相关事项，客户表示理解。',
+                    complianceRating: {
+                        communication: Math.floor(Math.random() * 2) + 4, // 4-5
+                        attitude: Math.floor(Math.random() * 2) + 4,
+                        cooperation: Math.floor(Math.random() * 2) + 4
+                    },
+                    operatorName: '当前操作员',
+                    followupCreated: true,
+                    relatedTaskId: task.id
+                };
+                
+                callRecordsData.push(newRecord);
+                
+                // 标记任务为已完成
+                task.status = 'completed';
+                task.completedTime = new Date().toLocaleString();
+                task.executedRecordId = newRecord.id;
+                
+                renderIntegratedTasksAndRecords();
+                
+                showMessage('电话随访完成，记录已保存', 'success');
+            }, 2000);
+        }
+
+        // 执行短信随访
+        function executeMessageFollowup(task) {
+            showMessage('正在发送短信...', 'info');
+            
+            setTimeout(() => {
+                const newRecord = {
+                    id: Date.now(),
+                    customerId: currentCustomerId,
+                    callTime: new Date().toLocaleString(),
+                    duration: 0,
+                    callType: 'message',
+                    method: 'message',
+                    status: 'completed',
+                    content: `执行任务：${task.type}\n发送短信内容：${task.taskDetails?.description || '健康随访提醒短信已发送'}`,
+                    transcription: '短信已成功发送，客户已读。',
+                    operatorName: '当前操作员',
+                    followupCreated: true,
+                    relatedTaskId: task.id
+                };
+                
+                callRecordsData.push(newRecord);
+                
+                task.status = 'completed';
+                task.completedTime = new Date().toLocaleString();
+                task.executedRecordId = newRecord.id;
+                
+                renderIntegratedTasksAndRecords();
+                
+                showMessage('短信随访完成，记录已保存', 'success');
+            }, 1000);
+        }
+
+        // 执行待办任务（保留原有方式）
         function executeTask(taskId) {
             const task = sampleData.tasks.find(t => t.id === taskId);
             if (!task) {
@@ -2299,6 +3361,44 @@
             
             // 显示任务执行引导
             showTaskExecutionGuide(task);
+        }
+
+        // 随访记录视图切换功能
+        function switchToRecordsListView() {
+            const listView = document.getElementById('followup-records-list-view');
+            const calendarView = document.getElementById('followup-records-calendar-view');
+            const listBtn = document.getElementById('records-list-view-btn');
+            const calendarBtn = document.getElementById('records-calendar-view-btn');
+            
+            if (listView && calendarView && listBtn && calendarBtn) {
+                listView.style.display = 'block';
+                calendarView.style.display = 'none';
+                listBtn.classList.add('active');
+                calendarBtn.classList.remove('active');
+                
+                // 重新渲染列表视图
+                renderIntegratedTasksAndRecords();
+            }
+        }
+
+        // 删除了旧的switchToRecordsCalendarView函数，使用新的FullCalendar版本
+
+        // 日历月份切换
+        function changeRecordsCalendarMonth(delta) {
+            if (calendar) {
+                const currentDate = calendar.getDate();
+                const newDate = new Date(currentDate);
+                newDate.setMonth(newDate.getMonth() + delta);
+                calendar.gotoDate(newDate);
+            }
+        }
+
+        // 注：原有的renderRecordsCalendar和generateRecordsCalendarHTML函数已被FullCalendar替代
+
+        // 显示日期详情模态框
+        function showDayRecordsModal(dateStr, tasks, records) {
+            // 实现显示某一天的任务和记录详情
+            console.log('显示日期详情:', dateStr, tasks, records);
         }
 
         // 显示任务执行引导
@@ -2373,14 +3473,14 @@
         }
 
         // 查看任务详情
-        function viewTaskDetails(taskId) {
+        window.viewTaskDetails = function(taskId) {
             const task = sampleData.tasks.find(t => t.id === taskId);
             if (!task) {
                 showMessage('任务不存在', 'error');
                 return;
             }
             
-            showMessage('查看任务详情功能开发中...', 'info');
+            showTaskDetailsModal(task);
         }
 
         // 显示任务完成处理模态框
@@ -2792,7 +3892,7 @@
                         <div class="executed-record-info" style="margin-top: 8px; padding: 8px; background: #f8f9fa; border-radius: 4px; font-size: 12px; color: #666;">
                             <i class="fas fa-check-circle me-1 text-success"></i>
                             已于 ${executedRecord.callTime} 执行，操作人：${executedRecord.operatorName}
-                            <span class="view-record-link" onclick="viewCallDetails(${executedRecord.id})" style="color: #007bff; cursor: pointer; text-decoration: underline; margin-left: 8px;">查看记录</span>
+                            <!-- 查看记录链接已删除 -->
                         </div>
                     ` : ''}
                     <div class="plan-actions">
@@ -2937,6 +4037,9 @@
             console.log('当前日期:', currentYear, currentMonth + 1);
             
             // 获取当前客户的随访计划
+            console.log('当前客户ID:', currentCustomerId);
+            console.log('所有计划数据:', followupPlansData);
+            
             const customerPlans = followupPlansData.filter(plan => plan.customerId === currentCustomerId);
             console.log('当前客户的计划数量:', customerPlans.length);
             console.log('当前客户的计划详情:', customerPlans.map(p => ({
@@ -3231,7 +4334,7 @@
                         cellClass += ' today';
                     }
                     
-                    html += `<td class="${cellClass}" onclick="selectCalendarDay('${dateStr}')">`;
+                    html += `<td class="${cellClass}" data-date="${dateStr}">`;
                     html += `<div class="day-number">${current.getDate()}</div>`;
                     html += '<div class="day-events">';
                     
@@ -3240,7 +4343,10 @@
                     displayPlans.forEach(plan => {
                         const statusClass = getEventStatusClass(plan);
                         const shortTitle = plan.title.length > 12 ? plan.title.substring(0, 12) + '...' : plan.title;
-                        html += `<div class="event-item ${statusClass}" onclick="event.stopPropagation(); viewPlanDetails(${plan.id})" title="${plan.title} - ${plan.scheduledTime}">`;
+                        html += `<div class="event-item ${statusClass} clickable-plan" 
+                                      data-plan-id="${plan.id}" 
+                                      title="${plan.title} - ${plan.scheduledTime}"
+                                      onclick="event.stopPropagation(); console.log('点击计划事件:', ${plan.id}); handlePlanClick(${plan.id});">`;
                         html += `<div style="font-size: 9px; opacity: 0.9;">${plan.scheduledTime}</div>`;
                         html += `<div style="font-weight: 500;">${shortTitle}</div>`;
                         html += '</div>';
@@ -3248,7 +4354,7 @@
                     
                     // 如果有更多计划，显示省略指示
                     if (dayPlans.length > 3) {
-                        html += `<div class="event-item more-events" onclick="event.stopPropagation(); selectCalendarDay('${dateStr}')" title="点击查看全部${dayPlans.length}个计划">`;
+                        html += `<div class="event-item more-events" data-show-more="${dateStr}" title="点击查看全部${dayPlans.length}个计划">`;
                         html += `+${dayPlans.length - 3}更多`;
                         html += '</div>';
                     }
@@ -3261,6 +4367,12 @@
             }
             
             console.log('日历表格HTML生成完成');
+            
+            // 在DOM更新后添加事件监听
+            setTimeout(() => {
+                addCalendarEventListeners();
+            }, 100);
+            
             return html;
         }
 
@@ -3344,6 +4456,269 @@
                 return 'event-overdue';
             }
             return 'event-pending';
+        }
+
+        // 添加日历事件监听器
+        function addCalendarEventListeners() {
+            const calendarContainer = document.getElementById('calendar-container');
+            if (!calendarContainer) return;
+            
+            // 移除之前的事件监听器
+            calendarContainer.removeEventListener('click', handleCalendarClick);
+            
+            // 添加事件监听器
+            calendarContainer.addEventListener('click', handleCalendarClick);
+        }
+        
+        // 注：原有的addRecordsCalendarEventListeners和handleRecordsCalendarClick函数已被FullCalendar的事件处理替代
+        
+        // FullCalendar实例
+        let calendar = null;
+
+        // 初始化FullCalendar
+        function initFullCalendar() {
+            const calendarEl = document.getElementById('fullcalendar-container');
+            if (!calendarEl) {
+                console.error('FullCalendar容器未找到');
+                return;
+            }
+
+            // 销毁之前的日历实例
+            if (calendar) {
+                calendar.destroy();
+            }
+
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'zh-cn',
+                headerToolbar: {
+                    left: 'prev title next',
+                    center: '',
+                    right: 'today'
+                },
+                buttonText: {
+                    today: '今天',
+                    prev: '‹',
+                    next: '›'
+                },
+                height: 'auto',
+                eventDisplay: 'block',
+                dayMaxEvents: 3,
+                moreLinkClick: 'day',
+                dateClick: function(info) {
+                    selectCalendarDay(info.dateStr);
+                },
+                eventClick: function(info) {
+                    info.jsEvent.preventDefault();
+                    const eventId = info.event.id;
+                    const eventType = info.event.extendedProps.type;
+                    
+                    if (eventType === 'plan') {
+                        viewPlanDetails(parseInt(eventId));
+                    } else if (eventType === 'record') {
+                        // 记录详情查看已删除
+                    }
+                },
+                eventDidMount: function(info) {
+                    // 为不同类型的事件添加样式
+                    const eventType = info.event.extendedProps.type;
+                    const status = info.event.extendedProps.status;
+                    
+                    // 设置data属性用于CSS选择器
+                    info.el.setAttribute('data-event-type', eventType);
+                    info.el.setAttribute('data-status', status);
+                    
+                    // 添加工具提示
+                    const startDate = info.event.start;
+                    const dateStr = startDate ? startDate.toLocaleDateString('zh-CN') : '';
+                    const timeStr = info.event.extendedProps.time || '';
+                    
+                    let tooltipText = info.event.extendedProps.originalTitle || info.event.title;
+                    if (dateStr) tooltipText += `\n日期: ${dateStr}`;
+                    if (timeStr) tooltipText += `\n时间: ${timeStr}`;
+                    if (status) tooltipText += `\n状态: ${getStatusText(status)}`;
+                    
+                    info.el.title = tooltipText;
+                    info.el.style.cursor = 'pointer';
+                    
+                    // 自定义事件内容显示
+                    const titleElement = info.el.querySelector('.fc-event-title');
+                    if (titleElement) {
+                        // 清空原内容
+                        titleElement.innerHTML = '';
+                        
+                        // 添加状态图标
+                        const iconElement = document.createElement('i');
+                        if (eventType === 'plan') {
+                            iconElement.className = 'fas fa-tasks me-1';
+                        } else if (eventType === 'record') {
+                            iconElement.className = 'fas fa-phone me-1';
+                        }
+                        titleElement.appendChild(iconElement);
+                        
+                        // 添加任务名称
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'event-name';
+                        nameSpan.textContent = info.event.extendedProps.originalTitle || info.event.title.split('\n')[0];
+                        titleElement.appendChild(nameSpan);
+                        
+                        // 添加时间信息（如果有）
+                        if (timeStr) {
+                            const timeSpan = document.createElement('span');
+                            timeSpan.className = 'event-time';
+                            timeSpan.textContent = timeStr;
+                            titleElement.appendChild(timeSpan);
+                        }
+                    }
+                }
+            });
+
+            calendar.render();
+            loadCalendarEvents();
+        }
+        
+        // 状态文本转换函数
+        function getStatusText(status) {
+            const statusMap = {
+                'completed': '已完成',
+                'pending': '待处理',
+                'overdue': '已逾期',
+                'today': '今日任务',
+                'in_progress': '进行中'
+            };
+            return statusMap[status] || status;
+        }
+
+        // 加载日历事件
+        function loadCalendarEvents() {
+            if (!calendar) return;
+            
+            const events = [];
+            
+            // 添加随访计划事件
+            if (followupPlansData && followupPlansData.length > 0) {
+                followupPlansData.forEach(plan => {
+                    // 判断任务状态
+                    let status = plan.status || 'pending';
+                    const today = new Date().toISOString().split('T')[0];
+                    const planDate = plan.scheduledDate;
+                    
+                    if (planDate === today && status === 'pending') {
+                        status = 'today';
+                    } else if (planDate < today && status === 'pending') {
+                        status = 'overdue';
+                    }
+                    
+                    // 设置任务标题
+                    let eventTitle = plan.title || '随访任务';
+                    
+                    const event = {
+                        id: plan.id.toString(),
+                        title: eventTitle,
+                        start: plan.scheduledDate,
+                        extendedProps: {
+                            type: 'plan',
+                            status: status,
+                            time: plan.scheduledTime || '',
+                            description: plan.description || '',
+                            originalTitle: plan.title || '随访任务'
+                        }
+                    };
+                    events.push(event);
+                });
+            }
+            
+            // 添加随访记录事件
+            if (callRecordsData && callRecordsData.length > 0) {
+                callRecordsData.forEach(record => {
+                    const recordDate = record.callTime.split('T')[0];
+                    const recordTime = record.callTime.split('T')[1]?.substring(0, 5) || '';
+                    
+                    // 生成简洁的记录标题
+                    let recordTitle = '随访记录';
+                    if (record.duration && record.duration > 0) {
+                        recordTitle += ` (${record.duration}分)`;
+                    }
+                    
+                    const event = {
+                        id: record.id.toString(),
+                        title: recordTitle,
+                        start: recordDate,
+                        extendedProps: {
+                            type: 'record',
+                            status: 'completed',
+                            time: recordTime,
+                            method: record.method || 'phone',
+                            duration: record.duration || 0
+                        }
+                    };
+                    events.push(event);
+                });
+            }
+            
+            calendar.removeAllEvents();
+            calendar.addEventSource(events);
+            
+            console.log('日历事件加载完成，共', events.length, '个事件');
+        }
+
+        // 切换到日历视图时初始化FullCalendar
+        function switchToRecordsCalendarView() {
+            // 隐藏列表视图
+            document.getElementById('followup-records-list-view').style.display = 'none';
+            document.getElementById('followup-records-calendar-view').style.display = 'block';
+            
+            // 更新按钮状态
+            document.getElementById('records-list-view-btn').classList.remove('active');
+            document.getElementById('records-calendar-view-btn').classList.add('active');
+            
+            // 延迟初始化日历，确保容器已显示
+            setTimeout(() => {
+                initFullCalendar();
+            }, 100);
+        }
+
+        // 简化的计划点击处理函数
+        function handlePlanClick(planId) {
+            console.log('执行计划点击处理，planId:', planId);
+            try {
+                // 直接调用viewPlanDetails函数
+                viewPlanDetails(planId);
+            } catch (error) {
+                console.error('处理计划点击时出错:', error);
+                // 如果viewPlanDetails函数出错，显示简单的信息
+                showMessage(`查看计划详情：ID ${planId}`, 'info');
+            }
+        }
+
+        // 处理日历点击事件
+        function handleCalendarClick(event) {
+            const target = event.target;
+            const dayCell = target.closest('.calendar-day-cell');
+            
+            if (!dayCell) return;
+            
+            // 检查是否点击的是具体的计划事件
+            const eventItem = target.closest('.event-item');
+            if (eventItem) {
+                if (eventItem.dataset.planId) {
+                    // 点击的是具体计划
+                    event.stopPropagation();
+                    viewPlanDetails(parseInt(eventItem.dataset.planId));
+                    return;
+                } else if (eventItem.dataset.showMore) {
+                    // 点击的是"更多"按钮
+                    event.stopPropagation();
+                    selectCalendarDay(eventItem.dataset.showMore);
+                    return;
+                }
+            }
+            
+            // 点击的是日期区域
+            const dateStr = dayCell.dataset.date;
+            if (dateStr) {
+                selectCalendarDay(dateStr);
+            }
         }
 
         function selectCalendarDay(dateStr) {
@@ -3643,10 +5018,279 @@
         }
 
         function viewPlanDetails(planId) {
-            const plan = followupPlansData.find(p => p.id === planId);
+            console.log('点击查看计划详情，planId:', planId, typeof planId);
+            console.log('followupPlansData:', followupPlansData);
+            
+            // 确保planId类型转换正确
+            const numericPlanId = typeof planId === 'string' ? parseInt(planId) : planId;
+            console.log('转换后的planId:', numericPlanId);
+            
+            const plan = followupPlansData.find(p => p.id === numericPlanId || p.id === planId);
+            console.log('找到的计划:', plan);
+            
             if (plan) {
-                showPlanDetailsModal(plan);
+                showEditablePlanDetailsModal(plan);
+            } else {
+                console.error('未找到计划，planId:', planId, '可用的计划IDs:', followupPlansData.map(p => p.id));
+                showMessage('计划不存在', 'error');
             }
+        }
+        
+        // 显示可编辑的随访计划详情模态框
+        function showEditablePlanDetailsModal(plan) {
+            const methodInfo = followupMethods.find(m => m.id === plan.method) || followupMethods[0];
+            const priorityOptions = [
+                { value: 'low', text: '低', color: '#6c757d' },
+                { value: 'medium', text: '中', color: '#ffc107' },
+                { value: 'high', text: '高', color: '#dc3545' }
+            ];
+            
+            const statusOptions = [
+                { value: 'pending', text: '待处理', color: '#ffc107' },
+                { value: 'in_progress', text: '进行中', color: '#007bff' },
+                { value: 'completed', text: '已完成', color: '#28a745' },
+                { value: 'cancelled', text: '已取消', color: '#6c757d' }
+            ];
+            
+            // 计算时间状态
+            const now = new Date();
+            const planDateTime = new Date(plan.scheduledDate + ' ' + plan.scheduledTime);
+            const isOverdue = planDateTime < now && plan.status !== 'completed';
+            const isPast = planDateTime < now;
+            const timeDiff = Math.abs(planDateTime - now);
+            const diffDays = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+            const diffHours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            let timeStatusText = '';
+            let timeStatusClass = '';
+            if (isOverdue) {
+                timeStatusText = `已逾期 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                timeStatusClass = 'text-danger fw-bold';
+            } else if (isPast && plan.status === 'completed') {
+                timeStatusText = `已于 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}前完成`;
+                timeStatusClass = 'text-success';
+            } else if (!isPast) {
+                timeStatusText = `还有 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+                timeStatusClass = 'text-info';
+            }
+            
+            const modalHtml = `
+                <div class="modal fade" id="editablePlanDetailsModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-calendar-edit me-2"></i>编辑随访计划
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="planEditForm">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">随访方式</label>
+                                                <select class="form-select" id="planMethod" name="method" required>
+                                                    ${followupMethods.map(method => 
+                                                        `<option value="${method.id}" ${plan.method === method.id ? 'selected' : ''}>
+                                                            ${method.name}
+                                                        </option>`
+                                                    ).join('')}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">优先级</label>
+                                                <select class="form-select" id="planPriority" name="priority">
+                                                    ${priorityOptions.map(option => 
+                                                        `<option value="${option.value}" ${plan.priority === option.value ? 'selected' : ''}>
+                                                            ${option.text}优先级
+                                                        </option>`
+                                                    ).join('')}
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">计划日期</label>
+                                                <input type="date" class="form-control" id="planDate" name="scheduledDate" 
+                                                       value="${plan.scheduledDate}" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">计划时间</label>
+                                                <input type="time" class="form-control" id="planTime" name="scheduledTime" 
+                                                       value="${plan.scheduledTime}" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">计划状态</label>
+                                        <select class="form-select" id="planStatus" name="status">
+                                            ${statusOptions.map(option => 
+                                                `<option value="${option.value}" ${plan.status === option.value ? 'selected' : ''}>
+                                                    ${option.text}
+                                                </option>`
+                                            ).join('')}
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">计划标题</label>
+                                        <input type="text" class="form-control" id="planTitle" name="title" 
+                                               value="${plan.title || ''}" placeholder="请输入计划标题" required>
+                                    </div>
+                                    
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">随访类型</label>
+                                        <input type="text" class="form-control" id="planType" name="type" 
+                                               value="${plan.type || ''}" placeholder="请输入随访类型">
+                                    </div>
+                                    
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">计划描述</label>
+                                        <textarea class="form-control" id="planDescription" name="description" 
+                                                  rows="4" placeholder="请详细描述随访计划内容和要求">${plan.description || ''}</textarea>
+                                    </div>
+                                    
+                                    <div class="form-group mb-3">
+                                        <label class="form-label">备注信息</label>
+                                        <textarea class="form-control" id="planNotes" name="notes" 
+                                                  rows="2" placeholder="其他备注信息">${plan.notes || ''}</textarea>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-danger me-2" onclick="deletePlan('${plan.id}')">
+                                    <i class="fas fa-trash me-1"></i>删除计划
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-1"></i>关闭
+                                </button>
+                                <button type="button" class="btn btn-primary" onclick="savePlanDetails('${plan.id}')">
+                                    <i class="fas fa-save me-1"></i>保存修改
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 移除已存在的模态框
+            const existingModal = document.getElementById('editablePlanDetailsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // 添加新模态框到页面
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('editablePlanDetailsModal'));
+            modal.show();
+        }
+        
+        // 保存计划详情修改
+        window.savePlanDetails = function(planId) {
+            const plan = followupPlansData.find(p => p.id === planId);
+            if (!plan) {
+                showMessage('计划不存在', 'error');
+                return;
+            }
+            
+            const form = document.getElementById('planEditForm');
+            const formData = new FormData(form);
+            
+            // 更新计划数据
+            plan.title = formData.get('title');
+            plan.description = formData.get('description');
+            plan.scheduledDate = formData.get('scheduledDate');
+            plan.scheduledTime = formData.get('scheduledTime');
+            plan.method = formData.get('method');
+            plan.priority = formData.get('priority');
+            plan.status = formData.get('status');
+            plan.type = formData.get('type');
+            plan.notes = formData.get('notes');
+            plan.lastModified = new Date().toLocaleString();
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editablePlanDetailsModal'));
+            modal.hide();
+            
+            // 刷新显示
+            renderCalendar();
+            renderFollowupPlans();
+            updateFollowupOverview();
+            
+            showMessage('计划详情已保存', 'success');
+        }
+        
+        // 从模态框执行计划
+        window.executePlanFromModal = function(planId) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editablePlanDetailsModal'));
+            modal.hide();
+            executePlan(planId);
+        }
+        
+        // 复制计划
+        window.duplicatePlan = function(planId) {
+            const originalPlan = followupPlansData.find(p => p.id === planId);
+            if (!originalPlan) {
+                showMessage('计划不存在', 'error');
+                return;
+            }
+            
+            // 创建新计划
+            const newPlan = {
+                ...originalPlan,
+                id: Date.now(),
+                title: originalPlan.title + ' (副本)',
+                status: 'pending',
+                createdTime: new Date().toLocaleString(),
+                lastModified: new Date().toLocaleString()
+            };
+            
+            followupPlansData.push(newPlan);
+            
+            // 刷新显示
+            renderCalendar();
+            renderFollowupPlans();
+            updateFollowupOverview();
+            
+            showMessage('计划已复制', 'success');
+        }
+        
+        // 删除计划
+        window.deletePlan = function(planId) {
+            if (!confirm('确定要删除这个随访计划吗？')) {
+                return;
+            }
+            
+            const planIndex = followupPlansData.findIndex(p => p.id === planId);
+            if (planIndex === -1) {
+                showMessage('计划不存在', 'error');
+                return;
+            }
+            
+            followupPlansData.splice(planIndex, 1);
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editablePlanDetailsModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // 刷新显示
+            renderCalendar();
+            renderFollowupPlans();
+            updateFollowupOverview();
+            
+            showMessage('计划已删除', 'warning');
         }
 
         function executePlan(planId) {
@@ -3690,14 +5334,11 @@
 
         function executePhoneFollowup(plan) {
             showMessage('正在启动外呼系统...', 'info');
-            // 切换到联系客户选项卡并启动外呼
-            const contactTab = document.querySelector('a[href="#contact-tab"]');
-            if (contactTab) {
-                contactTab.click();
+            
+            // 直接启动外呼，不跳转选项卡
                 setTimeout(() => {
                     makeOutboundCallForPlan(plan);
                 }, 500);
-            }
         }
 
         function executeSMSFollowup(plan) {
@@ -3988,131 +5629,335 @@
 
         // =============== 模态框功能 ===============
         
-        function showCallDetailsModal(record) {
+        // showCallDetailsModal函数已删除
+        
+        // 星级评价点击事件
+        function addStarRatingEvents() {
+            document.querySelectorAll('.star-rating').forEach(rating => {
+                const stars = rating.querySelectorAll('i');
+                stars.forEach((star, index) => {
+                    star.addEventListener('click', () => {
+                        const value = index + 1;
+                        rating.setAttribute('data-rating', value);
+                        
+                        // 更新星星显示
+                        stars.forEach((s, i) => {
+                            if (i < value) {
+                                s.classList.remove('text-muted');
+                                s.classList.add('text-warning');
+                            } else {
+                                s.classList.remove('text-warning');
+                                s.classList.add('text-muted');
+                            }
+                        });
+                    });
+                    
+                    star.addEventListener('mouseenter', () => {
+                        const value = index + 1;
+                        stars.forEach((s, i) => {
+                            if (i < value) {
+                                s.classList.add('text-warning');
+                                s.classList.remove('text-muted');
+                            } else {
+                                s.classList.add('text-muted');
+                                s.classList.remove('text-warning');
+                            }
+                        });
+                    });
+                });
+                
+                rating.addEventListener('mouseleave', () => {
+                    const currentRating = parseInt(rating.getAttribute('data-rating'));
+                    stars.forEach((s, i) => {
+                        if (i < currentRating) {
+                            s.classList.add('text-warning');
+                            s.classList.remove('text-muted');
+                        } else {
+                            s.classList.add('text-muted');
+                            s.classList.remove('text-warning');
+                        }
+                    });
+                });
+            });
+        }
+        
+        // saveAllChanges函数已删除
+        
+        // 辅助函数：计算时间差
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffMs = now - date;
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            if (diffDays > 0) {
+                return `${diffDays}天前`;
+            } else if (diffHours > 0) {
+                return `${diffHours}小时前`;
+            } else {
+                return '刚刚';
+            }
+        }
+        
+        // 保存通话记录修改
+        function saveCallRecordChanges(recordId) {
+            const form = document.getElementById('callRecordEditForm');
+            const formData = new FormData(form);
+            
+            // 这里可以添加保存逻辑
+            showMessage('通话记录修改已保存', 'success');
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('callDetailsModal'));
+            modal.hide();
+        }
+
+        // 统一的录音与转文字综合模态框
+        function showRecordingAndTranscriptionModal(record) {
             const modalHtml = `
-                <div class="modal fade" id="callDetailsModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
+                <div class="modal fade" id="recordingAndTranscriptionModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
                         <div class="modal-content">
                             <div class="modal-header">
                                 <h5 class="modal-title">
-                                    <i class="fas fa-phone me-2"></i>随访记录详情
+                                    <i class="fas fa-headphones me-2"></i>录音播放与转文字
                                 </h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                             </div>
                             <div class="modal-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>通话时间：</strong>${record.callTime}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访时长：</strong>${record.duration > 0 ? `${record.duration}分钟` : '未接通'}
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>通话状态：</strong>${getCallStatusText(record.status)}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>操作人员：</strong>${record.operatorName}
-                                    </div>
-                                </div>
-                                ${record.complianceRating ? `
-                                    <div class="mb-3">
-                                        <strong>客户配合度评价：</strong>
-                                        <div class="mt-2">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span>沟通配合度：</span>
-                                                <div>${'★'.repeat(record.complianceRating.communication)}${'☆'.repeat(5-record.complianceRating.communication)} (${record.complianceRating.communication}/5)</div>
-                                            </div>
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span>治疗态度：</span>
-                                                <div>${'★'.repeat(record.complianceRating.attitude)}${'☆'.repeat(5-record.complianceRating.attitude)} (${record.complianceRating.attitude}/5)</div>
-                                            </div>
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span>配合程度：</span>
-                                                <div>${'★'.repeat(record.complianceRating.cooperation)}${'☆'.repeat(5-record.complianceRating.cooperation)} (${record.complianceRating.cooperation}/5)</div>
-                                            </div>
+                                <!-- 基本信息 -->
+                                <div class="recording-info mb-4">
+                                    <div class="row">
+                                        <div class="col-md-6">
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span><strong>综合评分：</strong></span>
-                                                <div><strong>${getAverageRating(record.complianceRating)}/5</strong></div>
+                                                <strong>通话时间：</strong>
+                                                <span>${record.callTime}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong>随访时长：</strong>
+                                                <span>${record.duration}分钟</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong>操作人员：</strong>
+                                                <span>${record.operatorName || record.operator || '未知'}</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong>通话状态：</strong>
+                                                <span class="badge bg-${record.status === 'completed' ? 'success' : 'warning'}">
+                                                    ${record.status === 'completed' ? '通话完成' : '异常结束'}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
-                                ` : ''}
-                                <div class="mb-3">
-                                    <strong>通话内容：</strong>
-                                    <div class="border rounded p-3 mt-2 bg-light" style="max-height: 200px; overflow-y: auto;">
-                                        ${record.content}
-                                    </div>
                                 </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                                ${record.transcription ? `
-                                    <button type="button" class="btn btn-primary" onclick="viewTranscription(${record.id})">
-                                        <i class="fas fa-file-alt me-1"></i>查看录音转文字
-                                    </button>
-                                ` : ''}
-                                ${!record.followupCreated ? `
-                                    <button type="button" class="btn btn-success" onclick="createFollowupFromCallRecord(${record.id}); $('#callDetailsModal').modal('hide');">
-                                        <i class="fas fa-plus me-1"></i>创建随访记录
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            // 移除已存在的模态框
-            const existingModal = document.getElementById('callDetailsModal');
-            if (existingModal) {
-                existingModal.remove();
-            }
-
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
-            
-            // 显示模态框
-            const modal = new bootstrap.Modal(document.getElementById('callDetailsModal'));
-            modal.show();
-        }
-
-        function showTranscriptionModal(record) {
-            const modalHtml = `
-                <div class="modal fade" id="transcriptionModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-file-alt me-2"></i>录音转文字
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <strong>通话时间：</strong>
-                                        <span>${record.callTime}</span>
+                                
+                                <!-- 选项卡导航 -->
+                                <ul class="nav nav-tabs mb-3" id="recordingTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="recording-player-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#recording-player" type="button" role="tab">
+                                            <i class="fas fa-play-circle me-1"></i>录音播放
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="transcription-view-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#transcription-view" type="button" role="tab">
+                                            <i class="fas fa-file-alt me-1"></i>转文字内容
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="analysis-view-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#analysis-view" type="button" role="tab">
+                                            <i class="fas fa-chart-line me-1"></i>质量分析
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <!-- 选项卡内容 -->
+                                <div class="tab-content" id="recordingTabContent">
+                                    <!-- 录音播放选项卡 -->
+                                    <div class="tab-pane fade show active" id="recording-player" role="tabpanel">
+                                        <div class="audio-player-container">
+                                            <audio id="recording-audio-${record.id}" controls style="width: 100%; margin-bottom: 16px;">
+                                                <source src="data:audio/mpeg;base64,${record.recordingData || ''}" type="audio/mpeg">
+                                                您的浏览器不支持音频播放。
+                                            </audio>
+                                            
+                                            <div class="player-controls">
+                                                <div class="speed-controls mb-3">
+                                                    <label class="form-label">播放速度：</label>
+                                                    <div class="btn-group" role="group">
+                                                        <input type="radio" class="btn-check" name="playback-speed-${record.id}" id="speed-05-${record.id}" value="0.5">
+                                                        <label class="btn btn-outline-secondary btn-sm" for="speed-05-${record.id}">0.5x</label>
+                                                        
+                                                        <input type="radio" class="btn-check" name="playback-speed-${record.id}" id="speed-1-${record.id}" value="1" checked>
+                                                        <label class="btn btn-outline-secondary btn-sm" for="speed-1-${record.id}">1x</label>
+                                                        
+                                                        <input type="radio" class="btn-check" name="playback-speed-${record.id}" id="speed-15-${record.id}" value="1.5">
+                                                        <label class="btn btn-outline-secondary btn-sm" for="speed-15-${record.id}">1.5x</label>
+                                                        
+                                                        <input type="radio" class="btn-check" name="playback-speed-${record.id}" id="speed-2-${record.id}" value="2">
+                                                        <label class="btn btn-outline-secondary btn-sm" for="speed-2-${record.id}">2x</label>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="recording-actions d-flex gap-2">
+                                                    <button class="btn btn-outline-primary btn-sm" onclick="downloadRecording('${record.id}')">
+                                                        <i class="fas fa-download me-1"></i>下载录音
+                                                    </button>
+                                                    <button class="btn btn-outline-success btn-sm" onclick="exportRecording('${record.id}')">
+                                                        <i class="fas fa-file-export me-1"></i>导出
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <strong>随访时长：</strong>
-                                        <span>${record.duration}分钟</span>
+                                    
+                                    <!-- 转文字内容选项卡 -->
+                                    <div class="tab-pane fade" id="transcription-view" role="tabpanel">
+                                        ${record.transcription ? `
+                                        <div class="transcription-content">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <div>
+                                                    <strong>录音转文字内容</strong>
+                                                    <small class="text-muted ms-2">（字符数：${record.transcription.length}）</small>
+                                                </div>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button class="btn btn-outline-primary" onclick="copyTranscription('${record.id}')">
+                                                        <i class="fas fa-copy me-1"></i>复制文字
+                                                    </button>
+                                                    <button class="btn btn-outline-success" onclick="exportTranscription('${record.id}')">
+                                                        <i class="fas fa-download me-1"></i>导出文档
+                                                    </button>
+                                                    <button class="btn btn-outline-info" onclick="editTranscription('${record.id}')">
+                                                        <i class="fas fa-edit me-1"></i>编辑文字
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- 搜索功能 -->
+                                            <div class="search-controls mb-3">
+                                                <div class="input-group">
+                                                    <input type="text" class="form-control" id="transcription-search-${record.id}" 
+                                                           placeholder="搜索关键词..." onkeyup="searchInTranscription('${record.id}', this.value)">
+                                                    <button class="btn btn-outline-secondary" type="button" onclick="clearTranscriptionSearch('${record.id}')">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="transcription-text border rounded p-3 bg-light" 
+                                                 id="transcription-content-${record.id}"
+                                                 style="max-height: 500px; overflow-y: auto; white-space: pre-wrap; font-family: monospace; line-height: 1.8;">
+                                                ${record.transcription}
+                                            </div>
+                                        </div>
+                                        ` : `
+                                        <div class="text-center text-muted py-5">
+                                            <i class="fas fa-file-alt fa-3x mb-3"></i>
+                                            <h5>暂无转文字内容</h5>
+                                            <p>录音转文字功能正在处理中，请稍后查看。</p>
+                                            <button class="btn btn-primary" onclick="processTranscription('${record.id}')">
+                                                <i class="fas fa-cogs me-1"></i>开始转文字
+                                            </button>
+                                        </div>
+                                        `}
                                     </div>
-                                </div>
-                                <div class="transcription-content">
-                                    <strong>录音转文字内容：</strong>
-                                    <div class="border rounded p-3 mt-2 bg-light" style="max-height: 400px; overflow-y: auto; white-space: pre-wrap; font-family: monospace; line-height: 1.6;">
-${record.transcription}
+                                    
+                                    <!-- 质量分析选项卡 -->
+                                    <div class="tab-pane fade" id="analysis-view" role="tabpanel">
+                                        <div class="quality-analysis">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="card">
+                                                        <div class="card-header">
+                                                            <h6 class="mb-0"><i class="fas fa-microphone me-2"></i>录音质量</h6>
+                                                        </div>
+                                                        <div class="card-body">
+                                                            <div class="mb-3">
+                                                                <div class="d-flex justify-content-between">
+                                                                    <span>音频清晰度</span>
+                                                                    <span class="badge bg-success">优秀</span>
+                                                                </div>
+                                                                <div class="progress mt-1">
+                                                                    <div class="progress-bar bg-success" style="width: 92%"></div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <div class="d-flex justify-content-between">
+                                                                    <span>噪音水平</span>
+                                                                    <span class="badge bg-info">良好</span>
+                                                                </div>
+                                                                <div class="progress mt-1">
+                                                                    <div class="progress-bar bg-info" style="width: 78%"></div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <div class="d-flex justify-content-between">
+                                                                    <span>语音识别准确率</span>
+                                                                    <span class="badge bg-primary">89%</span>
+                                                                </div>
+                                                                <div class="progress mt-1">
+                                                                    <div class="progress-bar bg-primary" style="width: 89%"></div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="card">
+                                                        <div class="card-header">
+                                                            <h6 class="mb-0"><i class="fas fa-comments me-2"></i>通话分析</h6>
+                                                        </div>
+                                                        <div class="card-body">
+                                                            <div class="mb-3">
+                                                                <strong>关键词频率：</strong>
+                                                                <div class="mt-2">
+                                                                    <span class="badge bg-primary me-1">治疗 (8次)</span>
+                                                                    <span class="badge bg-info me-1">健康 (6次)</span>
+                                                                    <span class="badge bg-success me-1">复查 (4次)</span>
+                                                                    <span class="badge bg-warning me-1">配合 (3次)</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <strong>情感倾向：</strong>
+                                                                <div class="mt-2">
+                                                                    <span class="badge bg-success">积极 (75%)</span>
+                                                                    <span class="badge bg-warning">中性 (20%)</span>
+                                                                    <span class="badge bg-danger">消极 (5%)</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="mb-3">
+                                                                <strong>客户配合度评分：</strong>
+                                                                <div class="mt-2">
+                                                                    ${'★'.repeat(record.complianceRating?.overall || 4)}${'☆'.repeat(5-(record.complianceRating?.overall || 4))} 
+                                                                    (${record.complianceRating?.overall || 4}/5)
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
                                 <button type="button" class="btn btn-primary" onclick="copyTranscription('${record.id}')">
-                                    <i class="fas fa-copy me-1"></i>复制文字
+                                    <i class="fas fa-copy me-1"></i>复制转文字
                                 </button>
-                                <button type="button" class="btn btn-success" onclick="exportTranscription('${record.id}')">
-                                    <i class="fas fa-download me-1"></i>导出文档
+                                <button type="button" class="btn btn-success" onclick="downloadRecording('${record.id}')">
+                                    <i class="fas fa-download me-1"></i>下载录音
+                                </button>
+                                <button type="button" class="btn btn-info" onclick="exportBothContent('${record.id}')">
+                                    <i class="fas fa-file-export me-1"></i>导出全部内容
                                 </button>
                             </div>
                         </div>
@@ -4121,7 +5966,7 @@ ${record.transcription}
             `;
 
             // 移除已存在的模态框
-            const existingModal = document.getElementById('transcriptionModal');
+            const existingModal = document.getElementById('recordingAndTranscriptionModal');
             if (existingModal) {
                 existingModal.remove();
             }
@@ -4129,8 +5974,18 @@ ${record.transcription}
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             
             // 显示模态框
-            const modal = new bootstrap.Modal(document.getElementById('transcriptionModal'));
+            const modal = new bootstrap.Modal(document.getElementById('recordingAndTranscriptionModal'));
             modal.show();
+            
+            // 设置播放速度控制
+            setTimeout(() => {
+                setupPlaybackSpeedControls(record.id);
+            }, 100);
+        }
+        
+        // 保持向后兼容的简化函数
+        function showTranscriptionModal(record) {
+            showRecordingAndTranscriptionModal(record);
         }
 
         function copyTranscription(callId) {
@@ -4157,6 +6012,173 @@ ${record.transcription}
                 
                 showMessage('录音转文字已导出为文档', 'success');
             }
+        }
+        
+        // === 新增的录音与转文字统一模态框辅助函数 ===
+        
+        // 设置播放速度控制
+        function setupPlaybackSpeedControls(recordId) {
+            const audio = document.getElementById(`recording-audio-${recordId}`);
+            const speedButtons = document.querySelectorAll(`input[name="playback-speed-${recordId}"]`);
+            
+            if (audio && speedButtons.length > 0) {
+                speedButtons.forEach(button => {
+                    button.addEventListener('change', function() {
+                        if (this.checked) {
+                            audio.playbackRate = parseFloat(this.value);
+                        }
+                    });
+                });
+            }
+        }
+        
+        // 在转文字内容中搜索
+        function searchInTranscription(recordId, searchTerm) {
+            const contentElement = document.getElementById(`transcription-content-${recordId}`);
+            const record = callRecordsData.find(r => r.id == recordId);
+            
+            if (!contentElement || !record || !record.transcription) return;
+            
+            if (!searchTerm.trim()) {
+                contentElement.innerHTML = record.transcription;
+                return;
+            }
+            
+            // 高亮搜索结果
+            const highlightedText = record.transcription.replace(
+                new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'),
+                '<mark class="bg-warning">$1</mark>'
+            );
+            
+            contentElement.innerHTML = highlightedText;
+        }
+        
+        // 清除转文字搜索
+        function clearTranscriptionSearch(recordId) {
+            const searchInput = document.getElementById(`transcription-search-${recordId}`);
+            const contentElement = document.getElementById(`transcription-content-${recordId}`);
+            const record = callRecordsData.find(r => r.id == recordId);
+            
+            if (searchInput) searchInput.value = '';
+            if (contentElement && record && record.transcription) {
+                contentElement.innerHTML = record.transcription;
+            }
+        }
+        
+        // 编辑转文字内容
+        function editTranscription(recordId) {
+            const record = callRecordsData.find(r => r.id == recordId);
+            if (!record || !record.transcription) return;
+            
+            const contentElement = document.getElementById(`transcription-content-${recordId}`);
+            if (!contentElement) return;
+            
+            // 创建编辑区域
+            const textarea = document.createElement('textarea');
+            textarea.className = 'form-control';
+            textarea.style.minHeight = '500px';
+            textarea.style.fontFamily = 'monospace';
+            textarea.style.lineHeight = '1.8';
+            textarea.value = record.transcription;
+            
+            // 替换显示元素
+            const parent = contentElement.parentNode;
+            parent.replaceChild(textarea, contentElement);
+            
+            // 添加保存和取消按钮
+            const buttonContainer = document.createElement('div');
+            buttonContainer.className = 'mt-3 d-flex gap-2';
+            buttonContainer.innerHTML = `
+                <button class="btn btn-success" onclick="saveTranscriptionEdit('${recordId}')">
+                    <i class="fas fa-save me-1"></i>保存修改
+                </button>
+                <button class="btn btn-secondary" onclick="cancelTranscriptionEdit('${recordId}')">
+                    <i class="fas fa-times me-1"></i>取消编辑
+                </button>
+            `;
+            parent.appendChild(buttonContainer);
+        }
+        
+        // 保存转文字编辑
+        function saveTranscriptionEdit(recordId) {
+            const record = callRecordsData.find(r => r.id == recordId);
+            if (!record) return;
+            
+            const textarea = document.querySelector(`#recordingAndTranscriptionModal textarea`);
+            if (textarea) {
+                record.transcription = textarea.value;
+                showMessage('转文字内容已保存', 'success');
+                // 重新显示模态框
+                showRecordingAndTranscriptionModal(record);
+            }
+        }
+        
+        // 取消转文字编辑
+        function cancelTranscriptionEdit(recordId) {
+            const record = callRecordsData.find(r => r.id == recordId);
+            if (record) {
+                // 重新显示模态框
+                showRecordingAndTranscriptionModal(record);
+            }
+        }
+        
+        // 开始转文字处理
+        function processTranscription(recordId) {
+            showMessage('正在处理录音转文字，请稍候...', 'info');
+            
+            // 模拟转文字处理
+            setTimeout(() => {
+                const record = callRecordsData.find(r => r.id == recordId);
+                if (record) {
+                    record.transcription = '模拟转文字内容：医生：您好，这次随访主要了解您的恢复情况。\n客户：感觉比之前好多了，按时吃药了。\n医生：很好，请继续保持，下次复查记得提前预约。';
+                    showMessage('录音转文字处理完成', 'success');
+                    showRecordingAndTranscriptionModal(record);
+                }
+            }, 2000);
+        }
+        
+        // 导出所有内容（录音信息+转文字）
+        function exportBothContent(recordId) {
+            const record = callRecordsData.find(r => r.id == recordId);
+            if (!record) return;
+            
+            const content = `
+通话录音报告
+================
+
+基本信息:
+- 通话时间: ${record.callTime}
+- 随访时长: ${record.duration}分钟
+- 操作人员: ${record.operatorName || record.operator || '未知'}
+- 通话状态: ${record.status === 'completed' ? '通话完成' : '异常结束'}
+
+${record.transcription ? `
+录音转文字内容:
+================
+${record.transcription}
+` : '暂无转文字内容'}
+
+质量分析:
+================
+- 音频清晰度: 优秀 (92%)
+- 噪音水平: 良好 (78%)  
+- 语音识别准确率: 89%
+- 客户配合度评分: ${record.complianceRating?.overall || 4}/5
+
+生成时间: ${new Date().toLocaleString('zh-CN')}
+            `.trim();
+            
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `通话录音报告_${record.callTime.replace(/[:\s]/g, '_')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showMessage('通话录音报告已导出', 'success');
         }
 
         function showCreateFollowupModal() {
@@ -4227,6 +6249,42 @@ ${record.transcription}
                                         <select class="form-select" id="relatedPlan">
                                             <option value="">选择相关的随访计划（可选）</option>
                                         </select>
+                                    </div>
+                                    
+                                    <div id="planDetailsPreview" class="mb-3" style="display: none;">
+                                        <div class="card bg-light">
+                                            <div class="card-header py-2">
+                                                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>计划详情预览</h6>
+                                            </div>
+                                            <div class="card-body py-2">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <small class="text-muted">计划标题：</small>
+                                                        <div id="previewTitle" class="fw-bold mb-1"></div>
+                                                        <small class="text-muted">计划类型：</small>
+                                                        <div id="previewType" class="mb-1"></div>
+                                                        <small class="text-muted">随访方式：</small>
+                                                        <div id="previewMethod" class="mb-1"></div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <small class="text-muted">计划时间：</small>
+                                                        <div id="previewDateTime" class="mb-1"></div>
+                                                        <small class="text-muted">优先级：</small>
+                                                        <div id="previewPriority" class="mb-1"></div>
+                                                        <small class="text-muted">创建人：</small>
+                                                        <div id="previewCreator" class="mb-1"></div>
+                                                    </div>
+                                                </div>
+                                                <div id="previewDescription" class="mt-2" style="display: none;">
+                                                    <small class="text-muted">计划描述：</small>
+                                                    <div class="text-dark"></div>
+                                                </div>
+                                                <div id="previewNotes" class="mt-1" style="display: none;">
+                                                    <small class="text-muted">备注：</small>
+                                                    <div class="text-dark"></div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                     
                                     <div class="mb-3" id="complianceSection" style="display: none;">
@@ -4309,6 +6367,11 @@ ${record.transcription}
             const select = document.getElementById('relatedPlan');
             if (!select) return;
             
+            // 清空现有选项（保留默认选项）
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+            
             // 获取当前客户的待执行计划
             const plans = followupPlansData.filter(plan => 
                 plan.customerId === currentCustomerId && 
@@ -4316,11 +6379,88 @@ ${record.transcription}
             );
             
             plans.forEach(plan => {
+                const methodInfo = followupMethods.find(m => m.id === plan.method) || { name: '电话随访' };
+                const priorityText = {
+                    'high': '高',
+                    'medium': '中', 
+                    'low': '低'
+                }[plan.priority] || '中';
+                
                 const option = document.createElement('option');
                 option.value = plan.id;
-                option.textContent = `${plan.title} (${plan.scheduledDate})`;
+                option.textContent = `${plan.title} | ${plan.scheduledDate} ${plan.scheduledTime} | ${plan.type} | ${methodInfo.name} | 优先级:${priorityText} | 创建人:${plan.createdBy}`;
+                option.setAttribute('data-plan-id', plan.id);
+                option.setAttribute('data-plan-title', plan.title);
+                option.setAttribute('data-plan-type', plan.type);
+                option.setAttribute('data-plan-method', methodInfo.name);
+                option.setAttribute('data-plan-priority', plan.priority);
+                option.setAttribute('data-plan-description', plan.description || '');
+                option.setAttribute('data-plan-notes', plan.notes || '');
                 select.appendChild(option);
             });
+            
+            // 添加事件监听器，当选择计划时显示详细信息
+            select.addEventListener('change', function() {
+                showPlanDetailsPreview(this.value);
+            });
+        }
+
+        function showPlanDetailsPreview(planId) {
+            const previewContainer = document.getElementById('planDetailsPreview');
+            if (!previewContainer) return;
+            
+            if (!planId) {
+                previewContainer.style.display = 'none';
+                return;
+            }
+            
+            const plan = followupPlansData.find(p => p.id == planId);
+            if (!plan) {
+                previewContainer.style.display = 'none';
+                return;
+            }
+            
+            const methodInfo = followupMethods.find(m => m.id === plan.method) || { name: '电话随访' };
+            const priorityText = {
+                'high': '高',
+                'medium': '中', 
+                'low': '低'
+            }[plan.priority] || '中';
+            
+            const priorityClass = {
+                'high': 'text-danger',
+                'medium': 'text-warning',
+                'low': 'text-success'
+            }[plan.priority] || 'text-warning';
+            
+            // 填充预览信息
+            document.getElementById('previewTitle').textContent = plan.title;
+            document.getElementById('previewType').textContent = plan.type;
+            document.getElementById('previewMethod').textContent = methodInfo.name;
+            document.getElementById('previewDateTime').textContent = `${plan.scheduledDate} ${plan.scheduledTime}`;
+            document.getElementById('previewPriority').innerHTML = `<span class="${priorityClass}">${priorityText}</span>`;
+            document.getElementById('previewCreator').textContent = plan.createdBy;
+            
+            // 处理描述和备注
+            const descriptionContainer = document.getElementById('previewDescription');
+            const notesContainer = document.getElementById('previewNotes');
+            
+            if (plan.description && plan.description.trim()) {
+                descriptionContainer.querySelector('.text-dark').textContent = plan.description;
+                descriptionContainer.style.display = 'block';
+            } else {
+                descriptionContainer.style.display = 'none';
+            }
+            
+            if (plan.notes && plan.notes.trim()) {
+                notesContainer.querySelector('.text-dark').textContent = plan.notes;
+                notesContainer.style.display = 'block';
+            } else {
+                notesContainer.style.display = 'none';
+            }
+            
+            // 显示预览容器
+            previewContainer.style.display = 'block';
         }
 
         function submitManualFollowupRecord() {
@@ -4389,7 +6529,6 @@ ${record.transcription}
             refreshCallRecords();
             renderFollowupPlans();
             updateFollowupOverview();
-            renderTaskRecordsPreview();
             
             showMessage('随访记录创建成功', 'success');
         }
@@ -4475,9 +6614,7 @@ ${record.transcription}
                                         <div class="mt-1 p-2 bg-success bg-opacity-10 border border-success rounded">
                                             <i class="fas fa-check-circle text-success me-1"></i>
                                             已执行完成 
-                                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="viewCallDetails(${plan.executedRecordId})">
-                                                查看执行记录
-                                            </button>
+                                            <!-- 查看执行记录按钮已删除 -->
                                         </div>
                                     </div>
                                 ` : ''}
@@ -4655,8 +6792,22 @@ ${record.transcription}
             
             // 初始化随访管理（包含待办任务）
             renderPendingTasks();
+            renderIntegratedTasksAndRecords();
             renderFollowupPlans();
             updateFollowupOverview();
+            
+            // 确保默认显示最近任务视图
+            setTimeout(() => {
+                debugDOMElements();
+                
+                if (typeof window.switchTaskView === 'function') {
+                    window.switchTaskView('recent');
+                } else {
+                    console.error('switchTaskView函数未定义！');
+                }
+            }, 300);
+            
+
             
             // 渲染历史随访记录预览
             renderFollowupRecordsPreview();
@@ -7438,9 +9589,7 @@ ${record.transcription}
                                                     <span class="badge bg-success">已完成</span>
                                                 </div>
                                                 <div class="mt-2">
-                                                    <button class="btn btn-sm btn-outline-primary me-1" onclick="viewRecordDetail('${record.id}')">
-                                                        <i class="fas fa-eye me-1"></i>查看详情
-                                                    </button>
+                                                    <!-- 查看详情按钮已删除 -->
                                                 </div>
                                             </div>
                                         `;
@@ -7483,89 +9632,30 @@ ${record.transcription}
             }
         }
         
-        function viewRecordDetail(recordId) {
+        // 随访记录详情查看函数已删除
+        
+        // 基于记录创建后续随访
+        function createFollowupFromRecord(recordId) {
             const record = (typeof enhancedFollowupData !== 'undefined' ? 
                 enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);
             
             if (!record) {
-                showMessage('随访记录未找到', 'error');
+                showMessage('记录未找到', 'error');
                 return;
             }
             
-            const modalHtml = `
-                <div class="modal fade" id="recordDetailModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-file-medical me-2"></i>随访记录详情
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>随访标题：</strong>${record.title}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访类型：</strong>${record.followUpType}
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>随访时间：</strong>${new Date(record.followUpDate).toLocaleString('zh-CN')}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>操作人员：</strong>${record.operator} (${record.operatorType === 'doctor' ? '医生' : record.operatorType === 'nurse' ? '护士' : '客服'})
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>联系结果：</strong>
-                                        <span class="badge bg-${record.contactResult === 'success' ? 'success' : 'warning'}">
-                                            ${record.contactResult === 'success' ? '成功联系' : '未接通'}
-                                        </span>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访时长：</strong>${record.duration || 0}分钟
-                                    </div>
-                                </div>
-                                ${record.satisfaction ? `
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <strong>满意度评分：</strong>
-                                            ${'★'.repeat(record.satisfaction)}${'☆'.repeat(5-record.satisfaction)} (${record.satisfaction}/5)
-                                        </div>
-                                        <div class="col-md-6">
-                                            <strong>下次随访：</strong>${record.nextFollowUpDate || '待定'}
-                                        </div>
-                                    </div>
-                                ` : ''}
-                                <div class="mb-3">
-                                    <strong>随访内容：</strong>
-                                    <div class="border rounded p-3 mt-2 bg-light" style="max-height: 300px; overflow-y: auto; white-space: pre-wrap;">${record.content}</div>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                                <button type="button" class="btn btn-primary" onclick="copyRecordContent('${recordId}')">
-                                    <i class="fas fa-copy me-1"></i>复制内容
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
+            // 关闭当前模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModalNew'));
+            modal.hide();
             
-            // 移除已存在的模态框
-            const existingModal = document.getElementById('recordDetailModal');
-            if (existingModal) {
-                existingModal.remove();
-            }
-            
-            document.body.insertAdjacentHTML('beforeend', modalHtml);
-            const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
-            modal.show();
+            // 显示创建随访计划的模态框，并预填相关信息
+            setTimeout(() => {
+                if (typeof showCreatePlanModal === 'function') {
+                    showCreatePlanModal(record);
+                } else {
+                    showMessage('创建后续随访功能开发中...', 'info');
+                }
+            }, 300);
         }
         
         function copyRecordContent(recordId) {
@@ -7579,6 +9669,89 @@ ${record.transcription}
                     showMessage('复制失败，请手动复制', 'error');
                 });
             }
+        }
+        
+        // 从详情页编辑记录
+        function editRecordFromDetail(recordId) {
+            const record = (typeof enhancedFollowupData !== 'undefined' ? 
+                enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);
+            
+            if (record) {
+                // 关闭详情模态框
+                const detailModal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
+                if (detailModal) {
+                    detailModal.hide();
+                }
+                
+                // 打开编辑模态框
+                setTimeout(() => {
+                    showCreateFollowupModal();
+                    // 填充编辑表单数据
+                    fillEditForm(record);
+                }, 300);
+            }
+        }
+        
+        // 从记录创建新任务
+        function createTaskFromRecord(recordId) {
+            const record = (typeof enhancedFollowupData !== 'undefined' ? 
+                enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);
+            
+            if (record) {
+                const newTask = {
+                    id: `T${Date.now()}`,
+                    customerId: record.customerId,
+                    customerName: `客户${record.customerId}`,
+                    type: '后续随访',
+                    priority: 'medium',
+                    status: 'pending',
+                    date: formatDate(addDays(new Date(), 7)),
+                    dueTime: '14:00',
+                    assignee: record.operator,
+                    taskDetails: {
+                        description: `基于记录${record.id}的后续随访`,
+                        requirements: `继续跟进${record.followUpType}的治疗进展`,
+                        expectedDuration: record.duration || 15
+                    }
+                };
+                
+                // 添加到任务列表
+                if (typeof sampleData !== 'undefined' && sampleData.tasks) {
+                    sampleData.tasks.push(newTask);
+                }
+                
+                showMessage(`已创建新任务：${newTask.id}`, 'success');
+                
+                // 关闭详情模态框
+                const detailModal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
+                if (detailModal) {
+                    detailModal.hide();
+                }
+                
+                // 刷新任务列表
+                if (typeof refreshTaskList === 'function') {
+                    refreshTaskList();
+                }
+            }
+        }
+        
+        // 填充编辑表单
+        function fillEditForm(record) {
+            // 这里可以根据实际的编辑表单结构来填充数据
+            const fields = {
+                'followup-type': record.followUpType,
+                'contact-method': record.contactMethod === '电话' ? 'phone' : record.contactMethod === '微信' ? 'wechat' : 'visit',
+                'followup-content': record.content,
+                'duration': record.duration,
+                'satisfaction': record.satisfaction
+            };
+            
+            Object.keys(fields).forEach(fieldId => {
+                const element = document.getElementById(fieldId);
+                if (element) {
+                    element.value = fields[fieldId];
+                }
+            });
         }
         
         function executePlan(planId) {
@@ -10792,29 +12965,35 @@ ${record.transcription}
             if (riskAssessments.length === 0) {
                 container.innerHTML = `
                     <div style="text-align: center; color: #6c757d; padding: 20px;">
-                        暂无风险评估结果<br>
-                        <small>点击"重新评估风险"开始AI分析</small>
+                        暂无健康评估结果<br>
+                        <small>点击"计算健康分数"开始AI分析</small>
                     </div>
                 `;
                 return;
             }
             
-            // 计算总分和健康等级
-            const totalScore = riskAssessments.reduce((sum, assessment) => sum + assessment.score, 0);
-            const averageScore = Math.round(totalScore / riskAssessments.length);
-            const maxPossibleScore = riskAssessments.length * 100; // 假设每项最高100分
-            const healthPercentage = Math.max(0, Math.round((maxPossibleScore - totalScore) / maxPossibleScore * 100));
+            // 计算总分和健康等级（100分制，100分为健康上限）
+            const totalRiskScore = riskAssessments.reduce((sum, assessment) => sum + assessment.score, 0);
+            const averageRiskScore = Math.round(totalRiskScore / riskAssessments.length);
+            
+            // 转换为健康分数：100分为完全健康，分数越低健康状况越差
+            // 风险分数转换为健康分数：健康分数 = 100 - (总风险分数 / 评估项数 * 严重程度系数)
+            const severityFactor = 0.8; // 严重程度系数，可调整
+            const healthScore = Math.max(0, Math.min(100, Math.round(100 - (averageRiskScore * severityFactor))));
             
             let healthLevel = '';
             let healthColor = '';
-            if (healthPercentage >= 80) {
+            if (healthScore >= 90) {
                 healthLevel = '优秀';
                 healthColor = '#10b981';
-            } else if (healthPercentage >= 60) {
+            } else if (healthScore >= 80) {
                 healthLevel = '良好';
+                healthColor = '#22c55e';
+            } else if (healthScore >= 70) {
+                healthLevel = '中等';
                 healthColor = '#f59e0b';
-            } else if (healthPercentage >= 40) {
-                healthLevel = '一般';
+            } else if (healthScore >= 60) {
+                healthLevel = '偏低';
                 healthColor = '#ef4444';
             } else {
                 healthLevel = '需要关注';
@@ -10830,18 +13009,18 @@ ${record.transcription}
                             总体健康评估
                         </h5>
                         <div style="text-align: right;">
-                            <div style="font-size: 2rem; font-weight: 700; color: ${healthColor}; line-height: 1;">${healthPercentage}%</div>
-                            <div style="font-size: 0.9rem; color: #64748b;">健康指数</div>
+                            <div style="font-size: 2rem; font-weight: 700; color: ${healthColor}; line-height: 1;">${healthScore}</div>
+                            <div style="font-size: 0.9rem; color: #64748b;">健康分数</div>
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 15px;">
                         <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
-                            <div style="font-size: 1.5rem; font-weight: 600; color: #ef4444;">${totalScore}</div>
-                            <div style="font-size: 0.8rem; color: #64748b;">总风险分数</div>
+                            <div style="font-size: 1.5rem; font-weight: 600; color: #ef4444;">${totalRiskScore}</div>
+                            <div style="font-size: 0.8rem; color: #64748b;">风险积分</div>
                         </div>
                         <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
-                            <div style="font-size: 1.5rem; font-weight: 600; color: #8b5cf6;">${averageScore}</div>
-                            <div style="font-size: 0.8rem; color: #64748b;">平均分数</div>
+                            <div style="font-size: 1.5rem; font-weight: 600; color: #8b5cf6;">${riskAssessments.length}</div>
+                            <div style="font-size: 0.8rem; color: #64748b;">评估项目</div>
                         </div>
                         <div style="text-align: center; padding: 10px; background: white; border-radius: 8px;">
                             <div style="font-size: 1.5rem; font-weight: 600; color: ${healthColor};">${healthLevel}</div>
@@ -10850,11 +13029,14 @@ ${record.transcription}
                     </div>
                     <div style="background: white; border-radius: 8px; padding: 12px;">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                            <span style="font-size: 0.85rem; color: #64748b;">健康进度</span>
-                            <span style="font-size: 0.85rem; color: #64748b;">${healthPercentage}%</span>
+                            <span style="font-size: 0.85rem; color: #64748b;">健康指数</span>
+                            <span style="font-size: 0.85rem; color: #64748b;">${healthScore}/100</span>
                         </div>
                         <div style="width: 100%; background: #e2e8f0; border-radius: 6px; height: 8px;">
-                            <div style="width: ${healthPercentage}%; background: ${healthColor}; border-radius: 6px; height: 100%; transition: width 0.3s ease;"></div>
+                            <div style="width: ${healthScore}%; background: ${healthColor}; border-radius: 6px; height: 100%; transition: width 0.3s ease;"></div>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #64748b; margin-top: 8px; line-height: 1.4;">
+                            ${healthScore >= 80 ? '您的健康状况良好，请继续保持！' : healthScore >= 60 ? '健康状况一般，建议加强健康管理。' : '健康状况需要关注，建议及时咨询医生。'}
                         </div>
                     </div>
                 </div>
@@ -10882,7 +13064,7 @@ ${record.transcription}
                         <div class="risk-factors">
                             <div class="risk-factors-header">
                             <h6><i class="fas fa-list-ul"></i>主要风险因素</h6>
-                                <div class="risk-total-score" data-level="${assessment.level}">${assessment.score}分</div>
+                                <div class="risk-total-score" data-level="${assessment.level}">${Math.max(0, 100 - assessment.score)}分</div>
                             </div>
                             ${assessment.factors && assessment.factors.length > 0 ? assessment.factors.map(factor => `
                                 <div class="risk-factor-item" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f8f9fa; border-radius: 6px; margin-bottom: 6px;">
@@ -10891,7 +13073,7 @@ ${record.transcription}
                                         ${factor.name}
                                         <small style="margin-left: 8px; color: #6c757d; font-size: 0.75rem;">(${factor.source})</small>
                                     </span>
-                                    <span class="badge risk-score-badge" data-level="${assessment.level}">${factor.weight}分</span>
+                                    <span class="badge risk-score-badge" data-level="${assessment.level}">-${factor.weight}</span>
                                 </div>
                             `).join('') : 
                                 '<div style="text-align: center; color: #68d391; padding: 16px; font-size: 0.9rem;"><i class="fas fa-check-circle me-2"></i>暂无明显风险因素，继续保持健康生活方式</div>'}
@@ -12493,6 +14675,240 @@ ${record.transcription}
         
         URL.revokeObjectURL(url);
         showMessage('转文字内容已导出', 'success');
+    }
+    
+    // =============== 任务详情编辑模态框功能 ===============
+    
+    // 显示任务详情编辑模态框
+    function showTaskDetailsModal(task) {
+        const typeConfig = taskTypeConfig[task.type] || {};
+        const priorityOptions = [
+            { value: 'low', text: '低优先级', color: '#6c757d' },
+            { value: 'medium', text: '中优先级', color: '#ffc107' },
+            { value: 'high', text: '高优先级', color: '#dc3545' }
+        ];
+        
+        // 计算逾期状态
+        const now = new Date();
+        const taskDate = new Date(task.date + ' ' + (task.dueTime || '09:00'));
+        const isOverdue = taskDate < now;
+        const timeDiff = Math.abs(taskDate - now);
+        const diffDays = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+        const diffHours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const diffMinutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+        
+        let timeStatusText = '';
+        let timeStatusClass = '';
+        if (isOverdue) {
+            if (diffDays > 0) {
+                timeStatusText = `已逾期 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''}`;
+            } else if (diffHours > 0) {
+                timeStatusText = `已逾期 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''}`;
+            } else {
+                timeStatusText = `已逾期 ${diffMinutes}分钟`;
+            }
+            timeStatusClass = 'text-danger fw-bold';
+        } else {
+            if (diffDays > 0) {
+                timeStatusText = `还有 ${diffDays}天${diffHours > 0 ? diffHours + '小时' : ''} 开始执行`;
+            } else if (diffHours > 0) {
+                timeStatusText = `还有 ${diffHours}小时${diffMinutes > 0 ? diffMinutes + '分钟' : ''} 开始执行`;
+            } else {
+                timeStatusText = `还有 ${diffMinutes}分钟开始执行`;
+            }
+            timeStatusClass = 'text-success';
+        }
+        
+        const modalHtml = `
+            <div class="modal fade" id="taskDetailsModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-tasks me-2"></i>编辑任务
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="taskDetailsForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">任务类型</label>
+                                            <select class="form-select" id="taskType" name="type" required>
+                                                <option value="">请选择任务类型</option>
+                                                <option value="followup_call" ${task.type === 'followup_call' ? 'selected' : ''}>随访电话</option>
+                                                <option value="health_check" ${task.type === 'health_check' ? 'selected' : ''}>健康检查</option>
+                                                <option value="medication_reminder" ${task.type === 'medication_reminder' ? 'selected' : ''}>用药提醒</option>
+                                                <option value="lifestyle_guidance" ${task.type === 'lifestyle_guidance' ? 'selected' : ''}>生活指导</option>
+                                                <option value="report_review" ${task.type === 'report_review' ? 'selected' : ''}>报告复查</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">优先级</label>
+                                            <select class="form-select" id="taskPriority" name="priority">
+                                                <option value="low" ${task.priority === 'low' ? 'selected' : ''}>低优先级</option>
+                                                <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>中优先级</option>
+                                                <option value="high" ${task.priority === 'high' ? 'selected' : ''}>高优先级</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">计划日期</label>
+                                            <input type="date" class="form-control" id="taskDate" name="date" value="${task.date}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">计划时间</label>
+                                            <input type="time" class="form-control" id="taskTime" name="dueTime" value="${task.dueTime || '09:00'}" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    <label class="form-label">负责人</label>
+                                    <input type="text" class="form-control" id="taskAssignee" name="assignee" value="${task.assignee || ''}" placeholder="请输入负责人姓名">
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    <label class="form-label">任务标题</label>
+                                    <input type="text" class="form-control" id="taskTitle" name="title" value="${task.title || task.type || ''}" placeholder="请输入任务标题" required>
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    <label class="form-label">任务描述</label>
+                                    <textarea class="form-control" id="taskDescription" name="description" rows="4" placeholder="请详细描述任务内容和要求">${task.taskDetails?.description || '请联系客户进行随访'}</textarea>
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    <label class="form-label">备注</label>
+                                    <textarea class="form-control" id="taskNotes" name="notes" rows="2" placeholder="其他备注信息">${task.taskDetails?.notes || ''}</textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-danger me-2" onclick="cancelTask('${task.id}')">
+                                <i class="fas fa-trash me-1"></i>删除任务
+                            </button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                <i class="fas fa-times me-1"></i>关闭
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="saveTaskDetails('${task.id}')">
+                                <i class="fas fa-save me-1"></i>保存修改
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 移除已存在的模态框
+        const existingModal = document.getElementById('taskDetailsModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // 添加新模态框到页面
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
+        modal.show();
+    }
+    
+            // 保存任务详情修改
+        window.saveTaskDetails = function(taskId) {
+            const task = sampleData.tasks.find(t => t.id === taskId);
+            if (!task) {
+                showMessage('任务不存在', 'error');
+                return;
+            }
+            
+            const form = document.getElementById('taskDetailsForm');
+            const formData = new FormData(form);
+            
+            // 更新任务数据
+            task.type = formData.get('type');
+            task.title = formData.get('title');
+            task.date = formData.get('date');
+            task.dueTime = formData.get('dueTime');
+            task.priority = formData.get('priority');
+            task.assignee = formData.get('assignee');
+            
+            // 更新任务详情
+            if (!task.taskDetails) {
+                task.taskDetails = {};
+            }
+            task.taskDetails.description = formData.get('description');
+            task.taskDetails.notes = formData.get('notes');
+            task.taskDetails.lastModified = new Date().toLocaleString();
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+            modal.hide();
+            
+            // 刷新任务显示
+            renderPendingTasks();
+            renderIntegratedTasksAndRecords();
+            
+            showMessage('任务详情已保存', 'success');
+        }
+    
+    // 从模态框执行任务
+    window.executeTaskFromModal = function(taskId) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+        modal.hide();
+        executeTask(taskId);
+    }
+    
+    // 延期任务
+    window.postponeTask = function(taskId) {
+        const task = sampleData.tasks.find(t => t.id === taskId);
+        if (!task) {
+            showMessage('任务不存在', 'error');
+            return;
+        }
+        
+        // 简单延期1天
+        const currentDate = new Date(task.date);
+        currentDate.setDate(currentDate.getDate() + 1);
+        task.date = currentDate.toISOString().split('T')[0];
+        
+        showMessage('任务已延期1天', 'info');
+        
+        // 更新模态框显示
+        showTaskDetailsModal(task);
+    }
+    
+    // 取消任务
+    window.cancelTask = function(taskId) {
+        if (!confirm('确定要取消这个任务吗？')) {
+            return;
+        }
+        
+        const task = sampleData.tasks.find(t => t.id === taskId);
+        if (!task) {
+            showMessage('任务不存在', 'error');
+            return;
+        }
+        
+        task.status = 'cancelled';
+        task.cancelledTime = new Date().toLocaleString();
+        
+        const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+        modal.hide();
+        
+        renderPendingTasks();
+        renderIntegratedTasksAndRecords();
+        
+        showMessage('任务已取消', 'warning');
     }
     
     // 导出新增的录音功能函数到全局

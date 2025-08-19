@@ -316,7 +316,7 @@ function loadTasks() {
                         const cooperationStars = generateStarsHtml(customer.cooperationLevel || 3);
                         
                         return `
-                            <tr class="task-row" onclick="openCustomerDetail(${customer.id})">
+                            <tr class="task-row" onclick="openCustomerHealth(${customer.id}, 'tasks')">
                                 <td><strong>${task.customerName}</strong></td>
                                 <td>
                                     <span class="task-phone-display">

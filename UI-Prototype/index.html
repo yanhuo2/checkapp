@@ -9,6 +9,7 @@
     <link href="static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <link href="static/css/fonts.css" rel="stylesheet">
     <link href="static/css/style.css" rel="stylesheet">
+    <link href="static/css/index-custom.css" rel="stylesheet">
 </head>
 <body>
     <!-- 导航栏 -->
@@ -172,19 +173,27 @@
                 <div class="card">
                     <div class="card-header">
                         <div class="row align-items-center">
-                            <div class="col-md-8">
+                            <div class="col-md-6">
                                 <h6 class="mb-0">
                                     <i class="fas fa-users me-2"></i>客户档案管理
                                 </h6>
                                 <small class="text-muted">客户信息查询与管理</small>
                             </div>
-                            <div class="col-md-4">
-                                <div class="search-box">
+                            <div class="col-md-6">
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button class="btn btn-primary btn-sm" onclick="showAddCustomerModal()">
+                                        <i class="fas fa-plus me-1"></i>新增客户
+                                    </button>
+                                    <button class="btn btn-success btn-sm" onclick="showImportCustomerModal()">
+                                        <i class="fas fa-file-excel me-1"></i>批量导入
+                                    </button>
+                                    <div class="search-box flex-grow-1">
                                     <div class="input-group">
                                         <input type="text" class="form-control" id="customer-search" placeholder="搜索客户..." onkeyup="searchCustomers()">
                                         <button class="btn btn-outline-secondary" type="button" onclick="searchCustomers()">
                                             <i class="fas fa-search"></i>
                                         </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -214,8 +223,6 @@
                 </div>
             </div>
         </div>
-
-
 
         <!-- 统计页面 -->
         <div id="statistics-page" class="page-content" style="display: none;">
@@ -269,38 +276,38 @@
                         </div>
                     </div>
 
-                    <!-- 打卡统计区域 -->
+                    <!-- 客服团队绩效评估 -->
                     <div class="col-lg-4 col-md-12 mb-4">
                         <div class="card">
                             <div class="card-header">
                                 <h6 class="mb-0">
-                                    <i class="fas fa-calendar-check me-2"></i>打卡统计
+                                    <i class="fas fa-users-cog me-2"></i>团队绩效评估
                                 </h6>
-                                <small class="text-muted">今日工作统计</small>
+                                <small class="text-muted">专业的绩效分析和薪酬分配</small>
                             </div>
                             <div class="card-body">
-                                <div class="attendance-stats">
+                                <div class="performance-summary">
                                     <div class="stat-item mb-3">
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <span class="text-muted">上班打卡</span>
-                                            <span class="badge bg-success" id="checkInTime">08:30</span>
+                                            <span class="text-muted">团队绩效得分</span>
+                                            <span class="badge bg-success" id="teamPerformanceScore">87.6</span>
                                         </div>
                                     </div>
                                     <div class="stat-item mb-3">
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <span class="text-muted">下班打卡</span>
-                                            <span class="badge bg-secondary" id="checkOutTime">未打卡</span>
+                                            <span class="text-muted">工作量均衡度</span>
+                                            <span class="badge bg-info" id="workloadBalance">0.82</span>
                                         </div>
                                     </div>
                                     <div class="stat-item mb-3">
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <span class="text-muted">工作时长</span>
-                                            <span class="fw-bold text-primary" id="workDuration">6小时30分</span>
+                                            <span class="text-muted">效率提升率</span>
+                                            <span class="fw-bold text-primary" id="efficiencyImprovement">+12%</span>
                                         </div>
                                     </div>
                                     <div class="text-center mt-3">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="performCheckOut()">
-                                            <i class="fas fa-clock me-1"></i>下班打卡
+                                        <button class="btn btn-outline-primary btn-sm" onclick="showPerformanceDetails()">
+                                            <i class="fas fa-chart-pie me-1"></i>绩效详情
                                         </button>
                                     </div>
                                 </div>
@@ -422,13 +429,225 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- 随访数据统计分析区域 -->
+                    <div class="col-12 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-phone me-2"></i>随访数据统计分析
+                                        </h6>
+                                        <small class="text-muted">随访效果和质量分析报告</small>
+                </div>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="refreshFollowupStats()">
+                                            <i class="fas fa-refresh me-1"></i>刷新
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success btn-sm" onclick="exportFollowupReport()">
+                                            <i class="fas fa-download me-1"></i>导出报告
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <!-- 统计时间筛选 -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <label class="form-label">统计时间范围</label>
+                                        <select class="form-select" id="followup-time-range" onchange="updateFollowupStats()">
+                                            <option value="today">今天</option>
+                                            <option value="week">本周</option>
+                                            <option value="month" selected>本月</option>
+                                            <option value="quarter">本季度</option>
+                                            <option value="year">本年</option>
+                                            <option value="custom">自定义</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3" id="custom-date-range" style="display: none;">
+                                        <label class="form-label">自定义日期</label>
+                                        <input type="date" class="form-control" id="followup-start-date">
+                                    </div>
+                                    <div class="col-md-3" id="custom-date-range-end" style="display: none;">
+                                        <label class="form-label">结束日期</label>
+                                        <input type="date" class="form-control" id="followup-end-date">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">随访人员</label>
+                                        <select class="form-select" id="followup-operator" onchange="updateFollowupStats()">
+                                            <option value="all">所有人员</option>
+                                            <option value="李医生">李医生</option>
+                                            <option value="王护士">王护士</option>
+                                            <option value="张医生">张医生</option>
+                                        </select>
+            </div>
+        </div>
+
+                                <!-- 随访数据概览 -->
+                                <div class="row mb-4">
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="followup-stat-card text-center p-3 border rounded">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-phone-alt text-primary" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="total-followup-calls">0</div>
+                                            <div class="stat-label text-muted small">总随访次数</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="followup-stat-card text-center p-3 border rounded">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-check-circle text-success" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="successful-followups">0</div>
+                                            <div class="stat-label text-muted small">成功联系</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="followup-stat-card text-center p-3 border rounded">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-clock text-warning" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="avg-followup-duration">0</div>
+                                            <div class="stat-label text-muted small">平均时长(分钟)</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="followup-stat-card text-center p-3 border rounded">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-star text-info" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="avg-satisfaction-score">0</div>
+                                            <div class="stat-label text-muted small">平均满意度</div>
+                                        </div>
+                                    </div>
+    </div>
+
+                                <div id="followup-detailed-stats">
+                                    <!-- 详细统计内容将在下一步添加 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 客服团队绩效评估与工作量分配分析 -->
+                    <div class="col-12 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-users-cog me-2"></i>客服团队绩效评估与工作量分配分析
+                                        </h6>
+                                        <small class="text-muted">专业的团队绩效评估和合理的工作量分配方案</small>
+                                    </div>
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="refreshPerformanceAnalysis()">
+                                            <i class="fas fa-refresh me-1"></i>刷新分析
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success btn-sm" onclick="generatePerformanceReport()">
+                                            <i class="fas fa-file-excel me-1"></i>生成绩效报告
+                                        </button>
+                                        <button type="button" class="btn btn-outline-warning btn-sm" onclick="optimizeWorkloadDistribution()">
+                                            <i class="fas fa-balance-scale me-1"></i>优化分配
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <!-- 评估时间范围选择 -->
+                                <div class="row mb-4">
+                                    <div class="col-md-3">
+                                        <label class="form-label">评估时间周期</label>
+                                        <select class="form-select" id="performance-time-range" onchange="updatePerformanceAnalysis()">
+                                            <option value="week">本周</option>
+                                            <option value="month" selected>本月</option>
+                                            <option value="quarter">本季度</option>
+                                            <option value="custom">自定义</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">团队部门</label>
+                                        <select class="form-select" id="performance-department">
+                                            <option value="all">全部部门</option>
+                                            <option value="health-management">健康管理部</option>
+                                            <option value="followup-center">随访中心</option>
+                                            <option value="customer-service">客户服务部</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">绩效权重配置</label>
+                                        <select class="form-select" id="performance-weight-config">
+                                            <option value="balanced">均衡型</option>
+                                            <option value="efficiency">效率优先</option>
+                                            <option value="quality">质量优先</option>
+                                            <option value="customer">客户导向</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">分析维度</label>
+                                        <select class="form-select" id="analysis-dimension">
+                                            <option value="comprehensive">综合分析</option>
+                                            <option value="workload">工作量分析</option>
+                                            <option value="efficiency">效率分析</option>
+                                            <option value="quality">质量分析</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- 团队绩效总览 -->
+                                <div class="row mb-4">
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="performance-overview-card text-center p-3 border rounded bg-light">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-trophy text-warning" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="team-performance-score">87.6</div>
+                                            <div class="stat-label text-muted small">团队综合绩效分</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="performance-overview-card text-center p-3 border rounded bg-light">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-tasks text-success" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="total-workload-points">2,456</div>
+                                            <div class="stat-label text-muted small">总工作量积分</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="performance-overview-card text-center p-3 border rounded bg-light">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-balance-scale text-info" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="workload-balance-index">0.82</div>
+                                            <div class="stat-label text-muted small">工作量均衡指数</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-6 mb-3">
+                                        <div class="performance-overview-card text-center p-3 border rounded bg-light">
+                                            <div class="stat-icon mb-2">
+                                                <i class="fas fa-chart-line text-primary" style="font-size: 2rem;"></i>
+                                            </div>
+                                            <div class="stat-number h4 mb-1" id="efficiency-improvement">+12%</div>
+                                            <div class="stat-label text-muted small">效率提升幅度</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 详细绩效分析内容 -->
+                                <div id="performance-detailed-analysis">
+                                    <!-- 详细分析内容将动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
     </div>
-
-
 
     <!-- 模态框：体检详情 -->
     <div id="exam-detail-modal" class="custom-modal">
@@ -460,6 +679,238 @@
         </div>
     </div>
 
+    <!-- 模态框：新增客户 -->
+    <div id="add-customer-modal" class="custom-modal">
+        <div class="custom-modal-content large-modal">
+            <div class="custom-modal-header">
+                <h3><i class="fas fa-user-plus me-2"></i>新增客户档案</h3>
+                <span class="close" onclick="closeModal('add-customer-modal')">&times;</span>
+            </div>
+            <div class="custom-modal-body">
+                <form id="add-customer-form">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3"><i class="fas fa-user me-2"></i>基本信息</h6>
+                            <div class="mb-3">
+                                <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="add-name" required>
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">性别 <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="add-gender" required>
+                                            <option value="">请选择</option>
+                                            <option value="男">男</option>
+                                            <option value="女">女</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">年龄</label>
+                                        <input type="number" class="form-control" id="add-age" min="1" max="120">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">电话号码 <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="add-phone" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">身份证号</label>
+                                <input type="text" class="form-control" id="add-idcard">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">邮箱</label>
+                                <input type="email" class="form-control" id="add-email">
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">身高(cm)</label>
+                                        <input type="number" class="form-control" id="add-height" min="50" max="250">
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">体重(kg)</label>
+                                        <input type="number" class="form-control" id="add-weight" min="20" max="200">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">联系地址</label>
+                                <textarea class="form-control" id="add-address" rows="2" placeholder="详细联系地址"></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-success mb-3"><i class="fas fa-hospital me-2"></i>体检信息</h6>
+                            <div class="mb-3">
+                                <label class="form-label">体检医院</label>
+                                <select class="form-select" id="add-hospital">
+                                    <option value="">请选择医院</option>
+                                    <option value="黄冈中医院">黄冈中医院</option>
+                                    <option value="北京协和医院">北京协和医院</option>
+                                    <option value="上海华山医院">上海华山医院</option>
+                                    <option value="广州中山医院">广州中山医院</option>
+                                    <option value="深圳人民医院">深圳人民医院</option>
+                                    <option value="天津医科大学总医院">天津医科大学总医院</option>
+                                    <option value="西安交大一附院">西安交大一附院</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">体检套餐</label>
+                                <select class="form-select" id="add-package">
+                                    <option value="">请选择套餐</option>
+                                    <option value="全身健康体检">全身健康体检</option>
+                                    <option value="心血管专项体检">心血管专项体检</option>
+                                    <option value="妇科专项体检">妇科专项体检</option>
+                                    <option value="老年专项体检">老年专项体检</option>
+                                    <option value="入职体检">入职体检</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">体检日期</label>
+                                <input type="date" class="form-control" id="add-exam-date">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">所属机构</label>
+                                <input type="text" class="form-control" id="add-organization" placeholder="工作单位">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">健康管理师</label>
+                                <select class="form-select" id="add-manager">
+                                    <option value="">请选择</option>
+                                    <option value="李医生">李医生</option>
+                                    <option value="张医生">张医生</option>
+                                    <option value="王医生">王医生</option>
+                                    <option value="刘医生">刘医生</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6 class="text-warning mb-3"><i class="fas fa-notes-medical me-2"></i>体检结果明细</h6>
+                            
+                            <!-- 体检项目明细表 -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label mb-0">体检项目明细</label>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExamItem()">
+                                        <i class="fas fa-plus me-1"></i>添加项目
+                                    </button>
+                                </div>
+                                
+                                <div class="table-responsive" style="max-height: 300px;">
+                                    <table class="table table-sm table-bordered" id="exam-items-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th width="25%">检查项目</th>
+                                                <th width="25%">检查结果</th>
+                                                <th width="20%">参考范围</th>
+                                                <th width="15%">异常程度</th>
+                                                <th width="15%">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="exam-items-tbody">
+                                            <!-- 体检项目明细将动态添加到这里 -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    可添加多个体检项目，支持常见检查如血压、血糖、胆固醇、心电图、B超等
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="custom-modal-footer d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('add-customer-modal')">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-primary" onclick="saveNewCustomer()">
+                    <i class="fas fa-save me-1"></i>保存客户
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框：批量导入 -->
+    <div id="import-customer-modal" class="custom-modal">
+        <div class="custom-modal-content">
+            <div class="custom-modal-header">
+                <h3><i class="fas fa-file-excel me-2"></i>批量导入客户档案</h3>
+                <span class="close" onclick="closeModal('import-customer-modal')">&times;</span>
+            </div>
+            <div class="custom-modal-body">
+                <div class="mb-4">
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle me-2"></i>导入说明</h6>
+                        <ul class="mb-0">
+                            <li>支持Excel文件格式（.xlsx, .xls）</li>
+                            <li>文件大小不超过10MB</li>
+                            <li>建议单次导入不超过1000条记录</li>
+                            <li>请先下载模板文件，按格式填写数据</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-primary w-100" onclick="downloadTemplate()">
+                                <i class="fas fa-download me-2"></i>下载Excel模板
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-success w-100" onclick="viewSampleData()">
+                                <i class="fas fa-eye me-2"></i>查看示例数据
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">选择Excel文件 <span class="text-danger">*</span></label>
+                    <input type="file" class="form-control" id="import-file" accept=".xlsx,.xls" onchange="handleFileSelect()">
+                    <small class="text-muted">支持.xlsx和.xls格式</small>
+                </div>
+
+                <div id="file-preview" class="mb-4" style="display: none;">
+                    <h6>文件预览</h6>
+                    <div class="table-responsive" style="max-height: 300px;">
+                        <table class="table table-sm table-bordered">
+                            <thead id="preview-header" class="table-light"></thead>
+                            <tbody id="preview-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="import-progress" class="mb-3" style="display: none;">
+                    <label class="form-label">导入进度</label>
+                    <div class="progress">
+                        <div class="progress-bar" id="import-progress-bar" role="progressbar" style="width: 0%">0%</div>
+                    </div>
+                </div>
+
+                <div id="import-result" class="alert" style="display: none;"></div>
+            </div>
+            <div class="custom-modal-footer d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('import-customer-modal')">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-success" id="import-btn" onclick="startImport()" disabled>
+                    <i class="fas fa-upload me-1"></i>开始导入
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="static/js/config.js"></script>
     <script src="static/js/utils.js"></script>
@@ -470,377 +921,12 @@
     <script src="static/js/followup-script-data.js"></script>
     <script src="static/js/tasks.js"></script>
     <script src="static/js/customers.js"></script>
+    <script src="excel-template-generator.js"></script>
+    <script src="static/js/followup-stats.js"></script>
+    <script src="static/js/performance-analysis.js"></script>
     <script src="static/js/main.js"></script>
-    
-    <script>
-        // ===========================================
-        // 工作量统计和分配功能
-        // ===========================================
-        
-        // 团队成员数据
-        const teamMembers = [
-            {
-                id: 'user_001',
-                name: '李医生',
-                role: '健康管理师',
-                maxWorkload: 100,
-                currentTasks: 15,
-                completedToday: 8,
-                workloadScore: 75
-            },
-            {
-                id: 'user_002',
-                name: '张护士',
-                role: '护理师',
-                maxWorkload: 80,
-                currentTasks: 12,
-                completedToday: 6,
-                workloadScore: 60
-            },
-            {
-                id: 'user_003',
-                name: '王客服',
-                role: '客服专员',
-                maxWorkload: 120,
-                currentTasks: 18,
-                completedToday: 10,
-                workloadScore: 90
-            },
-            {
-                id: 'user_004',
-                name: '刘助理',
-                role: '助理',
-                maxWorkload: 60,
-                currentTasks: 8,
-                completedToday: 4,
-                workloadScore: 40
-            }
-        ];
-        
-        // 任务权重配置
-        const taskWeights = {
-            '重大阳性检后随访': 15,
-            '重大阳性复查提醒': 12,
-            'VIP检后随访': 10,
-            '重点公司检后随访': 8,
-            '常规检后随访': 5,
-            '检前提醒': 3,
-            '预约确认': 2,
-            '年度复查提醒': 4
-        };
-        
-        // 初始化工作量统计
-        function initializeWorkloadStats() {
-            updateTodayWorkloadStats();
-            renderTeamWorkload();
-        }
-        
-        // 更新今日工作量统计
-        function updateTodayWorkloadStats() {
-            const today = new Date().toISOString().split('T')[0];
-            const todayTasks = (window.sampleData && window.sampleData.tasks) ? window.sampleData.tasks.filter(task => 
-                task.date === today && task.assignee === '李医生'
-            ) : [];
-            
-            const totalTasks = todayTasks.length;
-            const completedTasks = todayTasks.filter(task => task.status === 'completed').length;
-            const workloadScore = todayTasks.reduce((sum, task) => sum + (taskWeights[task.type] || 5), 0);
-            
-            const totalTasksEl = document.getElementById('total-tasks-today');
-            const completedTasksEl = document.getElementById('completed-tasks-today');
-            const workloadScoreEl = document.getElementById('workload-score-today');
-            
-            if (totalTasksEl) totalTasksEl.textContent = totalTasks;
-            if (completedTasksEl) completedTasksEl.textContent = completedTasks;
-            if (workloadScoreEl) workloadScoreEl.textContent = workloadScore;
-        }
-
-        // 更新统计页面的工作量统计
-        function updateStatisticsPageWorkloadStats() {
-            const today = new Date().toISOString().split('T')[0];
-            const todayTasks = window.sampleData ? window.sampleData.tasks.filter(task => 
-                task.date === today && task.assignee === '李医生'
-            ) : [];
-            
-            const totalTasks = todayTasks.length;
-            const completedTasks = todayTasks.filter(task => task.status === 'completed').length;
-            const workloadScore = todayTasks.reduce((sum, task) => sum + (taskWeights[task.type] || 5), 0);
-            
-            const totalTasksEl = document.getElementById('stats-total-tasks-today');
-            const completedTasksEl = document.getElementById('stats-completed-tasks-today');
-            const workloadScoreEl = document.getElementById('stats-workload-score-today');
-            
-            if (totalTasksEl) totalTasksEl.textContent = totalTasks;
-            if (completedTasksEl) completedTasksEl.textContent = completedTasks;
-            if (workloadScoreEl) workloadScoreEl.textContent = workloadScore;
-        }
-        
-        // 渲染团队工作量
-        function renderTeamWorkload() {
-            const container = document.getElementById('team-workload-list');
-            if (!container) return;
-            
-            container.innerHTML = teamMembers.map(member => {
-                const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
-                const isOverloaded = workloadPercentage > 85;
-                
-                return `
-                    <div class="team-member-item">
-                        <div class="team-member-info">
-                            <div class="team-member-avatar">${member.name.charAt(0)}</div>
-                            <div class="team-member-name">${member.name}</div>
-                        </div>
-                        <div class="workload-indicator">
-                            <div class="workload-bar">
-                                <div class="workload-fill" style="width: ${Math.min(workloadPercentage, 100)}%"></div>
-                            </div>
-                            <span class="workload-percentage ${isOverloaded ? 'workload-overload' : ''}">${workloadPercentage}%</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // 渲染统计页面的团队工作量
-        function renderStatisticsPageTeamWorkload() {
-            const container = document.getElementById('stats-team-workload-list');
-            if (!container) return;
-            
-            container.innerHTML = teamMembers.map(member => {
-                const workloadPercentage = Math.round((member.workloadScore / member.maxWorkload) * 100);
-                const isOverloaded = workloadPercentage > 85;
-                
-                return `
-                    <div class="team-member-item">
-                        <div class="team-member-info">
-                            <div class="team-member-avatar">${member.name.charAt(0)}</div>
-                            <div class="team-member-name">${member.name}</div>
-                        </div>
-                        <div class="workload-indicator">
-                            <div class="workload-bar">
-                                <div class="workload-fill" style="width: ${Math.min(workloadPercentage, 100)}%"></div>
-                            </div>
-                            <span class="workload-percentage ${isOverloaded ? 'workload-overload' : ''}">${workloadPercentage}%</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-
-        
-        // 显示工作量详情
-        function showWorkloadDetails() {
-            const modalContent = `
-                <div class="custom-modal" id="workload-detail-modal">
-                    <div class="custom-modal-content" style="max-width: 800px;">
-                        <div class="custom-modal-header">
-                            <h3><i class="fas fa-chart-bar me-2"></i>工作量详细统计</h3>
-                            <span class="close" onclick="this.closest('.custom-modal').remove()">&times;</span>
-                        </div>
-                        <div class="custom-modal-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h5>团队成员详情</h5>
-                                    ${teamMembers.map(member => `
-                                        <div class="card mb-2">
-                                            <div class="card-body p-3">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <strong>${member.name}</strong>
-                                                        <small class="text-muted d-block">${member.role}</small>
-                                                    </div>
-                                                    <div class="text-end">
-                                                        <div class="workload-score">
-                                                            <i class="fas fa-tasks me-1"></i>${member.workloadScore}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2">
-                                                    <small>当前任务: ${member.currentTasks}个 | 今日完成: ${member.completedToday}个</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                                <div class="col-md-6">
-                                    <h5>任务权重配置</h5>
-                                    ${Object.entries(taskWeights).map(([type, weight]) => `
-                                        <div class="d-flex justify-content-between py-1">
-                                            <span>${type}</span>
-                                            <span class="badge bg-primary">${weight}分</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', modalContent);
-        }
-        
-
-        
-        // 监听来自其他页面的消息
-        window.addEventListener('message', function(event) {
-            if (event.data && event.data.action === 'showPage') {
-                showPage(event.data.page);
-            }
-        });
-        
-        // 页面加载时检查哈希值
-        document.addEventListener('DOMContentLoaded', function() {
-            const hash = window.location.hash.substring(1); // 去掉 # 号
-            if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
-                showPage(hash);
-            } else {
-                // 默认显示随访任务页面
-                showPage('tasks');
-            }
-            
-            // 初始化工作量统计
-            setTimeout(() => {
-                initializeWorkloadStats();
-            }, 1000);
-        });
-        
-        // 首页仪表板功能
-        
-        // 打卡功能
-        function performCheckOut() {
-            const now = new Date();
-            const currentTime = now.toTimeString().slice(0, 5);
-            document.getElementById('checkOutTime').textContent = currentTime;
-            document.getElementById('checkOutTime').className = 'badge bg-success';
-            
-            // 计算工作时长
-            const checkInTime = '08:30';
-            const checkIn = new Date(`2024-01-01 ${checkInTime}`);
-            const checkOut = new Date(`2024-01-01 ${currentTime}`);
-            const diffMs = checkOut - checkIn;
-            const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-            const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-            
-            document.getElementById('workDuration').textContent = `${diffHours}小时${diffMinutes}分`;
-            
-            // 更新按钮
-            event.target.innerHTML = '<i class="fas fa-check me-1"></i>已打卡';
-            event.target.disabled = true;
-            event.target.className = 'btn btn-success btn-sm';
-            
-            showToast('下班打卡成功！', 'success');
-        }
-        
-        // 查看详细分析
-        function viewDetailedAnalysis() {
-            showToast('正在打开详细分析报告...', 'info');
-            setTimeout(() => {
-                alert('详细分析功能：\n\n1. 客户健康风险评估\n2. 疾病趋势分析\n3. 预防建议报告\n4. 干预效果评估\n\n详细报告已生成，可导出PDF格式。');
-            }, 1000);
-        }
-        
-        // 初始化仪表板数据
-        function initializeDashboard() {
-            // 模拟实时数据更新
-            setTimeout(() => {
-                updateBusinessStats();
-            }, 2000);
-        }
-        
-        // 更新业务统计数据
-        function updateBusinessStats() {
-            const stats = {
-                totalCustomers: Math.floor(Math.random() * 50) + 150,
-                activeCustomers: Math.floor(Math.random() * 30) + 80,
-                completedTasks: Math.floor(Math.random() * 20) + 35,
-                pendingTasks: Math.floor(Math.random() * 15) + 10
-            };
-            
-            Object.entries(stats).forEach(([key, value]) => {
-                const element = document.getElementById(key);
-                if (element) {
-                    animateCounter(element, parseInt(element.textContent), value);
-                }
-            });
-            
-            // 更新完成率
-            const completionRate = Math.round((stats.completedTasks / (stats.completedTasks + stats.pendingTasks)) * 100);
-            document.getElementById('completionRate').style.width = completionRate + '%';
-            document.getElementById('completionPercentage').textContent = completionRate + '%';
-        }
-        
-        // 数字动画效果
-        function animateCounter(element, start, end) {
-            const duration = 1000;
-            const range = end - start;
-            const increment = range / (duration / 16);
-            let current = start;
-            
-            const timer = setInterval(() => {
-                current += increment;
-                if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
-                    current = end;
-                    clearInterval(timer);
-                }
-                element.textContent = Math.floor(current);
-            }, 16);
-        }
-        
-        // 通用提示功能
-        function showToast(message, type = 'info') {
-            // 创建 toast 元素
-            const toast = document.createElement('div');
-            toast.className = `alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} toast-message`;
-            toast.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                z-index: 9999;
-                min-width: 300px;
-                animation: slideIn 0.3s ease-out;
-            `;
-            toast.innerHTML = `
-                <div class="d-flex align-items-center">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} me-2"></i>
-                    ${message}
-                </div>
-            `;
-            
-            // 添加动画样式
-            if (!document.querySelector('#toast-styles')) {
-                const style = document.createElement('style');
-                style.id = 'toast-styles';
-                style.textContent = `
-                    @keyframes slideIn {
-                        from { transform: translateX(100%); opacity: 0; }
-                        to { transform: translateX(0); opacity: 1; }
-                    }
-                    @keyframes slideOut {
-                        from { transform: translateX(0); opacity: 1; }
-                        to { transform: translateX(100%); opacity: 0; }
-                    }
-                `;
-                document.head.appendChild(style);
-            }
-            
-            document.body.appendChild(toast);
-            
-            // 3秒后自动消失
-            setTimeout(() => {
-                toast.style.animation = 'slideOut 0.3s ease-out';
-                setTimeout(() => {
-                    if (toast.parentNode) {
-                        toast.parentNode.removeChild(toast);
-                    }
-                }, 300);
-            }, 3000);
-        }
-        
-        // 页面加载完成后初始化仪表板
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeDashboard();
-        });
-    </script>
+    <script src="static/js/workload-stats.js"></script>
+    <script src="static/js/performance-dashboard.js"></script>
+    <script src="static/js/dashboard-utils.js"></script>
 </body>
-</html> 
+</html>
