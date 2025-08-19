@@ -657,45 +657,43 @@
     top: 100%;
     left: 0;
     z-index: 1000;
-    display: none;
     min-width: 160px;
-    padding: 8px 0;
-    margin: 2px 0 0;
-    font-size: 14px;
-    color: #212529;
-    text-align: left;
-    list-style: none;
     background-color: #fff;
-    background-clip: padding-box;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid #dee2e6;
     border-radius: 6px;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    padding: 4px 0;
+    margin-top: 2px;
 }
 
-.custom-dropdown-menu.show {
-    display: block;
-}
-
-.dropdown-item {
-    display: block;
-    width: 100%;
-    padding: 6px 16px;
-    clear: both;
-    font-weight: 400;
-    color: #212529;
-    text-align: inherit;
-    text-decoration: none;
-    white-space: nowrap;
-    background-color: transparent;
-    border: 0;
+.custom-dropdown-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: #495057;
     cursor: pointer;
-    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+    transition: all 0.2s ease;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
 }
 
-.dropdown-item:hover,
-.dropdown-item:focus {
-    color: #16181b;
+.custom-dropdown-menu .dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.custom-dropdown-menu .dropdown-item:active {
     background-color: #e9ecef;
+}
+
+.custom-dropdown-menu .dropdown-item i {
+    color: #6c757d;
+    width: 16px;
+    text-align: center;
+    margin-right: 8px;
 }
 
 .btn-filter, .btn-refresh {
@@ -722,91 +720,397 @@
     font-size: 11px;
 }
 
-/* 任务导航样式 */
+/* 任务类型导航样式 */
 .task-type-navigation {
-    padding: 16px;
-    border-bottom: 1px solid #e3e6f0;
+    margin-bottom: 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 6px;
+    border: 1px solid #dee2e6;
+    clear: both;
+    overflow: hidden;
 }
 
 .task-nav-buttons {
     display: flex;
-    gap: 8px;
-    flex-wrap: nowrap;
-    justify-content: space-between;
+    gap: 3px;
 }
 
 .task-nav-btn {
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 8px 12px;
-    cursor: pointer;
-    transition: all 0.2s;
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    flex: 1;
-    min-width: 100px;
-    white-space: nowrap;
+    padding: 8px 12px;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    color: #6c757d;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.task-nav-btn .nav-label {
+    display: flex;
+    align-items: center;
 }
 
 .task-nav-btn:hover {
     background: #e9ecef;
-    border-color: #007bff;
+    color: #495057;
+    border-color: #adb5bd;
 }
 
 .task-nav-btn.active {
     background: #007bff;
     color: white;
     border-color: #007bff;
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
 }
 
 .nav-label {
     display: flex;
     align-items: center;
     font-weight: 500;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .nav-count {
     background: rgba(255, 255, 255, 0.2);
-    color: #fff;
+    color: #495057;
     padding: 2px 8px;
     border-radius: 12px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     min-width: 20px;
     text-align: center;
 }
 
-.task-nav-btn:not(.active) .nav-count {
-    background: #6c757d;
+.task-nav-btn.active .nav-count {
+    background: rgba(255, 255, 255, 0.3);
     color: white;
 }
 
-/* 内容区域样式 */
+/* 统一内容区域样式 */
 .unified-content-area {
     position: relative;
+    min-height: 400px;
 }
 
 .task-content-panel {
     display: none;
-    padding: 16px;
+    animation: fadeIn 0.3s ease;
 }
 
 .task-content-panel.active {
     display: block;
 }
 
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.content-header {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+}
+
+.content-header h5 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #495057;
+}
+
+.content-header p {
+    margin: 0;
+    font-size: 14px;
+    color: #6c757d;
+}
+
+/* 统一任务列表样式 */
 .unified-tasks-list {
-    min-height: 200px;
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+/* 已完成记录面板中的随访记录列表样式 */
+#completed-records-panel .unified-tasks-list {
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+#completed-records-panel .call-records-list {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    max-height: none;
+}
+
+.unified-tasks-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.unified-tasks-list::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 空状态优化 */
+.unified-tasks-list .empty-tasks-state {
+    margin: 40px 0;
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+    background: white;
+    border-radius: 8px;
+    border: 2px dashed #dee2e6;
+}
+
+.unified-tasks-list .empty-tasks-state i {
+    margin-bottom: 15px;
+    opacity: 0.7;
+    font-size: 2.5rem;
+}
+
+.unified-tasks-list .empty-tasks-state p {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.unified-tasks-list .empty-tasks-state small {
+    color: #adb5bd;
+    font-size: 14px;
+}
+
+/* 任务项样式 - 基于随访记录样式调整 */
+.unified-tasks-list .task-record-item,
+.unified-tasks-list .task-item {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+    border-left: 4px solid #ffc107;
+    position: relative;
+}
+
+.unified-tasks-list .task-record-item.future-task,
+.unified-tasks-list .task-item.future {
+    border-left-color: #6c757d;
+    opacity: 0.85;
+}
+
+.unified-tasks-list .task-record-item.overdue-task,
+.unified-tasks-list .task-item.urgent {
+    border-left-color: #dc3545;
+    background: #fff5f5;
+}
+
+.unified-tasks-list .task-item.completed {
+    border-left-color: #28a745;
+    background: #f8fff8;
+}
+
+.unified-tasks-list .task-item.failed {
+    border-left-color: #dc3545;
+    background: #fff5f5;
+    opacity: 0.9;
+}
+
+.unified-tasks-list .task-record-item:hover,
+.unified-tasks-list .task-item:hover {
+    background: #fafbfc;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.unified-tasks-list .task-record-item .record-header,
+.unified-tasks-list .task-item .task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.unified-tasks-list .task-record-item .record-info,
+.unified-tasks-list .task-item .task-content {
+    flex: 1;
+}
+
+.unified-tasks-list .task-record-item .record-title,
+.unified-tasks-list .task-item .task-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #495057;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.unified-tasks-list .task-record-item .record-meta,
+.unified-tasks-list .task-item .task-description {
+    font-size: 12px;
+    color: #6c757d;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.unified-tasks-list .task-item .task-time {
+    font-size: 12px;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.unified-tasks-list .task-item .task-type {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #495057;
+    font-weight: 500;
+}
+
+.unified-tasks-list .task-item .task-priority {
+    flex-shrink: 0;
+}
+
+.unified-tasks-list .task-record-item .task-status {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-pending {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-urgent {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.unified-tasks-list .task-record-item .record-actions,
+.unified-tasks-list .task-item .task-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.unified-tasks-list .task-record-item .record-actions .btn,
+.unified-tasks-list .task-item .task-actions .btn {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 15px;
+}
+
+/* 已完成记录容器样式 */
+.completed-records-container .group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border-left: 4px solid #28a745;
+}
+
+.completed-records-container .group-header h5 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #495057;
+}
+
+/* 空状态样式 */
+.empty-tasks-state {
+    text-align: center;
+    padding: 30px 20px;
+    color: #6c757d;
+    background: white;
+    border-radius: 6px;
+    border: 1px dashed #dee2e6;
+}
+
+.empty-tasks-state i {
+    margin-bottom: 10px;
+    opacity: 0.7;
 }
 
 .task-pagination {
     padding: 16px;
     border-top: 1px solid #e3e6f0;
     text-align: center;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .task-nav-buttons {
+        flex-direction: column;
+        gap: 6px;
+    }
+    
+    .task-nav-btn {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+    
+    .unified-tasks-list {
+        padding: 8px;
+    }
+    
+    .unified-tasks-list .task-item,
+    .unified-tasks-list .task-record-item {
+        padding: 12px;
+    }
+    
+    .unified-tasks-list .task-item .task-header,
+    .unified-tasks-list .task-record-item .record-header {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+    }
+    
+    .unified-tasks-list .task-item .task-actions,
+    .unified-tasks-list .task-record-item .record-actions {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
 }
 
 /* 客户归属管理样式 */
@@ -1010,7 +1314,11 @@
     font-style: italic;
 }
 
-/* 日历视图样式 */
+/* 视图内容样式 */
+.followup-records-section .view-content {
+    padding: 15px;
+}
+
 .view-content {
     padding: 16px;
 }
