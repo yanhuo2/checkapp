@@ -167,8 +167,30 @@
             }
           }
           
-          // 订单信息组合
-          const orderInfo = customer.Order_Type || '-';
+          // 订单信息组合 - 只保留体检类型
+          const orderType = customer.Order_Type || '-';
+          
+          // 格式化时间显示
+          let formattedTime = '-';
+          if (customer.Check_Date) {
+            try {
+              const orderTime = new Date(customer.Check_Date);
+              if (!isNaN(orderTime.getTime())) {
+                formattedTime = 
+                  orderTime.getFullYear() +
+                  '-' +
+                  String(orderTime.getMonth() + 1).padStart(2, '0') +
+                  '-' +
+                  String(orderTime.getDate()).padStart(2, '0') +
+                  ' ' +
+                  String(orderTime.getHours()).padStart(2, '0') +
+                  ':' +
+                  String(orderTime.getMinutes()).padStart(2, '0');
+              }
+            } catch (e) {
+              console.error('时间格式化失败:', e);
+            }
+          }
           
           // 组织机构信息
           const organization = customer.Check_Group_Name || customer.data_source_name || '-';
@@ -243,8 +265,8 @@
               <td>${customer.phone || '-'}</td>
               <td>${genderDisplay} ${age}</td>
               <td>
-                <div class="text-muted">${customer.Check_Date || '2024-01-15'}</div>
-                <small class="text-muted">${orderInfo}</small>
+                <div class="text-muted">${formattedTime}</div>
+                <small class="text-muted">${orderType}</small>
               </td>
               <td>
                 <div>${customer.Check_Group_Name || '-'}</div>
