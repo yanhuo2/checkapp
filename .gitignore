@@ -1,4 +1,5 @@
 /node_modules
+/UI-Prototype/node_modules
 /dist
 /nestjs
 .env*
