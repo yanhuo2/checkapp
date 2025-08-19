@@ -15,6 +15,7 @@ class CustomerMedicalRecords {
     this.currentCustomer = null;
     this.container = null;
     this.isInitialized = false;
+    this.isLoading = false; // 添加加载状态标志
   }
 
   /**
@@ -342,15 +343,10 @@ class CustomerMedicalRecords {
     console.log("📑 体检记录选项卡元素:", examTab);
 
     if (examTab) {
+      // 只监听shown.bs.tab事件，这是Bootstrap选项卡的标准激活事件
       examTab.addEventListener("shown.bs.tab", () => {
         console.log("📋 体检记录选项卡被激活");
         this.loadExamRecordsData();
-      });
-
-      // 也监听点击事件，作为备用
-      examTab.addEventListener("click", () => {
-        console.log("🖱️ 体检记录选项卡被点击");
-        setTimeout(() => this.loadExamRecordsData(), 100);
       });
     }
 
@@ -360,34 +356,25 @@ class CustomerMedicalRecords {
 
     if (examTabPane && examTabPane.classList.contains("active")) {
       console.log("🎯 体检记录选项卡当前是活跃状态，直接加载数据");
-      this.loadExamRecordsData();
+      // 使用setTimeout确保DOM完全渲染后再加载
+      setTimeout(() => this.loadExamRecordsData(), 100);
     }
-
-    // 延迟检查，确保DOM完全加载
-    setTimeout(() => {
-      const examTabAfterDelay = document.querySelector(
-        'a[href="#exam-records-tab"]'
-      );
-      const examTabPaneAfterDelay = document.getElementById("exam-records-tab");
-      console.log("⏰ 延迟检查 - 选项卡:", examTabAfterDelay);
-      console.log("⏰ 延迟检查 - 面板:", examTabPaneAfterDelay);
-
-      if (
-        examTabPaneAfterDelay &&
-        examTabPaneAfterDelay.classList.contains("active")
-      ) {
-        console.log("⏰ 延迟检查发现选项卡是活跃的，加载数据");
-        this.loadExamRecordsData();
-      }
-    }, 1000);
   }
 
   /**
    * 加载体检记录数据
    */
   async loadExamRecordsData() {
+    // 防止重复加载
+    if (this.isLoading) {
+      console.log("⚠️ 体检记录正在加载中，跳过重复请求");
+      return;
+    }
+
     console.log("🔍 开始加载体检记录数据");
     console.log("🌐 当前URL:", window.location.href);
+    
+    this.isLoading = true; // 设置加载状态
 
     try {
       // 获取当前客户ID
@@ -412,6 +399,8 @@ class CustomerMedicalRecords {
     } catch (error) {
       console.error("❌ 加载体检记录出错:", error);
       this.renderFallbackExamData();
+    } finally {
+      this.isLoading = false; // 重置加载状态
     }
   }
 
