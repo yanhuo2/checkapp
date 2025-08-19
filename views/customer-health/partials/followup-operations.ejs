@@ -102,6 +102,9 @@
                             <button class="btn-qr-download" onclick="downloadQRCode()" style="display: none;">
                                 <i class="fas fa-download me-2"></i>下载
                             </button>
+                            <button class="btn btn-info btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#phoneQRModal">
+                                <i class="fas fa-mobile-alt me-1"></i>扫码拨打
+                            </button>
                         </div>
                         <div class="qr-tip">
                             <i class="fas fa-info-circle me-1"></i>
@@ -139,6 +142,15 @@
                 <div class="script-header">
                     <h4><i class="fas fa-comments me-2 text-info"></i>当前话术</h4>
                     <div class="script-actions">
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#aiScriptModal" title="AI生成话术">
+                            <i class="fas fa-robot"></i>
+                        </button>
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#presetScriptModal" title="预设话术">
+                            <i class="fas fa-list"></i>
+                        </button>
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#customScriptModal" title="自定义话术">
+                            <i class="fas fa-keyboard"></i>
+                        </button>
                         <button class="btn-script-action" onclick="copyCurrentScript()" title="复制话术">
                             <i class="fas fa-copy"></i>
                         </button>

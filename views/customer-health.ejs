@@ -123,8 +123,8 @@
     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
     
     <!-- FullCalendar 依赖 -->
-    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales/zh-cn.global.min.js"></script>
+    <script src="/static/vendor/fullcalendar/fullcalendar.min.js"></script>
+    <script src="/static/vendor/fullcalendar/zh-cn.js"></script>
     
     <!-- 页面过渡控制 -->
     <script src="/public/js/page-transition.js"></script>
@@ -150,12 +150,12 @@
 
     <!-- 原始功能脚本(主要功能) -->
     <script src="/static/js/customer-health.js"></script>
+    <!-- 随访操作功能脚本 - 需要在其他模块之前加载 -->
+    <script src="/static/js/followup-operations.js"></script>
     <script src="/static/js/customer-health/health-info-manager.js"></script>
     <script src="/static/js/customer-relations.js"></script>
     <!-- 随访话术功能脚本 -->
     <script src="/static/js/followwup-scirpt.js"></script>
-    <!-- 随访操作功能脚本 -->
-    <script src="/static/js/followup-operations.js"></script>
     
     <!-- 确保客户管理导航项被选中 -->
     <script>

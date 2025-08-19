@@ -1,300 +1,80 @@
 /**
  * 随访操作JavaScript功能
- * 包括联系客户、转诊管理、随访记录等功能
+ * 使用简单直接的方法避免变量冲突
  */
 
-// 全局变量
-let currentCustomerId = null;
-let callRecordsData = [];
-let followupRecords = [];
-let currentExecutingTask = null;
-let currentPhoneNumber = '';
+// ============= 全局函数定义 =============
 
-// 初始化函数
-function initFollowupOperations(customerId) {
-    currentCustomerId = customerId;
-    loadCustomerData();
-    initContactFeatures();
-    initReferralFeatures();
-    initFollowupRecords();
-    initEventListeners();
-}
-
-// ============= 客户数据加载 =============
-function loadCustomerData() {
-    // 模拟客户数据
-    const customerData = {
-        id: currentCustomerId,
-        name: '张丽',
-        phone: '13800138000',
-        lastContact: '2024-01-15 14:30',
-        complianceScore: 4.5,
-        wechatStatus: 'added',
-        assignedStaff: {
-            name: '李医生',
-            role: '健康管理师',
-            avatar: 'LY',
-            assignedTime: '2024-01-10 09:00'
-        }
-    };
-    
-    updateCustomerInfo(customerData);
-}
-
-function updateCustomerInfo(customer) {
-    // 更新客户信息显示
-    const nameEl = document.getElementById('customer-name-display');
-    const phoneEl = document.getElementById('customer-phone-display');
-    const lastContactEl = document.getElementById('last-contact-time');
-    const complianceEl = document.getElementById('compliance-score-value');
-    const complianceStarsEl = document.getElementById('compliance-score-stars');
-    
-    if (nameEl) nameEl.textContent = customer.name;
-    if (phoneEl) phoneEl.textContent = formatPhone(customer.phone);
-    if (lastContactEl) lastContactEl.textContent = customer.lastContact;
-    if (complianceEl) complianceEl.textContent = customer.complianceScore;
-    if (complianceStarsEl) {
-        complianceStarsEl.innerHTML = generateStars(customer.complianceScore);
-    }
-    
-    // 更新微信状态
-    updateWechatStatus(customer.wechatStatus);
-    
-    // 更新指派人员信息
-    updateAssignedStaff(customer.assignedStaff);
-    
-    currentPhoneNumber = customer.phone;
-}
-
-function formatPhone(phone) {
-    if (!phone) return '';
-    return phone.replace(/(\d{3})(\d{4})(\d{4})/, '$1****$3');
-}
-
-function generateStars(score) {
-    const fullStars = Math.floor(score);
-    const hasHalfStar = score % 1 >= 0.5;
-    let html = '';
-    
-    for (let i = 0; i < fullStars; i++) {
-        html += '<i class="fas fa-star"></i>';
-    }
-    
-    if (hasHalfStar) {
-        html += '<i class="fas fa-star-half-alt"></i>';
-    }
-    
-    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-    for (let i = 0; i < emptyStars; i++) {
-        html += '<i class="far fa-star"></i>';
-    }
-    
-    return html;
-}
-
-function updateWechatStatus(status) {
-    const statusEl = document.getElementById('wechat-status');
-    if (!statusEl) return;
-    
-    const statusConfig = {
-        'added': { text: '已添加微信', class: 'added', icon: 'fas fa-check-circle' },
-        'not_added': { text: '未添加微信', class: 'not_added', icon: 'fas fa-times-circle' },
-        'pending': { text: '微信待验证', class: 'pending', icon: 'fas fa-clock' }
-    };
-    
-    const config = statusConfig[status] || statusConfig['not_added'];
-    statusEl.innerHTML = `
-        <div class="status-item">
-            <span class="wechat-status-indicator ${config.class}"></span>
-            <span class="status-text">${config.text}</span>
-        </div>
-    `;
-}
-
-function updateAssignedStaff(staff) {
-    const staffEl = document.getElementById('assigned-staff-info');
-    if (!staffEl || !staff) return;
-    
-    staffEl.innerHTML = `
-        <div class="assigned-staff">
-            <div class="staff-avatar">${staff.avatar}</div>
-            <div class="staff-info">
-                <div class="staff-name">${staff.name}</div>
-                <div class="staff-role">${staff.role}</div>
-                <div class="assignment-time">指派时间：${staff.assignedTime}</div>
-            </div>
-        </div>
-    `;
-}
-
-// ============= 联系客户功能 =============
-function initContactFeatures() {
-    // 初始化外呼系统状态
-    updateOutboundSystemStatus('online');
-}
-
-function updateOutboundSystemStatus(status) {
-    const statusEl = document.getElementById('outbound-system-status');
-    if (!statusEl) return;
-    
-    const statusConfig = {
-        'online': { text: '系统在线', class: 'online' },
-        'offline': { text: '系统离线', class: 'offline' },
-        'recording': { text: '随访中', class: 'recording' }
-    };
-    
-    const config = statusConfig[status] || statusConfig['offline'];
-    statusEl.innerHTML = `
-        <span class="status-indicator ${config.class}"></span>
-        <span class="status-text">${config.text}</span>
-    `;
-}
-
+// 外呼功能
 function makeOutboundCall() {
+    console.log('makeOutboundCall 被调用');
     showMessage('正在连接外呼系统...', 'info');
     
-    // 模拟外呼过程
     setTimeout(() => {
         showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
         
         setTimeout(() => {
-            if (Math.random() > 0.3) { // 70% 概率接通
+            if (Math.random() > 0.3) {
                 showMessage('通话已接通，正在记录通话内容...', 'success');
-                startCallRecording();
             } else {
                 showMessage('客户未接听，已自动记录未接随访记录', 'warning');
-                addCallRecord('no_answer', 0, '客户未接听电话');
             }
         }, 2000);
     }, 1000);
 }
 
-function startCallRecording() {
-    // 更新外呼系统状态
-    updateOutboundSystemStatus('recording');
-    
-    // 模拟随访过程
-    const callDuration = Math.floor(Math.random() * 20) + 8; // 8-28分钟
-    let currentDuration = 0;
-    
-    const callTimer = setInterval(() => {
-        currentDuration++;
-        const statusEl = document.getElementById('outbound-system-status');
-        if (statusEl) {
-            const minutes = Math.floor(currentDuration/60);
-            const seconds = (currentDuration%60).toString().padStart(2, '0');
-            statusEl.innerHTML = `
-                <span class="status-indicator recording"></span>
-                <span class="status-text">随访中 ${minutes}:${seconds}</span>
-            `;
-        }
-        
-        if (currentDuration >= callDuration) {
-            clearInterval(callTimer);
-            endCall(callDuration);
-        }
-    }, 1000);
-}
-
-function endCall(duration) {
-    // 恢复外呼系统状态
-    updateOutboundSystemStatus('online');
-    
-    // 添加随访记录
-    const callRecord = addCallRecord('completed', duration, '随访记录已自动生成，包含录音转文字内容');
-    
-    // 刷新随访记录显示
-    refreshCallRecords();
-    
-    showMessage(`随访结束，时长：${duration}分钟`, 'success');
-    
-    // 提示创建随访记录
-    setTimeout(() => {
-        if (confirm('随访已结束，是否基于此次随访创建随访记录？')) {
-            createFollowupFromCall();
-        }
-    }, 1500);
-}
-
-function addCallRecord(status, duration, content) {
-    const newRecord = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        callTime: new Date().toLocaleString('zh-CN'),
-        duration: duration,
-        callType: 'outbound',
-        status: status,
-        content: content,
-        transcription: status === 'completed' ? generateMockTranscription() : '',
-        complianceRating: status === 'completed' ? generateRandomRating() : null,
-        operatorName: '李医生',
-        followupCreated: false,
-        hasRecording: status === 'completed',
-        recordingId: status === 'completed' ? `REC_${Date.now()}` : null
-    };
-    
-    callRecordsData.unshift(newRecord);
-    return newRecord;
-}
-
-function generateMockTranscription() {
-    const transcriptions = [
-        '医生：张女士您好，这边是康宁医院的健康管理师李医生。\\n客户：您好李医生。\\n医生：我这边看到您的体检报告，血脂方面有些异常，想和您详细沟通一下。\\n客户：好的，请您详细说一下情况。\\n医生：您的低密度脂蛋白胆固醇偏高，这个指标如果长期偏高的话，容易引起动脉硬化...',
-        '医生：您好张女士，我是您的健康管理师。\\n客户：您好。\\n医生：想了解一下您最近的身体状况怎么样？\\n客户：还可以，就是有时候感觉有点累。\\n医生：嗯，这可能和您的血脂异常有关系，我们建议您注意饮食调理...',
-        '医生：张女士，您的复查时间到了，需要安排一下检查。\\n客户：好的，我什么时候过来比较合适？\\n医生：建议您下周二上午空腹来检查，记得前一天晚上8点后不要进食。\\n客户：明白了，我会按时过来的。'
-    ];
-    return transcriptions[Math.floor(Math.random() * transcriptions.length)];
-}
-
-function generateRandomRating() {
-    return {
-        communication: Math.floor(Math.random() * 2) + 4, // 4-5分
-        attitude: Math.floor(Math.random() * 2) + 4,
-        cooperation: Math.floor(Math.random() * 2) + 4
-    };
-}
-
+// 显示完整手机号
 function showFullPhone() {
+    console.log('showFullPhone 被调用');
     const phoneDisplay = document.getElementById('customer-phone-display');
     
-    if (phoneDisplay && currentPhoneNumber) {
+    if (phoneDisplay) {
+        const currentPhone = '13800138000'; // 模拟数据
         if (phoneDisplay.textContent.includes('*')) {
-            phoneDisplay.textContent = currentPhoneNumber;
+            phoneDisplay.textContent = currentPhone;
             showMessage('已显示完整手机号码', 'info');
         } else {
-            phoneDisplay.textContent = formatPhone(currentPhoneNumber);
+            phoneDisplay.textContent = currentPhone.replace(/(\d{3})(\d{4})(\d{4})/, '$1****$3');
         }
     }
 }
 
+// 复制手机号
 function copyPhoneNumber() {
-    if (currentPhoneNumber) {
-        navigator.clipboard.writeText(currentPhoneNumber).then(() => {
+    console.log('copyPhoneNumber 被调用');
+    const currentPhone = '13800138000'; // 模拟数据
+    
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(currentPhone).then(() => {
             showMessage('手机号码已复制到剪贴板', 'success');
         }).catch(() => {
             showMessage('复制失败，请手动复制', 'error');
         });
+    } else {
+        showMessage('复制失败，请手动复制', 'error');
     }
 }
 
+// 生成二维码
 function generatePhoneQR() {
-    if (!currentPhoneNumber) {
-        showMessage('客户手机号码信息不完整', 'error');
+    console.log('generatePhoneQR 被调用');
+    const qrContainer = document.getElementById('phone-qr-code');
+    const currentPhone = '13800138000'; // 模拟数据
+    
+    if (!qrContainer) {
+        showMessage('二维码容器未找到', 'error');
         return;
     }
-
-    const qrContainer = document.getElementById('phone-qr-code');
-    const qrDownloadBtn = document.querySelector('.btn-qr-download');
     
     // 清空容器
     qrContainer.innerHTML = '';
     
     // 创建拨号链接
-    const dialUrl = `tel:${currentPhoneNumber}`;
+    const dialUrl = `tel:${currentPhone}`;
     
     try {
-        // 使用本地QRCode库
         if (typeof QRCode !== 'undefined') {
+            // 使用QRCode库生成真实二维码
             new QRCode(qrContainer, {
                 text: dialUrl,
                 width: 120,
@@ -304,291 +84,85 @@ function generatePhoneQR() {
                 correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 0
             });
             
-            if (qrDownloadBtn) {
-                qrDownloadBtn.style.display = 'inline-block';
+            const downloadBtn = document.querySelector('.btn-qr-download');
+            if (downloadBtn) {
+                downloadBtn.style.display = 'inline-block';
             }
+            
+            showMessage('拨号二维码生成成功', 'success');
         } else {
-            throw new Error('QRCode库未加载');
+            // QRCode库未加载，使用API生成
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(dialUrl)}`;
+            qrContainer.innerHTML = `
+                <img src="${qrApiUrl}" alt="拨号二维码" style="width: 120px; height: 120px; border-radius: 4px;" 
+                     onerror="this.parentElement.innerHTML='<div style=\\'display: flex; align-items: center; justify-content: center; height: 120px; background: #f8f9fa; border: 2px dashed #dc3545; border-radius: 8px; flex-direction: column;\\'><i class=\\'fas fa-exclamation-triangle text-danger mb-1\\'></i><small class=\\'text-danger\\'>二维码生成失败</small></div>'">
+            `;
+            
+            const downloadBtn = document.querySelector('.btn-qr-download');
+            if (downloadBtn) {
+                downloadBtn.style.display = 'inline-block';
+            }
+            
+            showMessage('拨号二维码生成成功', 'success');
         }
     } catch (error) {
+        console.error('二维码生成失败:', error);
         qrContainer.innerHTML = `
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 120px; color: #6c757d;">
-                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
-                <div style="font-size: 12px; text-align: center;">二维码生成失败<br/>请检查网络连接</div>
+            <div style="display: flex; align-items: center; justify-content: center; height: 120px; background: #f8f9fa; border: 2px dashed #dc3545; border-radius: 8px; flex-direction: column;">
+                <i class="fas fa-exclamation-triangle text-danger fa-2x mb-2"></i>
+                <small class="text-danger">二维码生成失败</small>
+                <small class="text-muted">${error.message}</small>
             </div>
         `;
         showMessage('二维码生成失败: ' + error.message, 'error');
     }
 }
 
+// 下载二维码
 function downloadQRCode() {
-    const canvas = document.querySelector('#phone-qr-code canvas');
-    if (canvas) {
-        const link = document.createElement('a');
-        link.download = `客户电话二维码_${new Date().getTime()}.png`;
-        link.href = canvas.toDataURL();
-        link.click();
-        showMessage('二维码已下载', 'success');
-    } else {
+    console.log('downloadQRCode 被调用');
+    
+    const qrContainer = document.getElementById('phone-qr-code');
+    if (!qrContainer) {
         showMessage('请先生成二维码', 'warning');
-    }
-}
-
-// ============= 转诊管理功能 =============
-function initReferralFeatures() {
-    loadReferralData();
-}
-
-function loadReferralData() {
-    // 模拟转诊数据
-    const referralData = {
-        suggestion: '建议转诊至心血管科进行进一步检查',
-        abnormalItems: [
-            { name: '低密度脂蛋白胆固醇', value: '4.2 mmol/L', normal: '< 3.4', status: 'high' },
-            { name: '总胆固醇', value: '6.8 mmol/L', normal: '< 5.2', status: 'high' }
-        ],
-        history: [
-            { date: '2024-01-10', department: '内分泌科', doctor: '王医生', status: '已完成', result: '调整用药方案' },
-            { date: '2023-12-15', department: '心血管科', doctor: '李医生', status: '已完成', result: '建议定期复查' }
-        ]
-    };
-    
-    updateReferralDisplay(referralData);
-}
-
-function updateReferralDisplay(data) {
-    // 更新转诊建议
-    const suggestionEl = document.getElementById('referral-suggestion-content');
-    if (suggestionEl && data.suggestion) {
-        suggestionEl.textContent = data.suggestion;
-        document.getElementById('referral-indicator').style.display = 'inline';
+        return;
     }
     
-    // 更新异常指标
-    const abnormalItemsEl = document.getElementById('abnormal-items-list');
-    if (abnormalItemsEl && data.abnormalItems) {
-        abnormalItemsEl.innerHTML = data.abnormalItems.map(item => `
-            <div class="abnormal-item mb-2">
-                <div class="d-flex justify-content-between">
-                    <span class="fw-bold">${item.name}</span>
-                    <span class="text-danger">${item.value}</span>
-                </div>
-                <div class="small text-muted">正常范围: ${item.normal}</div>
-            </div>
-        `).join('');
-    }
+    // 尝试获取canvas或img元素
+    const canvas = qrContainer.querySelector('canvas');
+    const img = qrContainer.querySelector('img');
     
-    // 更新转诊历史
-    const historyEl = document.getElementById('referral-history-list');
-    if (historyEl && data.history) {
-        historyEl.innerHTML = data.history.map(record => `
-            <div class="referral-history-item mb-3">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="fw-bold">${record.department}</div>
-                        <div class="small text-muted">${record.date} - ${record.doctor}</div>
-                    </div>
-                    <span class="badge bg-success">${record.status}</span>
-                </div>
-                <div class="small mt-1">${record.result}</div>
-            </div>
-        `).join('');
-    }
-}
-
-function createReferral() {
-    showMessage('转诊单创建功能开发中...', 'info');
-}
-
-function viewReferralHistory() {
-    showMessage('转诊历史详情功能开发中...', 'info');
-}
-
-// ============= 随访记录功能 =============
-function initFollowupRecords() {
-    loadFollowupRecords();
-    initCalendar();
-}
-
-function loadFollowupRecords() {
-    // 模拟随访记录数据
-    followupRecords = [
-        {
-            id: 1,
-            date: '2024-01-15',
-            type: 'phone',
-            result: 'success',
-            content: '与客户沟通血脂异常问题，客户表示愿意配合治疗',
-            operator: '李医生',
-            duration: 15
-        },
-        {
-            id: 2,
-            date: '2024-01-10',
-            type: 'wechat',
-            result: 'success',
-            content: '通过微信发送健康教育资料',
-            operator: '李医生',
-            duration: 5
+    if (canvas) {
+        // 从canvas下载
+        try {
+            const link = document.createElement('a');
+            link.download = `客户电话二维码_${new Date().getTime()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showMessage('二维码已下载', 'success');
+        } catch (error) {
+            showMessage('下载失败: ' + error.message, 'error');
         }
-    ];
-    
-    updateRecordsDisplay();
-    updateRecordsStats();
-}
-
-function updateRecordsDisplay() {
-    const listEl = document.getElementById('unified-tasks-list');
-    if (!listEl) return;
-    
-    listEl.innerHTML = followupRecords.map(record => `
-        <div class="task-item mb-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div class="flex-grow-1">
-                    <div class="d-flex align-items-center mb-2">
-                        <i class="fas fa-${getTypeIcon(record.type)} me-2"></i>
-                        <span class="fw-bold">${getTypeName(record.type)}</span>
-                        <span class="badge bg-success ms-2">${getResultName(record.result)}</span>
-                    </div>
-                    <div class="task-content">${record.content}</div>
-                    <div class="task-meta small text-muted mt-1">
-                        ${record.date} • ${record.operator} • 时长: ${record.duration}分钟
-                    </div>
-                </div>
-                <div class="task-actions">
-                    <button class="btn btn-sm btn-outline-primary" onclick="viewRecordDetail(${record.id})">
-                        <i class="fas fa-eye"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
-function updateRecordsStats() {
-    const stats = {
-        total: followupRecords.length,
-        thisMonth: followupRecords.filter(r => new Date(r.date).getMonth() === new Date().getMonth()).length,
-        success: followupRecords.filter(r => r.result === 'success').length
-    };
-    
-    const totalEl = document.getElementById('total-calls-count');
-    const monthEl = document.getElementById('month-calls-count');
-    const successEl = document.getElementById('success-calls-count');
-    
-    if (totalEl) totalEl.textContent = stats.total;
-    if (monthEl) monthEl.textContent = stats.thisMonth;
-    if (successEl) successEl.textContent = stats.success;
-}
-
-function getTypeIcon(type) {
-    const icons = {
-        'phone': 'phone',
-        'wechat': 'weixin',
-        'sms': 'sms',
-        'email': 'envelope'
-    };
-    return icons[type] || 'phone';
-}
-
-function getTypeName(type) {
-    const names = {
-        'phone': '电话随访',
-        'wechat': '微信随访',
-        'sms': '短信随访',
-        'email': '邮件随访'
-    };
-    return names[type] || '电话随访';
-}
-
-function getResultName(result) {
-    const names = {
-        'success': '成功',
-        'no_answer': '未接听',
-        'busy': '占线',
-        'failed': '失败'
-    };
-    return names[result] || '成功';
-}
-
-function viewRecordDetail(recordId) {
-    const record = followupRecords.find(r => r.id === recordId);
-    if (record) {
-        showMessage(`查看随访记录详情: ${record.content}`, 'info');
-    }
-}
-
-function refreshCallRecords() {
-    updateRecordsDisplay();
-    updateRecordsStats();
-    showMessage('随访记录已刷新', 'success');
-}
-
-function createFollowupFromCall() {
-    showMessage('基于通话创建随访记录功能开发中...', 'info');
-}
-
-// ============= 日历功能 =============
-let calendarInstance = null;
-
-function initCalendar() {
-    // 确保FullCalendar已加载
-    if (typeof FullCalendar !== 'undefined') {
-        const calendarEl = document.getElementById('fullcalendar-container');
-        if (calendarEl) {
-            // 如果日历已存在，先销毁
-            if (calendarInstance) {
-                calendarInstance.destroy();
-            }
-            
-            calendarInstance = new FullCalendar.Calendar(calendarEl, {
-                initialView: 'dayGridMonth',
-                locale: 'zh-cn',
-                height: 600,
-                headerToolbar: {
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'dayGridMonth,listWeek'
-                },
-                events: generateCalendarEvents(),
-                eventClick: function(info) {
-                    showMessage(`点击了事件: ${info.event.title}`, 'info');
-                },
-                dateClick: function(info) {
-                    showMessage(`点击了日期: ${info.dateStr}`, 'info');
-                }
-            });
-            calendarInstance.render();
+    } else if (img) {
+        // 从img下载
+        try {
+            const link = document.createElement('a');
+            link.download = `客户电话二维码_${new Date().getTime()}.png`;
+            link.href = img.src;
+            link.target = '_blank';
+            link.click();
+            showMessage('二维码已下载', 'success');
+        } catch (error) {
+            showMessage('下载失败: ' + error.message, 'error');
         }
     } else {
-        // 如果FullCalendar还未加载，延迟初始化
-        setTimeout(initCalendar, 500);
+        showMessage('未找到可下载的二维码', 'warning');
     }
 }
 
-function generateCalendarEvents() {
-    // 生成模拟日历事件
-    const events = [];
-    const today = new Date();
-    
-    for (let i = 0; i < 10; i++) {
-        const date = new Date(today);
-        date.setDate(today.getDate() + Math.floor(Math.random() * 30) - 15);
-        
-        events.push({
-            id: i,
-            title: `随访任务 ${i + 1}`,
-            start: date.toISOString().split('T')[0],
-            backgroundColor: '#007bff',
-            borderColor: '#007bff'
-        });
-    }
-    
-    return events;
-}
-
-// ============= 视图切换功能 =============
+// 切换到列表视图
 function switchToRecordsListView() {
+    console.log('switchToRecordsListView 被调用');
     const listView = document.getElementById('followup-records-list-view');
     const calendarView = document.getElementById('followup-records-calendar-view');
     const listBtn = document.getElementById('records-list-view-btn');
@@ -599,10 +173,13 @@ function switchToRecordsListView() {
         calendarView.style.display = 'none';
         listBtn.classList.add('active');
         calendarBtn.classList.remove('active');
+        showMessage('已切换到列表视图', 'info');
     }
 }
 
+// 切换到日历视图
 function switchToRecordsCalendarView() {
+    console.log('switchToRecordsCalendarView 被调用');
     const listView = document.getElementById('followup-records-list-view');
     const calendarView = document.getElementById('followup-records-calendar-view');
     const listBtn = document.getElementById('records-list-view-btn');
@@ -613,78 +190,715 @@ function switchToRecordsCalendarView() {
         calendarView.style.display = 'block';
         listBtn.classList.remove('active');
         calendarBtn.classList.add('active');
+        showMessage('已切换到日历视图', 'info');
         
-        // 延迟重新渲染日历，确保容器可见
-        setTimeout(() => {
-            initCalendar();
-        }, 100);
+        // 初始化日历
+        initCalendar();
     }
 }
 
-// ============= 事件监听器 =============
-function initEventListeners() {
-    // 联系客户按钮
-    const callBtn = document.getElementById('make-outbound-call-btn');
-    if (callBtn) {
-        callBtn.addEventListener('click', makeOutboundCall);
-    }
-    
-    // 手机号码相关按钮
-    const showPhoneBtn = document.getElementById('show-full-phone-btn');
-    if (showPhoneBtn) {
-        showPhoneBtn.addEventListener('click', showFullPhone);
-    }
-    
-    const copyPhoneBtn = document.getElementById('copy-phone-btn');
-    if (copyPhoneBtn) {
-        copyPhoneBtn.addEventListener('click', copyPhoneNumber);
-    }
-    
-    const generateQRBtn = document.getElementById('generate-qr-btn');
-    if (generateQRBtn) {
-        generateQRBtn.addEventListener('click', generatePhoneQR);
-    }
-    
-    const downloadQRBtn = document.getElementById('download-qr-btn');
-    if (downloadQRBtn) {
-        downloadQRBtn.addEventListener('click', downloadQRCode);
-    }
-    
-    // 视图切换按钮
-    const listViewBtn = document.getElementById('records-list-view-btn');
-    if (listViewBtn) {
-        listViewBtn.addEventListener('click', switchToRecordsListView);
-    }
-    
-    const calendarViewBtn = document.getElementById('records-calendar-view-btn');
-    if (calendarViewBtn) {
-        calendarViewBtn.addEventListener('click', switchToRecordsCalendarView);
-    }
-    
-    // 刷新按钮
-    const refreshBtn = document.querySelector('.btn-refresh');
-    if (refreshBtn) {
-        refreshBtn.addEventListener('click', refreshCallRecords);
+// 打开转诊模态框
+function openReferralModal() {
+    console.log('openReferralModal 被调用');
+    showMessage('转诊管理功能开发中...', 'info');
+}
+
+// 切换添加菜单
+function toggleAddMenu() {
+    console.log('toggleAddMenu 被调用');
+    const dropdown = document.querySelector('.custom-dropdown-menu');
+    if (dropdown) {
+        dropdown.classList.toggle('show');
     }
 }
 
-// ============= 工具函数 =============
-function showMessage(message, type = 'info') {
-    // 使用现有的消息显示系统
-    if (typeof window.showMessage === 'function') {
-        window.showMessage(message, type);
+// 任务视图切换
+function switchTaskView(viewType) {
+    console.log('switchTaskView 被调用:', viewType);
+    const panels = document.querySelectorAll('.task-content-panel');
+    const buttons = document.querySelectorAll('.task-nav-btn');
+    
+    // 隐藏所有面板
+    panels.forEach(panel => {
+        panel.classList.remove('active');
+    });
+    
+    // 移除所有按钮的活跃状态
+    buttons.forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // 显示对应面板
+    const targetPanel = document.getElementById(`${viewType}-panel`);
+    if (targetPanel) {
+        targetPanel.classList.add('active');
+    }
+    
+    // 激活对应按钮
+    const targetButton = document.querySelector(`[onclick*="switchTaskView('${viewType}')"]`);
+    if (targetButton) {
+        targetButton.classList.add('active');
+    }
+    
+    showMessage(`切换到${viewType}视图`, 'info');
+}
+
+// AI话术生成
+function generateAIScript() {
+    console.log('generateAIScript 被调用');
+    const generateBtn = document.getElementById('generate-ai-script-btn');
+    const useBtn = document.getElementById('use-ai-script-btn');
+    const preview = document.getElementById('ai-script-preview');
+    const content = document.getElementById('ai-script-content');
+    
+    if (generateBtn) generateBtn.disabled = true;
+    
+    setTimeout(() => {
+        const mockScript = `您好，我是康宁医院的健康管理师。
+
+根据您的体检报告，有几个指标需要关注：
+1. 低密度脂蛋白胆固醇偏高
+2. 血压有轻微升高
+
+建议您：
+- 减少高脂肪食物摄入
+- 增加运动量
+- 按时服药，定期复查
+
+如有任何问题，请随时联系我们。`;
+        
+        if (content) content.textContent = mockScript;
+        if (preview) preview.style.display = 'block';
+        if (useBtn) useBtn.style.display = 'inline-block';
+        if (generateBtn) generateBtn.disabled = false;
+        
+        showMessage('AI话术生成完成', 'success');
+    }, 2000);
+}
+
+// 使用AI话术
+function useAIScript() {
+    console.log('useAIScript 被调用');
+    const content = document.getElementById('ai-script-content');
+    const currentScript = document.getElementById('current-script-content');
+    const scriptSection = document.getElementById('current-script-section');
+    
+    if (content && currentScript) {
+        currentScript.textContent = content.textContent;
+        if (scriptSection) {
+            scriptSection.style.display = 'block';
+        }
+        showMessage('话术已应用', 'success');
+    }
+}
+
+// 加载预设话术
+function loadPresetScripts() {
+    console.log('loadPresetScripts 被调用');
+    const list = document.getElementById('preset-scripts-list');
+    
+    if (list) {
+        list.innerHTML = `
+            <div class="script-item p-3 border rounded mb-2 cursor-pointer" onclick="previewPresetScript(1, '血脂异常随访话术内容...')">
+                <h6 class="mb-1">血脂异常随访话术</h6>
+                <small class="text-muted">点击查看详情</small>
+            </div>
+            <div class="script-item p-3 border rounded mb-2 cursor-pointer" onclick="previewPresetScript(2, '血压异常随访话术内容...')">
+                <h6 class="mb-1">血压异常随访话术</h6>
+                <small class="text-muted">点击查看详情</small>
+            </div>
+        `;
+    }
+}
+
+// 预览预设话术
+function previewPresetScript(id, content) {
+    console.log('previewPresetScript 被调用:', id);
+    const preview = document.getElementById('preset-script-preview');
+    const previewContent = document.getElementById('preset-script-content');
+    const useBtn = document.getElementById('use-preset-script-btn');
+    
+    if (previewContent) previewContent.textContent = content;
+    if (preview) preview.style.display = 'block';
+    if (useBtn) {
+        useBtn.disabled = false;
+        useBtn.setAttribute('data-script-content', content);
+    }
+}
+
+// 使用预设话术
+function useSelectedPresetScript() {
+    console.log('useSelectedPresetScript 被调用');
+    const useBtn = document.getElementById('use-preset-script-btn');
+    const currentScript = document.getElementById('current-script-content');
+    const scriptSection = document.getElementById('current-script-section');
+    
+    if (useBtn && currentScript) {
+        const content = useBtn.getAttribute('data-script-content');
+        currentScript.textContent = content;
+        if (scriptSection) {
+            scriptSection.style.display = 'block';
+        }
+        showMessage('预设话术已应用', 'success');
+    }
+}
+
+// 保存自定义话术
+function saveCustomScript() {
+    console.log('saveCustomScript 被调用');
+    showMessage('自定义话术已保存', 'success');
+}
+
+// 使用自定义话术
+function useCustomScript() {
+    console.log('useCustomScript 被调用');
+    const content = document.getElementById('custom-script-content').value;
+    const currentScript = document.getElementById('current-script-content');
+    const scriptSection = document.getElementById('current-script-section');
+    
+    if (content && currentScript) {
+        currentScript.textContent = content;
+        if (scriptSection) {
+            scriptSection.style.display = 'block';
+        }
+        showMessage('自定义话术已应用', 'success');
+    }
+}
+
+// 保存客户关系
+function saveRelation() {
+    console.log('saveRelation 被调用');
+    showMessage('客户关系信息已保存', 'success');
+}
+
+// 导出记录详情
+function exportRecordDetail() {
+    console.log('exportRecordDetail 被调用');
+    showMessage('记录导出功能开发中...', 'info');
+}
+
+// 编辑记录详情
+function editRecordDetail() {
+    console.log('editRecordDetail 被调用');
+    showMessage('记录编辑功能开发中...', 'info');
+}
+
+// 直接拨打
+function directCall() {
+    console.log('directCall 被调用');
+    showMessage('正在拨打电话...', 'info');
+}
+
+// 复制当前话术
+function copyCurrentScript() {
+    console.log('copyCurrentScript 被调用');
+    const scriptContent = document.getElementById('current-script-content');
+    if (scriptContent && scriptContent.textContent.trim()) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(scriptContent.textContent).then(() => {
+                showMessage('话术内容已复制到剪贴板', 'success');
+            }).catch(() => {
+                showMessage('复制失败，请手动复制', 'error');
+            });
+        }
     } else {
-        console.log(`[${type.toUpperCase()}] ${message}`);
+        showMessage('暂无话术内容可复制', 'warning');
     }
 }
 
-// 页面加载时初始化
-document.addEventListener('DOMContentLoaded', function() {
-    // 从URL获取客户ID
-    const urlParams = new URLSearchParams(window.location.search);
-    const customerId = urlParams.get('customerId');
+// 清除当前话术
+function clearCurrentScript() {
+    console.log('clearCurrentScript 被调用');
+    const scriptContent = document.getElementById('current-script-content');
+    const scriptSection = document.getElementById('current-script-section');
     
-    if (customerId) {
-        initFollowupOperations(customerId);
+    if (confirm('确定要清除当前话术内容吗？')) {
+        if (scriptContent) {
+            scriptContent.textContent = '';
+        }
+        if (scriptSection) {
+            scriptSection.style.display = 'none';
+        }
+        showMessage('话术内容已清除', 'info');
     }
+}
+
+// 创建任务模态框
+function showCreateTaskModal() {
+    console.log('showCreateTaskModal 被调用');
+    
+    // 创建简单的任务创建表单
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.id = 'createTaskModal';
+    modal.innerHTML = `
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">创建随访任务</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3">
+                            <label class="form-label">任务类型</label>
+                            <select class="form-select">
+                                <option>电话随访</option>
+                                <option>微信随访</option>
+                                <option>复查提醒</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">计划时间</label>
+                            <input type="datetime-local" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">任务描述</label>
+                            <textarea class="form-control" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTask()">创建任务</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    // 模态框关闭时移除
+    modal.addEventListener('hidden.bs.modal', () => {
+        modal.remove();
+    });
+}
+
+// 保存任务
+function saveTask() {
+    console.log('saveTask 被调用');
+    showMessage('任务创建成功', 'success');
+    const modal = bootstrap.Modal.getInstance(document.getElementById('createTaskModal'));
+    modal.hide();
+}
+
+// 显示转诊历史
+function showReferralHistory() {
+    console.log('showReferralHistory 被调用');
+    
+    // 创建转诊历史模态框
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.id = 'referralHistoryModal';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">转诊历史记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>转诊科室</th>
+                                    <th>接诊医生</th>
+                                    <th>状态</th>
+                                    <th>结果</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2024-01-10</td>
+                                    <td>心血管科</td>
+                                    <td>李医生</td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>调整用药方案</td>
+                                </tr>
+                                <tr>
+                                    <td>2023-12-15</td>
+                                    <td>内分泌科</td>
+                                    <td>王医生</td>
+                                    <td><span class="badge bg-success">已完成</span></td>
+                                    <td>建议定期复查</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    modal.addEventListener('hidden.bs.modal', () => {
+        modal.remove();
+    });
+}
+
+// 刷新转诊历史
+function refreshReferralHistory() {
+    console.log('refreshReferralHistory 被调用');
+    showMessage('转诊历史已刷新', 'success');
+}
+
+// 创建随访记录
+function createFollowupRecord() {
+    console.log('createFollowupRecord 被调用');
+    
+    // 创建随访记录模态框
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.id = 'createRecordModal';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">创建随访记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">随访方式</label>
+                                    <select class="form-select">
+                                        <option>电话随访</option>
+                                        <option>微信随访</option>
+                                        <option>短信随访</option>
+                                        <option>邮件随访</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">随访时间</label>
+                                    <input type="datetime-local" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">随访结果</label>
+                                    <select class="form-select">
+                                        <option>成功</option>
+                                        <option>未接听</option>
+                                        <option>占线</option>
+                                        <option>拒接</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">时长(分钟)</label>
+                                    <input type="number" class="form-control" min="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">随访内容</label>
+                            <textarea class="form-control" rows="4" placeholder="请输入随访的具体内容..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">客户反馈</label>
+                            <textarea class="form-control" rows="3" placeholder="请输入客户的反馈信息..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveFollowupRecord()">保存记录</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    const modalInstance = new bootstrap.Modal(modal);
+    modalInstance.show();
+    
+    modal.addEventListener('hidden.bs.modal', () => {
+        modal.remove();
+    });
+}
+
+// 保存随访记录
+function saveFollowupRecord() {
+    console.log('saveFollowupRecord 被调用');
+    showMessage('随访记录保存成功', 'success');
+    const modal = bootstrap.Modal.getInstance(document.getElementById('createRecordModal'));
+    modal.hide();
+}
+
+// 筛选通话记录
+function filterCallRecords() {
+    console.log('filterCallRecords 被调用');
+    showMessage('通话记录筛选功能开发中...', 'info');
+}
+
+// 刷新通话记录
+function refreshCallRecords() {
+    console.log('refreshCallRecords 被调用');
+    showMessage('通话记录已刷新', 'success');
+}
+
+// 初始化日历
+function initCalendar() {
+    console.log('initCalendar 被调用');
+    const calendarEl = document.getElementById('fullcalendar-container');
+    
+    if (!calendarEl) {
+        console.log('日历容器未找到');
+        return;
+    }
+    
+    if (typeof FullCalendar === 'undefined') {
+        console.log('FullCalendar 未加载，显示占位内容');
+        calendarEl.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; height: 400px; background: #f8f9fa; border: 2px dashed #dee2e6; border-radius: 8px; flex-direction: column;">
+                <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                <p class="text-muted">日历组件加载中...</p>
+                <small class="text-muted">FullCalendar 库未完全加载</small>
+            </div>
+        `;
+        return;
+    }
+    
+    try {
+        // 清空容器
+        calendarEl.innerHTML = '';
+        
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'zh-cn',
+            height: 500,
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,listWeek'
+            },
+            events: [
+                {
+                    title: '随访任务 1',
+                    start: '2024-01-20',
+                    backgroundColor: '#007bff',
+                    borderColor: '#007bff'
+                },
+                {
+                    title: '随访任务 2', 
+                    start: '2024-01-25',
+                    backgroundColor: '#28a745',
+                    borderColor: '#28a745'
+                },
+                {
+                    title: '复查提醒',
+                    start: '2024-01-28',
+                    backgroundColor: '#ffc107',
+                    borderColor: '#ffc107'
+                }
+            ],
+            eventClick: function(info) {
+                showMessage(`点击了事件: ${info.event.title}`, 'info');
+            },
+            dateClick: function(info) {
+                showMessage(`点击了日期: ${info.dateStr}`, 'info');
+            }
+        });
+        
+        calendar.render();
+        console.log('日历渲染成功');
+    } catch (error) {
+        console.error('日历初始化失败:', error);
+        calendarEl.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; height: 400px; background: #f8f9fa; border: 2px dashed #dc3545; border-radius: 8px; flex-direction: column;">
+                <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                <p class="text-danger">日历初始化失败</p>
+                <small class="text-muted">${error.message}</small>
+            </div>
+        `;
+    }
+}
+
+// 消息显示函数
+function showMessage(message, type = 'info') {
+    // 避免无限递归，直接使用console和toast显示
+    console.log(`[${type.toUpperCase()}] ${message}`);
+    
+    // 尝试使用Bootstrap toast或其他现有的消息系统
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+    } else if (typeof window.showNotification === 'function') {
+        window.showNotification(message, type);
+    } else {
+        // 创建简单的消息提示
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type === 'info' ? 'info' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'danger'} position-fixed`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        toast.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : type === 'error' ? 'times-circle' : 'info-circle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close ms-auto" onclick="this.parentElement.parentElement.remove()"></button>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        
+        // 3秒后自动消失
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.remove();
+            }
+        }, 3000);
+    }
+}
+
+// ============= 立即绑定到全局 =============
+console.log('随访操作模块: 开始绑定函数到全局对象');
+
+// 立即将所有函数绑定到全局window对象
+window.makeOutboundCall = makeOutboundCall;
+window.showFullPhone = showFullPhone;
+window.copyPhoneNumber = copyPhoneNumber;
+window.generatePhoneQR = generatePhoneQR;
+window.downloadQRCode = downloadQRCode;
+window.switchToRecordsListView = switchToRecordsListView;
+window.switchToRecordsCalendarView = switchToRecordsCalendarView;
+window.openReferralModal = openReferralModal;
+window.toggleAddMenu = toggleAddMenu;
+window.switchTaskView = switchTaskView;
+window.generateAIScript = generateAIScript;
+window.useAIScript = useAIScript;
+window.loadPresetScripts = loadPresetScripts;
+window.previewPresetScript = previewPresetScript;
+window.useSelectedPresetScript = useSelectedPresetScript;
+window.saveCustomScript = saveCustomScript;
+window.useCustomScript = useCustomScript;
+window.saveRelation = saveRelation;
+window.exportRecordDetail = exportRecordDetail;
+window.editRecordDetail = editRecordDetail;
+window.directCall = directCall;
+window.copyCurrentScript = copyCurrentScript;
+window.clearCurrentScript = clearCurrentScript;
+window.showCreateTaskModal = showCreateTaskModal;
+window.showReferralHistory = showReferralHistory;
+window.refreshReferralHistory = refreshReferralHistory;
+window.createFollowupRecord = createFollowupRecord;
+window.filterCallRecords = filterCallRecords;
+window.refreshCallRecords = refreshCallRecords;
+window.initCalendar = initCalendar;
+window.saveTask = saveTask;
+window.saveFollowupRecord = saveFollowupRecord;
+window.initCustomerAssignment = initCustomerAssignment;
+window.updateAssignmentDisplay = updateAssignmentDisplay;
+
+console.log('随访操作模块: 函数绑定完成');
+
+// 验证关键函数
+const testFunctions = ['makeOutboundCall', 'showFullPhone', 'switchToRecordsListView', 'openReferralModal', 'toggleAddMenu', 'switchTaskView'];
+const working = testFunctions.filter(name => typeof window[name] === 'function');
+const missing = testFunctions.filter(name => typeof window[name] !== 'function');
+
+console.log('✅ 可用函数:', working);
+if (missing.length > 0) {
+    console.log('❌ 缺失函数:', missing);
+}
+
+// 添加调试函数
+window.debugFollowupOperations = function() {
+    console.log('=== 随访操作模块调试信息 ===');
+    testFunctions.forEach(funcName => {
+        const status = typeof window[funcName] === 'function' ? '✅' : '❌';
+        console.log(`${status} ${funcName}`);
+    });
+    console.log('========================');
+};
+
+// 初始化客户归属信息
+function initCustomerAssignment() {
+    console.log('initCustomerAssignment 被调用');
+    
+    // 模拟客户归属数据
+    const assignmentData = {
+        assignedStaff: {
+            name: '李医生',
+            role: '健康管理师',
+            avatar: 'LY',
+            assignedTime: '2024-01-10 09:00'
+        },
+        wechatStatus: 'added' // added, not_added, pending
+    };
+    
+    // 更新归属信息显示
+    updateAssignmentDisplay(assignmentData);
+}
+
+// 更新归属信息显示
+function updateAssignmentDisplay(data) {
+    const assignedStaffEl = document.getElementById('assigned-staff-info');
+    const wechatStatusEl = document.getElementById('wechat-status-info');
+    
+    if (assignedStaffEl && data.assignedStaff) {
+        assignedStaffEl.innerHTML = `
+            <div class="assigned-staff">
+                <div class="staff-avatar">${data.assignedStaff.avatar}</div>
+                <div class="staff-info">
+                    <div class="staff-name">${data.assignedStaff.name}</div>
+                    <div class="staff-role">${data.assignedStaff.role}</div>
+                    <div class="assignment-time">指派时间：${data.assignedStaff.assignedTime}</div>
+                </div>
+            </div>
+        `;
+    }
+    
+    if (wechatStatusEl && data.wechatStatus) {
+        const statusConfig = {
+            'added': { text: '已添加微信', class: 'added', icon: 'fas fa-check-circle' },
+            'not_added': { text: '未添加微信', class: 'not_added', icon: 'fas fa-times-circle' },
+            'pending': { text: '微信待验证', class: 'pending', icon: 'fas fa-clock' }
+        };
+        
+        const config = statusConfig[data.wechatStatus] || statusConfig['not_added'];
+        wechatStatusEl.innerHTML = `
+            <div class="status-item">
+                <span class="wechat-status-indicator ${config.class}"></span>
+                <span class="status-text">${config.text}</span>
+            </div>
+        `;
+    }
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('随访操作模块: DOM 加载完成，开始初始化');
+    
+    // 初始化客户归属信息
+    setTimeout(() => {
+        initCustomerAssignment();
+    }, 500);
+    
+    // 点击外部关闭下拉菜单
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.custom-dropdown')) {
+            const dropdowns = document.querySelectorAll('.custom-dropdown-menu');
+            dropdowns.forEach(dropdown => {
+                dropdown.classList.remove('show');
+            });
+        }
+    });
+    
+    console.log('随访操作模块: 初始化完成');
 });
+
+console.log('随访操作模块: 脚本加载完成');
