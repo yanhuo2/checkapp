@@ -338,7 +338,62 @@
                         <!-- 最近需随访任务 -->
                         <div class="task-content-panel active" id="recent-tasks-panel">
                             <div class="unified-tasks-list" id="recent-tasks-list">
-                                <!-- 最近需随访的任务 -->
+                                <!-- 待办任务示例 -->
+                                <div class="task-item urgent">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fas fa-phone text-primary"></i>
+                                            <span>电话随访</span>
+                                        </div>
+                                        <div class="task-priority">
+                                            <span class="badge bg-danger">紧急</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">血压监测随访</div>
+                                        <div class="task-description">定期了解血压控制情况，询问用药依从性</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            计划时间：今天 14:00
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="executeTask(1)">
+                                            <i class="fas fa-play"></i> 执行
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="editTask(1)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="task-item normal">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fab fa-weixin text-success"></i>
+                                            <span>微信随访</span>
+                                        </div>
+                                        <div class="task-priority">
+                                            <span class="badge bg-warning">普通</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">饮食指导</div>
+                                        <div class="task-description">了解近期饮食情况，提供个性化饮食建议</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            计划时间：明天 10:00
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="executeTask(2)">
+                                            <i class="fas fa-play"></i> 执行
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="editTask(2)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="task-pagination" id="recent-tasks-pagination">
                                 <!-- 分页控件 -->
@@ -348,7 +403,62 @@
                         <!-- 未来随访任务 -->
                         <div class="task-content-panel" id="future-tasks-panel">
                             <div class="unified-tasks-list" id="future-tasks-list">
-                                <!-- 未来需随访的任务 -->
+                                <!-- 未来任务示例 -->
+                                <div class="task-item future">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fas fa-stethoscope text-info"></i>
+                                            <span>复查提醒</span>
+                                        </div>
+                                        <div class="task-priority">
+                                            <span class="badge bg-info">计划中</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">心电图复查</div>
+                                        <div class="task-description">提醒客户按时进行心电图复查，并预约时间</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            计划时间：2024-02-01 09:00
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="rescheduleTask(3)">
+                                            <i class="fas fa-calendar-alt"></i> 调整时间
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="editTask(3)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="task-item future">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fas fa-pills text-warning"></i>
+                                            <span>用药随访</span>
+                                        </div>
+                                        <div class="task-priority">
+                                            <span class="badge bg-secondary">计划中</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">降压药效果评估</div>
+                                        <div class="task-description">了解降压药使用情况和效果，评估是否需要调整</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            计划时间：2024-02-05 15:00
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="rescheduleTask(4)">
+                                            <i class="fas fa-calendar-alt"></i> 调整时间
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="editTask(4)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="task-pagination" id="future-tasks-pagination">
                                 <!-- 分页控件 -->
@@ -358,7 +468,99 @@
                         <!-- 已完成记录 -->
                         <div class="task-content-panel" id="completed-records-panel">
                             <div class="unified-tasks-list" id="call-records-list">
-                                <!-- 随访记录将在这里动态生成 -->
+                                <!-- 已完成记录示例 -->
+                                <div class="task-item completed">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fas fa-phone text-primary"></i>
+                                            <span>电话随访</span>
+                                        </div>
+                                        <div class="task-status">
+                                            <span class="badge bg-success">已完成</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">体检报告解读</div>
+                                        <div class="task-description">详细解读体检报告，制定健康改善计划</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            完成时间：2024-01-20 15:30 | 时长：25分钟
+                                        </div>
+                                        <div class="task-result">
+                                            <strong>随访结果：</strong>成功联系，客户配合度良好，已制定个性化健康计划
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-outline-info" onclick="viewRecordDetail(1)">
+                                            <i class="fas fa-eye"></i> 详情
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="exportRecord(1)">
+                                            <i class="fas fa-download"></i> 导出
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="task-item completed">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fab fa-weixin text-success"></i>
+                                            <span>微信随访</span>
+                                        </div>
+                                        <div class="task-status">
+                                            <span class="badge bg-success">已完成</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">用药指导咨询</div>
+                                        <div class="task-description">解答用药疑问，强调用药依从性的重要性</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            完成时间：2024-01-18 10:15 | 时长：15分钟
+                                        </div>
+                                        <div class="task-result">
+                                            <strong>随访结果：</strong>微信沟通顺畅，客户理解用药重要性，承诺按时服药
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-outline-info" onclick="viewRecordDetail(2)">
+                                            <i class="fas fa-eye"></i> 详情
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="exportRecord(2)">
+                                            <i class="fas fa-download"></i> 导出
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="task-item completed failed">
+                                    <div class="task-header">
+                                        <div class="task-type">
+                                            <i class="fas fa-phone text-primary"></i>
+                                            <span>电话随访</span>
+                                        </div>
+                                        <div class="task-status">
+                                            <span class="badge bg-warning">未接通</span>
+                                        </div>
+                                    </div>
+                                    <div class="task-content">
+                                        <div class="task-title">血糖监测提醒</div>
+                                        <div class="task-description">提醒客户进行血糖监测，了解血糖控制情况</div>
+                                        <div class="task-time">
+                                            <i class="fas fa-clock text-muted"></i>
+                                            尝试时间：2024-01-16 14:00 | 时长：0分钟
+                                        </div>
+                                        <div class="task-result">
+                                            <strong>随访结果：</strong>电话未接通，已安排择期重新联系
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <button class="btn btn-sm btn-warning" onclick="retryContact(3)">
+                                            <i class="fas fa-redo"></i> 重新联系
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info" onclick="viewRecordDetail(3)">
+                                            <i class="fas fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="task-pagination" id="completed-records-pagination">
                                 <!-- 分页控件 -->
