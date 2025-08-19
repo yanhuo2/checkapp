@@ -351,7 +351,8 @@
     margin-bottom: 8px;
 }
 
-.btn-qr-generate, .btn-qr-download {
+/* 统一按钮样式 - 按照原型实现 */
+.btn-qr-generate, .btn-qr-download, .btn-scan-call {
     background: #28a745;
     color: white;
     border: none;
@@ -360,17 +361,89 @@
     cursor: pointer;
     font-size: 14px;
     transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
 }
 
-.btn-qr-generate:hover, .btn-qr-download:hover {
+.btn-qr-generate:hover, .btn-qr-download:hover, .btn-scan-call:hover {
     background: #218838;
     transform: translateY(-1px);
+    color: white;
+    text-decoration: none;
 }
 
 .qr-tip {
     font-size: 12px;
     color: #6c757d;
     font-style: italic;
+}
+
+/* 随访方式选择模态框样式 - 按照原型实现 */
+.method-selection .method-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.method-option {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.method-option:hover {
+    border-color: #007bff;
+    background: #f8f9ff;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
+}
+
+.method-option .method-icon {
+    flex-shrink: 0;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f8f9fa;
+    margin-right: 15px;
+}
+
+.method-option .method-icon i {
+    font-size: 20px;
+}
+
+.method-option .method-info {
+    flex: 1;
+}
+
+.method-option .method-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 4px;
+}
+
+.method-option .method-desc {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.method-option .fa-chevron-right {
+    flex-shrink: 0;
+    color: #ccc;
+    font-size: 14px;
+}
+
+.method-option:hover .fa-chevron-right {
+    color: #007bff;
+    transform: translateX(2px);
 }
 
 /* 当前话术区域 */

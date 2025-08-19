@@ -203,12 +203,11 @@ function openReferralModal() {
     showReferralModalContent();
 }
 
-// 切换添加菜单
+// 切换添加菜单 - 完全按照原型实现
 function toggleAddMenu() {
-    console.log('toggleAddMenu 被调用');
-    const dropdown = document.querySelector('.custom-dropdown-menu');
-    if (dropdown) {
-        dropdown.classList.toggle('show');
+    const menu = document.getElementById('addDropdownMenu');
+    if (menu) {
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
     }
 }
 
@@ -696,6 +695,99 @@ function showEventDetails(event) {
 }
 
 // 点击日期创建任务
+// 按照原型的 selectCalendarDay 实现
+function selectCalendarDay(dateStr) {
+    const dayTasks = sampleTasksData.filter(task => task.date === dateStr);
+    
+    if (dayTasks.length === 0) {
+        if (confirm(`${dateStr} 当天没有安排的随访任务，是否要创建新任务？`)) {
+            showCreateTaskModal();
+            // 设置创建表单的默认日期
+            setTimeout(() => {
+                const dateInput = document.getElementById('taskScheduleTime');
+                if (dateInput) {
+                    dateInput.value = dateStr + 'T09:00';
+                }
+            }, 100);
+        }
+    } else {
+        showDayTasksModal(dateStr, dayTasks);
+    }
+}
+
+// 显示某一天的任务模态框
+function showDayTasksModal(dateStr, tasks) {
+    const modalHtml = `
+        <div class="modal fade" id="dayTasksModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-calendar-day me-2 text-primary"></i>
+                            ${dateStr} 的随访任务
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        ${tasks.map(task => `
+                            <div class="task-card mb-3 p-3 border rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-2">
+                                            <i class="fas fa-tasks me-2 text-primary"></i>
+                                            ${task.type}
+                                        </h6>
+                                        <p class="text-muted mb-2">${task.description || '请联系客户进行随访'}</p>
+                                        <div class="task-meta">
+                                            <small class="text-info">
+                                                <i class="fas fa-clock me-1"></i>
+                                                ${task.dueTime || '全天'}
+                                            </small>
+                                            <small class="text-muted ms-3">
+                                                <i class="fas fa-flag me-1"></i>
+                                                ${task.priority}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="task-actions">
+                                        <span class="badge bg-${task.status === '已完成' ? 'success' : task.status === '逾期' ? 'danger' : 'primary'} me-2">
+                                            ${task.status}
+                                        </span>
+                                        ${task.status !== '已完成' ? `
+                                            <button class="btn btn-primary btn-sm" onclick="executeTask('${task.id}')">
+                                                <i class="fas fa-play me-1"></i>执行
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                        
+                        <div class="text-center mt-3">
+                            <button class="btn btn-outline-primary" onclick="showCreateTaskModal(); bootstrap.Modal.getInstance(document.getElementById('dayTasksModal')).hide();">
+                                <i class="fas fa-plus me-1"></i>添加新任务
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除旧模态框
+    const oldModal = document.getElementById('dayTasksModal');
+    if (oldModal) {
+        oldModal.remove();
+    }
+    
+    // 添加新模态框
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 显示模态框
+    const modal = new bootstrap.Modal(document.getElementById('dayTasksModal'));
+    modal.show();
+}
+
 function showCreateTaskOnDate(dateStr) {
     console.log('showCreateTaskOnDate 被调用', dateStr);
     
@@ -849,11 +941,159 @@ function executeEventFromModal(eventId) {
     modal.hide();
 }
 
-// 执行任务
+// 执行任务 - 完全按照原型逻辑实现
 function executeTask(taskId) {
-    console.log('executeTask 被调用', taskId);
-    showMessage(`开始执行任务 #${taskId}`, 'success');
-    // 这里可以跳转到任务执行页面或打开执行模态框
+    const task = sampleTasksData.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 显示随访方式选择模态框
+    showFollowupMethodSelection(task);
+}
+
+// 在当前页面内执行任务（按原型的函数名）
+window.executeTaskInPlace = function(taskId) {
+    const task = sampleTasksData.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 显示随访方式选择模态框
+    showFollowupMethodSelection(task);
+}
+
+// 显示随访方式选择模态框 - 完全按照原型实现
+function showFollowupMethodSelection(task) {
+    const modalHtml = `
+        <div class="modal fade" id="followupMethodModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-play-circle me-2"></i>
+                            执行随访任务
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="task-info-summary mb-3">
+                            <h6><i class="fas fa-tasks me-2"></i>${task.type}</h6>
+                            <p class="text-muted mb-1">${task.taskDetails?.description || '请联系客户进行随访'}</p>
+                            <small class="text-info">
+                                <i class="fas fa-clock me-1"></i>计划时间：${task.date} ${task.dueTime || ''}
+                            </small>
+                        </div>
+                        
+                        <div class="method-selection">
+                            <h6 class="mb-3">请选择随访方式：</h6>
+                            <div class="method-options">
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'phone')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-phone text-success"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">电话随访</div>
+                                        <div class="method-desc">通过电话进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'video')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-video text-primary"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">视频随访</div>
+                                        <div class="method-desc">通过视频通话进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'message')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-comment text-info"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">短信随访</div>
+                                        <div class="method-desc">通过短信进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                                
+                                <div class="method-option" onclick="executeTaskWithMethod('${task.id}', 'visit')">
+                                    <div class="method-icon">
+                                        <i class="fas fa-user-md text-warning"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-name">面访随访</div>
+                                        <div class="method-desc">面对面进行随访</div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除旧模态框
+    const oldModal = document.getElementById('followupMethodModal');
+    if (oldModal) {
+        oldModal.remove();
+    }
+    
+    // 添加新模态框
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 显示模态框
+    const modal = new bootstrap.Modal(document.getElementById('followupMethodModal'));
+    modal.show();
+}
+
+// 使用指定方式执行任务
+function executeTaskWithMethod(taskId, method) {
+    const task = sampleTasksData.find(t => t.id === taskId);
+    if (!task) {
+        showMessage('任务不存在', 'error');
+        return;
+    }
+    
+    // 关闭方式选择模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('followupMethodModal'));
+    if (modal) {
+        modal.hide();
+    }
+    
+    const methodNames = {
+        'phone': '电话随访',
+        'video': '视频随访', 
+        'message': '短信随访',
+        'visit': '面访随访'
+    };
+    
+    // 模拟执行任务
+    setTimeout(() => {
+        showMessage(`正在启动${methodNames[method]}...`, 'info');
+        
+        // 可以在这里根据不同方式执行不同操作
+        setTimeout(() => {
+            showMessage(`${methodNames[method]}已启动，请按照系统提示进行操作`, 'success');
+            
+            // 更新任务状态为已完成
+            task.status = '已完成';
+            task.completedTime = new Date().toLocaleString();
+            
+            // 刷新任务列表
+            if (typeof window.switchTaskView === 'function') {
+                window.switchTaskView(window.currentTaskView || 'pending');
+            }
+        }, 1500);
+    }, 300);
 }
 
 // 编辑任务
@@ -972,28 +1212,177 @@ function printRecord(recordId) {
     showMessage(`打印记录 #${recordId}`, 'info');
 }
 
-// 显示转诊模态框内容
+// 显示转诊模态框内容 - 完全按照原型实现
 function showReferralModalContent() {
-    const modal = document.createElement('div');
-    modal.className = 'modal fade';
-    modal.id = 'referralModal';
-    modal.innerHTML = createReferralModalHTML();
+    // 检查是否存在 ReferralManager
+    if (typeof window.referralManager !== 'undefined' && window.referralManager) {
+        window.referralManager.openReferralModal();
+        return;
+    }
     
-    document.body.appendChild(modal);
-    const modalInstance = new bootstrap.Modal(modal);
-    modalInstance.show();
+    // 如果没有 ReferralManager，创建一个简化版本
+    console.log('showReferralModalContent 被调用 - 使用简化版本');
     
-    // 绑定科室选择事件
-    modal.querySelectorAll('.department-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            modal.querySelectorAll('.department-btn').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-        });
-    });
+    // 模拟转诊数据分析
+    const referralAnalysis = {
+        needsReferral: true,
+        urgency: 'suggested',
+        reasons: [
+            {
+                item: '血压',
+                value: '160/95 mmHg',
+                reference: '< 140/90 mmHg',
+                severity: 'moderate'
+            },
+            {
+                item: '总胆固醇',
+                value: '6.2 mmol/L',
+                reference: '< 5.2 mmol/L',
+                severity: 'moderate'
+            }
+        ],
+        recommendedDepartments: [
+            { name: '心血管内科', reason: '高血压需要专科评估和用药指导' },
+            { name: '内分泌科', reason: '血脂异常需要综合治疗' }
+        ]
+    };
     
-    modal.addEventListener('hidden.bs.modal', () => {
-        modal.remove();
-    });
+    const modalHtml = `
+        <div class="modal fade" id="referralModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-hospital-alt me-2 text-primary"></i>
+                            一键转诊 - 智能分析结果
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                            异常项目分析
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        ${referralAnalysis.reasons.map(reason => `
+                                            <div class="clinical-finding-item mb-3 p-3 border rounded">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div>
+                                                        <strong>${reason.item}异常</strong>
+                                                        <div class="small text-muted">检查结果：${reason.value}</div>
+                                                        <div class="small text-muted">参考范围：${reason.reference}</div>
+                                                    </div>
+                                                    <span class="badge bg-warning">中度异常</span>
+                                                </div>
+                                                <div class="mt-2 small">
+                                                    <i class="fas fa-info-circle text-warning"></i>
+                                                    建议专科进一步评估
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                        
+                                        <div class="alert alert-info small mb-0">
+                                            <i class="fas fa-robot"></i>
+                                            <strong>AI建议：</strong>根据检查结果分析，建议优先转诊${referralAnalysis.recommendedDepartments[0].name}进行专业评估和治疗
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-clinic-medical text-primary me-2"></i>
+                                            推荐科室选择
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            ${referralAnalysis.recommendedDepartments.map((dept, index) => `
+                                                <div class="col-md-6 mb-3">
+                                                    <div class="dept-card card ${index === 0 ? 'border-primary selected' : ''}" onclick="selectDepartmentForReferral(this, '${dept.name}')" data-department="${dept.name}">
+                                                        <div class="card-body text-center py-3">
+                                                            <i class="fas fa-clinic-medical text-primary fa-2x mb-2"></i>
+                                                            <h6 class="mb-1">${dept.name}</h6>
+                                                            ${index === 0 ? '<span class="badge bg-danger">首选</span>' : '<span class="badge bg-info">备选</span>'}
+                                                            <p class="small text-muted mt-2">${dept.reason}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-edit text-success me-2"></i>
+                                            转诊信息
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">优先级</label>
+                                            <select class="form-select" id="referral-priority">
+                                                <option value="high">高优先级</option>
+                                                <option value="normal" selected>正常</option>
+                                                <option value="urgent">紧急</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">期望就诊时间</label>
+                                            <input type="date" class="form-control" id="referral-date" min="${new Date().toISOString().split('T')[0]}">
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">转诊描述</label>
+                                            <textarea class="form-control" id="referral-description" rows="3">患者检查发现血压升高和血脂异常，建议专科进一步评估和治疗指导。</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" onclick="previewReferral()">预览转诊单</button>
+                        <button type="button" class="btn btn-danger" onclick="submitReferral()">确认转诊</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除旧模态框
+    const oldModal = document.getElementById('referralModal');
+    if (oldModal) {
+        oldModal.remove();
+    }
+    
+    // 添加新模态框
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 设置默认日期为明天
+    setTimeout(() => {
+        const dateInput = document.getElementById('referral-date');
+        if (dateInput) {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            dateInput.value = tomorrow.toISOString().split('T')[0];
+        }
+    }, 100);
+    
+    // 显示模态框
+    const modal = new bootstrap.Modal(document.getElementById('referralModal'));
+    modal.show();
 }
 
 // 创建转诊模态框HTML
@@ -1251,17 +1640,15 @@ function initCalendar() {
         const calendar = new FullCalendar.Calendar(calendarEl, {
             initialView: 'dayGridMonth',
             locale: 'zh-cn',
-            height: 500,
+            height: 'auto',
             firstDay: 1, // 周一为第一天
             headerToolbar: {
                 left: 'prev,next today',
                 center: 'title',
-                right: 'dayGridMonth,listWeek'
+                right: ''
             },
             buttonText: {
-                today: '今天',
-                month: '月视图',
-                list: '列表'
+                today: '今天'
             },
             events: [
                 {
@@ -1314,10 +1701,18 @@ function initCalendar() {
                 }
             ],
             eventClick: function(info) {
-                showEventDetails(info.event);
+                info.jsEvent.preventDefault();
+                const eventId = info.event.id;
+                const eventType = info.event.extendedProps.type;
+                
+                if (eventType === 'task') {
+                    viewTaskDetails(parseInt(eventId));
+                } else {
+                    showEventDetails(info.event);
+                }
             },
             dateClick: function(info) {
-                showCreateTaskOnDate(info.dateStr);
+                selectCalendarDay(info.dateStr);
             },
             dayMaxEvents: 3, // 每天最多显示3个事件
             moreLinkClick: 'popover' // 点击"更多"显示浮窗
@@ -1544,5 +1939,206 @@ document.addEventListener('DOMContentLoaded', function() {
     
     console.log('随访操作模块: 初始化完成');
 });
+
+// 调整客户归属
+function changeAssignment() {
+    console.log('changeAssignment 被调用');
+    
+    // 创建归属调整模态框
+    const modalHtml = `
+        <div class="modal fade" id="changeAssignmentModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-user-cog me-2"></i>
+                            调整客户归属
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">当前归属</label>
+                            <div class="current-assignment p-2 bg-light rounded">
+                                <div class="d-flex align-items-center">
+                                    <div class="staff-avatar me-2">LY</div>
+                                    <div>
+                                        <div class="fw-bold">李医生</div>
+                                        <small class="text-muted">健康管理师</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">选择新的负责人</label>
+                            <select class="form-select" id="newAssignee">
+                                <option value="">请选择负责人</option>
+                                <option value="张医生">张医生 - 健康管理师</option>
+                                <option value="王医生">王医生 - 主治医师</option>
+                                <option value="赵护士">赵护士 - 护理师</option>
+                                <option value="陈医生">陈医生 - 健康管理师</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">调整原因</label>
+                            <textarea class="form-control" id="assignmentReason" rows="3" placeholder="请输入调整原因..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmAssignmentChange()">确认调整</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // 移除旧模态框
+    const oldModal = document.getElementById('changeAssignmentModal');
+    if (oldModal) {
+        oldModal.remove();
+    }
+    
+    // 添加新模态框
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // 显示模态框
+    const modal = new bootstrap.Modal(document.getElementById('changeAssignmentModal'));
+    modal.show();
+}
+
+// 确认归属调整
+function confirmAssignmentChange() {
+    const newAssignee = document.getElementById('newAssignee').value;
+    const reason = document.getElementById('assignmentReason').value;
+    
+    if (!newAssignee) {
+        showMessage('请选择新的负责人', 'warning');
+        return;
+    }
+    
+    if (!reason.trim()) {
+        showMessage('请输入调整原因', 'warning');
+        return;
+    }
+    
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('changeAssignmentModal'));
+    modal.hide();
+    
+    // 模拟调整过程
+    showMessage('正在调整客户归属...', 'info');
+    
+    setTimeout(() => {
+        showMessage(`客户归属已调整给 ${newAssignee}`, 'success');
+        
+        // 更新显示
+        const assignmentData = {
+            assignedStaff: {
+                name: newAssignee,
+                role: '健康管理师',
+                avatar: newAssignee.charAt(0),
+                assignedTime: new Date().toLocaleString()
+            },
+            wechatStatus: 'not_added'
+        };
+        
+        updateAssignmentDisplay(assignmentData);
+    }, 1500);
+}
+
+// 更新微信状态
+function updateWechatStatus() {
+    console.log('updateWechatStatus 被调用');
+    
+    showMessage('正在更新微信状态...', 'info');
+    
+    // 模拟更新过程
+    setTimeout(() => {
+        const currentStatus = Math.random() > 0.5 ? 'added' : 'not_added';
+        const statusText = currentStatus === 'added' ? '已添加' : '未添加';
+        
+        showMessage(`微信状态已更新为: ${statusText}`, 'success');
+        
+        // 更新显示
+        const statusElement = document.querySelector('.wechat-status .status-text');
+        const statusBadge = document.querySelector('.wechat-status .badge');
+        
+        if (statusElement && statusBadge) {
+            statusElement.textContent = statusText;
+            statusBadge.className = `badge bg-${currentStatus === 'added' ? 'success' : 'warning'}`;
+            statusBadge.textContent = statusText;
+        }
+    }, 1000);
+}
+
+// 选择转诊科室
+function selectDepartmentForReferral(element, deptName) {
+    // 移除所有选中状态
+    document.querySelectorAll('.dept-card').forEach(card => {
+        card.classList.remove('border-primary', 'selected');
+    });
+    
+    // 添加选中状态
+    element.classList.add('border-primary', 'selected');
+    
+    console.log('选择科室:', deptName);
+}
+
+// 预览转诊单
+function previewReferral() {
+    showMessage('正在生成转诊单预览...', 'info');
+    setTimeout(() => {
+        showMessage('转诊单预览功能开发中', 'warning');
+    }, 1000);
+}
+
+// 提交转诊
+function submitReferral() {
+    const priority = document.getElementById('referral-priority')?.value;
+    const date = document.getElementById('referral-date')?.value;
+    const description = document.getElementById('referral-description')?.value;
+    const selectedDept = document.querySelector('.dept-card.selected')?.dataset.department;
+    
+    if (!selectedDept) {
+        showMessage('请选择转诊科室', 'warning');
+        return;
+    }
+    
+    if (!date) {
+        showMessage('请选择期望就诊时间', 'warning');
+        return;
+    }
+    
+    // 关闭模态框
+    const modal = bootstrap.Modal.getInstance(document.getElementById('referralModal'));
+    modal.hide();
+    
+    // 显示提交进度
+    showMessage('正在提交转诊申请...', 'info');
+    
+    setTimeout(() => {
+        showMessage(`转诊申请已提交至${selectedDept}，请等待医院确认`, 'success');
+        
+        // 可以在这里添加刷新转诊历史的逻辑
+        if (typeof refreshReferralHistory === 'function') {
+            refreshReferralHistory();
+        }
+    }, 2000);
+}
+
+// 绑定新增的函数到 window 对象
+window.changeAssignment = changeAssignment;
+window.updateWechatStatus = updateWechatStatus;
+window.confirmAssignmentChange = confirmAssignmentChange;
+window.selectCalendarDay = selectCalendarDay;
+window.showDayTasksModal = showDayTasksModal;
+window.showFollowupMethodSelection = showFollowupMethodSelection;
+window.executeTaskWithMethod = executeTaskWithMethod;
+window.selectDepartmentForReferral = selectDepartmentForReferral;
+window.previewReferral = previewReferral;
+window.submitReferral = submitReferral;
 
 console.log('随访操作模块: 脚本加载完成');
