@@ -851,59 +851,194 @@ function showCreateTaskModal() {
     // 清空表单数据
     clearTaskForm();
     
+    // 初始化表单数据
+    initializeTaskForm();
+    
     modal.show();
 }
 
+// 初始化任务表单
+async function initializeTaskForm() {
+    try {
+        // 加载任务类型
+        await loadTaskTypes();
+        
+        // 加载负责人
+        await loadStaffMembers();
+        
+        // 加载院区
+        await loadGroups();
+        
+        // 设置默认值
+        setDefaultFormValues();
+    } catch (error) {
+        console.error('初始化任务表单失败:', error);
+        showMessage('初始化表单失败，请刷新页面重试', 'error');
+    }
+}
+
+// 加载任务类型
+async function loadTaskTypes() {
+    try {
+        const response = await fetch('/followup-task-dict');
+        if (response.ok) {
+            const taskTypes = await response.json();
+            const select = document.getElementById('taskType');
+            
+            // 清空现有选项
+            select.innerHTML = '<option value="">请选择任务类型</option>';
+            
+            // 添加启用的任务类型
+            taskTypes.filter(type => type.is_active === 1).forEach(type => {
+                const option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
+                option.dataset.weight = type.weight_score;
+                select.appendChild(option);
+            });
+            
+            // 监听任务类型变化，自动填充权重
+            select.addEventListener('change', function() {
+                const weightInput = document.getElementById('taskWeight');
+                const selectedOption = this.options[this.selectedIndex];
+                if (selectedOption && selectedOption.dataset.weight) {
+                    weightInput.value = selectedOption.dataset.weight;
+                }
+            });
+        }
+    } catch (error) {
+        console.error('加载任务类型失败:', error);
+    }
+}
+
+// 加载负责人
+async function loadStaffMembers() {
+    try {
+        const response = await fetch('/user');
+        if (response.ok) {
+            const users = await response.json();
+            const select = document.getElementById('taskAssignee');
+            
+            // 清空现有选项
+            select.innerHTML = '<option value="">请选择负责人</option>';
+            
+            // 添加用户选项
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = user.name || user.username;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载负责人失败:', error);
+    }
+}
+
+// 加载院区
+async function loadGroups() {
+    try {
+        const response = await fetch('/groups');
+        if (response.ok) {
+            const groups = await response.json();
+            const select = document.getElementById('taskGroupId');
+            
+            // 清空现有选项
+            select.innerHTML = '<option value="">请选择院区</option>';
+            
+            // 添加院区选项
+            groups.forEach(group => {
+                const option = document.createElement('option');
+                option.value = group.id;
+                option.textContent = group.name;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载院区失败:', error);
+    }
+}
+
+// 设置默认表单值
+function setDefaultFormValues() {
+    // 设置当前时间为默认计划执行时间
+    const now = new Date();
+    const datetime = now.toISOString().slice(0, 16);
+    document.getElementById('taskScheduleTime').value = datetime;
+}
+
+// 从URL获取客户ID
+function getCustomerIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+}
+
 // 提交随访任务
-function submitFollowupTask() {
+async function submitFollowupTask() {
     console.log('submitFollowupTask 被调用');
     
     const form = document.getElementById('createTaskForm');
-    const formData = new FormData(form);
-    
-    // 验证必填字段
-    const requiredFields = ['taskType', 'taskPriority', 'taskScheduleTime', 'taskAssignee', 'taskTitle'];
-    for (let field of requiredFields) {
-        const value = formData.get(field) || document.getElementById(field).value;
-        if (!value) {
-            showMessage(`请填写${document.querySelector(`label[for="${field}"]`).textContent}`, 'error');
-            return;
-        }
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
     }
     
-    // 创建新任务对象
-    const newTask = {
-        id: 'T' + Date.now(),
-        type: formData.get('taskType') || document.getElementById('taskType').value,
-        priority: formData.get('taskPriority') || document.getElementById('taskPriority').value,
-        date: (formData.get('taskScheduleTime') || document.getElementById('taskScheduleTime').value).split('T')[0],
-        dueTime: (formData.get('taskScheduleTime') || document.getElementById('taskScheduleTime').value).split('T')[1],
-        assignee: formData.get('taskAssignee') || document.getElementById('taskAssignee').value,
-        title: formData.get('taskTitle') || document.getElementById('taskTitle').value,
-        description: formData.get('taskDescription') || document.getElementById('taskDescription').value,
-        requirements: formData.get('taskRequirements') || document.getElementById('taskRequirements').value,
-        notes: formData.get('taskNotes') || document.getElementById('taskNotes').value,
-        weight: parseInt(formData.get('taskWeight') || document.getElementById('taskWeight').value) || 5,
-        expectedDuration: parseInt(formData.get('taskExpectedDuration') || document.getElementById('taskExpectedDuration').value) || 20,
-        status: 'pending',
-        createdAt: new Date().toLocaleString()
+    // 获取表单数据
+    const taskData = {
+        dict_id: parseInt(document.getElementById('taskType').value),
+        customer_id: parseInt(getCustomerIdFromUrl()),
+        staff_id: parseInt(document.getElementById('taskAssignee').value),
+        status: document.getElementById('taskStatus').value,
+        priority: document.getElementById('taskPriority').value,
+        scheduled_time: document.getElementById('taskScheduleTime').value,
+        communication_time: document.getElementById('taskCommunicationTime').value || null,
+        result: document.getElementById('taskResult').value || null,
+        contact_method: document.getElementById('taskContactMethod').value,
+        title: document.getElementById('taskTitle').value,
+        notes: document.getElementById('taskNotes').value || null,
+        weight_score: parseInt(document.getElementById('taskWeight').value),
+        order_id: parseInt(document.getElementById('taskOrderId').value) || null,
+        startDateTime: document.getElementById('taskStartDateTime').value || null,
+        endDateTime: document.getElementById('taskEndDateTime').value || null,
+        group_id: parseInt(document.getElementById('taskGroupId').value) || null
     };
     
-    // 添加到任务列表
-    if (window.sampleData && window.sampleData.tasks) {
-        window.sampleData.tasks.push(newTask);
+    console.log('准备提交的任务数据:', taskData);
+    
+    try {
+        // 调用后端API创建随访任务
+        const response = await fetch('/followup-task', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(taskData)
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('随访任务创建成功:', result);
+            showMessage('随访任务创建成功', 'success');
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('createFollowupTaskModal'));
+            modal.hide();
+            
+            // 重置表单
+            form.reset();
+            
+            // 刷新任务显示
+            if (typeof window.switchTaskView === 'function') {
+                window.switchTaskView('recent');
+            }
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `创建任务失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('创建随访任务失败:', error);
+        showMessage(`创建任务失败: ${error.message}`, 'error');
     }
-    
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('createFollowupTaskModal'));
-    modal.hide();
-    
-    // 刷新任务显示
-    if (typeof window.switchTaskView === 'function') {
-        window.switchTaskView('recent');
-    }
-    
-    showMessage('随访任务创建成功', 'success');
 }
 
 // 清空记录表单

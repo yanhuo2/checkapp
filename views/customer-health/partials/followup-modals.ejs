@@ -364,20 +364,7 @@
                                 <label class="form-label">任务类型</label>
                                 <select class="form-select" id="taskType" required>
                                     <option value="">请选择任务类型</option>
-                                    <option value="重大阳性检后随访">重大阳性检后随访</option>
-                                    <option value="重大阳性复查提醒">重大阳性复查提醒</option>
-                                    <option value="VIP检后随访">VIP检后随访</option>
-                                    <option value="重点公司检后随访">重点公司检后随访</option>
-                                    <option value="常规检后随访">常规检后随访</option>
-                                    <option value="检前提醒">检前提醒</option>
-                                    <option value="预约确认">预约确认</option>
-                                    <option value="年度复查提醒">年度复查提醒</option>
-                                    <option value="健康教育随访">健康教育随访</option>
-                                    <option value="营养指导随访">营养指导随访</option>
-                                    <option value="用药指导随访">用药指导随访</option>
-                                    <option value="定期随访">定期随访</option>
-                                    <option value="生活方式指导">生活方式指导</option>
-                                    <option value="其他">其他</option>
+                                    <!-- 选项将通过JavaScript从Followup_Task_Dict表动态加载 -->
                                 </select>
                             </div>
                         </div>
@@ -386,8 +373,32 @@
                                 <label class="form-label">优先级</label>
                                 <select class="form-select" id="taskPriority" required>
                                     <option value="high">高</option>
-                                    <option value="medium" selected>中</option>
+                                    <option value="normal" selected>中</option>
                                     <option value="low">低</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">任务状态</label>
+                                <select class="form-select" id="taskStatus" required>
+                                    <option value="pending" selected>待处理</option>
+                                    <option value="processing">处理中</option>
+                                    <option value="completed">已完成</option>
+                                    <option value="cancelled">已取消</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">联系方式</label>
+                                <select class="form-select" id="taskContactMethod" required>
+                                    <option value="phone" selected>电话</option>
+                                    <option value="wechat">微信</option>
+                                    <option value="sms">短信</option>
                                 </select>
                             </div>
                         </div>
@@ -402,13 +413,8 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label class="form-label">负责人</label>
-                                <select class="form-select" id="taskAssignee" required>
-                                    <option value="">请选择负责人</option>
-                                    <option value="current_user">当前用户</option>
-                                    <option value="health_manager">健康管理师</option>
-                                    <option value="doctor">医生</option>
-                                </select>
+                                <label class="form-label">任务起始时间</label>
+                                <input type="datetime-local" class="form-control" id="taskStartDateTime">
                             </div>
                         </div>
                     </div>
@@ -416,14 +422,51 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label class="form-label">任务权重</label>
-                                <input type="number" class="form-control" id="taskWeight" min="1" max="20" value="5" placeholder="任务权重(1-20)">
+                                <label class="form-label">任务截止时间</label>
+                                <input type="datetime-local" class="form-control" id="taskEndDateTime">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label class="form-label">预期时长（分钟）</label>
-                                <input type="number" class="form-control" id="taskExpectedDuration" min="1" max="120" value="20" placeholder="预期时长">
+                                <label class="form-label">沟通时间</label>
+                                <input type="datetime-local" class="form-control" id="taskCommunicationTime">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">负责人</label>
+                                <select class="form-select" id="taskAssignee" required>
+                                    <option value="">请选择负责人</option>
+                                    <!-- 选项将通过JavaScript从用户表动态加载 -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">任务权重</label>
+                                <input type="number" class="form-control" id="taskWeight" min="1" max="200" placeholder="任务权重分值" readonly>
+                                <small class="form-text text-muted">权重分值将根据任务类型自动填充</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">关联订单ID</label>
+                                <input type="number" class="form-control" id="taskOrderId" placeholder="关联的订单ID（可选）">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label class="form-label">院区</label>
+                                <select class="form-select" id="taskGroupId">
+                                    <option value="">请选择院区</option>
+                                    <!-- 选项将通过JavaScript从院区表动态加载 -->
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -434,18 +477,20 @@
                     </div>
                     
                     <div class="form-group mb-3">
-                        <label class="form-label">任务描述</label>
-                        <textarea class="form-control" id="taskDescription" rows="4" placeholder="请详细描述任务内容和要求"></textarea>
-                    </div>
-                    
-                    <div class="form-group mb-3">
-                        <label class="form-label">任务要求</label>
-                        <textarea class="form-control" id="taskRequirements" rows="3" placeholder="请描述具体的任务要求和注意事项"></textarea>
+                        <label class="form-label">任务结果</label>
+                        <select class="form-select" id="taskResult">
+                            <option value="">请选择任务结果</option>
+                            <option value="成功">成功</option>
+                            <option value="拒绝">拒绝</option>
+                            <option value="未接通">未接通</option>
+                            <option value="需要重新安排">需要重新安排</option>
+                            <option value="其他">其他</option>
+                        </select>
                     </div>
                     
                     <div class="form-group mb-3">
                         <label class="form-label">备注</label>
-                        <textarea class="form-control" id="taskNotes" rows="2" placeholder="其他备注信息"></textarea>
+                        <textarea class="form-control" id="taskNotes" rows="3" placeholder="其他备注信息"></textarea>
                     </div>
                 </form>
             </div>
