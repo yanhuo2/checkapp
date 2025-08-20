@@ -1,0 +1,396 @@
+/* 健康管理方案类型选择器样式 */
+
+.health-plan-type-selector {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* 选择器头部 */
+.selector-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.selector-header h5 {
+    color: #2c3e50;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.selector-header p {
+    color: #7f8c8d;
+    font-size: 1rem;
+    margin: 0;
+}
+
+/* 方案类型选择网格 */
+.plan-type-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+/* 方案类型卡片 */
+.plan-type-card {
+    position: relative;
+    background: #fff;
+    border: 2px solid #e8f4fd;
+    border-radius: 12px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.plan-type-card:hover {
+    border-color: #3498db;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(52, 152, 219, 0.15);
+}
+
+.plan-type-card.selected {
+    border-color: #3498db;
+    background: linear-gradient(135deg, #e8f4fd 0%, #f8fbff 100%);
+    box-shadow: 0 8px 25px rgba(52, 152, 219, 0.2);
+}
+
+.plan-type-card.selected::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #3498db, #2980b9);
+}
+
+/* 方案类型图标 */
+.plan-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    margin-bottom: 1rem;
+    font-size: 1.8rem;
+    color: #fff;
+}
+
+.plan-icon.heart-icon {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+}
+
+.plan-icon.cancer-icon {
+    background: linear-gradient(135deg, #27ae60, #229954);
+}
+
+.plan-icon.metabolism-icon {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+}
+
+.plan-icon.bone-icon {
+    background: linear-gradient(135deg, #e67e22, #d35400);
+}
+
+.plan-icon.women-icon {
+    background: linear-gradient(135deg, #9b59b6, #8e44ad);
+}
+
+/* 方案内容 */
+.plan-content h6 {
+    color: #2c3e50;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.plan-content p {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+/* 特性标签 */
+.plan-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.feature-tag {
+    background: #ecf0f1;
+    color: #34495e;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* 选择指示器 */
+.selection-indicator {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ecf0f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #bdc3c7;
+    font-size: 0.8rem;
+    transition: all 0.3s ease;
+}
+
+.plan-type-card.selected .selection-indicator {
+    background: #3498db;
+    color: #fff;
+}
+
+/* 选择状态显示 */
+.selection-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8f9fa;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border-left: 4px solid #ecf0f1;
+    transition: all 0.3s ease;
+}
+
+.selection-status.has-selection {
+    background: #e8f4fd;
+    border-left-color: #3498db;
+}
+
+.status-content {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-label {
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+.current-selection {
+    color: #2c3e50;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    background: #fff;
+    border-radius: 4px;
+    border: 1px solid #e8f4fd;
+}
+
+.current-selection.selected {
+    background: #3498db;
+    color: #fff;
+    border-color: #3498db;
+}
+
+/* 重置按钮 */
+#reset-selection-btn {
+    border: 1px solid #bdc3c7;
+    color: #7f8c8d;
+    background: #fff;
+    transition: all 0.3s ease;
+}
+
+#reset-selection-btn:hover {
+    border-color: #e74c3c;
+    color: #e74c3c;
+    background: #fff;
+}
+
+/* 补充要求 */
+.additional-requirements {
+    margin-bottom: 2rem;
+}
+
+.additional-requirements label {
+    color: #2c3e50;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.additional-requirements textarea {
+    border: 2px solid #ecf0f1;
+    border-radius: 8px;
+    transition: border-color 0.3s ease;
+}
+
+.additional-requirements textarea:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.additional-requirements .form-text {
+    color: #95a5a6;
+    font-size: 0.85rem;
+}
+
+/* 生成选项 */
+.generation-options {
+    margin-bottom: 2rem;
+}
+
+.generation-options label {
+    color: #2c3e50;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.form-check {
+    margin-bottom: 0.5rem;
+}
+
+.form-check-input:checked {
+    background-color: #3498db;
+    border-color: #3498db;
+}
+
+.form-check-label {
+    color: #34495e;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.form-check-label i {
+    color: #3498db;
+    width: 16px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .health-plan-type-selector {
+        padding: 1rem;
+    }
+    
+    .plan-type-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .plan-type-card {
+        padding: 1rem;
+    }
+    
+    .selection-status {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+    
+    .options-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .selector-header h5 {
+        font-size: 1.3rem;
+    }
+    
+    .plan-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 1.5rem;
+    }
+    
+    .plan-content h6 {
+        font-size: 1rem;
+    }
+}
+
+/* 动画效果 */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.plan-type-card {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+.plan-type-card:nth-child(1) { animation-delay: 0.1s; }
+.plan-type-card:nth-child(2) { animation-delay: 0.2s; }
+.plan-type-card:nth-child(3) { animation-delay: 0.3s; }
+.plan-type-card:nth-child(4) { animation-delay: 0.4s; }
+.plan-type-card:nth-child(5) { animation-delay: 0.5s; }
+
+/* 加载状态 */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid #3498db;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 成功状态 */
+.success {
+    border-color: #27ae60;
+    background: linear-gradient(135deg, #e8f8f5 0%, #f8fffe 100%);
+}
+
+.success .selection-indicator {
+    background: #27ae60;
+    color: #fff;
+}
+
+/* 错误状态 */
+.error {
+    border-color: #e74c3c;
+    background: linear-gradient(135deg, #fdf2f2 0%, #fff5f5 100%);
+}
+
+.error .selection-indicator {
+    background: #e74c3c;
+    color: #fff;
+}

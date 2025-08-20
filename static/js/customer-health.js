@@ -4657,6 +4657,16 @@ let healthPlans = {
     // 存储多个方案数据
 };
 
+// 健康管理方案选择记录 - 用于Dify工作流
+let selectedHealthPlanData = {
+    planType: null,           // 选择的方案类型
+    planTypeName: null,       // 方案类型中文名称
+    planTypeCode: null,       // 方案类型代码
+    customerId: null,         // 客户ID
+    customerName: null,       // 客户姓名
+    selectionTime: null       // 选择时间
+};
+
 // 方案类型配置 - 对应实际的模板文件
 const planTypes = {
     'cardiovascular': {
@@ -4806,6 +4816,9 @@ function showPlanTypeSelectionModal() {
 
 function createNewPlan(planType) {
     try {
+        // 记录健康管理方案选择数据
+        recordHealthPlanSelection(planType);
+        
         const planId = `plan_${Date.now()}`;
         const plan = {
             id: planId,
@@ -4834,11 +4847,127 @@ function createNewPlan(planType) {
         }, 100);
 
         console.log('新方案创建成功:', planId);
+        console.log('健康管理方案选择数据已记录:', selectedHealthPlanData);
+        
+
+        
     } catch (error) {
         console.error('创建新方案时出错:', error);
         showMessage('创建新方案时出现错误', 'error');
     }
 }
+
+/**
+ * 记录健康管理方案选择数据
+ * @param {string} planType - 方案类型代码
+ */
+function recordHealthPlanSelection(planType) {
+    try {
+        // 获取当前客户信息
+        const currentCustomer = getCurrentCustomer();
+        
+        // 更新选择记录
+        selectedHealthPlanData.planType = planType;
+        selectedHealthPlanData.planTypeName = planTypes[planType]?.name || '未知方案类型';
+        selectedHealthPlanData.planTypeCode = planType;
+        selectedHealthPlanData.customerId = currentCustomer?.id || window.currentCustomerId;
+        selectedHealthPlanData.customerName = currentCustomer?.name || '未知客户';
+        selectedHealthPlanData.selectionTime = new Date().toISOString();
+        
+
+        
+        console.log('健康管理方案选择数据已记录:', selectedHealthPlanData);
+        
+        // 保存到localStorage以便后续使用
+        localStorage.setItem('selectedHealthPlanData', JSON.stringify(selectedHealthPlanData));
+        
+    } catch (error) {
+        console.error('记录健康管理方案选择数据时出错:', error);
+    }
+}
+
+/**
+ * 获取当前客户信息
+ * @returns {Object|null} 当前客户对象
+ */
+function getCurrentCustomer() {
+    try {
+        // 优先从全局变量获取
+        if (window.currentCustomerId && sampleData?.customers) {
+            return sampleData.customers.find(c => c.id === window.currentCustomerId);
+        }
+        
+        // 从URL参数获取
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = parseInt(urlParams.get('customerId'));
+        if (customerId && sampleData?.customers) {
+            return sampleData.customers.find(c => c.id === customerId);
+        }
+        
+        return null;
+    } catch (error) {
+        console.error('获取当前客户信息时出错:', error);
+        return null;
+    }
+}
+
+
+
+
+
+/**
+ * 获取当前选择的健康管理方案数据（供外部调用）
+ * @returns {Object} 当前选择的健康管理方案数据
+ */
+function getSelectedHealthPlanData() {
+    return selectedHealthPlanData;
+}
+
+
+
+
+
+/**
+ * 重置健康管理方案选择数据
+ */
+function resetHealthPlanSelection() {
+    selectedHealthPlanData = {
+        planType: null,
+        planTypeName: null,
+        planTypeCode: null,
+        customerId: null,
+        customerName: null,
+        selectionTime: null
+    };
+    
+    localStorage.removeItem('selectedHealthPlanData');
+    console.log('健康管理方案选择数据已重置');
+}
+
+/**
+ * 初始化健康管理方案选择数据
+ */
+function initializeHealthPlanSelection() {
+    try {
+        // 从localStorage恢复数据
+        const savedData = localStorage.getItem('selectedHealthPlanData');
+        if (savedData) {
+            const parsedData = JSON.parse(savedData);
+            selectedHealthPlanData = { ...selectedHealthPlanData, ...parsedData };
+            
+
+            
+            console.log('健康管理方案选择数据已从localStorage恢复:', selectedHealthPlanData);
+        }
+        
+
+        
+    } catch (error) {
+        console.error('初始化健康管理方案选择数据时出错:', error);
+    }
+}
+
+
 
 function renderHealthPlans() {
     const container = document.getElementById('health-plans-container');
@@ -11296,6 +11425,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (currentCustomerId) {
             updateAssignmentDisplay();
         }
+        
+        // 初始化健康管理方案选择数据
+        initializeHealthPlanSelection();
     }, 1000);
 });
 
