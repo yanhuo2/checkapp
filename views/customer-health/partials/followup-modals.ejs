@@ -371,9 +371,10 @@
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">优先级</label>
-                                <select class="form-select" id="taskPriority" required>
+                                <select class="form-select" id="taskPriority">
+                                    <option value="" selected>请选择</option>
                                     <option value="high">高</option>
-                                    <option value="normal" selected>中</option>
+                                    <option value="normal">中</option>
                                     <option value="low">低</option>
                                 </select>
                             </div>
@@ -426,49 +427,40 @@
                                 <input type="datetime-local" class="form-control" id="taskEndDateTime">
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-group mb-3">
-                                <label class="form-label">沟通时间</label>
-                                <input type="datetime-local" class="form-control" id="taskCommunicationTime">
-                            </div>
-                        </div>
+
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label class="form-label">负责人</label>
+                                <label class="form-label">客服人员</label>
                                 <select class="form-select" id="taskAssignee" required>
-                                    <option value="">请选择负责人</option>
-                                    <!-- 选项将通过JavaScript从用户表动态加载 -->
+                                    <option value="">请选择客服人员</option>
+                                    <!-- 选项将通过JavaScript从用户表动态加载（健管师角色） -->
                                 </select>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">任务权重</label>
-                                <input type="number" class="form-control" id="taskWeight" min="1" max="200" placeholder="任务权重分值" readonly>
+                                <input type="number" class="form-control" id="taskWeight" min="1" max="200" placeholder="任务权重分值" disabled>
                                 <small class="form-text text-muted">权重分值将根据任务类型自动填充</small>
                             </div>
                         </div>
                     </div>
                     
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <div class="form-group mb-3">
-                                <label class="form-label">关联订单ID</label>
-                                <input type="number" class="form-control" id="taskOrderId" placeholder="关联的订单ID（可选）">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group mb-3">
-                                <label class="form-label">院区</label>
-                                <select class="form-select" id="taskGroupId">
-                                    <option value="">请选择院区</option>
-                                    <!-- 选项将通过JavaScript从院区表动态加载 -->
+                                <label class="form-label">关联订单</label>
+                                <select class="form-select" id="taskOrderId">
+                                    <option value="">请选择体检记录（可选）</option>
+                                    <!-- 选项将通过JavaScript从订单表动态加载 -->
                                 </select>
+                                <small class="form-text text-muted">显示当前客户的体检记录列表</small>
                             </div>
                         </div>
+
                     </div>
                     
                     <div class="form-group mb-3">
@@ -476,17 +468,7 @@
                         <input type="text" class="form-control" id="taskTitle" placeholder="请输入任务标题" required>
                     </div>
                     
-                    <div class="form-group mb-3">
-                        <label class="form-label">任务结果</label>
-                        <select class="form-select" id="taskResult">
-                            <option value="">请选择任务结果</option>
-                            <option value="成功">成功</option>
-                            <option value="拒绝">拒绝</option>
-                            <option value="未接通">未接通</option>
-                            <option value="需要重新安排">需要重新安排</option>
-                            <option value="其他">其他</option>
-                        </select>
-                    </div>
+
                     
                     <div class="form-group mb-3">
                         <label class="form-label">备注</label>

@@ -44,7 +44,7 @@ export class CreateFollowupTaskDictDto {
     example: 5,
   })
   @IsNumber()
-  weight: number;
+  weight_score: number;
 
   @ApiProperty({
     description: "显示排序顺序",

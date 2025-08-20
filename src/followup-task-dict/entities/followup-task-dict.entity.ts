@@ -24,7 +24,7 @@ export class FollowupTaskDict {
   is_auto: boolean;
 
   @Column({ name: "weight_score", comment: "任务权重分值，用于工作量计算" })
-  weight: number;
+  weight_score: number;
 
   @Column({ name: "sort_order", comment: "显示排序顺序" })
   sort_order: number;

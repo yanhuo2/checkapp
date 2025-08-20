@@ -21,15 +21,8 @@ export class FollowupTask {
     comment: '任务优先级，如"high"、"normal"、"low"',
   })
   priority: string;
-  @Column({ name: "scheduled_time", comment: "预计下次拨打时间" })
-  scheduled_time: Date;
   @Column({ name: "communication_time", comment: "沟通时间" })
   communication_time: Date;
-  @Column({
-    name: "result",
-    comment: '任务处理结果，如"成功"、"拒绝"、"未接通"等',
-  })
-  result: string;
   @Column({
     name: "contact_method",
     comment: '联系方式，如"phone"、"wechat"、"sms"',

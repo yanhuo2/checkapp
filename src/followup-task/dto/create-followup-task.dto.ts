@@ -47,17 +47,8 @@ export class CreateFollowupTaskDto {
     example: "normal",
   })
   @IsString()
-  @IsNotEmpty()
-  priority: string;
-
-  @ApiProperty({
-    description: "预计下次拨打时间",
-    example: "2023-08-01T09:00:00",
-  })
-  @Type(() => Date)
-  @IsDate()
   @IsOptional()
-  scheduled_time: Date;
+  priority: string;
 
   @ApiProperty({
     description: "沟通时间",
@@ -67,14 +58,6 @@ export class CreateFollowupTaskDto {
   @IsDate()
   @IsOptional()
   communication_time: Date;
-
-  @ApiProperty({
-    description: '任务处理结果，如"成功"、"拒绝"、"未接通"等',
-    example: "成功",
-  })
-  @IsString()
-  @IsOptional()
-  result: string;
 
   @ApiProperty({
     description: '联系方式，如"phone"、"wechat"、"sms"',

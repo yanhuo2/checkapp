@@ -866,8 +866,8 @@ async function initializeTaskForm() {
         // 加载负责人
         await loadStaffMembers();
         
-        // 加载院区
-        await loadGroups();
+        // 加载体检记录
+        await loadExamRecords();
         
         // 设置默认值
         setDefaultFormValues();
@@ -885,11 +885,16 @@ async function loadTaskTypes() {
             const taskTypes = await response.json();
             const select = document.getElementById('taskType');
             
+            console.log('获取到的任务类型数据:', taskTypes);
+            
             // 清空现有选项
             select.innerHTML = '<option value="">请选择任务类型</option>';
             
             // 添加启用的任务类型
-            taskTypes.filter(type => type.is_active === 1).forEach(type => {
+            const activeTypes = taskTypes.filter(type => type.is_active === 1);
+            console.log('启用的任务类型:', activeTypes);
+            
+            activeTypes.forEach(type => {
                 const option = document.createElement('option');
                 option.value = type.id;
                 option.textContent = type.name;
@@ -897,65 +902,156 @@ async function loadTaskTypes() {
                 select.appendChild(option);
             });
             
+            console.log('已加载', activeTypes.length, '个任务类型到下拉框');
+            
             // 监听任务类型变化，自动填充权重
             select.addEventListener('change', function() {
                 const weightInput = document.getElementById('taskWeight');
                 const selectedOption = this.options[this.selectedIndex];
                 if (selectedOption && selectedOption.dataset.weight) {
                     weightInput.value = selectedOption.dataset.weight;
+                } else {
+                    weightInput.value = '';
                 }
             });
+        } else {
+            console.error('获取任务类型失败:', response.status, response.statusText);
+            // 提供默认选项
+            const select = document.getElementById('taskType');
+            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
         }
     } catch (error) {
         console.error('加载任务类型失败:', error);
+        // 提供默认选项
+        const select = document.getElementById('taskType');
+        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
     }
 }
 
-// 加载负责人
+// 加载客服人员（健管师角色）
 async function loadStaffMembers() {
     try {
-        const response = await fetch('/user');
-        if (response.ok) {
-            const users = await response.json();
-            const select = document.getElementById('taskAssignee');
-            
-            // 清空现有选项
-            select.innerHTML = '<option value="">请选择负责人</option>';
-            
-            // 添加用户选项
-            users.forEach(user => {
-                const option = document.createElement('option');
-                option.value = user.id;
-                option.textContent = user.name || user.username;
-                select.appendChild(option);
-            });
+        // 获取健管师用户列表
+        const userResponse = await fetch('/api/users/health-managers');
+        if (!userResponse.ok) {
+            console.warn('获取健管师列表失败，使用所有用户作为备选');
+            // 如果健管师接口失败，回退到所有用户
+            const allUsersResponse = await fetch('/api/users');
+            if (!allUsersResponse.ok) {
+                throw new Error('获取用户列表失败');
+            }
+            const allUsers = await allUsersResponse.json();
+            const activeUsers = allUsers.filter(user => user.enable);
+            populateStaffSelect(activeUsers, '用户');
+            return;
         }
+        
+        const healthManagers = await userResponse.json();
+        console.log('获取到的健管师数据:', healthManagers);
+        
+        populateStaffSelect(healthManagers, '健管师');
+        
     } catch (error) {
-        console.error('加载负责人失败:', error);
+        console.error('加载客服人员失败:', error);
+        // 提供默认选项
+        const select = document.getElementById('taskAssignee');
+        select.innerHTML = '<option value="">请选择客服人员</option>';
     }
 }
 
-// 加载院区
-async function loadGroups() {
+// 填充客服人员下拉框的辅助函数
+function populateStaffSelect(users, userType) {
+    const select = document.getElementById('taskAssignee');
+    
+    // 清空现有选项
+    select.innerHTML = '<option value="">请选择客服人员</option>';
+    
+    // 添加用户选项
+    users.forEach(user => {
+        const option = document.createElement('option');
+        option.value = user.ID;
+        option.textContent = user.name || user.username;
+        select.appendChild(option);
+    });
+    
+    // 如果有当前登录用户且在列表中，设为默认选择
+    const currentUser = getCurrentUser();
+    if (currentUser && users.some(u => u.ID === currentUser.ID)) {
+        select.value = currentUser.ID;
+    }
+    
+    console.log('已加载', users.length, '个' + userType + '到客服人员列表');
+}
+
+// 加载体检记录
+async function loadExamRecords() {
     try {
-        const response = await fetch('/groups');
+        const customerId = getCustomerIdFromUrl();
+        if (!customerId) {
+            console.warn('没有客户ID，无法加载体检记录');
+            return;
+        }
+        
+        console.log('正在加载客户ID:', customerId, '的体检记录');
+        
+        const response = await fetch(`/api/orders?customerId=${customerId}`);
         if (response.ok) {
-            const groups = await response.json();
-            const select = document.getElementById('taskGroupId');
+            const orders = await response.json();
+            const select = document.getElementById('taskOrderId');
             
             // 清空现有选项
-            select.innerHTML = '<option value="">请选择院区</option>';
+            select.innerHTML = '<option value="">请选择体检记录（可选）</option>';
             
-            // 添加院区选项
-            groups.forEach(group => {
+            console.log('获取到的订单数据:', orders);
+            console.log('订单数量:', orders.length);
+            
+            if (orders.length === 0) {
+                console.warn('该客户没有体检记录');
                 const option = document.createElement('option');
-                option.value = group.id;
-                option.textContent = group.name;
+                option.value = '';
+                option.textContent = '该客户暂无体检记录';
+                option.disabled = true;
+                select.appendChild(option);
+                return;
+            }
+            
+            // 添加体检记录选项
+            orders.forEach(order => {
+                const option = document.createElement('option');
+                option.value = order.ID;
+                
+                // 构建显示文本：套餐名称 - 体检时间 - 订单编号
+                let displayText = '';
+                
+                // 根据数据库字段构建显示文本
+                if (order.pkgName) {
+                    displayText += order.pkgName;
+                }
+                if (order.checkGroupName) {
+                    displayText += ` (${order.checkGroupName})`;
+                }
+                if (order.orderTime) {
+                    const orderDate = new Date(order.orderTime).toLocaleDateString('zh-CN');
+                    displayText += ` - ${orderDate}`;
+                }
+                if (order.orderCode) {
+                    displayText += ` - ${order.orderCode}`;
+                }
+                
+                option.textContent = displayText || `订单${order.ID}`;
                 select.appendChild(option);
             });
+            
+            console.log('已加载', orders.length, '条体检记录到下拉框');
+        } else {
+            console.error('获取体检记录失败:', response.status, response.statusText);
+            throw new Error(`API请求失败: ${response.status}`);
         }
     } catch (error) {
-        console.error('加载院区失败:', error);
+        console.error('加载体检记录失败:', error);
+        // 提供默认选项
+        const select = document.getElementById('taskOrderId');
+        select.innerHTML = '<option value="">请选择体检记录（可选）</option>';
     }
 }
 
@@ -965,12 +1061,31 @@ function setDefaultFormValues() {
     const now = new Date();
     const datetime = now.toISOString().slice(0, 16);
     document.getElementById('taskScheduleTime').value = datetime;
+    
+    // 确保优先级显示默认值
+    const prioritySelect = document.getElementById('taskPriority');
+    if (prioritySelect) {
+        prioritySelect.value = '';
+    }
 }
 
 // 从URL获取客户ID
 function getCustomerIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
     return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+}
+
+// 获取当前登录用户
+function getCurrentUser() {
+    // 从localStorage或其他地方获取当前用户信息
+    // 这里需要根据实际的用户认证方式进行实现
+    try {
+        const userStr = localStorage.getItem('currentUser');
+        return userStr ? JSON.parse(userStr) : null;
+    } catch (error) {
+        console.error('获取当前用户失败:', error);
+        return null;
+    }
 }
 
 // 提交随访任务
@@ -987,20 +1102,16 @@ async function submitFollowupTask() {
     const taskData = {
         dict_id: parseInt(document.getElementById('taskType').value),
         customer_id: parseInt(getCustomerIdFromUrl()),
-        staff_id: parseInt(document.getElementById('taskAssignee').value),
+        staff_id: parseInt(document.getElementById('taskAssignee').value) || null,
         status: document.getElementById('taskStatus').value,
-        priority: document.getElementById('taskPriority').value,
-        scheduled_time: document.getElementById('taskScheduleTime').value,
-        communication_time: document.getElementById('taskCommunicationTime').value || null,
-        result: document.getElementById('taskResult').value || null,
+        priority: document.getElementById('taskPriority').value || null,
         contact_method: document.getElementById('taskContactMethod').value,
         title: document.getElementById('taskTitle').value,
         notes: document.getElementById('taskNotes').value || null,
-        weight_score: parseInt(document.getElementById('taskWeight').value),
+        weight_score: parseInt(document.getElementById('taskWeight').value) || null,
         order_id: parseInt(document.getElementById('taskOrderId').value) || null,
         startDateTime: document.getElementById('taskStartDateTime').value || null,
-        endDateTime: document.getElementById('taskEndDateTime').value || null,
-        group_id: parseInt(document.getElementById('taskGroupId').value) || null
+        endDateTime: document.getElementById('taskEndDateTime').value || null
     };
     
     console.log('准备提交的任务数据:', taskData);
