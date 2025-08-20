@@ -23,7 +23,7 @@ export class FollowupTaskDict {
   @Column({ name: "is_auto", comment: "是否有系统自动生成" })
   is_auto: boolean;
 
-  @Column({ name: "weight", comment: "任务权重分值，用于工作量计算" })
+  @Column({ name: "weight_score", comment: "任务权重分值，用于工作量计算" })
   weight: number;
 
   @Column({ name: "sort_order", comment: "显示排序顺序" })

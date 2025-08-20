@@ -1,30 +1,30 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Between, Repository } from "typeorm";
-import { CreateFollowupTaskNewDto } from "./dto/create-followup-task-new.dto";
-import { UpdateFollowupTaskNewDto } from "./dto/update-followup-task-new.dto";
-import { FollowupTaskNew } from "./entities/followup-task-new.entity";
+import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
+import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
+import { FollowupTask } from "./entities/followup-task.entity";
 
 @Injectable()
-export class FollowupTaskNewService {
+export class FollowupTaskService {
   constructor(
-    @InjectRepository(FollowupTaskNew)
-    private followupTaskNewRepository: Repository<FollowupTaskNew>
+    @InjectRepository(FollowupTask)
+    private followupTaskRepository: Repository<FollowupTask>
   ) {}
 
   async create(
-    createFollowupTaskNewDto: CreateFollowupTaskNewDto
-  ): Promise<FollowupTaskNew> {
-    const task = this.followupTaskNewRepository.create({
-      ...createFollowupTaskNewDto,
+    createFollowupTaskDto: CreateFollowupTaskDto
+  ): Promise<FollowupTask> {
+    const task = this.followupTaskRepository.create({
+      ...createFollowupTaskDto,
       create_time: new Date(),
       update_time: new Date(),
     });
-    return this.followupTaskNewRepository.save(task);
+    return this.followupTaskRepository.save(task);
   }
 
-  async findAll(): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find();
+  async findAll(): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find();
   }
 
   async findAllWithCustomer(): Promise<any[]> {
@@ -47,13 +47,13 @@ export class FollowupTaskNewService {
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
         cp.Phone as customer_phone
-      FROM Followup_Task_New t
+      FROM Followup_Task t
       LEFT JOIN Customer c ON t.customer_id = c.ID
       LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
       ORDER BY t.scheduled_time DESC, t.priority DESC
     `;
 
-    const results = await this.followupTaskNewRepository.query(query);
+    const results = await this.followupTaskRepository.query(query);
     
     // 转换结果格式
     return results.map(row => {
@@ -65,14 +65,10 @@ export class FollowupTaskNewService {
         status: row.status,
         priority: row.priority,
         scheduled_time: row.scheduled_time,
-        completed_time: row.completed_time,
-        call_duration: row.call_duration,
+        communication_time: row.communication_time,
         result: row.result,
         contact_method: row.contact_method,
-        next_followup_time: row.next_followup_time,
-        customer_rate: row.customer_rate,
-        has_recording: row.has_recording,
-        recording_id: row.recording_id,
+        title: row.title,
         notes: row.notes,
         weight_score: row.weight_score,
         create_time: row.create_time,
@@ -107,8 +103,8 @@ export class FollowupTaskNewService {
   async findByDateRange(
     startDate: Date,
     endDate: Date
-  ): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find({
+  ): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find({
       where: {
         scheduled_time: Between(startDate, endDate),
       },
@@ -119,8 +115,8 @@ export class FollowupTaskNewService {
     });
   }
 
-  async findByStaffId(staffId: number): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find({
+  async findByStaffId(staffId: number): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find({
       where: { staff_id: staffId },
       order: {
         scheduled_time: "ASC",
@@ -129,29 +125,29 @@ export class FollowupTaskNewService {
     });
   }
 
-  async findByDictId(dictId: number): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find({
+  async findByDictId(dictId: number): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find({
       where: { dict_id: dictId },
       order: { scheduled_time: "ASC" },
     });
   }
 
-  async findByStatus(status: string): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find({
+  async findByStatus(status: string): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find({
       where: { status },
       order: { scheduled_time: "ASC" },
     });
   }
 
-  async findByCustomerId(customerId: number): Promise<FollowupTaskNew[]> {
-    return this.followupTaskNewRepository.find({
+  async findByCustomerId(customerId: number): Promise<FollowupTask[]> {
+    return this.followupTaskRepository.find({
       where: { customer_id: customerId },
       order: { scheduled_time: "DESC" }, // 最新的排在前面
     });
   }
 
-  async findOne(id: number): Promise<FollowupTaskNew> {
-    const task = await this.followupTaskNewRepository.findOne({
+  async findOne(id: number): Promise<FollowupTask> {
+    const task = await this.followupTaskRepository.findOne({
       where: { id },
     });
 
@@ -164,33 +160,33 @@ export class FollowupTaskNewService {
 
   async update(
     id: number,
-    updateFollowupTaskNewDto: UpdateFollowupTaskNewDto
-  ): Promise<FollowupTaskNew> {
+    updateFollowupTaskDto: UpdateFollowupTaskDto
+  ): Promise<FollowupTask> {
     const task = await this.findOne(id);
 
     Object.assign(task, {
-      ...updateFollowupTaskNewDto,
+      ...updateFollowupTaskDto,
       update_time: new Date(),
     });
 
-    return this.followupTaskNewRepository.save(task);
+    return this.followupTaskRepository.save(task);
   }
 
-  async updateStatus(id: number, status: string): Promise<FollowupTaskNew> {
+  async updateStatus(id: number, status: string): Promise<FollowupTask> {
     const task = await this.findOne(id);
 
     task.status = status;
     task.update_time = new Date();
 
     if (status === "completed") {
-      task.completed_time = new Date();
+      task.communication_time = new Date();
     }
 
-    return this.followupTaskNewRepository.save(task);
+    return this.followupTaskRepository.save(task);
   }
 
   async remove(id: number): Promise<void> {
-    const result = await this.followupTaskNewRepository.delete(id);
+    const result = await this.followupTaskRepository.delete(id);
 
     if (result.affected === 0) {
       throw new NotFoundException(`随访任务ID ${id} 不存在`);
@@ -200,7 +196,7 @@ export class FollowupTaskNewService {
   // 获取任务统计信息
   async getTasksStatistics(staffId?: number): Promise<any> {
     const queryBuilder =
-      this.followupTaskNewRepository.createQueryBuilder("task");
+      this.followupTaskRepository.createQueryBuilder("task");
 
     if (staffId) {
       queryBuilder.where("task.staff_id = :staffId", { staffId });
@@ -258,7 +254,7 @@ export class FollowupTaskNewService {
 
   // 获取任务字典统计信息
   async getDictStatistics(): Promise<any[]> {
-    const queryBuilder = this.followupTaskNewRepository.createQueryBuilder("task");
+    const queryBuilder = this.followupTaskRepository.createQueryBuilder("task");
     
     // 按dict_id分组统计
     const statistics = await queryBuilder
