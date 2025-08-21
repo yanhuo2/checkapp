@@ -50,14 +50,7 @@ export class CreateFollowupTaskDto {
   @IsOptional()
   priority: string;
 
-  @ApiProperty({
-    description: "沟通时间",
-    example: "2023-07-25T14:30:00",
-  })
-  @Type(() => Date)
-  @IsDate()
-  @IsOptional()
-  communication_time: Date;
+
 
   @ApiProperty({
     description: '联系方式，如"phone"、"wechat"、"sms"',

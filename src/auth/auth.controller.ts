@@ -129,6 +129,36 @@ export class AuthController {
     }
   }
 
+  @Get('current-user')
+  @ApiOperation({ summary: 'Get current logged in user' })
+  @ApiResponse({
+    status: 200,
+    description: 'Current user information',
+    type: Auth,
+  })
+  @ApiResponse({ status: 401, description: 'Not logged in' })
+  async getCurrentUser(@Req() req): Promise<Auth | null> {
+    if (!req.session?.userId) {
+      throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
+    }
+
+    try {
+      const user = await this.authService.findOne(req.session.userId);
+      if (!user) {
+        throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
+      }
+      
+      // 不返回密码
+      const { Password, ...userWithoutPassword } = user;
+      return userWithoutPassword;
+    } catch (error) {
+      throw new HttpException(
+        error.message || '获取用户信息失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
   @Post('logout')
   @ApiOperation({ summary: 'Logout current user' })
   @ApiResponse({ status: 200, description: 'User logged out successfully' })

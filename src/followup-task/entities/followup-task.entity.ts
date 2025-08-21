@@ -21,8 +21,7 @@ export class FollowupTask {
     comment: '任务优先级，如"high"、"normal"、"low"',
   })
   priority: string;
-  @Column({ name: "communication_time", comment: "沟通时间" })
-  communication_time: Date;
+
   @Column({
     name: "contact_method",
     comment: '联系方式，如"phone"、"wechat"、"sms"',

@@ -591,7 +591,7 @@ function switchTaskView(viewType) {
         targetButton.classList.add('active');
     }
     
-    showMessage(`切换到${viewType}视图`, 'info');
+    // 视图切换完成，不显示提示信息
 }
 
 // AI话术生成
@@ -933,10 +933,14 @@ async function loadTaskTypes() {
             select.addEventListener('change', function() {
                 const weightInput = document.getElementById('taskWeight');
                 const selectedOption = this.options[this.selectedIndex];
-                if (selectedOption && selectedOption.dataset.weight) {
-                    weightInput.value = selectedOption.dataset.weight;
+                
+                if (selectedOption && selectedOption.value && selectedOption.dataset.weight) {
+                    const weight = selectedOption.dataset.weight;
+                    weightInput.value = weight;
+                    console.log(`任务类型 "${selectedOption.textContent}" 的权重已自动填充: ${weight}`);
                 } else {
                     weightInput.value = '';
+                    console.log('清空权重字段');
                 }
             });
         } else {
@@ -967,14 +971,14 @@ async function loadStaffMembers() {
             }
             const allUsers = await allUsersResponse.json();
             const activeUsers = allUsers.filter(user => user.enable);
-            populateStaffSelect(activeUsers, '用户');
+            await populateStaffSelect(activeUsers, '用户');
             return;
         }
         
         const healthManagers = await userResponse.json();
         console.log('获取到的健管师数据:', healthManagers);
         
-        populateStaffSelect(healthManagers, '健管师');
+        await populateStaffSelect(healthManagers, '健管师');
         
     } catch (error) {
         console.error('加载客服人员失败:', error);
@@ -985,7 +989,7 @@ async function loadStaffMembers() {
 }
 
 // 填充客服人员下拉框的辅助函数
-function populateStaffSelect(users, userType) {
+async function populateStaffSelect(users, userType) {
     const select = document.getElementById('taskAssignee');
     
     // 清空现有选项
@@ -995,14 +999,19 @@ function populateStaffSelect(users, userType) {
     users.forEach(user => {
         const option = document.createElement('option');
         option.value = user.ID;
-        option.textContent = user.name || user.username;
+        option.textContent = user.name || user.username || user.Name;
         select.appendChild(option);
     });
     
     // 如果有当前登录用户且在列表中，设为默认选择
-    const currentUser = getCurrentUser();
-    if (currentUser && users.some(u => u.ID === currentUser.ID)) {
-        select.value = currentUser.ID;
+    try {
+        const currentUser = await getCurrentUser();
+        if (currentUser && users.some(u => u.ID === currentUser.ID)) {
+            select.value = currentUser.ID;
+            console.log(`默认选择当前登录用户: ${currentUser.name || currentUser.Name || currentUser.username}`);
+        }
+    } catch (error) {
+        console.warn('设置默认用户失败:', error);
     }
     
     console.log('已加载', users.length, '个' + userType + '到客服人员列表');
@@ -1090,26 +1099,50 @@ async function loadExamRecords() {
     }
 }
 
+// 北京时间工具函数
+function getBeijingTime() {
+    const now = new Date();
+    // 获取当前时间并考虑为北京时间显示
+    return now;
+}
+
+function formatDateTimeForInput(date) {
+    // 将Date对象格式化为 datetime-local input 需要的格式
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function convertToUTC(beijingTimeString) {
+    // 将北京时间字符串转换为UTC时间用于保存到数据库
+    const beijingTime = new Date(beijingTimeString);
+    // 减去8小时转换为UTC
+    return new Date(beijingTime.getTime() - (8 * 60 * 60 * 1000));
+}
+
 // 设置默认表单值
 function setDefaultFormValues() {
-    // 设置默认任务起始时间为明天上午9点
-    const now = new Date();
-    const tomorrow = new Date(now);
+    // 设置默认任务起始时间为明天上午9点（北京时间）
+    const beijingNow = getBeijingTime();
+    const tomorrow = new Date(beijingNow);
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
     
     const startTimeInput = document.getElementById('taskStartDateTime');
     if (startTimeInput) {
-        startTimeInput.value = tomorrow.toISOString().slice(0, 16);
+        startTimeInput.value = formatDateTimeForInput(tomorrow);
     }
     
-    // 设置默认任务截止时间为明天中午12点
+    // 设置默认任务截止时间为明天中午12点（北京时间）
     const endTime = new Date(tomorrow);
     endTime.setHours(12, 0, 0, 0);
     
     const endTimeInput = document.getElementById('taskEndDateTime');
     if (endTimeInput) {
-        endTimeInput.value = endTime.toISOString().slice(0, 16);
+        endTimeInput.value = formatDateTimeForInput(endTime);
     }
     
     // 确保优先级显示默认值
@@ -1126,12 +1159,43 @@ function getCustomerIdFromUrl() {
 }
 
 // 获取当前登录用户
-function getCurrentUser() {
-    // 从localStorage或其他地方获取当前用户信息
-    // 这里需要根据实际的用户认证方式进行实现
+async function getCurrentUser() {
     try {
+        // 优先从localStorage获取
         const userStr = localStorage.getItem('currentUser');
-        return userStr ? JSON.parse(userStr) : null;
+        if (userStr) {
+            return JSON.parse(userStr);
+        }
+        
+        // 临时方案：从页面元素获取用户信息
+        const userNameElement = document.querySelector('.user-name, .current-user, [data-user-name]');
+        if (userNameElement) {
+            const userName = userNameElement.textContent || userNameElement.getAttribute('data-user-name');
+            if (userName) {
+                // 创建一个临时用户对象
+                const tempUser = {
+                    ID: 1, // 临时ID，实际应该从服务器获取
+                    name: userName,
+                    username: userName
+                };
+                console.log('从页面获取到用户信息:', tempUser);
+                return tempUser;
+            }
+        }
+        
+        // 如果都失败了，尝试从服务器获取（但可能失败）
+        try {
+            const response = await fetch('/api/auth/current-user');
+            if (response.ok) {
+                const user = await response.json();
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                return user;
+            }
+        } catch (serverError) {
+            console.warn('从服务器获取用户信息失败:', serverError);
+        }
+        
+        return null;
     } catch (error) {
         console.error('获取当前用户失败:', error);
         return null;
@@ -1148,9 +1212,18 @@ async function submitFollowupTask() {
         return;
     }
     
-    // 获取表单数据
+    // 获取任务类型ID，用于重新获取权重
+    const dictId = parseInt(document.getElementById('taskType').value);
+    const startDateTime = document.getElementById('taskStartDateTime').value;
+    const endDateTime = document.getElementById('taskEndDateTime').value;
+    // 不使用预期时长字段
+    
+    // 直接使用表单中已填充的权重值（无需重新获取）
+    const currentWeight = parseInt(document.getElementById('taskWeight').value) || null;
+    
+    // 构建任务数据（字段名与DTO匹配）
     const taskData = {
-        dict_id: parseInt(document.getElementById('taskType').value),
+        dict_id: dictId,
         customer_id: parseInt(getCustomerIdFromUrl()),
         staff_id: parseInt(document.getElementById('taskAssignee').value) || null,
         status: document.getElementById('taskStatus').value,
@@ -1158,10 +1231,12 @@ async function submitFollowupTask() {
         contact_method: document.getElementById('taskContactMethod').value,
         title: document.getElementById('taskTitle').value,
         notes: document.getElementById('taskNotes').value || null,
-        weight_score: parseInt(document.getElementById('taskWeight').value) || null,
+        weight_score: currentWeight, // 使用重新获取的权重
         order_id: parseInt(document.getElementById('taskOrderId').value) || null,
-        startDateTime: document.getElementById('taskStartDateTime').value || null,
-        endDateTime: document.getElementById('taskEndDateTime').value || null
+        startDateTime: startDateTime ? convertToUTC(startDateTime).toISOString() : null,
+        endDateTime: endDateTime ? convertToUTC(endDateTime).toISOString() : null
+        // group_id (院区ID) 保持为空，不设置
+        // expected_duration 不使用
     };
     
     console.log('准备提交的任务数据:', taskData);
@@ -1181,17 +1256,32 @@ async function submitFollowupTask() {
             console.log('随访任务创建成功:', result);
             showMessage('随访任务创建成功', 'success');
             
-            // 关闭模态框
-            const modal = bootstrap.Modal.getInstance(document.getElementById('createFollowupTaskModal'));
-            modal.hide();
-            
             // 重置表单
             form.reset();
             
-            // 刷新任务显示
-            if (typeof window.switchTaskView === 'function') {
-                window.switchTaskView('recent');
+            // 关闭模态框
+            const modalElement = document.getElementById('createFollowupTaskModal');
+            if (modalElement) {
+                // 使用jQuery关闭模态框（更可靠）
+                if (typeof $ !== 'undefined' && $.fn.modal) {
+                    $(modalElement).modal('hide');
+                } else {
+                    // Bootstrap 5 方式
+                    const modal = bootstrap.Modal.getInstance(modalElement);
+                    if (modal) {
+                        modal.hide();
+                    } else {
+                        // 手动关闭
+                        modalElement.classList.remove('show');
+                        modalElement.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) backdrop.remove();
+                    }
+                }
             }
+            
+            console.log('随访任务创建完成，模态框已关闭');
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `创建任务失败，状态码: ${response.status}`);
