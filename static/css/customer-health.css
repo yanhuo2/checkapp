@@ -1686,19 +1686,51 @@
         }
         
         .calendar-event {
-            background-color: #ffc107;
-            color: #212529;
+            background-color: #007bff;
+            color: #ffffff;
             padding: 2px 4px;
             border-radius: 3px;
             font-size: 10px;
             text-align: left;
             cursor: pointer;
             transition: all 0.2s;
+            border-left: 3px solid #0056b3;
         }
         
         .calendar-event:hover {
             transform: scale(1.05);
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        /* 不同任务类型的颜色 */
+        .calendar-event.critical {
+            background-color: #dc3545;
+            color: #ffffff;
+            border-left-color: #c82333;
+        }
+        
+        .calendar-event.vip {
+            background-color: #ffc107;
+            color: #212529;
+            border-left-color: #e0a800;
+        }
+        
+        .calendar-event.normal {
+            background-color: #28a745;
+            color: #ffffff;
+            border-left-color: #1e7e34;
+        }
+        
+        .calendar-event.reminder {
+            background-color: #17a2b8;
+            color: #ffffff;
+            border-left-color: #138496;
+        }
+        
+        .calendar-event.education {
+            background-color: #6f42c1;
+            color: #ffffff;
+            border-left-color: #5a32a3;
         }
         
         .calendar-event.completed {

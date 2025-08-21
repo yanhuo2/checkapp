@@ -277,7 +277,13 @@ function initCalendar() {
             height: 'auto',
             eventDisplay: 'block',
             dayMaxEvents: 3,
-            moreLinkClick: 'day',
+            moreLinkClick: function(info) {
+                // 显示当日任务模态框而不是跳转到day视图
+                const dateStr = info.date.toISOString().split('T')[0];
+                const dayTasks = window.sampleData?.tasks?.filter(task => task.date === dateStr) || [];
+                showDayTasksModal(dateStr, dayTasks);
+                return false; // 阻止默认行为
+            },
             events: events,
             eventContent: function(info) {
                 return { html: info.event.title };
@@ -329,11 +335,18 @@ function selectCalendarDay(dateStr) {
             showCreateTaskModal();
             // 设置创建表单的默认日期
             setTimeout(() => {
-                const scheduleTimeInput = document.getElementById('taskScheduleTime');
-                if (scheduleTimeInput) {
+                const startTimeInput = document.getElementById('taskStartDateTime');
+                if (startTimeInput) {
                     // 设置默认时间为选择日期的上午9点
                     const defaultDateTime = new Date(dateStr + 'T09:00:00');
-                    scheduleTimeInput.value = defaultDateTime.toISOString().slice(0, 16);
+                    startTimeInput.value = defaultDateTime.toISOString().slice(0, 16);
+                }
+                
+                const endTimeInput = document.getElementById('taskEndDateTime');
+                if (endTimeInput) {
+                    // 设置默认截止时间为选择日期的下午5点
+                    const endDateTime = new Date(dateStr + 'T17:00:00');
+                    endTimeInput.value = endDateTime.toISOString().slice(0, 16);
                 }
             }, 100);
         }
@@ -383,6 +396,9 @@ function showDayTasksModal(dateStr, tasks) {
                         </div>
                     </div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" onclick="returnToCalendarView(); $('#dayTasksModal').modal('hide');">
+                            <i class="fas fa-calendar me-1"></i>返回日历
+                        </button>
                         <button type="button" class="btn btn-outline-primary" onclick="showCreateTaskModal(); $('#dayTasksModal').modal('hide');">
                             <i class="fas fa-plus me-1"></i>新增任务
                         </button>
@@ -410,6 +426,15 @@ function showDayTasksModal(dateStr, tasks) {
     modal._element.addEventListener('hidden.bs.modal', function() {
         this.remove();
     });
+}
+
+// 返回日历视图
+function returnToCalendarView() {
+    if (window.calendar) {
+        // 如果日历已经在day视图，切换回month视图
+        window.calendar.changeView('dayGridMonth');
+        console.log('已返回月视图');
+    }
 }
 
 // 打开转诊模态框
@@ -1020,25 +1045,35 @@ async function loadExamRecords() {
                 const option = document.createElement('option');
                 option.value = order.ID;
                 
-                // 构建显示文本：套餐名称 - 体检时间 - 订单编号
+                // 构建显示文本：套餐名称 - 医院名称 - 体检时间 - 订单号
                 let displayText = '';
+                const displayParts = [];
                 
-                // 根据数据库字段构建显示文本
-                if (order.pkgName) {
-                    displayText += order.pkgName;
-                }
-                if (order.checkGroupName) {
-                    displayText += ` (${order.checkGroupName})`;
-                }
-                if (order.orderTime) {
-                    const orderDate = new Date(order.orderTime).toLocaleDateString('zh-CN');
-                    displayText += ` - ${orderDate}`;
-                }
-                if (order.orderCode) {
-                    displayText += ` - ${order.orderCode}`;
+                // 套餐名称 (注意字段名为 pkg_name)
+                if (order.pkg_name) {
+                    displayParts.push(order.pkg_name);
                 }
                 
-                option.textContent = displayText || `订单${order.ID}`;
+                // 医院名称 (注意字段名为 Check_Group_Name)
+                if (order.Check_Group_Name) {
+                    displayParts.push(order.Check_Group_Name);
+                }
+                
+                // 体检时间 (注意字段名为 Order_Time)
+                if (order.Order_Time) {
+                    const orderDate = new Date(order.Order_Time).toLocaleDateString('zh-CN');
+                    displayParts.push(`体检：${orderDate}`);
+                }
+                
+                // 订单号 (注意字段名为 Order_Code)
+                if (order.Order_Code) {
+                    displayParts.push(`订单：${order.Order_Code}`);
+                }
+                
+                // 如果都为空，使用默认显示
+                displayText = displayParts.length > 0 ? displayParts.join(' - ') : `订单${order.ID}`;
+                
+                option.textContent = displayText;
                 select.appendChild(option);
             });
             
@@ -1057,10 +1092,25 @@ async function loadExamRecords() {
 
 // 设置默认表单值
 function setDefaultFormValues() {
-    // 设置当前时间为默认计划执行时间
+    // 设置默认任务起始时间为明天上午9点
     const now = new Date();
-    const datetime = now.toISOString().slice(0, 16);
-    document.getElementById('taskScheduleTime').value = datetime;
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0, 0, 0);
+    
+    const startTimeInput = document.getElementById('taskStartDateTime');
+    if (startTimeInput) {
+        startTimeInput.value = tomorrow.toISOString().slice(0, 16);
+    }
+    
+    // 设置默认任务截止时间为明天中午12点
+    const endTime = new Date(tomorrow);
+    endTime.setHours(12, 0, 0, 0);
+    
+    const endTimeInput = document.getElementById('taskEndDateTime');
+    if (endTimeInput) {
+        endTimeInput.value = endTime.toISOString().slice(0, 16);
+    }
     
     // 确保优先级显示默认值
     const prioritySelect = document.getElementById('taskPriority');
@@ -1187,21 +1237,11 @@ function clearTaskForm() {
         
         // 设置默认值
         const prioritySelect = document.getElementById('taskPriority');
-        if (prioritySelect) prioritySelect.value = 'medium';
+        if (prioritySelect) prioritySelect.value = '';
         
         const weightInput = document.getElementById('taskWeight');
-        if (weightInput) weightInput.value = '5';
-        
-        const durationInput = document.getElementById('taskExpectedDuration');
-        if (durationInput) durationInput.value = '20';
-        
-        // 设置默认时间为1小时后
-        const scheduleTimeInput = document.getElementById('taskScheduleTime');
-        if (scheduleTimeInput) {
-            const futureTime = new Date();
-            futureTime.setHours(futureTime.getHours() + 1);
-            scheduleTimeInput.value = futureTime.toISOString().slice(0, 16);
-        }
+        if (weightInput) weightInput.value = '';
+    }
 }
 
 // 添加转诊相关函数
@@ -1275,6 +1315,9 @@ window.selectDepartment = selectDepartment;
 window.previewReferral = previewReferral;
 window.submitReferral = submitReferral;
 window.printReferral = printReferral;
+window.toggleAddMenu = toggleAddMenu;
+window.generatePhoneQR = generatePhoneQR;
+window.returnToCalendarView = returnToCalendarView;
 
 console.log('创建随访记录和任务功能已加载');
 
@@ -1289,4 +1332,3 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }, 1000);
 });
-}
