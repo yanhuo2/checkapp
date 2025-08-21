@@ -598,9 +598,27 @@ function switchTaskView(viewType) {
     });
     
     // 显示对应面板
-    const targetPanel = document.getElementById(`${viewType}-panel`);
+    let targetPanelId;
+    switch(viewType) {
+        case 'recent':
+            targetPanelId = 'recent-tasks-panel';
+            break;
+        case 'future':
+            targetPanelId = 'future-tasks-panel';
+            break;
+        case 'completed':
+            targetPanelId = 'completed-records-panel';
+            break;
+        default:
+            targetPanelId = `${viewType}-panel`;
+    }
+    
+    const targetPanel = document.getElementById(targetPanelId);
     if (targetPanel) {
         targetPanel.classList.add('active');
+        console.log(`已激活面板: ${targetPanelId}`);
+    } else {
+        console.error(`找不到面板: ${targetPanelId}`);
     }
     
     // 激活对应按钮

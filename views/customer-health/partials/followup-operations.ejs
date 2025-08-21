@@ -337,7 +337,7 @@
                         <div class="task-content-panel active" id="recent-tasks-panel">
                             <div class="unified-tasks-list" id="recent-tasks-list">
                                 <!-- 随访任务将在这里动态生成 -->
-                                <div class="empty-task-state">
+                                <div class="empty-tasks-state">
                                     <i class="fas fa-calendar-check"></i>
                                     <h5>正在加载随访任务...</h5>
                                     <p>请稍候</p>
@@ -352,7 +352,7 @@
                         <div class="task-content-panel" id="future-tasks-panel">
                             <div class="unified-tasks-list" id="future-tasks-list">
                                 <!-- 未来任务将在这里动态生成 -->
-                                <div class="empty-task-state">
+                                <div class="empty-tasks-state">
                                     <i class="fas fa-calendar-plus"></i>
                                     <h5>暂无未来任务</h5>
                                     <p>没有安排的未来随访任务</p>
@@ -367,7 +367,7 @@
                         <div class="task-content-panel" id="completed-records-panel">
                             <div class="unified-tasks-list" id="call-records-list">
                                 <!-- 已完成记录将在这里动态生成 -->
-                                <div class="empty-task-state">
+                                <div class="empty-tasks-state">
                                     <i class="fas fa-check-circle"></i>
                                     <h5>暂无已完成任务</h5>
                                     <p>没有已完成的随访任务</p>
@@ -386,6 +386,126 @@
                         <!-- FullCalendar将在这里初始化 -->
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 任务详情模态框 -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1" aria-labelledby="taskDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="taskDetailModalLabel">
+                    <i class="fas fa-tasks me-2"></i>
+                    任务详情
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="taskDetailForm">
+                    <!-- 基本信息 -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="taskType" class="form-label">任务类型</label>
+                                <select class="form-control" id="taskType" name="dict_id">
+                                    <option value="">请选择任务类型</option>
+                                    <!-- 动态加载任务类型选项 -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="taskStatus" class="form-label">任务状态</label>
+                                <select class="form-control" id="taskStatus" name="status">
+                                    <option value="pending">待处理</option>
+                                    <option value="processing">处理中</option>
+                                    <option value="completed">已完成</option>
+                                    <option value="cancelled">已取消</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="taskPriority" class="form-label">优先级</label>
+                                <select class="form-control" id="taskPriority" name="priority">
+                                    <option value="low">低</option>
+                                    <option value="normal">普通</option>
+                                    <option value="high">高</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="contactMethod" class="form-label">联系方式</label>
+                                <select class="form-control" id="contactMethod" name="contact_method">
+                                    <option value="phone">电话</option>
+                                    <option value="wechat">微信</option>
+                                    <option value="sms">短信</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 时间设置 -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="startDateTime" class="form-label">开始时间</label>
+                                <input type="datetime-local" class="form-control" id="startDateTime" name="startDateTime">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="endDateTime" class="form-label">结束时间</label>
+                                <input type="datetime-local" class="form-control" id="endDateTime" name="endDateTime">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 负责人和权重 -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="staffId" class="form-label">负责人</label>
+                                <select class="form-control" id="staffId" name="staff_id">
+                                    <option value="">请选择负责人</option>
+                                    <!-- 动态加载员工选项 -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="weightScore" class="form-label">权重分值</label>
+                                <input type="number" class="form-control" id="weightScore" name="weight_score" step="0.01" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 备注 -->
+                    <div class="mb-3">
+                        <label for="taskNotes" class="form-label">备注信息</label>
+                        <textarea class="form-control" id="taskNotes" name="notes" rows="3" placeholder="请输入任务备注信息"></textarea>
+                    </div>
+
+                    <!-- 隐藏字段 -->
+                    <input type="hidden" id="taskId" name="id">
+                    <input type="hidden" id="customerId" name="customer_id">
+                    <input type="hidden" id="orderId" name="order_id">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="deleteTaskBtn" style="display: none;">
+                    <i class="fas fa-trash me-1"></i>删除
+                </button>
+                <button type="button" class="btn btn-primary" id="saveTaskBtn">
+                    <i class="fas fa-save me-1"></i>保存
+                </button>
             </div>
         </div>
     </div>

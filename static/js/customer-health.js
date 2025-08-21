@@ -1933,16 +1933,17 @@ async function loadFollowupTasks() {
             const startTime = new Date(task.startDateTime);
             const endTime = task.endDateTime ? new Date(task.endDateTime) : null;
             
-            // 已完成任务：任务结束时间存在且早于当前时间
-            if (endTime && endTime < now) {
+            // 根据任务状态优先分类
+            if (task.status === 'completed' || task.status === 'cancelled') {
+                // 已完成或已取消的任务
                 completedTasks.push(task);
             }
             // 未来任务：任务开始时间晚于当前时间
             else if (startTime > now) {
                 futureTasks.push(task);
             }
-            // 待办任务：任务开始时间早于或等于当前时间，同时任务结束时间晚于当前时间或未设置
-            else if (startTime <= now && (!endTime || endTime >= now)) {
+            // 待办任务：包括未开始的、进行中的、逾期的
+            else {
                 recentTasks.push(task);
             }
         });
@@ -2044,6 +2045,14 @@ function createTaskHTML(task, type) {
             timeStatusClass = 'text-info';
             timeIcon = 'fas fa-play-circle';
         }
+    } else if (type === 'future') {
+        // 未来任务：显示距离开始时间还有多久
+        const timeDiff = startTime - now;
+        const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+        const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+        timeStatusText = `${hours}小时${minutes}分钟后开始`;
+        timeStatusClass = 'text-primary';
+        timeIcon = 'fas fa-clock';
     }
     
     // 获取任务类型配置
@@ -2068,7 +2077,7 @@ function createTaskHTML(task, type) {
                     </div>
                     <div class="record-meta">
                         <span><i class="fas fa-clock me-1"></i>${formatDateTime(task.startDateTime)}</span>
-                        ${type === 'recent' && timeStatusText ? `
+                        ${(type === 'recent' || type === 'future') && timeStatusText ? `
                         <span class="time-status-text ${timeStatusClass}">
                             <i class="${timeIcon} me-1"></i>${timeStatusText}
                         </span>
@@ -2231,7 +2240,7 @@ function showEmptyState(container, type) {
     const state = emptyStates[type] || emptyStates['recent'];
     
     container.innerHTML = `
-        <div class="empty-task-state">
+        <div class="empty-tasks-state">
             <i class="${state.icon}"></i>
             <h5>${state.title}</h5>
             <p>${state.desc}</p>
@@ -2244,7 +2253,7 @@ function showTaskError(containerId, message) {
     const container = document.getElementById(containerId);
     if (container) {
         container.innerHTML = `
-            <div class="empty-task-state">
+            <div class="empty-tasks-state">
                 <i class="fas fa-exclamation-triangle text-danger"></i>
                 <h5>加载失败</h5>
                 <p>${message}</p>
@@ -2253,20 +2262,298 @@ function showTaskError(containerId, message) {
     }
 }
 
+// ========================
+// 任务详情模态框管理
+// ========================
+
+// 全局任务数据缓存
+let currentTasksData = [];
+
+// 查看任务详情
+async function viewTaskDetails(taskId) {
+    try {
+        console.log('查看任务详情:', taskId);
+        
+        // 从缓存中查找任务
+        const task = currentTasksData.find(t => t.id == taskId);
+        if (!task) {
+            // 如果缓存中没有，从API获取
+            const response = await fetch(`/followup-task/${taskId}`);
+            if (!response.ok) {
+                throw new Error('获取任务详情失败');
+            }
+            const taskData = await response.json();
+            showTaskDetailModal(taskData, false);
+        } else {
+            showTaskDetailModal(task, false);
+        }
+    } catch (error) {
+        console.error('查看任务详情失败:', error);
+        alert('获取任务详情失败：' + error.message);
+    }
+}
+
+// 显示任务详情模态框
+function showTaskDetailModal(task, isNew = true) {
+    const modal = document.getElementById('taskDetailModal');
+    const form = document.getElementById('taskDetailForm');
+    const modalTitle = document.getElementById('taskDetailModalLabel');
+    const deleteBtn = document.getElementById('deleteTaskBtn');
+    const saveBtn = document.getElementById('saveTaskBtn');
+    
+    // 设置模态框标题
+    modalTitle.innerHTML = isNew ? 
+        '<i class="fas fa-plus me-2"></i>新建任务' : 
+        '<i class="fas fa-edit me-2"></i>编辑任务';
+    
+    // 显示/隐藏删除按钮
+    deleteBtn.style.display = isNew ? 'none' : 'inline-block';
+    
+    // 填充表单数据
+    if (!isNew && task) {
+        form.querySelector('#taskId').value = task.id || '';
+        form.querySelector('#taskType').value = task.dict_id || '';
+        form.querySelector('#taskStatus').value = task.status || 'pending';
+        form.querySelector('#taskPriority').value = task.priority || 'normal';
+        form.querySelector('#contactMethod').value = task.contact_method || 'phone';
+        form.querySelector('#staffId').value = task.staff_id || '';
+        form.querySelector('#weightScore').value = task.weight_score || '';
+        form.querySelector('#taskNotes').value = task.notes || '';
+        form.querySelector('#customerId').value = task.customer_id || getCustomerIdFromUrl();
+        form.querySelector('#orderId').value = task.order_id || '';
+        
+        // 时间字段处理
+        if (task.startDateTime) {
+            const startDate = new Date(task.startDateTime);
+            form.querySelector('#startDateTime').value = formatDateTimeForInput(startDate);
+        }
+        if (task.endDateTime) {
+            const endDate = new Date(task.endDateTime);
+            form.querySelector('#endDateTime').value = formatDateTimeForInput(endDate);
+        }
+    } else {
+        // 新建任务的默认值
+        form.reset();
+        form.querySelector('#customerId').value = getCustomerIdFromUrl();
+        form.querySelector('#taskStatus').value = 'pending';
+        form.querySelector('#taskPriority').value = 'normal';
+        form.querySelector('#contactMethod').value = 'phone';
+    }
+    
+    // 加载动态选项
+    loadTaskTypeOptions();
+    loadStaffOptions();
+    
+    // 显示模态框
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+}
+
+// 保存任务
+async function saveTask() {
+    try {
+        const form = document.getElementById('taskDetailForm');
+        const formData = new FormData(form);
+        const taskData = Object.fromEntries(formData.entries());
+        
+        // 验证必填字段
+        if (!taskData.dict_id) {
+            alert('请选择任务类型');
+            return;
+        }
+        if (!taskData.startDateTime) {
+            alert('请设置开始时间');
+            return;
+        }
+        if (!taskData.staff_id) {
+            alert('请选择负责人');
+            return;
+        }
+        
+        // 确定是新建还是更新
+        const isUpdate = !!taskData.id;
+        const url = isUpdate ? `/followup-task/${taskData.id}` : '/followup-task';
+        const method = isUpdate ? 'PATCH' : 'POST';
+        
+        console.log('保存任务数据:', taskData);
+        
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(taskData)
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`保存失败: ${response.status} - ${errorText}`);
+        }
+        
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailModal'));
+        modal.hide();
+        
+        // 刷新任务列表
+        await loadFollowupTasks();
+        
+        alert(isUpdate ? '任务更新成功' : '任务创建成功');
+        
+    } catch (error) {
+        console.error('保存任务失败:', error);
+        alert('保存任务失败：' + error.message);
+    }
+}
+
+// 删除任务
+async function deleteTask() {
+    const taskId = document.getElementById('taskId').value;
+    if (!taskId) {
+        alert('无效的任务ID');
+        return;
+    }
+    
+    if (!confirm('确定要删除这个任务吗？此操作不可恢复。')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/followup-task/${taskId}`, {
+            method: 'DELETE'
+        });
+        
+        if (!response.ok) {
+            throw new Error('删除失败');
+        }
+        
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailModal'));
+        modal.hide();
+        
+        // 刷新任务列表
+        await loadFollowupTasks();
+        
+        alert('任务删除成功');
+        
+    } catch (error) {
+        console.error('删除任务失败:', error);
+        alert('删除任务失败：' + error.message);
+    }
+}
+
+// 加载任务类型选项
+async function loadTaskTypeOptions() {
+    try {
+        const response = await fetch('/followup-task-dict');
+        if (response.ok) {
+            const taskTypes = await response.json();
+            const select = document.getElementById('taskType');
+            
+            // 清空现有选项（保留第一个默认选项）
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+            
+            // 添加任务类型选项
+            taskTypes.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载任务类型失败:', error);
+    }
+}
+
+// 加载员工选项
+async function loadStaffOptions() {
+    try {
+        const response = await fetch('/api/followup/staff/all');
+        if (response.ok) {
+            const result = await response.json();
+            const staff = result.data || [];
+            const select = document.getElementById('staffId');
+            
+            // 清空现有选项（保留第一个默认选项）
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+            
+            // 添加员工选项
+            staff.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.ID;
+                option.textContent = member.Name;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载员工列表失败:', error);
+    }
+}
+
+// 格式化日期时间为input输入框格式
+function formatDateTimeForInput(date) {
+    if (!date) return '';
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+// 更新loadFollowupTasks函数，缓存任务数据
+const originalLoadFollowupTasks = loadFollowupTasks;
+loadFollowupTasks = async function() {
+    const result = await originalLoadFollowupTasks();
+    
+    // 重新获取并缓存任务数据
+    try {
+        const customerId = getCustomerIdFromUrl();
+        if (customerId) {
+            const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+            if (response.ok) {
+                currentTasksData = await response.json();
+            }
+        }
+    } catch (error) {
+        console.error('缓存任务数据失败:', error);
+    }
+    
+    return result;
+};
+
 // 导出函数到全局作用域
 window.loadFollowupTasks = loadFollowupTasks;
 window.executeTaskInPlace = function(taskId) {
     console.log('执行任务:', taskId);
     // TODO: 实现任务执行逻辑
 };
-window.viewTaskDetails = function(taskId) {
-    console.log('查看任务详情:', taskId);
-    // TODO: 实现任务详情查看逻辑
-};
+window.viewTaskDetails = viewTaskDetails;
 window.exportTaskRecord = function(taskId) {
     console.log('导出任务记录:', taskId);
     // TODO: 实现任务记录导出逻辑
 };
+
+// 模态框事件绑定
+document.addEventListener('DOMContentLoaded', function() {
+    // 保存按钮事件
+    const saveBtn = document.getElementById('saveTaskBtn');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', saveTask);
+    }
+    
+    // 删除按钮事件
+    const deleteBtn = document.getElementById('deleteTaskBtn');
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', deleteTask);
+    }
+});
 
 // 渲染待办任务列表
 function renderPendingTasks() {
