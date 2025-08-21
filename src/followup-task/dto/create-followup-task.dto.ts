@@ -61,14 +61,6 @@ export class CreateFollowupTaskDto {
   contact_method: string;
 
   @ApiProperty({
-    description: "任务标题",
-    example: "VIP客户检后随访",
-  })
-  @IsString()
-  @IsOptional()
-  title: string;
-
-  @ApiProperty({
     description: "备注信息",
     example: "客户对检查结果非常满意",
   })

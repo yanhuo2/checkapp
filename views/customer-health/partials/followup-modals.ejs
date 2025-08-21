@@ -409,13 +409,15 @@
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">任务起始时间 <span class="text-danger">*</span></label>
-                                <input type="datetime-local" class="form-control" id="taskStartDateTime" required>
+                                <input type="datetime-local" class="form-control" id="taskStartDateTime" required onchange="validateTaskTimes()">
+                                <small class="form-text text-muted">任务开始的时间</small>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
-                                <label class="form-label">任务截止时间</label>
-                                <input type="datetime-local" class="form-control" id="taskEndDateTime">
+                                <label class="form-label">任务截止时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" id="taskEndDateTime" required onchange="validateTaskTimes()">
+                                <small class="form-text text-muted">任务结束的时间，必须晚于开始时间</small>
                             </div>
                         </div>
                     </div>
@@ -454,15 +456,8 @@
                     </div>
                     
                     <div class="form-group mb-3">
-                        <label class="form-label">任务标题 <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="taskTitle" placeholder="请输入任务标题" required>
-                    </div>
-                    
-
-                    
-                    <div class="form-group mb-3">
                         <label class="form-label">备注</label>
-                        <textarea class="form-control" id="taskNotes" rows="3" placeholder="其他备注信息"></textarea>
+                        <textarea class="form-control" id="taskNotes" rows="3" placeholder="请描述任务的具体内容和要求"></textarea>
                     </div>
                 </form>
             </div>

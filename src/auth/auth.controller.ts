@@ -131,13 +131,9 @@ export class AuthController {
 
   @Get('current-user')
   @ApiOperation({ summary: 'Get current logged in user' })
-  @ApiResponse({
-    status: 200,
-    description: 'Current user information',
-    type: Auth,
-  })
+  @ApiResponse({ status: 200, description: 'Current user information' })
   @ApiResponse({ status: 401, description: 'Not logged in' })
-  async getCurrentUser(@Req() req): Promise<Auth | null> {
+  async getCurrentUser(@Req() req): Promise<any> {
     if (!req.session?.userId) {
       throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
     }

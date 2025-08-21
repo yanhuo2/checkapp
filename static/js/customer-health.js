@@ -1925,19 +1925,24 @@ async function loadFollowupTasks() {
 
         // 按状态和时间分类任务
         const now = new Date();
-        const recentTasks = []; // 待办和逾期任务
+        const recentTasks = []; // 待办任务
         const futureTasks = []; // 未来任务
         const completedTasks = []; // 已完成任务
 
         tasks.forEach(task => {
             const startTime = new Date(task.startDateTime);
+            const endTime = task.endDateTime ? new Date(task.endDateTime) : null;
             
-            if (task.status === 'completed' || task.status === 'cancelled') {
+            // 已完成任务：任务结束时间存在且早于当前时间
+            if (endTime && endTime < now) {
                 completedTasks.push(task);
-            } else if (task.status === 'pending' && startTime > now) {
+            }
+            // 未来任务：任务开始时间晚于当前时间
+            else if (startTime > now) {
                 futureTasks.push(task);
-            } else {
-                // 待办或逾期任务
+            }
+            // 待办任务：任务开始时间早于或等于当前时间，同时任务结束时间晚于当前时间或未设置
+            else if (startTime <= now && (!endTime || endTime >= now)) {
                 recentTasks.push(task);
             }
         });
@@ -2003,19 +2008,43 @@ function renderTaskList(tasks, containerId, type) {
 function createTaskHTML(task, type) {
     const now = new Date();
     const startTime = new Date(task.startDateTime);
-    const isOverdue = type === 'recent' && task.status === 'pending' && startTime <= now;
+    const endTime = task.endDateTime ? new Date(task.endDateTime) : null;
     
-    // 计算时间差
-    const timeDiff = Math.abs(now - startTime);
-    const hours = Math.floor(timeDiff / (1000 * 60 * 60));
-    const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+    // 判断任务是否逾期：待办任务且已超过结束时间
+    const isOverdue = type === 'recent' && endTime && endTime < now;
     
-    const timeStatusText = isOverdue 
-        ? `逾期 ${hours}小时${minutes}分钟`
-        : `还有 ${hours}小时${minutes}分钟`;
-        
-    const timeStatusClass = isOverdue ? 'text-danger' : 'text-success';
-    const timeIcon = isOverdue ? 'fas fa-hourglass-end' : 'fas fa-hourglass-half';
+    // 计算时间状态
+    let timeStatusText = '';
+    let timeStatusClass = '';
+    let timeIcon = '';
+    
+    if (type === 'recent') {
+        if (isOverdue) {
+            // 逾期：显示超过结束时间多久
+            const timeDiff = now - endTime;
+            const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+            timeStatusText = `逾期 ${hours}小时${minutes}分钟`;
+            timeStatusClass = 'text-danger';
+            timeIcon = 'fas fa-hourglass-end';
+        } else if (endTime) {
+            // 未逾期：显示距离结束时间还有多久
+            const timeDiff = endTime - now;
+            const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+            timeStatusText = `还有 ${hours}小时${minutes}分钟`;
+            timeStatusClass = 'text-success';
+            timeIcon = 'fas fa-hourglass-half';
+        } else {
+            // 无结束时间：显示已进行时间
+            const timeDiff = now - startTime;
+            const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+            timeStatusText = `进行中 ${hours}小时${minutes}分钟`;
+            timeStatusClass = 'text-info';
+            timeIcon = 'fas fa-play-circle';
+        }
+    }
     
     // 获取任务类型配置
     const typeConfig = getTaskTypeConfig(task.dict_id);
@@ -2027,7 +2056,7 @@ function createTaskHTML(task, type) {
     const priorityText = getPriorityText(task.priority);
     
     // 获取状态配置
-    const statusConfig = getTaskStatusConfig(task.status, isOverdue);
+    const statusConfig = getTaskStatusConfig(task.status, isOverdue, type);
     
     return `
         <div class="task-record-item ${isOverdue ? 'overdue-task' : ''}" data-task-id="${task.id}">
@@ -2039,9 +2068,14 @@ function createTaskHTML(task, type) {
                     </div>
                     <div class="record-meta">
                         <span><i class="fas fa-clock me-1"></i>${formatDateTime(task.startDateTime)}</span>
-                        ${type === 'recent' ? `
+                        ${type === 'recent' && timeStatusText ? `
                         <span class="time-status-text ${timeStatusClass}">
                             <i class="${timeIcon} me-1"></i>${timeStatusText}
+                        </span>
+                        ` : ''}
+                        ${type === 'completed' && endTime ? `
+                        <span class="time-status-text text-muted">
+                            <i class="fas fa-check me-1"></i>完成于 ${formatDateTime(task.endDateTime)}
                         </span>
                         ` : ''}
                         <span><i class="fas fa-user me-1"></i>${staffName}</span>
@@ -2053,7 +2087,7 @@ function createTaskHTML(task, type) {
                 </div>
             </div>
             <div class="record-content">
-                <p class="mb-2">${task.notes || task.title || '暂无任务描述'}</p>
+                <p class="mb-2">${task.notes || '暂无任务描述'}</p>
             </div>
             <div class="record-actions">
                 ${getTaskActions(task, type)}
@@ -2095,19 +2129,27 @@ function getPriorityText(priority) {
 }
 
 // 获取任务状态配置
-function getTaskStatusConfig(status, isOverdue) {
+function getTaskStatusConfig(status, isOverdue, type) {
     if (isOverdue) {
         return { text: '已逾期', class: 'status-urgent' };
     }
     
-    const configs = {
-        'pending': { text: '待随访', class: 'status-pending' },
-        'processing': { text: '处理中', class: 'status-pending' },
-        'completed': { text: '已完成', class: 'status-completed' },
-        'cancelled': { text: '已取消', class: 'status-cancelled' }
-    };
-    
-    return configs[status] || { text: '未知状态', class: 'status-pending' };
+    // 根据任务分类显示不同的状态
+    if (type === 'completed') {
+        return { text: '已完成', class: 'status-completed' };
+    } else if (type === 'future') {
+        return { text: '计划中', class: 'status-planned' };
+    } else {
+        // recent 类型
+        const configs = {
+            'pending': { text: '待随访', class: 'status-pending' },
+            'processing': { text: '处理中', class: 'status-processing' },
+            'completed': { text: '已完成', class: 'status-completed' },
+            'cancelled': { text: '已取消', class: 'status-cancelled' }
+        };
+        
+        return configs[status] || { text: '待随访', class: 'status-pending' };
+    }
 }
 
 // 格式化日期时间

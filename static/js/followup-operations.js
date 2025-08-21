@@ -89,7 +89,7 @@ function generatePhoneQR() {
                 downloadBtn.style.display = 'inline-block';
             }
             
-            showMessage('拨号二维码生成成功', 'success');
+            // 移除二维码生成成功提示
         } else {
             // QRCode库未加载，使用API生成
             const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(dialUrl)}`;
@@ -103,7 +103,7 @@ function generatePhoneQR() {
                 downloadBtn.style.display = 'inline-block';
             }
             
-            showMessage('拨号二维码生成成功', 'success');
+            // 移除二维码生成成功提示
         }
     } catch (error) {
         console.error('二维码生成失败:', error);
@@ -563,6 +563,24 @@ function toggleAddMenu() {
     }
 }
 
+// 关闭下拉菜单
+function closeAddMenu() {
+    const menu = document.getElementById('addDropdownMenu');
+    if (menu) {
+        menu.style.display = 'none';
+    }
+}
+
+// 点击外部区域关闭下拉菜单
+document.addEventListener('click', function(event) {
+    const dropdown = document.getElementById('customDropdown');
+    const menu = document.getElementById('addDropdownMenu');
+    
+    if (dropdown && menu && !dropdown.contains(event.target)) {
+        menu.style.display = 'none';
+    }
+});
+
 // 任务视图切换
 function switchTaskView(viewType) {
     console.log('switchTaskView 被调用:', viewType);
@@ -855,6 +873,9 @@ function refreshReferralHistory() {
 function createFollowupRecord() {
     console.log('createFollowupRecord 被调用');
     
+    // 关闭下拉菜单
+    closeAddMenu();
+    
     // 显示随访记录详情模态框（新建模式）
     const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
     
@@ -870,6 +891,9 @@ function createFollowupRecord() {
 // 显示创建任务模态框
 function showCreateTaskModal() {
     console.log('showCreateTaskModal 被调用');
+    
+    // 关闭下拉菜单
+    closeAddMenu();
     
     const modal = new bootstrap.Modal(document.getElementById('createFollowupTaskModal'));
     
@@ -1125,24 +1149,28 @@ function convertToUTC(beijingTimeString) {
 
 // 设置默认表单值
 function setDefaultFormValues() {
-    // 设置默认任务起始时间为明天上午9点（北京时间）
-    const beijingNow = getBeijingTime();
-    const tomorrow = new Date(beijingNow);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(9, 0, 0, 0);
-    
+    // 不再设置默认时间值，用户要求手动填写
+    // 清空时间字段确保没有预设值
     const startTimeInput = document.getElementById('taskStartDateTime');
     if (startTimeInput) {
-        startTimeInput.value = formatDateTimeForInput(tomorrow);
+        startTimeInput.value = '';
     }
-    
-    // 设置默认任务截止时间为明天中午12点（北京时间）
-    const endTime = new Date(tomorrow);
-    endTime.setHours(12, 0, 0, 0);
     
     const endTimeInput = document.getElementById('taskEndDateTime');
     if (endTimeInput) {
-        endTimeInput.value = formatDateTimeForInput(endTime);
+        endTimeInput.value = '';
+    }
+    
+    // 设置默认状态为待随访
+    const statusInput = document.getElementById('taskStatus');
+    if (statusInput && !statusInput.value) {
+        statusInput.value = 'pending';
+    }
+    
+    // 设置默认联系方式为电话
+    const contactMethodInput = document.getElementById('taskContactMethod');
+    if (contactMethodInput && !contactMethodInput.value) {
+        contactMethodInput.value = 'phone';
     }
     
     // 确保优先级显示默认值
@@ -1206,6 +1234,12 @@ async function getCurrentUser() {
 async function submitFollowupTask() {
     console.log('submitFollowupTask 被调用');
     
+    // 先进行时间验证
+    if (!validateTaskTimes()) {
+        console.log('时间验证失败');
+        return;
+    }
+    
     const form = document.getElementById('createTaskForm');
     if (!form.checkValidity()) {
         form.reportValidity();
@@ -1216,12 +1250,17 @@ async function submitFollowupTask() {
     const dictId = parseInt(document.getElementById('taskType').value);
     const startDateTime = document.getElementById('taskStartDateTime').value;
     const endDateTime = document.getElementById('taskEndDateTime').value;
-    // 不使用预期时长字段
+    
+    // 验证必填字段
+    if (!dictId || !startDateTime || !endDateTime) {
+        showMessage('请填写所有必填字段', 'error');
+        return;
+    }
     
     // 直接使用表单中已填充的权重值（无需重新获取）
     const currentWeight = parseInt(document.getElementById('taskWeight').value) || null;
     
-    // 构建任务数据（字段名与DTO匹配）
+    // 构建任务数据（字段名与DTO匹配） - 移除title字段
     const taskData = {
         dict_id: dictId,
         customer_id: parseInt(getCustomerIdFromUrl()),
@@ -1229,7 +1268,6 @@ async function submitFollowupTask() {
         status: document.getElementById('taskStatus').value,
         priority: document.getElementById('taskPriority').value || null,
         contact_method: document.getElementById('taskContactMethod').value,
-        title: document.getElementById('taskTitle').value,
         notes: document.getElementById('taskNotes').value || null,
         weight_score: currentWeight, // 使用重新获取的权重
         order_id: parseInt(document.getElementById('taskOrderId').value) || null,
@@ -1405,9 +1443,50 @@ window.selectDepartment = selectDepartment;
 window.previewReferral = previewReferral;
 window.submitReferral = submitReferral;
 window.printReferral = printReferral;
+// 时间验证函数
+function validateTaskTimes() {
+    const startTimeInput = document.getElementById('taskStartDateTime');
+    const endTimeInput = document.getElementById('taskEndDateTime');
+    
+    if (!startTimeInput || !endTimeInput) return true;
+    
+    const startTime = startTimeInput.value;
+    const endTime = endTimeInput.value;
+    
+    // 清除之前的错误状态
+    startTimeInput.classList.remove('is-invalid');
+    endTimeInput.classList.remove('is-invalid');
+    
+    // 移除之前的错误信息
+    const existingErrors = document.querySelectorAll('.time-validation-error');
+    existingErrors.forEach(error => error.remove());
+    
+    if (startTime && endTime) {
+        const startDate = new Date(startTime);
+        const endDate = new Date(endTime);
+        
+        if (endDate <= startDate) {
+            // 显示错误
+            endTimeInput.classList.add('is-invalid');
+            
+            // 添加错误信息
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'invalid-feedback time-validation-error';
+            errorDiv.textContent = '结束时间必须晚于开始时间';
+            endTimeInput.parentNode.appendChild(errorDiv);
+            
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+window.validateTaskTimes = validateTaskTimes;
 window.toggleAddMenu = toggleAddMenu;
 window.generatePhoneQR = generatePhoneQR;
 window.returnToCalendarView = returnToCalendarView;
+window.switchTaskView = switchTaskView;
 
 console.log('创建随访记录和任务功能已加载');
 

@@ -27,8 +27,6 @@ export class FollowupTask {
     comment: '联系方式，如"phone"、"wechat"、"sms"',
   })
   contact_method: string;
-  @Column({ name: "title", comment: "任务标题" })
-  title: string;
   @Column({ name: "notes", comment: "备注信息" })
   notes: string;
   @Column({ name: "weight_score", comment: "任务权重分值(从字典表继承)" })
