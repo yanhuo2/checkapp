@@ -6434,60 +6434,23 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         const plan = healthPlans[planId];
         const planType = plan ? plan.type : null;
 
-        // 根据方案类型选择专业的系统提示词（前端固定提示词）
-        let systemPrompt = getSystemPromptByPlanType(planType);
-        
-        // 构建用户提示词
-        let userPrompt = `客户姓名：${customerName}\n`;
-        userPrompt += `生成要求：\n`;
-        
-        if (includeDiagnosis) {
-            userPrompt += `- 包含诊断结果分析\n`;
-        }
-        if (includeLifestyle) {
-            userPrompt += `- 包含生活方式建议（饮食、运动、睡眠等）\n`;
-        }
-        if (includeFollowup) {
-            userPrompt += `- 包含随访计划安排\n`;
-        }
-        
-        if (prompt.trim()) {
-            userPrompt += `\n特殊要求：${prompt}\n`;
+        if (!planType) {
+            throw new Error('无法获取方案类型');
         }
 
-        // 获取数据库中的格式调整提示词
-        let formatPrompt = '';
-        try {
-            // 根据方案类型映射到对应的建议模块和类型
-            const promptMapping = getPromptMappingByPlanType(planType);
-            if (promptMapping) {
-                const dbPrompt = await fetchDatabasePrompt(promptMapping.moduleId, promptMapping.typeId);
-                if (dbPrompt) {
-                    formatPrompt = `\n\n格式要求：${dbPrompt}`;
-                    console.log('获取到数据库格式提示词:', dbPrompt);
-                }
-            }
-        } catch (error) {
-            console.warn('获取数据库提示词失败，使用默认格式:', error);
-        }
+        console.log(`开始为客户 ${customerName} 生成 ${planType} 类型的健康管理方案`);
 
-        // 组合最终提示词
-        const finalSystemPrompt = systemPrompt + formatPrompt;
-        const finalUserPrompt = userPrompt;
-
-        console.log('最终系统提示词:', finalSystemPrompt);
-        console.log('最终用户提示词:', finalUserPrompt);
-
-        // 构建请求数据
+        // 构建请求数据 - 调用新的后端API
         const requestData = {
-            model: model,
-            systemPrompt: finalSystemPrompt,
-            userPrompt: finalUserPrompt,
-            planId: planId
+            planType: planType,
+            includeDiagnosis: includeDiagnosis || false,
+            includeLifestyle: includeLifestyle || false,
+            includeFollowup: includeFollowup || false,
+            customPrompt: prompt || ''
         };
 
-        // 发送请求到后端AI服务
-        const response = await fetch('/api/ai/generate-health-plan', {
+        // 发送请求到新的健康管理方案生成API
+        const response = await fetch(`/api/health-plan/generate?customerId=${currentCustomerId}&customerName=${encodeURIComponent(customerName)}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -6497,7 +6460,8 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         });
 
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
         }
 
         const result = await response.json();
@@ -6507,7 +6471,7 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         }
 
         // 处理AI生成的内容
-        handleAIGeneratedContent(planId, result.data.content, model);
+        handleAIGeneratedContent(planId, result.content, model);
 
     } catch (error) {
         console.error('AI API调用失败:', error);
