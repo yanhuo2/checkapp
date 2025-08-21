@@ -50,7 +50,7 @@ export class FollowupTaskService {
       FROM Followup_Task t
       LEFT JOIN Customer c ON t.customer_id = c.ID
       LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      ORDER BY t.scheduled_time DESC, t.priority DESC
+      ORDER BY t.communication_time DESC, t.priority DESC
     `;
 
     const results = await this.followupTaskRepository.query(query);
@@ -64,7 +64,7 @@ export class FollowupTaskService {
         staff_id: row.staff_id,
         status: row.status,
         priority: row.priority,
-        scheduled_time: row.scheduled_time,
+
         communication_time: row.communication_time,
         result: row.result,
         contact_method: row.contact_method,
@@ -106,10 +106,10 @@ export class FollowupTaskService {
   ): Promise<FollowupTask[]> {
     return this.followupTaskRepository.find({
       where: {
-        scheduled_time: Between(startDate, endDate),
+        communication_time: Between(startDate, endDate),
       },
       order: {
-        scheduled_time: "ASC",
+        communication_time: "ASC",
         priority: "DESC", // 优先级高的排前面
       },
     });
@@ -119,7 +119,7 @@ export class FollowupTaskService {
     return this.followupTaskRepository.find({
       where: { staff_id: staffId },
       order: {
-        scheduled_time: "ASC",
+        communication_time: "ASC",
         priority: "DESC",
       },
     });
@@ -128,21 +128,21 @@ export class FollowupTaskService {
   async findByDictId(dictId: number): Promise<FollowupTask[]> {
     return this.followupTaskRepository.find({
       where: { dict_id: dictId },
-      order: { scheduled_time: "ASC" },
+      order: { communication_time: "ASC" },
     });
   }
 
   async findByStatus(status: string): Promise<FollowupTask[]> {
     return this.followupTaskRepository.find({
       where: { status },
-      order: { scheduled_time: "ASC" },
+      order: { communication_time: "ASC" },
     });
   }
 
   async findByCustomerId(customerId: number): Promise<FollowupTask[]> {
     return this.followupTaskRepository.find({
       where: { customer_id: customerId },
-      order: { scheduled_time: "DESC" }, // 最新的排在前面
+      order: { communication_time: "DESC" }, // 最新的排在前面
     });
   }
 
@@ -211,7 +211,7 @@ export class FollowupTaskService {
     const totalToday = await queryBuilder
       .clone()
       .andWhere(
-        "task.scheduled_time >= :start AND task.scheduled_time < :end",
+        "task.communication_time >= :start AND task.communication_time < :end",
         {
           start: today,
           end: tomorrow,
@@ -222,7 +222,7 @@ export class FollowupTaskService {
     const completedToday = await queryBuilder
       .clone()
       .andWhere(
-        "task.scheduled_time >= :start AND task.scheduled_time < :end",
+        "task.communication_time >= :start AND task.communication_time < :end",
         {
           start: today,
           end: tomorrow,
@@ -234,7 +234,7 @@ export class FollowupTaskService {
     const totalWeight = await queryBuilder
       .clone()
       .andWhere(
-        "task.scheduled_time >= :start AND task.scheduled_time < :end",
+        "task.communication_time >= :start AND task.communication_time < :end",
         {
           start: today,
           end: tomorrow,
