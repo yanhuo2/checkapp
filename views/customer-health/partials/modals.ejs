@@ -798,17 +798,6 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">AI模型选择</label>
-                                <select class="form-select" id="ai-model-select">
-                                    <option value="qwen-plus">通义千问 Plus (推荐)</option>
-                                    <option value="qwen-turbo">通义千问 Turbo</option>
-                                    <option value="deepseek-r1">DeepSeek R1</option>
-                                </select>
-                                <small class="form-text text-muted">所有模型均基于阿里云DashScope服务，确保稳定可用</small>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
                                 <label class="form-label">生成选项</label>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="include-diagnosis" checked>
@@ -830,18 +819,20 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">补充提示词</label>
-                        <textarea class="form-control" id="ai-prompt-text" rows="3" 
-                            placeholder="可选：添加特定的生成要求，如重点关注某些健康指标、特定的生活方式建议等"></textarea>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">补充提示词</label>
+                                <textarea class="form-control" id="ai-prompt-text" rows="3" 
+                                    placeholder="可选：添加特定的生成要求，如重点关注某些健康指标、特定的生活方式建议等"></textarea>
+                            </div>
+                        </div>
                     </div>
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle me-2"></i>
                         <strong>AI生成说明：</strong>
                         <ul class="mb-0 mt-2">
                             <li>系统将基于客户体检数据和选择的方案类型生成个性化健康管理方案</li>
-                            <li>使用阿里云DashScope服务，确保稳定可靠</li>
+                            <li>使用Dify平台AI服务，基于通义千问等大语言模型，确保稳定可靠</li>
                             <li>生成时间约10-30秒，请耐心等待</li>
                             <li>生成完成后，内容将自动填充到编辑器中，您可进一步优化</li>
                             <li>如AI服务不可用，系统将自动使用本地模拟生成作为备选方案</li>
@@ -861,7 +852,7 @@
                             </div>
                         </div>
                         <h5 class="text-primary mb-2">AI正在生成健康管理方案</h5>
-                        <p class="text-muted mb-3">正在使用 <span id="current-model-name" class="fw-bold"></span> 模型生成内容...</p>
+                        <p class="text-muted mb-3">正在使用 <span id="current-model-name" class="fw-bold"></span> 生成内容...</p>
                         <div class="progress mb-3" style="height: 8px;">
                             <div class="progress-bar progress-bar-striped progress-bar-animated" 
                                  role="progressbar" style="width: 0%" id="ai-progress-bar"></div>

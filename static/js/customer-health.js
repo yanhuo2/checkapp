@@ -6279,7 +6279,6 @@ function findParentModal() {
 
 function startAIGeneration() {
     try {
-        const model = document.getElementById('ai-model-select')?.value || 'qwen-plus';
         const prompt = document.getElementById('ai-prompt-text')?.value || '';
         const includeDiagnosis = document.getElementById('include-diagnosis')?.checked || false;
         const includeLifestyle = document.getElementById('include-lifestyle')?.checked || false;
@@ -6293,23 +6292,15 @@ function startAIGeneration() {
             return;
         }
 
-        // 验证选择的模型是否可用
-        const availableModels = ['qwen-plus', 'qwen-turbo', 'deepseek-r1'];
-        if (!availableModels.includes(model)) {
-            showMessage('选择的AI模型不可用，请选择其他模型', 'error');
-            return;
-        }
-
         // 设置AI生成状态
         aiGenerationInProgress = true;
         aiGenerationAbortController = new AbortController();
 
         // 显示等待动画和进度
-        showAIGeneratingStatus(model);
+        showAIGeneratingStatus();
         
         // 添加调试信息
         console.log('AI生成参数:', {
-            model: model,
             planId: planId,
             includeDiagnosis: includeDiagnosis,
             includeLifestyle: includeLifestyle,
@@ -6318,7 +6309,7 @@ function startAIGeneration() {
         });
 
         // 调用真实的AI生成API
-        callAIGenerationAPI(planId, model, prompt, includeDiagnosis, includeLifestyle, includeFollowup);
+        callAIGenerationAPI(planId, prompt, includeDiagnosis, includeLifestyle, includeFollowup);
 
     } catch (error) {
         console.error('AI生成过程中出错:', error);
@@ -6327,24 +6318,16 @@ function startAIGeneration() {
     }
 }
 
-// 获取模型显示名称
-function getModelDisplayName(model) {
-    const modelNames = {
-        'qwen-plus': '通义千问 Plus',
-        'qwen-turbo': '通义千问 Turbo',
-        'deepseek-r1': 'DeepSeek R1'
-    };
-    return modelNames[model] || model;
-}
+
 
 // 显示AI生成等待状态
-function showAIGeneratingStatus(model) {
+function showAIGeneratingStatus() {
     // 隐藏配置表单，显示等待状态
     document.getElementById('ai-generate-form').style.display = 'none';
     document.getElementById('ai-generating-status').style.display = 'block';
     
-    // 更新模型名称显示
-    document.getElementById('current-model-name').textContent = getModelDisplayName(model);
+    // 更新模型名称显示 - 使用固定的Dify平台信息
+    document.getElementById('current-model-name').textContent = 'Dify平台AI服务';
     
     // 更新按钮状态
     document.getElementById('ai-generate-btn').style.display = 'none';
@@ -6424,7 +6407,7 @@ function resetAIGenerationStatus() {
 }
 
 // 调用AI生成API
-async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, includeLifestyle, includeFollowup) {
+async function callAIGenerationAPI(planId, prompt, includeDiagnosis, includeLifestyle, includeFollowup) {
     try {
         // 获取当前客户信息
         const customer = sampleData.customers.find(c => c.id === currentCustomerId);
@@ -6471,7 +6454,7 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         }
 
         // 处理AI生成的内容
-        handleAIGeneratedContent(planId, result.content, model);
+        handleAIGeneratedContent(planId, result.content);
 
     } catch (error) {
         console.error('AI API调用失败:', error);
@@ -6486,7 +6469,7 @@ async function callAIGenerationAPI(planId, model, prompt, includeDiagnosis, incl
         showMessage('AI服务暂时不可用，使用本地模拟生成', 'warning');
         const customer = sampleData.customers.find(c => c.id === currentCustomerId);
         const customerName = customer ? customer.name : '客户';
-        generateLocalFallbackContent(planId, model, includeDiagnosis, includeLifestyle, includeFollowup, customerName);
+        generateLocalFallbackContent(planId, includeDiagnosis, includeLifestyle, includeFollowup, customerName);
         
         // 重置AI生成状态
         resetAIGenerationStatus();
@@ -6564,7 +6547,7 @@ function getSystemPromptByPlanType(planType) {
 }
 
 // 处理AI生成的内容
-function handleAIGeneratedContent(planId, content, model) {
+function handleAIGeneratedContent(planId, content) {
     try {
         const plan = healthPlans[planId];
         const editor = tinymceEditors[planId];
@@ -6582,7 +6565,7 @@ function handleAIGeneratedContent(planId, content, model) {
             status: plan.status,
             timestamp: plan.lastUpdate || new Date().toISOString(),
             operator: 'AI系统',
-            action: `AI生成 (${getModelDisplayName(model)})`
+            action: 'AI生成 (Dify平台)'
         });
 
         // 更新方案内容
@@ -6594,7 +6577,7 @@ function handleAIGeneratedContent(planId, content, model) {
         updateSaveStatus(planId, 'unsaved');
         updatePlanCardMeta(planId);
 
-        showMessage(`AI方案生成完成！使用模型：${getModelDisplayName(model)}`, 'success');
+        showMessage(`AI方案生成完成！使用Dify平台AI服务`, 'success');
         
         // 获取父级模态框信息
         const aiModalElement = document.getElementById('ai-generate-modal');
@@ -6680,7 +6663,7 @@ function handleAIGeneratedContent(planId, content, model) {
 }
 
 // 本地备选生成方案（当AI服务不可用时）
-function generateLocalFallbackContent(planId, model, includeDiagnosis, includeLifestyle, includeFollowup, customerName) {
+function generateLocalFallbackContent(planId, includeDiagnosis, includeLifestyle, includeFollowup, customerName) {
     setTimeout(() => {
         // 基于选项生成模拟内容
         let generatedContent = `<div class="health-management-plan-container">
@@ -6762,7 +6745,7 @@ function generateLocalFallbackContent(planId, model, includeDiagnosis, includeLi
         generatedContent += `</div>`;
 
         // 使用相同的处理逻辑
-        handleAIGeneratedContent(planId, generatedContent, model);
+        handleAIGeneratedContent(planId, generatedContent);
         
         // 重置AI生成状态（本地生成完成后）
         resetAIGenerationStatus();
