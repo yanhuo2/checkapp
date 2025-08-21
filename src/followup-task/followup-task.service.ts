@@ -139,11 +139,20 @@ export class FollowupTaskService {
     });
   }
 
-  async findByCustomerId(customerId: number): Promise<FollowupTask[]> {
-    return this.followupTaskRepository.find({
-      where: { customer_id: customerId },
-      order: { startDateTime: "DESC" }, // 最新的排在前面
-    });
+  async findByCustomerId(customerId: number): Promise<any[]> {
+    // 使用原生SQL进行连表查询，包含员工信息
+    const query = `
+      SELECT 
+        t.*,
+        u.Name as staff_name,
+        u.Username as staff_username
+      FROM Followup_Task t
+      LEFT JOIN User u ON t.staff_id = u.ID
+      WHERE t.customer_id = ?
+      ORDER BY t.startDateTime DESC
+    `;
+
+    return this.followupTaskRepository.query(query, [customerId]);
   }
 
   async findOne(id: number): Promise<FollowupTask> {

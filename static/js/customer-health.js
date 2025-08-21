@@ -57,6 +57,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // 初始化打卡管理（延迟初始化确保页面加载完成）
         initializeCheckinManagement();
         
+        // 加载随访任务列表
+        loadFollowupTasks();
+        
         // 初始化随访话术管理器
         if (window.followupScriptManager) {
             console.log('随访话术管理器已初始化');
@@ -1899,6 +1902,329 @@ function getCurrentCustomerPendingTasks(customerId) {
     console.log('找到的待办任务:', pendingTasks);
     return pendingTasks;
 }
+
+// 加载随访任务数据
+async function loadFollowupTasks() {
+    try {
+        const customerId = getCustomerIdFromUrl();
+        if (!customerId) {
+            console.warn('没有客户ID，无法加载随访任务');
+            return;
+        }
+
+        console.log('开始加载客户随访任务，客户ID:', customerId);
+
+        // 获取客户的随访任务
+        const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+        if (!response.ok) {
+            throw new Error(`获取任务失败: ${response.status}`);
+        }
+
+        const tasks = await response.json();
+        console.log('获取到的随访任务列表:', tasks);
+
+        // 按状态和时间分类任务
+        const now = new Date();
+        const recentTasks = []; // 待办和逾期任务
+        const futureTasks = []; // 未来任务
+        const completedTasks = []; // 已完成任务
+
+        tasks.forEach(task => {
+            const startTime = new Date(task.startDateTime);
+            
+            if (task.status === 'completed' || task.status === 'cancelled') {
+                completedTasks.push(task);
+            } else if (task.status === 'pending' && startTime > now) {
+                futureTasks.push(task);
+            } else {
+                // 待办或逾期任务
+                recentTasks.push(task);
+            }
+        });
+
+        // 更新导航计数
+        updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
+
+        // 渲染各类任务
+        renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
+        renderTaskList(futureTasks, 'future-tasks-list', 'future');
+        renderTaskList(completedTasks, 'call-records-list', 'completed');
+
+        console.log('随访任务加载完成:', {
+            recent: recentTasks.length,
+            future: futureTasks.length,
+            completed: completedTasks.length
+        });
+
+    } catch (error) {
+        console.error('加载随访任务失败:', error);
+        
+        // 显示错误信息
+        showTaskError('recent-tasks-list', '加载待办任务失败');
+        showTaskError('future-tasks-list', '加载未来任务失败'); 
+        showTaskError('call-records-list', '加载已完成任务失败');
+    }
+}
+
+// 获取客户ID的辅助函数
+function getCustomerIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+}
+
+// 更新任务导航计数
+function updateTaskNavigationCounts(recentCount, futureCount, completedCount) {
+    const recentCountElement = document.getElementById('recent-nav-count');
+    const futureCountElement = document.getElementById('future-nav-count');
+    const completedCountElement = document.getElementById('completed-nav-count');
+
+    if (recentCountElement) recentCountElement.textContent = recentCount;
+    if (futureCountElement) futureCountElement.textContent = futureCount;
+    if (completedCountElement) completedCountElement.textContent = completedCount;
+}
+
+// 渲染任务列表
+function renderTaskList(tasks, containerId, type) {
+    const container = document.getElementById(containerId);
+    if (!container) {
+        console.error(`容器 ${containerId} 未找到`);
+        return;
+    }
+
+    if (!tasks || tasks.length === 0) {
+        showEmptyState(container, type);
+        return;
+    }
+
+    container.innerHTML = tasks.map(task => createTaskHTML(task, type)).join('');
+}
+
+// 创建任务HTML - 使用原型样式
+function createTaskHTML(task, type) {
+    const now = new Date();
+    const startTime = new Date(task.startDateTime);
+    const isOverdue = type === 'recent' && task.status === 'pending' && startTime <= now;
+    
+    // 计算时间差
+    const timeDiff = Math.abs(now - startTime);
+    const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+    const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    const timeStatusText = isOverdue 
+        ? `逾期 ${hours}小时${minutes}分钟`
+        : `还有 ${hours}小时${minutes}分钟`;
+        
+    const timeStatusClass = isOverdue ? 'text-danger' : 'text-success';
+    const timeIcon = isOverdue ? 'fas fa-hourglass-end' : 'fas fa-hourglass-half';
+    
+    // 获取任务类型配置
+    const typeConfig = getTaskTypeConfig(task.dict_id);
+    
+    // 获取员工名称
+    const staffName = task.staff_name || task.Staff_Name || `员工${task.staff_id || '未分配'}`;
+    
+    // 获取优先级文本
+    const priorityText = getPriorityText(task.priority);
+    
+    // 获取状态配置
+    const statusConfig = getTaskStatusConfig(task.status, isOverdue);
+    
+    return `
+        <div class="task-record-item ${isOverdue ? 'overdue-task' : ''}" data-task-id="${task.id}">
+            <div class="record-header">
+                <div class="record-info">
+                    <div class="record-title">
+                        <i class="${typeConfig.icon}" style="color: ${typeConfig.color}"></i>
+                        ${typeConfig.name}
+                    </div>
+                    <div class="record-meta">
+                        <span><i class="fas fa-clock me-1"></i>${formatDateTime(task.startDateTime)}</span>
+                        ${type === 'recent' ? `
+                        <span class="time-status-text ${timeStatusClass}">
+                            <i class="${timeIcon} me-1"></i>${timeStatusText}
+                        </span>
+                        ` : ''}
+                        <span><i class="fas fa-user me-1"></i>${staffName}</span>
+                        <span><i class="fas fa-flag me-1"></i>${priorityText}</span>
+                    </div>
+                </div>
+                <div class="task-status ${statusConfig.class}">
+                    ${statusConfig.text}
+                </div>
+            </div>
+            <div class="record-content">
+                <p class="mb-2">${task.notes || task.title || '暂无任务描述'}</p>
+            </div>
+            <div class="record-actions">
+                ${getTaskActions(task, type)}
+            </div>
+        </div>
+    `;
+}
+
+// 获取任务类型配置
+function getTaskTypeConfig(dictId) {
+    const configs = {
+        1: { name: '重大阳性检后随访', icon: 'fas fa-exclamation-triangle', color: '#dc3545' },
+        2: { name: '重大阳性复查提醒', icon: 'fas fa-bell', color: '#fd7e14' },
+        3: { name: 'VIP检后随访', icon: 'fas fa-crown', color: '#ffc107' },
+        4: { name: '重点公司检后随访', icon: 'fas fa-building', color: '#6f42c1' },
+        5: { name: '常规检后随访', icon: 'fas fa-phone', color: '#0d6efd' },
+        6: { name: '检前提醒', icon: 'fas fa-calendar-check', color: '#198754' },
+        7: { name: '预约确认', icon: 'fas fa-check-circle', color: '#20c997' },
+        8: { name: '年度复查提醒', icon: 'fas fa-calendar-alt', color: '#fd7e14' },
+        9: { name: '健康教育随访', icon: 'fas fa-graduation-cap', color: '#0dcaf0' },
+        10: { name: '营养指导随访', icon: 'fas fa-apple-alt', color: '#198754' },
+        11: { name: '用药指导随访', icon: 'fas fa-pills', color: '#6f42c1' },
+        12: { name: '定期随访', icon: 'fas fa-calendar-week', color: '#6c757d' },
+        13: { name: '生活方式指导', icon: 'fas fa-heartbeat', color: '#e83e8c' },
+        14: { name: '其他', icon: 'fas fa-question-circle', color: '#adb5bd' }
+    };
+    
+    return configs[dictId] || configs[14]; // 默认为"其他"
+}
+
+// 获取优先级文本
+function getPriorityText(priority) {
+    const priorities = {
+        'high': '高优先级',
+        'medium': '中优先级', 
+        'low': '低优先级'
+    };
+    return priorities[priority] || '普通优先级';
+}
+
+// 获取任务状态配置
+function getTaskStatusConfig(status, isOverdue) {
+    if (isOverdue) {
+        return { text: '已逾期', class: 'status-urgent' };
+    }
+    
+    const configs = {
+        'pending': { text: '待随访', class: 'status-pending' },
+        'processing': { text: '处理中', class: 'status-pending' },
+        'completed': { text: '已完成', class: 'status-completed' },
+        'cancelled': { text: '已取消', class: 'status-cancelled' }
+    };
+    
+    return configs[status] || { text: '未知状态', class: 'status-pending' };
+}
+
+// 格式化日期时间
+function formatDateTime(dateTimeString) {
+    const date = new Date(dateTimeString);
+    const now = new Date();
+    
+    // 判断是否是今天
+    const isToday = date.toDateString() === now.toDateString();
+    // 判断是否是明天
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const isTomorrow = date.toDateString() === tomorrow.toDateString();
+    
+    const timeStr = date.toLocaleTimeString('zh-CN', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    });
+    
+    if (isToday) {
+        return `今天 ${timeStr}`;
+    } else if (isTomorrow) {
+        return `明天 ${timeStr}`;
+    } else {
+        return date.toLocaleString('zh-CN', {
+            month: '2-digit',
+            day: '2-digit', 
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+}
+
+// 获取任务操作按钮
+function getTaskActions(task, type) {
+    const taskId = task.id;
+    
+    if (type === 'completed') {
+        return `
+            <button class="btn btn-outline-info btn-sm" onclick="window.viewTaskDetails('${taskId}')">
+                <i class="fas fa-eye me-1"></i>详情
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.exportTaskRecord('${taskId}')">
+                <i class="fas fa-download me-1"></i>导出
+            </button>
+        `;
+    } else {
+        return `
+            <button class="btn btn-primary btn-sm" onclick="window.executeTaskInPlace('${taskId}')">
+                <i class="fas fa-play me-1"></i>执行任务
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.viewTaskDetails('${taskId}')">
+                <i class="fas fa-eye me-1"></i>查看详情
+            </button>
+        `;
+    }
+}
+
+// 显示空状态
+function showEmptyState(container, type) {
+    const emptyStates = {
+        'recent': {
+            icon: 'fas fa-calendar-check',
+            title: '暂无待办任务',
+            desc: '没有需要处理的随访任务'
+        },
+        'future': {
+            icon: 'fas fa-calendar-plus', 
+            title: '暂无未来任务',
+            desc: '没有安排的未来随访任务'
+        },
+        'completed': {
+            icon: 'fas fa-check-circle',
+            title: '暂无已完成任务', 
+            desc: '没有已完成的随访任务'
+        }
+    };
+    
+    const state = emptyStates[type] || emptyStates['recent'];
+    
+    container.innerHTML = `
+        <div class="empty-task-state">
+            <i class="${state.icon}"></i>
+            <h5>${state.title}</h5>
+            <p>${state.desc}</p>
+        </div>
+    `;
+}
+
+// 显示错误状态
+function showTaskError(containerId, message) {
+    const container = document.getElementById(containerId);
+    if (container) {
+        container.innerHTML = `
+            <div class="empty-task-state">
+                <i class="fas fa-exclamation-triangle text-danger"></i>
+                <h5>加载失败</h5>
+                <p>${message}</p>
+            </div>
+        `;
+    }
+}
+
+// 导出函数到全局作用域
+window.loadFollowupTasks = loadFollowupTasks;
+window.executeTaskInPlace = function(taskId) {
+    console.log('执行任务:', taskId);
+    // TODO: 实现任务执行逻辑
+};
+window.viewTaskDetails = function(taskId) {
+    console.log('查看任务详情:', taskId);
+    // TODO: 实现任务详情查看逻辑
+};
+window.exportTaskRecord = function(taskId) {
+    console.log('导出任务记录:', taskId);
+    // TODO: 实现任务记录导出逻辑
+};
 
 // 渲染待办任务列表
 function renderPendingTasks() {
