@@ -83,6 +83,7 @@ function initializeCustomerHealth() {
     currentCustomerId = parseInt(urlParams.get('customerId'));
     fromPage = urlParams.get('from') || 'customers';
     const mockDataParam = urlParams.get('mockData');
+    const taskId = urlParams.get('taskId'); // 获取任务ID参数
 
     // 设置全局客户ID
     window.currentCustomerId = currentCustomerId;
@@ -90,6 +91,7 @@ function initializeCustomerHealth() {
 
     console.log('解析的客户ID:', currentCustomerId);
     console.log('来源页面:', fromPage);
+    console.log('任务ID参数:', taskId);
     console.log('全局客户ID已设置:', window.currentCustomerId);
 
     // 检查sampleData是否正确加载
@@ -128,6 +130,31 @@ function initializeCustomerHealth() {
 
     // 注释掉fallback逻辑，因为我们现在依赖API数据而不是sample数据
     // 如果在sample数据中找不到客户，这是正常的，因为我们会从API加载数据
+    
+    // 处理URL中的taskId参数，自动显示任务详情
+    if (taskId) {
+        console.log('检测到URL中的taskId参数，准备显示任务详情:', taskId);
+        // 等待页面完全加载后再显示任务详情
+        setTimeout(() => {
+            if (typeof viewTaskDetails === 'function') {
+                try {
+                    const result = viewTaskDetails(taskId);
+                    if (result && typeof result.catch === 'function') {
+                        result.catch(error => {
+                            console.error('自动显示任务详情失败:', error);
+                            if (typeof showMessage === 'function') {
+                                showMessage('无法显示任务详情：' + error.message, 'error');
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.error('调用viewTaskDetails函数失败:', error);
+                }
+            } else {
+                console.error('viewTaskDetails函数未定义');
+            }
+        }, 2000); // 延迟2秒以确保任务数据已加载
+    }
 }
 
 // 安全设置元素内容
@@ -3292,9 +3319,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 case 'view-details':
                     console.log('执行查看详情操作, taskId:', taskId);
                     if (typeof viewTaskDetails === 'function') {
-                        viewTaskDetails(taskId);
+                        try {
+                            const result = viewTaskDetails(taskId);
+                            console.log('viewTaskDetails 调用结果:', result);
+                            if (result && typeof result.catch === 'function') {
+                                result.catch(error => {
+                                    console.error('viewTaskDetails Promise 失败:', error);
+                                    alert('查看任务详情失败：' + error.message);
+                                });
+                            }
+                        } catch (error) {
+                            console.error('viewTaskDetails 调用异常:', error);
+                            alert('查看任务详情异常：' + error.message);
+                        }
                     } else {
                         console.error('viewTaskDetails 函数不存在');
+                        alert('viewTaskDetails 函数不存在');
                     }
                     break;
                     
@@ -3891,16 +3931,7 @@ function generatePhoneQRForTask() {
     generatePhoneQR();
 }
 
-// 查看任务详情
-function viewTaskDetails(taskId) {
-    const task = sampleData.tasks.find(t => t.id === taskId);
-    if (!task) {
-        showMessage('任务不存在', 'error');
-        return;
-    }
-    
-    showTaskDetailsModal(task);
-}
+// 已移除重复的 viewTaskDetails 函数 - 使用第2306行的 async 版本
 
 // 显示任务详情编辑模态框
 function showTaskDetailsModal(task) {
