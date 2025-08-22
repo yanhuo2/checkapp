@@ -1922,6 +1922,10 @@ async function loadFollowupTasks() {
 
         const tasks = await response.json();
         console.log('获取到的随访任务列表:', tasks);
+        
+        // 缓存任务数据
+        currentTasksData = tasks;
+        console.log('已缓存任务数据，数量:', currentTasksData.length);
 
         // 按状态和时间分类任务
         const now = new Date();
@@ -2196,21 +2200,23 @@ function formatDateTime(dateTimeString) {
 function getTaskActions(task, type) {
     const taskId = task.id;
     
+    console.log('生成任务操作按钮, taskId:', taskId, 'task:', task, 'type:', type);
+    
     if (type === 'completed') {
         return `
-            <button class="btn btn-outline-info btn-sm" onclick="window.viewTaskDetails('${taskId}')">
-                <i class="fas fa-eye me-1"></i>详情
+            <button class="btn btn-outline-info btn-sm task-view-details-btn" data-task-id="${taskId}" data-action="view-details">
+                <i class="fas fa-eye me-1"></i>查看详情
             </button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="window.exportTaskRecord('${taskId}')">
+            <button class="btn btn-outline-secondary btn-sm task-export-btn" data-task-id="${taskId}" data-action="export">
                 <i class="fas fa-download me-1"></i>导出
             </button>
         `;
     } else {
         return `
-            <button class="btn btn-primary btn-sm" onclick="window.executeTaskInPlace('${taskId}')">
+            <button class="btn btn-primary btn-sm task-execute-btn" data-task-id="${taskId}" data-action="execute">
                 <i class="fas fa-play me-1"></i>执行任务
             </button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="window.viewTaskDetails('${taskId}')">
+            <button class="btn btn-outline-secondary btn-sm task-view-details-btn" data-task-id="${taskId}" data-action="view-details">
                 <i class="fas fa-eye me-1"></i>查看详情
             </button>
         `;
@@ -2272,24 +2278,78 @@ let currentTasksData = [];
 // 查看任务详情
 async function viewTaskDetails(taskId) {
     try {
-        console.log('查看任务详情:', taskId);
+        console.log('=== 查看任务详情开始 ===');
+        console.log('taskId:', taskId, 'type:', typeof taskId);
+        console.log('当前缓存的任务数据数量:', currentTasksData ? currentTasksData.length : 'undefined');
+        console.log('当前缓存的任务数据:', currentTasksData);
         
-        // 从缓存中查找任务
-        const task = currentTasksData.find(t => t.id == taskId);
-        if (!task) {
-            // 如果缓存中没有，从API获取
-            const response = await fetch(`/followup-task/${taskId}`);
-            if (!response.ok) {
-                throw new Error('获取任务详情失败');
-            }
-            const taskData = await response.json();
-            showTaskDetailModal(taskData, false);
-        } else {
-            showTaskDetailModal(task, false);
+        // 确保有缓存数据
+        if (!currentTasksData || currentTasksData.length === 0) {
+            console.log('缓存为空，重新加载任务数据...');
+            await loadFollowupTasks();
+            console.log('重新加载后的缓存数据数量:', currentTasksData ? currentTasksData.length : 'undefined');
         }
+        
+        // 确保taskId是数字类型
+        const numericTaskId = parseInt(taskId);
+        if (!numericTaskId || isNaN(numericTaskId)) {
+            throw new Error(`无效的任务ID: ${taskId}`);
+        }
+        
+        console.log('查找任务ID:', numericTaskId);
+        
+        // 从缓存中查找任务 - 使用多种方式尝试
+        let task = null;
+        
+        // 方式1：严格相等
+        task = currentTasksData.find(t => t.id === numericTaskId);
+        console.log('严格相等查找结果:', task);
+        
+        if (!task) {
+            // 方式2：类型转换相等
+            task = currentTasksData.find(t => parseInt(t.id) === numericTaskId);
+            console.log('类型转换相等查找结果:', task);
+        }
+        
+        if (!task) {
+            // 方式3：字符串比较
+            task = currentTasksData.find(t => t.id.toString() === taskId.toString());
+            console.log('字符串比较查找结果:', task);
+        }
+        
+        if (!task) {
+            console.log('缓存中所有任务的ID:', currentTasksData.map(t => ({id: t.id, type: typeof t.id})));
+            console.log('缓存中未找到任务，从API获取...');
+            
+            // 如果缓存中没有，从API获取
+            const response = await fetch(`/followup-task/${numericTaskId}`);
+            if (!response.ok) {
+                throw new Error(`获取任务详情失败: ${response.status} ${response.statusText}`);
+            }
+            task = await response.json();
+            console.log('从API获取的任务:', task);
+        }
+        
+        if (!task) {
+            throw new Error('任务不存在或数据为空');
+        }
+        
+        console.log('最终找到的任务:', task);
+        console.log('=== 调用 showTaskDetailModal ===');
+        
+        // 显示任务详情模态框
+        showTaskDetailModal(task, true);
+        
+        console.log('=== 查看任务详情完成 ===');
+        
     } catch (error) {
         console.error('查看任务详情失败:', error);
-        alert('获取任务详情失败：' + error.message);
+        console.error('错误堆栈:', error.stack);
+        if (typeof showMessage === 'function') {
+            showMessage('获取任务详情失败：' + error.message, 'error');
+        } else {
+            alert('获取任务详情失败：' + error.message);
+        }
     }
 }
 
@@ -2327,11 +2387,11 @@ function showFollowupExecutionModal(task) {
         modal = document.getElementById('followupExecutionModal');
     }
     
-    // 填充任务信息
+    // 填充任务信息 - 使用正确的字段名
     document.getElementById('execution-task-type').textContent = task.followup_type_name || '随访任务';
     document.getElementById('execution-task-notes').textContent = task.notes || '无';
-    document.getElementById('execution-task-start-time').textContent = task.start_time ? formatDateTime(task.start_time) : '未设置';
-    document.getElementById('execution-task-end-time').textContent = task.end_time ? formatDateTime(task.end_time) : '未设置';
+    document.getElementById('execution-task-start-time').textContent = task.startDateTime ? formatDateTime(task.startDateTime) : '未设置';
+    document.getElementById('execution-task-end-time').textContent = task.endDateTime ? formatDateTime(task.endDateTime) : '未设置';
     
     // 存储当前任务ID
     modal.setAttribute('data-task-id', task.id);
@@ -2355,25 +2415,38 @@ function createFollowupExecutionModal() {
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <!-- 任务信息 -->
-                    <div class="task-info-section mb-4">
-                        <h6 class="text-muted mb-3">任务信息</h6>
-                        <div class="task-info-card">
-                            <div class="row">
-                                <div class="col-sm-4 fw-bold">任务类型：</div>
-                                <div class="col-sm-8" id="execution-task-type"></div>
-                            </div>
-                            <div class="row mt-2">
-                                <div class="col-sm-4 fw-bold">任务备注：</div>
-                                <div class="col-sm-8" id="execution-task-notes"></div>
-                            </div>
-                            <div class="row mt-2">
-                                <div class="col-sm-4 fw-bold">开始时间：</div>
-                                <div class="col-sm-8" id="execution-task-start-time"></div>
-                            </div>
-                            <div class="row mt-2">
-                                <div class="col-sm-4 fw-bold">结束时间：</div>
-                                <div class="col-sm-8" id="execution-task-end-time"></div>
+                    <!-- 任务信息 - 紧凑但完整显示 -->
+                    <div class="task-info-section mb-3">
+                        <div class="alert alert-light border-start border-primary border-4 mb-3">
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-tasks text-primary me-2"></i>
+                                        <strong class="text-primary">任务类型：</strong>
+                                        <span class="ms-2" id="execution-task-type">随访任务</span>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-sticky-note text-info me-2"></i>
+                                        <strong class="text-info">任务备注：</strong>
+                                        <span class="ms-2 text-muted" id="execution-task-notes">无备注</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-play-circle text-success me-2"></i>
+                                        <strong class="text-success">开始时间：</strong>
+                                        <small class="ms-2" id="execution-task-start-time">未设置</small>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-stop-circle text-danger me-2"></i>
+                                        <strong class="text-danger">结束时间：</strong>
+                                        <small class="ms-2" id="execution-task-end-time">未设置</small>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2820,59 +2893,176 @@ window.viewTaskDetails = viewTaskDetails;
 window.saveRecordDetail = saveRecordDetail;
 
 // 显示任务详情模态框
-function showTaskDetailModal(task, isNew = true) {
+function showTaskDetailModal(task, isEdit = false) {
     const modal = document.getElementById('taskDetailModal');
+    if (!modal) {
+        console.error('任务详情模态框未找到');
+        return;
+    }
+    
     const form = document.getElementById('taskDetailForm');
     const modalTitle = document.getElementById('taskDetailModalLabel');
     const deleteBtn = document.getElementById('deleteTaskBtn');
     const saveBtn = document.getElementById('saveTaskBtn');
     
     // 设置模态框标题
-    modalTitle.innerHTML = isNew ? 
-        '<i class="fas fa-plus me-2"></i>新建任务' : 
-        '<i class="fas fa-edit me-2"></i>编辑任务';
+    if (modalTitle) {
+        modalTitle.innerHTML = isEdit ? 
+            '<i class="fas fa-edit me-2"></i>编辑任务详情' : 
+            '<i class="fas fa-plus me-2"></i>新建任务';
+    }
     
     // 显示/隐藏删除按钮
-    deleteBtn.style.display = isNew ? 'none' : 'inline-block';
+    if (deleteBtn) {
+        deleteBtn.style.display = isEdit ? 'inline-block' : 'none';
+    }
     
     // 填充表单数据
-    if (!isNew && task) {
-        form.querySelector('#taskId').value = task.id || '';
-        form.querySelector('#taskType').value = task.dict_id || '';
-        form.querySelector('#taskStatus').value = task.status || 'pending';
-        form.querySelector('#taskPriority').value = task.priority || 'normal';
-        form.querySelector('#contactMethod').value = task.contact_method || 'phone';
-        form.querySelector('#staffId').value = task.staff_id || '';
-        form.querySelector('#weightScore').value = task.weight_score || '';
-        form.querySelector('#taskNotes').value = task.notes || '';
-        form.querySelector('#customerId').value = task.customer_id || getCustomerIdFromUrl();
-        form.querySelector('#orderId').value = task.order_id || '';
+    if (isEdit && task && form) {
+        const taskIdInput = form.querySelector('#taskId');
+        if (taskIdInput) taskIdInput.value = task.id || '';
+        
+        const taskTypeInput = form.querySelector('#taskDetailType');
+        if (taskTypeInput) taskTypeInput.value = task.dict_id || '';
+        
+        const taskStatusInput = form.querySelector('#taskStatus');
+        if (taskStatusInput) taskStatusInput.value = task.status || 'pending';
+        
+        const taskPriorityInput = form.querySelector('#taskPriority');
+        if (taskPriorityInput) taskPriorityInput.value = task.priority || 'normal';
+        
+        const contactMethodInput = form.querySelector('#contactMethod');
+        if (contactMethodInput) contactMethodInput.value = task.contact_method || 'phone';
+        
+        const staffIdInput = form.querySelector('#staffId');
+        if (staffIdInput) staffIdInput.value = task.staff_id || '';
+        
+        const weightScoreInput = form.querySelector('#weightScore');
+        if (weightScoreInput) weightScoreInput.value = task.weight_score || '';
+        
+        const taskNotesInput = form.querySelector('#taskNotes');
+        if (taskNotesInput) taskNotesInput.value = task.notes || '';
+        
+        const customerIdInput = form.querySelector('#customerId');
+        if (customerIdInput) customerIdInput.value = task.customer_id || getCustomerIdFromUrl();
+        
+        const orderIdInput = form.querySelector('#orderId');
+        if (orderIdInput) orderIdInput.value = task.order_id || '';
         
         // 时间字段处理
         if (task.startDateTime) {
             const startDate = new Date(task.startDateTime);
-            form.querySelector('#startDateTime').value = formatDateTimeForInput(startDate);
+            const startTimeInput = form.querySelector('#startDateTime');
+            if (startTimeInput) {
+                startTimeInput.value = formatDateTimeForInput(startDate);
+            }
         }
         if (task.endDateTime) {
             const endDate = new Date(task.endDateTime);
-            form.querySelector('#endDateTime').value = formatDateTimeForInput(endDate);
+            const endTimeInput = form.querySelector('#endDateTime');
+            if (endTimeInput) {
+                endTimeInput.value = formatDateTimeForInput(endDate);
+            }
         }
-    } else {
+    } else if (form) {
         // 新建任务的默认值
         form.reset();
-        form.querySelector('#customerId').value = getCustomerIdFromUrl();
-        form.querySelector('#taskStatus').value = 'pending';
-        form.querySelector('#taskPriority').value = 'normal';
-        form.querySelector('#contactMethod').value = 'phone';
+        const customerIdInput = form.querySelector('#customerId');
+        if (customerIdInput) {
+            customerIdInput.value = getCustomerIdFromUrl();
+        }
+        const statusInput = form.querySelector('#taskStatus');
+        if (statusInput) {
+            statusInput.value = 'pending';
+        }
+        const priorityInput = form.querySelector('#taskPriority');
+        if (priorityInput) {
+            priorityInput.value = 'normal';
+        }
+        const contactMethodInput = form.querySelector('#contactMethod');
+        if (contactMethodInput) {
+            contactMethodInput.value = 'phone';
+        }
     }
     
     // 加载动态选项
-    loadTaskTypeOptions();
-    loadStaffOptions();
+    if (typeof loadTaskTypeOptions === 'function') {
+        loadTaskTypeOptions();
+    } else {
+        loadTaskTypeOptionsForDetail();
+    }
+    if (typeof loadStaffOptions === 'function') {
+        loadStaffOptions();
+    } else {
+        loadStaffOptionsForDetail();
+    }
     
     // 显示模态框
     const bsModal = new bootstrap.Modal(modal);
     bsModal.show();
+}
+
+// 加载任务类型选项（用于详情模态框）
+async function loadTaskTypeOptionsForDetail() {
+    try {
+        const response = await fetch('/followup-task-dict');
+        if (response.ok) {
+            const taskTypes = await response.json();
+            const select = document.getElementById('taskDetailType');
+            
+            if (select) {
+                // 清空现有选项
+                select.innerHTML = '<option value="">请选择任务类型</option>';
+                
+                // 添加启用的任务类型
+                const activeTypes = taskTypes.filter(type => type.is_active === 1);
+                activeTypes.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type.id;
+                    option.textContent = type.name;
+                    select.appendChild(option);
+                });
+                
+                console.log('任务详情模态框已加载', activeTypes.length, '个任务类型');
+            }
+        } else {
+            console.error('获取任务类型失败:', response.status);
+        }
+    } catch (error) {
+        console.error('加载任务类型失败:', error);
+    }
+}
+
+// 加载员工选项（用于详情模态框）
+async function loadStaffOptionsForDetail() {
+    try {
+        // 获取所有用户
+        const response = await fetch('/api/users');
+        if (response.ok) {
+            const users = await response.json();
+            const select = document.getElementById('staffId');
+            
+            if (select) {
+                // 清空现有选项
+                select.innerHTML = '<option value="">请选择负责人</option>';
+                
+                // 添加启用的用户
+                const activeUsers = users.filter(user => user.enable);
+                activeUsers.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.ID;
+                    option.textContent = user.name || user.Name || user.username;
+                    select.appendChild(option);
+                });
+                
+                console.log('任务详情模态框已加载', activeUsers.length, '个员工');
+            }
+        } else {
+            console.error('获取员工列表失败:', response.status);
+        }
+    } catch (error) {
+        console.error('加载员工选项失败:', error);
+    }
 }
 
 // 保存任务
@@ -3033,32 +3223,45 @@ function formatDateTimeForInput(date) {
     return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
-// 更新loadFollowupTasks函数，缓存任务数据
-const originalLoadFollowupTasks = loadFollowupTasks;
-loadFollowupTasks = async function() {
-    const result = await originalLoadFollowupTasks();
-    
-    // 重新获取并缓存任务数据
-    try {
-        const customerId = getCustomerIdFromUrl();
-        if (customerId) {
-            const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
-            if (response.ok) {
-                currentTasksData = await response.json();
-            }
-        }
-    } catch (error) {
-        console.error('缓存任务数据失败:', error);
-    }
-    
-    return result;
-};
+// 原始loadFollowupTasks函数已经修改为包含缓存功能
 
-// 导出函数到全局作用域
+// 导出函数到全局作用域 - 使用更安全的方式确保不被覆盖
 window.loadFollowupTasks = loadFollowupTasks;
+
+// 使用防覆盖的方式导出关键函数
+Object.defineProperty(window, 'viewTaskDetails', {
+    value: viewTaskDetails,
+    writable: false,
+    configurable: false
+});
+
+Object.defineProperty(window, 'executeTaskInPlace', {
+    value: executeTaskInPlace,
+    writable: false,
+    configurable: false
+});
+
+Object.defineProperty(window, 'showTaskDetailModal', {
+    value: showTaskDetailModal,
+    writable: false,
+    configurable: false
+});
+
 window.exportTaskRecord = function(taskId) {
     console.log('导出任务记录:', taskId);
     // TODO: 实现任务记录导出逻辑
+};
+
+// 添加调试函数，检查全局函数是否存在
+window.debugViewTaskDetails = function() {
+    console.log('=== 调试信息 ===');
+    console.log('window.viewTaskDetails 存在:', typeof window.viewTaskDetails);
+    console.log('window.executeTaskInPlace 存在:', typeof window.executeTaskInPlace);
+    console.log('window.showTaskDetailModal 存在:', typeof window.showTaskDetailModal);
+    console.log('currentTasksData 长度:', currentTasksData ? currentTasksData.length : 'undefined');
+    console.log('currentTasksData:', currentTasksData);
+    console.log('页面URL:', window.location.href);
+    console.log('===============');
 };
 
 // 模态框事件绑定
@@ -3074,6 +3277,84 @@ document.addEventListener('DOMContentLoaded', function() {
     if (deleteBtn) {
         deleteBtn.addEventListener('click', deleteTask);
     }
+    
+    // 使用事件委托处理任务操作按钮（基于data属性）
+    document.body.addEventListener('click', function(event) {
+        const button = event.target.closest('[data-action]');
+        if (button) {
+            event.preventDefault();
+            const action = button.getAttribute('data-action');
+            const taskId = button.getAttribute('data-task-id');
+            
+            console.log('事件委托: 点击按钮, action:', action, 'taskId:', taskId);
+            
+            switch(action) {
+                case 'view-details':
+                    console.log('执行查看详情操作, taskId:', taskId);
+                    if (typeof viewTaskDetails === 'function') {
+                        viewTaskDetails(taskId);
+                    } else {
+                        console.error('viewTaskDetails 函数不存在');
+                    }
+                    break;
+                    
+                case 'execute':
+                    console.log('执行任务操作, taskId:', taskId);
+                    if (typeof executeTaskInPlace === 'function') {
+                        executeTaskInPlace(taskId);
+                    } else {
+                        console.error('executeTaskInPlace 函数不存在');
+                    }
+                    break;
+                    
+                case 'export':
+                    console.log('执行导出操作, taskId:', taskId);
+                    if (typeof window.exportTaskRecord === 'function') {
+                        window.exportTaskRecord(taskId);
+                    } else {
+                        console.error('exportTaskRecord 函数不存在');
+                    }
+                    break;
+                    
+                default:
+                    console.log('未知操作:', action);
+            }
+        }
+    });
+    
+    // 添加页面加载完成后的调试信息和函数修复
+    setTimeout(() => {
+        console.log('页面加载完成，执行调试检查和函数修复...');
+        
+        // 强制修复可能被覆盖的函数
+        if (typeof window.viewTaskDetails !== 'function') {
+            console.warn('viewTaskDetails 函数丢失，重新绑定...');
+            window.viewTaskDetails = viewTaskDetails;
+        }
+        
+        if (typeof window.executeTaskInPlace !== 'function') {
+            console.warn('executeTaskInPlace 函数丢失，重新绑定...');
+            window.executeTaskInPlace = executeTaskInPlace;
+        }
+        
+        if (typeof window.showTaskDetailModal !== 'function') {
+            console.warn('showTaskDetailModal 函数丢失，重新绑定...');
+            window.showTaskDetailModal = showTaskDetailModal;
+        }
+        
+        // 运行调试检查
+        if (typeof window.debugViewTaskDetails === 'function') {
+            window.debugViewTaskDetails();
+        }
+        
+        // 强制加载任务数据如果还没有
+        if (!currentTasksData || currentTasksData.length === 0) {
+            console.log('强制加载任务数据...');
+            loadFollowupTasks().catch(error => {
+                console.error('强制加载任务数据失败:', error);
+            });
+        }
+    }, 2000);
 });
 
 // 渲染待办任务列表

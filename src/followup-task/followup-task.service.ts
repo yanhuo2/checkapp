@@ -28,7 +28,7 @@ export class FollowupTaskService {
   }
 
   async findAllWithCustomer(): Promise<any[]> {
-    // 使用原生SQL进行连表查询
+    // 使用原生SQL进行连表查询，包含任务类型信息
     const query = `
       SELECT 
         t.*,
@@ -46,10 +46,14 @@ export class FollowupTaskService {
         c.blood_type as customer_blood_type,
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
-        cp.Phone as customer_phone
+        cp.Phone as customer_phone,
+        d.name as followup_type_name,
+        d.category as followup_category,
+        d.code as followup_code
       FROM Followup_Task t
       LEFT JOIN Customer c ON t.customer_id = c.ID
       LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
       ORDER BY t.startDateTime DESC, t.priority DESC
     `;
 
@@ -140,14 +144,18 @@ export class FollowupTaskService {
   }
 
   async findByCustomerId(customerId: number): Promise<any[]> {
-    // 使用原生SQL进行连表查询，包含员工信息
+    // 使用原生SQL进行连表查询，包含员工信息和任务类型信息
     const query = `
       SELECT 
         t.*,
         u.Name as staff_name,
-        u.Username as staff_username
+        u.Username as staff_username,
+        d.name as followup_type_name,
+        d.category as followup_category,
+        d.code as followup_code
       FROM Followup_Task t
       LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
       WHERE t.customer_id = ?
       ORDER BY t.startDateTime DESC
     `;
