@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { HealthPlanService } from '../services/health-plan.service';
 import { HealthPlanDifyService } from '../services/health-plan-dify.service';
+import { HealthRecordService } from '../../health-record/health-record.service';
 import { CreateHealthPlanDto } from '../dto/create-health-plan.dto';
 import { AiGenerationDto } from '../dto/ai-generation.dto';
 import { HealthPlan, HealthPlanType } from '../entities/health-plan.entity';
@@ -27,6 +28,7 @@ export class HealthPlanController {
   constructor(
     private readonly healthPlanService: HealthPlanService,
     private readonly healthPlanDifyService: HealthPlanDifyService,
+    private readonly healthRecordService: HealthRecordService, // 注入健康记录服务
   ) {}
 
   /**
@@ -196,16 +198,29 @@ export class HealthPlanController {
 
       this.logger.log(`开始为客户 ${customerName} 生成 ${aiGenerationDto.planType} 类型的健康管理方案`);
 
-      // 1. 获取客户健康记录数据
-      const healthRecordResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3000'}/api/health-record?customerId=${customerId}`);
-      
-      if (!healthRecordResponse.ok) {
-        throw new HttpException('获取客户健康记录失败', HttpStatus.INTERNAL_SERVER_ERROR);
-      }
+      // 1. 直接调用健康记录服务获取客户健康数据
+      this.logger.log(`步骤1: 通过健康记录服务获取客户 ${customerId} 的健康数据...`);
+      const healthRecordData = await this.healthRecordService.getHealthRecord(
+        undefined, // customerNumber
+        undefined, // name
+        +customerId, // customerId
+        {
+          includeBasicInfo: true,
+          includeMedicalHistory: true,
+          includeMedication: true,
+          includeLifestyle: true,
+          includePhysicalExam: true,
+          includeExam: true,
+          includeSurvey: true,
+          includeSummaries: true
+        }
+      );
 
-      const healthRecordData = await healthRecordResponse.json();
+      this.logger.log(`成功获取客户健康数据，数据类型: ${typeof healthRecordData}, 键数量: ${Object.keys(healthRecordData).length}`);
+      this.logger.log(`健康数据预览: ${JSON.stringify(healthRecordData).substring(0, 300)}...`);
 
       // 2. 调用Dify服务生成健康管理方案
+      this.logger.log(`步骤2: 调用Dify服务生成健康管理方案...`);
       const generatedContent = await this.healthPlanDifyService.generateHealthPlan(
         +customerId,
         customerName,

@@ -4,6 +4,37 @@ import { DifyApiService } from '../../order/dify-api.service';
 import { HealthPlanType } from '../entities/health-plan.entity';
 
 /**
+ * 健康管理方案生成选项接口
+ */
+export interface HealthPlanGenerationOptions {
+  includeDiagnosis?: boolean;      // 是否包含诊断结果分析
+  includeLifestyle?: boolean;      // 是否包含生活方式建议
+  includeFollowup?: boolean;       // 是否包含随访计划安排
+  customPrompt?: string;           // 自定义特殊要求
+}
+
+/**
+ * Dify工作流输入参数接口
+ */
+export interface DifyWorkflowInputs {
+  customerFileJson: {
+    transfer_method: string;
+    upload_file_id: string;
+    type: string;
+  };
+  planType: HealthPlanType;
+  systemPrompt: string;            // 系统角色提示词
+  userPrompt: string;              // 用户提示词
+  // 直接放在根级别的选项字段，满足Dify工作流要求
+  // Dify工作流期望select类型的字符串值
+  includeDiagnosis: string;        // 是否包含诊断结果分析 ("true"/"false")
+  includeLifestyle: string;        // 是否包含生活方式建议 ("true"/"false")
+  includeFollowup: string;         // 是否包含随访计划安排 ("true"/"false")
+  generationOptions: HealthPlanGenerationOptions; // 生成选项参数
+  customPrompt: string;            // 完整的自定义提示词
+}
+
+/**
  * 健康管理方案专用的Dify服务
  */
 @Injectable()
@@ -20,11 +51,11 @@ export class HealthPlanDifyService {
    */
   private getSystemPromptByPlanType(planType: HealthPlanType): string {
     const prompts: Record<HealthPlanType, string> = {
-      [HealthPlanType.CARDIOVASCULAR]: '你是一位专业的心脑血管健康管理专家。请根据客户的健康记录数据，生成一份专业的心脑血管健康管理方案。方案应包含风险评估、预防措施、生活方式建议等内容。',
-      [HealthPlanType.CANCER]: '你是一位专业的肿瘤健康管理专家。请根据客户的健康记录数据，生成一份专业的肿瘤健康管理方案。方案应包含风险评估、筛查建议、预防措施等内容。',
-      [HealthPlanType.METABOLISM]: '你是一位专业的代谢健康管理专家。请根据客户的健康记录数据，生成一份专业的代谢健康管理方案。方案应包含血糖、血脂、尿酸等代谢指标的管理建议。',
-      [HealthPlanType.MUSCULOSKELETAL]: '你是一位专业的骨肌健康管理专家。请根据客户的健康记录数据，生成一份专业的骨肌健康管理方案。方案应包含骨骼健康、肌肉功能、关节保护等内容。',
-      [HealthPlanType.MENOPAUSE]: '你是一位专业的妇女健康管理专家。请根据客户的健康记录数据，生成一份专业的妇女健康管理方案。方案应包含更年期管理、激素平衡、骨骼保护等内容。'
+      [HealthPlanType.CARDIOVASCULAR]: '心脑血管健康管理专家',
+      [HealthPlanType.CANCER]: '肿瘤健康管理专家',
+      [HealthPlanType.METABOLISM]: '代谢健康管理专家',
+      [HealthPlanType.MUSCULOSKELETAL]: '骨肌健康管理专家',
+      [HealthPlanType.MENOPAUSE]: '妇女健康管理专家'
     };
 
     return prompts[planType] || prompts[HealthPlanType.CARDIOVASCULAR];
@@ -35,31 +66,40 @@ export class HealthPlanDifyService {
    */
   private buildUserPrompt(
     customerName: string,
-    options: {
-      includeDiagnosis?: boolean;
-      includeLifestyle?: boolean;
-      includeFollowup?: boolean;
-      customPrompt?: string;
-    } = {}
+    options: HealthPlanGenerationOptions = {}
   ): string {
-    let userPrompt = `客户姓名：${customerName}\n`;
-    userPrompt += `生成要求：\n`;
-    
-    if (options.includeDiagnosis) {
-      userPrompt += `- 包含诊断结果分析\n`;
-    }
-    if (options.includeLifestyle) {
-      userPrompt += `- 包含生活方式建议（饮食、运动、睡眠等）\n`;
-    }
-    if (options.includeFollowup) {
-      userPrompt += `- 包含随访计划安排\n`;
-    }
+    let userPrompt = `客户姓名：${customerName}`;
     
     if (options.customPrompt?.trim()) {
-      userPrompt += `\n特殊要求：${options.customPrompt}\n`;
+      const specialRequest = options.customPrompt.length > 150 
+        ? options.customPrompt.substring(0, 150) + '...'
+        : options.customPrompt;
+      userPrompt += `\n特殊要求：${specialRequest}`;
     }
 
     return userPrompt;
+  }
+
+  /**
+   * 构建包含选项的完整提示词
+   */
+  private buildCustomPrompt(options: HealthPlanGenerationOptions): string {
+    const parts: string[] = [];
+    
+    if (options.includeDiagnosis) parts.push('诊断分析');
+    if (options.includeLifestyle) parts.push('生活方式建议');
+    if (options.includeFollowup) parts.push('随访计划');
+    
+    let prompt = `生成健康管理方案，包含：${parts.join('、')}`;
+    
+    if (options.customPrompt?.trim()) {
+      const specialRequest = options.customPrompt.length > 100 
+        ? options.customPrompt.substring(0, 100) + '...'
+        : options.customPrompt;
+      prompt += `。特殊要求：${specialRequest}`;
+    }
+    
+    return prompt;
   }
 
   /**
@@ -70,12 +110,7 @@ export class HealthPlanDifyService {
     customerName: string,
     planType: HealthPlanType,
     healthRecordData: Record<string, any>,
-    options: {
-      includeDiagnosis?: boolean;
-      includeLifestyle?: boolean;
-      includeFollowup?: boolean;
-      customPrompt?: string;
-    } = {}
+    options: HealthPlanGenerationOptions = {}
   ): Promise<string> {
     try {
       this.logger.log(`开始为客户 ${customerName} 生成 ${planType} 类型的健康管理方案`);
@@ -99,51 +134,55 @@ export class HealthPlanDifyService {
       this.logger.log(`API密钥验证成功`);
       this.logger.log(`Dify配置检查: 上传URL=${this.configService.get('DIFY_UPLOAD_URL', '未设置')}, 工作流URL=${this.configService.get('DIFY_WORKFLOW_URL', '未设置')}`);
 
-      // 步骤3: 上传健康记录数据到Dify
-      this.logger.log(`步骤3: 上传健康记录数据到Dify...`);
-      this.logger.log(`开始上传健康记录数据到Dify，文件名: health-record-${customerId}-${planType}.json`);
-      const fileId = await this.difyApiService.uploadFile(
-        healthRecordData,
-        `health-record-${customerId}-${planType}.json`,
+      // 步骤3: 先上传文件，再执行工作流
+      this.logger.log(`步骤3: 上传健康数据文件...`);
+
+      // 将健康数据转换为JSON字符串并上传
+      const healthDataJson = JSON.stringify(healthRecordData);
+      const fileName = `health_record_${customerId}_${Date.now()}.json`;
+
+      // 上传文件到Dify
+      const uploadedFileId = await this.difyApiService.uploadFile(
+        healthDataJson, 
+        fileName, 
         effectiveApiKey
       );
-      this.logger.log(`健康记录数据上传成功，文件ID: ${fileId}`);
 
-      // 步骤4: 构建工作流输入参数
-      this.logger.log(`步骤4: 构建工作流输入参数...`);
-      const systemPrompt = this.getSystemPromptByPlanType(planType);
-      const userPrompt = this.buildUserPrompt(customerName, options);
-      
-      this.logger.log(`系统提示词: ${systemPrompt}`);
-      this.logger.log(`用户提示词: ${userPrompt}`);
+      this.logger.log(`健康数据文件上传成功，文件ID: ${uploadedFileId}`);
 
-      const inputs: Record<string, any> = {
+      // 构建工作流输入参数
+      const inputs: DifyWorkflowInputs = {
         customerFileJson: {
-          transfer_method: 'local_file',
-          upload_file_id: fileId,
-          type: 'custom',
+          transfer_method: "local_file",
+          upload_file_id: uploadedFileId,
+          type: "custom",
+        }, // 传递完整的文件对象结构
+        planType: planType,                 // 健康管理方案类型
+        systemPrompt: this.getSystemPromptByPlanType(planType), // 系统角色提示词
+        userPrompt: this.buildUserPrompt(customerName, options), // 用户提示词
+        // 将选项字段直接放在根级别，满足Dify工作流要求
+        // Dify工作流期望select类型的字符串值，所以转换为字符串
+        includeDiagnosis: options.includeDiagnosis === true ? "true" : "false",
+        includeLifestyle: options.includeLifestyle === true ? "true" : "false",
+        includeFollowup: options.includeFollowup === true ? "true" : "false",
+        generationOptions: {                // 保留原有的生成选项参数
+          includeDiagnosis: options.includeDiagnosis === true,
+          includeLifestyle: options.includeLifestyle === true,
+          includeFollowup: options.includeFollowup === true,
+          customPrompt: options.customPrompt || ""
         },
-        customerId: customerId.toString(),
-        planType: planType,
-        systemPrompt: systemPrompt,
-        userPrompt: userPrompt,
-        generationOptions: {
-          includeDiagnosis: options.includeDiagnosis || false,
-          includeLifestyle: options.includeLifestyle || false,
-          includeFollowup: options.includeFollowup || false,
-          customPrompt: options.customPrompt || ''
-        }
+        customPrompt: this.buildCustomPrompt(options) || "请生成专业的健康管理方案" // 完整的自定义提示词
       };
 
       this.logger.log(`工作流输入参数: ${JSON.stringify(inputs)}`);
 
-      // 步骤5: 执行Dify工作流
-      this.logger.log(`步骤5: 执行Dify工作流...`);
+      // 步骤4: 执行Dify工作流
+      this.logger.log(`步骤4: 执行Dify工作流...`);
       this.logger.log(`开始执行Dify工作流，使用API密钥: ${effectiveApiKey.substring(0, 8)}...`);
       const workflowResult: any = await this.difyApiService.runWorkflow(inputs, effectiveApiKey);
 
-      // 步骤6: 处理返回结果
-      this.logger.log(`步骤6: 处理工作流返回结果...`);
+      // 步骤5: 处理返回结果
+      this.logger.log(`步骤5: 处理工作流返回结果...`);
       this.logger.log(`工作流执行结果: ${JSON.stringify(workflowResult)}`);
       
       let generatedContent = '';
@@ -179,8 +218,8 @@ export class HealthPlanDifyService {
         throw new Error('Dify工作流返回的内容格式无效');
       }
 
-      // 步骤7: 验证生成内容
-      this.logger.log(`步骤7: 验证生成内容...`);
+      // 步骤6: 验证生成内容
+      this.logger.log(`步骤6: 验证生成内容...`);
       this.logger.log(`成功为客户 ${customerName} 生成健康管理方案，内容长度: ${generatedContent.length} 字符`);
       this.logger.log(`生成的内容预览: ${generatedContent.substring(0, 200)}...`);
       this.logger.log(`健康管理方案生成完成！`);
@@ -197,9 +236,6 @@ export class HealthPlanDifyService {
         this.logger.error(`配置检查: DIFY_API_KEY_Healthplan_AiDify = ${this.configService.get('DIFY_API_KEY_Healthplan_AiDify', '未设置')}`);
         this.logger.error(`配置检查: DIFY_UPLOAD_URL = ${this.configService.get('DIFY_UPLOAD_URL', '未设置')}`);
         this.logger.error(`配置检查: DIFY_WORKFLOW_URL = ${this.configService.get('DIFY_WORKFLOW_URL', '未设置')}`);
-      } else if (errorMessage.includes('文件上传失败')) {
-        this.logger.error(`文件上传失败，请检查Dify服务是否正常运行`);
-        this.logger.error(`配置检查: DIFY_UPLOAD_URL = ${this.configService.get('DIFY_UPLOAD_URL', '未设置')}`);
       } else if (errorMessage.includes('工作流执行失败')) {
         this.logger.error(`工作流执行失败，请检查Dify服务是否正常运行`);
         this.logger.error(`配置检查: DIFY_WORKFLOW_URL = ${this.configService.get('DIFY_WORKFLOW_URL', '未设置')}`);
