@@ -223,8 +223,8 @@ function initCalendar() {
         const events = [];
         
         // 从任务数据生成事件
-        if (window.sampleData && window.sampleData.tasks) {
-            window.sampleData.tasks.forEach(task => {
+        if (window.currentTasksData && window.currentTasksData.length > 0) {
+            window.currentTasksData.forEach(task => {
                 let eventColor = '#007bff'; // 默认蓝色
                 let textColor = '#fff';
                 

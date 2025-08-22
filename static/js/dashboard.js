@@ -72,7 +72,7 @@ function updateTodayWorkloadStats() {
     const today = new Date().toISOString().split('T')[0];
     const currentUserName = getCurrentUserName(); // 动态获取用户名
 
-    const todayTasks = (window.sampleData && window.sampleData.tasks) ? window.sampleData.tasks.filter(task =>
+    const todayTasks = (window.currentTasksData && window.currentTasksData.length > 0) ? window.currentTasksData.filter(task =>
         task.date === today && task.assignee === currentUserName
     ) : [];
 
