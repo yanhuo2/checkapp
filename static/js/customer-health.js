@@ -2293,6 +2293,532 @@ async function viewTaskDetails(taskId) {
     }
 }
 
+// 执行任务 - 在随访记录页面中直接执行
+async function executeTaskInPlace(taskId) {
+    try {
+        console.log('执行任务:', taskId);
+        
+        // 从缓存中查找任务
+        let task = currentTasksData.find(t => t.id == taskId);
+        if (!task) {
+            // 如果缓存中没有，从API获取
+            const response = await fetch(`/followup-task/${taskId}`);
+            if (!response.ok) {
+                throw new Error('获取任务详情失败');
+            }
+            task = await response.json();
+        }
+        
+        // 显示随访方式选择模态框
+        showFollowupExecutionModal(task);
+        
+    } catch (error) {
+        console.error('执行任务失败:', error);
+        showMessage('执行任务失败：' + error.message, 'error');
+    }
+}
+
+// 显示随访执行模态框
+function showFollowupExecutionModal(task) {
+    // 确保模态框HTML存在，如果不存在则创建
+    let modal = document.getElementById('followupExecutionModal');
+    if (!modal) {
+        createFollowupExecutionModal();
+        modal = document.getElementById('followupExecutionModal');
+    }
+    
+    // 填充任务信息
+    document.getElementById('execution-task-type').textContent = task.followup_type_name || '随访任务';
+    document.getElementById('execution-task-notes').textContent = task.notes || '无';
+    document.getElementById('execution-task-start-time').textContent = task.start_time ? formatDateTime(task.start_time) : '未设置';
+    document.getElementById('execution-task-end-time').textContent = task.end_time ? formatDateTime(task.end_time) : '未设置';
+    
+    // 存储当前任务ID
+    modal.setAttribute('data-task-id', task.id);
+    
+    // 显示模态框
+    const bootstrapModal = new bootstrap.Modal(modal);
+    bootstrapModal.show();
+}
+
+// 创建随访执行模态框
+function createFollowupExecutionModal() {
+    const modalHTML = `
+    <!-- 随访执行模态框 -->
+    <div class="modal fade" id="followupExecutionModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-play-circle me-2"></i>执行随访任务
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- 任务信息 -->
+                    <div class="task-info-section mb-4">
+                        <h6 class="text-muted mb-3">任务信息</h6>
+                        <div class="task-info-card">
+                            <div class="row">
+                                <div class="col-sm-4 fw-bold">任务类型：</div>
+                                <div class="col-sm-8" id="execution-task-type"></div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-sm-4 fw-bold">任务备注：</div>
+                                <div class="col-sm-8" id="execution-task-notes"></div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-sm-4 fw-bold">开始时间：</div>
+                                <div class="col-sm-8" id="execution-task-start-time"></div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-sm-4 fw-bold">结束时间：</div>
+                                <div class="col-sm-8" id="execution-task-end-time"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 随访方式选择 -->
+                    <div class="followup-method-section">
+                        <h6 class="text-muted mb-3">选择随访方式</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="method-card" onclick="selectFollowupMethod('phone')">
+                                    <div class="method-icon phone">
+                                        <i class="fas fa-phone"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-title">电话随访</div>
+                                        <div class="method-desc">拨打客户电话进行随访</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="method-card" onclick="selectFollowupMethod('wechat')">
+                                    <div class="method-icon wechat">
+                                        <i class="fab fa-weixin"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-title">企业微信随访</div>
+                                        <div class="method-desc">通过企业微信进行随访</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="method-card" onclick="selectFollowupMethod('message')">
+                                    <div class="method-icon message">
+                                        <i class="fas fa-sms"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-title">短信随访</div>
+                                        <div class="method-desc">发送短信进行随访</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="method-card" onclick="selectFollowupMethod('video')">
+                                    <div class="method-icon video">
+                                        <i class="fas fa-video"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-title">视频随访</div>
+                                        <div class="method-desc">通过视频方式随访</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="method-card" onclick="selectFollowupMethod('other')">
+                                    <div class="method-icon other">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </div>
+                                    <div class="method-info">
+                                        <div class="method-title">其他随访</div>
+                                        <div class="method-desc">其他方式随访</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>取消
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+// 选择随访方式
+function selectFollowupMethod(method) {
+    const modal = document.getElementById('followupExecutionModal');
+    const taskId = modal.getAttribute('data-task-id');
+    
+    // 关闭选择模态框
+    const bootstrapModal = bootstrap.Modal.getInstance(modal);
+    if (bootstrapModal) {
+        bootstrapModal.hide();
+    } else {
+        // 如果实例不存在，直接隐藏模态框
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+        document.body.classList.remove('modal-open');
+        // 移除backdrop
+        const backdrop = document.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.remove();
+        }
+    }
+    
+    // 根据选择的方式执行不同逻辑
+    executeFollowupWithMethod(taskId, method);
+}
+
+// 使用指定方式执行随访
+async function executeFollowupWithMethod(taskId, method) {
+    try {
+        // 更新任务状态为进行中
+        await updateTaskStatus(taskId, 'processing');
+        
+        const methodNames = {
+            'phone': '电话随访',
+            'wechat': '企业微信随访',
+            'message': '短信随访',
+            'video': '视频随访',
+            'other': '其他随访'
+        };
+        
+        showMessage(`正在执行${methodNames[method]}...`, 'info');
+        
+        // 根据方式执行不同逻辑
+        switch (method) {
+            case 'phone':
+                await executePhoneFollowup(taskId);
+                break;
+            case 'wechat':
+                await executeWechatFollowup(taskId);
+                break;
+            case 'message':
+                await executeMessageFollowup(taskId);
+                break;
+            case 'video':
+                await executeVideoFollowup(taskId);
+                break;
+            case 'other':
+                await executeOtherFollowup(taskId);
+                break;
+        }
+        
+    } catch (error) {
+        console.error('执行随访失败:', error);
+        showMessage('执行随访失败：' + error.message, 'error');
+    }
+}
+
+// 执行电话随访
+async function executePhoneFollowup(taskId) {
+    // 切换到联系客户选项卡
+    const contactTab = document.querySelector('a[href="#contact-tab"]');
+    if (contactTab) {
+        contactTab.click();
+    }
+    
+    // 显示随访记录详情模态框，预填充为电话联系
+    setTimeout(() => {
+        showFollowupRecordModal(taskId, 'phone');
+    }, 500);
+}
+
+// 执行视频随访
+async function executeVideoFollowup(taskId) {
+    // 显示随访记录详情模态框，预填充为视频通话
+    showFollowupRecordModal(taskId, 'video');
+}
+
+// 执行短信随访
+async function executeMessageFollowup(taskId) {
+    // 显示随访记录详情模态框，预填充为短信
+    showFollowupRecordModal(taskId, 'message');
+}
+
+// 执行企业微信随访
+async function executeWechatFollowup(taskId) {
+    // 显示随访记录详情模态框，预填充为企业微信
+    showFollowupRecordModal(taskId, 'wechat');
+}
+
+// 执行其他随访
+async function executeOtherFollowup(taskId) {
+    // 显示随访记录详情模态框，预填充为其他
+    showFollowupRecordModal(taskId, 'other');
+}
+
+// 显示随访记录模态框
+function showFollowupRecordModal(taskId, contactMethod = 'phone') {
+    // 找到现有的随访记录模态框或创建新的
+    let modal = document.getElementById('recordDetailModal');
+    if (!modal) {
+        console.error('随访记录模态框不存在');
+        return;
+    }
+    
+    // 预填充表单数据
+    prefillFollowupRecordForm(taskId, contactMethod);
+    
+    // 显示模态框
+    const bootstrapModal = new bootstrap.Modal(modal);
+    bootstrapModal.show();
+}
+
+// 预填充随访记录表单
+async function prefillFollowupRecordForm(taskId, contactMethod) {
+    try {
+        // 获取任务详情
+        const task = currentTasksData.find(t => t.id == taskId);
+        if (!task) {
+            const response = await fetch(`/followup-task/${taskId}`);
+            if (!response.ok) throw new Error('获取任务详情失败');
+            task = await response.json();
+        }
+        
+        // 预填充联系方式
+        const contactMethodSelect = document.getElementById('detail-contact-method');
+        if (contactMethodSelect) {
+            const methodMap = {
+                'phone': 'phone',
+                'wechat': 'wechat',
+                'message': 'sms',
+                'video': 'phone', // 视频通话也归类为电话
+                'other': 'other'
+            };
+            contactMethodSelect.value = methodMap[contactMethod] || 'phone';
+        }
+        
+        // 预填充联系时间为当前时间
+        const contactTimeInput = document.getElementById('detail-contact-time');
+        if (contactTimeInput) {
+            const now = new Date();
+            contactTimeInput.value = now.toISOString().slice(0, 16);
+        }
+        
+        // 预填充任务相关信息
+        const followupTypeSelect = document.getElementById('detail-followup-type');
+        if (followupTypeSelect && task.followup_type_name) {
+            followupTypeSelect.value = task.followup_type_name;
+        }
+        
+        // 预填充操作人员
+        const operatorInput = document.getElementById('detail-operator');
+        if (operatorInput) {
+            operatorInput.value = '当前用户'; // 可以从登录信息中获取
+        }
+        
+        // 存储任务ID到模态框
+        const modal = document.getElementById('recordDetailModal');
+        modal.setAttribute('data-task-id', taskId);
+        
+    } catch (error) {
+        console.error('预填充表单失败:', error);
+    }
+}
+
+// 更新任务状态
+async function updateTaskStatus(taskId, status) {
+    try {
+        const response = await fetch(`/followup-task/${taskId}/status?status=${status}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            throw new Error('更新任务状态失败');
+        }
+        
+        return await response.json();
+    } catch (error) {
+        console.error('更新任务状态失败:', error);
+        throw error;
+    }
+}
+
+// 保存随访记录详情
+async function saveRecordDetail() {
+    try {
+        const modal = document.getElementById('recordDetailModal');
+        const taskId = modal.getAttribute('data-task-id');
+        
+        // 收集表单数据
+        const recordData = {
+            customerId: getCurrentCustomerId(),
+            dictId: getDictIdByType(document.getElementById('detail-followup-type')?.value || '其他'),
+            followupRole: '健康管理师',
+            staffId: getCurrentUserId(),
+            followupDate: document.getElementById('detail-contact-time')?.value?.split('T')[0] || new Date().toISOString().split('T')[0],
+            content: buildFollowupContent(),
+            statusDictId: getStatusDictId(document.getElementById('detail-contact-result')?.value || 'success'),
+            operatorBy: getCurrentUserId()
+        };
+        
+        console.log('保存随访记录:', recordData);
+        
+        // 调用API保存随访记录
+        const response = await fetch('/api/followup', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(recordData)
+        });
+        
+        if (!response.ok) {
+            throw new Error('保存随访记录失败');
+        }
+        
+        const result = await response.json();
+        console.log('随访记录保存成功:', result);
+        
+        // 如果是从任务执行来的，更新任务状态为已完成
+        if (taskId) {
+            await updateTaskStatus(taskId, 'completed');
+            showMessage('随访记录已保存，任务已完成', 'success');
+        } else {
+            showMessage('随访记录保存成功', 'success');
+        }
+        
+        // 关闭模态框
+        const bootstrapModal = bootstrap.Modal.getInstance(modal);
+        bootstrapModal.hide();
+        
+        // 刷新任务列表
+        await refreshTasksAndRecords();
+        
+    } catch (error) {
+        console.error('保存随访记录失败:', error);
+        showMessage('保存失败：' + error.message, 'error');
+    }
+}
+
+// 构建随访内容
+function buildFollowupContent() {
+    const mainContent = document.getElementById('detail-main-content')?.value || '';
+    const customerFeedback = document.getElementById('detail-customer-feedback')?.value || '';
+    const healthStatus = document.getElementById('detail-health-status')?.value || '';
+    const compliance = document.getElementById('detail-compliance')?.value || '';
+    const concerns = document.getElementById('detail-concerns')?.value || '';
+    const lifestyleAdvice = document.getElementById('detail-lifestyle-advice')?.value || '';
+    const medicationAdvice = document.getElementById('detail-medication-advice')?.value || '';
+    const examinationAdvice = document.getElementById('detail-examination-advice')?.value || '';
+    const notes = document.getElementById('detail-notes')?.value || '';
+    
+    let content = '';
+    
+    if (mainContent) {
+        content += `随访内容：${mainContent}\n\n`;
+    }
+    
+    if (customerFeedback) {
+        content += `客户反馈：${customerFeedback}\n\n`;
+    }
+    
+    if (healthStatus) {
+        content += `健康状况：${healthStatus}\n\n`;
+    }
+    
+    if (compliance) {
+        content += `配合程度：${compliance}\n\n`;
+    }
+    
+    if (concerns) {
+        content += `关注问题：${concerns}\n\n`;
+    }
+    
+    if (lifestyleAdvice) {
+        content += `生活方式建议：${lifestyleAdvice}\n\n`;
+    }
+    
+    if (medicationAdvice) {
+        content += `用药建议：${medicationAdvice}\n\n`;
+    }
+    
+    if (examinationAdvice) {
+        content += `检查建议：${examinationAdvice}\n\n`;
+    }
+    
+    if (notes) {
+        content += `备注：${notes}`;
+    }
+    
+    return content.trim() || '随访已完成';
+}
+
+// 获取当前客户ID
+function getCurrentCustomerId() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return parseInt(urlParams.get('customerId')) || 0;
+}
+
+// 获取当前用户ID (模拟)
+function getCurrentUserId() {
+    return 1; // 这里应该从登录状态获取真实用户ID
+}
+
+// 根据随访类型获取字典ID (模拟映射)
+function getDictIdByType(type) {
+    const typeMapping = {
+        '重大阳性检后随访': 1,
+        '重大阳性复查提醒': 2,
+        'VIP检后随访': 3,
+        '重点公司检后随访': 4,
+        '常规检后随访': 5,
+        '检前提醒': 6,
+        '预约确认': 7,
+        '年度复查提醒': 8,
+        '健康教育随访': 9,
+        '营养指导随访': 10,
+        '用药指导随访': 11,
+        '定期随访': 12,
+        '生活方式指导': 13,
+        '其他': 14
+    };
+    return typeMapping[type] || 14;
+}
+
+// 根据联系结果获取状态字典ID (模拟映射)
+function getStatusDictId(result) {
+    const statusMapping = {
+        'success': 1,    // 成功联系
+        'no_answer': 2,  // 未接听
+        'busy': 3,       // 占线
+        'failed': 4,     // 呼叫失败
+        'refused': 5     // 拒绝沟通
+    };
+    return statusMapping[result] || 1;
+}
+
+// 刷新任务和记录显示
+async function refreshTasksAndRecords() {
+    try {
+        // 重新加载任务数据
+        await loadFollowupTasksData();
+        
+        // 刷新任务视图
+        await renderIntegratedTasksAndRecords();
+        
+    } catch (error) {
+        console.error('刷新任务列表失败:', error);
+    }
+}
+
+// 设置全局函数，确保可以被HTML调用
+window.executeTaskInPlace = executeTaskInPlace;
+window.viewTaskDetails = viewTaskDetails;
+window.saveRecordDetail = saveRecordDetail;
+
 // 显示任务详情模态框
 function showTaskDetailModal(task, isNew = true) {
     const modal = document.getElementById('taskDetailModal');
@@ -2530,11 +3056,6 @@ loadFollowupTasks = async function() {
 
 // 导出函数到全局作用域
 window.loadFollowupTasks = loadFollowupTasks;
-window.executeTaskInPlace = function(taskId) {
-    console.log('执行任务:', taskId);
-    // TODO: 实现任务执行逻辑
-};
-window.viewTaskDetails = viewTaskDetails;
 window.exportTaskRecord = function(taskId) {
     console.log('导出任务记录:', taskId);
     // TODO: 实现任务记录导出逻辑

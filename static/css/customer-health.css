@@ -5004,3 +5004,120 @@
     color: #495057;
     font-weight: 600;
 }
+
+/* 随访执行模态框样式 */
+.task-info-card {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    border-left: 4px solid #007bff;
+}
+
+.task-info-card .row {
+    margin-bottom: 8px;
+}
+
+.task-info-card .row:last-child {
+    margin-bottom: 0;
+}
+
+.followup-method-section .method-card {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.method-card:hover {
+    border-color: #007bff;
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.15);
+    transform: translateY(-2px);
+}
+
+.method-card .method-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 15px;
+    font-size: 24px;
+    color: white;
+}
+
+.method-icon.phone {
+    background: linear-gradient(135deg, #28a745, #20c997);
+}
+
+.method-icon.video {
+    background: linear-gradient(135deg, #007bff, #6f42c1);
+}
+
+.method-icon.message {
+    background: linear-gradient(135deg, #fd7e14, #ffc107);
+}
+
+.method-icon.wechat {
+    background: linear-gradient(135deg, #1aad19, #07c160);
+}
+
+.method-icon.other {
+    background: linear-gradient(135deg, #6c757d, #adb5bd);
+}
+
+.method-info .method-title {
+    font-weight: 600;
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 5px;
+}
+
+.method-info .method-desc {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+.method-card.selected {
+    border-color: #007bff;
+    background: linear-gradient(135deg, #007bff08, #007bff15);
+}
+
+/* 随访执行模态框响应式 */
+@media (max-width: 768px) {
+    .followup-method-section .row {
+        gap: 15px;
+    }
+    
+    .followup-method-section .col-md-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    .method-card {
+        padding: 15px;
+    }
+    
+    .method-card .method-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+        margin-bottom: 10px;
+    }
+    
+    .method-info .method-title {
+        font-size: 14px;
+    }
+    
+    .method-info .method-desc {
+        font-size: 12px;
+    }
+}
