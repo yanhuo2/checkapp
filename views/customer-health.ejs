@@ -123,6 +123,21 @@
             backdrop-filter: blur(10px);
         }
         
+        .task-status-badge.status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .task-status-badge.status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .task-status-badge.status-processing {
+            background: #cce7ff;
+            color: #004085;
+        }
+        
         .task-card-body {
             padding: 12px 16px;
         }
@@ -347,6 +362,8 @@
         
         .records-content {
             padding: 8px 16px 8px;
+            max-height: none;
+            overflow: visible;
         }
         
         .records-footer {
@@ -354,6 +371,14 @@
             background: #f1f3f4;
             border-top: 1px solid #e9ecef;
             text-align: center;
+        }
+        
+        .record-footer {
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            text-align: right;
+            border-radius: 0 0 8px 8px;
         }
         
         /* 单条随访记录样式 */
@@ -773,19 +798,23 @@
                 // 格式化开始时间
                 const startTimeStr = task.startDateTime ? 
                     new Date(task.startDateTime).toLocaleString('zh-CN', {
-                        month: 'numeric',
-                        day: 'numeric',
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
+                        second: '2-digit'
                     }) : '未设置';
                 
                 // 格式化结束时间
                 const endTimeStr = task.endDateTime ? 
                     new Date(task.endDateTime).toLocaleString('zh-CN', {
-                        month: 'numeric',
-                        day: 'numeric',
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
+                        second: '2-digit'
                     }) : '未设置';
                     
                 const priorityText = task.priority === 'high' ? '高' :
@@ -822,16 +851,16 @@
                                     <div class="record-title">
                                         <i class="${getContactMethodIcon(record.contactMethod)} me-2"></i>
                                         <span>${contactMethodText}</span>
-                                        <span class="record-result-badge">${record.contactResult}</span>
                                     </div>
                                     <div class="record-actions">
                                         <span class="record-time">${createTimeStr}</span>
-                                        <button class="btn btn-outline-secondary btn-xs" onclick="viewFollowupRecord(${record.id})" title="查看记录详情">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
                                     </div>
                                 </div>
                                 <table class="field-table">
+                                    <tr>
+                                        <td>联系结果</td>
+                                        <td><i class="fas fa-check-circle text-success me-1"></i>${record.contactResult}</td>
+                                    </tr>
                                     <tr>
                                         <td>执行人员</td>
                                         <td><i class="fas fa-user text-primary me-1"></i>${record.staffName || '未知人员'}</td>
@@ -859,6 +888,11 @@
                                         </tr>
                                     ` : ''}
                                 </table>
+                                <div class="record-footer">
+                                    <button class="btn btn-outline-primary btn-xs" onclick="viewFollowupRecord(${record.id})">
+                                        <i class="fas fa-eye me-1"></i>查看详情
+                                    </button>
+                                </div>
                             </div>
                         `;
                     }).join('');
@@ -930,7 +964,7 @@
                             </div>
                             <div class="records-footer">
                                 <button class="btn btn-primary btn-sm" onclick="addFollowupRecord(${task.id})">
-                                    <i class="fas fa-plus me-1"></i>添加记录
+                                    <i class="fas fa-plus me-1"></i>追加随访记录
                                 </button>
                             </div>
                         </div>
@@ -963,17 +997,276 @@
             }
             
             // 添加随访记录函数
-            window.addFollowupRecord = function(taskId) {
+            window.addFollowupRecord = async function(taskId) {
                 console.log('添加随访记录，任务ID:', taskId);
-                // 这里可以打开新建随访记录的模态框
-                showMessage('添加随访记录功能待实现', 'info');
+                
+                try {
+                    // 获取当前登录用户信息
+                    const currentUser = await getCurrentUser();
+                    
+                    // 显示创建随访记录模态框
+                    const modal = document.getElementById('recordDetailModal');
+                    if (modal) {
+                        // 重置模态框为创建模式
+                        resetModalToCreateMode(modal);
+                        
+                        const bsModal = new bootstrap.Modal(modal);
+                        
+                        // 监听模态框显示事件，在显示后设置值
+                        modal.addEventListener('shown.bs.modal', function onShown() {
+                            // 预设关联任务ID
+                            const taskSelect = document.getElementById('record-related-task');
+                            if (taskSelect) {
+                                taskSelect.value = taskId;
+                                // 触发任务信息加载
+                                if (typeof loadTaskInfo === 'function') {
+                                    loadTaskInfo();
+                                }
+                            }
+                            
+                            // 设置执行人员为当前登录用户（如果是健管师）
+                            if (currentUser && (currentUser.role === '健管师' || currentUser.role_name === '健管师')) {
+                                const staffSelect = document.getElementById('record-staff');
+                                if (staffSelect) {
+                                    staffSelect.value = currentUser.ID || currentUser.id;
+                                }
+                            }
+                            
+                            // 移除事件监听器，避免重复触发
+                            modal.removeEventListener('shown.bs.modal', onShown);
+                        });
+                        
+                        bsModal.show();
+                    } else {
+                        console.error('找不到随访记录模态框');
+                        showMessage('模态框未找到，请检查页面配置', 'error');
+                    }
+                } catch (error) {
+                    console.error('获取用户信息失败:', error);
+                    showMessage('获取用户信息失败: ' + error.message, 'error');
+                }
             };
             
+            // 重置模态框为创建模式
+            function resetModalToCreateMode(modal) {
+                // 重置标题
+                const modalTitle = modal.querySelector('.modal-title');
+                if (modalTitle) {
+                    modalTitle.innerHTML = '<i class="fas fa-plus me-2"></i>创建随访记录';
+                }
+                
+                // 重置保存按钮
+                const saveBtn = modal.querySelector('#saveFollowupRecord');
+                if (saveBtn) {
+                    saveBtn.textContent = '保存记录';
+                    saveBtn.removeAttribute('data-record-id');
+                    saveBtn.onclick = function() {
+                        if (typeof submitFollowupRecord === 'function') {
+                            submitFollowupRecord();
+                        }
+                    };
+                }
+                
+                // 清除所有表单数据
+                const idField = modal.querySelector('#record-id');
+                if (idField) idField.value = '';
+                
+                const taskField = modal.querySelector('#record-related-task');
+                if (taskField) taskField.value = '';
+                
+                const staffField = modal.querySelector('#record-staff');
+                if (staffField) staffField.value = '';
+                
+                const methodField = modal.querySelector('#record-contact-method');
+                if (methodField) methodField.value = '';
+                
+                const resultField = modal.querySelector('#record-contact-result');
+                if (resultField) resultField.value = '';
+                
+                const durationField = modal.querySelector('#record-call-duration');
+                if (durationField) durationField.value = '';
+                
+                const cooperationField = modal.querySelector('#record-customer-cooperation');
+                if (cooperationField) cooperationField.value = '';
+                
+                const contentField = modal.querySelector('#record-content');
+                if (contentField) contentField.value = '';
+            }
+            
+            // 获取当前登录用户信息
+            async function getCurrentUser() {
+                try {
+                    const response = await fetch('/api/auth/current-user');
+                    if (response.ok) {
+                        return await response.json();
+                    } else {
+                        // 如果没有专门的当前用户接口，从session storage获取
+                        const userInfo = sessionStorage.getItem('userInfo');
+                        if (userInfo) {
+                            return JSON.parse(userInfo);
+                        }
+                    }
+                } catch (error) {
+                    console.warn('获取当前用户信息失败:', error);
+                }
+                return null;
+            }
+            
             // 查看随访记录详情函数
-            window.viewFollowupRecord = function(recordId) {
+            window.viewFollowupRecord = async function(recordId) {
                 console.log('查看随访记录详情，记录ID:', recordId);
-                // 这里可以打开随访记录详情模态框
-                showMessage('查看随访记录详情功能待实现', 'info');
+                
+                try {
+                    // 先从缓存的记录中查找
+                    let record = null;
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    
+                    if (customerId) {
+                        const response = await fetch(`/api/followup-record?customerId=${customerId}`);
+                        if (response.ok) {
+                            const recordsData = await response.json();
+                            const allRecords = recordsData.data || [];
+                            record = allRecords.find(r => r.id == recordId);
+                        }
+                    }
+                    
+                    if (!record) {
+                        throw new Error('未找到记录详情');
+                    }
+                    
+                    // 使用现有的记录详情模态框
+                    const modal = document.getElementById('recordDetailModal');
+                    if (modal) {
+                        // 设置为编辑模式
+                        const modalTitle = modal.querySelector('.modal-title');
+                        if (modalTitle) {
+                            modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>编辑随访记录';
+                        }
+                        
+                        // 填充表单数据
+                        const idField = modal.querySelector('#record-id');
+                        if (idField) idField.value = record.id || '';
+                        
+                        const taskField = modal.querySelector('#record-related-task');
+                        if (taskField) taskField.value = record.taskId || '';
+                        
+                        const staffField = modal.querySelector('#record-staff');
+                        if (staffField) staffField.value = record.staffId || '';
+                        
+                        const methodField = modal.querySelector('#record-contact-method');
+                        if (methodField) methodField.value = record.contactMethod || '';
+                        
+                        const resultField = modal.querySelector('#record-contact-result');
+                        if (resultField) resultField.value = record.contactResult || '';
+                        
+                        const durationField = modal.querySelector('#record-call-duration');
+                        if (durationField) durationField.value = record.callDuration || '';
+                        
+                        const cooperationField = modal.querySelector('#record-customer-cooperation');
+                        if (cooperationField) cooperationField.value = record.customerCooperation || '';
+                        
+                        const contentField = modal.querySelector('#record-content');
+                        if (contentField) contentField.value = record.content || '';
+                        
+                        // 如果有关联任务，加载任务信息
+                        if (record.taskId && typeof loadTaskInfo === 'function') {
+                            loadTaskInfo();
+                        }
+                        
+                        // 显示模态框
+                        const bsModal = new bootstrap.Modal(modal);
+                        bsModal.show();
+                        
+                        // 设置保存按钮为更新模式
+                        const saveBtn = modal.querySelector('#saveFollowupRecord');
+                        if (saveBtn) {
+                            saveBtn.textContent = '更新记录';
+                            saveBtn.setAttribute('data-record-id', record.id);
+                            saveBtn.onclick = function() {
+                                updateFollowupRecord(record.id);
+                            };
+                        }
+                    } else {
+                        console.error('找不到随访记录模态框');
+                        showMessage('模态框未找到，请检查页面配置', 'error');
+                    }
+                    
+                } catch (error) {
+                    console.error('查看随访记录详情失败:', error);
+                    showMessage('查看记录详情失败: ' + error.message, 'error');
+                }
+            };
+            
+            // 更新随访记录函数
+            window.updateFollowupRecord = async function(recordId) {
+                console.log('更新随访记录，记录ID:', recordId);
+                
+                try {
+                    const modal = document.getElementById('recordDetailModal');
+                    if (!modal) {
+                        throw new Error('模态框未找到');
+                    }
+                    
+                    // 获取表单数据
+                    const formData = {
+                        id: recordId,
+                        taskId: modal.querySelector('#record-related-task')?.value || null,
+                        staffId: modal.querySelector('#record-staff')?.value || null,
+                        contactMethod: modal.querySelector('#record-contact-method')?.value || '',
+                        contactResult: modal.querySelector('#record-contact-result')?.value || '',
+                        callDuration: parseInt(modal.querySelector('#record-call-duration')?.value) || 0,
+                        customerCooperation: modal.querySelector('#record-customer-cooperation')?.value || '',
+                        content: modal.querySelector('#record-content')?.value || ''
+                    };
+                    
+                    // 发送更新请求
+                    const response = await fetch(`/api/followup-record/${recordId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error('更新记录失败');
+                    }
+                    
+                    // 关闭模态框
+                    const bsModal = bootstrap.Modal.getInstance(modal);
+                    if (bsModal) {
+                        bsModal.hide();
+                    }
+                    
+                    // 显示成功消息
+                    showMessage('随访记录更新成功', 'success');
+                    
+                    // 重置保存按钮
+                    const saveBtn = modal.querySelector('#saveFollowupRecord');
+                    if (saveBtn) {
+                        saveBtn.textContent = '保存记录';
+                        saveBtn.removeAttribute('data-record-id');
+                        saveBtn.onclick = function() {
+                            submitFollowupRecord();
+                        };
+                    }
+                    
+                    // 重置模态框标题
+                    const modalTitle = modal.querySelector('.modal-title');
+                    if (modalTitle) {
+                        modalTitle.innerHTML = '<i class="fas fa-plus me-2"></i>创建随访记录';
+                    }
+                    
+                    // 刷新列表
+                    if (typeof loadFollowupTasks === 'function') {
+                        loadFollowupTasks();
+                    }
+                    
+                } catch (error) {
+                    console.error('更新随访记录失败:', error);
+                    showMessage('更新记录失败: ' + error.message, 'error');
+                }
             };
             
             // 生成任务卡片HTML
@@ -981,19 +1274,23 @@
                 // 格式化开始时间
                 const startTimeStr = task.startDateTime ? 
                     new Date(task.startDateTime).toLocaleString('zh-CN', {
-                        month: 'numeric',
-                        day: 'numeric',
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
+                        second: '2-digit'
                     }) : '未设置';
                 
                 // 格式化结束时间
                 const endTimeStr = task.endDateTime ? 
                     new Date(task.endDateTime).toLocaleString('zh-CN', {
-                        month: 'numeric',
-                        day: 'numeric',
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
                         hour: '2-digit',
-                        minute: '2-digit'
+                        minute: '2-digit',
+                        second: '2-digit'
                     }) : '未设置';
                     
                 const statusText = type === 'completed' ? '已完成' : 

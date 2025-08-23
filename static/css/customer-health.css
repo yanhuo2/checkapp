@@ -43,7 +43,7 @@
         
         .health-column {
             padding: 20px;
-            overflow-y: auto;
+            overflow-y: visible;
             background: white;
             border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
@@ -1986,8 +1986,8 @@
         /* 查看模式样式 */
         .view-content {
             padding: 20px;
-            max-height: 600px;
-            overflow-y: auto;
+            max-height: none;
+            overflow-y: visible;
         }
         
         /* 方案类型选择模态框样式 */
