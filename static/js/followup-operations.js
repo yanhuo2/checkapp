@@ -223,42 +223,58 @@ function initCalendar() {
         const events = [];
         
         // 从任务数据生成事件
-        if (window.currentTasksData && window.currentTasksData.length > 0) {
-            window.currentTasksData.forEach(task => {
+        console.log('初始化日历，任务数据:', window.currentTaskData);
+        if (window.currentTaskData && window.currentTaskData.length > 0) {
+            console.log('开始生成日历事件，任务数量:', window.currentTaskData.length);
+            window.currentTaskData.forEach(task => {
                 let eventColor = '#007bff'; // 默认蓝色
                 let textColor = '#fff';
                 
                 // 根据状态设置颜色
                 switch(task.status) {
                     case 'completed':
-                        eventColor = '#28a745';
+                        eventColor = '#28a745'; // 绿色
                         break;
                     case 'in_progress':
-                        eventColor = '#ffc107';
-                        textColor = '#000';
+                    case 'processing':
+                        eventColor = '#ffc107'; // 黄色
+                        textColor = '#212529';
                         break;
-                    case 'overdue':
-                        eventColor = '#dc3545';
+                    case 'cancelled':
+                        eventColor = '#dc3545'; // 红色
                         break;
                     case 'pending':
-                        eventColor = '#6c757d';
+                    default:
+                        eventColor = '#007bff'; // 蓝色
                         break;
                 }
                 
-                events.push({
-                    id: task.id,
-                    title: `<div class="event-name">${task.type || '随访任务'}</div><div class="event-time">${task.dueTime || '09:00'}</div>`,
-                    start: `${task.date}T${task.dueTime || '09:00'}`,
-                    backgroundColor: eventColor,
-                    textColor: textColor,
-                    extendedProps: {
-                        type: 'task',
-                        status: task.status,
-                        description: task.taskDetails?.description || '请联系客户进行随访'
-                    }
-                });
+                // 从startDateTime获取日期和时间
+                if (task.startDateTime) {
+                    const taskDate = new Date(task.startDateTime);
+                    const timeStr = taskDate.toTimeString().slice(0, 5);
+                    
+                    events.push({
+                        id: task.id,
+                        title: `<div class="event-name">${task.followup_type_name || '随访任务'}</div><div class="event-time">${timeStr}</div>`,
+                        start: task.startDateTime,
+                        end: task.endDateTime || task.startDateTime,
+                        backgroundColor: eventColor,
+                        textColor: textColor,
+                        borderColor: eventColor,
+                        extendedProps: {
+                            type: 'task',
+                            status: task.status || 'pending',
+                            staff: task.staff_name,
+                            notes: task.notes,
+                            description: task.notes || '请联系客户进行随访'
+                        }
+                    });
+                }
             });
         }
+        
+        console.log('生成的日历事件:', events);
 
         // 创建FullCalendar实例
         window.calendar = new FullCalendar.Calendar(calendarEl, {
@@ -280,7 +296,10 @@ function initCalendar() {
             moreLinkClick: function(info) {
                 // 显示当日任务模态框而不是跳转到day视图
                 const dateStr = info.date.toISOString().split('T')[0];
-                const dayTasks = window.sampleData?.tasks?.filter(task => task.date === dateStr) || [];
+                const dayTasks = window.currentTaskData?.filter(task => {
+                    const taskDate = task.startDateTime ? new Date(task.startDateTime).toISOString().split('T')[0] : null;
+                    return taskDate === dateStr;
+                }) || [];
                 showDayTasksModal(dateStr, dayTasks);
                 return false; // 阻止默认行为
             },

@@ -170,6 +170,9 @@
                     }
                     
                     try {
+                        // 先清空计数显示加载状态
+                        updateTaskNavigationCounts(0, 0, 0);
+                        
                         console.log('📡 请求任务数据，客户ID:', customerId);
                         const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
                         if (!response.ok) {
@@ -182,36 +185,8 @@
                         // 缓存任务数据供模态框使用
                         window.currentTaskData = tasks;
                         
-                        // 分类任务
-                        const now = new Date();
-                        const recentTasks = [];
-                        const futureTasks = [];
-                        const completedTasks = [];
-                        
-                        tasks.forEach(task => {
-                            const startTime = new Date(task.startDateTime);
-                            if (task.status === 'completed' || task.status === 'cancelled') {
-                                completedTasks.push(task);
-                            } else if (startTime > now) {
-                                futureTasks.push(task);
-                            } else {
-                                recentTasks.push(task);
-                            }
-                        });
-                        
-                        console.log('📊 任务分类:', {
-                            recent: recentTasks.length,
-                            future: futureTasks.length,
-                            completed: completedTasks.length
-                        });
-                        
-                        // 渲染任务
-                        renderDirectTasks(recentTasks, 'recent-tasks-list', 'recent');
-                        renderDirectTasks(futureTasks, 'future-tasks-list', 'future');
-                        renderDirectTasks(completedTasks, 'call-records-list', 'completed');
-                        
-                        // 更新计数
-                        updateCounts(recentTasks.length, futureTasks.length, completedTasks.length);
+                        // 调用统一的任务渲染函数
+                        loadAndRenderTasks();
                         
                     } catch (error) {
                         console.error('❌ 加载任务失败:', error);
@@ -222,45 +197,56 @@
                 }, 2000);
             });
             
-            function renderDirectTasks(tasks, containerId, type) {
+            // 渲染任务列表函数
+            function renderTaskList(tasks, containerId, type) {
                 const container = document.getElementById(containerId);
-                console.log(`🎯 渲染到容器 ${containerId}:`, container ? '存在' : '不存在');
-                
                 if (!container) {
-                    console.error(`容器 ${containerId} 不存在`);
+                    console.error(`容器 ${containerId} 未找到`);
                     return;
                 }
                 
-                if (tasks.length === 0) {
-                    container.innerHTML = getEmptyHTML(type);
+                if (!tasks || tasks.length === 0) {
+                    container.innerHTML = getEmptyTasksHTML(type);
                     return;
                 }
                 
-                const html = tasks.map(task => createTaskHTML(task, type)).join('');
-                container.innerHTML = html;
-                console.log(`✅ ${type} 渲染完成，${tasks.length} 个任务`);
+                const taskCardsHTML = tasks.map(task => generateTaskCard(task, type)).join('');
+                container.innerHTML = taskCardsHTML;
+                console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
             }
             
-            function createTaskHTML(task, type) {
-                const timeStr = new Date(task.startDateTime).toLocaleString('zh-CN');
-                const statusClass = type === 'completed' ? 'text-success' : 
-                                  type === 'future' ? 'text-primary' : 'text-warning';
+            // 生成任务卡片HTML
+            function generateTaskCard(task, type) {
+                const timeStr = task.startDateTime ? 
+                    new Date(task.startDateTime).toLocaleString('zh-CN', {
+                        month: 'numeric',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : '未设置时间';
+                    
+                const statusText = type === 'completed' ? '已完成' : 
+                                 type === 'future' ? '未来任务' : '待处理';
+                                 
+                const priorityText = task.priority === 'high' ? '高' :
+                                   task.priority === 'low' ? '低' : '普通';
                 
                 return `
                     <div class="task-record-item ${type}-task" data-task-id="${task.id}">
                         <div class="record-header">
                             <div class="record-info">
                                 <div class="record-title">
-                                    <i class="fas fa-calendar-check"></i>
+                                    <i class="fas fa-calendar-check text-primary"></i>
                                     ${task.followup_type_name || '随访任务'}
                                 </div>
                                 <div class="record-meta">
                                     <span><i class="fas fa-clock me-1"></i>${timeStr}</span>
                                     <span><i class="fas fa-user me-1"></i>${task.staff_name || '未分配'}</span>
+                                    <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
                                 </div>
                             </div>
-                            <div class="task-status ${statusClass}">
-                                ${type === 'completed' ? '已完成' : type === 'future' ? '未来任务' : '待处理'}
+                            <div class="task-status task-status-${type}">
+                                ${statusText}
                             </div>
                         </div>
                         <div class="record-content">
@@ -272,7 +258,7 @@
                                     <i class="fas fa-play me-1"></i>执行任务
                                 </button>
                             ` : ''}
-                            <button class="btn btn-outline-secondary btn-sm" onclick="viewTask(${task.id})">
+                            <button class="btn btn-outline-primary btn-sm" onclick="viewTask(${task.id})">
                                 <i class="fas fa-eye me-1"></i>查看详情
                             </button>
                         </div>
@@ -280,44 +266,36 @@
                 `;
             }
             
-            function getEmptyHTML(type) {
+            // 获取空状态HTML
+            function getEmptyTasksHTML(type) {
                 const messages = {
-                    recent: { icon: 'fas fa-tasks', title: '暂无待办任务' },
-                    future: { icon: 'fas fa-clock', title: '暂无未来任务' },
-                    completed: { icon: 'fas fa-check-circle', title: '暂无已完成任务' }
+                    recent: { icon: 'fas fa-tasks', title: '暂无待办任务', desc: '没有需要处理的随访任务' },
+                    future: { icon: 'fas fa-clock', title: '暂无未来任务', desc: '没有安排的未来随访任务' },
+                    completed: { icon: 'fas fa-check-circle', title: '暂无已完成任务', desc: '没有已完成的随访任务' }
                 };
                 const msg = messages[type];
                 return `
                     <div class="empty-tasks-state">
-                        <i class="${msg.icon} text-muted"></i>
-                        <h5>${msg.title}</h5>
+                        <i class="${msg.icon} text-muted mb-3"></i>
+                        <h5 class="text-muted">${msg.title}</h5>
+                        <p class="text-muted">${msg.desc}</p>
                     </div>
                 `;
             }
             
-            function updateCounts(recent, future, completed) {
-                const recentCount = document.getElementById('recent-nav-count');
-                const futureCount = document.getElementById('future-nav-count');
-                const completedCount = document.getElementById('completed-nav-count');
+            // 更新任务导航计数
+            function updateTaskNavigationCounts(recent, future, completed) {
+                console.log('📊 更新任务计数:', {recent, future, completed});
                 
-                if (recentCount) recentCount.textContent = recent;
-                if (futureCount) futureCount.textContent = future;
-                if (completedCount) completedCount.textContent = completed;
+                const recentCountEl = document.getElementById('recent-nav-count');
+                const futureCountEl = document.getElementById('future-nav-count');
+                const completedCountEl = document.getElementById('completed-nav-count');
+                
+                if (recentCountEl) recentCountEl.textContent = recent;
+                if (futureCountEl) futureCountEl.textContent = future;
+                if (completedCountEl) completedCountEl.textContent = completed;
             }
-            
-            function showError(containerId, message) {
-                const container = document.getElementById(containerId);
-                if (container) {
-                    container.innerHTML = `
-                        <div class="empty-tasks-state">
-                            <i class="fas fa-exclamation-triangle text-danger"></i>
-                            <h5>加载失败</h5>
-                            <p>${message}</p>
-                        </div>
-                    `;
-                }
-            }
-            
+
             // 全局函数
             window.viewTask = function(taskId) {
                 console.log('查看任务:', taskId);
@@ -331,13 +309,33 @@
             
             // 显示任务详情编辑模态框
             function showTaskDetailModal(taskId) {
+                console.log('显示任务详情模态框，taskId:', taskId);
+                console.log('当前任务数据:', window.currentTaskData);
+                
                 const task = window.currentTaskData ? 
                     window.currentTaskData.find(t => t.id == taskId) : null;
                 
                 if (!task) {
-                    console.error('找不到任务数据');
+                    console.error('找不到任务数据，taskId:', taskId);
                     alert('任务不存在');
                     return;
+                }
+                
+                console.log('找到任务数据:', task);
+                
+                // 日期时间格式化函数
+                function formatDateTimeLocal(dateStr) {
+                    if (!dateStr) return '';
+                    try {
+                        const date = new Date(dateStr);
+                        // 获取本地时间的ISO字符串（去掉时区信息）
+                        const offset = date.getTimezoneOffset();
+                        const localDate = new Date(date.getTime() - (offset * 60 * 1000));
+                        return localDate.toISOString().slice(0, 16);
+                    } catch (e) {
+                        console.error('日期格式化失败:', e);
+                        return '';
+                    }
                 }
                 
                 // 创建任务详情编辑模态框HTML
@@ -356,7 +354,7 @@
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
-                                                    <label class="form-label">任务类型</label>
+                                                    <label class="form-label">任务类型 <span class="text-danger">*</span></label>
                                                     <select class="form-select" id="editTaskType" name="type" required>
                                                         <option value="">请选择任务类型</option>
                                                         <option value="重大阳性检后随访" ${task.followup_type_name === '重大阳性检后随访' ? 'selected' : ''}>重大阳性检后随访</option>
@@ -367,6 +365,11 @@
                                                         <option value="检前提醒" ${task.followup_type_name === '检前提醒' ? 'selected' : ''}>检前提醒</option>
                                                         <option value="预约确认" ${task.followup_type_name === '预约确认' ? 'selected' : ''}>预约确认</option>
                                                         <option value="年度复查提醒" ${task.followup_type_name === '年度复查提醒' ? 'selected' : ''}>年度复查提醒</option>
+                                                        <option value="健康教育随访" ${task.followup_type_name === '健康教育随访' ? 'selected' : ''}>健康教育随访</option>
+                                                        <option value="营养指导随访" ${task.followup_type_name === '营养指导随访' ? 'selected' : ''}>营养指导随访</option>
+                                                        <option value="用药指导随访" ${task.followup_type_name === '用药指导随访' ? 'selected' : ''}>用药指导随访</option>
+                                                        <option value="定期随访" ${task.followup_type_name === '定期随访' ? 'selected' : ''}>定期随访</option>
+                                                        <option value="生活方式指导" ${task.followup_type_name === '生活方式指导' ? 'selected' : ''}>生活方式指导</option>
                                                         <option value="其他" ${task.followup_type_name === '其他' ? 'selected' : ''}>其他</option>
                                                     </select>
                                                 </div>
@@ -375,9 +378,10 @@
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">优先级</label>
                                                     <select class="form-select" id="editTaskPriority" name="priority">
-                                                        <option value="low" ${(task.priority || 'medium') === 'low' ? 'selected' : ''}>低</option>
-                                                        <option value="medium" ${(task.priority || 'medium') === 'medium' ? 'selected' : ''}>中</option>
-                                                        <option value="high" ${(task.priority || 'medium') === 'high' ? 'selected' : ''}>高</option>
+                                                        <option value="">请选择</option>
+                                                        <option value="high" ${(task.priority || 'normal') === 'high' ? 'selected' : ''}>高</option>
+                                                        <option value="normal" ${(task.priority || 'normal') === 'normal' ? 'selected' : ''}>中</option>
+                                                        <option value="low" ${(task.priority || 'normal') === 'low' ? 'selected' : ''}>低</option>
                                                     </select>
                                                 </div>
                                             </div>
@@ -386,19 +390,18 @@
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
-                                                    <label class="form-label">任务状态</label>
-                                                    <select class="form-select" id="editTaskStatus" name="status">
-                                                        <option value="pending" ${(task.status || 'pending') === 'pending' ? 'selected' : ''}>待处理</option>
-                                                        <option value="processing" ${(task.status || 'pending') === 'processing' ? 'selected' : ''}>处理中</option>
-                                                        <option value="completed" ${(task.status || 'pending') === 'completed' ? 'selected' : ''}>已完成</option>
-                                                        <option value="cancelled" ${(task.status || 'pending') === 'cancelled' ? 'selected' : ''}>已取消</option>
-                                                    </select>
+                                                    <label class="form-label">任务起始时间 <span class="text-danger">*</span></label>
+                                                    <input type="datetime-local" class="form-control" id="editTaskStartDateTime" name="startDateTime" 
+                                                           value="${task.startDateTime ? formatDateTimeLocal(task.startDateTime) : ''}" required>
+                                                    <small class="form-text text-muted">任务开始的时间</small>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
-                                                    <label class="form-label">负责人</label>
-                                                    <input type="text" class="form-control" id="editTaskAssignee" name="assignee" value="${task.staff_name || ''}">
+                                                    <label class="form-label">任务截止时间 <span class="text-danger">*</span></label>
+                                                    <input type="datetime-local" class="form-control" id="editTaskEndDateTime" name="endDateTime" 
+                                                           value="${task.endDateTime ? formatDateTimeLocal(task.endDateTime) : ''}" required>
+                                                    <small class="form-text text-muted">任务结束的时间，必须晚于开始时间</small>
                                                 </div>
                                             </div>
                                         </div>
@@ -406,24 +409,57 @@
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
-                                                    <label class="form-label">计划开始时间</label>
-                                                    <input type="datetime-local" class="form-control" id="editTaskStartTime" name="startTime" 
-                                                           value="${task.startDateTime ? new Date(task.startDateTime).toISOString().slice(0, 16) : ''}">
+                                                    <label class="form-label">客服人员 <span class="text-danger">*</span></label>
+                                                    <select class="form-select" id="editTaskAssignee" name="assignee" required>
+                                                        <option value="">请选择客服人员</option>
+                                                        <option value="张帅" ${task.staff_name === '张帅' ? 'selected' : ''}>张帅</option>
+                                                        <option value="李医生" ${task.staff_name === '李医生' ? 'selected' : ''}>李医生</option>
+                                                        <option value="王护士" ${task.staff_name === '王护士' ? 'selected' : ''}>王护士</option>
+                                                        <option value="陈健管师" ${task.staff_name === '陈健管师' ? 'selected' : ''}>陈健管师</option>
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
-                                                    <label class="form-label">计划结束时间</label>
-                                                    <input type="datetime-local" class="form-control" id="editTaskEndTime" name="endTime"
-                                                           value="${task.endDateTime ? new Date(task.endDateTime).toISOString().slice(0, 16) : ''}">
+                                                    <label class="form-label">任务权重</label>
+                                                    <input type="number" class="form-control" id="editTaskWeight" name="weight" 
+                                                           min="1" max="200" value="${task.weight || 5}" placeholder="任务权重分值">
+                                                    <small class="form-text text-muted">权重分值将根据任务类型自动填充</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group mb-3">
+                                                    <label class="form-label">关联订单</label>
+                                                    <select class="form-select" id="editTaskOrderId" name="orderId">
+                                                        <option value="">请选择体检记录（可选）</option>
+                                                        <!-- 选项将通过JavaScript从订单表动态加载 -->
+                                                    </select>
+                                                    <small class="form-text text-muted">显示当前客户的体检记录列表</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group mb-3">
+                                                    <label class="form-label">关联订单</label>
+                                                    <select class="form-select" id="editTaskOrderId" name="orderId">
+                                                        <option value="">请选择体检记录（可选）</option>
+                                                        <option value="order_1" ${task.order_id === 'order_1' ? 'selected' : ''}>2024年度体检 - 基础套餐</option>
+                                                        <option value="order_2" ${task.order_id === 'order_2' ? 'selected' : ''}>2023年度体检 - 高级套餐</option>
+                                                    </select>
+                                                    <small class="form-text text-muted">显示当前客户的体检记录列表</small>
                                                 </div>
                                             </div>
                                         </div>
                                         
                                         <div class="form-group mb-3">
-                                            <label class="form-label">任务描述</label>
-                                            <textarea class="form-control" id="editTaskDescription" name="description" rows="3" 
-                                                      placeholder="请详细描述任务内容">${task.notes || ''}</textarea>
+                                            <label class="form-label">备注</label>
+                                            <textarea class="form-control" id="editTaskNotes" name="notes" rows="3" 
+                                                      placeholder="请描述任务的具体内容和要求">${task.notes || ''}</textarea>
                                         </div>
                                         
                                         <input type="hidden" id="editTaskId" value="${task.id}">
@@ -486,17 +522,31 @@
                                 <div class="modal-body">
                                     <div class="task-info-summary mb-3">
                                         <h6><i class="fas fa-tasks me-2"></i>${task.followup_type_name || '随访任务'}</h6>
-                                        <p class="text-muted mb-1">${task.notes || '请联系客户进行随访'}</p>
-                                        <small class="text-info">
-                                            <i class="fas fa-clock me-1"></i>计划时间：${task.startDateTime ? new Date(task.startDateTime).toLocaleString('zh-CN') : '未设置'}
-                                        </small>
+                                        <p class="text-muted mb-2">${task.notes || '请联系客户进行随访'}</p>
+                                        <div class="task-info-details">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <small class="text-muted d-block">
+                                                        开始时间：${task.startDateTime ? new Date(task.startDateTime).toLocaleString('zh-CN') : '未设置'}
+                                                    </small>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <small class="text-muted d-block">
+                                                        结束时间：${task.endDateTime ? new Date(task.endDateTime).toLocaleString('zh-CN') : '未设置'}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <small class="text-muted d-block mt-1">
+                                                负责人：${task.staff_name || '未分配'}
+                                            </small>
+                                        </div>
                                     </div>
                                     
                                     <div class="method-selection">
                                         <h6 class="mb-3">请选择随访方式：</h6>
                                         <div class="method-options">
                                             <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'phone')">
-                                                <div class="method-icon">
+                                                <div class="method-icon bg-primary">
                                                     <i class="fas fa-phone"></i>
                                                 </div>
                                                 <div class="method-content">
@@ -507,8 +557,20 @@
                                                     <i class="fas fa-chevron-right"></i>
                                                 </div>
                                             </div>
-                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'message')">
-                                                <div class="method-icon">
+                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'enterprise-wechat')">
+                                                <div class="method-icon bg-success">
+                                                    <i class="fab fa-weixin"></i>
+                                                </div>
+                                                <div class="method-content">
+                                                    <div class="method-title">企业微信随访</div>
+                                                    <div class="method-description">通过企业微信联系客户</div>
+                                                </div>
+                                                <div class="method-arrow">
+                                                    <i class="fas fa-chevron-right"></i>
+                                                </div>
+                                            </div>
+                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'sms')">
+                                                <div class="method-icon bg-warning">
                                                     <i class="fas fa-sms"></i>
                                                 </div>
                                                 <div class="method-content">
@@ -519,13 +581,25 @@
                                                     <i class="fas fa-chevron-right"></i>
                                                 </div>
                                             </div>
-                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'wechat')">
-                                                <div class="method-icon">
-                                                    <i class="fab fa-weixin"></i>
+                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'video')">
+                                                <div class="method-icon bg-info">
+                                                    <i class="fas fa-video"></i>
                                                 </div>
                                                 <div class="method-content">
-                                                    <div class="method-title">微信随访</div>
-                                                    <div class="method-description">通过微信联系客户</div>
+                                                    <div class="method-title">视频随访</div>
+                                                    <div class="method-description">通过视频通话进行随访</div>
+                                                </div>
+                                                <div class="method-arrow">
+                                                    <i class="fas fa-chevron-right"></i>
+                                                </div>
+                                            </div>
+                                            <div class="method-option" onclick="executeTaskWithMethod(${task.id}, 'other')">
+                                                <div class="method-icon bg-secondary">
+                                                    <i class="fas fa-ellipsis-h"></i>
+                                                </div>
+                                                <div class="method-content">
+                                                    <div class="method-title">其他</div>
+                                                    <div class="method-description">其他随访方式</div>
                                                 </div>
                                                 <div class="method-arrow">
                                                     <i class="fas fa-chevron-right"></i>
@@ -582,15 +656,29 @@
                         }
                         showMessage(`开始执行电话随访：${task.followup_type_name}`, 'info');
                         break;
-                    case 'message':
+                    case 'enterprise-wechat':
+                        // 执行企业微信任务
+                        sendTaskEnterpriseWechat(task);
+                        break;
+                    case 'sms':
                         // 执行短信任务
                         sendTaskSMS(task);
                         break;
-                    case 'wechat':
-                        // 执行微信任务
-                        sendTaskWechat(task);
+                    case 'video':
+                        // 执行视频任务
+                        sendTaskVideo(task);
+                        break;
+                    case 'other':
+                        // 执行其他方式任务
+                        sendTaskOther(task);
                         break;
                 }
+            }
+            
+            // 发送企业微信随访
+            function sendTaskEnterpriseWechat(task) {
+                showMessage(`已发送企业微信随访：${task.followup_type_name}`, 'success');
+                // 这里可以集成实际的企业微信发送功能
             }
             
             // 发送任务短信
@@ -599,10 +687,16 @@
                 // 这里可以集成实际的短信发送功能
             }
             
-            // 发送微信随访
-            function sendTaskWechat(task) {
-                showMessage(`已发送微信随访：${task.followup_type_name}`, 'success');
-                // 这里可以集成实际的微信发送功能
+            // 发送视频随访
+            function sendTaskVideo(task) {
+                showMessage(`已发起视频随访：${task.followup_type_name}`, 'success');
+                // 这里可以集成实际的视频通话功能
+            }
+            
+            // 发送其他方式随访
+            function sendTaskOther(task) {
+                showMessage(`已执行其他方式随访：${task.followup_type_name}`, 'success');
+                // 这里可以集成其他随访方式的功能
             }
             
             // 保存任务详情
@@ -614,11 +708,12 @@
                 const formData = {
                     type: document.getElementById('editTaskType').value,
                     priority: document.getElementById('editTaskPriority').value,
-                    status: document.getElementById('editTaskStatus').value,
                     assignee: document.getElementById('editTaskAssignee').value,
-                    startTime: document.getElementById('editTaskStartTime').value,
-                    endTime: document.getElementById('editTaskEndTime').value,
-                    description: document.getElementById('editTaskDescription').value
+                    startDateTime: document.getElementById('editTaskStartDateTime').value,
+                    endDateTime: document.getElementById('editTaskEndDateTime').value,
+                    weight: document.getElementById('editTaskWeight').value,
+                    orderId: document.getElementById('editTaskOrderId').value,
+                    notes: document.getElementById('editTaskNotes').value
                 };
                 
                 console.log('保存任务详情:', taskId, formData);
@@ -630,15 +725,24 @@
                         Object.assign(window.currentTaskData[taskIndex], {
                             followup_type_name: formData.type,
                             priority: formData.priority,
-                            status: formData.status,
                             staff_name: formData.assignee,
-                            startDateTime: formData.startTime,
-                            endDateTime: formData.endTime,
-                            notes: formData.description
+                            startDateTime: formData.startDateTime,
+                            endDateTime: formData.endDateTime,
+                            weight: formData.weight,
+                            order_id: formData.orderId,
+                            notes: formData.notes
                         });
                         
                         // 重新渲染任务列表
                         loadAndRenderTasks();
+                        
+                        // 如果日历正在显示，刷新日历
+                        if (window.calendar && typeof window.calendar.refetchEvents === 'function') {
+                            // 重新初始化日历以加载新数据
+                            if (typeof initCalendar === 'function') {
+                                initCalendar();
+                            }
+                        }
                     }
                 }
                 
@@ -697,6 +801,12 @@
                 
                 // 更新导航计数
                 updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
+                
+                // 如果日历已初始化，刷新日历数据
+                if (window.calendar && typeof initCalendar === 'function') {
+                    console.log('🗓️ 刷新日历数据');
+                    initCalendar();
+                }
             }
             
             // 消息提示函数
@@ -1078,9 +1188,29 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, #007bff, #0056b3);
             color: white;
             margin-right: 16px;
+        }
+        
+        .method-icon.bg-primary {
+            background-color: #007bff !important;
+        }
+        
+        .method-icon.bg-success {
+            background-color: #28a745 !important;
+        }
+        
+        .method-icon.bg-warning {
+            background-color: #ffc107 !important;
+            color: #212529 !important;
+        }
+        
+        .method-icon.bg-info {
+            background-color: #17a2b8 !important;
+        }
+        
+        .method-icon.bg-secondary {
+            background-color: #6c757d !important;
         }
         
         .method-icon i {
