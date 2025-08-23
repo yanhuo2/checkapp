@@ -69,6 +69,7 @@ import { AiScriptModule } from './ai-script/ai-script.module';
 import { HealthRecordModule } from './health-record/health-record.module';
 import { FollowupTaskModule } from './followup-task/followup-task.module';
 import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
+import { FollowupRecordModule } from './followup-record/followup-record.module';
 
 @Module({
   imports: [
@@ -151,6 +152,7 @@ import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.
     HealthRecordModule,
     FollowupTaskModule,
     FollowupTaskDictModule,
+    FollowupRecordModule,
   ],
   controllers: [
     AppController,

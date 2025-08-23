@@ -1371,12 +1371,12 @@ async function submitFollowupTask() {
 
 // 清空记录表单
 function clearRecordForm() {
-    const form = document.querySelector('#recordDetailModal form') || document.querySelector('#recordDetailModal');
+    const form = document.getElementById('createFollowupRecordForm');
     if (form) {
         const inputs = form.querySelectorAll('input, select, textarea');
         inputs.forEach(input => {
             if (!input.readOnly && !input.disabled) {
-                if (input.type === 'checkbox') {
+                if (input.type === 'checkbox' || input.type === 'radio') {
                     input.checked = false;
                 } else {
                     input.value = '';
@@ -1385,15 +1385,13 @@ function clearRecordForm() {
         });
     }
     
-    // 设置默认值
-    const now = new Date();
-    const datetimeString = now.toISOString().slice(0, 16);
+    // 隐藏任务信息区域
+    const taskInfoSection = document.getElementById('task-info-section');
+    if (taskInfoSection) taskInfoSection.style.display = 'none';
     
-    const contactTimeInput = document.getElementById('detail-contact-time');
-    if (contactTimeInput) contactTimeInput.value = datetimeString;
-    
-    const operatorInput = document.getElementById('detail-operator');
-    if (operatorInput) operatorInput.value = '当前用户';
+    // 加载初始数据
+    loadStaffMembers();
+    loadRelatedTasks();
 }
 
 // 清空任务表单
@@ -1526,6 +1524,347 @@ window.toggleAddMenu = toggleAddMenu;
 window.generatePhoneQR = generatePhoneQR;
 window.returnToCalendarView = returnToCalendarView;
 window.switchTaskView = switchTaskView;
+
+// 状态和优先级中文映射
+function getStatusDisplayText(status) {
+    const statusMap = {
+        'pending': '待处理',
+        'processing': '进行中',
+        'completed': '已完成',
+        'cancelled': '已取消'
+    };
+    return statusMap[status] || status;
+}
+
+function getPriorityDisplayText(priority) {
+    const priorityMap = {
+        'high': '高',
+        'normal': '中',
+        'low': '低'
+    };
+    return priorityMap[priority] || priority;
+}
+
+function getContactMethodDisplayText(method) {
+    const methodMap = {
+        'phone': '电话',
+        'wechat': '微信',
+        'sms': '短信',
+        'email': '邮件',
+        'enterprise-wechat': '企业微信',
+        'video': '视频',
+        'other': '其他'
+    };
+    return methodMap[method] || method;
+}
+
+// 加载健管师列表
+async function loadStaffMembers() {
+    try {
+        const response = await fetch('/api/users/health-managers');
+        if (response.ok) {
+            const users = await response.json();
+            const select = document.getElementById('record-staff');
+            if (select) {
+                select.innerHTML = '<option value="">请选择随访人员</option>';
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.ID || user.id;
+                    option.textContent = user.name;
+                    select.appendChild(option);
+                });
+            }
+        }
+    } catch (error) {
+        console.error('加载随访人员失败:', error);
+    }
+}
+
+// 加载关联任务列表
+async function loadRelatedTasks() {
+    try {
+        const customerId = getCustomerIdFromUrl();
+        if (!customerId) return;
+        
+        const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+        if (response.ok) {
+            const tasks = await response.json();
+            const select = document.getElementById('record-related-task');
+            if (select) {
+                select.innerHTML = '<option value="">请选择关联的随访任务（可选）</option>';
+                tasks.filter(task => task.status === 'pending' || task.status === 'processing').forEach(task => {
+                    const option = document.createElement('option');
+                    option.value = task.id;
+                    const startTime = task.startDateTime ? 
+                        new Date(task.startDateTime).toLocaleDateString('zh-CN') : '';
+                    option.textContent = `${task.followup_type_name || '随访任务'} - ${startTime}`;
+                    select.appendChild(option);
+                });
+            }
+        }
+    } catch (error) {
+        console.error('加载关联任务失败:', error);
+    }
+}
+
+// 加载任务信息
+async function loadTaskInfo() {
+    const taskSelect = document.getElementById('record-related-task');
+    const taskInfoSection = document.getElementById('task-info-section');
+    
+    if (!taskSelect || !taskInfoSection) return;
+    
+    const taskId = taskSelect.value;
+    if (!taskId) {
+        taskInfoSection.style.display = 'none';
+        return;
+    }
+    
+    try {
+        // 使用现有的缓存数据或重新获取带有关联信息的任务数据
+        let task = null;
+        
+        // 先尝试从现有的任务列表中找到任务
+        if (window.currentTaskData) {
+            task = window.currentTaskData.find(t => t.id == taskId);
+        }
+        
+        // 如果缓存中没有，则获取完整的任务信息
+        if (!task) {
+            const customerId = getCustomerIdFromUrl();
+            const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+            if (response.ok) {
+                const tasks = await response.json();
+                task = tasks.find(t => t.id == taskId);
+            }
+        }
+        
+        if (!task) {
+            console.error('未找到任务信息');
+            return;
+        }
+        
+        console.log('加载的完整任务信息:', task);
+        
+        // 显示完整的任务信息
+        document.getElementById('task-type-display').textContent = task.followup_type_name || task.dict_name || '-';
+        
+        // 状态徽章 - 显示中文
+        const statusDisplay = document.getElementById('task-status-display');
+        statusDisplay.textContent = getStatusDisplayText(task.status);
+        statusDisplay.className = 'badge ' + getStatusBadgeClass(task.status);
+        
+        // 优先级徽章 - 显示中文
+        const priorityDisplay = document.getElementById('task-priority-display');
+        priorityDisplay.textContent = getPriorityDisplayText(task.priority);
+        priorityDisplay.className = 'badge ' + getPriorityBadgeClass(task.priority);
+        
+        // 任务权重
+        document.getElementById('task-weight-display').textContent = task.weight_score || '-';
+        
+        // 时间显示
+        document.getElementById('task-start-time-display').textContent = task.startDateTime ? 
+            new Date(task.startDateTime).toLocaleString('zh-CN') : '-';
+        document.getElementById('task-end-time-display').textContent = task.endDateTime ? 
+            new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
+        
+        // 负责人 - 现在应该有staff_name字段
+        document.getElementById('task-staff-display').textContent = task.staff_name || '-';
+        
+        // 联系方式 - 显示中文
+        document.getElementById('task-contact-method-display').textContent = 
+            getContactMethodDisplayText(task.contact_method) || '-';
+        
+        // 所属订单 - 获取详细的订单信息
+        await loadOrderInfo(task.order_id);
+        
+        // 创建和更新时间
+        document.getElementById('task-create-time-display').textContent = task.create_time ? 
+            new Date(task.create_time).toLocaleString('zh-CN') : '-';
+        document.getElementById('task-update-time-display').textContent = task.update_time ? 
+            new Date(task.update_time).toLocaleString('zh-CN') : '-';
+        
+        // 任务备注
+        document.getElementById('task-notes-display').textContent = task.notes || '-';
+        
+        taskInfoSection.style.display = 'block';
+        
+        // 根据任务信息自动填充执行人员（如果可能）
+        if (task.staff_id) {
+            const staffSelect = document.getElementById('record-staff');
+            if (staffSelect) staffSelect.value = task.staff_id;
+        }
+        
+    } catch (error) {
+        console.error('加载任务信息失败:', error);
+    }
+}
+
+// 加载订单信息
+async function loadOrderInfo(orderId) {
+    if (!orderId) {
+        document.getElementById('task-order-display').textContent = '-';
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/orders/${orderId}`);
+        if (response.ok) {
+            const orderData = await response.json();
+            console.log('订单信息原始数据:', orderData);
+            
+            // 接口返回的是数组，取第一个元素
+            const order = Array.isArray(orderData) ? orderData[0] : orderData;
+            
+            if (!order) {
+                document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+                return;
+            }
+            
+            // 构建订单显示文本：套餐名称 - 体检时间 - 订单号
+            let orderText = '';
+            const parts = [];
+            
+            // 套餐名称
+            if (order.pkgName || order.pkg_name) {
+                parts.push(order.pkgName || order.pkg_name);
+            }
+            
+            // 体检时间
+            if (order.orderTime || order.Order_Time) {
+                const orderTime = order.orderTime || order.Order_Time;
+                const timeStr = new Date(orderTime).toLocaleDateString('zh-CN');
+                parts.push(timeStr);
+            }
+            
+            // 订单号
+            if (order.orderCode || order.Order_Code) {
+                parts.push(order.orderCode || order.Order_Code);
+            } else if (order.ID) {
+                parts.push(`#${order.ID}`);
+            }
+            
+            orderText = parts.length > 0 ? parts.join(' | ') : `订单ID: ${orderId}`;
+            document.getElementById('task-order-display').textContent = orderText;
+            
+        } else {
+            document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+        }
+    } catch (error) {
+        console.error('加载订单信息失败:', error);
+        document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+    }
+}
+
+// 获取状态徽章样式
+function getStatusBadgeClass(status) {
+    switch (status) {
+        case 'pending': return 'bg-warning';
+        case 'processing': return 'bg-info';
+        case 'completed': return 'bg-success';
+        case 'cancelled': return 'bg-secondary';
+        default: return 'bg-secondary';
+    }
+}
+
+// 获取优先级徽章样式
+function getPriorityBadgeClass(priority) {
+    switch (priority) {
+        case 'high': return 'bg-danger';
+        case 'normal': return 'bg-primary';
+        case 'low': return 'bg-secondary';
+        default: return 'bg-secondary';
+    }
+}
+
+// 提交随访记录
+async function submitFollowupRecord() {
+    const form = document.getElementById('createFollowupRecordForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    const customerId = getCustomerIdFromUrl();
+    if (!customerId) {
+        showMessage('无法获取客户ID', 'error');
+        return;
+    }
+    
+    const taskId = document.getElementById('record-related-task').value;
+    if (!taskId) {
+        showMessage('请选择关联的随访任务', 'error');
+        return;
+    }
+    
+    // 获取单选框的值
+    const contactMethodRadio = document.querySelector('input[name="contact-method"]:checked');
+    const contactResultRadio = document.querySelector('input[name="contact-result"]:checked');
+    const cooperationRadio = document.querySelector('input[name="customer-cooperation"]:checked');
+    
+    if (!contactMethodRadio) {
+        showMessage('请选择联系方式', 'error');
+        return;
+    }
+    
+    if (!contactResultRadio) {
+        showMessage('请选择联系结果', 'error');
+        return;
+    }
+    
+    // 构建新表结构的数据
+    const formData = {
+        task_id: parseInt(taskId),
+        customer_id: parseInt(customerId),
+        staff_id: parseInt(document.getElementById('record-staff').value),
+        content: document.getElementById('record-content').value,
+        contact_method: contactMethodRadio.value,
+        contact_result: contactResultRadio.value,
+        call_duration: parseInt(document.getElementById('record-call-duration').value) || null,
+        customer_cooperation: cooperationRadio ? parseInt(cooperationRadio.value) : null
+    };
+    
+    console.log('准备提交的随访记录数据:', formData);
+    
+    try {
+        // 使用新的Followup_Record API
+        const response = await fetch('/api/followup-record', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('随访记录创建成功:', result);
+            showMessage('随访记录创建成功', 'success');
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // 刷新页面或更新列表
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('创建随访记录失败:', error);
+        showMessage(`创建随访记录失败: ${error.message}`, 'error');
+    }
+}
+
+// 导出新函数
+window.loadTaskInfo = loadTaskInfo;
+window.submitFollowupRecord = submitFollowupRecord;
 
 console.log('创建随访记录和任务功能已加载');
 
