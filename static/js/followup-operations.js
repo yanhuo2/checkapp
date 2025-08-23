@@ -317,8 +317,10 @@ function initCalendar() {
                 
                 if (eventType === 'task') {
                     // 查看任务详情
-                    if (typeof window.viewTaskDetails === 'function') {
-                        window.viewTaskDetails(eventId);
+                    if (typeof window.viewTask === 'function') {
+                        window.viewTask(eventId);
+                    } else {
+                        console.error('viewTask函数未定义');
                     }
                 }
             },
@@ -402,7 +404,7 @@ function showDayTasksModal(dateStr, tasks) {
                                             </small>
                                         </div>
                                         <div class="task-actions">
-                                            <button class="btn btn-sm btn-outline-primary me-2" onclick="window.viewTaskDetails('${task.id}')">
+                                            <button class="btn btn-sm btn-outline-primary me-2" onclick="window.viewTask('${task.id}')">
                                                 <i class="fas fa-eye me-1"></i>查看
                                             </button>
                                             <button class="btn btn-sm btn-primary" onclick="window.executeTask('${task.id}')">

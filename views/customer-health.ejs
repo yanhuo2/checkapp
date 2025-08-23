@@ -157,8 +157,7 @@
         // 直接实现随访任务加载功能
         (function() {
             // 等待DOM加载完成
-            document.addEventListener('DOMContentLoaded', function() {
-                setTimeout(async function() {
+            document.addEventListener('DOMContentLoaded', async function() {
                     console.log('🚀 直接初始化随访任务功能');
                     
                     const urlParams = new URLSearchParams(window.location.search);
@@ -194,7 +193,6 @@
                         showError('future-tasks-list', '加载失败: ' + error.message);
                         showError('call-records-list', '加载失败: ' + error.message);
                     }
-                }, 2000);
             });
             
             // 渲染任务列表函数
@@ -308,7 +306,7 @@
             };
             
             // 显示任务详情编辑模态框
-            function showTaskDetailModal(taskId) {
+            async function showTaskDetailModal(taskId) {
                 console.log('显示任务详情模态框，taskId:', taskId);
                 console.log('当前任务数据:', window.currentTaskData);
                 
@@ -355,22 +353,9 @@
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">任务类型 <span class="text-danger">*</span></label>
-                                                    <select class="form-select" id="editTaskType" name="type" required>
+                                                    <select class="form-select" id="editTaskType" name="dict_id" required>
                                                         <option value="">请选择任务类型</option>
-                                                        <option value="重大阳性检后随访" ${task.followup_type_name === '重大阳性检后随访' ? 'selected' : ''}>重大阳性检后随访</option>
-                                                        <option value="重大阳性复查提醒" ${task.followup_type_name === '重大阳性复查提醒' ? 'selected' : ''}>重大阳性复查提醒</option>
-                                                        <option value="VIP检后随访" ${task.followup_type_name === 'VIP检后随访' ? 'selected' : ''}>VIP检后随访</option>
-                                                        <option value="重点公司检后随访" ${task.followup_type_name === '重点公司检后随访' ? 'selected' : ''}>重点公司检后随访</option>
-                                                        <option value="常规检后随访" ${task.followup_type_name === '常规检后随访' ? 'selected' : ''}>常规检后随访</option>
-                                                        <option value="检前提醒" ${task.followup_type_name === '检前提醒' ? 'selected' : ''}>检前提醒</option>
-                                                        <option value="预约确认" ${task.followup_type_name === '预约确认' ? 'selected' : ''}>预约确认</option>
-                                                        <option value="年度复查提醒" ${task.followup_type_name === '年度复查提醒' ? 'selected' : ''}>年度复查提醒</option>
-                                                        <option value="健康教育随访" ${task.followup_type_name === '健康教育随访' ? 'selected' : ''}>健康教育随访</option>
-                                                        <option value="营养指导随访" ${task.followup_type_name === '营养指导随访' ? 'selected' : ''}>营养指导随访</option>
-                                                        <option value="用药指导随访" ${task.followup_type_name === '用药指导随访' ? 'selected' : ''}>用药指导随访</option>
-                                                        <option value="定期随访" ${task.followup_type_name === '定期随访' ? 'selected' : ''}>定期随访</option>
-                                                        <option value="生活方式指导" ${task.followup_type_name === '生活方式指导' ? 'selected' : ''}>生活方式指导</option>
-                                                        <option value="其他" ${task.followup_type_name === '其他' ? 'selected' : ''}>其他</option>
+                                                        <!-- 将通过JavaScript从Followup_Task_Dict表动态加载 -->
                                                     </select>
                                                 </div>
                                             </div>
@@ -390,9 +375,35 @@
                                         <div class="row">
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
+                                                    <label class="form-label">任务状态 <span class="text-danger">*</span></label>
+                                                    <select class="form-select" id="editTaskStatus" name="status" required>
+                                                        <option value="pending" ${(task.status || 'pending') === 'pending' ? 'selected' : ''}>待处理</option>
+                                                        <option value="processing" ${task.status === 'processing' ? 'selected' : ''}>处理中</option>
+                                                        <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>已完成</option>
+                                                        <option value="cancelled" ${task.status === 'cancelled' ? 'selected' : ''}>已取消</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                                                            <div class="form-group mb-3">
+                                                <label class="form-label">联系方式</label>
+                                                <select class="form-select" id="editTaskContactMethod" name="contact_method">
+                                                    <option value="phone" ${(task.contact_method || 'phone') === 'phone' ? 'selected' : ''}>电话</option>
+                                                    <option value="enterprise-wechat" ${task.contact_method === 'enterprise-wechat' ? 'selected' : ''}>企业微信</option>
+                                                    <option value="sms" ${task.contact_method === 'sms' ? 'selected' : ''}>短信</option>
+                                                    <option value="video" ${task.contact_method === 'video' ? 'selected' : ''}>视频</option>
+                                                    <option value="other" ${task.contact_method === 'other' ? 'selected' : ''}>其他</option>
+                                                </select>
+                                            </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group mb-3">
                                                     <label class="form-label">任务起始时间 <span class="text-danger">*</span></label>
                                                     <input type="datetime-local" class="form-control" id="editTaskStartDateTime" name="startDateTime" 
-                                                           value="${task.startDateTime ? formatDateTimeLocal(task.startDateTime) : ''}" required>
+                                                           value="${task.startDateTime ? formatDateTimeLocal(task.startDateTime) : ''}" required onchange="validateEditTaskTimes()">
                                                     <small class="form-text text-muted">任务开始的时间</small>
                                                 </div>
                                             </div>
@@ -400,7 +411,7 @@
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">任务截止时间 <span class="text-danger">*</span></label>
                                                     <input type="datetime-local" class="form-control" id="editTaskEndDateTime" name="endDateTime" 
-                                                           value="${task.endDateTime ? formatDateTimeLocal(task.endDateTime) : ''}" required>
+                                                           value="${task.endDateTime ? formatDateTimeLocal(task.endDateTime) : ''}" required onchange="validateEditTaskTimes()">
                                                     <small class="form-text text-muted">任务结束的时间，必须晚于开始时间</small>
                                                 </div>
                                             </div>
@@ -410,20 +421,17 @@
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">客服人员 <span class="text-danger">*</span></label>
-                                                    <select class="form-select" id="editTaskAssignee" name="assignee" required>
+                                                    <select class="form-select" id="editTaskAssignee" name="staff_id" required>
                                                         <option value="">请选择客服人员</option>
-                                                        <option value="张帅" ${task.staff_name === '张帅' ? 'selected' : ''}>张帅</option>
-                                                        <option value="李医生" ${task.staff_name === '李医生' ? 'selected' : ''}>李医生</option>
-                                                        <option value="王护士" ${task.staff_name === '王护士' ? 'selected' : ''}>王护士</option>
-                                                        <option value="陈健管师" ${task.staff_name === '陈健管师' ? 'selected' : ''}>陈健管师</option>
+                                                        <!-- 将通过JavaScript从用户表动态加载（健管师角色） -->
                                                     </select>
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">任务权重</label>
-                                                    <input type="number" class="form-control" id="editTaskWeight" name="weight" 
-                                                           min="1" max="200" value="${task.weight || 5}" placeholder="任务权重分值">
+                                                    <input type="number" class="form-control" id="editTaskWeight" name="weight_score" 
+                                                           min="1" max="200" value="${task.weight_score || 5}" placeholder="任务权重分值" disabled>
                                                     <small class="form-text text-muted">权重分值将根据任务类型自动填充</small>
                                                 </div>
                                             </div>
@@ -433,23 +441,9 @@
                                             <div class="col-md-12">
                                                 <div class="form-group mb-3">
                                                     <label class="form-label">关联订单</label>
-                                                    <select class="form-select" id="editTaskOrderId" name="orderId">
+                                                    <select class="form-select" id="editTaskOrderId" name="order_id">
                                                         <option value="">请选择体检记录（可选）</option>
                                                         <!-- 选项将通过JavaScript从订单表动态加载 -->
-                                                    </select>
-                                                    <small class="form-text text-muted">显示当前客户的体检记录列表</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="row">
-                                            <div class="col-md-12">
-                                                <div class="form-group mb-3">
-                                                    <label class="form-label">关联订单</label>
-                                                    <select class="form-select" id="editTaskOrderId" name="orderId">
-                                                        <option value="">请选择体检记录（可选）</option>
-                                                        <option value="order_1" ${task.order_id === 'order_1' ? 'selected' : ''}>2024年度体检 - 基础套餐</option>
-                                                        <option value="order_2" ${task.order_id === 'order_2' ? 'selected' : ''}>2023年度体检 - 高级套餐</option>
                                                     </select>
                                                     <small class="form-text text-muted">显示当前客户的体检记录列表</small>
                                                 </div>
@@ -468,6 +462,9 @@
                                 <div class="modal-footer">
                                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                         <i class="fas fa-times me-1"></i>取消
+                                    </button>
+                                    <button type="button" class="btn btn-danger" onclick="deleteTask(${task.id})" style="margin-right: auto;">
+                                        <i class="fas fa-trash me-1"></i>删除任务
                                     </button>
                                     <button type="button" class="btn btn-success" onclick="executeTaskFromModal(${task.id})">
                                         <i class="fas fa-play me-1"></i>执行任务
@@ -490,9 +487,248 @@
                 // 添加新的模态框到页面
                 document.body.insertAdjacentHTML('beforeend', modalHtml);
                 
+                // 初始化编辑任务表单数据
+                await initializeEditTaskForm(task);
+                
                 // 显示模态框
                 const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
                 modal.show();
+            }
+            
+            // 初始化编辑任务表单数据
+            async function initializeEditTaskForm(task) {
+                try {
+                    // 加载任务类型
+                    await loadEditTaskTypes(task);
+                    
+                    // 加载客服人员
+                    await loadEditStaffMembers(task);
+                    
+                    // 加载关联订单
+                    await loadEditExamRecords(task);
+                    
+                    // 设置时间验证
+                    setupEditTimeValidation();
+                    
+                    console.log('编辑任务表单初始化完成');
+                } catch (error) {
+                    console.error('初始化编辑任务表单失败:', error);
+                }
+            }
+            
+            // 加载任务类型（编辑用）
+            async function loadEditTaskTypes(task) {
+                try {
+                    const response = await fetch('/followup-task-dict');
+                    if (response.ok) {
+                        const taskTypes = await response.json();
+                        const select = document.getElementById('editTaskType');
+                        
+                        // 清空现有选项
+                        select.innerHTML = '<option value="">请选择任务类型</option>';
+                        
+                        // 添加启用的任务类型
+                        const activeTypes = taskTypes.filter(type => type.is_active === 1);
+                        
+                        activeTypes.forEach(type => {
+                            const option = document.createElement('option');
+                            option.value = type.id;
+                            option.textContent = type.name;
+                            option.dataset.weight = type.weight_score;
+                            
+                            // 如果是当前任务的类型，则选中
+                            if (type.id === task.dict_id || type.name === task.followup_type_name) {
+                                option.selected = true;
+                            }
+                            
+                            select.appendChild(option);
+                        });
+                        
+                        // 监听任务类型变化，自动填充权重
+                        select.addEventListener('change', function() {
+                            const weightInput = document.getElementById('editTaskWeight');
+                            const selectedOption = this.options[this.selectedIndex];
+                            
+                            if (selectedOption && selectedOption.value && selectedOption.dataset.weight) {
+                                const weight = selectedOption.dataset.weight;
+                                weightInput.value = weight;
+                                console.log(`任务类型权重已自动填充: ${weight}`);
+                            } else {
+                                weightInput.value = '';
+                            }
+                        });
+                        
+                        // 触发一次change事件以设置初始权重
+                        select.dispatchEvent(new Event('change'));
+                        
+                    } else {
+                        console.error('获取任务类型失败');
+                    }
+                } catch (error) {
+                    console.error('加载任务类型失败:', error);
+                }
+            }
+            
+            // 加载客服人员（编辑用）
+            async function loadEditStaffMembers(task) {
+                try {
+                    // 获取健管师用户列表
+                    const userResponse = await fetch('/api/users/health-managers');
+                    let users = [];
+                    
+                    if (!userResponse.ok) {
+                        console.warn('获取健管师列表失败，使用所有用户作为备选');
+                        // 如果健管师接口失败，回退到所有用户
+                        const allUsersResponse = await fetch('/api/users');
+                        if (allUsersResponse.ok) {
+                            const allUsers = await allUsersResponse.json();
+                            users = allUsers.filter(user => user.enable);
+                        }
+                    } else {
+                        users = await userResponse.json();
+                    }
+                    
+                    const select = document.getElementById('editTaskAssignee');
+                    select.innerHTML = '<option value="">请选择客服人员</option>';
+                    
+                    users.forEach(user => {
+                        const option = document.createElement('option');
+                        option.value = user.ID || user.id;  // 兼容不同的字段名
+                        option.textContent = user.name;
+                        
+                        // 如果是当前任务的负责人，则选中
+                        if ((user.ID || user.id) === task.staff_id || user.name === task.staff_name) {
+                            option.selected = true;
+                        }
+                        
+                        select.appendChild(option);
+                    });
+                    
+                } catch (error) {
+                    console.error('加载客服人员失败:', error);
+                    const select = document.getElementById('editTaskAssignee');
+                    select.innerHTML = '<option value="">请选择客服人员</option>';
+                }
+            }
+            
+            // 加载关联订单（编辑用）
+            async function loadEditExamRecords(task) {
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    
+                    if (!customerId) {
+                        console.warn('没有客户ID，无法加载体检记录');
+                        return;
+                    }
+                    
+                    console.log('正在加载客户ID:', customerId, '的体检记录');
+                    
+                    const response = await fetch(`/api/orders?customerId=${customerId}`);
+                    if (response.ok) {
+                        const orders = await response.json();
+                        const select = document.getElementById('editTaskOrderId');
+                        
+                        // 清空现有选项
+                        select.innerHTML = '<option value="">请选择体检记录（可选）</option>';
+                        
+                        console.log('获取到的订单数据:', orders);
+                        
+                        if (orders && orders.length > 0) {
+                            orders.forEach(order => {
+                                const option = document.createElement('option');
+                                option.value = order.ID;
+                                
+                                // 构建显示文本：套餐名称 - 医院名称 - 体检时间 - 订单号
+                                let displayText = '';
+                                const displayParts = [];
+                                
+                                // 套餐名称 (字段名为 pkgName 或 pkg_name)
+                                if (order.pkgName || order.pkg_name) {
+                                    displayParts.push(order.pkgName || order.pkg_name);
+                                }
+                                
+                                // 医院名称 (字段名为 checkGroupName 或 Check_Group_Name)
+                                if (order.checkGroupName || order.Check_Group_Name) {
+                                    displayParts.push(order.checkGroupName || order.Check_Group_Name);
+                                }
+                                
+                                // 体检时间 (字段名为 orderTime 或 Order_Time)
+                                if (order.orderTime || order.Order_Time) {
+                                    const orderDate = new Date(order.orderTime || order.Order_Time).toLocaleDateString('zh-CN');
+                                    displayParts.push(`体检：${orderDate}`);
+                                }
+                                
+                                // 订单号 (字段名为 orderCode 或 Order_Code)
+                                if (order.orderCode || order.Order_Code) {
+                                    displayParts.push(`订单：${order.orderCode || order.Order_Code}`);
+                                }
+                                
+                                // 如果都为空，使用默认显示
+                                displayText = displayParts.length > 0 ? displayParts.join(' - ') : `订单${order.ID}`;
+                                
+                                option.textContent = displayText;
+                                
+                                // 如果是当前任务的关联订单，则选中
+                                if (order.ID === task.order_id) {
+                                    option.selected = true;
+                                }
+                                
+                                select.appendChild(option);
+                            });
+                            
+                            console.log('已加载', orders.length, '个体检记录到下拉框');
+                        } else {
+                            console.log('该客户暂无体检记录');
+                        }
+                    } else {
+                        console.error('获取体检记录失败:', response.status, response.statusText);
+                    }
+                } catch (error) {
+                    console.error('加载体检记录失败:', error);
+                }
+            }
+            
+            // 设置编辑表单的时间验证
+            function setupEditTimeValidation() {
+                const startTimeInput = document.getElementById('editTaskStartDateTime');
+                const endTimeInput = document.getElementById('editTaskEndDateTime');
+                
+                if (startTimeInput && endTimeInput) {
+                    window.validateEditTaskTimes = function() {
+                        const startTime = new Date(startTimeInput.value);
+                        const endTime = new Date(endTimeInput.value);
+                        
+                        if (startTimeInput.value && endTimeInput.value) {
+                            if (endTime <= startTime) {
+                                endTimeInput.setCustomValidity('结束时间必须晚于开始时间');
+                                endTimeInput.classList.add('is-invalid');
+                                
+                                // 添加错误提示
+                                let errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
+                                if (!errorDiv) {
+                                    errorDiv = document.createElement('div');
+                                    errorDiv.className = 'time-validation-error text-danger small mt-1';
+                                    endTimeInput.parentNode.appendChild(errorDiv);
+                                }
+                                errorDiv.textContent = '结束时间必须晚于开始时间';
+                                
+                                return false;
+                            } else {
+                                endTimeInput.setCustomValidity('');
+                                endTimeInput.classList.remove('is-invalid');
+                                
+                                // 移除错误提示
+                                const errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
+                                if (errorDiv) {
+                                    errorDiv.remove();
+                                }
+                                return true;
+                            }
+                        }
+                        return true;
+                    };
+                }
             }
             
             // 显示任务执行模态框（随访方式选择）
@@ -700,48 +936,78 @@
             }
             
             // 保存任务详情
-            window.saveTaskDetails = function() {
+            window.saveTaskDetails = async function() {
                 const form = document.getElementById('taskDetailsForm');
                 if (!form) return;
                 
                 const taskId = document.getElementById('editTaskId').value;
-                const formData = {
-                    type: document.getElementById('editTaskType').value,
-                    priority: document.getElementById('editTaskPriority').value,
-                    assignee: document.getElementById('editTaskAssignee').value,
-                    startDateTime: document.getElementById('editTaskStartDateTime').value,
-                    endDateTime: document.getElementById('editTaskEndDateTime').value,
-                    weight: document.getElementById('editTaskWeight').value,
-                    orderId: document.getElementById('editTaskOrderId').value,
-                    notes: document.getElementById('editTaskNotes').value
-                };
+                // 验证时间
+                if (!window.validateEditTaskTimes()) {
+                    return;
+                }
+                
+                                    const formData = {
+                        dict_id: parseInt(document.getElementById('editTaskType').value) || null,
+                        priority: document.getElementById('editTaskPriority').value || null,
+                        status: document.getElementById('editTaskStatus').value,
+                        contact_method: document.getElementById('editTaskContactMethod').value,
+                        staff_id: parseInt(document.getElementById('editTaskAssignee').value) || null,
+                        startDateTime: document.getElementById('editTaskStartDateTime').value,
+                        endDateTime: document.getElementById('editTaskEndDateTime').value,
+                        weight_score: parseInt(document.getElementById('editTaskWeight').value) || null,
+                        order_id: parseInt(document.getElementById('editTaskOrderId').value) || null,
+                        notes: document.getElementById('editTaskNotes').value || null
+                    };
                 
                 console.log('保存任务详情:', taskId, formData);
+                
+                // 提交到数据库
+                try {
+                    const response = await fetch(`/followup-task/${taskId}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`保存失败: ${response.status} ${response.statusText}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('任务保存成功:', result);
+                    showMessage('任务保存成功', 'success');
+                    
+                } catch (error) {
+                    console.error('保存任务失败:', error);
+                    showMessage('保存任务失败: ' + error.message, 'error');
+                    return;
+                }
                 
                 // 更新缓存中的任务数据
                 if (window.currentTaskData) {
                     const taskIndex = window.currentTaskData.findIndex(t => t.id == taskId);
                     if (taskIndex !== -1) {
                         Object.assign(window.currentTaskData[taskIndex], {
-                            followup_type_name: formData.type,
+                            dict_id: formData.dict_id,
                             priority: formData.priority,
-                            staff_name: formData.assignee,
+                            status: formData.status,
+                            contact_method: formData.contact_method,
+                            staff_id: formData.staff_id,
                             startDateTime: formData.startDateTime,
                             endDateTime: formData.endDateTime,
-                            weight: formData.weight,
-                            order_id: formData.orderId,
+                            weight_score: formData.weight_score,
+                            order_id: formData.order_id,
                             notes: formData.notes
                         });
                         
                         // 重新渲染任务列表
-                        loadAndRenderTasks();
+                        await loadAndRenderTasks();
                         
                         // 如果日历正在显示，刷新日历
-                        if (window.calendar && typeof window.calendar.refetchEvents === 'function') {
-                            // 重新初始化日历以加载新数据
-                            if (typeof initCalendar === 'function') {
-                                initCalendar();
-                            }
+                        if (typeof window.initCalendar === 'function') {
+                            await window.initCalendar();
                         }
                     }
                 }
@@ -753,6 +1019,49 @@
                 }
                 
                 showMessage('任务详情已保存', 'success');
+            }
+            
+            // 删除任务
+            window.deleteTask = async function(taskId) {
+                if (!confirm('确定要删除这个任务吗？此操作不可撤销。')) {
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`/followup-task/${taskId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`删除失败: ${response.status} ${response.statusText}`);
+                    }
+                    
+                    console.log('任务删除成功:', taskId);
+                    showMessage('任务删除成功', 'success');
+                    
+                    // 首先关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    // 从缓存中移除任务
+                    if (window.currentTaskData) {
+                        window.currentTaskData = window.currentTaskData.filter(t => t.id != taskId);
+                        
+                        // 重新渲染任务列表
+                        await loadAndRenderTasks();
+                        
+                        // 如果日历正在显示，刷新日历
+                        if (typeof window.initCalendar === 'function') {
+                            await window.initCalendar();
+                        }
+                    }
+                    
+                } catch (error) {
+                    console.error('删除任务失败:', error);
+                    showMessage('删除任务失败: ' + error.message, 'error');
+                }
             }
             
             // 从模态框执行任务
