@@ -118,7 +118,8 @@
             font-weight: 500;
             text-transform: uppercase;
             letter-spacing: 0.3px;
-            background: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.9);
+            color: #495057;
             backdrop-filter: blur(10px);
         }
         
@@ -289,6 +290,38 @@
             border-color: #007bff;
         }
         
+        /* 表格布局样式 */
+        .field-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+        
+        .field-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+        
+        .field-table td:first-child {
+            background: #f8f9fa;
+            color: #495057;
+            font-weight: 600;
+            font-size: 12px;
+            width: 80px;
+            white-space: nowrap;
+        }
+        
+        .field-table td:last-child {
+            color: #212529;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .field-table tr:last-child td {
+            border-bottom: none;
+        }
+        
         /* 任务部分样式 */
         .task-section {
             border-bottom: 1px solid #e9ecef;
@@ -313,7 +346,14 @@
         }
         
         .records-content {
-            padding: 8px 16px 16px;
+            padding: 8px 16px 8px;
+        }
+        
+        .records-footer {
+            padding: 12px 16px;
+            background: #f1f3f4;
+            border-top: 1px solid #e9ecef;
+            text-align: center;
         }
         
         /* 单条随访记录样式 */
@@ -339,7 +379,28 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            margin-bottom: 8px;
+            margin-bottom: 12px;
+            padding: 12px 16px 8px;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .record-title {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            color: #1976d2;
+            font-size: 14px;
+        }
+        
+        .record-result-badge {
+            background: #4caf50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-left: 8px;
         }
         
         .record-info {
@@ -386,12 +447,26 @@
             font-size: 11px;
         }
         
+        .record-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-xs {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+        
         .record-time {
             font-size: 11px;
-            color: #6c757d;
+            color: #1976d2;
+            font-weight: 500;
             white-space: nowrap;
-            margin-left: 8px;
         }
+        
+
         
         .record-content {
             font-size: 13px;
@@ -435,24 +510,32 @@
         
         /* 响应式设计 */
         @media (max-width: 768px) {
-            .record-info {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 4px;
+            .field-table td:first-child {
+                width: 70px;
+                font-size: 11px;
+            }
+            
+            .field-table td:last-child {
+                font-size: 12px;
             }
             
             .record-header {
                 flex-direction: column;
                 gap: 8px;
+                align-items: flex-start;
             }
             
-            .record-time {
-                margin-left: 0;
+            .record-actions {
+                align-self: flex-end;
             }
             
             .task-title {
                 flex-wrap: wrap;
                 gap: 4px;
+            }
+            
+            .record-title {
+                flex-wrap: wrap;
             }
         }
     </style>
@@ -614,6 +697,19 @@
                     const recordsData = await response.json();
                     const allRecords = recordsData.data || [];
                     
+                    // 获取用户信息以显示执行人员姓名
+                    const usersResponse = await fetch('/api/users');
+                    let users = [];
+                    if (usersResponse.ok) {
+                        users = await usersResponse.json();
+                    }
+                    
+                    // 为记录添加执行人员姓名
+                    allRecords.forEach(record => {
+                        const user = users.find(u => (u.ID || u.id) === record.staffId);
+                        record.staffName = user ? user.name : '未知人员';
+                    });
+                    
                     // 创建任务-记录映射
                     const taskRecordMap = new Map();
                     const usedRecordIds = new Set();
@@ -703,24 +799,66 @@
                             new Date(record.createTime).toLocaleString('zh-CN') : '未知时间';
                         
                         const contactMethodText = getContactMethodText(record.contactMethod);
-                        const durationText = record.callDuration ? `${Math.round(record.callDuration / 60)}分钟` : '';
-                        const cooperationText = record.customerCooperation ? `配合度: ${record.customerCooperation}/5` : '';
+                        // 修复时长显示：小于60秒显示秒数，大于等于60秒显示分钟数
+                        let durationText = '';
+                        if (record.callDuration) {
+                            if (record.callDuration < 60) {
+                                durationText = `${record.callDuration}秒`;
+                            } else {
+                                const minutes = Math.floor(record.callDuration / 60);
+                                const seconds = record.callDuration % 60;
+                                if (seconds > 0) {
+                                    durationText = `${minutes}分${seconds}秒`;
+                                } else {
+                                    durationText = `${minutes}分钟`;
+                                }
+                            }
+                        }
+                        const cooperationText = record.customerCooperation ? `${record.customerCooperation}/5分` : '';
                         
                         return `
                             <div class="followup-record-item">
                                 <div class="record-header">
-                                    <div class="record-info">
-                                        <span class="record-method">
-                                            <i class="${getContactMethodIcon(record.contactMethod)}"></i>
-                                            ${contactMethodText}
-                                        </span>
-                                        <span class="record-result">${record.contactResult}</span>
-                                        ${durationText ? `<span class="record-duration">${durationText}</span>` : ''}
-                                        ${cooperationText ? `<span class="record-cooperation">${cooperationText}</span>` : ''}
+                                    <div class="record-title">
+                                        <i class="${getContactMethodIcon(record.contactMethod)} me-2"></i>
+                                        <span>${contactMethodText}</span>
+                                        <span class="record-result-badge">${record.contactResult}</span>
                                     </div>
-                                    <span class="record-time">${createTimeStr}</span>
+                                    <div class="record-actions">
+                                        <span class="record-time">${createTimeStr}</span>
+                                        <button class="btn btn-outline-secondary btn-xs" onclick="viewFollowupRecord(${record.id})" title="查看记录详情">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="record-content">${record.content || '无记录内容'}</div>
+                                <table class="field-table">
+                                    <tr>
+                                        <td>执行人员</td>
+                                        <td><i class="fas fa-user text-primary me-1"></i>${record.staffName || '未知人员'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>记录时间</td>
+                                        <td><i class="fas fa-clock text-info me-1"></i>${createTimeStr}</td>
+                                    </tr>
+                                    ${durationText ? `
+                                        <tr>
+                                            <td>通话时长</td>
+                                            <td><i class="fas fa-phone text-success me-1"></i>${durationText}</td>
+                                        </tr>
+                                    ` : ''}
+                                    ${cooperationText ? `
+                                        <tr>
+                                            <td>配合度</td>
+                                            <td><i class="fas fa-star text-warning me-1"></i>${cooperationText}</td>
+                                        </tr>
+                                    ` : ''}
+                                    ${record.content ? `
+                                        <tr>
+                                            <td>记录内容</td>
+                                            <td><i class="fas fa-file-alt text-secondary me-1"></i>${record.content}</td>
+                                        </tr>
+                                    ` : ''}
+                                </table>
                             </div>
                         `;
                     }).join('');
@@ -749,39 +887,35 @@
                             </div>
                             
                             <div class="task-card-body">
-                                <div class="task-meta">
-                                    <div class="meta-item">
-                                        <i class="fas fa-play-circle text-success"></i>
-                                        <span class="meta-value">${startTimeStr}</span>
-                                    </div>
-                                    <div class="meta-item">
-                                        <i class="fas fa-stop-circle text-danger"></i>
-                                        <span class="meta-value">${endTimeStr}</span>
-                                    </div>
-                                    <div class="meta-item">
-                                        <i class="fas fa-user"></i>
-                                        <span class="meta-value">${task.staff_name || '未分配'}</span>
-                                    </div>
-                                    <div class="meta-item">
-                                        <i class="fas fa-flag"></i>
-                                        <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
-                                    </div>
-                                </div>
-                                
-                                ${task.notes ? `
-                                    <div class="task-notes">
-                                        <i class="fas fa-sticky-note"></i>
-                                        <span>${task.notes}</span>
-                                    </div>
-                                ` : ''}
+                                <table class="field-table">
+                                    <tr>
+                                        <td>开始时间</td>
+                                        <td><i class="fas fa-play-circle text-success me-1"></i>${startTimeStr}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>结束时间</td>
+                                        <td><i class="fas fa-stop-circle text-danger me-1"></i>${endTimeStr}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>负责人员</td>
+                                        <td><i class="fas fa-user text-primary me-1"></i>${task.staff_name || '未分配'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>优先级</td>
+                                        <td><i class="fas fa-flag text-warning me-1"></i><span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span></td>
+                                    </tr>
+                                    ${task.notes ? `
+                                        <tr>
+                                            <td>备注</td>
+                                            <td><i class="fas fa-sticky-note text-info me-1"></i>${task.notes}</td>
+                                        </tr>
+                                    ` : ''}
+                                </table>
                             </div>
                             
                             <div class="task-card-footer">
                                 <button class="btn btn-outline-primary btn-sm" onclick="viewTask(${task.id})">
                                     <i class="fas fa-eye me-1"></i>查看详情
-                                </button>
-                                <button class="btn btn-primary btn-sm" onclick="addFollowupRecord(${task.id})">
-                                    <i class="fas fa-plus me-1"></i>添加记录
                                 </button>
                             </div>
                         </div>
@@ -793,6 +927,11 @@
                             </div>
                             <div class="records-content">
                                 ${recordsHTML}
+                            </div>
+                            <div class="records-footer">
+                                <button class="btn btn-primary btn-sm" onclick="addFollowupRecord(${task.id})">
+                                    <i class="fas fa-plus me-1"></i>添加记录
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -828,6 +967,13 @@
                 console.log('添加随访记录，任务ID:', taskId);
                 // 这里可以打开新建随访记录的模态框
                 showMessage('添加随访记录功能待实现', 'info');
+            };
+            
+            // 查看随访记录详情函数
+            window.viewFollowupRecord = function(recordId) {
+                console.log('查看随访记录详情，记录ID:', recordId);
+                // 这里可以打开随访记录详情模态框
+                showMessage('查看随访记录详情功能待实现', 'info');
             };
             
             // 生成任务卡片HTML
