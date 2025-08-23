@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   Query,
@@ -16,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { FollowupRecordService } from './followup-record.service';
 import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
+import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
 import { FollowupRecord } from './entities/followup-record.entity';
 import { AuthGuard } from '../auth/auth.guard';
 
@@ -131,5 +133,59 @@ export class FollowupRecordController {
       message: '获取任务随访记录成功',
       data: records,
     };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: '根据ID获取单个随访记录' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    type: FollowupRecord,
+  })
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord;
+  }> {
+    const record = await this.followupRecordService.findOne(+id);
+    return {
+      code: 200,
+      message: '获取随访记录成功',
+      data: record,
+    };
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: '更新随访记录' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '更新成功',
+    type: FollowupRecord,
+  })
+  @ApiResponse({ status: 400, description: '参数错误' })
+  @ApiResponse({ status: 404, description: '记录不存在' })
+  async update(
+    @Param('id') id: string,
+    @Body() updateFollowupRecordDto: UpdateFollowupRecordDto,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord;
+  }> {
+    try {
+      const record = await this.followupRecordService.update(+id, updateFollowupRecordDto);
+      return {
+        code: 200,
+        message: '随访记录更新成功',
+        data: record,
+      };
+    } catch (error) {
+      console.error('更新随访记录失败:', error);
+      throw error;
+    }
   }
 }

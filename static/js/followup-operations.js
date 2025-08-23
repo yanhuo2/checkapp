@@ -1797,6 +1797,11 @@ async function submitFollowupRecord() {
         return;
     }
     
+    // 检查是否为编辑模式
+    const saveBtn = document.querySelector('#saveFollowupRecord');
+    const recordId = saveBtn ? saveBtn.getAttribute('data-record-id') : null;
+    const isEditMode = !!recordId;
+    
     // 获取单选框的值
     const contactMethodRadio = document.querySelector('input[name="contact-method"]:checked');
     const contactResultRadio = document.querySelector('input[name="contact-result"]:checked');
@@ -1824,22 +1829,39 @@ async function submitFollowupRecord() {
         customer_cooperation: cooperationRadio ? parseInt(cooperationRadio.value) : null
     };
     
-    console.log('准备提交的随访记录数据:', formData);
+    // 如果是编辑模式，添加记录ID
+    if (isEditMode) {
+        formData.id = parseInt(recordId);
+    }
+    
+    console.log(isEditMode ? '准备更新的随访记录数据:' : '准备创建的随访记录数据:', formData);
     
     try {
-        // 使用新的Followup_Record API
-        const response = await fetch('/api/followup-record', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        });
+        let response;
+        if (isEditMode) {
+            // 更新记录
+            response = await fetch(`/api/followup-record/${recordId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+        } else {
+            // 创建新记录
+            response = await fetch('/api/followup-record', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+        }
         
         if (response.ok) {
             const result = await response.json();
-            console.log('随访记录创建成功:', result);
-            showMessage('随访记录创建成功', 'success');
+            console.log(isEditMode ? '随访记录更新成功:' : '随访记录创建成功:', result);
+            showMessage(isEditMode ? '随访记录更新成功' : '随访记录创建成功', 'success');
             
             // 关闭模态框
             const modal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
@@ -1854,11 +1876,11 @@ async function submitFollowupRecord() {
             
         } else {
             const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
+            throw new Error(errorData.message || `${isEditMode ? '更新' : '创建'}随访记录失败，状态码: ${response.status}`);
         }
     } catch (error) {
-        console.error('创建随访记录失败:', error);
-        showMessage(`创建随访记录失败: ${error.message}`, 'error');
+        console.error(isEditMode ? '更新随访记录失败:' : '创建随访记录失败:', error);
+        showMessage(`${isEditMode ? '更新' : '创建'}随访记录失败: ${error.message}`, 'error');
     }
 }
 

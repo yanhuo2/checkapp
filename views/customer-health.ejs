@@ -1062,11 +1062,11 @@
                 }
                 
                 // 重置保存按钮
-                const saveBtn = modal.querySelector('#saveFollowupRecord');
-                if (saveBtn) {
-                    saveBtn.textContent = '保存记录';
-                    saveBtn.removeAttribute('data-record-id');
-                    saveBtn.onclick = function() {
+                let saveBtnReset = modal.querySelector('#saveFollowupRecord');
+                if (saveBtnReset) {
+                    saveBtnReset.textContent = '保存记录';
+                    saveBtnReset.removeAttribute('data-record-id');
+                    saveBtnReset.onclick = function() {
                         if (typeof submitFollowupRecord === 'function') {
                             submitFollowupRecord();
                         }
@@ -1100,6 +1100,13 @@
                 
                 const contentField = modal.querySelector('#record-content');
                 if (contentField) contentField.value = '';
+                
+                // 重置按钮为创建模式
+                let saveBtnCreate = modal.querySelector('#saveFollowupRecord');
+                if (saveBtnCreate) {
+                    saveBtnCreate.innerHTML = '<i class="fas fa-save me-1"></i>创建记录';
+                    saveBtnCreate.removeAttribute('data-record-id');
+                }
             }
             
             // 获取当前登录用户信息
@@ -1242,6 +1249,38 @@
                                     taskStatusDisplay.className = 'badge ' + getTaskStatusClass(task.status);
                                 }
                                 
+                                // 优先级
+                                const taskPriorityDisplay = document.getElementById('task-priority-display');
+                                if (taskPriorityDisplay) {
+                                    // 将英文优先级转换为中文
+                                    const priorityMap = {
+                                        'high': '高',
+                                        'medium': '中', 
+                                        'low': '低',
+                                        'urgent': '紧急',
+                                        'normal': '普通'
+                                    };
+                                    const priorityText = priorityMap[task.priority] || task.priority || '-';
+                                    taskPriorityDisplay.textContent = priorityText;
+                                    // 根据优先级设置不同颜色
+                                    let priorityClass = 'badge bg-info';
+                                    if (task.priority === 'high' || task.priority === '高' || task.priority === 'urgent') {
+                                        priorityClass = 'badge bg-danger';
+                                    } else if (task.priority === 'medium' || task.priority === '中' || task.priority === 'normal') {
+                                        priorityClass = 'badge bg-warning';
+                                    } else if (task.priority === 'low' || task.priority === '低') {
+                                        priorityClass = 'badge bg-success';
+                                    }
+                                    taskPriorityDisplay.className = priorityClass;
+                                }
+                                
+                                // 任务权重
+                                const taskWeightDisplay = document.getElementById('task-weight-display');
+                                if (taskWeightDisplay) {
+                                    const weightScore = task.weight_score || task.weightScore || task.weight;
+                                    taskWeightDisplay.textContent = weightScore ? `${weightScore}分` : '-';
+                                }
+                                
                                 const taskStartTimeDisplay = document.getElementById('task-start-time-display');
                                 if (taskStartTimeDisplay) {
                                     taskStartTimeDisplay.textContent = task.startDateTime ? 
@@ -1254,9 +1293,65 @@
                                         new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
                                 }
                                 
+                                // 所属订单
+                                const taskOrderDisplay = document.getElementById('task-order-display');
+                                if (taskOrderDisplay) {
+                                    if (task.order_info) {
+                                        // 如果有详细订单信息，显示体检套餐+时间+订单号格式
+                                        const pkgName = task.order_info.pkgName || task.order_info.pkg_name || '体检套餐';
+                                        const orderTime = task.order_info.orderTime || task.order_info.order_time;
+                                        const orderCode = task.order_info.orderCode || task.order_info.order_code || task.order_id;
+                                        
+                                        let orderText = pkgName;
+                                        if (orderTime) {
+                                            const timeStr = new Date(orderTime).toLocaleDateString('zh-CN');
+                                            orderText += ` ${timeStr}`;
+                                        }
+                                        if (orderCode) {
+                                            orderText += ` 订单号:${orderCode}`;
+                                        }
+                                        taskOrderDisplay.textContent = orderText;
+                                    } else if (task.order_id) {
+                                        taskOrderDisplay.textContent = `订单 #${task.order_id}`;
+                                    } else {
+                                        taskOrderDisplay.textContent = '-';
+                                    }
+                                }
+                                
+                                // 创建时间
+                                const taskCreateTimeDisplay = document.getElementById('task-create-time-display');
+                                if (taskCreateTimeDisplay) {
+                                    taskCreateTimeDisplay.textContent = task.create_time || task.createTime ? 
+                                        new Date(task.create_time || task.createTime).toLocaleString('zh-CN') : '-';
+                                }
+                                
+                                // 更新时间
+                                const taskUpdateTimeDisplay = document.getElementById('task-update-time-display');
+                                if (taskUpdateTimeDisplay) {
+                                    taskUpdateTimeDisplay.textContent = task.update_time || task.updateTime ? 
+                                        new Date(task.update_time || task.updateTime).toLocaleString('zh-CN') : '-';
+                                }
+                                
                                 const taskStaffDisplay = document.getElementById('task-staff-display');
                                 if (taskStaffDisplay) {
                                     taskStaffDisplay.textContent = task.staff_name || '-';
+                                }
+                                
+                                // 联系方式
+                                const taskContactMethodDisplay = document.getElementById('task-contact-method-display');
+                                if (taskContactMethodDisplay) {
+                                    // 将英文联系方式转换为中文
+                                    const contactMethodMap = {
+                                        'phone': '电话',
+                                        'wechat': '微信',
+                                        'sms': '短信',
+                                        'email': '邮件',
+                                        'video': '视频',
+                                        'face_to_face': '面对面'
+                                    };
+                                    const contactMethodValue = task.contact_method || task.contactMethod;
+                                    const contactMethodText = contactMethodMap[contactMethodValue] || contactMethodValue || '-';
+                                    taskContactMethodDisplay.textContent = contactMethodText;
                                 }
                                 
                                 const taskNotesDisplay = document.getElementById('task-notes-display');
@@ -1406,13 +1501,10 @@
                         bsModal.show();
                         
                         // 设置保存按钮为更新模式
-                        const saveBtn = modal.querySelector('#saveFollowupRecord');
-                        if (saveBtn) {
-                            saveBtn.textContent = '更新记录';
-                            saveBtn.setAttribute('data-record-id', record.id);
-                            saveBtn.onclick = function() {
-                                updateFollowupRecord(record.id);
-                            };
+                        let saveBtnEdit = modal.querySelector('#saveFollowupRecord');
+                        if (saveBtnEdit) {
+                            saveBtnEdit.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
+                            saveBtnEdit.setAttribute('data-record-id', record.id);
                         }
                     } else {
                         console.error('找不到随访记录模态框');
