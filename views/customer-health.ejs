@@ -72,6 +72,196 @@
             color: white !important;
         }
         
+        /* 任务卡片样式 - 紧凑版 */
+        .task-card {
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-color: #007bff;
+        }
+        
+        .task-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            position: relative;
+        }
+        
+        .task-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .task-title i {
+            font-size: 14px;
+        }
+        
+        .task-status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .task-card-body {
+            padding: 12px 16px;
+        }
+        
+        .task-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #6c757d;
+            min-width: 0;
+            flex: 1;
+        }
+        
+        .meta-item i {
+            width: 12px;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        
+        .meta-label {
+            font-size: 11px;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+        
+        .meta-value {
+            font-size: 11px;
+            color: #495057;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .priority-badge {
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .priority-high {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .priority-normal {
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+        
+        .priority-low {
+            background-color: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .task-notes {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 3px solid #007bff;
+            margin-top: 8px;
+        }
+        
+        .task-notes i {
+            color: #6c757d;
+            margin-top: 1px;
+            font-size: 11px;
+        }
+        
+        .task-notes span {
+            font-size: 12px;
+            color: #495057;
+            line-height: 1.4;
+        }
+        
+        .task-card-footer {
+            padding: 10px 16px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+        
+        .task-card-footer .btn {
+            border-radius: 4px;
+            font-weight: 500;
+            text-transform: none;
+            transition: all 0.2s ease;
+            font-size: 12px;
+            padding: 4px 8px;
+        }
+        
+        .task-card-footer .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 不同任务类型的卡片头部颜色 */
+        .recent-task .task-card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .future-task .task-card-header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .completed-task .task-card-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .task-meta {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            
+            .task-card-footer {
+                flex-direction: column;
+            }
+            
+            .task-card-footer .btn {
+                width: 100%;
+            }
+        }
+        
         .task-modal-header.bg-danger {
             background-color: #dc3545 !important;
             border-bottom: 1px solid #dc3545 !important;
@@ -215,13 +405,23 @@
             
             // 生成任务卡片HTML
             function generateTaskCard(task, type) {
-                const timeStr = task.startDateTime ? 
+                // 格式化开始时间
+                const startTimeStr = task.startDateTime ? 
                     new Date(task.startDateTime).toLocaleString('zh-CN', {
                         month: 'numeric',
                         day: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit'
-                    }) : '未设置时间';
+                    }) : '未设置';
+                
+                // 格式化结束时间
+                const endTimeStr = task.endDateTime ? 
+                    new Date(task.endDateTime).toLocaleString('zh-CN', {
+                        month: 'numeric',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : '未设置';
                     
                 const statusText = type === 'completed' ? '已完成' : 
                                  type === 'future' ? '未来任务' : '待处理';
@@ -230,27 +430,46 @@
                                    task.priority === 'low' ? '低' : '普通';
                 
                 return `
-                    <div class="task-record-item ${type}-task" data-task-id="${task.id}">
-                        <div class="record-header">
-                            <div class="record-info">
-                                <div class="record-title">
-                                    <i class="fas fa-calendar-check text-primary"></i>
-                                    ${task.followup_type_name || '随访任务'}
-                                </div>
-                                <div class="record-meta">
-                                    <span><i class="fas fa-clock me-1"></i>${timeStr}</span>
-                                    <span><i class="fas fa-user me-1"></i>${task.staff_name || '未分配'}</span>
-                                    <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
-                                </div>
+                    <div class="task-card ${type}-task" data-task-id="${task.id}">
+                        <div class="task-card-header">
+                            <div class="task-title">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>${task.followup_type_name || '随访任务'}</span>
                             </div>
-                            <div class="task-status task-status-${type}">
+                            <div class="task-status-badge status-${type}">
                                 ${statusText}
                             </div>
                         </div>
-                        <div class="record-content">
-                            <p class="mb-2">${task.notes || '暂无描述'}</p>
+                        
+                        <div class="task-card-body">
+                            <div class="task-meta">
+                                <div class="meta-item">
+                                    <i class="fas fa-play-circle text-success"></i>
+                                    <span class="meta-value">${startTimeStr}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-stop-circle text-danger"></i>
+                                    <span class="meta-value">${endTimeStr}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-user"></i>
+                                    <span class="meta-value">${task.staff_name || '未分配'}</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="fas fa-flag"></i>
+                                    <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
+                                </div>
+                            </div>
+                            
+                            ${task.notes ? `
+                                <div class="task-notes">
+                                    <i class="fas fa-sticky-note"></i>
+                                    <span>${task.notes}</span>
+                                </div>
+                            ` : ''}
                         </div>
-                        <div class="record-actions">
+                        
+                        <div class="task-card-footer">
                             ${type !== 'completed' ? `
                                 <button class="btn btn-primary btn-sm" onclick="executeTask(${task.id})">
                                     <i class="fas fa-play me-1"></i>执行任务
@@ -338,7 +557,7 @@
                 
                 // 创建任务详情编辑模态框HTML
                 const modalHtml = `
-                    <div class="modal fade" id="taskDetailsModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+                    <div class="modal fade" id="taskDetailsModal" tabindex="-1">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content">
                                 <div class="modal-header">
@@ -460,14 +679,11 @@
                                     </form>
                                 </div>
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                        <i class="fas fa-times me-1"></i>取消
-                                    </button>
                                     <button type="button" class="btn btn-danger" onclick="deleteTask(${task.id})" style="margin-right: auto;">
                                         <i class="fas fa-trash me-1"></i>删除任务
                                     </button>
-                                    <button type="button" class="btn btn-success" onclick="executeTaskFromModal(${task.id})">
-                                        <i class="fas fa-play me-1"></i>执行任务
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-1"></i>关闭
                                     </button>
                                     <button type="button" class="btn btn-primary" onclick="saveTaskDetails()">
                                         <i class="fas fa-save me-1"></i>保存修改
@@ -977,6 +1193,40 @@
                     
                     const result = await response.json();
                     console.log('任务保存成功:', result);
+                    
+                    // 更新缓存中的任务数据
+                    if (window.currentTaskData) {
+                        const taskIndex = window.currentTaskData.findIndex(t => t.id == taskId);
+                        if (taskIndex !== -1) {
+                            Object.assign(window.currentTaskData[taskIndex], {
+                                dict_id: formData.dict_id,
+                                priority: formData.priority,
+                                status: formData.status,
+                                contact_method: formData.contact_method,
+                                staff_id: formData.staff_id,
+                                startDateTime: formData.startDateTime,
+                                endDateTime: formData.endDateTime,
+                                weight_score: formData.weight_score,
+                                order_id: formData.order_id,
+                                notes: formData.notes
+                            });
+                            
+                            // 重新渲染任务列表
+                            await loadAndRenderTasks();
+                            
+                            // 如果日历正在显示，刷新日历
+                            if (typeof window.initCalendar === 'function') {
+                                await window.initCalendar();
+                            }
+                        }
+                    }
+                    
+                    // 保存成功后立即关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
                     showMessage('任务保存成功', 'success');
                     
                 } catch (error) {
@@ -984,41 +1234,6 @@
                     showMessage('保存任务失败: ' + error.message, 'error');
                     return;
                 }
-                
-                // 更新缓存中的任务数据
-                if (window.currentTaskData) {
-                    const taskIndex = window.currentTaskData.findIndex(t => t.id == taskId);
-                    if (taskIndex !== -1) {
-                        Object.assign(window.currentTaskData[taskIndex], {
-                            dict_id: formData.dict_id,
-                            priority: formData.priority,
-                            status: formData.status,
-                            contact_method: formData.contact_method,
-                            staff_id: formData.staff_id,
-                            startDateTime: formData.startDateTime,
-                            endDateTime: formData.endDateTime,
-                            weight_score: formData.weight_score,
-                            order_id: formData.order_id,
-                            notes: formData.notes
-                        });
-                        
-                        // 重新渲染任务列表
-                        await loadAndRenderTasks();
-                        
-                        // 如果日历正在显示，刷新日历
-                        if (typeof window.initCalendar === 'function') {
-                            await window.initCalendar();
-                        }
-                    }
-                }
-                
-                // 关闭模态框
-                const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
-                if (modal) {
-                    modal.hide();
-                }
-                
-                showMessage('任务详情已保存', 'success');
             }
             
             // 删除任务
@@ -1064,18 +1279,7 @@
                 }
             }
             
-            // 从模态框执行任务
-            window.executeTaskFromModal = function(taskId) {
-                const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
-                if (modal) {
-                    modal.hide();
-                }
-                
-                // 延迟一下再显示执行模态框，确保当前模态框已关闭
-                setTimeout(() => {
-                    showTaskGuideModal(taskId);
-                }, 300);
-            }
+
             
             // 重新加载和渲染任务
             function loadAndRenderTasks() {
