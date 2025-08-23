@@ -1010,25 +1010,31 @@
                         // 重置模态框为创建模式
                         resetModalToCreateMode(modal);
                         
+                        // 先加载必要的选项数据
+                        await loadRecordModalOptions();
+                        
                         const bsModal = new bootstrap.Modal(modal);
                         
                         // 监听模态框显示事件，在显示后设置值
-                        modal.addEventListener('shown.bs.modal', function onShown() {
+                        modal.addEventListener('shown.bs.modal', async function onShown() {
                             // 预设关联任务ID
                             const taskSelect = document.getElementById('record-related-task');
-                            if (taskSelect) {
+                            if (taskSelect && taskId) {
                                 taskSelect.value = taskId;
+                                console.log('设置关联任务ID:', taskId);
                                 // 触发任务信息加载
                                 if (typeof loadTaskInfo === 'function') {
-                                    loadTaskInfo();
+                                    await loadTaskInfo();
                                 }
                             }
                             
-                            // 设置执行人员为当前登录用户（如果是健管师）
-                            if (currentUser && (currentUser.role === '健管师' || currentUser.role_name === '健管师')) {
+                            // 设置执行人员为当前登录用户
+                            if (currentUser) {
                                 const staffSelect = document.getElementById('record-staff');
                                 if (staffSelect) {
-                                    staffSelect.value = currentUser.ID || currentUser.id;
+                                    const userId = currentUser.ID || currentUser.id;
+                                    staffSelect.value = userId;
+                                    console.log('设置执行人员为当前用户:', currentUser.name, userId);
                                 }
                             }
                             
@@ -1077,17 +1083,20 @@
                 const staffField = modal.querySelector('#record-staff');
                 if (staffField) staffField.value = '';
                 
-                const methodField = modal.querySelector('#record-contact-method');
-                if (methodField) methodField.value = '';
+                // 清除联系方式选择
+                const methodRadios = modal.querySelectorAll('input[name="contact-method"]');
+                methodRadios.forEach(radio => radio.checked = false);
                 
-                const resultField = modal.querySelector('#record-contact-result');
-                if (resultField) resultField.value = '';
+                // 清除联系结果选择
+                const resultRadios = modal.querySelectorAll('input[name="contact-result"]');
+                resultRadios.forEach(radio => radio.checked = false);
                 
                 const durationField = modal.querySelector('#record-call-duration');
                 if (durationField) durationField.value = '';
                 
-                const cooperationField = modal.querySelector('#record-customer-cooperation');
-                if (cooperationField) cooperationField.value = '';
+                // 清除配合度选择
+                const cooperationRadios = modal.querySelectorAll('input[name="customer-cooperation"]');
+                cooperationRadios.forEach(radio => radio.checked = false);
                 
                 const contentField = modal.querySelector('#record-content');
                 if (contentField) contentField.value = '';
@@ -1110,6 +1119,186 @@
                     console.warn('获取当前用户信息失败:', error);
                 }
                 return null;
+            }
+            
+            // 加载随访记录模态框的选项数据
+            async function loadRecordModalOptions() {
+                try {
+                    // 并行加载所有必要的数据
+                    await Promise.all([
+                        loadRelatedTasksOptions(),
+                        loadStaffMembersOptions()
+                    ]);
+                } catch (error) {
+                    console.error('加载模态框选项失败:', error);
+                }
+            }
+            
+            // 加载关联任务选项
+            async function loadRelatedTasksOptions() {
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    if (!customerId) return;
+                    
+                    const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+                    if (response.ok) {
+                        const tasks = await response.json();
+                        const select = document.getElementById('record-related-task');
+                        if (select) {
+                            // 保存当前选中的值
+                            const currentValue = select.value;
+                            select.innerHTML = '<option value="">请选择关联的随访任务</option>';
+                            
+                            tasks.forEach(task => {
+                                const option = document.createElement('option');
+                                option.value = task.id;
+                                const startTime = task.startDateTime ? 
+                                    new Date(task.startDateTime).toLocaleDateString('zh-CN') : '';
+                                option.textContent = `${task.followup_type_name || '随访任务'} - ${startTime}`;
+                                select.appendChild(option);
+                            });
+                            
+                            // 恢复之前选中的值
+                            if (currentValue) {
+                                select.value = currentValue;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('加载关联任务失败:', error);
+                }
+            }
+            
+            // 加载执行人员选项  
+            async function loadStaffMembersOptions() {
+                try {
+                    const response = await fetch('/api/users');
+                    if (response.ok) {
+                        const users = await response.json();
+                        const select = document.getElementById('record-staff');
+                        if (select) {
+                            // 保存当前选中的值
+                            const currentValue = select.value;
+                            select.innerHTML = '<option value="">请选择执行人员</option>';
+                            
+                            // 过滤启用的用户
+                            const activeUsers = users.filter(user => user.enable !== false);
+                            activeUsers.forEach(user => {
+                                const option = document.createElement('option');
+                                option.value = user.ID || user.id;
+                                option.textContent = `${user.name} (${user.role_name || user.role || '员工'})`;
+                                select.appendChild(option);
+                            });
+                            
+                            // 恢复之前选中的值
+                            if (currentValue) {
+                                select.value = currentValue;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('加载执行人员失败:', error);
+                }
+            }
+            
+            // 加载任务信息并显示在模态框中
+            window.loadTaskInfo = async function() {
+                const taskSelect = document.getElementById('record-related-task');
+                const taskInfoSection = document.getElementById('task-info-section');
+                
+                if (!taskSelect || !taskInfoSection) return;
+                
+                const taskId = taskSelect.value;
+                if (!taskId) {
+                    taskInfoSection.style.display = 'none';
+                    return;
+                }
+                
+                try {
+                    // 获取任务详细信息
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    
+                    const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+                    if (response.ok) {
+                        const tasks = await response.json();
+                        const task = tasks.find(t => t.id == taskId);
+                        
+                        if (task) {
+                            // 显示任务信息区域
+                            if (taskInfoSection) {
+                                taskInfoSection.style.display = 'block';
+                                
+                                // 填充任务信息到模态框中的显示区域
+                                const taskTypeDisplay = document.getElementById('task-type-display');
+                                if (taskTypeDisplay) {
+                                    taskTypeDisplay.textContent = task.followup_type_name || task.dict_name || '-';
+                                }
+                                
+                                const taskStatusDisplay = document.getElementById('task-status-display');
+                                if (taskStatusDisplay) {
+                                    taskStatusDisplay.textContent = getTaskStatusText(task.status);
+                                    taskStatusDisplay.className = 'badge ' + getTaskStatusClass(task.status);
+                                }
+                                
+                                const taskStartTimeDisplay = document.getElementById('task-start-time-display');
+                                if (taskStartTimeDisplay) {
+                                    taskStartTimeDisplay.textContent = task.startDateTime ? 
+                                        new Date(task.startDateTime).toLocaleString('zh-CN') : '-';
+                                }
+                                
+                                const taskEndTimeDisplay = document.getElementById('task-end-time-display');
+                                if (taskEndTimeDisplay) {
+                                    taskEndTimeDisplay.textContent = task.endDateTime ? 
+                                        new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
+                                }
+                                
+                                const taskStaffDisplay = document.getElementById('task-staff-display');
+                                if (taskStaffDisplay) {
+                                    taskStaffDisplay.textContent = task.staff_name || '-';
+                                }
+                                
+                                const taskNotesDisplay = document.getElementById('task-notes-display');
+                                if (taskNotesDisplay) {
+                                    taskNotesDisplay.textContent = task.notes || '-';
+                                }
+                            }
+                            
+                            // 如果任务有执行人员，自动选中该执行人员
+                            if (task.staff_id) {
+                                const staffSelect = document.getElementById('record-staff');
+                                if (staffSelect) {
+                                    staffSelect.value = task.staff_id;
+                                }
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('加载任务信息失败:', error);
+                }
+            }
+            
+            // 获取任务状态文本
+            function getTaskStatusText(status) {
+                const statusMap = {
+                    'pending': '待处理',
+                    'processing': '处理中',
+                    'completed': '已完成',
+                    'cancelled': '已取消'
+                };
+                return statusMap[status] || status;
+            }
+            
+            // 获取任务状态CSS类
+            function getTaskStatusClass(status) {
+                const classMap = {
+                    'pending': 'bg-warning text-dark',
+                    'processing': 'bg-info text-white',
+                    'completed': 'bg-success text-white',
+                    'cancelled': 'bg-secondary text-white'
+                };
+                return classMap[status] || 'bg-secondary text-white';
             }
             
             // 查看随访记录详情函数
@@ -1144,35 +1333,73 @@
                             modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>编辑随访记录';
                         }
                         
-                        // 填充表单数据
-                        const idField = modal.querySelector('#record-id');
-                        if (idField) idField.value = record.id || '';
+                        // 先加载必要的选项数据
+                        await loadRecordModalOptions();
                         
-                        const taskField = modal.querySelector('#record-related-task');
-                        if (taskField) taskField.value = record.taskId || '';
-                        
-                        const staffField = modal.querySelector('#record-staff');
-                        if (staffField) staffField.value = record.staffId || '';
-                        
-                        const methodField = modal.querySelector('#record-contact-method');
-                        if (methodField) methodField.value = record.contactMethod || '';
-                        
-                        const resultField = modal.querySelector('#record-contact-result');
-                        if (resultField) resultField.value = record.contactResult || '';
-                        
-                        const durationField = modal.querySelector('#record-call-duration');
-                        if (durationField) durationField.value = record.callDuration || '';
-                        
-                        const cooperationField = modal.querySelector('#record-customer-cooperation');
-                        if (cooperationField) cooperationField.value = record.customerCooperation || '';
-                        
-                        const contentField = modal.querySelector('#record-content');
-                        if (contentField) contentField.value = record.content || '';
-                        
-                        // 如果有关联任务，加载任务信息
-                        if (record.taskId && typeof loadTaskInfo === 'function') {
-                            loadTaskInfo();
-                        }
+                        // 等待选项加载完成后填充数据
+                        setTimeout(async () => {
+                            // 填充表单数据
+                            const idField = modal.querySelector('#record-id');
+                            if (idField) {
+                                idField.value = record.id || '';
+                                console.log('设置记录ID:', record.id);
+                            }
+                            
+                            const taskField = modal.querySelector('#record-related-task');
+                            if (taskField) {
+                                taskField.value = record.taskId || '';
+                                console.log('设置关联任务ID:', record.taskId);
+                                // 如果有关联任务，加载任务信息
+                                if (record.taskId && typeof loadTaskInfo === 'function') {
+                                    await loadTaskInfo();
+                                }
+                            }
+                            
+                            const staffField = modal.querySelector('#record-staff');
+                            if (staffField) {
+                                staffField.value = record.staffId || '';
+                                console.log('设置执行人员ID:', record.staffId);
+                            }
+                            
+                            // 设置联系方式 radio button
+                            if (record.contactMethod) {
+                                const methodRadio = modal.querySelector(`input[name="contact-method"][value="${record.contactMethod}"]`);
+                                if (methodRadio) {
+                                    methodRadio.checked = true;
+                                    console.log('设置联系方式:', record.contactMethod);
+                                }
+                            }
+                            
+                            // 设置联系结果 radio button
+                            if (record.contactResult) {
+                                const resultRadio = modal.querySelector(`input[name="contact-result"][value="${record.contactResult}"]`);
+                                if (resultRadio) {
+                                    resultRadio.checked = true;
+                                    console.log('设置联系结果:', record.contactResult);
+                                }
+                            }
+                            
+                            const durationField = modal.querySelector('#record-call-duration');
+                            if (durationField) {
+                                durationField.value = record.callDuration || '';
+                                console.log('设置通话时长:', record.callDuration);
+                            }
+                            
+                            // 设置配合度 radio button
+                            if (record.customerCooperation) {
+                                const cooperationRadio = modal.querySelector(`input[name="customer-cooperation"][value="${record.customerCooperation}"]`);
+                                if (cooperationRadio) {
+                                    cooperationRadio.checked = true;
+                                    console.log('设置配合度:', record.customerCooperation);
+                                }
+                            }
+                            
+                            const contentField = modal.querySelector('#record-content');
+                            if (contentField) {
+                                contentField.value = record.content || '';
+                                console.log('设置记录内容长度:', (record.content || '').length);
+                            }
+                        }, 100);
                         
                         // 显示模态框
                         const bsModal = new bootstrap.Modal(modal);
