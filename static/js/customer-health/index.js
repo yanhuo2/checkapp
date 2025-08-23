@@ -37,6 +37,15 @@
             moduleStatus[moduleName] = true;
             console.log(`✓ 模块 ${moduleName} 加载完成`);
             
+            // 特别检查 followup-tasks 模块
+            if (moduleName === 'followup-tasks') {
+                console.log('🔍 检查 followup-tasks 模块函数:', {
+                    loadFollowupTasks: typeof window.loadFollowupTasks,
+                    renderTaskList: typeof window.renderTaskList,
+                    viewTaskDetails: typeof window.viewTaskDetails
+                });
+            }
+            
             if (callback) callback();
             checkDependencies();
         };

@@ -12,18 +12,21 @@ let currentTasksData = [];
 async function loadFollowupTasks() {
     try {
         const customerId = getCustomerIdFromUrl();
+        console.log('🔍 加载随访任务，客户ID:', customerId);
         if (!customerId) {
             console.warn('没有客户ID，无法加载随访任务');
             return;
         }
 
         // 获取客户的随访任务
+        console.log('📡 正在请求API:', `/followup-task/by-customer?customerId=${customerId}`);
         const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
         if (!response.ok) {
             throw new Error(`获取任务失败: ${response.status}`);
         }
 
         const tasks = await response.json();
+        console.log('✅ 获取到的任务数据:', tasks.length, '个任务:', tasks);
         
         // 缓存任务数据
         currentTasksData = tasks;
@@ -57,18 +60,24 @@ async function loadFollowupTasks() {
         completedTasks.sort((a, b) => new Date(b.update_time) - new Date(a.update_time));
 
         // 渲染任务列表
+        console.log('🎨 开始渲染任务列表:');
+        console.log('  - 待办任务:', recentTasks.length, '个 -> recent-tasks-list');
+        console.log('  - 未来任务:', futureTasks.length, '个 -> future-tasks-list');
+        console.log('  - 已完成任务:', completedTasks.length, '个 -> call-records-list');
+        
         renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
         renderTaskList(futureTasks, 'future-tasks-list', 'future');
-        renderTaskList(completedTasks, 'completed-tasks-list', 'completed');
+        renderTaskList(completedTasks, 'call-records-list', 'completed');
 
         // 更新导航计数
         updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
+        console.log('✅ 任务列表渲染完成');
 
     } catch (error) {
         console.error('加载随访任务失败:', error);
         showTaskError('recent-tasks-list', '加载待办任务失败');
         showTaskError('future-tasks-list', '加载未来任务失败');
-        showTaskError('completed-tasks-list', '加载已完成任务失败');
+        showTaskError('call-records-list', '加载已完成任务失败');
     }
 }
 
@@ -202,18 +211,24 @@ function updateTaskNavigationCounts(recentCount, futureCount, completedCount) {
  * 渲染任务列表
  */
 function renderTaskList(tasks, containerId, type) {
+    console.log(`🎯 渲染 ${type} 任务到容器 ${containerId}:`, tasks.length, '个任务');
     const container = document.getElementById(containerId);
     if (!container) {
-        console.error(`容器 ${containerId} 未找到`);
+        console.error(`❌ 容器 ${containerId} 未找到`);
         return;
     }
+    console.log(`✅ 找到容器 ${containerId}:`, container);
 
     if (tasks.length === 0) {
+        console.log(`📝 ${type} 任务为空，显示空状态`);
         container.innerHTML = getEmptyTasksHTML(type);
         return;
     }
 
-    container.innerHTML = tasks.map(task => generateTaskCard(task, type)).join('');
+    const html = tasks.map(task => generateTaskCard(task, type)).join('');
+    console.log(`📄 生成的HTML长度:`, html.length, '字符');
+    container.innerHTML = html;
+    console.log(`✅ ${type} 任务渲染完成，容器内容:`, container.innerHTML.length, '字符');
 }
 
 /**
@@ -356,6 +371,24 @@ function getPriorityText(priority) {
     };
     return priorities[priority] || '普通';
 }
+
+// 调试函数
+window.debugFollowupTasks = function() {
+    console.log('🐛 调试随访任务系统:');
+    console.log('1. 客户ID:', getCustomerIdFromUrl());
+    console.log('2. DOM容器检查:');
+    ['recent-tasks-list', 'future-tasks-list', 'call-records-list'].forEach(id => {
+        const container = document.getElementById(id);
+        console.log(`   - ${id}:`, container ? '✅ 存在' : '❌ 不存在', container);
+    });
+    console.log('3. 函数检查:');
+    console.log('   - loadFollowupTasks:', typeof loadFollowupTasks);
+    console.log('   - renderTaskList:', typeof renderTaskList);
+    console.log('   - generateTaskCard:', typeof generateTaskCard);
+    console.log('4. 缓存数据:', currentTasksData.length, '个任务');
+    console.log('5. 手动重新加载...');
+    loadFollowupTasks();
+};
 
 // 导出函数
 window.loadFollowupTasks = loadFollowupTasks;
