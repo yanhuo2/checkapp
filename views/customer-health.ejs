@@ -271,6 +271,190 @@
         .task-modal-header .btn-close-white {
             filter: invert(1) grayscale(100%) brightness(200%) !important;
         }
+        
+        /* 上下布局卡片样式 */
+        .task-record-card {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+        }
+        
+        .task-record-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            border-color: #007bff;
+        }
+        
+        /* 任务部分样式 */
+        .task-section {
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        /* 记录部分样式 */
+        .records-section {
+            background: #f8f9fa;
+        }
+        
+        .records-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e9ecef;
+            background: #f1f3f4;
+        }
+        
+        .records-header h6 {
+            margin: 0;
+            color: #495057;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .records-content {
+            padding: 8px 16px 16px;
+        }
+        
+        /* 单条随访记录样式 */
+        .followup-record-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            transition: all 0.2s ease;
+        }
+        
+        .followup-record-item:hover {
+            background: #f8f9fa;
+            border-color: #007bff;
+        }
+        
+        .followup-record-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        
+        .record-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .record-method {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .record-result {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .record-duration {
+            background: #fff3e0;
+            color: #f57c00;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+        
+        .record-cooperation {
+            background: #fce4ec;
+            color: #c2185b;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+        
+        .record-time {
+            font-size: 11px;
+            color: #6c757d;
+            white-space: nowrap;
+            margin-left: 8px;
+        }
+        
+        .record-content {
+            font-size: 13px;
+            color: #495057;
+            line-height: 1.5;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+            border-left: 3px solid #007bff;
+        }
+        
+        /* 无记录状态样式 */
+        .no-records {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        .no-records i {
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        /* 独立记录样式 */
+        .orphan-record {
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .orphan-header {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%) !important;
+        }
+        
+        .orphan-badge {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            margin-left: 8px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .record-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+            
+            .record-header {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .record-time {
+                margin-left: 0;
+            }
+            
+            .task-title {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+        }
     </style>
 </head>
 
@@ -386,7 +570,7 @@
             });
             
             // 渲染任务列表函数
-            function renderTaskList(tasks, containerId, type) {
+            async function renderTaskList(tasks, containerId, type) {
                 const container = document.getElementById(containerId);
                 if (!container) {
                     console.error(`容器 ${containerId} 未找到`);
@@ -398,10 +582,253 @@
                     return;
                 }
                 
-                const taskCardsHTML = tasks.map(task => generateTaskCard(task, type)).join('');
-                container.innerHTML = taskCardsHTML;
+                // 如果是已完成任务列表，需要同时加载随访记录
+                if (type === 'completed') {
+                    const tasksWithRecords = await loadTasksWithRecords(tasks);
+                    const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
+                    container.innerHTML = taskCardsHTML;
+                } else {
+                    const taskCardsHTML = tasks.map(task => generateTaskCard(task, type)).join('');
+                    container.innerHTML = taskCardsHTML;
+                }
                 console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
             }
+            
+            // 加载任务及其关联的随访记录
+            async function loadTasksWithRecords(tasks) {
+                const urlParams = new URLSearchParams(window.location.search);
+                const customerId = parseInt(urlParams.get('customerId'));
+                
+                if (!customerId) {
+                    return tasks.map(task => ({ task, records: [] }));
+                }
+                
+                try {
+                    // 获取客户的所有随访记录
+                    const response = await fetch(`/api/followup-record?customerId=${customerId}`);
+                    if (!response.ok) {
+                        console.warn('获取随访记录失败:', response.status);
+                        return tasks.map(task => ({ task, records: [] }));
+                    }
+                    
+                    const recordsData = await response.json();
+                    const allRecords = recordsData.data || [];
+                    
+                    // 创建任务-记录映射
+                    const taskRecordMap = new Map();
+                    const usedRecordIds = new Set();
+                    
+                    // 为每个任务关联对应的记录
+                    tasks.forEach(task => {
+                        const taskRecords = allRecords.filter(record => record.taskId === task.id);
+                        taskRecordMap.set(task.id, { task, records: taskRecords });
+                        taskRecords.forEach(record => usedRecordIds.add(record.id));
+                    });
+                    
+                    // 查找没有关联任务的记录
+                    const orphanRecords = allRecords.filter(record => !usedRecordIds.has(record.id));
+                    
+                    // 为没有关联任务的记录创建虚拟卡片
+                    orphanRecords.forEach(record => {
+                        // 创建一个虚拟任务对象来承载这个记录
+                        const virtualTask = {
+                            id: `virtual_${record.id}`,
+                            followup_type_name: '随访记录',
+                            status: 'completed',
+                            staff_name: '未知',
+                            priority: 'normal',
+                            notes: '独立的随访记录，没有关联任务',
+                            startDateTime: record.createTime,
+                            endDateTime: record.createTime
+                        };
+                        
+                        taskRecordMap.set(virtualTask.id, { 
+                            task: virtualTask, 
+                            records: [record], 
+                            isOrphan: true 
+                        });
+                    });
+                    
+                    // 返回所有任务记录组合，先显示有任务的，再显示独立记录
+                    const result = [];
+                    
+                    // 添加有任务的记录
+                    tasks.forEach(task => {
+                        result.push(taskRecordMap.get(task.id));
+                    });
+                    
+                    // 添加独立的记录
+                    orphanRecords.forEach(record => {
+                        const virtualTaskId = `virtual_${record.id}`;
+                        result.push(taskRecordMap.get(virtualTaskId));
+                    });
+                    
+                    return result;
+                } catch (error) {
+                    console.error('加载随访记录失败:', error);
+                    return tasks.map(task => ({ task, records: [] }));
+                }
+            }
+            
+            // 生成带有记录的任务卡片HTML（上下布局）
+            function generateTaskWithRecordCard(taskData, type) {
+                const { task, records, isOrphan } = taskData;
+                
+                // 格式化开始时间
+                const startTimeStr = task.startDateTime ? 
+                    new Date(task.startDateTime).toLocaleString('zh-CN', {
+                        month: 'numeric',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : '未设置';
+                
+                // 格式化结束时间
+                const endTimeStr = task.endDateTime ? 
+                    new Date(task.endDateTime).toLocaleString('zh-CN', {
+                        month: 'numeric',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : '未设置';
+                    
+                const priorityText = task.priority === 'high' ? '高' :
+                                   task.priority === 'low' ? '低' : '普通';
+                
+                // 生成记录部分的HTML
+                let recordsHTML = '';
+                if (records && records.length > 0) {
+                    recordsHTML = records.map(record => {
+                        const createTimeStr = record.createTime ? 
+                            new Date(record.createTime).toLocaleString('zh-CN') : '未知时间';
+                        
+                        const contactMethodText = getContactMethodText(record.contactMethod);
+                        const durationText = record.callDuration ? `${Math.round(record.callDuration / 60)}分钟` : '';
+                        const cooperationText = record.customerCooperation ? `配合度: ${record.customerCooperation}/5` : '';
+                        
+                        return `
+                            <div class="followup-record-item">
+                                <div class="record-header">
+                                    <div class="record-info">
+                                        <span class="record-method">
+                                            <i class="${getContactMethodIcon(record.contactMethod)}"></i>
+                                            ${contactMethodText}
+                                        </span>
+                                        <span class="record-result">${record.contactResult}</span>
+                                        ${durationText ? `<span class="record-duration">${durationText}</span>` : ''}
+                                        ${cooperationText ? `<span class="record-cooperation">${cooperationText}</span>` : ''}
+                                    </div>
+                                    <span class="record-time">${createTimeStr}</span>
+                                </div>
+                                <div class="record-content">${record.content || '无记录内容'}</div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    recordsHTML = `
+                        <div class="no-records">
+                            <i class="fas fa-info-circle text-muted"></i>
+                            <span class="text-muted">暂无随访记录</span>
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="task-record-card ${isOrphan ? 'orphan-record' : ''}" data-task-id="${task.id}">
+                        <!-- 上半部分：随访任务信息 -->
+                        <div class="task-section">
+                            <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}">
+                                <div class="task-title">
+                                    <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
+                                    <span>${task.followup_type_name || '随访任务'}</span>
+                                    ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
+                                </div>
+                                <div class="task-status-badge status-completed">
+                                    ${isOrphan ? '记录' : '已完成'}
+                                </div>
+                            </div>
+                            
+                            <div class="task-card-body">
+                                <div class="task-meta">
+                                    <div class="meta-item">
+                                        <i class="fas fa-play-circle text-success"></i>
+                                        <span class="meta-value">${startTimeStr}</span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <i class="fas fa-stop-circle text-danger"></i>
+                                        <span class="meta-value">${endTimeStr}</span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <i class="fas fa-user"></i>
+                                        <span class="meta-value">${task.staff_name || '未分配'}</span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <i class="fas fa-flag"></i>
+                                        <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
+                                    </div>
+                                </div>
+                                
+                                ${task.notes ? `
+                                    <div class="task-notes">
+                                        <i class="fas fa-sticky-note"></i>
+                                        <span>${task.notes}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            
+                            <div class="task-card-footer">
+                                <button class="btn btn-outline-primary btn-sm" onclick="viewTask(${task.id})">
+                                    <i class="fas fa-eye me-1"></i>查看详情
+                                </button>
+                                <button class="btn btn-primary btn-sm" onclick="addFollowupRecord(${task.id})">
+                                    <i class="fas fa-plus me-1"></i>添加记录
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 下半部分：随访记录信息 -->
+                        <div class="records-section">
+                            <div class="records-header">
+                                <h6><i class="fas fa-file-medical me-2"></i>随访记录 ${records.length > 0 ? `(${records.length}条)` : ''}</h6>
+                            </div>
+                            <div class="records-content">
+                                ${recordsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 获取联系方式图标
+            function getContactMethodIcon(method) {
+                const iconMap = {
+                    'phone': 'fas fa-phone',
+                    'enterprise-wechat': 'fab fa-weixin',
+                    'sms': 'fas fa-sms',
+                    'video': 'fas fa-video',
+                    'other': 'fas fa-ellipsis-h'
+                };
+                return iconMap[method] || 'fas fa-phone';
+            }
+            
+            // 获取联系方式文本
+            function getContactMethodText(method) {
+                const textMap = {
+                    'phone': '电话随访',
+                    'enterprise-wechat': '企业微信',
+                    'sms': '短信',
+                    'video': '视频通话',
+                    'other': '其他方式'
+                };
+                return textMap[method] || '电话随访';
+            }
+            
+            // 添加随访记录函数
+            window.addFollowupRecord = function(taskId) {
+                console.log('添加随访记录，任务ID:', taskId);
+                // 这里可以打开新建随访记录的模态框
+                showMessage('添加随访记录功能待实现', 'info');
+            };
             
             // 生成任务卡片HTML
             function generateTaskCard(task, type) {
@@ -1282,7 +1709,7 @@
 
             
             // 重新加载和渲染任务
-            function loadAndRenderTasks() {
+            async function loadAndRenderTasks() {
                 if (!window.currentTaskData || window.currentTaskData.length === 0) {
                     return;
                 }
@@ -1307,10 +1734,10 @@
                     }
                 });
                 
-                // 渲染任务列表
-                renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
-                renderTaskList(futureTasks, 'future-tasks-list', 'future');
-                renderTaskList(completedTasks, 'call-records-list', 'completed');
+                // 渲染任务列表（已完成任务异步渲染）
+                await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
+                await renderTaskList(futureTasks, 'future-tasks-list', 'future');
+                await renderTaskList(completedTasks, 'call-records-list', 'completed');
                 
                 // 更新导航计数
                 updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
