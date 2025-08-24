@@ -2295,15 +2295,30 @@
                                 console.log('TCCC 状态变化:', statusInfo);
                             },
                             onCallStart: (callInfo) => {
-                                console.log('呼叫开始:', callInfo);
+                                console.log('📞 TCCC事件: 呼叫开始', callInfo);
+                                
+                                // 隐藏"正在连接客户"的提示
+                                console.log('🎯 onCallStart 触发，准备隐藏连接提示');
+                                hideConnectingMessage();
+                                
                                 showMessage('呼叫已开始...', 'info');
                             },
                             onCallConnected: (callInfo) => {
-                                console.log('呼叫接通:', callInfo);
+                                console.log('📞 TCCC事件: 呼叫接通', callInfo);
+                                
+                                // 隐藏"正在连接客户"的提示
+                                console.log('🎯 onCallConnected 触发，准备隐藏连接提示');
+                                hideConnectingMessage();
+                                
                                 showMessage('通话已接通，正在记录通话内容...', 'success');
                             },
                             onCallEnd: (callInfo) => {
-                                console.log('呼叫结束:', callInfo);
+                                console.log('📞 TCCC事件: 呼叫结束', callInfo);
+                                
+                                // 隐藏"正在连接客户"的提示
+                                console.log('🎯 onCallEnd 触发，准备隐藏连接提示');
+                                hideConnectingMessage();
+                                
                                 showMessage('通话已结束，请记录随访内容...', 'info');
                                 // 通话结束后，自动打开添加随访记录的模态框
                                 setTimeout(() => {
@@ -2311,7 +2326,12 @@
                                 }, 1000);
                             },
                             onCallFailed: (error) => {
-                                console.error('呼叫失败:', error);
+                                console.error('📞 TCCC事件: 呼叫失败', error);
+                                
+                                // 隐藏"正在连接客户"的提示
+                                console.log('🎯 onCallFailed 触发，准备隐藏连接提示');
+                                hideConnectingMessage();
+                                
                                 showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
                             }
                         });
@@ -2329,13 +2349,113 @@
                     // 发起呼叫
                     await window.tcccIntegration.makeOutboundCall(phoneNumber);
                     
-                    showMessage(`正在连接客户 ${customer.name || ''}...`, 'success');
+                    // 成功发起呼叫后关闭执行任务模态框
+                    try {
+                        const executeModal = document.getElementById('followupMethodModal');
+                        if (executeModal) {
+                            const modal = bootstrap.Modal.getInstance(executeModal);
+                            if (modal) {
+                                modal.hide();
+                                console.log('✅ 执行任务模态框已关闭');
+                            } else {
+                                console.log('⚠️ 未找到Bootstrap Modal实例，使用强制关闭');
+                            }
+                            
+                            // 确保模态框完全关闭 - 无论是否有Bootstrap实例都执行
+                            setTimeout(() => {
+                                // 隐藏模态框主体
+                                executeModal.style.display = 'none';
+                                executeModal.classList.remove('show');
+                                executeModal.setAttribute('aria-hidden', 'true');
+                                executeModal.removeAttribute('aria-modal');
+                                executeModal.removeAttribute('role');
+                                
+                                // 移除body的模态框相关类
+                                document.body.classList.remove('modal-open');
+                                document.body.style.overflow = '';
+                                document.body.style.paddingRight = '';
+                                
+                                // 移除所有背景遮罩
+                                const backdrops = document.querySelectorAll('.modal-backdrop');
+                                backdrops.forEach(backdrop => backdrop.remove());
+                                
+                                console.log('✅ 执行任务模态框已完全关闭');
+                            }, 100);
+                        }
+                    } catch (error) {
+                        console.error('关闭模态框失败:', error);
+                    }
+                    
+                    // 显示连接提示，保存消息元素引用用于后续隐藏
+                    window.currentConnectingMessage = showMessage(`正在连接客户 ${customer.name || ''}...`, 'success', 0); // 不自动隐藏
+                    console.log('📝 连接提示已显示，消息元素:', window.currentConnectingMessage);
+                    
+                    // 5秒后强制隐藏连接提示（作为备用方案）
+                    setTimeout(() => {
+                        if (window.currentConnectingMessage) {
+                            console.log('⏰ 5秒后强制隐藏连接提示');
+                            hideConnectingMessage();
+                        }
+                    }, 5000);
                     
                 } catch (error) {
                     console.error('执行电话随访失败:', error);
+                    
+                    // 隐藏"正在连接客户"的提示
+                    hideConnectingMessage();
+                    
                     showMessage(`呼叫失败: ${error.message}`, 'error');
                 }
             }
+            
+            // 隐藏"正在连接客户"的消息提示
+            function hideConnectingMessage() {
+                console.log('🔍 hideConnectingMessage 被调用，当前状态:');
+                console.log('   currentConnectingMessage:', window.currentConnectingMessage);
+                console.log('   parentNode:', window.currentConnectingMessage ? window.currentConnectingMessage.parentNode : 'N/A');
+                
+                if (window.currentConnectingMessage && window.currentConnectingMessage.parentNode) {
+                    console.log('🔄 开始隐藏连接提示');
+                    
+                    // 添加淡出动画
+                    window.currentConnectingMessage.style.transition = 'opacity 0.3s ease-out';
+                    window.currentConnectingMessage.style.opacity = '0';
+                    
+                    // 延迟移除元素
+                    setTimeout(() => {
+                        if (window.currentConnectingMessage && window.currentConnectingMessage.parentNode) {
+                            window.currentConnectingMessage.parentNode.removeChild(window.currentConnectingMessage);
+                            console.log('✅ 连接提示已移除');
+                        }
+                        window.currentConnectingMessage = null;
+                    }, 300);
+                } else if (window.currentConnectingMessage === null) {
+                    console.log('ℹ️ 连接提示已经被移除');
+                } else if (window.currentConnectingMessage && !window.currentConnectingMessage.parentNode) {
+                    console.log('⚠️ 连接提示元素存在但没有父节点');
+                    window.currentConnectingMessage = null;
+                } else {
+                    console.log('❌ 没有找到连接提示消息');
+                }
+            }
+            
+            // 全局测试函数 - 可以在控制台手动调用
+            window.testHideConnectingMessage = function() {
+                console.log('🧪 手动测试隐藏连接提示');
+                hideConnectingMessage();
+            };
+            
+            // 全局函数 - 检查连接提示状态
+            window.checkConnectingMessage = function() {
+                console.log('🔍 检查连接提示状态:');
+                console.log('   currentConnectingMessage:', window.currentConnectingMessage);
+                if (window.currentConnectingMessage) {
+                    console.log('   元素类型:', window.currentConnectingMessage.tagName);
+                    console.log('   元素类名:', window.currentConnectingMessage.className);
+                    console.log('   元素文本:', window.currentConnectingMessage.textContent);
+                    console.log('   父节点存在:', !!window.currentConnectingMessage.parentNode);
+                }
+            };
             
             // 发送企业微信随访
             function sendTaskEnterpriseWechat(task) {
@@ -2527,25 +2647,38 @@
             }
             
             // 消息提示函数
-            function showMessage(message, type = 'info') {
-                // 简单的消息提示实现
-                const alertClass = type === 'success' ? 'alert-success' : type === 'error' ? 'alert-danger' : 'alert-info';
-                const alertHtml = `
-                    <div class="alert ${alertClass} alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
-                        ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
+            function showMessage(message, type = 'info', duration = 3000) {
+                // 简单的消息提示实现，支持自定义持续时间
+                const alertClass = type === 'success' ? 'alert-success' : 
+                                 type === 'error' ? 'alert-danger' : 
+                                 type === 'warning' ? 'alert-warning' : 'alert-info';
+                                 
+                const alertElement = document.createElement('div');
+                alertElement.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+                alertElement.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+                alertElement.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 `;
                 
-                document.body.insertAdjacentHTML('beforeend', alertHtml);
+                document.body.appendChild(alertElement);
                 
-                // 自动关闭
-                setTimeout(() => {
-                    const alert = document.querySelector('.alert:last-of-type');
-                    if (alert) {
-                        alert.remove();
-                    }
-                }, 3000);
+                // 自动关闭（如果duration大于0）
+                if (duration > 0) {
+                    setTimeout(() => {
+                        if (alertElement.parentNode) {
+                            alertElement.style.transition = 'opacity 0.3s ease-out';
+                            alertElement.style.opacity = '0';
+                            setTimeout(() => {
+                                if (alertElement.parentNode) {
+                                    alertElement.parentNode.removeChild(alertElement);
+                                }
+                            }, 300);
+                        }
+                    }, duration);
+                }
+                
+                return alertElement; // 返回元素引用，用于手动控制
             }
             
             // 缓存任务数据供模态框使用
@@ -3225,4 +3358,5 @@
     </script>
 </body>
 
+</html>
 </html>
