@@ -1157,7 +1157,7 @@ async function initializeTaskForm() {
         await loadTaskTypes();
         
         // 加载负责人
-        await loadStaffMembers();
+        await loadTaskAssignees();
         
         // 加载体检记录
         await loadExamRecords();
@@ -1226,7 +1226,7 @@ async function loadTaskTypes() {
 }
 
 // 加载客服人员（健管师角色）
-async function loadStaffMembers() {
+async function loadTaskAssignees() {
     try {
         // 获取健管师用户列表
         const userResponse = await fetch('/api/users/health-managers');
@@ -1266,16 +1266,19 @@ async function populateStaffSelect(users, userType) {
     // 添加用户选项
     users.forEach(user => {
         const option = document.createElement('option');
-        option.value = user.ID;
-        option.textContent = user.name || user.username || user.Name;
+        const valueId = user.ID || user.id;
+        const displayName = user.name || user.username || user.Name;
+        option.value = valueId != null ? valueId : '';
+        option.textContent = displayName || '';
         select.appendChild(option);
     });
     
     // 如果有当前登录用户且在列表中，设为默认选择
     try {
         const currentUser = await getCurrentUser();
-        if (currentUser && users.some(u => u.ID === currentUser.ID)) {
-            select.value = currentUser.ID;
+        const currentId = currentUser ? (currentUser.ID || currentUser.id) : null;
+        if (currentId != null && users.some(u => (u.ID || u.id) === currentId)) {
+            select.value = String(currentId);
             console.log(`默认选择当前登录用户: ${currentUser.name || currentUser.Name || currentUser.username}`);
         }
     } catch (error) {
@@ -1457,7 +1460,7 @@ async function getCurrentUser() {
         
         // 如果都失败了，尝试从服务器获取（但可能失败）
         try {
-            const response = await fetch('/api/auth/current-user');
+            const response = await fetch('/api/users/current');
             if (response.ok) {
                 const user = await response.json();
                 localStorage.setItem('currentUser', JSON.stringify(user));
@@ -1595,7 +1598,7 @@ function clearRecordForm() {
     if (taskInfoSection) taskInfoSection.style.display = 'none';
     
     // 加载初始数据
-    loadStaffMembers();
+    loadRecordStaffMembers();
     loadRelatedTasks();
 }
 
@@ -1764,7 +1767,7 @@ function getContactMethodDisplayText(method) {
 }
 
 // 加载健管师列表
-async function loadStaffMembers() {
+async function loadRecordStaffMembers() {
     try {
         const response = await fetch('/api/users/health-managers');
         if (response.ok) {
@@ -1774,10 +1777,20 @@ async function loadStaffMembers() {
                 select.innerHTML = '<option value="">请选择随访人员</option>';
                 users.forEach(user => {
                     const option = document.createElement('option');
-                    option.value = user.ID || user.id;
-                    option.textContent = user.name;
+                    const valueId = user.ID || user.id;
+                    const displayName = user.name || user.username || user.Name;
+                    option.value = valueId != null ? valueId : '';
+                    option.textContent = displayName || '';
                     select.appendChild(option);
                 });
+                // 默认选中当前登录用户
+                try {
+                    const currentUser = await getCurrentUser();
+                    const currentId = currentUser ? (currentUser.ID || currentUser.id) : null;
+                    if (currentId != null && users.some(u => (u.ID || u.id) === currentId)) {
+                        select.value = String(currentId);
+                    }
+                } catch (e) {}
             }
         }
     } catch (error) {
