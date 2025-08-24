@@ -674,7 +674,7 @@
                     
                     try {
                         // 先清空计数显示加载状态
-                        updateTaskNavigationCounts(0, 0, 0);
+                        updateTaskNavigationCounts(0, 0);
                         
                         console.log('📡 请求任务数据，客户ID:', customerId);
                         const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
@@ -697,7 +697,7 @@
                     } catch (error) {
                         console.error('❌ 加载任务失败:', error);
                         showError('recent-tasks-list', '加载失败: ' + error.message);
-                        showError('future-tasks-list', '加载失败: ' + error.message);
+
                         showError('call-records-list', '加载失败: ' + error.message);
                     }
             });
@@ -1687,7 +1687,7 @@
             function getEmptyTasksHTML(type) {
                 const messages = {
                     recent: { icon: 'fas fa-tasks', title: '暂无待办任务', desc: '没有需要处理的随访任务' },
-                    future: { icon: 'fas fa-clock', title: '暂无未来任务', desc: '没有安排的未来随访任务' },
+
                     completed: { icon: 'fas fa-check-circle', title: '暂无已完成任务', desc: '没有已完成的随访任务' }
                 };
                 const msg = messages[type];
@@ -1701,15 +1701,13 @@
             }
             
             // 更新任务导航计数
-            function updateTaskNavigationCounts(recent, future, completed) {
-                console.log('📊 更新任务计数:', {recent, future, completed});
+            function updateTaskNavigationCounts(recent, completed) {
+                console.log('📊 更新任务计数:', {recent, completed});
                 
                 const recentCountEl = document.getElementById('recent-nav-count');
-                const futureCountEl = document.getElementById('future-nav-count');
                 const completedCountEl = document.getElementById('completed-nav-count');
                 
                 if (recentCountEl) recentCountEl.textContent = recent;
-                if (futureCountEl) futureCountEl.textContent = future;
                 if (completedCountEl) completedCountEl.textContent = completed;
             }
 
@@ -2487,33 +2485,24 @@
                     return;
                 }
                 
-                const now = new Date();
                 const recentTasks = [];
-                const futureTasks = [];
                 const completedTasks = [];
                 
                 window.currentTaskData.forEach(task => {
                     if (task.status === 'completed') {
                         completedTasks.push(task);
-                    } else if (task.startDateTime) {
-                        const taskDate = new Date(task.startDateTime);
-                        if (taskDate <= now) {
-                            recentTasks.push(task);
-                        } else {
-                            futureTasks.push(task);
-                        }
                     } else {
+                        // 所有未完成的任务都归入待办类别
                         recentTasks.push(task);
                     }
                 });
                 
                 // 渲染任务列表（已完成任务异步渲染）
                 await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
-                await renderTaskList(futureTasks, 'future-tasks-list', 'future');
                 await renderTaskList(completedTasks, 'call-records-list', 'completed');
                 
                 // 更新导航计数
-                updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
+                updateTaskNavigationCounts(recentTasks.length, completedTasks.length);
                 
                 // 如果日历已初始化，刷新日历数据
                 if (window.calendar && typeof initCalendar === 'function') {

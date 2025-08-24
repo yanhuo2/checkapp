@@ -314,13 +314,7 @@
                                 </span>
                                 <span class="nav-count" id="recent-nav-count">0</span>
                             </button>
-                            <button class="task-nav-btn" id="future-nav-btn" onclick="window.switchTaskView('future')">
-                                <span class="nav-label">
-                                    <i class="fas fa-calendar-plus me-2"></i>
-                                    未来
-                                </span>
-                                <span class="nav-count" id="future-nav-count">0</span>
-                            </button>
+
                             <button class="task-nav-btn" id="completed-nav-btn" onclick="window.switchTaskView('completed')">
                                 <span class="nav-label">
                                     <i class="fas fa-check-circle me-2"></i>
@@ -348,20 +342,7 @@
                             </div>
                         </div>
 
-                        <!-- 未来随访任务 -->
-                        <div class="task-content-panel" id="future-tasks-panel">
-                            <div class="unified-tasks-list" id="future-tasks-list">
-                                <!-- 未来任务将在这里动态生成 -->
-                                <div class="empty-tasks-state">
-                                    <i class="fas fa-calendar-plus"></i>
-                                    <h5>暂无未来任务</h5>
-                                    <p>没有安排的未来随访任务</p>
-                                </div>
-                            </div>
-                            <div class="task-pagination" id="future-tasks-pagination">
-                                <!-- 分页控件 -->
-                            </div>
-                        </div>
+
 
                         <!-- 已完成记录 -->
                         <div class="task-content-panel" id="completed-records-panel">

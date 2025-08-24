@@ -829,9 +829,6 @@ function switchTaskView(viewType) {
         case 'recent':
             targetPanelId = 'recent-tasks-panel';
             break;
-        case 'future':
-            targetPanelId = 'future-tasks-panel';
-            break;
         case 'completed':
             targetPanelId = 'completed-records-panel';
             break;
