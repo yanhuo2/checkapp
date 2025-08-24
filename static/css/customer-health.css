@@ -34,7 +34,7 @@
         /* 三栏布局样式 */
         .health-layout {
             display: flex;
-            height: calc(100vh - 60px); /* 更贴近导航栏的高度 */
+            min-height: calc(100vh - 60px); /* 使用最小高度而不是固定高度 */
             margin-top: 0; /* 移除顶部间距，与导航栏贴合 */
             padding: 0 10px 10px 10px; /* 保留水平内边距，移除顶部内边距 */
             gap: 0;
@@ -43,7 +43,7 @@
         
         .health-column {
             padding: 20px;
-            overflow-y: visible;
+            overflow-y: auto; /* 改为auto，当内容超出时显示滚动条 */
             background: white;
             border-radius: 8px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
@@ -51,6 +51,7 @@
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             scroll-behavior: smooth;
+            max-height: calc(100vh - 80px); /* 设置最大高度防止过高 */
         }
         
         .left-column {
