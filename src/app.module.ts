@@ -70,6 +70,7 @@ import { HealthRecordModule } from './health-record/health-record.module';
 import { FollowupTaskModule } from './followup-task/followup-task.module';
 import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
 import { FollowupRecordModule } from './followup-record/followup-record.module';
+import { TcccModule } from './tccc/tccc.module';
 
 @Module({
   imports: [
@@ -153,6 +154,7 @@ import { FollowupRecordModule } from './followup-record/followup-record.module';
     FollowupTaskModule,
     FollowupTaskDictModule,
     FollowupRecordModule,
+    TcccModule,
   ],
   controllers: [
     AppController,

@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/static/css/customer-health.css">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
     <link rel="stylesheet" href="/static/css/followup-operations.css">
+    <link rel="stylesheet" href="/static/css/tccc-integration.css">
     <!-- task-management.css 已删除 -->
     
     <!-- 简单预加载样式 -->
@@ -573,6 +574,9 @@
     <!-- 加载页面 -->
     <%- include('customer-health/partials/loading') %>
 
+    <!-- 通话状态显示 -->
+    <div id="call-status" style="display: none;"></div>
+
     <!-- 主内容 -->
     <div id="main-content" style="display: block; margin-top: 0;">
         <div class="health-layout">
@@ -632,6 +636,8 @@
 
     <!-- 客户健康管理模块化版本 -->
     <script src="/static/js/customer-health/index.js"></script>
+    <!-- 腾讯云呼叫中心集成 -->
+    <script src="/static/js/tccc-integration.js"></script>
     <!-- 随访操作功能脚本 - 需要在其他模块之前加载 -->
     <script src="/static/js/followup-operations.js"></script>
     <!-- 直接初始化随访任务功能 -->
@@ -2509,6 +2515,9 @@
                     console.log('🗓️ 刷新日历数据');
                     initCalendar();
                 }
+                
+                // 初始化腾讯云呼叫中心
+                await initializeTCCC();
             }
             
             // 消息提示函数
@@ -3034,6 +3043,63 @@
                 }
             }
         })();
+
+        // 初始化腾讯云呼叫中心功能
+        async function initializeTCCC() {
+            try {
+                console.log('🔌 正在初始化腾讯云呼叫中心...');
+                
+                // 检查是否已经初始化
+                if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+                    console.log('✅ TCCC 已经初始化');
+                    return;
+                }
+
+                // 如果TCCC集成模块不存在，跳过初始化
+                if (!window.tcccIntegration) {
+                    console.warn('⚠️ TCCC 集成模块未加载，跳过初始化');
+                    return;
+                }
+
+                await window.tcccIntegration.initialize({
+                    onReady: (info) => {
+                        console.log('✅ TCCC 初始化完成:', info);
+                        updateOutboundSystemStatus('online');
+                        showMessage('呼叫系统已连接', 'success');
+                    },
+                    onStatusChange: (statusInfo) => {
+                        console.log('📞 TCCC 状态变化:', statusInfo);
+                        if (typeof updateTCCCStatusDisplay === 'function') {
+                            updateTCCCStatusDisplay(statusInfo);
+                        }
+                    },
+                    onCallStart: (callInfo) => {
+                        console.log('📞 呼叫开始:', callInfo);
+                        showMessage('呼叫已开始...', 'info');
+                    },
+                    onCallConnected: (callInfo) => {
+                        console.log('📞 呼叫接通:', callInfo);
+                        showMessage('通话已接通', 'success');
+                    },
+                    onCallEnd: (callInfo) => {
+                        console.log('📞 呼叫结束:', callInfo);
+                        showMessage('通话已结束', 'info');
+                    },
+                    onCallFailed: (error) => {
+                        console.error('📞 呼叫失败:', error);
+                        showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
+                    }
+                });
+            } catch (error) {
+                console.error('❌ TCCC 初始化失败:', error);
+                if (typeof updateOutboundSystemStatus === 'function') {
+                    updateOutboundSystemStatus('error');
+                }
+                
+                // 静默失败，不影响页面主要功能
+                console.warn('呼叫系统初始化失败，将使用模拟模式');
+            }
+        }
     </script>
 </body>
 

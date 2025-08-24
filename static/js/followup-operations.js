@@ -5,22 +5,227 @@
 
 // ============= 全局函数定义 =============
 
-// 外呼功能
-function makeOutboundCall() {
+// 外呼功能 - 使用腾讯云呼叫中心
+async function makeOutboundCall() {
     console.log('makeOutboundCall 被调用');
-    showMessage('正在连接外呼系统...', 'info');
     
-    setTimeout(() => {
-        showMessage('外呼系统连接成功，正在拨打客户电话...', 'info');
+    try {
+        // 获取客户电话号码
+        const phoneNumber = getCustomerPhoneNumber();
+        if (!phoneNumber) {
+            showMessage('无法获取客户电话号码', 'error');
+            return;
+        }
+
+        // 检查 TCCC 是否已初始化
+        if (!window.tcccIntegration || !window.tcccIntegration.isInitialized) {
+            showMessage('正在初始化呼叫中心系统...', 'info');
+            await initializeTCCCIfNeeded();
+        }
+
+        // 检查是否可以发起呼叫
+        if (!window.tcccIntegration.canMakeCall()) {
+            const status = window.tcccIntegration.getStatusText();
+            showMessage(`当前状态不允许外呼: ${status}`, 'warning');
+            return;
+        }
+
+        showMessage('正在发起外呼...', 'info');
         
-        setTimeout(() => {
-            if (Math.random() > 0.3) {
-                showMessage('通话已接通，正在记录通话内容...', 'success');
-            } else {
-                showMessage('客户未接听，已自动记录未接随访记录', 'warning');
+        // 使用腾讯云呼叫中心发起呼叫
+        await window.tcccIntegration.makeOutboundCall(phoneNumber);
+        
+        showMessage('外呼已发起，请等待客户接听...', 'success');
+        
+        // 更新外呼系统状态显示
+        updateOutboundSystemStatus('calling');
+        
+    } catch (error) {
+        console.error('外呼失败:', error);
+        showMessage(`外呼失败: ${error.message}`, 'error');
+        updateOutboundSystemStatus('error');
+    }
+}
+
+// 获取客户电话号码
+function getCustomerPhoneNumber() {
+    // 从页面中的多个可能位置获取电话号码
+    const phoneSelectors = [
+        '#contact-customer-phone',
+        '#customer-phone-display',
+        '.customer-phone',
+        '[data-customer-phone]'
+    ];
+    
+    for (const selector of phoneSelectors) {
+        const element = document.querySelector(selector);
+        if (element) {
+            let phone = element.textContent || element.value || element.dataset.customerPhone;
+            if (phone) {
+                // 清理电话号码格式
+                phone = phone.replace(/[^\d]/g, '');
+                if (phone.length >= 11) {
+                    return phone;
+                }
             }
-        }, 2000);
-    }, 1000);
+        }
+    }
+    
+    // 从全局变量获取
+    if (window.currentCustomer && window.currentCustomer.phone) {
+        return window.currentCustomer.phone.replace(/[^\d]/g, '');
+    }
+    
+    return null;
+}
+
+// 初始化 TCCC（如果需要）
+async function initializeTCCCIfNeeded() {
+    if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+        return;
+    }
+    
+    try {
+        await window.tcccIntegration.initialize({
+            onReady: () => {
+                console.log('TCCC 初始化完成');
+                updateOutboundSystemStatus('online');
+            },
+            onStatusChange: (statusInfo) => {
+                console.log('TCCC 状态变化:', statusInfo);
+                updateTCCCStatusDisplay(statusInfo);
+            },
+            onCallStart: (callInfo) => {
+                console.log('呼叫开始:', callInfo);
+                showMessage('呼叫已开始...', 'info');
+                updateOutboundSystemStatus('calling');
+            },
+            onCallConnected: (callInfo) => {
+                console.log('呼叫接通:', callInfo);
+                showMessage('通话已接通，正在记录通话内容...', 'success');
+                updateOutboundSystemStatus('connected');
+                startCallRecording(callInfo);
+            },
+            onCallEnd: (callInfo) => {
+                console.log('呼叫结束:', callInfo);
+                showMessage('通话已结束，正在保存通话记录...', 'info');
+                updateOutboundSystemStatus('online');
+                endCallRecording(callInfo);
+            },
+            onCallFailed: (error) => {
+                console.error('呼叫失败:', error);
+                showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
+                updateOutboundSystemStatus('error');
+            }
+        });
+    } catch (error) {
+        console.error('TCCC 初始化失败:', error);
+        showMessage('呼叫系统初始化失败，请联系管理员', 'error');
+        throw error;
+    }
+}
+
+// 更新外呼系统状态显示
+function updateOutboundSystemStatus(status) {
+    const statusElement = document.getElementById('outbound-system-status');
+    if (!statusElement) return;
+    
+    const statusIndicator = statusElement.querySelector('.status-indicator');
+    const statusText = statusElement.querySelector('.status-text');
+    
+    if (statusIndicator && statusText) {
+        // 移除所有状态类
+        statusIndicator.className = 'status-indicator';
+        
+        switch (status) {
+            case 'online':
+                statusIndicator.classList.add('online');
+                statusText.textContent = '系统在线';
+                break;
+            case 'calling':
+                statusIndicator.classList.add('calling');
+                statusText.textContent = '通话中';
+                break;
+            case 'connected':
+                statusIndicator.classList.add('connected');
+                statusText.textContent = '已接通';
+                break;
+            case 'offline':
+                statusIndicator.classList.add('offline');
+                statusText.textContent = '系统离线';
+                break;
+            case 'error':
+                statusIndicator.classList.add('error');
+                statusText.textContent = '系统错误';
+                break;
+            default:
+                statusIndicator.classList.add('offline');
+                statusText.textContent = '未知状态';
+        }
+    }
+}
+
+// 更新 TCCC 状态显示
+function updateTCCCStatusDisplay(statusInfo) {
+    // 更新状态文本
+    const statusElements = document.querySelectorAll('[data-tccc-status]');
+    statusElements.forEach(element => {
+        element.textContent = statusInfo.statusText || statusInfo.newStatus;
+    });
+    
+    // 更新外呼系统状态
+    if (statusInfo.newStatus === 'free') {
+        updateOutboundSystemStatus('online');
+    } else if (statusInfo.newStatus === 'busy') {
+        updateOutboundSystemStatus('calling');
+    }
+}
+
+// 开始通话记录
+function startCallRecording(callInfo) {
+    // 这里可以添加通话记录的逻辑
+    console.log('开始记录通话:', callInfo);
+    
+    // 显示通话状态
+    const callStatus = document.getElementById('call-status');
+    if (callStatus) {
+        callStatus.style.display = 'block';
+        callStatus.textContent = '通话中...';
+    }
+}
+
+// 结束通话记录
+function endCallRecording(callInfo) {
+    // 这里可以添加保存通话记录的逻辑
+    console.log('结束通话记录:', callInfo);
+    
+    // 隐藏通话状态
+    const callStatus = document.getElementById('call-status');
+    if (callStatus) {
+        callStatus.style.display = 'none';
+    }
+    
+    // 可以在这里调用保存通话记录的API
+    saveCallRecord(callInfo);
+}
+
+// 保存通话记录
+async function saveCallRecord(callInfo) {
+    try {
+        // 这里可以调用后端API保存通话记录
+        const recordData = {
+            customerId: window.currentCustomerId,
+            phoneNumber: callInfo.phoneNumber,
+            duration: callInfo.duration || 0,
+            status: callInfo.endReason || 'completed',
+            timestamp: new Date().toISOString()
+        };
+        
+        console.log('保存通话记录:', recordData);
+        // await fetch('/api/call-records', { method: 'POST', body: JSON.stringify(recordData) });
+    } catch (error) {
+        console.error('保存通话记录失败:', error);
+    }
 }
 
 // 显示完整手机号
