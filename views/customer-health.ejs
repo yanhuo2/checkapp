@@ -2217,12 +2217,8 @@
                 // 根据选择的方式执行任务
                 switch (method) {
                     case 'phone':
-                        // 切换到联系客户选项卡并执行电话任务
-                        const contactTab = document.querySelector('[data-bs-target="#contact-tab"]');
-                        if (contactTab) {
-                            contactTab.click();
-                        }
-                        showMessage(`开始执行电话随访：${task.followup_type_name}`, 'info');
+                        // 执行电话随访 - 调用TCCC拨号
+                        executePhoneFollowup(task);
                         break;
                     case 'enterprise-wechat':
                         // 执行企业微信任务
@@ -2240,6 +2236,104 @@
                         // 执行其他方式任务
                         sendTaskOther(task);
                         break;
+                }
+            }
+            
+            // 执行电话随访 - 调用TCCC拨号
+            async function executePhoneFollowup(task) {
+                try {
+                    console.log('开始执行电话随访:', task);
+                    
+                    // 获取客户ID
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const customerId = parseInt(urlParams.get('customerId'));
+                    
+                    if (!customerId) {
+                        showMessage('无法获取客户ID', 'error');
+                        return;
+                    }
+                    
+                    // 获取客户信息，包括电话号码
+                    const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
+                    if (!customerResponse.ok) {
+                        throw new Error('获取客户信息失败');
+                    }
+                    
+                    const customer = await customerResponse.json();
+                    console.log('客户信息:', customer);
+                    
+                    // 查找客户电话号码
+                    let phoneNumber = customer.phone;
+                    
+                    // 如果电话号码是 '-'，表示没有电话号码
+                    if (phoneNumber === '-' || !phoneNumber) {
+                        phoneNumber = null;
+                    }
+                    
+                    if (!phoneNumber) {
+                        showMessage('未找到客户电话号码，无法发起呼叫', 'warning');
+                        return;
+                    }
+                    
+                    console.log('客户电话号码:', phoneNumber);
+                    
+                    // 检查TCCC是否已初始化
+                    if (!window.tcccIntegration || !window.tcccIntegration.isInitialized) {
+                        showMessage('正在初始化呼叫中心系统...', 'info');
+                        
+                        // 如果TCCC模块不存在，说明没有加载TCCC脚本
+                        if (!window.tcccIntegration) {
+                            showMessage('呼叫中心系统未加载，请联系管理员', 'error');
+                            return;
+                        }
+                        
+                        await window.tcccIntegration.initialize({
+                            onReady: () => {
+                                console.log('TCCC 初始化完成');
+                            },
+                            onStatusChange: (statusInfo) => {
+                                console.log('TCCC 状态变化:', statusInfo);
+                            },
+                            onCallStart: (callInfo) => {
+                                console.log('呼叫开始:', callInfo);
+                                showMessage('呼叫已开始...', 'info');
+                            },
+                            onCallConnected: (callInfo) => {
+                                console.log('呼叫接通:', callInfo);
+                                showMessage('通话已接通，正在记录通话内容...', 'success');
+                            },
+                            onCallEnd: (callInfo) => {
+                                console.log('呼叫结束:', callInfo);
+                                showMessage('通话已结束，请记录随访内容...', 'info');
+                                // 通话结束后，自动打开添加随访记录的模态框
+                                setTimeout(() => {
+                                    addFollowupRecord(task.id);
+                                }, 1000);
+                            },
+                            onCallFailed: (error) => {
+                                console.error('呼叫失败:', error);
+                                showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
+                            }
+                        });
+                    }
+                    
+                    // 检查是否可以发起呼叫
+                    if (!window.tcccIntegration.canMakeCall()) {
+                        const status = window.tcccIntegration.getStatusText();
+                        showMessage(`当前状态不允许外呼: ${status}`, 'warning');
+                        return;
+                    }
+                    
+                    showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
+                    
+                    // 发起呼叫
+                    await window.tcccIntegration.makeOutboundCall(phoneNumber);
+                    
+                    showMessage(`正在连接客户 ${customer.name || ''}...`, 'success');
+                    
+                } catch (error) {
+                    console.error('执行电话随访失败:', error);
+                    showMessage(`呼叫失败: ${error.message}`, 'error');
                 }
             }
             
