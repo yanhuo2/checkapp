@@ -1042,5 +1042,47 @@ document.addEventListener('DOMContentLoaded', function() {
             generatePhoneQR();
         }
     }, 1000);
+
+
+    // call mock
+
+    fetch('/call/loginTCCC')
+        .then(res => res.json())
+        .then(res => {
+            if (res.code) {
+                console.error(res.data);
+            }
+            injectTCCC(res.data);
+        })
+        .catch(err => {
+            console.error(err);
+        });
 });
+}
+
+const injectTCCC = ({ token, sdkAppId, userId, sdkUrl }) => {
+    const scriptDom = document.createElement('script')
+    scriptDom.setAttribute('crossorigin', 'anonymous')
+    scriptDom.dataset.token = token
+    scriptDom.dataset.sdkAppId = sdkAppId
+    scriptDom.dataset.userid = userId
+    scriptDom.src = sdkUrl
+    document.body.appendChild(scriptDom)
+    scriptDom.addEventListener('load', () => {
+      // ready事件必须监听，否则容易发生tccc不存在的错误，所有呼入呼出的逻辑必须在ready事件触发后才可以调用
+      window.tccc.on('ready', () => {
+      })
+    })
+}
+  
+const tcccCall = () => {
+    try {
+        console.log('tcccCall');
+        window.tccc.Call.startOutboundCall({ phoneNumber: '17607086148' })
+        console.log('tcccCall success');
+      } catch (error) {
+        console.error(`呼出失败：${error.message}`)
+    } finally {
+        console.log('tcccCall finally');
+      }
 }

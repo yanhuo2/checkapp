@@ -4,7 +4,7 @@
         <h3><i class="fas fa-phone-alt me-2 text-warning"></i>随访操作</h3>
         <div class="subtitle">随访记录 • 联系客户</div>
     </div>
-    
+
     <!-- 右栏选项卡 -->
     <ul class="nav nav-tabs-custom" role="tablist">
         <li class="nav-item">
@@ -20,7 +20,7 @@
             </a>
         </li>
     </ul>
-    
+
     <div class="tab-content">
         <!-- 联系客户选项卡 -->
         <div class="tab-pane fade" id="contact-tab">
@@ -68,7 +68,7 @@
                     </div>
                 </div>
                 <div class="contact-actions">
-                    <button class="contact-btn primary" onclick="makeOutboundCall()">
+                    <button class="contact-btn primary" onclick="tcccCall()">
                         <div class="btn-content">
                             <i class="fas fa-phone"></i>
                             <span>发起外呼</span>
@@ -90,7 +90,7 @@
                             <i class="fas fa-eye"></i>
                         </button>
                     </div>
-                    
+
                     <div class="qr-code-section">
                         <div class="qr-container" id="phone-qr-container">
                             <div id="phone-qr-code"></div>
@@ -140,13 +140,16 @@
                 <div class="script-header">
                     <h4><i class="fas fa-comments me-2 text-info"></i>当前话术</h4>
                     <div class="script-actions">
-                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#aiScriptModal" title="AI生成话术">
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#aiScriptModal"
+                            title="AI生成话术">
                             <i class="fas fa-robot"></i>
                         </button>
-                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#presetScriptModal" title="预设话术">
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#presetScriptModal"
+                            title="预设话术">
                             <i class="fas fa-list"></i>
                         </button>
-                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#customScriptModal" title="自定义话术">
+                        <button class="btn-script-action" data-bs-toggle="modal" data-bs-target="#customScriptModal"
+                            title="自定义话术">
                             <i class="fas fa-keyboard"></i>
                         </button>
                         <button class="btn-script-action" onclick="copyCurrentScript()" title="复制话术">
@@ -166,7 +169,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- 转诊管理选项卡 -->
         <div class="tab-pane fade" id="referral-tab">
             <!-- 转诊建议提示 -->
@@ -243,7 +246,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- 随访记录选项卡 -->
         <div class="tab-pane fade show active" id="call-records-tab">
             <!-- 随访记录统计 -->
@@ -307,7 +310,8 @@
                     <!-- 任务/记录类型导航 -->
                     <div class="task-type-navigation">
                         <div class="task-nav-buttons">
-                            <button class="task-nav-btn active" id="recent-nav-btn" onclick="window.switchTaskView('recent')">
+                            <button class="task-nav-btn active" id="recent-nav-btn"
+                                onclick="window.switchTaskView('recent')">
                                 <span class="nav-label">
                                     <i class="fas fa-clock me-2"></i>
                                     待办
@@ -321,7 +325,8 @@
                                 </span>
                                 <span class="nav-count" id="future-nav-count">0</span>
                             </button>
-                            <button class="task-nav-btn" id="completed-nav-btn" onclick="window.switchTaskView('completed')">
+                            <button class="task-nav-btn" id="completed-nav-btn"
+                                onclick="window.switchTaskView('completed')">
                                 <span class="nav-label">
                                     <i class="fas fa-check-circle me-2"></i>
                                     已完成
@@ -330,7 +335,7 @@
                             </button>
                         </div>
                     </div>
-                    
+
                     <!-- 单一内容区域 -->
                     <div class="unified-content-area">
                         <!-- 最近需随访任务 -->
@@ -359,7 +364,8 @@
                                         <button class="btn btn-sm btn-primary" onclick="executeTask('T001')">
                                             <i class="fas fa-play"></i> 执行
                                         </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="viewTaskDetails('T001')">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="viewTaskDetails('T001')">
                                             <i class="fas fa-eye"></i> 查看详情
                                         </button>
                                     </div>
@@ -387,7 +393,8 @@
                                         <button class="btn btn-sm btn-primary" onclick="executeTask('T002')">
                                             <i class="fas fa-play"></i> 执行
                                         </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="viewTaskDetails('T002')">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="viewTaskDetails('T002')">
                                             <i class="fas fa-eye"></i> 查看详情
                                         </button>
                                     </div>
@@ -424,7 +431,8 @@
                                         <button class="btn btn-sm btn-outline-primary" onclick="rescheduleTask('T003')">
                                             <i class="fas fa-calendar-alt"></i> 调整时间
                                         </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="viewTaskDetails('T003')">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="viewTaskDetails('T003')">
                                             <i class="fas fa-eye"></i> 查看详情
                                         </button>
                                     </div>
@@ -452,7 +460,8 @@
                                         <button class="btn btn-sm btn-outline-primary" onclick="rescheduleTask('T004')">
                                             <i class="fas fa-calendar-alt"></i> 调整时间
                                         </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="viewTaskDetails('T004')">
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="viewTaskDetails('T004')">
                                             <i class="fas fa-eye"></i> 查看详情
                                         </button>
                                     </div>
