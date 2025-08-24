@@ -715,15 +715,10 @@
                     return;
                 }
                 
-                // 如果是已完成任务列表，需要同时加载随访记录
-                if (type === 'completed') {
-                    const tasksWithRecords = await loadTasksWithRecords(tasks);
-                    const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
-                    container.innerHTML = taskCardsHTML;
-                } else {
-                    const taskCardsHTML = tasks.map(task => generateTaskCard(task, type)).join('');
-                    container.innerHTML = taskCardsHTML;
-                }
+                // 所有任务都需要同时加载随访记录
+                const tasksWithRecords = await loadTasksWithRecords(tasks);
+                const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
+                container.innerHTML = taskCardsHTML;
                 console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
             }
             
@@ -945,6 +940,11 @@
                             </div>
                             
                             <div class="task-card-footer">
+                                ${type !== 'completed' ? `
+                                    <button class="btn btn-primary btn-sm" onclick="executeTask('${task.id}')">
+                                        <i class="fas fa-play me-1"></i>执行任务
+                                    </button>
+                                ` : ''}
                                 <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                                     <i class="fas fa-eye me-1"></i>查看详情
                                 </button>
@@ -1599,89 +1599,7 @@
                 }
             };
             
-            // 生成任务卡片HTML
-            function generateTaskCard(task, type) {
-                // 格式化开始时间
-                const startTimeStr = task.startDateTime ? 
-                    new Date(task.startDateTime).toLocaleString('zh-CN', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit'
-                    }) : '未设置';
-                
-                // 格式化结束时间
-                const endTimeStr = task.endDateTime ? 
-                    new Date(task.endDateTime).toLocaleString('zh-CN', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit'
-                    }) : '未设置';
-                    
-                const statusText = type === 'completed' ? '已完成' : 
-                                 type === 'future' ? '未来任务' : '待处理';
-                                 
-                const priorityText = task.priority === 'high' ? '高' :
-                                   task.priority === 'low' ? '低' : '普通';
-                
-                return `
-                    <div class="task-card ${type}-task" data-task-id="${task.id}">
-                        <div class="task-card-header">
-                            <div class="task-title">
-                                <i class="fas fa-calendar-check"></i>
-                                <span>${task.followup_type_name || '随访任务'}</span>
-                            </div>
-                            <div class="task-status-badge status-${type}">
-                                ${statusText}
-                            </div>
-                        </div>
-                        
-                        <div class="task-card-body">
-                            <div class="task-meta">
-                                <div class="meta-item">
-                                    <i class="fas fa-play-circle text-success"></i>
-                                    <span class="meta-value">${startTimeStr}</span>
-                                </div>
-                                <div class="meta-item">
-                                    <i class="fas fa-stop-circle text-danger"></i>
-                                    <span class="meta-value">${endTimeStr}</span>
-                                </div>
-                                <div class="meta-item">
-                                    <i class="fas fa-user"></i>
-                                    <span class="meta-value">${task.staff_name || '未分配'}</span>
-                                </div>
-                                <div class="meta-item">
-                                    <i class="fas fa-flag"></i>
-                                    <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
-                                </div>
-                            </div>
-                            
-                            ${task.notes ? `
-                                <div class="task-notes">
-                                    <i class="fas fa-sticky-note"></i>
-                                    <span>${task.notes}</span>
-                                </div>
-                            ` : ''}
-                        </div>
-                        
-                        <div class="task-card-footer">
-                            ${type !== 'completed' ? `
-                                <button class="btn btn-primary btn-sm" onclick="executeTask('${task.id}')">
-                                    <i class="fas fa-play me-1"></i>执行任务
-                                </button>
-                            ` : ''}
-                            <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
-                                <i class="fas fa-eye me-1"></i>查看详情
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }
+
             
             // 获取空状态HTML
             function getEmptyTasksHTML(type) {
