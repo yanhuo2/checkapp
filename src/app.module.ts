@@ -64,7 +64,7 @@ import { HospitalController, HospitalApiController } from './hospital/hospital.c
 import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
-import { CallModule } from './call/call.module';
+
 import { AiScriptModule } from './ai-script/ai-script.module';
 import { HealthRecordModule } from './health-record/health-record.module';
 import { FollowupTaskModule } from './followup-task/followup-task.module';
@@ -147,7 +147,7 @@ import { FollowupRecordModule } from './followup-record/followup-record.module';
     SurveyResponseModule,
     FollowupModule,
     CustomerRelationshipModule,
-    CallModule,
+
     AiScriptModule,
     HealthRecordModule,
     FollowupTaskModule,
