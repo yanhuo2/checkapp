@@ -771,42 +771,14 @@
                         taskRecords.forEach(record => usedRecordIds.add(record.id));
                     });
                     
-                    // 查找没有关联任务的记录
+                    // 查找没有关联任务的记录（暂时不显示，避免混乱）
                     const orphanRecords = allRecords.filter(record => !usedRecordIds.has(record.id));
+                    console.log(`发现 ${orphanRecords.length} 条没有关联任务的记录，暂时不显示`);
                     
-                    // 为没有关联任务的记录创建虚拟卡片
-                    orphanRecords.forEach(record => {
-                        // 创建一个虚拟任务对象来承载这个记录
-                        const virtualTask = {
-                            id: `virtual_${record.id}`,
-                            followup_type_name: '随访记录',
-                            status: 'completed',
-                            staff_name: '未知',
-                            priority: 'normal',
-                            notes: '独立的随访记录，没有关联任务',
-                            startDateTime: record.createTime,
-                            endDateTime: record.createTime
-                        };
-                        
-                        taskRecordMap.set(virtualTask.id, { 
-                            task: virtualTask, 
-                            records: [record], 
-                            isOrphan: true 
-                        });
-                    });
-                    
-                    // 返回所有任务记录组合，先显示有任务的，再显示独立记录
+                    // 只返回有任务的记录组合
                     const result = [];
-                    
-                    // 添加有任务的记录
                     tasks.forEach(task => {
                         result.push(taskRecordMap.get(task.id));
-                    });
-                    
-                    // 添加独立的记录
-                    orphanRecords.forEach(record => {
-                        const virtualTaskId = `virtual_${record.id}`;
-                        result.push(taskRecordMap.get(virtualTaskId));
                     });
                     
                     return result;
@@ -973,7 +945,7 @@
                             </div>
                             
                             <div class="task-card-footer">
-                                <button class="btn btn-outline-primary btn-sm" onclick="viewTask(${task.id})">
+                                <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                                     <i class="fas fa-eye me-1"></i>查看详情
                                 </button>
                             </div>
@@ -988,7 +960,7 @@
                                 ${recordsHTML}
                             </div>
                             <div class="records-footer">
-                                <button class="btn btn-primary btn-sm" onclick="addFollowupRecord(${task.id})">
+                                <button class="btn btn-primary btn-sm" onclick="addFollowupRecord('${task.id}')">
                                     <i class="fas fa-plus me-1"></i>追加随访记录
                                 </button>
                             </div>
@@ -1699,11 +1671,11 @@
                         
                         <div class="task-card-footer">
                             ${type !== 'completed' ? `
-                                <button class="btn btn-primary btn-sm" onclick="executeTask(${task.id})">
+                                <button class="btn btn-primary btn-sm" onclick="executeTask('${task.id}')">
                                     <i class="fas fa-play me-1"></i>执行任务
                                 </button>
                             ` : ''}
-                            <button class="btn btn-outline-primary btn-sm" onclick="viewTask(${task.id})">
+                            <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                                 <i class="fas fa-eye me-1"></i>查看详情
                             </button>
                         </div>
@@ -1907,7 +1879,7 @@
                                     </form>
                                 </div>
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-danger" onclick="deleteTask(${task.id})" style="margin-right: auto;">
+                                    <button type="button" class="btn btn-danger" onclick="deleteTask('${task.id}')" style="margin-right: auto;">
                                         <i class="fas fa-trash me-1"></i>删除任务
                                     </button>
                                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
