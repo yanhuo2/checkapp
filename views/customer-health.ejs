@@ -642,6 +642,22 @@
     <script src="/static/js/followup-operations.js"></script>
     <!-- 直接初始化随访任务功能 -->
     <script>
+        // 设置全局用户信息
+        window.user = {
+            id: <%= user.id %>,
+            name: '<%= user.name %>',
+            role: '<%= user.role %>'
+        };
+        
+        // 设置当前用户信息到 localStorage
+        localStorage.setItem('currentUser', JSON.stringify({
+            ID: <%= user.id %>,
+            id: <%= user.id %>,
+            name: '<%= user.name %>',
+            username: '<%= user.name %>',
+            Name: '<%= user.name %>'
+        }));
+        
         // 直接实现随访任务加载功能
         (function() {
             // 等待DOM加载完成
@@ -674,6 +690,9 @@
                         
                         // 调用统一的任务渲染函数
                         loadAndRenderTasks();
+                        
+                        // 初始化拖拽功能
+                        setTimeout(initializeResizers, 500);
                         
                     } catch (error) {
                         console.error('❌ 加载任务失败:', error);
@@ -1118,15 +1137,29 @@
             // 获取当前登录用户信息
             async function getCurrentUser() {
                 try {
-                    const response = await fetch('/api/auth/current-user');
+                    // 优先从 localStorage 获取
+                    const userStr = localStorage.getItem('currentUser');
+                    if (userStr) {
+                        return JSON.parse(userStr);
+                    }
+                    
+                    // 从全局变量获取
+                    if (window.user) {
+                        return {
+                            ID: window.user.id,
+                            id: window.user.id,
+                            name: window.user.name,
+                            username: window.user.name,
+                            Name: window.user.name
+                        };
+                    }
+                    
+                    // 尝试从服务器获取
+                    const response = await fetch('/api/users/current');
                     if (response.ok) {
-                        return await response.json();
-                    } else {
-                        // 如果没有专门的当前用户接口，从session storage获取
-                        const userInfo = sessionStorage.getItem('userInfo');
-                        if (userInfo) {
-                            return JSON.parse(userInfo);
-                        }
+                        const user = await response.json();
+                        localStorage.setItem('currentUser', JSON.stringify(user));
+                        return user;
                     }
                 } catch (error) {
                     console.warn('获取当前用户信息失败:', error);
@@ -3099,6 +3132,122 @@
                 // 静默失败，不影响页面主要功能
                 console.warn('呼叫系统初始化失败，将使用模拟模式');
             }
+        }
+        
+        // 初始化拖拽分隔线功能
+        function initializeResizers() {
+            const resizer1 = document.getElementById('resizer1');
+            const resizer2 = document.getElementById('resizer2');
+            const leftColumn = document.querySelector('.left-column');
+            const centerColumn = document.querySelector('.center-column');
+            const rightColumn = document.querySelector('.right-column');
+            const container = document.querySelector('.health-layout');
+            
+            if (!resizer1 || !resizer2 || !leftColumn || !centerColumn || !rightColumn || !container) {
+                console.error('拖拽元素未找到', {
+                    resizer1: !!resizer1,
+                    resizer2: !!resizer2,
+                    leftColumn: !!leftColumn,
+                    centerColumn: !!centerColumn,
+                    rightColumn: !!rightColumn,
+                    container: !!container
+                });
+                return;
+            }
+            
+            console.log('拖拽功能初始化成功');
+            
+            let isResizing = false;
+            let currentResizer = null;
+            let startX = 0;
+            let startWidths = [];
+            
+            function startResize(e, resizerType) {
+                isResizing = true;
+                currentResizer = resizerType;
+                startX = e.clientX;
+                
+                // 记录当前各栏的宽度
+                const containerRect = container.getBoundingClientRect();
+                startWidths = [
+                    leftColumn.getBoundingClientRect().width,
+                    centerColumn.getBoundingClientRect().width,
+                    rightColumn.getBoundingClientRect().width
+                ];
+                
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+                
+                if (resizerType === 'resizer1') {
+                    resizer1.classList.add('resizing');
+                } else {
+                    resizer2.classList.add('resizing');
+                }
+                
+                e.preventDefault();
+            }
+            
+            function doResize(e) {
+                if (!isResizing) return;
+                
+                const deltaX = e.clientX - startX;
+                const containerRect = container.getBoundingClientRect();
+                const totalWidth = containerRect.width - 16; // 减去两个分隔线的宽度
+                
+                if (currentResizer === 'resizer1') {
+                    // 拖动第一个分隔线，调整左栏和中栏
+                    const newLeftWidth = Math.max(150, Math.min(startWidths[0] + deltaX, totalWidth * 0.7));
+                    const newCenterWidth = Math.max(150, startWidths[1] - deltaX);
+                    const newRightWidth = startWidths[2];
+                    
+                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
+                        const leftPercent = (newLeftWidth / totalWidth) * 100;
+                        const centerPercent = (newCenterWidth / totalWidth) * 100;
+                        const rightPercent = (newRightWidth / totalWidth) * 100;
+                        
+                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                    }
+                } else if (currentResizer === 'resizer2') {
+                    // 拖动第二个分隔线，调整中栏和右栏
+                    const newLeftWidth = startWidths[0];
+                    const newCenterWidth = Math.max(150, Math.min(startWidths[1] + deltaX, totalWidth * 0.7));
+                    const newRightWidth = Math.max(150, startWidths[2] - deltaX);
+                    
+                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
+                        const leftPercent = (newLeftWidth / totalWidth) * 100;
+                        const centerPercent = (newCenterWidth / totalWidth) * 100;
+                        const rightPercent = (newRightWidth / totalWidth) * 100;
+                        
+                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                    }
+                }
+            }
+            
+            function stopResize() {
+                if (isResizing) {
+                    isResizing = false;
+                    currentResizer = null;
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    resizer1.classList.remove('resizing');
+                    resizer2.classList.remove('resizing');
+                }
+            }
+            
+            // 绑定事件
+            resizer1.addEventListener('mousedown', (e) => startResize(e, 'resizer1'));
+            resizer2.addEventListener('mousedown', (e) => startResize(e, 'resizer2'));
+            document.addEventListener('mousemove', doResize);
+            document.addEventListener('mouseup', stopResize);
+            
+            // 防止选择文本
+            document.addEventListener('selectstart', (e) => {
+                if (isResizing) e.preventDefault();
+            });
         }
     </script>
 </body>
