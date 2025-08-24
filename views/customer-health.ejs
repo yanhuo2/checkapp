@@ -1035,6 +1035,20 @@
                                 }
                             }
                             
+                            // 预设联系方式（如果有预设值）
+                            if (window.presetContactMethod) {
+                                console.log('🎯 预设联系方式:', window.presetContactMethod);
+                                const contactMethodRadio = document.querySelector(`input[name="contact-method"][value="${window.presetContactMethod}"]`);
+                                if (contactMethodRadio) {
+                                    contactMethodRadio.checked = true;
+                                    console.log('✅ 联系方式已预设为:', window.presetContactMethod);
+                                } else {
+                                    console.warn('⚠️ 未找到对应的联系方式选项:', window.presetContactMethod);
+                                }
+                                // 清除预设值
+                                window.presetContactMethod = null;
+                            }
+                            
                             // 移除事件监听器，避免重复触发
                             modal.removeEventListener('shown.bs.modal', onShown);
                         });
@@ -2222,19 +2236,19 @@
                         break;
                     case 'enterprise-wechat':
                         // 执行企业微信任务
-                        sendTaskEnterpriseWechat(task);
+                        executeFollowupWithMethod(task, 'enterprise-wechat');
                         break;
                     case 'sms':
                         // 执行短信任务
-                        sendTaskSMS(task);
+                        executeFollowupWithMethod(task, 'sms');
                         break;
                     case 'video':
                         // 执行视频任务
-                        sendTaskVideo(task);
+                        executeFollowupWithMethod(task, 'video');
                         break;
                     case 'other':
                         // 执行其他方式任务
-                        sendTaskOther(task);
+                        executeFollowupWithMethod(task, 'other');
                         break;
                 }
             }
@@ -2457,10 +2471,95 @@
                 }
             };
             
-            // 发送企业微信随访
+            // 通用随访方式执行函数
+            function executeFollowupWithMethod(task, method) {
+                console.log(`🎯 执行${getMethodDisplayName(method)}随访`, task);
+                
+                // 关闭执行任务模态框
+                try {
+                    const executeModal = document.getElementById('followupMethodModal');
+                    if (executeModal) {
+                        const modal = bootstrap.Modal.getInstance(executeModal);
+                        if (modal) {
+                            modal.hide();
+                        }
+                        
+                        // 确保模态框完全关闭
+                        setTimeout(() => {
+                            executeModal.style.display = 'none';
+                            executeModal.classList.remove('show');
+                            document.body.classList.remove('modal-open');
+                            const backdrops = document.querySelectorAll('.modal-backdrop');
+                            backdrops.forEach(backdrop => backdrop.remove());
+                            console.log(`✅ 执行任务模态框已关闭`);
+                        }, 100);
+                    }
+                } catch (error) {
+                    console.error('关闭模态框失败:', error);
+                }
+                
+                // 延迟打开新建随访记录模态框，并预设联系方式
+                setTimeout(() => {
+                    openFollowupRecordModalWithMethod(task.id, method);
+                }, 200);
+                
+                showMessage(`开始执行${getMethodDisplayName(method)}随访：${task.followup_type_name}`, 'info');
+            }
+            
+            // 获取联系方式显示名称
+            function getMethodDisplayName(method) {
+                const methodNames = {
+                    'enterprise-wechat': '企业微信',
+                    'sms': '短信',
+                    'video': '视频',
+                    'other': '其他'
+                };
+                return methodNames[method] || method;
+            }
+            
+            // 打开随访记录模态框并预设联系方式
+            function openFollowupRecordModalWithMethod(taskId, method) {
+                console.log(`📝 打开随访记录模态框，预设联系方式: ${method}`);
+                
+                // 映射执行任务中的联系方式到记录模态框中的值
+                const methodMapping = {
+                    'enterprise-wechat': 'wechat',  // 企业微信 -> 微信
+                    'sms': 'sms',                   // 短信 -> 短信
+                    'video': 'other',               // 视频 -> 其他（因为记录模态框中没有视频选项）
+                    'other': 'other'                // 其他 -> 其他
+                };
+                
+                // 保存预设的联系方式（映射后的值）
+                window.presetContactMethod = methodMapping[method] || 'other';
+                console.log(`🔄 方法映射: ${method} -> ${window.presetContactMethod}`);
+                
+                // 调用原有的添加随访记录函数
+                if (typeof addFollowupRecord === 'function') {
+                    addFollowupRecord(taskId);
+                } else {
+                    console.error('addFollowupRecord 函数未找到');
+                    showMessage('无法打开随访记录模态框', 'error');
+                }
+            }
+            
+            // 发送企业微信随访（保留原函数以兼容）
             function sendTaskEnterpriseWechat(task) {
-                showMessage(`已发送企业微信随访：${task.followup_type_name}`, 'success');
-                // 这里可以集成实际的企业微信发送功能
+                executeFollowupWithMethod(task, 'enterprise-wechat');
+            }
+            
+            // 发送短信随访
+            function sendTaskSMS(task) {
+                executeFollowupWithMethod(task, 'sms');
+            }
+            
+            // 发送视频随访
+            function sendTaskVideo(task) {
+                executeFollowupWithMethod(task, 'video');
+            }
+            
+            // 发送其他方式随访
+            function sendTaskOther(task) {
+                executeFollowupWithMethod(task, 'other');
             }
             
             // 发送任务短信
