@@ -2115,19 +2115,4 @@ document.addEventListener('DOMContentLoaded', function() {
             generatePhoneQR();
         }
     }, 1000);
-
-
-    // call mock
-
-    fetch('/call/loginTCCC')
-        .then(res => res.json())
-        .then(res => {
-            if (res.code) {
-                console.error(res.data);
-            }
-            injectTCCC(res.data);
-        })
-        .catch(err => {
-            console.error(err);
-        });
 });
