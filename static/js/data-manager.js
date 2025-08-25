@@ -28,9 +28,19 @@ class DataManager {
     }
 
     // 加载客户基础数据
-    loadCustomerData() {
-        if (typeof sampleData !== 'undefined' && sampleData.customers) {
-            this.customers = [...sampleData.customers];
+    async loadCustomerData() {
+        try {
+            const response = await fetch('/customer');
+            if (response.ok) {
+                const customers = await response.json();
+                this.customers = customers || [];
+            } else {
+                console.error('加载客户数据失败:', response.status);
+                this.customers = [];
+            }
+        } catch (error) {
+            console.error('API调用失败:', error);
+            this.customers = [];
         }
     }
 

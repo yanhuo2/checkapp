@@ -8,7 +8,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 
-export class CreateFollowupTaskNewDto {
+export class CreateFollowupTaskDto {
   @ApiProperty({
     description: "关联随访任务字典表的ID",
     example: 1,
@@ -47,42 +47,10 @@ export class CreateFollowupTaskNewDto {
     example: "normal",
   })
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   priority: string;
 
-  @ApiProperty({
-    description: "预计下次拨打时间",
-    example: "2023-08-01T09:00:00",
-  })
-  @Type(() => Date)
-  @IsDate()
-  @IsOptional()
-  scheduled_time: Date;
 
-  @ApiProperty({
-    description: "上次拨打时间",
-    example: "2023-07-25T14:30:00",
-  })
-  @Type(() => Date)
-  @IsDate()
-  @IsOptional()
-  completed_time: Date;
-
-  @ApiProperty({
-    description: "通话时长(秒)",
-    example: 300,
-  })
-  @IsNumber()
-  @IsOptional()
-  call_duration: number;
-
-  @ApiProperty({
-    description: '任务处理结果，如"成功"、"拒绝"、"未接通"等',
-    example: "成功",
-  })
-  @IsString()
-  @IsOptional()
-  result: string;
 
   @ApiProperty({
     description: '联系方式，如"phone"、"wechat"、"sms"',
@@ -91,39 +59,6 @@ export class CreateFollowupTaskNewDto {
   @IsString()
   @IsOptional()
   contact_method: string;
-
-  @ApiProperty({
-    description: "下次随访时间",
-    example: "2023-09-01T09:00:00",
-  })
-  @Type(() => Date)
-  @IsDate()
-  @IsOptional()
-  next_followup_time: Date;
-
-  @ApiProperty({
-    description: "客户配合度(1-5星评分)",
-    example: 4,
-  })
-  @IsNumber()
-  @IsOptional()
-  customer_rate: number;
-
-  @ApiProperty({
-    description: "是否有录音，1-有，0-无",
-    example: 1,
-  })
-  @IsNumber()
-  @IsOptional()
-  has_recording: number;
-
-  @ApiProperty({
-    description: "录音文件ID",
-    example: "rec-12345",
-  })
-  @IsString()
-  @IsOptional()
-  recording_id: string;
 
   @ApiProperty({
     description: "备注信息",

@@ -1024,6 +1024,30 @@
     border: 1px solid #f5c6cb;
 }
 
+.unified-tasks-list .task-record-item .task-status.status-completed {
+    background: #d1e7dd;
+    color: #0f5132;
+    border: 1px solid #badbcc;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-planned {
+    background: #cff4fc;
+    color: #055160;
+    border: 1px solid #b3dae0;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-processing {
+    background: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffecb5;
+}
+
+.unified-tasks-list .task-record-item .task-status.status-cancelled {
+    background: #f8d7da;
+    color: #58151c;
+    border: 1px solid #f1aeb5;
+}
+
 .unified-tasks-list .task-record-item .record-actions,
 .unified-tasks-list .task-item .task-actions {
     display: flex;

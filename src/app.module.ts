@@ -64,11 +64,13 @@ import { HospitalController, HospitalApiController } from './hospital/hospital.c
 import { SurveyResponseModule } from './survey-response/survey-response.module';
 import { FollowupModule } from './followup/followup.module';
 import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
-import { CallModule } from './call/call.module';
+
 import { AiScriptModule } from './ai-script/ai-script.module';
 import { HealthRecordModule } from './health-record/health-record.module';
-import { FollowupTaskNewModule } from './followup-task-new/followup-task-new.module';
+import { FollowupTaskModule } from './followup-task/followup-task.module';
 import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
+import { FollowupRecordModule } from './followup-record/followup-record.module';
+import { TcccModule } from './tccc/tccc.module';
 
 @Module({
   imports: [
@@ -146,11 +148,13 @@ import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.
     SurveyResponseModule,
     FollowupModule,
     CustomerRelationshipModule,
-    CallModule,
+
     AiScriptModule,
     HealthRecordModule,
-    FollowupTaskNewModule,
+    FollowupTaskModule,
     FollowupTaskDictModule,
+    FollowupRecordModule,
+    TcccModule,
   ],
   controllers: [
     AppController,

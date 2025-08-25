@@ -1,0 +1,191 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { FollowupRecordService } from './followup-record.service';
+import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
+import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
+import { FollowupRecord } from './entities/followup-record.entity';
+import { AuthGuard } from '../auth/auth.guard';
+
+@ApiTags('随访记录管理')
+@Controller('api/followup-record')
+@UseGuards(AuthGuard)
+export class FollowupRecordController {
+  constructor(private readonly followupRecordService: FollowupRecordService) {}
+
+  @Post()
+  @ApiOperation({ summary: '创建随访记录' })
+  @ApiResponse({
+    status: 201,
+    description: '随访记录创建成功',
+    type: FollowupRecord,
+  })
+  @ApiResponse({ status: 400, description: '参数错误' })
+  async create(
+    @Body() createFollowupRecordDto: CreateFollowupRecordDto,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord;
+  }> {
+    try {
+      const record = await this.followupRecordService.create(createFollowupRecordDto);
+      return {
+        code: 200,
+        message: '随访记录创建成功',
+        data: record,
+      };
+    } catch (error) {
+      console.error('创建随访记录失败:', error);
+      throw error;
+    }
+  }
+
+  @Get()
+  @ApiOperation({ summary: '获取随访记录列表' })
+  @ApiQuery({ name: 'customerId', required: false, description: '客户ID' })
+  @ApiQuery({ name: 'taskId', required: false, description: '任务ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    type: [FollowupRecord],
+  })
+  async findAll(
+    @Query('customerId') customerId?: number,
+    @Query('taskId') taskId?: number,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord[];
+  }> {
+    let records: FollowupRecord[];
+
+    if (customerId) {
+      records = await this.followupRecordService.findByCustomerId(+customerId);
+    } else if (taskId) {
+      records = await this.followupRecordService.findByTaskId(+taskId);
+    } else {
+      records = await this.followupRecordService.findAll();
+    }
+
+    return {
+      code: 200,
+      message: '获取随访记录列表成功',
+      data: records,
+    };
+  }
+
+  @Get('customer/:customerId')
+  @ApiOperation({ summary: '根据客户ID获取随访记录' })
+  @ApiParam({ name: 'customerId', description: '客户ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    type: [FollowupRecord],
+  })
+  async findByCustomerId(
+    @Param('customerId') customerId: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord[];
+  }> {
+    const records = await this.followupRecordService.findByCustomerId(+customerId);
+    return {
+      code: 200,
+      message: '获取客户随访记录成功',
+      data: records,
+    };
+  }
+
+  @Get('task/:taskId')
+  @ApiOperation({ summary: '根据任务ID获取随访记录' })
+  @ApiParam({ name: 'taskId', description: '任务ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    type: [FollowupRecord],
+  })
+  async findByTaskId(
+    @Param('taskId') taskId: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord[];
+  }> {
+    const records = await this.followupRecordService.findByTaskId(+taskId);
+    return {
+      code: 200,
+      message: '获取任务随访记录成功',
+      data: records,
+    };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: '根据ID获取单个随访记录' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    type: FollowupRecord,
+  })
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord;
+  }> {
+    const record = await this.followupRecordService.findOne(+id);
+    return {
+      code: 200,
+      message: '获取随访记录成功',
+      data: record,
+    };
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: '更新随访记录' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '更新成功',
+    type: FollowupRecord,
+  })
+  @ApiResponse({ status: 400, description: '参数错误' })
+  @ApiResponse({ status: 404, description: '记录不存在' })
+  async update(
+    @Param('id') id: string,
+    @Body() updateFollowupRecordDto: UpdateFollowupRecordDto,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecord;
+  }> {
+    try {
+      const record = await this.followupRecordService.update(+id, updateFollowupRecordDto);
+      return {
+        code: 200,
+        message: '随访记录更新成功',
+        data: record,
+      };
+    } catch (error) {
+      console.error('更新随访记录失败:', error);
+      throw error;
+    }
+  }
+}

@@ -21,7 +21,7 @@ export class FollowupTaskDict {
   @Column({ name: 'is_auto', type: 'boolean' })
   isAuto: boolean;
 
-  @Column({ name: 'weight', type: 'int', nullable: true })
+  @Column({ name: 'weight_score', type: 'int', nullable: true })
   weight: number;
 
   @Column({ name: 'sort_order', type: 'int' })

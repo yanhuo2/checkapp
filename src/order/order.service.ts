@@ -1188,10 +1188,10 @@ export class OrderService {
     try {
       this.logger.log(`开始查询订单ID ${orderId} 的随访任务字典信息`);
 
-      // 1. 从 Followup_Task_New 表中根据 order_id 查找 dict_id
+      // 1. 从 Followup_Task 表中根据 order_id 查找 dict_id
       const followupTaskQuery = `
         SELECT dict_id 
-        FROM Followup_Task_New 
+        FROM Followup_Task 
         WHERE order_id = ? 
         LIMIT 1
       `;
