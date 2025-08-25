@@ -13,7 +13,7 @@ export class DifyApiService {
 
   constructor(private readonly configService: ConfigService) {
     this.httpClient = axios.create({
-      timeout: 280000, // 280秒超时
+      timeout: 600000, // 600秒超时
       headers: {
         "Content-Type": "application/json",
       },
