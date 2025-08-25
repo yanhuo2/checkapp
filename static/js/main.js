@@ -10,7 +10,7 @@ function initializeApp() {
     console.log('开始初始化应用...');
 
     // 检查必要的依赖是否已加载
-    const dependencies = ['sampleData', 'taskTypes', 'taskTypeConfig', 'formatDate'];
+    const dependencies = ['taskTypes', 'taskTypeConfig', 'formatDate'];
     const missing = dependencies.filter(dep => typeof window[dep] === 'undefined');
     if (missing.length > 0) {
         console.error('缺少依赖:', missing);

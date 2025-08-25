@@ -102,8 +102,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1(express@4.21.2)
       tencentcloud-sdk-nodejs:
-        specifier: ^4.1.91
-        version: 4.1.91(encoding@0.1.13)
+        specifier: ^4.1.103
+        version: 4.1.103(encoding@0.1.13)
       typeorm:
         specifier: ^0.3.20
         version: 0.3.21(mysql2@3.14.1)(reflect-metadata@0.2.2)(sqlite3@5.1.7)(ts-node@10.9.2(@types/node@20.17.23)(typescript@5.8.2))
@@ -3409,8 +3409,8 @@ packages:
     resolution: {integrity: sha512-DZ4yORTwrbTj/7MZYq2w+/ZFdI6OZ/f9SFHR+71gIVUZhOQPHzVCLpvRnPgyaMpfWxxk/4ONva3GQSyNIKRv6A==}
     engines: {node: '>=10'}
 
-  tencentcloud-sdk-nodejs@4.1.91:
-    resolution: {integrity: sha512-opYurx6P4OH2hsSuT+kG/0SwYbVLHAsNacE5RitPzw3sempRgYMXUdtmwV2warLJO5gelZd1jLgbVfIPweqDpw==}
+  tencentcloud-sdk-nodejs@4.1.103:
+    resolution: {integrity: sha512-K9Qq8Drh7NDJzXe/H0Htp5b3qdFYtbAMHWAg/3odP8MfBBGbwlBAN+sesfcYJ2Ul5LuRwnSXFK82tPKwJKHZ2Q==}
     engines: {node: '>=10'}
 
   terser-webpack-plugin@5.3.12:
@@ -7670,7 +7670,7 @@ snapshots:
       mkdirp: 1.0.4
       yallist: 4.0.0
 
-  tencentcloud-sdk-nodejs@4.1.91(encoding@0.1.13):
+  tencentcloud-sdk-nodejs@4.1.103(encoding@0.1.13):
     dependencies:
       form-data: 3.0.4
       get-stream: 6.0.1

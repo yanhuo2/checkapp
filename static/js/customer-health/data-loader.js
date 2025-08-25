@@ -28,15 +28,15 @@
             window.setFromPage(fromPage);
         }
         
-        // 检查sampleData是否正确加载
-        if (!window.sampleData || !sampleData.customers) {
+        // 检查apiData是否正确加载
+        if (!window.apiData || !apiData.customers) {
             console.error('示例数据未正确加载');
             alert('数据加载失败，请刷新页面重试');
             return false;
         }
         
-        console.log('可用客户数量:', sampleData.customers.length);
-        console.log('客户ID列表:', sampleData.customers.map(c => c.id));
+        console.log('可用客户数量:', apiData.customers.length);
+        console.log('客户ID列表:', apiData.customers.map(c => c.id));
         
         if (!currentCustomerId) {
             console.warn('缺少客户ID参数，使用默认客户ID 1646');
@@ -47,14 +47,14 @@
             window.history.replaceState({}, '', newUrl);
         }
         
-        let customer = sampleData.customers.find(c => c.id === currentCustomerId);
+        let customer = apiData.customers.find(c => c.id === currentCustomerId);
         
         // 如果没有找到客户但有模拟数据，使用模拟数据
         if (!customer && mockDataParam) {
             try {
                 customer = JSON.parse(decodeURIComponent(mockDataParam));
-                // 将模拟客户添加到sampleData中以便后续使用
-                sampleData.customers.push(customer);
+                // 将模拟客户添加到apiData中以便后续使用
+                apiData.customers.push(customer);
             } catch (e) {
                 console.error('解析模拟数据失败:', e);
             }

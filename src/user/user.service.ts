@@ -229,6 +229,40 @@ export class UserService {
     });
   }
 
+  /**
+   * 查找健管师用户
+   * @returns 健管师用户列表
+   */
+  async findHealthManagers(): Promise<User[]> {
+    try {
+      console.log('开始查找健管师用户...');
+      
+      // 直接使用原生SQL查询避免TypeORM的复杂性
+      const query = `
+        SELECT U.ID, U.Name, U.Username, U.Phone, U.Enable
+        FROM User U 
+        LEFT JOIN Staff_Position sp ON U.PositionID = sp.ID 
+        WHERE sp.Name = '健管师' AND U.Enable = 1
+      `;
+      
+      console.log('执行SQL查询:', query);
+      const rawResults = await this.userRepository.manager.query(query);
+      console.log('查询结果:', rawResults);
+      
+      // 转换为简单对象
+      return rawResults.map(row => ({
+        ID: row.ID,
+        name: row.Name,
+        username: row.Username,
+        phone: row.Phone,
+        enable: row.Enable,
+      })) as User[];
+    } catch (error) {
+      console.error('查找健管师用户失败:', error);
+      throw new Error('查找健管师用户失败: ' + error.message);
+    }
+  }
+
   async validateUser(username: string, password: string): Promise<User | null> {
     const user = await this.findByUsername(username);
     if (user && user.password === this.hashPassword(password)) {

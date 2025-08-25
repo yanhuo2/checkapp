@@ -56,15 +56,18 @@ export class OrderController {
   }
 
   @Get()
-  @ApiOperation({ summary: "Retrieve all orders" })
+  @ApiOperation({ summary: "Retrieve all orders or orders by customer ID" })
   @ApiResponse({
     status: 200,
     description: "Return an array of orders",
     type: [Order],
   })
   @ApiResponse({ status: 500, description: "Internal server error" })
-  async findAll(): Promise<Order[]> {
+  async findAll(@Query('customerId') customerId?: string): Promise<Order[]> {
     try {
+      if (customerId) {
+        return this.orderService.findByCustomerId(customerId);
+      }
       return this.orderService.findAll();
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
