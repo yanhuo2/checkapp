@@ -1105,8 +1105,6 @@
 /* 任务执行方式选择样式 */
 .contact-methods {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
 .method-option {
