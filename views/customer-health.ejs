@@ -1643,11 +1643,16 @@
                         const bsModal = new bootstrap.Modal(modal);
                         bsModal.show();
                         
-                        // 设置保存按钮为更新模式
-                        let saveBtnEdit = modal.querySelector('#saveFollowupRecord');
-                        if (saveBtnEdit) {
-                            saveBtnEdit.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
-                            saveBtnEdit.setAttribute('data-record-id', record.id);
+                        // 设置为编辑模式（显示删除按钮和更新保存按钮）
+                        if (typeof setFollowupRecordModalEditMode === 'function') {
+                            setFollowupRecordModalEditMode(record.id);
+                        } else {
+                            // 备用方案：直接设置保存按钮
+                            let saveBtnEdit = modal.querySelector('#saveFollowupRecord');
+                            if (saveBtnEdit) {
+                                saveBtnEdit.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
+                                saveBtnEdit.setAttribute('data-record-id', record.id);
+                            }
                         }
                     } else {
                         console.error('找不到随访记录模态框');

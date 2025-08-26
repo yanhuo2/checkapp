@@ -2120,8 +2120,7 @@ async function submitFollowupRecord() {
     }
     
     // 检查是否为编辑模式
-    const saveBtn = document.querySelector('#saveFollowupRecord');
-    const recordId = saveBtn ? saveBtn.getAttribute('data-record-id') : null;
+    const recordId = document.getElementById('record-id').value;
     const isEditMode = !!recordId;
     
     // 获取单选框的值
@@ -2186,9 +2185,28 @@ async function submitFollowupRecord() {
             showMessage(isEditMode ? '随访记录更新成功' : '随访记录创建成功', 'success');
             
             // 关闭模态框
-            const modal = bootstrap.Modal.getInstance(document.getElementById('recordDetailModal'));
+            const modalElement = document.getElementById('recordDetailModal');
+            const modal = bootstrap.Modal.getInstance(modalElement);
             if (modal) {
+                // 监听模态框关闭事件，关闭后再重置
+                modalElement.addEventListener('hidden.bs.modal', function resetAfterClose() {
+                    // 重置表单状态为新建模式
+                    resetFollowupRecordModal();
+                    // 移除事件监听器，避免重复绑定
+                    modalElement.removeEventListener('hidden.bs.modal', resetAfterClose);
+                }, { once: true });
+                
                 modal.hide();
+            } else {
+                // 如果modal实例不存在，直接隐藏并重置
+                if (modalElement) {
+                    modalElement.style.display = 'none';
+                    modalElement.classList.remove('show');
+                    document.body.classList.remove('modal-open');
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) backdrop.remove();
+                }
+                resetFollowupRecordModal();
             }
             
             // 无刷新更新随访数据
@@ -2213,9 +2231,146 @@ async function submitFollowupRecord() {
     }
 }
 
+// 删除随访记录
+async function deleteFollowupRecord() {
+    const recordId = document.getElementById('record-id').value;
+    if (!recordId) {
+        showMessage('无法获取记录ID', 'error');
+        return;
+    }
+    
+    // 确认删除
+    if (!confirm('确定要删除这条随访记录吗？此操作不可恢复。')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/followup-record/${recordId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('随访记录删除成功:', result);
+            showMessage('随访记录删除成功', 'success');
+            
+            // 关闭模态框
+            const modalElement = document.getElementById('recordDetailModal');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                // 监听模态框关闭事件，关闭后再重置
+                modalElement.addEventListener('hidden.bs.modal', function resetAfterClose() {
+                    // 重置表单状态为新建模式
+                    resetFollowupRecordModal();
+                    // 移除事件监听器，避免重复绑定
+                    modalElement.removeEventListener('hidden.bs.modal', resetAfterClose);
+                }, { once: true });
+                
+                modal.hide();
+            } else {
+                // 如果modal实例不存在，直接隐藏并重置
+                if (modalElement) {
+                    modalElement.style.display = 'none';
+                    modalElement.classList.remove('show');
+                    document.body.classList.remove('modal-open');
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) backdrop.remove();
+                }
+                resetFollowupRecordModal();
+            }
+            
+            // 无刷新更新随访数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            } else {
+                // 备用方案：刷新页面
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            }
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `删除随访记录失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('删除随访记录失败:', error);
+        showMessage(`删除随访记录失败: ${error.message}`, 'error');
+    }
+}
+
+// 重置随访记录模态框为新建模式
+function resetFollowupRecordModal() {
+    // 清除记录ID
+    document.getElementById('record-id').value = '';
+    
+    // 重置模态框标题
+    const modalTitle = document.querySelector('#recordDetailModal .modal-title');
+    if (modalTitle) {
+        modalTitle.innerHTML = '<i class="fas fa-file-medical me-2"></i>新建随访记录';
+    }
+    
+    // 重置保存按钮
+    const saveBtn = document.getElementById('saveFollowupRecord');
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-save me-1"></i>创建记录';
+        saveBtn.removeAttribute('data-record-id');
+    }
+    
+    // 隐藏删除按钮
+    const deleteBtn = document.getElementById('deleteFollowupRecord');
+    if (deleteBtn) {
+        deleteBtn.style.display = 'none';
+    }
+    
+    // 清空表单
+    const form = document.getElementById('createFollowupRecordForm');
+    if (form) {
+        form.reset();
+    }
+    
+    // 隐藏任务信息区域
+    const taskInfoSection = document.getElementById('task-info-section');
+    if (taskInfoSection) {
+        taskInfoSection.style.display = 'none';
+    }
+}
+
+// 设置随访记录模态框为编辑模式
+function setFollowupRecordModalEditMode(recordId) {
+    // 设置记录ID
+    document.getElementById('record-id').value = recordId;
+    
+    // 更新模态框标题
+    const modalTitle = document.querySelector('#recordDetailModal .modal-title');
+    if (modalTitle) {
+        modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>编辑随访记录';
+    }
+    
+    // 更新保存按钮
+    const saveBtn = document.getElementById('saveFollowupRecord');
+    if (saveBtn) {
+        saveBtn.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
+        saveBtn.setAttribute('data-record-id', recordId);
+    }
+    
+    // 显示删除按钮
+    const deleteBtn = document.getElementById('deleteFollowupRecord');
+    if (deleteBtn) {
+        deleteBtn.style.display = 'inline-block';
+    }
+}
+
 // 导出新函数
 window.loadTaskInfo = loadTaskInfo;
 window.submitFollowupRecord = submitFollowupRecord;
+window.deleteFollowupRecord = deleteFollowupRecord;
+window.resetFollowupRecordModal = resetFollowupRecordModal;
+window.setFollowupRecordModalEditMode = setFollowupRecordModalEditMode;
 
 console.log('创建随访记录和任务功能已加载');
 
