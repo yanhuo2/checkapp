@@ -73,6 +73,9 @@ async function loadFollowupTasks() {
         updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
         console.log('✅ 任务列表渲染完成');
 
+        // 加载随访统计数据
+        await loadFollowupStatistics(customerId);
+
     } catch (error) {
         console.error('加载随访任务失败:', error);
         showTaskError('recent-tasks-list', '加载待办任务失败');
@@ -192,6 +195,73 @@ function showFollowupExecutionModal(task) {
 function getCustomerIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
     return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+}
+
+/**
+ * 加载随访统计数据
+ */
+async function loadFollowupStatistics(customerId) {
+    try {
+        console.log('🔍 加载随访统计数据，客户ID:', customerId);
+        
+        const response = await fetch(`/api/followup-record/statistics/customer/${customerId}`);
+        if (!response.ok) {
+            throw new Error(`获取统计数据失败: ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (result.code === 200) {
+            console.log('✅ 获取到的统计数据:', result.data);
+            updateStatisticsDisplay(result.data);
+        } else {
+            throw new Error(result.message || '获取统计数据失败');
+        }
+    } catch (error) {
+        console.error('加载随访统计数据失败:', error);
+        // 显示默认值
+        updateStatisticsDisplay({
+            totalCallCount: 0,
+            totalDurationMinutes: 0,
+            successRate: 0
+        });
+        showMessage('统计数据加载失败，显示默认数据', 'warning');
+    }
+}
+
+/**
+ * 更新统计数据显示
+ */
+function updateStatisticsDisplay(statistics) {
+    // 更新总通话次数
+    const totalCallsElement = document.getElementById('total-calls');
+    if (totalCallsElement) {
+        totalCallsElement.textContent = statistics.totalCallCount;
+    }
+
+    // 更新总随访时长（分钟）
+    const totalDurationElement = document.getElementById('total-duration');
+    if (totalDurationElement) {
+        const hours = Math.floor(statistics.totalDurationMinutes / 60);
+        const minutes = Math.round(statistics.totalDurationMinutes % 60);
+        
+        if (hours > 0) {
+            totalDurationElement.textContent = `${hours}h${minutes}m`;
+        } else {
+            totalDurationElement.textContent = `${minutes}m`;
+        }
+    }
+
+    // 更新接通成功率
+    const successRateElement = document.getElementById('success-rate');
+    if (successRateElement) {
+        successRateElement.textContent = `${statistics.successRate}%`;
+    }
+
+    console.log('✅ 统计数据更新完成:', {
+        totalCalls: statistics.totalCallCount,
+        totalDuration: `${statistics.totalDurationMinutes}分钟`,
+        successRate: `${statistics.successRate}%`
+    });
 }
 
 /**
