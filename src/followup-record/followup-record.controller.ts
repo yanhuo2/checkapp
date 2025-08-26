@@ -188,4 +188,50 @@ export class FollowupRecordController {
       throw error;
     }
   }
+
+  @Get('statistics/customer/:customerId')
+  @ApiOperation({ summary: '获取客户随访统计信息' })
+  @ApiParam({ name: 'customerId', description: '客户ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    schema: {
+      type: 'object',
+      properties: {
+        code: { type: 'number' },
+        message: { type: 'string' },
+        data: {
+          type: 'object',
+          properties: {
+            totalCallCount: { type: 'number', description: '总通话次数' },
+            totalDurationMinutes: { type: 'number', description: '总随访时长（分钟）' },
+            successRate: { type: 'number', description: '接通成功率（百分比）' },
+          },
+        },
+      },
+    },
+  })
+  async getStatisticsByCustomerId(
+    @Param('customerId') customerId: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: {
+      totalCallCount: number;
+      totalDurationMinutes: number;
+      successRate: number;
+    };
+  }> {
+    try {
+      const statistics = await this.followupRecordService.getStatisticsByCustomerId(+customerId);
+      return {
+        code: 200,
+        message: '获取客户随访统计信息成功',
+        data: statistics,
+      };
+    } catch (error) {
+      console.error('获取客户随访统计信息失败:', error);
+      throw error;
+    }
+  }
 }

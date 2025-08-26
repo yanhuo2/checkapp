@@ -137,4 +137,42 @@ export class FollowupRecordService {
     
     return updatedRecord;
   }
+
+  /**
+   * 获取客户的随访统计信息
+   * @param customerId 客户ID
+   * @returns 统计信息
+   */
+  async getStatisticsByCustomerId(customerId: number): Promise<{
+    totalCallCount: number;
+    totalDurationMinutes: number;
+    successRate: number;
+  }> {
+    console.log('获取客户随访统计信息:', customerId);
+    
+    const records = await this.followupRecordRepository.find({
+      where: { customerId },
+    });
+
+    // 总通话次数：所有记录数
+    const totalCallCount = records.length;
+
+    // 总随访时长：所有记录的通话时长之和，转换为分钟
+    const totalDurationSeconds = records
+      .filter(record => record.callDuration !== null && record.callDuration !== undefined)
+      .reduce((sum, record) => sum + record.callDuration, 0);
+    const totalDurationMinutes = Math.round(totalDurationSeconds / 60 * 100) / 100; // 保留两位小数
+
+    // 接通成功率：contact_result = '已接通' 的记录数 / 总记录数
+    const successfulCalls = records.filter(record => record.contactResult === '已接通').length;
+    const successRate = totalCallCount > 0 ? Math.round((successfulCalls / totalCallCount) * 100) : 0;
+
+    console.log('随访统计结果:', { totalCallCount, totalDurationMinutes, successRate });
+    
+    return {
+      totalCallCount,
+      totalDurationMinutes,
+      successRate,
+    };
+  }
 }
