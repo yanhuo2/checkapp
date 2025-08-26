@@ -685,8 +685,8 @@
                         const tasks = await response.json();
                         console.log('✅ 获取到任务数据:', tasks.length, '个');
                         
-                        // 缓存任务数据供模态框使用
-                        window.currentTaskData = tasks;
+                        // 缓存任务数据供模态框使用（确保即使为空数组也进行缓存）
+                        window.currentTaskData = tasks || [];
                         
                         // 调用统一的任务渲染函数
                         loadAndRenderTasks();
@@ -2846,23 +2846,22 @@
             
             // 重新加载和渲染任务
             async function loadAndRenderTasks() {
-                if (!window.currentTaskData || window.currentTaskData.length === 0) {
-                    return;
-                }
-                
                 const recentTasks = [];
                 const completedTasks = [];
                 
-                window.currentTaskData.forEach(task => {
-                    if (task.status === 'completed') {
-                        completedTasks.push(task);
-                    } else {
-                        // 所有未完成的任务都归入待办类别
-                        recentTasks.push(task);
-                    }
-                });
+                // 即使没有任务数据，也要执行渲染以显示空状态
+                if (window.currentTaskData && window.currentTaskData.length > 0) {
+                    window.currentTaskData.forEach(task => {
+                        if (task.status === 'completed') {
+                            completedTasks.push(task);
+                        } else {
+                            // 所有未完成的任务都归入待办类别
+                            recentTasks.push(task);
+                        }
+                    });
+                }
                 
-                // 渲染任务列表（已完成任务异步渲染）
+                // 渲染任务列表（包括空状态）
                 await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
                 await renderTaskList(completedTasks, 'call-records-list', 'completed');
                 
@@ -2875,7 +2874,7 @@
                     initCalendar();
                 }
                 
-                // 初始化腾讯云呼叫中心
+                // 无论是否有任务，都初始化腾讯云呼叫中心
                 await initializeTCCC();
             }
             
@@ -3427,9 +3426,14 @@
                     return;
                 }
 
-                // 如果TCCC集成模块不存在，跳过初始化
+                // 如果TCCC集成模块不存在，创建备用函数
                 if (!window.tcccIntegration) {
-                    console.warn('⚠️ TCCC 集成模块未加载，跳过初始化');
+                    console.warn('⚠️ TCCC 集成模块未加载，创建备用呼叫函数');
+                    // 创建备用的 tcccCall 函数
+                    window.tcccCall = function(phoneNumber) {
+                        console.log('🔌 备用呼叫函数被调用:', phoneNumber);
+                        showMessage('呼叫系统未初始化，请联系管理员配置TCCC服务', 'warning');
+                    };
                     return;
                 }
 
@@ -3438,6 +3442,16 @@
                         console.log('✅ TCCC 初始化完成:', info);
                         updateOutboundSystemStatus('online');
                         showMessage('呼叫系统已连接', 'success');
+                        
+                        // 创建全局 tcccCall 函数
+                        window.tcccCall = function(phoneNumber) {
+                            console.log('📞 发起TCCC呼叫:', phoneNumber);
+                            if (window.tcccIntegration && window.tcccIntegration.makeOutboundCall) {
+                                return window.tcccIntegration.makeOutboundCall(phoneNumber);
+                            } else {
+                                showMessage('呼叫功能不可用', 'error');
+                            }
+                        };
                     },
                     onStatusChange: (statusInfo) => {
                         console.log('📞 TCCC 状态变化:', statusInfo);
