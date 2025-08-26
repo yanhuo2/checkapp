@@ -722,28 +722,71 @@ function populateReferralModal() {
     const deptSelection = document.getElementById('department-selection');
     if (deptSelection) {
         const departments = [
-            { id: 'cardiology', name: '心内科', available: true },
-            { id: 'emergency', name: '急诊科', available: true },
-            { id: 'internal', name: '内科', available: false }
+            { 
+                id: 'cardiology', 
+                name: '心内科', 
+                available: true,
+                icon: 'fas fa-heart',
+                color: 'danger',
+                description: '心血管疾病诊治',
+                supportUrgent: true
+            },
+            { 
+                id: 'emergency', 
+                name: '急诊科', 
+                available: true,
+                icon: 'fas fa-ambulance',
+                color: 'warning',
+                description: '急危重症诊治',
+                supportUrgent: true
+            },
+            { 
+                id: 'internal', 
+                name: '内科', 
+                available: true,
+                icon: 'fas fa-stethoscope',
+                color: 'primary',
+                description: '内科疾病诊治',
+                supportUrgent: false
+            }
         ];
         
-        deptSelection.innerHTML = departments.map(dept => `
-            <div class="col-md-6">
-                <div class="dept-option ${dept.available ? '' : 'disabled'}" data-dept="${dept.id}" onclick="${dept.available ? `selectDepartment('${dept.id}', '${dept.name}')` : ''}">
-                    <div class="dept-info">
-                        <h6>${dept.name}</h6>
-                        <small class="text-muted">${dept.available ? '可预约' : '暂不可用'}</small>
+        let html = '';
+        departments.forEach((dept, index) => {
+            if (!dept.available) return;
+            
+            const isSelected = index === 0 ? 'selected' : '';
+            const badge = index === 0 ? '<span class="badge bg-danger">首选</span>' : 
+                         index === 1 ? '<span class="badge bg-info">备选</span>' : 
+                         '<span class="badge bg-secondary">可选</span>';
+            
+            html += `
+                <div class="col-md-6">
+                    <div class="dept-card card ${isSelected}" onclick="selectDepartment('${dept.id}', '${dept.name}')" data-department="${dept.name}">
+                        <div class="card-body text-center py-3">
+                            <i class="${dept.icon || 'fas fa-clinic-medical'} text-${dept.color || 'primary'} fa-2x mb-2"></i>
+                            <h6 class="mb-1">${dept.name}</h6>
+                            <small class="text-muted">${dept.description || '专科诊治'}</small>
+                            <div class="mt-2">
+                                ${badge}
+                                ${analysisData.urgency === '紧急' && dept.supportUrgent ? '<span class="badge bg-warning">紧急</span>' : ''}
+                            </div>
+                        </div>
                     </div>
-                    ${dept.available ? '<i class="fas fa-chevron-right"></i>' : ''}
                 </div>
-            </div>
-        `).join('');
-    }
-    
-    // 设置默认推荐科室
-    const selectedDeptInput = document.getElementById('selected-department');
-    if (selectedDeptInput) {
-        selectedDeptInput.value = analysisData.recommendedDept;
+            `;
+        });
+        
+        deptSelection.innerHTML = html;
+        
+        // 设置默认选中科室为第一个可用科室
+        const selectedDeptInput = document.getElementById('selected-department');
+        if (selectedDeptInput) {
+            const firstAvailableDept = departments.find(dept => dept.available);
+            if (firstAvailableDept) {
+                selectedDeptInput.value = firstAvailableDept.name;
+            }
+        }
     }
     
     // 设置默认转诊描述
@@ -764,14 +807,14 @@ function populateReferralModal() {
 // 选择科室
 function selectDepartment(deptId, deptName) {
     // 移除之前的选中状态
-    document.querySelectorAll('.dept-option').forEach(option => {
-        option.classList.remove('selected');
+    document.querySelectorAll('.dept-card').forEach(card => {
+        card.classList.remove('selected');
     });
     
     // 选中当前科室
-    const selectedOption = document.querySelector(`[data-dept="${deptId}"]`);
-    if (selectedOption) {
-        selectedOption.classList.add('selected');
+    const selectedCard = document.querySelector(`[data-department="${deptName}"]`);
+    if (selectedCard) {
+        selectedCard.classList.add('selected');
     }
     
     // 更新表单中的科室信息
