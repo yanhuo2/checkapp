@@ -1663,6 +1663,13 @@ async function submitFollowupTask() {
                 }
             }
             
+            // 无刷新更新随访数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            }
+            
             console.log('随访任务创建完成，模态框已关闭');
         } else {
             const errorData = await response.json().catch(() => ({}));
@@ -2184,10 +2191,17 @@ async function submitFollowupRecord() {
                 modal.hide();
             }
             
-            // 刷新页面或更新列表
-            setTimeout(() => {
-                window.location.reload();
-            }, 1000);
+            // 无刷新更新随访数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            } else {
+                // 备用方案：刷新页面
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            }
             
         } else {
             const errorData = await response.json().catch(() => ({}));
