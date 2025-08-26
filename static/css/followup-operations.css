@@ -1988,3 +1988,61 @@
     background: #fff3cd;
     color: #856404;
 }
+
+/* 转诊原因分析相关样式 - 与原型保持一致 */
+.clinical-finding-item {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-left: 4px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.clinical-finding-item:hover {
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.clinical-finding-item.severe {
+    border-left-color: #dc3545;
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+}
+
+.clinical-finding-item.moderate {
+    border-left-color: #fd7e14;
+    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+}
+
+.clinical-finding-item.mild {
+    border-left-color: #ffc107;
+    background: linear-gradient(135deg, #fff3cd, #fcf4a3);
+}
+
+/* 严重程度徽章样式 */
+.severity-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: bold;
+}
+
+.severity-severe {
+    background-color: #dc3545;
+    color: white;
+}
+
+.severity-moderate {
+    background-color: #fd7e14;
+    color: white;
+}
+
+.severity-mild {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.severity-normal {
+    background-color: #28a745;
+    color: white;
+}

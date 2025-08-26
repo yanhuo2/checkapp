@@ -703,19 +703,58 @@ function populateReferralModal() {
         recommendedDept: '心内科'
     };
     
-    // 填充转诊原因分析
+    // 填充转诊原因分析 - 使用与原型一致的样式
     const analysisContainer = document.getElementById('referral-analysis');
     if (analysisContainer) {
-        analysisContainer.innerHTML = `
-            <div class="analysis-item">
-                <h6>转诊原因分析</h6>
-                <p><strong>严重程度：</strong><span class="badge bg-danger">${analysisData.severity}</span></p>
-                <p><strong>紧急程度：</strong><span class="badge bg-warning">${analysisData.urgency}</span></p>
-                <p><strong>主要症状：</strong>${analysisData.symptoms.join('、')}</p>
-                <p><strong>危险因素：</strong>${analysisData.riskFactors.join('、')}</p>
-                <p><strong>建议科室：</strong><span class="text-primary">${analysisData.recommendedDept}</span></p>
+        // 模拟医学检查异常数据，与原型保持一致的结构
+        const mockReasons = [
+            {
+                item: '血压',
+                value: '180/110mmHg',
+                reference: '<140/90mmHg',
+                severity: 'severe'
+            },
+            {
+                item: '总胆固醇',
+                value: '6.8mmol/L',
+                reference: '<5.2mmol/L',
+                severity: 'moderate'
+            }
+        ];
+        
+        let html = '';
+        mockReasons.forEach(reason => {
+            const severityClass = reason.severity === 'severe' ? 'severe' : 'moderate';
+            const severityText = reason.severity === 'severe' ? '重度异常' : '中度异常';
+            const iconClass = reason.severity === 'severe' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-warning';
+            
+            html += `
+                <div class="clinical-finding-item ${severityClass}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong>${reason.item}异常</strong>
+                            <div class="small text-muted">检查结果：${reason.value}</div>
+                            <div class="small text-muted">参考范围：${reason.reference}</div>
+                        </div>
+                        <span class="severity-badge severity-${reason.severity}">${severityText}</span>
+                    </div>
+                    <div class="mt-2 small">
+                        <i class="fas ${iconClass} me-1"></i>
+                        ${getRecommendationText(reason.item, reason.severity)}
+                    </div>
+                </div>
+            `;
+        });
+
+        // 添加AI建议部分
+        html += `
+            <div class="alert alert-info small mb-0 mt-3">
+                <i class="fas fa-robot me-2"></i>
+                <strong>AI建议：</strong>根据检查结果分析，建议优先转诊${analysisData.recommendedDept}进行专业评估和治疗
             </div>
         `;
+
+        analysisContainer.innerHTML = html;
     }
     
     // 填充科室选择
@@ -802,6 +841,24 @@ function populateReferralModal() {
         tomorrow.setDate(tomorrow.getDate() + 1);
         referralDateInput.value = tomorrow.toISOString().split('T')[0];
     }
+}
+
+// 获取建议文本 - 与原型保持一致
+function getRecommendationText(item, severity) {
+    const recommendations = {
+        '血压': {
+            'severe': '血压显著升高，存在心血管事件风险，建议立即专科评估',
+            'moderate': '血压升高，需要专科指导用药和生活方式干预'
+        },
+        '总胆固醇': {
+            'moderate': '血脂水平偏高，需要专科指导用药和生活方式干预'
+        },
+        '肝脏B超': {
+            'mild': '肝脏异常，建议专科进一步评估和指导'
+        }
+    };
+
+    return recommendations[item]?.[severity] || '建议专科进一步评估';
 }
 
 // 选择科室
