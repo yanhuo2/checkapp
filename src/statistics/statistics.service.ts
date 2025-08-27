@@ -116,6 +116,243 @@ export class StatisticsService {
     }
   }
 
+  /**
+   * 获取随访情况统计（应访数、实访数、接通数、访问率、接通率、准时率）
+   * 统计口径：
+   * - 应访数：期间截止时间(endDateTime)落在所选区间内的随访任务数
+   * - 实访数：期间内有任意随访记录(First Record)的任务数
+   * - 接通数：期间内任意随访记录中存在 contact_result = '已接通' 的任务数
+   * - 准时率：首次随访时间 <= 任务 endDateTime 的任务占比（分母为实访数）
+   * - 访问率：实访数 / 应访数
+   * - 接通率：接通数 / 实访数
+   */
+  async getFollowupOverview(
+    startMonth?: string,
+    endMonth?: string,
+    dictIds?: string,
+    staffIds?: string,
+  ): Promise<
+    Array<{
+      dictId: number | 'total';
+      taskName: string;
+      shouldCount: number;
+      visitedCount: number;
+      connectedCount: number;
+      visitRate: string;
+      connectRate: string;
+      ontimeRate: string;
+    }>
+  > {
+    this.logger.log(
+      `获取随访情况统计: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`,
+    );
+
+    try {
+      // 1) 计算时间区间
+      let periodStart: string;
+      let periodEnd: string;
+      
+      if (startMonth && /^\d{4}-\d{2}$/.test(startMonth)) {
+        const [y, m] = startMonth.split('-').map((v) => parseInt(v, 10));
+        const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份开始
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      }
+      
+      if (endMonth && /^\d{4}-\d{2}$/.test(endMonth)) {
+        const [y, m] = endMonth.split('-').map((v) => parseInt(v, 10));
+        const end = new Date(y, m, 0, 23, 59, 59, 999); // 该月最后一天
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份结束
+        const now = new Date();
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      }
+
+      this.logger.log(`统计区间: ${periodStart} ~ ${periodEnd}`);
+
+      // 2) 获取任务类型字典
+      const dictParams: any[] = [];
+      let dictSql = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          dictSql += ` AND id IN (${dictIdArray.map(() => '?').join(',')})`;
+          dictParams.push(...dictIdArray);
+        }
+      }
+      dictSql += ` ORDER BY sort_order, id`;
+
+      const dictRows: Array<{ id: number; name: string }> = await this.dataSource.query(
+        dictSql,
+        dictParams,
+      );
+
+      // 3) 计算应访数（以 endDateTime 落于区间作为应访口径）
+      const baseParams: any[] = [periodStart, periodEnd];
+      let shouldSql = `
+        SELECT t.dict_id, COUNT(*) AS should_count
+        FROM Followup_Task t
+        WHERE t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          shouldSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          shouldSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...staffIdArray);
+        }
+      }
+      shouldSql += ` GROUP BY t.dict_id`;
+
+      const shouldRows: Array<{ dict_id: number; should_count: string | number }> =
+        await this.dataSource.query(shouldSql, baseParams);
+
+      // 4) 计算实访/接通/准时（基于期间内的记录，且任务截止落于期间）
+      const visitParams: any[] = [periodStart, periodEnd, periodStart, periodEnd, periodStart, periodEnd];
+      let visitSql = `
+        SELECT
+          t.dict_id,
+          SUM(CASE WHEN fr_first.first_time IS NOT NULL THEN 1 ELSE 0 END) AS visited_count,
+          SUM(CASE WHEN fr_connected.has_connected = 1 THEN 1 ELSE 0 END) AS connected_count,
+          SUM(CASE WHEN fr_first.first_time IS NOT NULL AND fr_first.first_time <= t.endDateTime THEN 1 ELSE 0 END) AS ontime_count
+        FROM Followup_Task t
+        LEFT JOIN (
+          SELECT fr.task_id, MIN(fr.create_time) AS first_time
+          FROM Followup_Record fr
+          WHERE fr.create_time BETWEEN ? AND ?
+          GROUP BY fr.task_id
+        ) fr_first ON fr_first.task_id = t.id
+        LEFT JOIN (
+          SELECT fr.task_id,
+                 CASE WHEN SUM(CASE WHEN fr.contact_result = '已接通' THEN 1 ELSE 0 END) > 0 THEN 1 ELSE 0 END AS has_connected
+          FROM Followup_Record fr
+          WHERE fr.create_time BETWEEN ? AND ?
+          GROUP BY fr.task_id
+        ) fr_connected ON fr_connected.task_id = t.id
+        WHERE t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          visitSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          visitParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          visitSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          visitParams.push(...staffIdArray);
+        }
+      }
+      visitSql += ` GROUP BY t.dict_id`;
+
+      const visitRows: Array<{
+        dict_id: number;
+        visited_count: string | number;
+        connected_count: string | number;
+        ontime_count: string | number;
+      }> = await this.dataSource.query(visitSql, visitParams);
+
+      // 5) 组装成 dictId -> stats 的映射
+      const dictIdToName = new Map<number, string>();
+      dictRows.forEach((d) => dictIdToName.set(d.id, d.name));
+
+      const shouldMap = new Map<number, number>();
+      shouldRows.forEach((r) => shouldMap.set(r.dict_id, parseInt(String(r.should_count), 10)));
+
+      const visitedMap = new Map<number, number>();
+      const connectedMap = new Map<number, number>();
+      const ontimeMap = new Map<number, number>();
+      visitRows.forEach((r) => {
+        visitedMap.set(r.dict_id, parseInt(String(r.visited_count), 10));
+        connectedMap.set(r.dict_id, parseInt(String(r.connected_count), 10));
+        ontimeMap.set(r.dict_id, parseInt(String(r.ontime_count), 10));
+      });
+
+      // 6) 生成结果行
+      const rows: Array<{
+        dictId: number | 'total';
+        taskName: string;
+        shouldCount: number;
+        visitedCount: number;
+        connectedCount: number;
+        visitRate: string;
+        connectRate: string;
+        ontimeRate: string;
+      }> = [];
+
+      let totalShould = 0;
+      let totalVisited = 0;
+      let totalConnected = 0;
+      let totalOntime = 0;
+
+      dictRows.forEach((d) => {
+        const s = shouldMap.get(d.id) || 0;
+        const v = visitedMap.get(d.id) || 0;
+        const c = connectedMap.get(d.id) || 0;
+        const o = ontimeMap.get(d.id) || 0;
+
+        totalShould += s;
+        totalVisited += v;
+        totalConnected += c;
+        totalOntime += o;
+
+        const visitRate = s > 0 ? ((v / s) * 100).toFixed(2) + '%' : '0.00%';
+        const connectRate = v > 0 ? ((c / v) * 100).toFixed(2) + '%' : '0.00%';
+        const ontimeRate = v > 0 ? ((o / v) * 100).toFixed(2) + '%' : '0.00%';
+
+        rows.push({
+          dictId: d.id,
+          taskName: d.name,
+          shouldCount: s,
+          visitedCount: v,
+          connectedCount: c,
+          visitRate,
+          connectRate,
+          ontimeRate,
+        });
+      });
+
+      // 总数行
+      const totalVisitRate = totalShould > 0 ? ((totalVisited / totalShould) * 100).toFixed(2) + '%' : '0.00%';
+      const totalConnectRate = totalVisited > 0 ? ((totalConnected / totalVisited) * 100).toFixed(2) + '%' : '0.00%';
+      const totalOntimeRate = totalVisited > 0 ? ((totalOntime / totalVisited) * 100).toFixed(2) + '%' : '0.00%';
+
+      rows.unshift({
+        dictId: 'total',
+        taskName: '总数',
+        shouldCount: totalShould,
+        visitedCount: totalVisited,
+        connectedCount: totalConnected,
+        visitRate: totalVisitRate,
+        connectRate: totalConnectRate,
+        ontimeRate: totalOntimeRate,
+      });
+
+      return rows;
+    } catch (error) {
+      this.logger.error(`获取随访情况统计失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
   // 获取周期内活跃人数
   async getActiveUsers(
     managementType?: string,
@@ -1936,6 +2173,508 @@ export class StatisticsService {
       return {
         stats: [],
         users: [],
+      };
+    }
+  }
+
+  /**
+   * 获取员工列表（用于下拉选择）
+   */
+  async getStaffList(): Promise<Array<{ id: number; name: string }>> {
+    this.logger.log('获取员工列表');
+    try {
+      const query = `
+        SELECT ID as id, Name as name
+        FROM User
+        WHERE Enable = 1
+        ORDER BY Name
+      `;
+      const result = await this.dataSource.query(query);
+      this.logger.log(`查询到 ${result.length} 个员工`);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取员工列表失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
+   * 获取随访任务类型列表（用于下拉选择）
+   */
+  async getFollowupTaskTypes(): Promise<Array<{ id: number; name: string; category: string }>> {
+    this.logger.log('获取随访任务类型列表');
+    try {
+      const query = `
+        SELECT id, name, category
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+        ORDER BY sort_order, id
+      `;
+      const result = await this.dataSource.query(query);
+      this.logger.log(`查询到 ${result.length} 个任务类型`);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取随访任务类型列表失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
+   * 获取随访分月统计数据（用于折线图）
+   */
+  async getFollowupMonthlyTrend(
+    startMonth?: string,
+    endMonth?: string,
+    dictIds?: string,
+    staffIds?: string,
+  ): Promise<any> {
+    this.logger.log(
+      `获取随访分月统计数据: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`,
+    );
+
+    try {
+      // 1) 计算时间区间
+      let periodStart: string;
+      let periodEnd: string;
+      
+      if (startMonth && /^\d{4}-\d{2}$/.test(startMonth)) {
+        const [y, m] = startMonth.split('-').map((v) => parseInt(v, 10));
+        const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份开始
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      }
+      
+      if (endMonth && /^\d{4}-\d{2}$/.test(endMonth)) {
+        const [y, m] = endMonth.split('-').map((v) => parseInt(v, 10));
+        const end = new Date(y, m, 0, 23, 59, 59, 999); // 该月最后一天
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份结束
+        const now = new Date();
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      }
+
+      // 2) 生成月份列表
+      const months = [];
+      const startDate = new Date(periodStart);
+      const endDate = new Date(periodEnd);
+      
+      let currentMonth = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+      while (currentMonth <= endDate) {
+        const monthStr = currentMonth.getFullYear() + '-' + String(currentMonth.getMonth() + 1).padStart(2, '0');
+        months.push(monthStr);
+        currentMonth.setMonth(currentMonth.getMonth() + 1);
+      }
+
+      // 3) 获取任务类型字典
+      const dictParams: any[] = [];
+      let dictSql = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          dictSql += ` AND id IN (${dictIdArray.map(() => '?').join(',')})`;
+          dictParams.push(...dictIdArray);
+        }
+      }
+      dictSql += ` ORDER BY sort_order, id`;
+
+      const dictRows: Array<{ id: number; name: string }> = await this.dataSource.query(
+        dictSql,
+        dictParams,
+      );
+
+      // 4) 为每个月份和任务类型查询统计数据
+      const result = {
+        months: months,
+        taskTypes: dictRows,
+        data: []
+      };
+
+      for (const month of months) {
+        const [y, m] = month.split('-').map((v) => parseInt(v, 10));
+        const monthStart = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        const monthEnd = new Date(y, m, 0, 23, 59, 59, 999);
+        const monthStartStr = monthStart.toISOString().slice(0, 19).replace('T', ' ');
+        const monthEndStr = monthEnd.toISOString().slice(0, 19).replace('T', ' ');
+
+        // 查询该月份的统计数据
+        const baseParams: any[] = [monthStartStr, monthEndStr];
+        let shouldSql = `
+          SELECT t.dict_id, COUNT(*) AS should_count
+          FROM Followup_Task t
+          WHERE t.endDateTime BETWEEN ? AND ?
+        `;
+        if (dictIds) {
+          const dictIdArray = dictIds.split(',').filter(id => id.trim());
+          if (dictIdArray.length > 0) {
+            shouldSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+            baseParams.push(...dictIdArray);
+          }
+        }
+        if (staffIds) {
+          const staffIdArray = staffIds.split(',').filter(id => id.trim());
+          if (staffIdArray.length > 0) {
+            shouldSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+            baseParams.push(...staffIdArray);
+          }
+        }
+        shouldSql += ` GROUP BY t.dict_id`;
+
+        const shouldRows = await this.dataSource.query(shouldSql, baseParams);
+
+        // 查询实访/接通数据
+        const visitParams: any[] = [monthStartStr, monthEndStr, monthStartStr, monthEndStr, monthStartStr, monthEndStr];
+        let visitSql = `
+          SELECT
+            t.dict_id,
+            SUM(CASE WHEN fr_first.first_time IS NOT NULL THEN 1 ELSE 0 END) AS visited_count,
+            SUM(CASE WHEN fr_connected.has_connected = 1 THEN 1 ELSE 0 END) AS connected_count
+          FROM Followup_Task t
+          LEFT JOIN (
+            SELECT fr.task_id, MIN(fr.create_time) AS first_time
+            FROM Followup_Record fr
+            WHERE fr.create_time BETWEEN ? AND ?
+            GROUP BY fr.task_id
+          ) fr_first ON fr_first.task_id = t.id
+          LEFT JOIN (
+            SELECT fr.task_id,
+                   CASE WHEN SUM(CASE WHEN fr.contact_result = '已接通' THEN 1 ELSE 0 END) > 0 THEN 1 ELSE 0 END AS has_connected
+            FROM Followup_Record fr
+            WHERE fr.create_time BETWEEN ? AND ?
+            GROUP BY fr.task_id
+          ) fr_connected ON fr_connected.task_id = t.id
+          WHERE t.endDateTime BETWEEN ? AND ?
+        `;
+        if (dictIds) {
+          const dictIdArray = dictIds.split(',').filter(id => id.trim());
+          if (dictIdArray.length > 0) {
+            visitSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+            visitParams.push(...dictIdArray);
+          }
+        }
+        if (staffIds) {
+          const staffIdArray = staffIds.split(',').filter(id => id.trim());
+          if (staffIdArray.length > 0) {
+            visitSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+            visitParams.push(...staffIdArray);
+          }
+        }
+        visitSql += ` GROUP BY t.dict_id`;
+
+        const visitRows = await this.dataSource.query(visitSql, visitParams);
+
+        // 组装该月数据
+        const monthData = {
+          month: month,
+          stats: {}
+        };
+
+        dictRows.forEach(dict => {
+          const shouldRow = shouldRows.find(r => r.dict_id === dict.id);
+          const visitRow = visitRows.find(r => r.dict_id === dict.id);
+          
+          const shouldCount = shouldRow ? parseInt(String(shouldRow.should_count), 10) : 0;
+          const visitedCount = visitRow ? parseInt(String(visitRow.visited_count), 10) : 0;
+          const connectedCount = visitRow ? parseInt(String(visitRow.connected_count), 10) : 0;
+          
+          const visitRate = shouldCount > 0 ? ((visitedCount / shouldCount) * 100).toFixed(2) : '0.00';
+          const connectRate = visitedCount > 0 ? ((connectedCount / visitedCount) * 100).toFixed(2) : '0.00';
+
+          monthData.stats[dict.id] = {
+            shouldCount,
+            visitedCount,
+            connectedCount,
+            visitRate: parseFloat(visitRate),
+            connectRate: parseFloat(connectRate)
+          };
+        });
+
+        result.data.push(monthData);
+      }
+
+      return result;
+    } catch (error) {
+      this.logger.error(`获取随访分月统计数据失败: ${error.message}`, error.stack);
+      return { months: [], taskTypes: [], data: [] };
+    }
+  }
+
+  /**
+   * 获取随访工作情况汇总数据
+   * 统计口径：
+   * - 总应访人数：期间内应访任务总数
+   * - 按执行人员分组统计各项指标
+   * - 拨打电话数：期间内随访记录总数
+   * - 未接听数：contact_result != '已接通' 的记录数
+   * - 人均有效电话量：按每月22个工作日计算平均值
+   */
+  async getFollowupWorkSummary(
+    startMonth?: string,
+    endMonth?: string,
+    dictIds?: string,
+    staffIds?: string,
+  ): Promise<any> {
+    this.logger.log(
+      `获取随访工作情况汇总数据: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`,
+    );
+
+    try {
+      // 1) 计算时间区间
+      let periodStart: string;
+      let periodEnd: string;
+      
+      if (startMonth && /^\d{4}-\d{2}$/.test(startMonth)) {
+        const [y, m] = startMonth.split('-').map((v) => parseInt(v, 10));
+        const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份开始
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      }
+      
+      if (endMonth && /^\d{4}-\d{2}$/.test(endMonth)) {
+        const [y, m] = endMonth.split('-').map((v) => parseInt(v, 10));
+        const end = new Date(y, m, 0, 23, 59, 59, 999); // 该月最后一天
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份结束
+        const now = new Date();
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      }
+
+      this.logger.log(`汇总统计区间: ${periodStart} ~ ${periodEnd}`);
+
+      // 计算工作天数（按每月22天计算）
+      const startDate = new Date(periodStart);
+      const endDate = new Date(periodEnd);
+      const monthsDiff = (endDate.getFullYear() - startDate.getFullYear()) * 12 + 
+                         (endDate.getMonth() - startDate.getMonth()) + 1;
+      const workingDays = monthsDiff * 22;
+
+      // 2) 获取任务类型字典
+      const dictParams: any[] = [];
+      let dictSql = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          dictSql += ` AND id IN (${dictIdArray.map(() => '?').join(',')})`;
+          dictParams.push(...dictIdArray);
+        }
+      }
+      dictSql += ` ORDER BY sort_order, id`;
+
+      const dictRows: Array<{ id: number; name: string }> = await this.dataSource.query(
+        dictSql,
+        dictParams,
+      );
+
+      // 3) 获取员工列表
+      const staffParams: any[] = [];
+      let staffSql = `
+        SELECT ID as id, Name as name
+        FROM User
+        WHERE Enable = 1
+      `;
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          staffSql += ` AND ID IN (${staffIdArray.map(() => '?').join(',')})`;
+          staffParams.push(...staffIdArray);
+        }
+      }
+      staffSql += ` ORDER BY Name`;
+
+      const staffRows: Array<{ id: number; name: string }> = await this.dataSource.query(
+        staffSql,
+        staffParams,
+      );
+
+      // 4) 统计总应访人数（期间内endDateTime落入区间的任务数）
+      const baseParams: any[] = [periodStart, periodEnd];
+      let totalShouldSql = `
+        SELECT COUNT(*) AS total_should
+        FROM Followup_Task t
+        WHERE t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          totalShouldSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          totalShouldSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...staffIdArray);
+        }
+      }
+
+      const totalShouldResult = await this.dataSource.query(totalShouldSql, baseParams);
+      const totalShould = parseInt(String(totalShouldResult[0]?.total_should || 0), 10);
+
+      // 5) 按执行人员和任务类型统计各项指标
+      const summaryData = [];
+
+      // 先添加总计行
+      const totalParams: any[] = [periodStart, periodEnd, periodStart, periodEnd];
+      let totalStatsSql = `
+        SELECT 
+          COUNT(DISTINCT fr.id) as total_calls,
+          SUM(CASE WHEN fr.contact_result != '已接通' THEN 1 ELSE 0 END) as unanswered_calls,
+          COUNT(DISTINCT CASE WHEN fr.contact_result = '已接通' THEN fr.id END) as answered_calls
+        FROM Followup_Record fr
+        JOIN Followup_Task t ON fr.task_id = t.id
+        WHERE fr.create_time BETWEEN ? AND ?
+        AND t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          totalStatsSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          totalParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          totalStatsSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          totalParams.push(...staffIdArray);
+        }
+      }
+
+      const totalStatsResult = await this.dataSource.query(totalStatsSql, totalParams);
+      const totalStats = totalStatsResult[0] || {};
+
+      const totalCalls = parseInt(String(totalStats.total_calls || 0), 10);
+      const totalUnanswered = parseInt(String(totalStats.unanswered_calls || 0), 10);
+      const totalAnswered = parseInt(String(totalStats.answered_calls || 0), 10);
+      const avgEffectiveCalls = staffRows.length > 0 ? (totalAnswered / staffRows.length / workingDays).toFixed(2) : '0.00';
+
+      // 按任务类型统计总计的任务数
+      const totalTaskStats = {};
+      for (const dict of dictRows) {
+        const taskParams = [periodStart, periodEnd, dict.id];
+        let taskSql = `
+          SELECT COUNT(*) as task_count
+          FROM Followup_Task t
+          WHERE t.endDateTime BETWEEN ? AND ?
+          AND t.dict_id = ?
+        `;
+        if (staffIds) {
+          const staffIdArray = staffIds.split(',').filter(id => id.trim());
+          if (staffIdArray.length > 0) {
+            taskSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+            taskParams.push(...staffIdArray);
+          }
+        }
+        
+        const taskResult = await this.dataSource.query(taskSql, taskParams);
+        totalTaskStats[dict.id] = parseInt(String(taskResult[0]?.task_count || 0), 10);
+      }
+
+      summaryData.push({
+        staffId: 'total',
+        staffName: `总计 (应访${totalShould}人)`,
+        taskStats: totalTaskStats,
+        totalCalls,
+        unansweredCalls: totalUnanswered,
+        avgEffectiveCalls: avgEffectiveCalls,
+        isTotal: true
+      });
+
+      // 按执行人员统计
+      for (const staff of staffRows) {
+        const staffParams: any[] = [periodStart, periodEnd, periodStart, periodEnd, staff.id];
+        let staffStatsSql = `
+          SELECT 
+            COUNT(DISTINCT fr.id) as total_calls,
+            SUM(CASE WHEN fr.contact_result != '已接通' THEN 1 ELSE 0 END) as unanswered_calls,
+            COUNT(DISTINCT CASE WHEN fr.contact_result = '已接通' THEN fr.id END) as answered_calls
+          FROM Followup_Record fr
+          JOIN Followup_Task t ON fr.task_id = t.id
+          WHERE fr.create_time BETWEEN ? AND ?
+          AND t.endDateTime BETWEEN ? AND ?
+          AND t.staff_id = ?
+        `;
+        if (dictIds) {
+          const dictIdArray = dictIds.split(',').filter(id => id.trim());
+          if (dictIdArray.length > 0) {
+            staffStatsSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+            staffParams.push(...dictIdArray);
+          }
+        }
+
+        const staffStatsResult = await this.dataSource.query(staffStatsSql, staffParams);
+        const staffStats = staffStatsResult[0] || {};
+
+        const staffCalls = parseInt(String(staffStats.total_calls || 0), 10);
+        const staffUnanswered = parseInt(String(staffStats.unanswered_calls || 0), 10);
+        const staffAnswered = parseInt(String(staffStats.answered_calls || 0), 10);
+        const staffAvgCalls = workingDays > 0 ? (staffAnswered / workingDays).toFixed(2) : '0.00';
+
+        // 按任务类型统计该员工的任务数
+        const staffTaskStats = {};
+        for (const dict of dictRows) {
+          const taskParams = [periodStart, periodEnd, staff.id, dict.id];
+          const taskSql = `
+            SELECT COUNT(*) as task_count
+            FROM Followup_Task t
+            WHERE t.endDateTime BETWEEN ? AND ?
+            AND t.staff_id = ?
+            AND t.dict_id = ?
+          `;
+          
+          const taskResult = await this.dataSource.query(taskSql, taskParams);
+          staffTaskStats[dict.id] = parseInt(String(taskResult[0]?.task_count || 0), 10);
+        }
+
+        summaryData.push({
+          staffId: staff.id,
+          staffName: staff.name,
+          taskStats: staffTaskStats,
+          totalCalls: staffCalls,
+          unansweredCalls: staffUnanswered,
+          avgEffectiveCalls: staffAvgCalls,
+          isTotal: false
+        });
+      }
+
+      return {
+        periodStart,
+        periodEnd,
+        workingDays,
+        taskTypes: dictRows,
+        staffList: staffRows,
+        summaryData
+      };
+
+    } catch (error) {
+      this.logger.error(`获取随访工作情况汇总数据失败: ${error.message}`, error.stack);
+      return {
+        periodStart: '',
+        periodEnd: '',
+        workingDays: 0,
+        taskTypes: [],
+        staffList: [],
+        summaryData: []
       };
     }
   }

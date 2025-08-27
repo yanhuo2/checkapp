@@ -882,7 +882,6 @@
     background: #fafbfc;
     border-radius: 8px;
     padding: 12px;
-    max-height: 500px;
     overflow-y: auto;
 }
 
@@ -1139,7 +1138,6 @@
 
 .task-pagination {
     padding: 16px;
-    border-top: 1px solid #e3e6f0;
     text-align: center;
 }
 
