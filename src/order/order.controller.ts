@@ -17,15 +17,23 @@ import {
   ApiParam,
   ApiBody,
 } from "@nestjs/swagger";
+import { InjectQueue } from "@nestjs/bull";
+import { Queue } from "bull";
 import { OrderService } from "./order.service";
 import { Order } from "./entities/order.entity";
 import { PaginationDto, PaginatedResponseDto } from "./dto/pagination.dto";
 import { TimeRangeQueryDto } from "./dto/time-range-query.dto";
+import { QUEUE_NAMES } from "../common/queue/queue.constants";
+import { HealthRecordProcessJob } from "./processors/health-record.processor";
 
 @ApiTags("order")
 @Controller("api/orders")
 export class OrderController {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    @InjectQueue(QUEUE_NAMES.HEALTH_RECORD_PROCESSING)
+    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
+  ) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new order" })
@@ -692,6 +700,121 @@ export class OrderController {
         {
           success: false,
           message: `批量处理失败: ${error.message}`,
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Get("queue/status")
+  @ApiOperation({ summary: "获取健康记录处理队列状态" })
+  @ApiResponse({
+    status: 200,
+    description: "队列状态信息",
+    schema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "队列名称" },
+        waiting: { type: "number", description: "等待中的任务数量" },
+        active: { type: "number", description: "正在处理的任务数量" },
+        completed: { type: "number", description: "已完成的任务数量" },
+        failed: { type: "number", description: "失败的任务数量" },
+        delayed: { type: "number", description: "延迟的任务数量" },
+        paused: { type: "boolean", description: "队列是否暂停" },
+      },
+    },
+  })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async getQueueStatus() {
+    try {
+      const [waiting, active, completed, failed, delayed] = await Promise.all([
+        this.healthRecordQueue.getWaiting(),
+        this.healthRecordQueue.getActive(),
+        this.healthRecordQueue.getCompleted(),
+        this.healthRecordQueue.getFailed(),
+        this.healthRecordQueue.getDelayed(),
+      ]);
+
+      const isPaused = await this.healthRecordQueue.isPaused();
+
+      return {
+        name: QUEUE_NAMES.HEALTH_RECORD_PROCESSING,
+        waiting: waiting.length,
+        active: active.length,
+        completed: completed.length,
+        failed: failed.length,
+        delayed: delayed.length,
+        paused: isPaused,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `获取队列状态失败: ${error.message}`,
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Post("queue/pause")
+  @ApiOperation({ summary: "暂停健康记录处理队列" })
+  @ApiResponse({ status: 200, description: "队列已暂停" })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async pauseQueue() {
+    try {
+      await this.healthRecordQueue.pause();
+      return { success: true, message: "队列已暂停" };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `暂停队列失败: ${error.message}`,
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Post("queue/resume")
+  @ApiOperation({ summary: "恢复健康记录处理队列" })
+  @ApiResponse({ status: 200, description: "队列已恢复" })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async resumeQueue() {
+    try {
+      await this.healthRecordQueue.resume();
+      return { success: true, message: "队列已恢复" };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `恢复队列失败: ${error.message}`,
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Delete("queue/clean")
+  @ApiOperation({ summary: "清理队列中的已完成和失败任务" })
+  @ApiResponse({ status: 200, description: "队列已清理" })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async cleanQueue() {
+    try {
+      await Promise.all([
+        this.healthRecordQueue.clean(0, "completed"),
+        this.healthRecordQueue.clean(0, "failed"),
+      ]);
+      return { success: true, message: "队列已清理" };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `清理队列失败: ${error.message}`,
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR

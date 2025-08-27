@@ -7,6 +7,7 @@ import * as express from 'express';
 import session from 'express-session';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import * as dotenv from 'dotenv';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
 // 加载环境变量
 dotenv.config();
@@ -15,11 +16,13 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     snapshot: true,
     abortOnError: false,
-    logger: ['error', 'warn', 'log', 'debug', 'verbose'],
   });
 
-  const logger = new Logger('Bootstrap');
-  logger.log('Application starting...');
+  // 使用Winston日志
+  app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
+  
+  const logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
+  logger.log('应用程序启动中...', 'Bootstrap');
 
   // 全局管道，启用类型转换
   app.useGlobalPipes(
@@ -115,7 +118,7 @@ async function bootstrap() {
   });
 
   // 添加日志记录Swagger访问情况
-  logger.log('Swagger API文档已启用：http://localhost:3000/swagger');
+  logger.log('Swagger API文档已启用：http://localhost:3000/swagger', 'Bootstrap');
 
   // Session配置
   app.use(
@@ -130,6 +133,6 @@ async function bootstrap() {
   );
 
   await app.listen(3000);
-  logger.log('Application is running on: http://localhost:3000');
+  logger.log('应用程序已启动：http://localhost:3000', 'Bootstrap');
 }
 bootstrap();

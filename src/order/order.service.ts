@@ -2,6 +2,8 @@ import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection, SelectQueryBuilder, Brackets } from "typeorm";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
 import { Order } from "./entities/order.entity";
 import { PaginatedResponseDto } from "./dto/pagination.dto";
 import { FollowupService } from "../followup/followup.service";
@@ -16,6 +18,8 @@ import { DifyApiService } from "../dify/dify-api.service";
 import { HealthRecordService } from "../health-record/health-record.service";
 import { AiScriptService } from "../ai-script/services/ai-script.service";
 import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
+import { QUEUE_NAMES, JOB_TYPES, QUEUE_CONFIG } from "../common/queue/queue.constants";
+import { HealthRecordProcessJob } from "./processors/health-record.processor";
 
 @Injectable()
 export class OrderService {
@@ -47,7 +51,9 @@ export class OrderService {
     @Inject(forwardRef(() => HealthRecordService))
     private readonly healthRecordService: HealthRecordService,
     @Inject(forwardRef(() => AiScriptService))
-    private readonly aiScriptService: AiScriptService
+    private readonly aiScriptService: AiScriptService,
+    @InjectQueue(QUEUE_NAMES.HEALTH_RECORD_PROCESSING)
+    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -997,11 +1003,65 @@ export class OrderService {
   }
 
   /**
-   * 处理单个订单的健康档案数据并生成AI分析
+   * 添加订单健康档案处理任务到队列
+   * @param order 订单对象
+   * @returns 队列任务ID和状态
+   */
+  async processOrderHealthRecord(order: Order): Promise<{
+    success: boolean;
+    orderId: string;
+    jobId?: string;
+    message?: string;
+    error?: string;
+  }> {
+    try {
+      this.logger.log(`添加订单 ${order.ID} 的健康档案处理任务到队列`);
+
+      const job = await this.healthRecordQueue.add(
+        JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
+        {
+          orderId: order.ID,
+          order: order,
+        },
+        {
+          attempts: QUEUE_CONFIG.RETRY_ATTEMPTS,
+          backoff: {
+            type: 'exponential',
+            delay: QUEUE_CONFIG.RETRY_DELAY,
+          },
+          delay: QUEUE_CONFIG.DEFAULT_DELAY,
+          removeOnComplete: 20,  // 保留最近20个完成的任务
+          removeOnFail: 50,      // 保留最近50个失败的任务
+        }
+      );
+
+      this.logger.log(`订单 ${order.ID} 的处理任务已添加到队列，任务ID: ${job.id}`);
+      
+      return {
+        success: true,
+        orderId: order.ID.toString(),
+        jobId: job.id?.toString(),
+        message: "任务已添加到队列",
+      };
+    } catch (error) {
+      this.logger.error(
+        `添加订单 ${order.ID} 的任务到队列失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        success: false,
+        orderId: order.ID.toString(),
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * 处理单个订单的健康档案数据并生成AI分析（内部方法，由队列处理器调用）
    * @param order 订单对象
    * @returns AI分析结果和保存状态
    */
-  private async processOrderHealthRecord(order: Order): Promise<{
+  async processOrderHealthRecordInternal(order: Order): Promise<{
     success: boolean;
     orderId: string;
     message?: string;
@@ -1285,74 +1345,28 @@ export class OrderService {
         };
       }
 
-      // 3. 批量处理每个订单，支持并发或顺序处理
-      this.logger.log(`开始处理 ${orders.length} 个订单}`);
+      // 3. 将所有订单批量添加到队列进行处理
+      this.logger.log(`开始将 ${orders.length} 个订单添加到队列进行处理`);
 
-      let results: PromiseSettledResult<{
+      const results: Array<{
         success: boolean;
         orderId: string;
+        jobId?: string;
         message?: string;
         error?: string;
-      }>[];
+      }> = [];
 
-      const concurrency = Math.max(1, timeRangeQuery.concurrency ?? 5);
-      this.logger.log(`并发数量: ${concurrency}`);
+      // 批量添加任务到队列
+      for (const order of orders) {
+        const result = await this.processOrderHealthRecord(order);
+        results.push(result);
+      }
 
-      const runWithConcurrency = async <T>(
-        items: Order[],
-        limit: number,
-        task: (item: Order) => Promise<T>
-      ): Promise<Array<PromiseSettledResult<T>>> => {
-        const settledResults: Array<PromiseSettledResult<T>> = new Array(
-          items.length
-        );
-        let nextIndex = 0;
+      this.logger.log(`已将 ${orders.length} 个订单任务添加到队列`);
 
-        const worker = async () => {
-          while (true) {
-            const currentIndex = nextIndex++;
-            if (currentIndex >= items.length) {
-              break;
-            }
-            try {
-              const value = await task(items[currentIndex]);
-              settledResults[currentIndex] = {
-                status: "fulfilled",
-                value,
-              } as PromiseFulfilledResult<T>;
-            } catch (reason: any) {
-              settledResults[currentIndex] = {
-                status: "rejected",
-                reason,
-              } as PromiseRejectedResult;
-            }
-          }
-        };
-
-        const workerCount = Math.min(limit, items.length);
-        await Promise.all(Array.from({ length: workerCount }, () => worker()));
-        return settledResults;
-      };
-
-      results = await runWithConcurrency(orders, concurrency, (order) =>
-        this.processOrderHealthRecord(order)
-      );
-
-      // 4. 统计结果
-      const processResults = results.map((result) => {
-        if (result.status === "fulfilled") {
-          return result.value;
-        } else {
-          return {
-            success: false,
-            orderId: "unknown",
-            error: result.reason?.message || "未知错误",
-          };
-        }
-      });
-
-      const successCount = processResults.filter((r) => r.success).length;
-      const failedCount = processResults.filter((r) => !r.success).length;
+      // 4. 统计结果（队列模式下，成功表示任务已添加到队列）
+      const successCount = results.filter((r) => r.success).length;
+      const failedCount = results.filter((r) => !r.success).length;
 
       this.logger.log(
         `批量处理完成: 总计 ${orders.length}, 成功 ${successCount}, 失败 ${failedCount}`
@@ -1362,7 +1376,7 @@ export class OrderService {
         total: orders.length,
         success: successCount,
         failed: failedCount,
-        results: processResults,
+        results: results,
       };
     } catch (error) {
       this.logger.error(
