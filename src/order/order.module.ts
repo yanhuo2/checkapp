@@ -13,7 +13,7 @@ import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { OrderCustomPromptService } from './order-custom-prompt.service';
 import { OrderCustomPromptController } from './order-custom-prompt.controller';
-import { FollowupModule } from '../followup/followup.module';
+
 import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
 import { AiScriptModule } from '../ai-script/ai-script.module';
@@ -37,7 +37,7 @@ import { HealthRecordProcessor } from './processors/health-record.processor';
     BullModule.registerQueue({
       name: QUEUE_NAMES.HEALTH_RECORD_PROCESSING,
     }),
-    FollowupModule,
+
     forwardRef(() => HealthRecordModule),
     forwardRef(() => AiScriptModule),
     DifyModule,

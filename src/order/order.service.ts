@@ -6,7 +6,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { Order } from "./entities/order.entity";
 import { PaginatedResponseDto } from "./dto/pagination.dto";
-import { FollowupService } from "../followup/followup.service";
+
 import { OrderCustomPrompt } from "./entities/order-custom-prompt.entity";
 import { Customer } from "../customer/entities/customer.entity";
 import { Advice } from "../advice/entities/advice.entity";
@@ -45,7 +45,7 @@ export class OrderService {
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     private readonly connection: Connection,
-    private readonly followupService: FollowupService,
+
     private readonly difyApiService: DifyApiService,
     private readonly configService: ConfigService,
     @Inject(forwardRef(() => HealthRecordService))
@@ -135,11 +135,11 @@ export class OrderService {
           .leftJoin("Summary", "s", "os.SummaryID = s.ID");
       }
 
-      // 添加随访状态关联查询
+      // 添加随访状态关联查询 - 使用 Followup_Task 和 Followup_Record
       if (followupStatus) {
         queryBuilder = queryBuilder
-          .leftJoin("Followup", "f", "f.customer_id = o.Customer_ID")
-          .leftJoin("Followup_Dictionary", "fd", "f.status_dict_id = fd.id");
+          .leftJoin("Followup_Task", "ft", "ft.customer_id = o.Customer_ID")
+          .leftJoin("Followup_Record", "fr", "fr.task_id = ft.id");
       }
 
       // 添加基本时间筛选条件
@@ -241,17 +241,16 @@ export class OrderService {
         });
       }
 
-      // 添加随访状态筛选条件
+      // 添加随访状态筛选条件 - 使用 Followup_Task
       if (followupStatus) {
         if (followupStatus === "pending") {
           queryBuilder = queryBuilder.andWhere(
-            "EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date IS NOT NULL)",
-            { category: "FOLLOWUP_STATUS", code: "PENDING", name: "待随访" }
+            "EXISTS (SELECT 1 FROM Followup_Task ft WHERE ft.customer_id = o.Customer_ID AND ft.status = :status)",
+            { status: "pending" }
           );
         } else if (followupStatus === "today") {
           queryBuilder = queryBuilder.andWhere(
-            "EXISTS (SELECT 1 FROM Followup f JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id WHERE f.customer_id = o.Customer_ID AND fd.category = :category AND (fd.code = :code OR fd.name = :name) AND f.followup_date = CURDATE())",
-            { category: "FOLLOWUP_STATUS", code: "PENDING", name: "待随访" }
+            "EXISTS (SELECT 1 FROM Followup_Task ft WHERE ft.customer_id = o.Customer_ID AND DATE(ft.startDateTime) = CURDATE())",
           );
         }
       }
@@ -378,37 +377,31 @@ export class OrderService {
             (
               SELECT JSON_ARRAYAGG(
                 JSON_OBJECT(
-                  'ID', f.ID,
-                  'customerId', f.customer_id,
-                  'followupRole', f.followup_role,
-                  'roleId', f.role_id,
-                  'roleName', sp.Name,
-                  'staffId', f.staff_id,
+                  'ID', ft.id,
+                  'customerId', ft.customer_id,
+                  'taskId', ft.id,
+                  'status', ft.status,
+                  'priority', ft.priority,
+                  'contactMethod', ft.contact_method,
+                  'staffId', ft.staff_id,
                   'staffName', staff.Name,
-                  'followupDate', f.followup_date,
-                  'nextFollowupDate', f.next_followup_date,
-                  'statusDictId', f.status_dict_id,
-                  'statusName', fd.name,
-                  'isOverdue', CASE WHEN f.next_followup_date < CURDATE() THEN true ELSE false END,
+                  'startDateTime', ft.startDateTime,
+                  'endDateTime', ft.endDateTime,
+                  'notes', ft.notes,
+                  'isOverdue', CASE WHEN ft.endDateTime < NOW() AND ft.status = 'pending' THEN true ELSE false END,
                   'displayText', CONCAT(
-                    COALESCE(sp.Name, f.followup_role), 
-                    '下次随访时间：', 
-                    DATE_FORMAT(f.next_followup_date, '%Y-%m-%d'),
-                    CASE WHEN f.next_followup_date < CURDATE() THEN '（时间超时）' ELSE '' END
+                    COALESCE(staff.Name, '未分配'), 
+                    '任务时间：', 
+                    DATE_FORMAT(ft.startDateTime, '%Y-%m-%d %H:%i'),
+                    CASE WHEN ft.endDateTime < NOW() AND ft.status = 'pending' THEN '（任务超时）' ELSE '' END
                   )
                 )
               )
-              FROM Followup f
-              LEFT JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id
-              LEFT JOIN Staff_Position sp ON f.role_id = sp.ID
-              LEFT JOIN User staff ON f.staff_id = staff.ID
-              WHERE f.customer_id = o.Customer_ID 
-                AND f.status_dict_id IN (
-                  SELECT id FROM Followup_Dictionary 
-                  WHERE category = 'FOLLOWUP_STATUS' 
-                  AND (code = 'PENDING' OR name = '待随访')
-                )
-                AND f.next_followup_date IS NOT NULL
+              FROM Followup_Task ft
+              LEFT JOIN User staff ON ft.staff_id = staff.ID
+              WHERE ft.customer_id = o.Customer_ID 
+                AND ft.status IN ('pending', 'processing')
+                AND ft.startDateTime IS NOT NULL
             ) as followup_info
           FROM Orders o
           JOIN Customer c ON o.Customer_ID = c.ID
@@ -1451,3 +1444,4 @@ export class OrderService {
     }
   }
 }
+
