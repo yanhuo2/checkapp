@@ -115,7 +115,7 @@ export class AiScriptService {
       }
 
       // 2. 根据最新订单ID获取健康记录数据
-      const healthRecordResult =
+      const res =
         await this.healthRecordService.getHealthRecordByOrder(
           latestOrder.ID, // 订单ID转换为字符串
           {
@@ -130,6 +130,12 @@ export class AiScriptService {
             includeSummariesAiDify: true,
           }
         );
+
+      // 整合订单时间
+      const healthRecordResult = {
+        ...res,
+        orderTime: latestOrder.orderTime,
+      };
 
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
       const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
