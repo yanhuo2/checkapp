@@ -20,14 +20,46 @@ async function makeOutboundCall() {
         // 检查 TCCC 是否已初始化
         if (!window.tcccIntegration || !window.tcccIntegration.isInitialized) {
             showMessage('正在初始化呼叫中心系统...', 'info');
-            await initializeTCCCIfNeeded();
+            
+            let initSuccess = false;
+            // 使用页面中定义的统一TCCC初始化函数
+            if (typeof window.initializeTCCC === 'function') {
+                initSuccess = await window.initializeTCCC();
+            } else {
+                await initializeTCCCIfNeeded();
+                initSuccess = window.tcccIntegration && window.tcccIntegration.isInitialized;
+            }
+            
+            if (!initSuccess) {
+                showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
+                return;
+            }
         }
 
+        // 等待一段时间让座席状态更新
+        showMessage('正在检查座席状态...', 'info');
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
         // 检查是否可以发起呼叫
-        if (!window.tcccIntegration.canMakeCall()) {
-            const status = window.tcccIntegration.getStatusText();
-            showMessage(`当前状态不允许外呼: ${status}`, 'warning');
-            return;
+        if (!window.tcccIntegration || !window.tcccIntegration.canMakeCall()) {
+            const status = window.tcccIntegration ? window.tcccIntegration.getStatusText() : '未知';
+            const currentStatus = window.tcccIntegration ? window.tcccIntegration.getCurrentStatus() : 'unknown';
+            
+            // 如果状态是 offline，尝试等待更长时间
+            if (currentStatus === 'offline') {
+                showMessage('座席正在上线中，请稍候...', 'info');
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                
+                // 再次检查状态
+                if (!window.tcccIntegration.canMakeCall()) {
+                    const newStatus = window.tcccIntegration.getStatusText();
+                    showMessage(`座席状态异常，无法外呼: ${newStatus}。请检查TCCC配置`, 'error');
+                    return;
+                }
+            } else {
+                showMessage(`当前状态不允许外呼: ${status}`, 'warning');
+                return;
+            }
         }
 
         showMessage('正在发起外呼...', 'info');

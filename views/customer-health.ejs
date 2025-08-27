@@ -2414,71 +2414,44 @@
                     
                     console.log('客户电话号码:', phoneNumber);
                     
-                    // 检查TCCC是否已初始化
-                    if (!window.tcccIntegration || !window.tcccIntegration.isInitialized) {
-                        showMessage('正在初始化呼叫中心系统...', 'info');
-                        
-                        // 如果TCCC模块不存在，说明没有加载TCCC脚本
-                        if (!window.tcccIntegration) {
-                            showMessage('呼叫中心系统未加载，请联系管理员', 'error');
-                            return;
-                        }
-                        
-                        await window.tcccIntegration.initialize({
-                            onReady: () => {
-                                console.log('TCCC 初始化完成');
-                            },
-                            onStatusChange: (statusInfo) => {
-                                console.log('TCCC 状态变化:', statusInfo);
-                            },
-                            onCallStart: (callInfo) => {
-                                console.log('📞 TCCC事件: 呼叫开始', callInfo);
-                                
-                                // 隐藏"正在连接客户"的提示
-                                console.log('🎯 onCallStart 触发，准备隐藏连接提示');
-                                hideConnectingMessage();
-                                
-                                showMessage('呼叫已开始...', 'info');
-                            },
-                            onCallConnected: (callInfo) => {
-                                console.log('📞 TCCC事件: 呼叫接通', callInfo);
-                                
-                                // 隐藏"正在连接客户"的提示
-                                console.log('🎯 onCallConnected 触发，准备隐藏连接提示');
-                                hideConnectingMessage();
-                                
-                                showMessage('通话已接通，正在记录通话内容...', 'success');
-                            },
-                            onCallEnd: (callInfo) => {
-                                console.log('📞 TCCC事件: 呼叫结束', callInfo);
-                                
-                                // 隐藏"正在连接客户"的提示
-                                console.log('🎯 onCallEnd 触发，准备隐藏连接提示');
-                                hideConnectingMessage();
-                                
-                                showMessage('通话已结束，请记录随访内容...', 'info');
-                                // 通话结束后，自动打开添加随访记录的模态框
-                                setTimeout(() => {
-                                    addFollowupRecord(task.id);
-                                }, 1000);
-                            },
-                            onCallFailed: (error) => {
-                                console.error('📞 TCCC事件: 呼叫失败', error);
-                                
-                                // 隐藏"正在连接客户"的提示
-                                console.log('🎯 onCallFailed 触发，准备隐藏连接提示');
-                                hideConnectingMessage();
-                                
-                                showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
-                            }
-                        });
+                    // 设置当前执行的任务（用于通话结束后的回调）
+                    window.currentExecutingTask = task;
+                    
+                    // 使用统一的TCCC初始化函数
+                    showMessage('正在初始化呼叫中心系统...', 'info');
+                    const initSuccess = await initializeTCCC();
+                    
+                    // 等待TCCC完全初始化并检查状态
+                    if (!initSuccess || !window.tcccIntegration || !window.tcccIntegration.isInitialized) {
+                        showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
+                        return;
                     }
+                    
+                    // 等待一段时间让座席状态更新
+                    showMessage('正在检查座席状态...', 'info');
+                    await new Promise(resolve => setTimeout(resolve, 2000));
                     
                     // 检查是否可以发起呼叫
                     if (!window.tcccIntegration.canMakeCall()) {
                         const status = window.tcccIntegration.getStatusText();
-                        showMessage(`当前状态不允许外呼: ${status}`, 'warning');
-                        return;
+                        const currentStatus = window.tcccIntegration.getCurrentStatus();
+                        console.log('当前座席状态:', currentStatus, '状态文本:', status);
+                        
+                        // 如果状态是 offline，尝试等待更长时间
+                        if (currentStatus === 'offline') {
+                            showMessage('座席正在上线中，请稍候...', 'info');
+                            await new Promise(resolve => setTimeout(resolve, 3000));
+                            
+                            // 再次检查状态
+                            if (!window.tcccIntegration.canMakeCall()) {
+                                const newStatus = window.tcccIntegration.getStatusText();
+                                showMessage(`座席状态异常，无法外呼: ${newStatus}。请检查TCCC配置或联系管理员`, 'error');
+                                return;
+                            }
+                        } else {
+                            showMessage(`当前状态不允许外呼: ${status}`, 'warning');
+                            return;
+                        }
                     }
                     
                     showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
@@ -2874,8 +2847,7 @@
                     initCalendar();
                 }
                 
-                // 无论是否有任务，都初始化腾讯云呼叫中心
-                await initializeTCCC();
+                // TCCC 现在改为延迟初始化，仅在用户点击拨号按钮时才初始化
             }
             
             // 消息提示函数
@@ -3415,6 +3387,57 @@
             }
         })();
 
+        // 新的拨号函数：在拨号前初始化TCCC
+        async function initializeAndCall(phoneNumber = null) {
+            try {
+                console.log('📞 准备发起外呼，先初始化TCCC...');
+                showMessage('正在初始化呼叫系统...', 'info');
+                
+                // 首先确保TCCC已初始化
+                const initSuccess = await initializeTCCC();
+                
+                // 检查初始化是否成功
+                if (!initSuccess || !window.tcccIntegration || !window.tcccIntegration.isInitialized) {
+                    showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
+                    return;
+                }
+                
+                console.log('✅ TCCC初始化完成，开始拨号');
+                
+                // 等待一段时间让座席状态更新
+                showMessage('正在检查座席状态...', 'info');
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // 检查座席状态
+                const currentStatus = window.tcccIntegration.getCurrentStatus();
+                console.log('当前座席状态:', currentStatus);
+                
+                if (currentStatus === 'offline') {
+                    showMessage('座席正在上线中，请稍候...', 'info');
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+                }
+                
+                // 再次检查是否可以拨号
+                if (!window.tcccIntegration.canMakeCall()) {
+                    const status = window.tcccIntegration.getStatusText();
+                    showMessage(`无法发起外呼，当前状态: ${status}。请等待座席上线后再试`, 'warning');
+                    return;
+                }
+                
+                showMessage('呼叫系统已就绪，正在发起外呼...', 'info');
+                
+                // 调用实际的拨号函数
+                if (window.tcccCall) {
+                    await window.tcccCall(phoneNumber);
+                } else {
+                    showMessage('拨号功能不可用', 'error');
+                }
+            } catch (error) {
+                console.error('初始化和拨号失败:', error);
+                showMessage(`外呼失败: ${error.message}`, 'error');
+            }
+        }
+
         // 初始化腾讯云呼叫中心功能
         async function initializeTCCC() {
             try {
@@ -3423,7 +3446,7 @@
                 // 检查是否已经初始化
                 if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
                     console.log('✅ TCCC 已经初始化');
-                    return;
+                    return true;
                 }
 
                 // 如果TCCC集成模块不存在，创建备用函数
@@ -3460,7 +3483,7 @@
                             showMessage('呼叫系统未初始化且无法获取客户电话号码，请联系管理员', 'warning');
                         }
                     };
-                    return;
+                    return false;
                 }
 
                 await window.tcccIntegration.initialize({
@@ -3517,21 +3540,77 @@
                     },
                     onCallStart: (callInfo) => {
                         console.log('📞 呼叫开始:', callInfo);
+                        
+                        // 隐藏"正在连接客户"的提示
+                        if (typeof hideConnectingMessage === 'function') {
+                            hideConnectingMessage();
+                        }
+                        
                         showMessage('呼叫已开始...', 'info');
                     },
                     onCallConnected: (callInfo) => {
                         console.log('📞 呼叫接通:', callInfo);
+                        
+                        // 隐藏"正在连接客户"的提示
+                        if (typeof hideConnectingMessage === 'function') {
+                            hideConnectingMessage();
+                        }
+                        
                         showMessage('通话已接通', 'success');
                     },
                     onCallEnd: (callInfo) => {
                         console.log('📞 呼叫结束:', callInfo);
+                        
+                        // 隐藏"正在连接客户"的提示
+                        if (typeof hideConnectingMessage === 'function') {
+                            hideConnectingMessage();
+                        }
+                        
                         showMessage('通话已结束', 'info');
+                        
+                        // 检查是否有当前任务，如果有则自动打开随访记录模态框
+                        if (window.currentExecutingTask) {
+                            setTimeout(() => {
+                                addFollowupRecord(window.currentExecutingTask.id);
+                                window.currentExecutingTask = null; // 清除任务引用
+                            }, 1000);
+                        }
                     },
                     onCallFailed: (error) => {
                         console.error('📞 呼叫失败:', error);
+                        
+                        // 隐藏"正在连接客户"的提示
+                        if (typeof hideConnectingMessage === 'function') {
+                            hideConnectingMessage();
+                        }
+                        
                         showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
+                        
+                        // 清除任务引用
+                        if (window.currentExecutingTask) {
+                            window.currentExecutingTask = null;
+                        }
                     }
                 });
+                
+                // 等待 TCCC 真正就绪
+                console.log('⏳ 等待 TCCC SDK 完全初始化...');
+                let maxWaitTime = 10000; // 最多等待10秒
+                let waitTime = 0;
+                const checkInterval = 500; // 每500ms检查一次
+                
+                while (waitTime < maxWaitTime) {
+                    if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+                        console.log('✅ TCCC SDK 初始化完成，耗时:', waitTime + 'ms');
+                        return true;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, checkInterval));
+                    waitTime += checkInterval;
+                }
+                
+                console.warn('⚠️ TCCC SDK 初始化超时');
+                return false;
+                
             } catch (error) {
                 console.error('❌ TCCC 初始化失败:', error);
                 if (typeof updateOutboundSystemStatus === 'function') {
@@ -3540,6 +3619,7 @@
                 
                 // 静默失败，不影响页面主要功能
                 console.warn('呼叫系统初始化失败，将使用模拟模式');
+                return false;
             }
         }
         
