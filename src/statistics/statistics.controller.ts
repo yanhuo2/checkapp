@@ -93,6 +93,24 @@ export class StatisticsController {
     return this.statisticsService.getFollowupMonthlyTrend(startMonth, endMonth, dictIds, staffIds);
   }
 
+  // 获取随访工作情况汇总数据API
+  @Get('followup-overview/work-summary')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访工作情况汇总数据' })
+  @ApiQuery({ name: 'startMonth', required: false, description: '开始月份，格式：YYYY-MM' })
+  @ApiQuery({ name: 'endMonth', required: false, description: '结束月份，格式：YYYY-MM' })
+  @ApiQuery({ name: 'dictIds', required: false, description: '任务类型ID，多个用逗号分隔' })
+  @ApiQuery({ name: 'staffIds', required: false, description: '员工ID，多个用逗号分隔' })
+  async getFollowupWorkSummary(
+    @Query('startMonth') startMonth?: string,
+    @Query('endMonth') endMonth?: string,
+    @Query('dictIds') dictIds?: string,
+    @Query('staffIds') staffIds?: string,
+  ) {
+    this.logger.log(`获取随访工作情况汇总数据: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`);
+    return this.statisticsService.getFollowupWorkSummary(startMonth, endMonth, dictIds, staffIds);
+  }
+
   // 渲染打卡数据统计页面
   @Get('checkin-record')
   @UseGuards(AuthGuard)

@@ -87,6 +87,139 @@
     .percentage.fair { background: #fef3c7; color: #92400e; }
     .percentage.poor { background: #fee2e2; color: #991b1b; }
     
+    /* 汇总表样式 */
+    .sticky-col { 
+      position: sticky; 
+      left: 0; 
+      background: #f8fafc; 
+      z-index: 10; 
+      border-right: 2px solid #e2e8f0; 
+      font-weight: 600;
+      min-width: 120px;
+    }
+    #summaryTable { 
+      font-size: 0.875rem; 
+      min-width: 900px;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    }
+    #summaryTable th { 
+      background: #374151; 
+      color: white;
+      font-weight: 600; 
+      text-align: center; 
+      vertical-align: middle;
+      white-space: nowrap;
+      padding: 0.875rem 0.75rem;
+      border: none;
+    }
+    #summaryTable th:first-child {
+      background: #4f46e5;
+    }
+    #summaryTable td { 
+      text-align: center; 
+      vertical-align: middle;
+      padding: 0.75rem 0.5rem;
+      border-bottom: 1px solid #f1f5f9;
+      background: white;
+    }
+    #summaryTable tbody tr:hover td {
+      background: #f8fafc;
+    }
+    #summaryTable .sticky-col { 
+      text-align: left; 
+      padding-left: 1rem;
+      font-weight: 600;
+    }
+    .summary-total-row { 
+      background: #fef3c7 !important; 
+      font-weight: 600; 
+      border-top: 2px solid #f59e0b;
+    }
+    .summary-total-row .sticky-col {
+      background: #fef3c7 !important;
+      font-weight: 700;
+    }
+    .number-highlight { 
+      color: #4f46e5; 
+      font-weight: 600; 
+    }
+    .effective-calls { 
+      color: #059669; 
+      font-weight: 600; 
+      background: #ecfdf5;
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+    }
+    .task-count-cell {
+      color: #ea580c;
+      font-weight: 600;
+    }
+    .calls-count {
+      color: #dc2626;
+      font-weight: 600;
+    }
+    
+    /* 表格基础样式 */
+    #summaryTable tbody tr:nth-child(even) {
+      background: #f9fafb;
+    }
+    #summaryTable tbody tr:nth-child(odd) {
+      background: white;
+    }
+    
+    /* 加载动画 */
+    .table-loading {
+      position: relative;
+      overflow: hidden;
+    }
+    .table-loading::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(91, 143, 249, 0.2), transparent);
+      animation: loading-shimmer 1.5s infinite;
+    }
+    @keyframes loading-shimmer {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+    
+    /* 汇总统计卡片样式 */
+    .summary-stats-card {
+      background: white;
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      border: 1px solid #e5e7eb;
+      transition: box-shadow 0.2s ease;
+    }
+    .summary-stats-card:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .summary-stats-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #1f2937;
+    }
+    .summary-stats-label {
+      color: #6b7280;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .summary-stats-icon {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    
         /* Select2 样式调整 */
     .select2-container { width: 100% !important; }
     .select2-container .select2-selection--multiple { border: 1px solid #d1d5db; border-radius: 8px; min-height: 42px; padding: 2px; }
@@ -182,6 +315,9 @@
         <button class="toggle-btn active" data-view="table">
           <i class="fas fa-table me-2"></i>数据表格
         </button>
+        <button class="toggle-btn" data-view="summary">
+          <i class="fas fa-chart-pie me-2"></i>工作汇总
+        </button>
       </div>
     </div>
     
@@ -243,6 +379,45 @@
         </table>
       </div>
     </div>
+
+    <!-- 工作汇总视图 -->
+    <div id="summaryView" style="display: none;">
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-header-title">随访工作情况汇总表</h5>
+          <div class="ms-auto">
+            <button id="exportSummaryBtn" class="btn btn-export" disabled>
+              <i class="fas fa-file-excel me-2"></i>导出汇总表
+            </button>
+          </div>
+        </div>
+        
+        <!-- 表格说明卡片 -->
+        <div class="row mb-3" id="summaryStatsCards">
+          <!-- 动态生成统计卡片 -->
+        </div>
+        
+        <div class="table-responsive">
+          <table class="table table-bordered" id="summaryTable">
+            <thead class="table-light">
+              <tr id="summaryTableHeader">
+                <th class="sticky-col">执行人员</th>
+                <!-- 动态生成任务类型列 -->
+                <th>拨打电话数</th>
+                <th>未接听数</th>
+                <th>人均有效电话量/天</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody">
+              <tr><td colspan="4" class="text-center text-muted p-4">
+                <i class="fas fa-search fa-2x mb-2" style="color: #9ca3af;"></i><br>
+                请查询数据
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="/static/js/jquery.min.js"></script>
@@ -254,6 +429,7 @@
     let currentData = [];
     let currentParams = {};
     let trendData = {};
+    let summaryData = {};
     let followupChart = null;
     let trendChart = null;
     let hiddenLines = new Set();
@@ -272,7 +448,7 @@
         $(this).addClass('active');
         
         const view = $(this).data('view');
-        $('#overviewView, #trendView, #tableView').hide();
+        $('#overviewView, #trendView, #tableView, #summaryView').hide();
         
         if (view === 'overview') {
           $('#overviewView').show();
@@ -280,6 +456,9 @@
         } else if (view === 'trend') {
           $('#trendView').show();
           if (Object.keys(trendData).length > 0) renderTrendChart();
+        } else if (view === 'summary') {
+          $('#summaryView').show();
+          if (currentData.length > 0) loadSummaryData();
         } else {
           $('#tableView').show();
         }
@@ -290,6 +469,7 @@
       
       // 导出按钮
       $('#exportBtn').on('click', exportToExcel);
+      $('#exportSummaryBtn').on('click', exportSummaryToExcel);
       
       // 页面加载完成后自动查询当月数据
       setTimeout(function() {
@@ -420,6 +600,31 @@
         updateSummaryCards();
       }).finally(function() {
         $('#queryBtn').prop('disabled', false).html('<i class="fas fa-search me-2"></i>查询分析');
+      });
+    }
+    
+    function loadSummaryData() {
+      const taskTypeValues = $('#taskTypes').val();
+      const staffValues = $('#staffList').val();
+      
+      const params = {
+        startMonth: $('#startMonth').val(),
+        endMonth: $('#endMonth').val(),
+        dictIds: (taskTypeValues && Array.isArray(taskTypeValues)) ? taskTypeValues.join(',') : '',
+        staffIds: (staffValues && Array.isArray(staffValues)) ? staffValues.join(',') : ''
+      };
+      
+      $.get('/statistics/followup-overview/work-summary', params).done(function(data) {
+        summaryData = data;
+        renderSummaryStatsCards();
+        renderSummaryTable();
+        $('#exportSummaryBtn').prop('disabled', false);
+      }).catch(function(error) {
+        console.error('汇总数据加载失败:', error);
+        summaryData = {};
+        renderSummaryStatsCards();
+        renderSummaryTable(); // 显示空表格
+        $('#exportSummaryBtn').prop('disabled', true);
       });
     }
     
@@ -967,6 +1172,207 @@
         }
       });
       return selectedTexts.join(', ');
+    }
+    
+    function renderSummaryStatsCards() {
+      const $container = $('#summaryStatsCards');
+      
+      if (!summaryData || !summaryData.summaryData || summaryData.summaryData.length === 0) {
+        $container.html('<div class="col-12 text-center text-muted">暂无统计数据</div>');
+        return;
+      }
+      
+      // 找到总计行
+      const totalRow = summaryData.summaryData.find(row => row.isTotal);
+      if (!totalRow) {
+        $container.html('<div class="col-12 text-center text-muted">数据格式错误</div>');
+        return;
+      }
+      
+      // 计算各种统计指标
+      const totalStaff = summaryData.staffList ? summaryData.staffList.length : 0;
+      const totalTaskTypes = summaryData.taskTypes ? summaryData.taskTypes.length : 0;
+      const workingDays = summaryData.workingDays || 0;
+      const totalCalls = totalRow.totalCalls || 0;
+      const unansweredCalls = totalRow.unansweredCalls || 0;
+      const answerRate = totalCalls > 0 ? (((totalCalls - unansweredCalls) / totalCalls) * 100).toFixed(1) : '0.0';
+      
+      const cards = [
+        {
+          icon: 'fas fa-users',
+          iconColor: '#5B8FF9',
+          value: totalStaff,
+          label: '执行人员',
+          unit: '人'
+        },
+        {
+          icon: 'fas fa-tasks',
+          iconColor: '#FF9C07',
+          value: totalTaskTypes,
+          label: '任务类型',
+          unit: '种'
+        },
+        {
+          icon: 'fas fa-calendar-day',
+          iconColor: '#73D13D',
+          value: workingDays,
+          label: '工作天数',
+          unit: '天'
+        },
+        {
+          icon: 'fas fa-phone',
+          iconColor: '#667eea',
+          value: totalCalls,
+          label: '总拨打数',
+          unit: '次'
+        },
+        {
+          icon: 'fas fa-phone-slash',
+          iconColor: '#dc2626',
+          value: unansweredCalls,
+          label: '未接听数',
+          unit: '次'
+        },
+        {
+          icon: 'fas fa-chart-line',
+          iconColor: '#16a34a',
+          value: answerRate,
+          label: '接通率',
+          unit: '%'
+        }
+      ];
+      
+      let cardsHtml = '';
+      cards.forEach(function(card) {
+        cardsHtml += `
+          <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="summary-stats-card">
+              <div class="summary-stats-icon">
+                <i class="${card.icon}" style="color: ${card.iconColor};"></i>
+              </div>
+              <div class="summary-stats-value">${card.value}${card.unit}</div>
+              <div class="summary-stats-label">${card.label}</div>
+            </div>
+          </div>
+        `;
+      });
+      
+      $container.html(cardsHtml);
+    }
+    
+    function renderSummaryTable() {
+      if (!summaryData || !summaryData.summaryData) {
+        // 显示空表格
+        $('#summaryTableHeader').html('<th class="sticky-col">执行人员</th><th>拨打电话数</th><th>未接听数</th><th>人均有效电话量/天</th>');
+        $('#summaryTableBody').html('<tr><td colspan="4" class="text-center text-muted p-3">暂无数据</td></tr>');
+        return;
+      }
+      
+      const { taskTypes, summaryData: data } = summaryData;
+      
+      // 动态生成表头
+      let headerHtml = '<th class="sticky-col">执行人员</th>';
+      taskTypes.forEach(function(taskType) {
+        headerHtml += `<th>${taskType.name}</th>`;
+      });
+      headerHtml += '<th>拨打电话数</th><th>未接听数</th><th>人均有效电话量/天</th>';
+      $('#summaryTableHeader').html(headerHtml);
+      
+      // 生成表格内容
+      let bodyHtml = '';
+      data.forEach(function(row) {
+        const rowClass = row.isTotal ? 'summary-total-row' : '';
+        bodyHtml += `<tr class="${rowClass}">`;
+        
+        // 执行人员列
+        bodyHtml += `<td class="sticky-col">${row.staffName}</td>`;
+        
+        // 任务类型列
+        taskTypes.forEach(function(taskType) {
+          const count = row.taskStats[taskType.id] || 0;
+          bodyHtml += `<td><span class="task-count-cell">${count}</span></td>`;
+        });
+        
+        // 拨打电话数
+        bodyHtml += `<td><span class="number-highlight">${row.totalCalls}</span></td>`;
+        
+        // 未接听数
+        bodyHtml += `<td><span class="calls-count">${row.unansweredCalls}</span></td>`;
+        
+        // 人均有效电话量/天
+        bodyHtml += `<td><span class="effective-calls">${row.avgEffectiveCalls}</span></td>`;
+        
+        bodyHtml += '</tr>';
+      });
+      
+      $('#summaryTableBody').html(bodyHtml);
+    }
+    
+    function exportSummaryToExcel() {
+      if (!summaryData || !summaryData.summaryData || summaryData.summaryData.length === 0) {
+        alert('没有汇总数据可导出');
+        return;
+      }
+      
+      // 创建工作簿
+      const wb = XLSX.utils.book_new();
+      
+      // 准备查询条件信息
+      const conditionInfo = [
+        ['随访工作情况汇总表'],
+        ['查询条件'],
+        ['开始月份', currentParams.startMonth || '未设置'],
+        ['结束月份', currentParams.endMonth || '未设置'],
+        ['任务类型', getSelectedTaskTypeNames() || '全部'],
+        ['执行人员', getSelectedStaffNames() || '全部'],
+        ['统计期间', `${summaryData.periodStart} ~ ${summaryData.periodEnd}`],
+        ['工作天数', `${summaryData.workingDays}天`],
+        ['导出时间', new Date().toLocaleString('zh-CN')],
+        [], // 空行
+        ['汇总数据']
+      ];
+      
+      // 准备表格数据
+      const tableData = [];
+      
+      // 表头
+      let headerRow = ['执行人员'];
+      summaryData.taskTypes.forEach(function(taskType) {
+        headerRow.push(taskType.name);
+      });
+      headerRow.push('拨打电话数', '未接听数', '人均有效电话量/天');
+      tableData.push(headerRow);
+      
+      // 数据行
+      summaryData.summaryData.forEach(function(row) {
+        let dataRow = [row.staffName];
+        summaryData.taskTypes.forEach(function(taskType) {
+          dataRow.push(row.taskStats[taskType.id] || 0);
+        });
+        dataRow.push(row.totalCalls, row.unansweredCalls, row.avgEffectiveCalls);
+        tableData.push(dataRow);
+      });
+      
+      // 合并条件和数据
+      const excelData = [...conditionInfo, ...tableData];
+      
+      // 创建工作表
+      const ws = XLSX.utils.aoa_to_sheet(excelData);
+      
+      // 设置列宽
+      const colWidths = [{ wch: 15 }]; // 执行人员列
+      summaryData.taskTypes.forEach(() => colWidths.push({ wch: 12 })); // 任务类型列
+      colWidths.push({ wch: 12 }, { wch: 12 }, { wch: 18 }); // 电话数、未接听数、人均有效电话量
+      ws['!cols'] = colWidths;
+      
+      // 添加工作表到工作簿
+      XLSX.utils.book_append_sheet(wb, ws, '随访工作汇总');
+      
+      // 生成文件名
+      const fileName = `随访工作情况汇总表_${currentParams.startMonth}_${currentParams.endMonth}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      
+      // 导出Excel
+      XLSX.writeFile(wb, fileName);
     }
   </script>
 </body>
