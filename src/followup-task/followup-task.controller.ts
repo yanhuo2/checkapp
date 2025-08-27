@@ -23,12 +23,10 @@ import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
 
 @ApiTags("随访任务管理")
-@Controller("followup-task-new")
+@Controller("followup-task")
 @UseGuards(AuthGuard)
 export class FollowupTaskController {
-  constructor(
-    private readonly FollowupTaskService: FollowupTaskService
-  ) {}
+  constructor(private readonly FollowupTaskService: FollowupTaskService) {}
 
   @Post()
   @ApiOperation({ summary: "创建新的随访任务" })
@@ -101,9 +99,7 @@ export class FollowupTaskController {
     description: "获取成功",
     type: [FollowupTask],
   })
-  async findByDictId(
-    @Query("dictId") dictId: string
-  ): Promise<FollowupTask[]> {
+  async findByDictId(@Query("dictId") dictId: string): Promise<FollowupTask[]> {
     return this.FollowupTaskService.findByDictId(+dictId);
   }
 
@@ -115,9 +111,7 @@ export class FollowupTaskController {
     description: "获取成功",
     type: [FollowupTask],
   })
-  async findByStatus(
-    @Query("status") status: string
-  ): Promise<FollowupTask[]> {
+  async findByStatus(@Query("status") status: string): Promise<FollowupTask[]> {
     return this.FollowupTaskService.findByStatus(status);
   }
 
