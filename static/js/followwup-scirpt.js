@@ -959,6 +959,9 @@ function generateAIScripta() {
         generateBtn.innerHTML = originalText;
         generateBtn.disabled = false;
         
+        // 更新按钮状态
+        checkDefaultScriptAndShowButtons();
+        
         showToast('随访话术生成成功！', 'success');
         console.log('话术生成完成:', script);
         
@@ -993,6 +996,9 @@ function generateAIScripta() {
         // 恢复生成按钮
         generateBtn.innerHTML = originalText;
         generateBtn.disabled = false;
+        
+        // 更新按钮状态
+        checkDefaultScriptAndShowButtons();
         
         showToast('AI生成失败，使用本地生成的话术', 'warning');
         console.log('使用本地生成的话术:', fallbackScript);
@@ -2534,19 +2540,22 @@ function initializeLatestRecordArea() {
 function checkDefaultScriptAndShowButtons() {
     const useBtn = document.getElementById('use-ai-script-btn');
     const submitBtn = document.getElementById('submit-ai-script-btn');
-    const previewArea = document.getElementById('ai-script-preview');
+    const scriptContent = document.getElementById('ai-script-content');
     
     console.log('=== 检查默认话术开始 ===');
     
-    // 检查预览区域是否有内容（不是默认的"暂无记录"状态）
-    if (previewArea) {
-        const hasContent = previewArea.innerHTML && 
-                          !previewArea.innerHTML.includes('暂无记录') &&
-                          !previewArea.innerHTML.includes('alert-light');
+    // 检查话术内容区域是否有有效内容
+    if (scriptContent) {
+        const content = scriptContent.value || '';
+        const hasContent = content.trim() && 
+                          content.trim() !== '' &&
+                          !content.includes('暂无记录') &&
+                          !content.includes('正在生成随访话术，请稍候...');
         
-        console.log('预览区域内容检查:', {
+        console.log('话术内容检查:', {
             hasContent: hasContent,
-            innerHTML: previewArea.innerHTML.substring(0, 100) + '...'
+            contentLength: content.length,
+            contentPreview: content.substring(0, 100) + '...'
         });
         
         if (hasContent) {
@@ -2570,7 +2579,7 @@ function checkDefaultScriptAndShowButtons() {
             if (submitBtn) submitBtn.style.display = 'none';
         }
     } else {
-        console.error('❌ 找不到预览区域元素');
+        console.error('❌ 找不到话术内容元素 (ai-script-content)');
     }
     
     console.log('=== 检查默认话术结束 ===');
