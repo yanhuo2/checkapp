@@ -8,7 +8,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 
-export class CreateFollowupTaskNewDto {
+export class CreateFollowupTaskDto {
   @ApiProperty({
     description: "关联随访任务字典表的ID",
     example: 1,

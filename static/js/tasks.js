@@ -310,7 +310,7 @@ function viewCustomerDetail(customerId) {
 /**
  * 切换数据源
  */
-async function switchDataSource(useLocalAPI = false) {
+async function switchDataSource(useLocalAPI = true) {
     console.log(`正在切换数据源，使用本地API: ${useLocalAPI}`);
     window.useLocalAPI = useLocalAPI;
 
@@ -322,28 +322,18 @@ async function switchDataSource(useLocalAPI = false) {
         taskType: ''
     };
 
-    if (window.useLocalAPI) {
-        // 尝试加载本地API数据
-        const taskDicts = await loadLocalTaskCategories();
+    // 只使用本地API数据源
+    const taskDicts = await loadLocalTaskCategories();
 
-        if (taskDicts && taskDicts.length > 0) {
-            console.log(`成功加载 ${taskDicts.length} 个任务字典`);
-            
-            // 渲染任务分类
-            renderLocalTaskCategories();
-            
-            return true; // 成功
-        } else {
-            throw new Error('未获取到任务数据');
-        }
-    } else {
-        // 使用样本数据模式
-        console.log('使用样本数据模式');
-        
-        // 加载样本数据
-        await loadTaskCategories();
-        
+    if (taskDicts && taskDicts.length > 0) {
+        console.log(`成功加载 ${taskDicts.length} 个任务字典`);
+
+        // 渲染任务分类
+        renderLocalTaskCategories();
+
         return true; // 成功
+    } else {
+        throw new Error('未获取到任务数据');
     }
 }
 
@@ -359,22 +349,40 @@ async function switchDataSource(useLocalAPI = false) {
 async function loadLocalTaskCategories() {
     try {
         console.log('从本地API加载任务分类...');
-        
+
         // 从followup-task-dict获取任务字典
         const response = await fetch('/followup-task-dict');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }
-        
+
         const taskDicts = await response.json();
         console.log(`从API获取到 ${taskDicts.length} 个任务字典记录`);
-        
+
         // 处理任务字典数据
         await processLocalTaskCategories(taskDicts);
-        
+
         return taskDicts;
     } catch (error) {
         console.error('从本地API加载任务分类失败:', error);
+
+        // 显示无数据时的友好提示
+        const noCategoriesMessage = document.getElementById('no-categories-message');
+        const noTasksMessage = document.getElementById('no-tasks-message');
+
+        if (noCategoriesMessage) {
+            noCategoriesMessage.style.display = 'block';
+        }
+        if (noTasksMessage) {
+            noTasksMessage.style.display = 'block';
+        }
+
+        // 清空任务分类容器
+        const container = document.getElementById('task-categories');
+        if (container) {
+            container.innerHTML = '';
+        }
+
         window.useLocalAPI = false;
         return null;
     }
@@ -385,33 +393,50 @@ async function loadLocalTaskCategories() {
  */
 async function processLocalTaskCategories(taskDicts) {
     localTaskCategories = {};
-    
+
     if (!taskDicts || taskDicts.length === 0) {
         console.warn('任务字典数据为空');
+        // 显示无数据时的友好提示
+        const noCategoriesMessage = document.getElementById('no-categories-message');
+        const noTasksMessage = document.getElementById('no-tasks-message');
+
+        if (noCategoriesMessage) {
+            noCategoriesMessage.style.display = 'block';
+        }
+        if (noTasksMessage) {
+            noTasksMessage.style.display = 'block';
+        }
+
+        // 清空任务分类容器
+        const container = document.getElementById('task-categories');
+        if (container) {
+            container.innerHTML = '';
+        }
+
         return;
     }
-    
-            // 获取所有随访任务数据（包含客户信息）
-        let allTasks = [];
-        try {
-            const response = await fetch('/followup-task-new/with-customer');
-            if (response.ok) {
-                allTasks = await response.json();
-                console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
-            }
-        } catch (error) {
-            console.warn('获取随访任务数据失败:', error);
+
+    // 获取所有随访任务数据（包含客户信息）
+    let allTasks = [];
+    try {
+        const response = await fetch('/followup-task-new/with-customer');
+        if (response.ok) {
+            allTasks = await response.json();
+            console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
         }
-    
+    } catch (error) {
+        console.warn('获取随访任务数据失败:', error);
+    }
+
     // 转换任务字典为UI所需格式，并根据实际任务数据计算统计信息
     taskDicts.forEach(dict => {
         const taskId = dict.id.toString();
-        
+
         // 根据dict_id筛选对应的任务
         const tasksForDict = allTasks.filter(task => task.dict_id === dict.id);
         const totalCount = tasksForDict.length;
         const completedCount = tasksForDict.filter(task => task.status === 'completed').length;
-        
+
         localTaskCategories[taskId] = {
             id: taskId,
             name: dict.name,
@@ -426,7 +451,12 @@ async function processLocalTaskCategories(taskDicts) {
             tasks: tasksForDict
         };
     });
-    
+
+    // 如果没有任务数据，至少显示任务分类
+    if (Object.keys(localTaskCategories).length === 0) {
+        console.warn('没有找到任务分类数据');
+    }
+
     console.log('本地任务分类处理完成:', Object.keys(localTaskCategories).length, '个分类');
 }
 
@@ -436,23 +466,43 @@ async function processLocalTaskCategories(taskDicts) {
 function renderLocalTaskCategories() {
     const container = document.getElementById('task-categories');
     if (!container) return;
-    
-    if (Object.keys(localTaskCategories).length === 0) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无任务分类</p></div>';
+
+    // 隐藏无数据提示信息
+    const noCategoriesMessage = document.getElementById('no-categories-message');
+    const noTasksMessage = document.getElementById('no-tasks-message');
+
+    if (noCategoriesMessage) {
+        noCategoriesMessage.style.display = 'none';
+    }
+    if (noTasksMessage) {
+        noTasksMessage.style.display = 'none';
+    }
+
+    // 检查是否有任务分类数据
+    if (!localTaskCategories || Object.keys(localTaskCategories).length === 0) {
+        // 显示无数据时的友好提示
+        if (noCategoriesMessage) {
+            noCategoriesMessage.style.display = 'block';
+        }
+        if (noTasksMessage) {
+            noTasksMessage.style.display = 'block';
+        }
+
+        container.innerHTML = '';
         return;
     }
-    
+
     // 从所有任务数据中提取实际的日期维度
     const tasksByDate = {};
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     // 收集所有任务的日期
     Object.values(localTaskCategories).forEach(category => {
         if (category.tasks && category.tasks.length > 0) {
             category.tasks.forEach(task => {
                 let taskDate = null;
-                
+
                 // 尝试从任务中提取日期
                 if (task.startDateTime) {
                     taskDate = new Date(task.startDateTime);
@@ -461,16 +511,16 @@ function renderLocalTaskCategories() {
                     // 如果任务没有日期，默认放在今天
                     taskDate = new Date(today);
                 }
-                
+
                 const dateKey = formatDate(taskDate);
-                
+
                 if (!tasksByDate[dateKey]) {
                     // 初始化日期对象
                     let displayText = '';
-                    
+
                     // 计算与今天的天数差
                     const daysDiff = Math.round((taskDate - today) / (1000 * 60 * 60 * 24));
-                    
+
                     if (daysDiff === 0) {
                         displayText = '今天';
                     } else if (daysDiff === 1) {
@@ -485,7 +535,7 @@ function renderLocalTaskCategories() {
                         const weekDay = ['日', '一', '二', '三', '四', '五', '六'][taskDate.getDay()];
                         displayText = `${year}年${month}月${date}日 周${weekDay}`;
                     }
-                    
+
                     tasksByDate[dateKey] = {
                         date: new Date(taskDate),
                         displayText: displayText,
@@ -495,10 +545,10 @@ function renderLocalTaskCategories() {
             });
         }
     });
-    
+
     // 将日期对象转换为数组并按日期排序（时间大的在上）
     const dateDimensions = Object.values(tasksByDate).sort((a, b) => b.date - a.date);
-    
+
     // 如果没有任何日期（极端情况），至少添加今天
     if (dateDimensions.length === 0) {
         dateDimensions.push({
@@ -507,10 +557,10 @@ function renderLocalTaskCategories() {
             key: formatDate(today)
         });
     }
-    
+
     // 按日期和类别进行双重分组
     const tasksByDateAndCategory = {};
-    
+
     // 首先对所有任务按日期和类别进行分组
     Object.values(localTaskCategories).forEach(category => {
         if (category.tasks && category.tasks.length > 0) {
@@ -518,7 +568,7 @@ function renderLocalTaskCategories() {
                 // 确定任务日期
                 let taskDate = null;
                 let dateKey = '';
-                
+
                 if (task.startDateTime) {
                     taskDate = new Date(task.startDateTime);
                     taskDate.setHours(0, 0, 0, 0);
@@ -527,20 +577,20 @@ function renderLocalTaskCategories() {
                     taskDate = new Date(today);
                     dateKey = formatDate(today);
                 }
-                
+
                 // 确定任务类别
                 const taskCategory = category.category || '其他';
-                
+
                 // 初始化日期分组
                 if (!tasksByDateAndCategory[dateKey]) {
                     tasksByDateAndCategory[dateKey] = {};
                 }
-                
+
                 // 初始化类别分组
                 if (!tasksByDateAndCategory[dateKey][taskCategory]) {
                     tasksByDateAndCategory[dateKey][taskCategory] = [];
                 }
-                
+
                 // 添加任务到对应的日期和类别分组
                 tasksByDateAndCategory[dateKey][taskCategory].push({
                     ...task,
@@ -551,63 +601,63 @@ function renderLocalTaskCategories() {
             });
         }
     });
-    
+
     // 生成按时间维度和类型维度嵌套分组的HTML
     let html = '';
     let hasSelectedDefault = false;
     let firstTaskId = null;
-    
+
     // 按日期分组
     dateDimensions.forEach(dateDimension => {
         const dateKey = dateDimension.key;
         const categoriesForDate = tasksByDateAndCategory[dateKey] || {};
         const categoriesForDateKeys = Object.keys(categoriesForDate);
-        
+
         // 只有当这个日期下有任务时才显示日期组
         if (categoriesForDateKeys.length > 0) {
             html += `<div class="date-group">`;
             html += `<div class="date-header">${dateDimension.displayText}</div>`;
-            
+
             // 按分类名称排序
             const sortedCategories = categoriesForDateKeys.sort();
-            
+
             // 每个日期下按类别分组
             sortedCategories.forEach(category => {
                 const tasks = categoriesForDate[category] || [];
-                
+
                 // 只有当这个类别下有任务时才显示类别组
                 if (tasks.length > 0) {
                     // 添加类别标题
                     html += `<div class="category-group">`;
                     html += `<div class="date-header category-subheader">${category} (${tasks.length}条)</div>`;
-                    
+
                     // 在每个类别下展示任务字典（而不是具体任务）
                     // 获取该类别下的所有任务字典
                     const categoryDicts = Object.values(localTaskCategories).filter(dict => dict.category === category);
-                    
+
                     categoryDicts.forEach(dict => {
                         // 计算该字典在当前日期下的任务数量
                         const tasksForDict = tasks.filter(task => task.dict_id === parseInt(dict.id));
                         const totalCount = tasksForDict.length;
                         const completedCount = tasksForDict.filter(task => task.status === 'completed').length;
                         const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-                        
+
                         // 如果数量为0，跳过显示
                         if (totalCount === 0) {
                             return;
                         }
-                        
+
                         // 使用日期+字典ID的组合作为唯一标识
                         const uniqueId = `${dateDimension.key}_${dict.id}`;
                         let isActive = localCurrentTaskId === uniqueId ? 'active' : '';
-                        
+
                         // 如果还没有选中默认项，记录第一个任务字典
                         if (!hasSelectedDefault) {
                             firstTaskId = uniqueId;
                             localCurrentTaskId = uniqueId;
                             hasSelectedDefault = true;
                             isActive = 'active'; // 确保第一个任务被标记为活跃状态
-                            
+
                             // 更新标题显示
                             setTimeout(() => {
                                 const currentDateDisplay = document.getElementById('current-date-display');
@@ -616,7 +666,7 @@ function renderLocalTaskCategories() {
                                 }
                             }, 100);
                         }
-                        
+
                         html += `
                             <div class="task-category-item ${isActive}" data-unique-id="${uniqueId}" onclick="selectLocalTaskCategory('${dict.id}', '${dateDimension.key}')" style="border-left: 4px solid ${dict.color};">
                                 <div class="category-header">
@@ -633,15 +683,15 @@ function renderLocalTaskCategories() {
                             </div>
                         `;
                     });
-                    
+
                     html += '</div>'; // 结束category-group
                 }
             });
-            
+
             html += '</div>'; // 结束date-group
         }
     });
-    
+
     // 添加样式以支持新的层级结构
     if (!document.getElementById('task-categories-styles')) {
         const style = document.createElement('style');
@@ -663,9 +713,9 @@ function renderLocalTaskCategories() {
         `;
         document.head.appendChild(style);
     }
-    
+
     container.innerHTML = html;
-    
+
     // 如果有默认选中的任务，且未设置跳过标志，才自动加载任务列表
     if (hasSelectedDefault && firstTaskId && !window.skipAutoSelectInRender) {
         setTimeout(() => {
@@ -673,7 +723,7 @@ function renderLocalTaskCategories() {
             const parts = firstTaskId.split('_');
             const dictId = parts[1] || parts[0]; // 如果没有下划线，说明只有字典ID
             const dateKey = parts.length > 1 ? parts[0] : null;
-            
+
             selectLocalTaskCategory(dictId, dateKey);
         }, 200);
     } else if (!window.skipAutoSelectInRender) {
@@ -681,15 +731,15 @@ function renderLocalTaskCategories() {
         setTimeout(async () => {
             if (Object.keys(localTaskCategories).length > 0) {
                 // 找到第一个有任务的任务分类
-                const firstCategoryWithTasks = Object.values(localTaskCategories).find(category => 
+                const firstCategoryWithTasks = Object.values(localTaskCategories).find(category =>
                     category.tasks && category.tasks.length > 0
                 );
-                
+
                 if (firstCategoryWithTasks) {
                     // 找到第一个任务的日期
                     const firstTask = firstCategoryWithTasks.tasks[0];
                     let dateKey = null;
-                    
+
                     if (firstTask.startDateTime) {
                         const taskDate = new Date(firstTask.startDateTime);
                         taskDate.setHours(0, 0, 0, 0);
@@ -699,7 +749,7 @@ function renderLocalTaskCategories() {
                         today.setHours(0, 0, 0, 0);
                         dateKey = formatDate(today);
                     }
-                    
+
                     // 手动触发选择第一个任务
                     await selectLocalTaskCategory(firstCategoryWithTasks.id, dateKey);
                 }
@@ -713,22 +763,22 @@ function renderLocalTaskCategories() {
  */
 async function selectLocalTaskCategory(taskId, dateKey = null) {
     console.log(`选择本地任务分类: ${taskId}, 日期: ${dateKey}, 当前任务ID: ${localCurrentTaskId}`);
-    
+
     // 使用日期+字典ID的组合作为唯一标识
     const uniqueId = dateKey ? `${dateKey}_${taskId}` : taskId;
     localCurrentTaskId = uniqueId;
-    
+
     // 更新UI选中状态
     document.querySelectorAll('.task-category-item').forEach(item => {
         item.classList.remove('active');
     });
-    
+
     // 使用data-unique-id属性来选择正确的元素
     const selectedItem = document.querySelector(`.task-category-item[data-unique-id="${uniqueId}"]`);
     if (selectedItem) {
         selectedItem.classList.add('active');
     }
-    
+
     // 更新标题显示
     const selectedTask = localTaskCategories[taskId];
     if (selectedTask) {
@@ -739,7 +789,7 @@ async function selectLocalTaskCategory(taskId, dateKey = null) {
             currentDateDisplay.textContent = `${dateDisplay} - ${selectedTask.category} - ${selectedTask.name}`;
         }
     }
-    
+
     // 加载任务列表 - 传递字典ID和当前选中的日期
     await loadLocalTaskList(taskId, dateKey);
 }
@@ -750,10 +800,10 @@ async function selectLocalTaskCategory(taskId, dateKey = null) {
 function getDateDisplayText(dateKey) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     const taskDate = new Date(dateKey);
     const daysDiff = Math.round((taskDate - today) / (1000 * 60 * 60 * 24));
-    
+
     if (daysDiff === 0) {
         return '今天';
     } else if (daysDiff === 1) {
@@ -774,17 +824,17 @@ function getDateDisplayText(dateKey) {
  */
 async function loadLocalTaskList(dictId, dateKey = null) {
     console.log('开始加载任务列表，任务字典ID:', dictId, '日期:', dateKey);
-    
+
     try {
         const container = document.getElementById('task-list');
         if (!container) {
             console.error('找不到task-list容器');
             return;
         }
-        
+
         // 显示加载状态
         container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
-        
+
         // 获取任务分类信息
         const taskCategory = localTaskCategories[dictId];
         if (!taskCategory) {
@@ -792,42 +842,42 @@ async function loadLocalTaskList(dictId, dateKey = null) {
             container.innerHTML = '<div class="alert alert-danger m-3">任务分类不存在</div>';
             return;
         }
-        
+
         // 使用已加载的任务数据，根据日期过滤
         let tasks = taskCategory.tasks || [];
-        
+
         // 如果指定了日期，过滤出该日期下的任务
         if (dateKey) {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-            
+
             tasks = tasks.filter(task => {
                 if (!task.startDateTime) return false;
-                
+
                 const taskDate = new Date(task.startDateTime);
                 taskDate.setHours(0, 0, 0, 0);
                 const taskDateKey = formatDate(taskDate);
-                
+
                 return taskDateKey === dateKey;
             });
         }
-        
+
         console.log(`过滤后的任务数据: ${tasks.length} 个任务`);
-        
+
         // 正常显示当前分类的任务（不使用筛选）
         const totalCount = tasks.length;
         const completedCount = tasks.filter(task => task.status === 'completed').length;
-        
+
         // 更新统计信息显示
         const taskCountInfo = document.getElementById('task-count-info');
         if (taskCountInfo) {
             const dateDisplay = dateKey ? getDateDisplayText(dateKey) : '';
             taskCountInfo.textContent = `${dateDisplay} 共 ${totalCount} 个任务，已完成 ${completedCount} 个`;
         }
-        
+
         // 渲染任务列表
         await renderLocalTaskList(tasks, taskCategory);
-        
+
     } catch (error) {
         console.error('加载本地任务列表失败:', error);
         const container = document.getElementById('task-list');
@@ -847,19 +897,30 @@ async function loadLocalTaskList(dictId, dateKey = null) {
  */
 async function renderLocalTaskList(tasks, taskCategory) {
     console.log('开始渲染本地任务列表，数据量:', tasks.length);
-    
+
     const container = document.getElementById('task-list');
     if (!container) {
         console.error('找不到task-list容器');
         return;
     }
-    
+
+    // 隐藏无数据提示信息
+    const noTasksMessage = document.getElementById('no-tasks-message');
+    if (noTasksMessage) {
+        noTasksMessage.style.display = 'none';
+    }
+
     if (tasks.length === 0) {
         console.warn('没有任务数据');
-        container.innerHTML = '<div class="alert alert-info m-3">该任务分类下暂无任务</div>';
+        // 显示无数据时的友好提示
+        const noTasksMessage = document.getElementById('no-tasks-message');
+        if (noTasksMessage) {
+            noTasksMessage.style.display = 'block';
+        }
+        container.innerHTML = '';
         return;
     }
-    
+
     try {
         // 从任务数据中提取客户信息（任务数据已包含客户信息）
         let customerMap = {};
@@ -880,7 +941,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
         } catch (error) {
             console.warn('处理客户信息失败:', error);
         }
-        
+
         // 创建任务列表表格 - 与CallCenter API表格保持一致的格式
         const tableRows = tasks.map((task, index) => {
             try {
@@ -891,20 +952,20 @@ async function renderLocalTaskList(tasks, taskCategory) {
                     'completed': { text: '已完成', class: 'status-completed' },
                     'cancelled': { text: '已取消', class: 'status-cancelled' }
                 };
-                
+
                 const status = statusMap[task.status] || { text: '未知', class: 'status-unknown' };
-                
+
                 // 处理客户配合度
                 const cooperationLevel = task.customer_rate || 0;
                 const cooperationStars = generateCooperationStars(cooperationLevel);
-                
+
                 // 格式化时间
                 const formatDateTime = (dateStr) => {
                     if (!dateStr) return '';
                     const date = new Date(dateStr);
                     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
                 };
-                
+
                 // 格式化通话时长
                 const formatCallDuration = (seconds) => {
                     if (!seconds) return '';
@@ -913,10 +974,10 @@ async function renderLocalTaskList(tasks, taskCategory) {
                     const secs = seconds % 60;
                     return [hours, minutes, secs].map(v => v.toString().padStart(2, '0')).join(':');
                 };
-                
+
                 // 获取客户信息
                 const customer = customerMap[task.customer_id] || { name: `客户${task.customer_id}`, phone: '未知电话' };
-                
+
                 return `
                     <tr class="task-row">
                         <td><strong>${customer.name}</strong></td>
@@ -964,7 +1025,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 `;
             }
         }).join('');
-        
+
         const tableHtml = `
             <div class="table-responsive">
                 <table class="table table-hover task-table">
@@ -987,11 +1048,11 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 </table>
             </div>
         `;
-        
+
         console.log('设置表格HTML到容器');
         container.innerHTML = tableHtml;
         console.log('任务列表渲染完成');
-        
+
     } catch (error) {
         console.error('渲染任务列表时出错:', error);
         container.innerHTML = `<div class="alert alert-danger m-3">
@@ -1066,11 +1127,7 @@ function initTasksModule() {
 /**
  * 筛选CallCenter任务
  */
-function filterCallCenterTasks() {
-    console.log('筛选CallCenter任务');
-    // 这个函数应该返回一个空数组，因为CallCenter API的筛选逻辑在其他地方处理
-    return [];
-}
+
 
 // 加载任务分类
 async function loadTaskCategories() {
@@ -1079,50 +1136,34 @@ async function loadTaskCategories() {
         console.warn('任务分类容器不存在，ID: task-categories');
         return;
     }
-    
+
     // 显示加载状态
     container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务分类...</div>';
-    
+
     try {
-        // 根据当前数据源设置加载不同的数据
-        if (window.useLocalAPI) {
-            // 使用本地API数据源
-            console.log('使用本地API数据源加载任务分类');
-            const taskDicts = await loadLocalTaskCategories();
-            if (taskDicts && taskDicts.length > 0) {
-                // 渲染本地任务分类
-                renderLocalTaskCategories();
-            } else {
-                throw new Error('本地API返回空数据');
-            }
+        // 只使用本地API数据源
+        console.log('使用本地API数据源加载任务分类');
+        const taskDicts = await loadLocalTaskCategories();
+        if (taskDicts && taskDicts.length > 0) {
+            // 渲染本地任务分类
+            renderLocalTaskCategories();
         } else {
-            // 默认尝试本地API
-            console.log('尝试使用本地API数据源...');
-            try {
-                const taskDicts = await loadLocalTaskCategories();
-                if (taskDicts && taskDicts.length > 0) {
-                    window.useLocalAPI = true;
-                    renderLocalTaskCategories();
-                    return;
-                }
-            } catch (localError) {
-                console.warn('本地API加载失败:', localError);
-            }
-            
-            throw new Error('本地API加载失败');
+            throw new Error('本地API返回空数据');
         }
     } catch (error) {
         console.error('加载任务分类失败:', error);
-        container.innerHTML = `
-            <div class="empty-state text-danger">
-                <i class="fas fa-exclamation-triangle"></i>
-                <p>无法加载任务分类</p>
-                <p class="text-muted small">${error.message}</p>
-                <button class="btn btn-sm btn-outline-primary mt-2" onclick="loadTaskCategories()">
-                    <i class="fas fa-redo"></i> 重试
-                </button>
-            </div>
-        `;
+        // 显示无数据时的友好提示
+        const noCategoriesMessage = document.getElementById('no-categories-message');
+        const noTasksMessage = document.getElementById('no-tasks-message');
+
+        if (noCategoriesMessage) {
+            noCategoriesMessage.style.display = 'block';
+        }
+        if (noTasksMessage) {
+            noTasksMessage.style.display = 'block';
+        }
+
+        container.innerHTML = '';
     }
 }
 
@@ -1141,26 +1182,26 @@ async function refreshTasks() {
         if (window.useLocalAPI) {
             // 保存当前选中的本地任务ID
             const savedTaskId = localCurrentTaskId;
-            
+
             // 设置标志，避免自动触发任务列表加载
             window.skipAutoSelectInRender = true;
-            
+
             // 重新加载任务分类
             await loadLocalTaskCategories();
-            
+
             // 渲染任务分类列表，但不自动加载任务
             renderLocalTaskCategories();
-            
+
             // 清除标志
             window.skipAutoSelectInRender = false;
-            
+
             // 只调用一次selectLocalTaskCategory加载任务列表
             if (savedTaskId) {
                 // 从savedTaskId中提取字典ID和日期信息
                 const parts = savedTaskId.split('_');
                 const dictId = parts[1] || parts[0]; // 如果没有下划线，说明只有字典ID
                 const dateKey = parts.length > 1 ? parts[0] : null;
-                
+
                 if (localTaskCategories[dictId]) {
                     await selectLocalTaskCategory(dictId, dateKey);
                 }
@@ -1203,14 +1244,14 @@ async function loadTaskTypeFilterOptions() {
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }
-        
+
         const taskDicts = await response.json();
         const filterSelect = document.getElementById('filter-task-type');
-        
+
         if (filterSelect) {
             // 清空现有选项（保留"全部类型"）
             filterSelect.innerHTML = '<option value="">全部类型</option>';
-            
+
             // 添加任务类型选项
             taskDicts.forEach(dict => {
                 const option = document.createElement('option');
@@ -1229,34 +1270,34 @@ async function loadTaskTypeFilterOptions() {
  */
 async function applyFilters() {
     console.log('应用筛选条件...');
-    
+
     // 获取筛选条件
     const startTimeInput = document.getElementById('filter-start-time');
     const endTimeInput = document.getElementById('filter-end-time');
     const statusSelect = document.getElementById('filter-status');
     const taskTypeSelect = document.getElementById('filter-task-type');
-    
+
     currentFilters = {
         startDateTime: startTimeInput.value ? new Date(startTimeInput.value) : null,
         endDateTime: endTimeInput.value ? new Date(endTimeInput.value) : null,
         status: statusSelect.value,
         taskType: taskTypeSelect.value
     };
-    
+
     console.log('当前筛选条件:', currentFilters);
-    
+
     // 检查是否有筛选条件
-    const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime || 
-                      currentFilters.status || currentFilters.taskType;
-    
+    const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
+        currentFilters.status || currentFilters.taskType;
+
     if (!hasFilters) {
         showMessage('请设置至少一个筛选条件', 'warning');
         return;
     }
-    
+
     // 直接加载筛选后的所有任务数据，忽略左侧的日期和类型选择
     await loadFilteredTasks();
-    
+
     showMessage('筛选条件已应用', 'success');
 }
 
@@ -1265,13 +1306,13 @@ async function applyFilters() {
  */
 function clearFilters() {
     console.log('清除筛选条件...');
-    
+
     // 清空筛选输入
     document.getElementById('filter-start-time').value = '';
     document.getElementById('filter-end-time').value = '';
     document.getElementById('filter-status').value = '';
     document.getElementById('filter-task-type').value = '';
-    
+
     // 重置筛选条件
     currentFilters = {
         startDateTime: null,
@@ -1279,13 +1320,13 @@ function clearFilters() {
         status: '',
         taskType: ''
     };
-    
+
     // 恢复到正常的分类显示模式
     if (localCurrentTaskId) {
         const parts = localCurrentTaskId.split('_');
         const dictId = parts[1] || parts[0];
         const dateKey = parts.length > 1 ? parts[0] : null;
-        
+
         selectLocalTaskCategory(dictId, dateKey);
     } else {
         // 如果没有选中的任务分类，尝试选中第一个分类
@@ -1294,7 +1335,7 @@ function clearFilters() {
             selectLocalTaskCategory(firstCategoryId, null);
         }
     }
-    
+
     showMessage('筛选条件已清除', 'success');
 }
 
@@ -1303,50 +1344,50 @@ function clearFilters() {
  */
 async function loadFilteredTasks() {
     console.log('加载筛选后的所有任务数据...');
-    
+
     try {
         const container = document.getElementById('task-list');
         if (!container) {
             console.error('找不到task-list容器');
             return;
         }
-        
+
         // 显示加载状态
         container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载筛选数据...</div>';
-        
+
         // 获取所有任务数据
         const response = await fetch('/followup-task-new/with-customer');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }
-        
+
         const allTasks = await response.json();
         console.log(`获取到所有任务数据: ${allTasks.length} 个任务`);
-        
+
         // 应用筛选条件
         const filteredTasks = filterTasks(allTasks);
         console.log(`筛选后的任务数据: ${filteredTasks.length} 个任务`);
-        
+
         // 计算统计信息
         const totalCount = filteredTasks.length;
         const completedCount = filteredTasks.filter(task => task.status === 'completed').length;
-        
+
         // 更新统计信息显示
         const taskCountInfo = document.getElementById('task-count-info');
         if (taskCountInfo) {
             const filterInfo = getFilterInfo();
             taskCountInfo.textContent = `筛选结果: 共 ${totalCount} 个任务，已完成 ${completedCount} 个${filterInfo}`;
         }
-        
+
         // 更新标题显示
         const currentDateDisplay = document.getElementById('current-date-display');
         if (currentDateDisplay) {
             currentDateDisplay.textContent = '筛选结果';
         }
-        
+
         // 渲染筛选后的任务列表
         await renderFilteredTaskList(filteredTasks);
-        
+
     } catch (error) {
         console.error('加载筛选任务失败:', error);
         const container = document.getElementById('task-list');
@@ -1368,9 +1409,9 @@ function filterTasks(tasks) {
     if (!tasks || tasks.length === 0) {
         return tasks;
     }
-    
+
     let filteredTasks = [...tasks];
-    
+
     // 按开始时间筛选
     if (currentFilters.startDateTime) {
         filteredTasks = filteredTasks.filter(task => {
@@ -1379,7 +1420,7 @@ function filterTasks(tasks) {
             return taskDate >= currentFilters.startDateTime;
         });
     }
-    
+
     // 按结束时间筛选
     if (currentFilters.endDateTime) {
         filteredTasks = filteredTasks.filter(task => {
@@ -1388,21 +1429,21 @@ function filterTasks(tasks) {
             return taskDate <= currentFilters.endDateTime;
         });
     }
-    
+
     // 按状态筛选
     if (currentFilters.status) {
-        filteredTasks = filteredTasks.filter(task => 
+        filteredTasks = filteredTasks.filter(task =>
             task.status === currentFilters.status
         );
     }
-    
+
     // 按任务类型筛选
     if (currentFilters.taskType) {
-        filteredTasks = filteredTasks.filter(task => 
+        filteredTasks = filteredTasks.filter(task =>
             task.dict_id.toString() === currentFilters.taskType
         );
     }
-    
+
     console.log(`筛选前: ${tasks.length} 个任务，筛选后: ${filteredTasks.length} 个任务`);
     return filteredTasks;
 }
@@ -1412,19 +1453,19 @@ function filterTasks(tasks) {
  */
 async function renderFilteredTaskList(tasks) {
     console.log('开始渲染筛选后的任务列表，数据量:', tasks.length);
-    
+
     const container = document.getElementById('task-list');
     if (!container) {
         console.error('找不到task-list容器');
         return;
     }
-    
+
     if (tasks.length === 0) {
         console.warn('没有筛选结果');
         container.innerHTML = '<div class="alert alert-info m-3">没有找到符合条件的任务</div>';
         return;
     }
-    
+
     try {
         // 创建任务列表表格
         const tableRows = tasks.map((task, index) => {
@@ -1432,18 +1473,18 @@ async function renderFilteredTaskList(tasks) {
                 const customer = task.customer || {};
                 const customerName = customer.name || `客户${task.customer_id}`;
                 const customerPhone = customer.phone || '未知电话';
-                
+
                 // 获取任务类型名称
                 const taskTypeName = getTaskTypeName(task.dict_id);
-                
+
                 // 格式化时间
                 const scheduledTime = task.startDateTime ? formatDateTime(new Date(task.startDateTime)) : '未设置';
                 const completedTime = task.completed_time ? formatDateTime(new Date(task.completed_time)) : '';
-                
+
                 // 状态样式
                 const statusClass = getStatusClass(task.status);
                 const statusText = getStatusText(task.status);
-                
+
                 return `
                     <tr class="task-row">
                         <td><strong>${customerName}</strong></td>
@@ -1519,15 +1560,15 @@ async function renderFilteredTaskList(tasks) {
  */
 function getFilterInfo() {
     const filterParts = [];
-    
+
     if (currentFilters.startDateTime) {
         filterParts.push(`开始时间: ${formatDate(currentFilters.startDateTime)}`);
     }
-    
+
     if (currentFilters.endDateTime) {
         filterParts.push(`结束时间: ${formatDate(currentFilters.endDateTime)}`);
     }
-    
+
     if (currentFilters.status) {
         const statusMap = {
             'pending': '待处理',
@@ -1537,18 +1578,18 @@ function getFilterInfo() {
         };
         filterParts.push(`状态: ${statusMap[currentFilters.status] || currentFilters.status}`);
     }
-    
+
     if (currentFilters.taskType) {
         const taskTypeSelect = document.getElementById('filter-task-type');
         const selectedOption = taskTypeSelect ? taskTypeSelect.options[taskTypeSelect.selectedIndex] : null;
         const taskTypeName = selectedOption ? selectedOption.textContent : currentFilters.taskType;
         filterParts.push(`类型: ${taskTypeName}`);
     }
-    
+
     if (filterParts.length > 0) {
         return ` (筛选: ${filterParts.join(', ')})`;
     }
-    
+
     return '';
 }
 
@@ -1557,12 +1598,12 @@ function getFilterInfo() {
  */
 function getTaskTypeName(dictId) {
     if (!dictId) return '未知类型';
-    
+
     // 从本地任务分类中查找
     if (localTaskCategories[dictId]) {
         return localTaskCategories[dictId].name;
     }
-    
+
     // 如果本地没有，尝试从筛选选项中查找
     const taskTypeSelect = document.getElementById('filter-task-type');
     if (taskTypeSelect) {
@@ -1572,7 +1613,7 @@ function getTaskTypeName(dictId) {
             }
         }
     }
-    
+
     return `类型${dictId}`;
 }
 
@@ -1609,12 +1650,12 @@ function formatDateTime(date) {
     if (!date || isNaN(date.getTime())) {
         return '';
     }
-    
+
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
-    
+
     return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
