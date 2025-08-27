@@ -221,6 +221,7 @@ body {
 .team-balance-card {
     position: sticky;
     top: 100px;
+    z-index: 15; /* 添加z-index，确保层级关系正确 */
 }
 
 .workload-summary {
@@ -374,6 +375,7 @@ body {
     top: 20px;
     height: fit-content;
     max-height: calc(100vh - 200px);
+    z-index: 20; /* 添加z-index，确保在date-header之上 */
 }
 
 .task-categories-card .card-header h6 {
@@ -408,16 +410,17 @@ body {
 }
 
 .date-header {
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem; /* 增加padding，提供更多空间 */
     background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
     font-weight: 600;
     font-size: 0.85rem;
     color: #475569;
     border-bottom: 1px solid #e2e8f0;
     position: sticky;
-    top: 0;
+    top: -1px; /* 增加top值，避免与左侧任务分类卡片重叠 */
     z-index: 10;
     border-radius: 6px 6px 0 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); /* 添加轻微阴影，增强层次感 */
 }
 
 .date-group.date-today .date-header {
@@ -429,7 +432,7 @@ body {
 
 /* 任务分类项 */
 .task-category-item {
-    padding: 0.75rem 1rem;
+    padding: 1rem 1.25rem; /* 增加padding，提供更多空间 */
     cursor: pointer;
     transition: all 0.3s ease;
     position: relative;
@@ -447,19 +450,21 @@ body {
 
 .category-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start; /* 改为顶部对齐，避免垂直居中导致的问题 */
     gap: 0.75rem;
+    width: 100%; /* 确保占满整个宽度 */
 }
 
 .category-icon {
-    width: 32px;
-    height: 32px;
+    width: 28px; /* 稍微减小图标大小 */
+    height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 8px;
+    border-radius: 6px;
     background: rgba(255, 255, 255, 0.1);
-    font-size: 1rem;
+    font-size: 0.9rem; /* 稍微减小字体大小 */
+    flex-shrink: 0; /* 防止图标被压缩 */
 }
 
 .task-category-item.active .category-icon {
@@ -469,6 +474,8 @@ body {
 
 .category-content {
     flex: 1;
+    min-width: 0; /* 防止flex子项溢出 */
+    overflow: hidden; /* 隐藏溢出内容 */
 }
 
 .category-title {
@@ -476,6 +483,9 @@ body {
     font-size: 0.9rem;
     margin: 0 0 0.25rem 0;
     line-height: 1.2;
+    white-space: nowrap; /* 防止标题换行 */
+    overflow: hidden; /* 隐藏溢出内容 */
+    text-overflow: ellipsis; /* 显示省略号 */
 }
 
 .task-category-item.active .category-title {
@@ -486,12 +496,16 @@ body {
     display: flex;
     gap: 0.5rem;
     font-size: 0.8rem;
+    white-space: nowrap; /* 防止统计信息换行 */
+    overflow: hidden; /* 隐藏溢出内容 */
 }
 
 .task-progress {
     color: #64748b;
     font-weight: 600;
     font-size: 0.85rem;
+    overflow: hidden; /* 隐藏溢出内容 */
+    text-overflow: ellipsis; /* 显示省略号 */
 }
 
 .task-category-item.active .task-progress {

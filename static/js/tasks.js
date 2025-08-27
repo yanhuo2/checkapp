@@ -698,17 +698,24 @@ function renderLocalTaskCategories() {
         style.id = 'task-categories-styles';
         style.textContent = `
             .category-group {
-                margin-left: 12px;
-                padding-left: 8px;
-                border-left: 1px solid rgba(0,0,0,0.1);
+                margin-left: 8px;
+                padding-left: 12px;
+                border-left: 2px solid rgba(102, 126, 234, 0.2);
+                margin-bottom: 0.5rem;
             }
             .category-subheader {
-                font-size: 0.9rem;
-                color: #666;
-                padding: 4px 8px;
-                margin-top: 8px;
-                margin-bottom: 4px;
-                background: rgba(0,0,0,0.03);
+                font-size: 0.85rem;
+                color: #64748b;
+                padding: 0.5rem 0.75rem;
+                margin-top: 0.5rem;
+                margin-bottom: 0.25rem;
+                background: rgba(102, 126, 234, 0.05);
+                border-left: 3px solid #667eea;
+                border-radius: 0 4px 4px 0;
+                font-weight: 500;
+                position: static !important; /* 覆盖date-header的sticky定位 */
+                top: auto !important;
+                z-index: auto !important;
             }
         `;
         document.head.appendChild(style);
