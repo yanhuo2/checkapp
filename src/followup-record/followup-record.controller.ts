@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -185,6 +186,32 @@ export class FollowupRecordController {
       };
     } catch (error) {
       console.error('更新随访记录失败:', error);
+      throw error;
+    }
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: '删除随访记录' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '删除成功',
+  })
+  @ApiResponse({ status: 404, description: '记录不存在' })
+  async remove(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+  }> {
+    try {
+      await this.followupRecordService.remove(+id);
+      return {
+        code: 200,
+        message: '随访记录删除成功',
+      };
+    } catch (error) {
+      console.error('删除随访记录失败:', error);
       throw error;
     }
   }

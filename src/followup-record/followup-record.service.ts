@@ -139,6 +139,23 @@ export class FollowupRecordService {
   }
 
   /**
+   * 删除随访记录
+   * @param id 记录ID
+   * @returns 删除结果
+   */
+  async remove(id: number): Promise<void> {
+    console.log('删除随访记录:', id);
+    
+    // 先检查记录是否存在
+    await this.findOne(id);
+    
+    // 删除记录
+    await this.followupRecordRepository.delete(id);
+    
+    console.log('随访记录删除成功:', id);
+  }
+
+  /**
    * 获取客户的随访统计信息
    * @param customerId 客户ID
    * @returns 统计信息

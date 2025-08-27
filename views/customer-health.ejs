@@ -789,6 +789,54 @@
                 });
             }
 
+            /**
+             * 刷新随访记录区域数据（无刷新更新）
+             */
+            window.refreshFollowupData = async function() {
+                try {
+                    console.log('🔄 开始刷新随访数据...');
+                    
+                    const customerId = getCustomerIdFromUrl();
+                    if (!customerId) {
+                        console.warn('没有客户ID，无法刷新随访数据');
+                        return;
+                    }
+
+                    // 重新加载任务数据
+                    console.log('📡 重新请求任务数据，客户ID:', customerId);
+                    const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+                    if (!response.ok) {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+                    
+                    const tasks = await response.json();
+                    console.log('✅ 重新获取到任务数据:', tasks.length, '个');
+                    
+                    // 更新缓存任务数据
+                    window.currentTaskData = tasks;
+                    
+                    // 重新渲染任务列表
+                    await loadAndRenderTasks();
+                    
+                    // 重新加载统计数据
+                    await loadFollowupStatistics(customerId);
+                    
+                    console.log('✅ 随访数据刷新完成');
+                    
+                } catch (error) {
+                    console.error('❌ 刷新随访数据失败:', error);
+                    console.warn('刷新失败，将保持当前数据显示');
+                }
+            }
+
+            /**
+             * 获取客户ID的辅助函数
+             */
+            function getCustomerIdFromUrl() {
+                const urlParams = new URLSearchParams(window.location.search);
+                return parseInt(urlParams.get('customerId'));
+            }
+
             // 加载任务及其关联的随访记录
             async function loadTasksWithRecords(tasks) {
                 const urlParams = new URLSearchParams(window.location.search);
@@ -1595,11 +1643,16 @@
                         const bsModal = new bootstrap.Modal(modal);
                         bsModal.show();
                         
-                        // 设置保存按钮为更新模式
-                        let saveBtnEdit = modal.querySelector('#saveFollowupRecord');
-                        if (saveBtnEdit) {
-                            saveBtnEdit.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
-                            saveBtnEdit.setAttribute('data-record-id', record.id);
+                        // 设置为编辑模式（显示删除按钮和更新保存按钮）
+                        if (typeof setFollowupRecordModalEditMode === 'function') {
+                            setFollowupRecordModalEditMode(record.id);
+                        } else {
+                            // 备用方案：直接设置保存按钮
+                            let saveBtnEdit = modal.querySelector('#saveFollowupRecord');
+                            if (saveBtnEdit) {
+                                saveBtnEdit.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
+                                saveBtnEdit.setAttribute('data-record-id', record.id);
+                            }
                         }
                     } else {
                         console.error('找不到随访记录模态框');
@@ -2695,27 +2748,33 @@
                     
                     // 更新缓存中的任务数据
                     if (window.currentTaskData) {
-                        const taskIndex = window.currentTaskData.findIndex(t => t.id == taskId);
-                        if (taskIndex !== -1) {
-                            Object.assign(window.currentTaskData[taskIndex], {
-                                dict_id: formData.dict_id,
-                                priority: formData.priority,
-                                status: formData.status,
-                                contact_method: formData.contact_method,
-                                staff_id: formData.staff_id,
-                                startDateTime: formData.startDateTime,
-                                endDateTime: formData.endDateTime,
-                                weight_score: formData.weight_score,
-                                order_id: formData.order_id,
-                                notes: formData.notes
-                            });
-                            
-                            // 重新渲染任务列表
-                            await loadAndRenderTasks();
-                            
-                            // 如果日历正在显示，刷新日历
-                            if (typeof window.initCalendar === 'function') {
-                                await window.initCalendar();
+                        // 无刷新更新随访数据
+                        if (typeof window.refreshFollowupData === 'function') {
+                            await window.refreshFollowupData();
+                        } else {
+                            // 备用方案：更新本地缓存并重新渲染
+                            const taskIndex = window.currentTaskData.findIndex(t => t.id == taskId);
+                            if (taskIndex !== -1) {
+                                Object.assign(window.currentTaskData[taskIndex], {
+                                    dict_id: formData.dict_id,
+                                    priority: formData.priority,
+                                    status: formData.status,
+                                    contact_method: formData.contact_method,
+                                    staff_id: formData.staff_id,
+                                    startDateTime: formData.startDateTime,
+                                    endDateTime: formData.endDateTime,
+                                    weight_score: formData.weight_score,
+                                    order_id: formData.order_id,
+                                    notes: formData.notes
+                                });
+                                
+                                // 重新渲染任务列表
+                                await loadAndRenderTasks();
+                                
+                                // 如果日历正在显示，刷新日历
+                                if (typeof window.initCalendar === 'function') {
+                                    await window.initCalendar();
+                                }
                             }
                         }
                     }
@@ -2759,16 +2818,21 @@
                         modal.hide();
                     }
                     
-                    // 从缓存中移除任务
-                    if (window.currentTaskData) {
-                        window.currentTaskData = window.currentTaskData.filter(t => t.id != taskId);
-                        
-                        // 重新渲染任务列表
-                        await loadAndRenderTasks();
-                        
-                        // 如果日历正在显示，刷新日历
-                        if (typeof window.initCalendar === 'function') {
-                            await window.initCalendar();
+                    // 无刷新更新随访数据
+                    if (typeof window.refreshFollowupData === 'function') {
+                        await window.refreshFollowupData();
+                    } else {
+                        // 备用方案：从缓存中移除任务并重新渲染
+                        if (window.currentTaskData) {
+                            window.currentTaskData = window.currentTaskData.filter(t => t.id != taskId);
+                            
+                            // 重新渲染任务列表
+                            await loadAndRenderTasks();
+                            
+                            // 如果日历正在显示，刷新日历
+                            if (typeof window.initCalendar === 'function') {
+                                await window.initCalendar();
+                            }
                         }
                     }
                     

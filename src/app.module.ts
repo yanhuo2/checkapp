@@ -1,78 +1,84 @@
-import { Module, MiddlewareConsumer } from '@nestjs/common';
-import session from 'express-session';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { Module, MiddlewareConsumer } from "@nestjs/common";
+import session from "express-session";
+import { NestExpressApplication } from "@nestjs/platform-express";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import { BullModule } from '@nestjs/bullmq';
 import { WinstonModule } from 'nest-winston';
 import { createLoggerConfig } from './common/logger/logger.config';
 import { createQueueConfig } from './common/queue/queue.config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { WebController } from './web/web.controller';
-import { GroupsModule } from './groups/groups.module';
-import { CampusModule } from './campus/campus.module';
-import { DepartmentModule } from './department/department.module';
-import { AdviceModule } from './advice/advice.module';
-import { CheckinUnitModule } from './checkin-unit/checkin-unit.module';
-import { AuthModule } from './auth/auth.module';
-import { UserModule } from './user/user.module';
-import { SummaryModule } from './summary/summary.module';
-import { ReviewModule } from './review/review.module';
-import { PromptModule } from './prompt/prompt.module';
-import { PositionModule } from './position/position.module';
-import { OrderModule } from './order/order.module';
-import { CustomerModule } from './customer/customer.module';
-import { CheckinTypeModule } from './checkin-type/checkin-type.module';
-import { AdviceTypeModule } from './advice-type/advice-type.module';
-import { ReviewSummaryModule } from './review-summary/review-summary.module';
-import { CheckinGoalModule } from './checkin-goal/checkin-goal.module';
-import { CheckinRecordModule } from './checkin-record/checkin_record.module';
-import { AdviceModuleModule } from './advice-module/advice-module.module';
-import { AdviceModuleAdviceTypeModule } from './advice-module-advice-type/advice-module-advice-type.module';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
-import { CheckinIntervalModule } from './checkin-interval/checkin-interval.module';
-import { WxBizDataCryptModule } from './WXBizDataCrypt/wx-biz-data-crypt.module';
-import { WebModule } from './web/web.module';
-import { DataSyncModule } from './data-sync/data-sync.module';
-import { WechatSessionModule } from './wechat-session/wechat-session.module';
-import { WechatMotionModule } from './wechat-motion/wechat-motion.module';
-import { AdviceGeneratorModule } from './advice-generator/advice-generator.module';
-import { AdviceEditLogModule } from './advice-edit-log/advice-edit-log.module';
-import { DietModule } from './diet/diet.module';
-import { BodyInfoModule } from './body-info/body-info.module';
-import { CustomerEditModule } from './customer-edit/customer-edit.module';
-import { databaseConfig } from './config/database.config';
-import { HealthSummaryModule } from './health-summary/health-summary.module';
-import { ExcelImportModule } from './excel-import/excel-import.module';
-import { ExcelImportV2Module } from './excel-import-v2/excel-import-v2.module';
-import { StatisticsModule } from './statistics/statistics.module';
-import { DataSourceModule } from './data-source/data-source.module';
-import { HospitalModule } from './hospital/hospital.module';
-import { DbTriggersService } from './config/db-triggers.service';
-import { DictionaryModule } from './dictionary/dictionary.module';
-import { MedicalHistoryModule } from './medical-history/medical-history.module';
-import { MedicationModule } from './medication/medication.module';
-import { LifestyleModule } from './lifestyle/lifestyle.module';
-import { PhysicalExamModule } from './physical-exam/physical-exam.module';
-import { ExamModule } from './exam/exam.module';
-import { ExamController, ExamDetailsController, OrderExamController } from './exam/exam.controller';
-import { ExamService } from './exam/exam.service';
-import { Exam } from './exam/entities/exam.entity';
-import { ExamDetails } from './exam/entities/exam-details.entity';
-import { OrderExam } from './exam/entities/order-exam.entity';
-import { ConsultationController } from './consultation/consultation.controller';
-import { ConsultationService } from './consultation/consultation.service';
-import { HospitalController, HospitalApiController } from './hospital/hospital.controller';
-import { SurveyResponseModule } from './survey-response/survey-response.module';
-import { FollowupModule } from './followup/followup.module';
-import { CustomerRelationshipModule } from './customer-relationship/customer-relationship.module';
-
-import { AiScriptModule } from './ai-script/ai-script.module';
-import { HealthRecordModule } from './health-record/health-record.module';
-import { FollowupTaskModule } from './followup-task/followup-task.module';
-import { FollowupTaskDictModule } from './followup-task-dict/followup-task-dict.module';
+import { AppController } from "./app.controller";
+import { AppService } from "./app.service";
+import { WebController } from "./web/web.controller";
+import { GroupsModule } from "./groups/groups.module";
+import { CampusModule } from "./campus/campus.module";
+import { DepartmentModule } from "./department/department.module";
+import { AdviceModule } from "./advice/advice.module";
+import { CheckinUnitModule } from "./checkin-unit/checkin-unit.module";
+import { AuthModule } from "./auth/auth.module";
+import { UserModule } from "./user/user.module";
+import { SummaryModule } from "./summary/summary.module";
+import { ReviewModule } from "./review/review.module";
+import { PromptModule } from "./prompt/prompt.module";
+import { PositionModule } from "./position/position.module";
+import { OrderModule } from "./order/order.module";
+import { CustomerModule } from "./customer/customer.module";
+import { CheckinTypeModule } from "./checkin-type/checkin-type.module";
+import { AdviceTypeModule } from "./advice-type/advice-type.module";
+import { ReviewSummaryModule } from "./review-summary/review-summary.module";
+import { CheckinGoalModule } from "./checkin-goal/checkin-goal.module";
+import { CheckinRecordModule } from "./checkin-record/checkin_record.module";
+import { AdviceModuleModule } from "./advice-module/advice-module.module";
+import { AdviceModuleAdviceTypeModule } from "./advice-module-advice-type/advice-module-advice-type.module";
+import { ServeStaticModule } from "@nestjs/serve-static";
+import { join } from "path";
+import { CheckinIntervalModule } from "./checkin-interval/checkin-interval.module";
+import { WxBizDataCryptModule } from "./WXBizDataCrypt/wx-biz-data-crypt.module";
+import { WebModule } from "./web/web.module";
+import { DataSyncModule } from "./data-sync/data-sync.module";
+import { WechatSessionModule } from "./wechat-session/wechat-session.module";
+import { WechatMotionModule } from "./wechat-motion/wechat-motion.module";
+import { AdviceGeneratorModule } from "./advice-generator/advice-generator.module";
+import { AdviceEditLogModule } from "./advice-edit-log/advice-edit-log.module";
+import { DietModule } from "./diet/diet.module";
+import { BodyInfoModule } from "./body-info/body-info.module";
+import { CustomerEditModule } from "./customer-edit/customer-edit.module";
+import { databaseConfig } from "./config/database.config";
+import { HealthSummaryModule } from "./health-summary/health-summary.module";
+import { ExcelImportModule } from "./excel-import/excel-import.module";
+import { ExcelImportV2Module } from "./excel-import-v2/excel-import-v2.module";
+import { StatisticsModule } from "./statistics/statistics.module";
+import { DataSourceModule } from "./data-source/data-source.module";
+import { HospitalModule } from "./hospital/hospital.module";
+import { DbTriggersService } from "./config/db-triggers.service";
+import { DictionaryModule } from "./dictionary/dictionary.module";
+import { MedicalHistoryModule } from "./medical-history/medical-history.module";
+import { MedicationModule } from "./medication/medication.module";
+import { LifestyleModule } from "./lifestyle/lifestyle.module";
+import { PhysicalExamModule } from "./physical-exam/physical-exam.module";
+import { ExamModule } from "./exam/exam.module";
+import {
+  ExamController,
+  ExamDetailsController,
+  OrderExamController,
+} from "./exam/exam.controller";
+import { ExamService } from "./exam/exam.service";
+import { Exam } from "./exam/entities/exam.entity";
+import { ExamDetails } from "./exam/entities/exam-details.entity";
+import { OrderExam } from "./exam/entities/order-exam.entity";
+import { ConsultationController } from "./consultation/consultation.controller";
+import { ConsultationService } from "./consultation/consultation.service";
+import {
+  HospitalController,
+  HospitalApiController,
+} from "./hospital/hospital.controller";
+import { SurveyResponseModule } from "./survey-response/survey-response.module";
+import { FollowupModule } from "./followup/followup.module";
+import { CustomerRelationshipModule } from "./customer-relationship/customer-relationship.module";
+import { AiScriptModule } from "./ai-script/ai-script.module";
+import { HealthRecordModule } from "./health-record/health-record.module";
+import { FollowupTaskModule } from "./followup-task/followup-task.module";
+import { FollowupTaskDictModule } from "./followup-task-dict/followup-task-dict.module";
 import { FollowupRecordModule } from './followup-record/followup-record.module';
 import { TcccModule } from './tccc/tccc.module';
 
@@ -80,7 +86,7 @@ import { TcccModule } from './tccc/tccc.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', '.env.local'],
+      envFilePath: [".env", ".env.local"],
     }),
     WinstonModule.forRoot(createLoggerConfig()),
     BullModule.forRootAsync({
@@ -92,25 +98,25 @@ import { TcccModule } from './tccc/tccc.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        type: 'mysql',
-        host: configService.get('DB_HOST', 'localhost'),
-        port: +configService.get('DB_PORT', 3306),
-        username: configService.get('DB_USERNAME', 'root'),
-        password: configService.get('DB_PASSWORD', 'G3nt00567@'),
-        database: configService.get('DB_DATABASE', 'check_in_app'),
-        entities: [join(__dirname, '**', '*.entity{.ts,.js}')],
-        synchronize: configService.get<boolean>('DB_SYNC', false),
-        logging: configService.get<boolean>('DB_LOGGING', false),
+        type: "mysql",
+        host: configService.get("DB_HOST", "localhost"),
+        port: +configService.get("DB_PORT", 3306),
+        username: configService.get("DB_USERNAME", "root"),
+        password: configService.get("DB_PASSWORD", "G3nt00567@"),
+        database: configService.get("DB_DATABASE", "check_in_app"),
+        entities: [join(__dirname, "**", "*.entity{.ts,.js}")],
+        synchronize: configService.get<boolean>("DB_SYNC", false),
+        logging: configService.get<boolean>("DB_LOGGING", false),
         extra: {
-          charset: 'utf8mb4_unicode_ci',
+          charset: "utf8mb4_unicode_ci",
         },
-        connectorPackage: 'mysql2',
+        connectorPackage: "mysql2",
       }),
     }),
     TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'static'),
-      serveRoot: '/static/',
+      rootPath: join(__dirname, "..", "static"),
+      serveRoot: "/static/",
     }),
     WebModule,
     GroupsModule,
@@ -169,34 +175,29 @@ import { TcccModule } from './tccc/tccc.module';
   controllers: [
     AppController,
     WebController,
-    ExamController, 
-    ExamDetailsController, 
+    ExamController,
+    ExamDetailsController,
     OrderExamController,
     ConsultationController,
     HospitalController,
-    HospitalApiController
+    HospitalApiController,
   ],
-  providers: [
-    AppService,
-    DbTriggersService,
-    ExamService,
-    ConsultationService
-  ],
+  providers: [AppService, DbTriggersService, ExamService, ConsultationService],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(
         session({
-          secret: 'your-secret-key',
+          secret: "your-secret-key",
           resave: false,
           saveUninitialized: false,
           cookie: {
             httpOnly: true,
             maxAge: 1000 * 60 * 60 * 24,
           },
-        }),
+        })
       )
-      .forRoutes('*');
+      .forRoutes("*");
   }
 }

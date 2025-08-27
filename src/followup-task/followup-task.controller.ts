@@ -26,9 +26,7 @@ import { AuthGuard } from "../auth/auth.guard";
 @Controller("followup-task")
 @UseGuards(AuthGuard)
 export class FollowupTaskController {
-  constructor(
-    private readonly followupTaskService: FollowupTaskService
-  ) {}
+  constructor(private readonly FollowupTaskService: FollowupTaskService) {}
 
   @Post()
   @ApiOperation({ summary: "创建新的随访任务" })
@@ -36,7 +34,7 @@ export class FollowupTaskController {
   async create(
     @Body() createFollowupTaskDto: CreateFollowupTaskDto
   ): Promise<FollowupTask> {
-    return this.followupTaskService.create(createFollowupTaskDto);
+    return this.FollowupTaskService.create(createFollowupTaskDto);
   }
 
   @Get()
@@ -47,7 +45,7 @@ export class FollowupTaskController {
     type: [FollowupTask],
   })
   async findAll(): Promise<FollowupTask[]> {
-    return this.followupTaskService.findAll();
+    return this.FollowupTaskService.findAll();
   }
 
   @Get("with-customer")
@@ -57,7 +55,7 @@ export class FollowupTaskController {
     description: "获取成功",
   })
   async findAllWithCustomer(): Promise<any[]> {
-    return this.followupTaskService.findAllWithCustomer();
+    return this.FollowupTaskService.findAllWithCustomer();
   }
 
   @Get("by-date-range")
@@ -73,7 +71,7 @@ export class FollowupTaskController {
     @Query("startDate") startDate: string,
     @Query("endDate") endDate: string
   ): Promise<FollowupTask[]> {
-    return this.followupTaskService.findByDateRange(
+    return this.FollowupTaskService.findByDateRange(
       new Date(startDate),
       new Date(endDate)
     );
@@ -90,7 +88,7 @@ export class FollowupTaskController {
   async findByStaffId(
     @Query("staffId") staffId: string
   ): Promise<FollowupTask[]> {
-    return this.followupTaskService.findByStaffId(+staffId);
+    return this.FollowupTaskService.findByStaffId(+staffId);
   }
 
   @Get("by-dict")
@@ -101,10 +99,8 @@ export class FollowupTaskController {
     description: "获取成功",
     type: [FollowupTask],
   })
-  async findByDictId(
-    @Query("dictId") dictId: string
-  ): Promise<FollowupTask[]> {
-    return this.followupTaskService.findByDictId(+dictId);
+  async findByDictId(@Query("dictId") dictId: string): Promise<FollowupTask[]> {
+    return this.FollowupTaskService.findByDictId(+dictId);
   }
 
   @Get("by-status")
@@ -115,10 +111,8 @@ export class FollowupTaskController {
     description: "获取成功",
     type: [FollowupTask],
   })
-  async findByStatus(
-    @Query("status") status: string
-  ): Promise<FollowupTask[]> {
-    return this.followupTaskService.findByStatus(status);
+  async findByStatus(@Query("status") status: string): Promise<FollowupTask[]> {
+    return this.FollowupTaskService.findByStatus(status);
   }
 
   @Get("by-customer")
@@ -132,7 +126,7 @@ export class FollowupTaskController {
   async findByCustomerId(
     @Query("customerId") customerId: string
   ): Promise<FollowupTask[]> {
-    return this.followupTaskService.findByCustomerId(+customerId);
+    return this.FollowupTaskService.findByCustomerId(+customerId);
   }
 
   @Get("statistics")
@@ -140,7 +134,7 @@ export class FollowupTaskController {
   @ApiQuery({ name: "staffId", description: "员工ID", required: false })
   @ApiResponse({ status: 200, description: "获取成功" })
   async getTasksStatistics(@Query("staffId") staffId?: string) {
-    return this.followupTaskService.getTasksStatistics(
+    return this.FollowupTaskService.getTasksStatistics(
       staffId ? +staffId : undefined
     );
   }
@@ -149,7 +143,7 @@ export class FollowupTaskController {
   @ApiOperation({ summary: "获取任务字典统计信息" })
   @ApiResponse({ status: 200, description: "获取成功" })
   async getDictStatistics() {
-    return this.followupTaskService.getDictStatistics();
+    return this.FollowupTaskService.getDictStatistics();
   }
 
   @Get(":id")
@@ -158,7 +152,7 @@ export class FollowupTaskController {
   @ApiResponse({ status: 200, description: "获取成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async findOne(@Param("id") id: string): Promise<FollowupTask> {
-    return this.followupTaskService.findOne(+id);
+    return this.FollowupTaskService.findOne(+id);
   }
 
   @Patch(":id")
@@ -170,7 +164,7 @@ export class FollowupTaskController {
     @Param("id") id: string,
     @Body() updateFollowupTaskDto: UpdateFollowupTaskDto
   ): Promise<FollowupTask> {
-    return this.followupTaskService.update(+id, updateFollowupTaskDto);
+    return this.FollowupTaskService.update(+id, updateFollowupTaskDto);
   }
 
   @Patch(":id/status")
@@ -183,7 +177,7 @@ export class FollowupTaskController {
     @Param("id") id: string,
     @Query("status") status: string
   ): Promise<FollowupTask> {
-    return this.followupTaskService.updateStatus(+id, status);
+    return this.FollowupTaskService.updateStatus(+id, status);
   }
 
   @Delete(":id")
@@ -192,6 +186,6 @@ export class FollowupTaskController {
   @ApiResponse({ status: 200, description: "删除成功" })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async remove(@Param("id") id: string): Promise<void> {
-    return this.followupTaskService.remove(+id);
+    return this.FollowupTaskService.remove(+id);
   }
 }

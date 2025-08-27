@@ -21,7 +21,6 @@ export class FollowupTask {
     comment: '任务优先级，如"high"、"normal"、"low"',
   })
   priority: string;
-
   @Column({
     name: "contact_method",
     comment: '联系方式，如"phone"、"wechat"、"sms"',
@@ -33,14 +32,14 @@ export class FollowupTask {
   weight_score: number;
   @Column({ name: "order_id", comment: "订单ID" })
   order_id: number;
+  @Column({ name: "create_time", comment: "创建时间" })
+  create_time: Date;
+  @Column({ name: "update_time", comment: "更新时间" })
+  update_time: Date;
   @Column({ name: "startDateTime", comment: "任务起始时间" })
   startDateTime: Date;
   @Column({ name: "endDateTime", comment: "任务截至时间" })
   endDateTime: Date;
   @Column({ name: "group_id", comment: "院区ID" })
   group_id: number;
-  @Column({ name: "create_time", comment: "创建时间" })
-  create_time: Date;
-  @Column({ name: "update_time", comment: "更新时间" })
-  update_time: Date;
 }

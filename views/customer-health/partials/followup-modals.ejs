@@ -100,6 +100,9 @@
             </div>
             <div class="modal-body">
                 <form id="createFollowupRecordForm">
+                    <!-- 隐藏字段用于存储记录ID -->
+                    <input type="hidden" id="record-id" value="">
+                    
                     <!-- 关联随访任务选择 -->
                     <div class="mb-3">
                         <label class="form-label">关联随访任务 <span class="text-danger">*</span></label>
@@ -324,6 +327,9 @@
                 </form>
             </div>
             <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="deleteFollowupRecord" onclick="deleteFollowupRecord()" style="display: none;">
+                    <i class="fas fa-trash me-1"></i>删除记录
+                </button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i class="fas fa-times me-1"></i>关闭
                 </button>

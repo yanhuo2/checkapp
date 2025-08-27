@@ -1,4 +1,1 @@
-export class FollowupTaskVo {
-    
-
-}
+export class CreateFollowupTaskNewVo {}
