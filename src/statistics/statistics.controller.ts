@@ -30,6 +30,51 @@ export class StatisticsController {
     return { session: req.session };
   }
 
+  // 渲染随访情况统计页面
+  @Get('followup-overview')
+  @UseGuards(AuthGuard)
+  @Render('statistics/followup-overview')
+  async renderFollowupOverviewPage(@Req() req) {
+    this.logger.log('Rendering followup-overview statistics page');
+    return { session: req.session };
+  }
+
+  // 获取随访情况统计数据API
+  @Get('followup-overview/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访情况统计（应访/实访/接通/率）' })
+  @ApiQuery({ name: 'startMonth', required: false, description: '开始月份，格式：YYYY-MM' })
+  @ApiQuery({ name: 'endMonth', required: false, description: '结束月份，格式：YYYY-MM' })
+  @ApiQuery({ name: 'dictIds', required: false, description: '任务类型ID，多个用逗号分隔' })
+  @ApiQuery({ name: 'staffIds', required: false, description: '员工ID，多个用逗号分隔' })
+  async getFollowupOverviewData(
+    @Query('startMonth') startMonth?: string,
+    @Query('endMonth') endMonth?: string,
+    @Query('dictIds') dictIds?: string,
+    @Query('staffIds') staffIds?: string,
+  ) {
+    this.logger.log(`获取随访情况统计数据: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`);
+    return this.statisticsService.getFollowupOverview(startMonth, endMonth, dictIds, staffIds);
+  }
+
+  // 获取员工列表API
+  @Get('followup-overview/staff-list')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取员工列表' })
+  async getStaffList() {
+    this.logger.log('获取员工列表');
+    return this.statisticsService.getStaffList();
+  }
+
+  // 获取随访任务类型列表API
+  @Get('followup-overview/task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访任务类型列表' })
+  async getFollowupTaskTypes() {
+    this.logger.log('获取随访任务类型列表');
+    return this.statisticsService.getFollowupTaskTypes();
+  }
+
   // 渲染打卡数据统计页面
   @Get('checkin-record')
   @UseGuards(AuthGuard)

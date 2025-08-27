@@ -116,6 +116,243 @@ export class StatisticsService {
     }
   }
 
+  /**
+   * 获取随访情况统计（应访数、实访数、接通数、访问率、接通率、准时率）
+   * 统计口径：
+   * - 应访数：期间截止时间(endDateTime)落在所选区间内的随访任务数
+   * - 实访数：期间内有任意随访记录(First Record)的任务数
+   * - 接通数：期间内任意随访记录中存在 contact_result = '已接通' 的任务数
+   * - 准时率：首次随访时间 <= 任务 endDateTime 的任务占比（分母为实访数）
+   * - 访问率：实访数 / 应访数
+   * - 接通率：接通数 / 实访数
+   */
+  async getFollowupOverview(
+    startMonth?: string,
+    endMonth?: string,
+    dictIds?: string,
+    staffIds?: string,
+  ): Promise<
+    Array<{
+      dictId: number | 'total';
+      taskName: string;
+      shouldCount: number;
+      visitedCount: number;
+      connectedCount: number;
+      visitRate: string;
+      connectRate: string;
+      ontimeRate: string;
+    }>
+  > {
+    this.logger.log(
+      `获取随访情况统计: startMonth=${startMonth}, endMonth=${endMonth}, dictIds=${dictIds}, staffIds=${staffIds}`,
+    );
+
+    try {
+      // 1) 计算时间区间
+      let periodStart: string;
+      let periodEnd: string;
+      
+      if (startMonth && /^\d{4}-\d{2}$/.test(startMonth)) {
+        const [y, m] = startMonth.split('-').map((v) => parseInt(v, 10));
+        const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份开始
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        periodStart = start.toISOString().slice(0, 19).replace('T', ' ');
+      }
+      
+      if (endMonth && /^\d{4}-\d{2}$/.test(endMonth)) {
+        const [y, m] = endMonth.split('-').map((v) => parseInt(v, 10));
+        const end = new Date(y, m, 0, 23, 59, 59, 999); // 该月最后一天
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 默认使用当前月份结束
+        const now = new Date();
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+        periodEnd = end.toISOString().slice(0, 19).replace('T', ' ');
+      }
+
+      this.logger.log(`统计区间: ${periodStart} ~ ${periodEnd}`);
+
+      // 2) 获取任务类型字典
+      const dictParams: any[] = [];
+      let dictSql = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          dictSql += ` AND id IN (${dictIdArray.map(() => '?').join(',')})`;
+          dictParams.push(...dictIdArray);
+        }
+      }
+      dictSql += ` ORDER BY sort_order, id`;
+
+      const dictRows: Array<{ id: number; name: string }> = await this.dataSource.query(
+        dictSql,
+        dictParams,
+      );
+
+      // 3) 计算应访数（以 endDateTime 落于区间作为应访口径）
+      const baseParams: any[] = [periodStart, periodEnd];
+      let shouldSql = `
+        SELECT t.dict_id, COUNT(*) AS should_count
+        FROM Followup_Task t
+        WHERE t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          shouldSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          shouldSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          baseParams.push(...staffIdArray);
+        }
+      }
+      shouldSql += ` GROUP BY t.dict_id`;
+
+      const shouldRows: Array<{ dict_id: number; should_count: string | number }> =
+        await this.dataSource.query(shouldSql, baseParams);
+
+      // 4) 计算实访/接通/准时（基于期间内的记录，且任务截止落于期间）
+      const visitParams: any[] = [periodStart, periodEnd, periodStart, periodEnd, periodStart, periodEnd];
+      let visitSql = `
+        SELECT
+          t.dict_id,
+          SUM(CASE WHEN fr_first.first_time IS NOT NULL THEN 1 ELSE 0 END) AS visited_count,
+          SUM(CASE WHEN fr_connected.has_connected = 1 THEN 1 ELSE 0 END) AS connected_count,
+          SUM(CASE WHEN fr_first.first_time IS NOT NULL AND fr_first.first_time <= t.endDateTime THEN 1 ELSE 0 END) AS ontime_count
+        FROM Followup_Task t
+        LEFT JOIN (
+          SELECT fr.task_id, MIN(fr.create_time) AS first_time
+          FROM Followup_Record fr
+          WHERE fr.create_time BETWEEN ? AND ?
+          GROUP BY fr.task_id
+        ) fr_first ON fr_first.task_id = t.id
+        LEFT JOIN (
+          SELECT fr.task_id,
+                 CASE WHEN SUM(CASE WHEN fr.contact_result = '已接通' THEN 1 ELSE 0 END) > 0 THEN 1 ELSE 0 END AS has_connected
+          FROM Followup_Record fr
+          WHERE fr.create_time BETWEEN ? AND ?
+          GROUP BY fr.task_id
+        ) fr_connected ON fr_connected.task_id = t.id
+        WHERE t.endDateTime BETWEEN ? AND ?
+      `;
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter(id => id.trim());
+        if (dictIdArray.length > 0) {
+          visitSql += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          visitParams.push(...dictIdArray);
+        }
+      }
+      if (staffIds) {
+        const staffIdArray = staffIds.split(',').filter(id => id.trim());
+        if (staffIdArray.length > 0) {
+          visitSql += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          visitParams.push(...staffIdArray);
+        }
+      }
+      visitSql += ` GROUP BY t.dict_id`;
+
+      const visitRows: Array<{
+        dict_id: number;
+        visited_count: string | number;
+        connected_count: string | number;
+        ontime_count: string | number;
+      }> = await this.dataSource.query(visitSql, visitParams);
+
+      // 5) 组装成 dictId -> stats 的映射
+      const dictIdToName = new Map<number, string>();
+      dictRows.forEach((d) => dictIdToName.set(d.id, d.name));
+
+      const shouldMap = new Map<number, number>();
+      shouldRows.forEach((r) => shouldMap.set(r.dict_id, parseInt(String(r.should_count), 10)));
+
+      const visitedMap = new Map<number, number>();
+      const connectedMap = new Map<number, number>();
+      const ontimeMap = new Map<number, number>();
+      visitRows.forEach((r) => {
+        visitedMap.set(r.dict_id, parseInt(String(r.visited_count), 10));
+        connectedMap.set(r.dict_id, parseInt(String(r.connected_count), 10));
+        ontimeMap.set(r.dict_id, parseInt(String(r.ontime_count), 10));
+      });
+
+      // 6) 生成结果行
+      const rows: Array<{
+        dictId: number | 'total';
+        taskName: string;
+        shouldCount: number;
+        visitedCount: number;
+        connectedCount: number;
+        visitRate: string;
+        connectRate: string;
+        ontimeRate: string;
+      }> = [];
+
+      let totalShould = 0;
+      let totalVisited = 0;
+      let totalConnected = 0;
+      let totalOntime = 0;
+
+      dictRows.forEach((d) => {
+        const s = shouldMap.get(d.id) || 0;
+        const v = visitedMap.get(d.id) || 0;
+        const c = connectedMap.get(d.id) || 0;
+        const o = ontimeMap.get(d.id) || 0;
+
+        totalShould += s;
+        totalVisited += v;
+        totalConnected += c;
+        totalOntime += o;
+
+        const visitRate = s > 0 ? ((v / s) * 100).toFixed(2) + '%' : '0.00%';
+        const connectRate = v > 0 ? ((c / v) * 100).toFixed(2) + '%' : '0.00%';
+        const ontimeRate = v > 0 ? ((o / v) * 100).toFixed(2) + '%' : '0.00%';
+
+        rows.push({
+          dictId: d.id,
+          taskName: d.name,
+          shouldCount: s,
+          visitedCount: v,
+          connectedCount: c,
+          visitRate,
+          connectRate,
+          ontimeRate,
+        });
+      });
+
+      // 总数行
+      const totalVisitRate = totalShould > 0 ? ((totalVisited / totalShould) * 100).toFixed(2) + '%' : '0.00%';
+      const totalConnectRate = totalVisited > 0 ? ((totalConnected / totalVisited) * 100).toFixed(2) + '%' : '0.00%';
+      const totalOntimeRate = totalVisited > 0 ? ((totalOntime / totalVisited) * 100).toFixed(2) + '%' : '0.00%';
+
+      rows.unshift({
+        dictId: 'total',
+        taskName: '总数',
+        shouldCount: totalShould,
+        visitedCount: totalVisited,
+        connectedCount: totalConnected,
+        visitRate: totalVisitRate,
+        connectRate: totalConnectRate,
+        ontimeRate: totalOntimeRate,
+      });
+
+      return rows;
+    } catch (error) {
+      this.logger.error(`获取随访情况统计失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
   // 获取周期内活跃人数
   async getActiveUsers(
     managementType?: string,
@@ -1937,6 +2174,48 @@ export class StatisticsService {
         stats: [],
         users: [],
       };
+    }
+  }
+
+  /**
+   * 获取员工列表（用于下拉选择）
+   */
+  async getStaffList(): Promise<Array<{ id: number; name: string }>> {
+    this.logger.log('获取员工列表');
+    try {
+      const query = `
+        SELECT id, Name as name
+        FROM User
+        WHERE Status = 1
+        ORDER BY name
+      `;
+      const result = await this.dataSource.query(query);
+      this.logger.log(`查询到 ${result.length} 个员工`);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取员工列表失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
+   * 获取随访任务类型列表（用于下拉选择）
+   */
+  async getFollowupTaskTypes(): Promise<Array<{ id: number; name: string; category: string }>> {
+    this.logger.log('获取随访任务类型列表');
+    try {
+      const query = `
+        SELECT id, name, category
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+        ORDER BY sort_order, id
+      `;
+      const result = await this.dataSource.query(query);
+      this.logger.log(`查询到 ${result.length} 个任务类型`);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取随访任务类型列表失败: ${error.message}`, error.stack);
+      return [];
     }
   }
 }
