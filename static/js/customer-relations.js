@@ -218,9 +218,9 @@ class CustomerRelationsManager {
      * 用户选择的关系 -> 数据库存储的关系
      * 需要根据当前客户的性别来决定具体的关系类型
      */
-    mapToReverseRelationshipType(selectedTypeId) {
+    async mapToReverseRelationshipType(selectedTypeId) {
         // 获取当前客户的性别信息
-        const currentCustomer = this.getCurrentCustomerInfo();
+        const currentCustomer = await this.getCurrentCustomerInfo();
         const currentGender = currentCustomer ? currentCustomer.gender : null;
         
         console.log('关系映射 - 当前客户:', currentCustomer, '性别:', currentGender, '选择的关系ID:', selectedTypeId);
@@ -247,16 +247,23 @@ class CustomerRelationsManager {
     /**
      * 获取当前客户信息
      */
-    getCurrentCustomerInfo() {
+    async getCurrentCustomerInfo() {
         // 方法1：尝试从全局客户对象获取
         if (window.currentCustomer && window.currentCustomer.gender) {
             return window.currentCustomer;
         }
         
-        // 方法2：尝试从全局变量获取
-        if (window.sampleData && window.sampleData.customers && currentCustomerIdOne) {
-            const customer = window.sampleData.customers.find(c => c.id === currentCustomerIdOne);
-            if (customer) return customer;
+        // 方法2：从API获取客户数据
+        if (currentCustomerIdOne) {
+            try {
+                const response = await fetch(`/customer/${currentCustomerIdOne}`);
+                if (response.ok) {
+                    const customer = await response.json();
+                    if (customer) return customer;
+                }
+            } catch (error) {
+                console.error('API获取客户数据失败:', error);
+            }
         }
         
         // 方法3：尝试从DOM中获取客户性别信息

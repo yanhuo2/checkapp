@@ -10,7 +10,7 @@ function initializeApp() {
     console.log('开始初始化应用...');
 
     // 检查必要的依赖是否已加载
-    const dependencies = ['sampleData', 'taskTypes', 'taskTypeConfig', 'formatDate'];
+    const dependencies = ['taskTypes', 'taskTypeConfig', 'formatDate'];
     const missing = dependencies.filter(dep => typeof window[dep] === 'undefined');
     if (missing.length > 0) {
         console.error('缺少依赖:', missing);
@@ -105,17 +105,8 @@ function showPage(pageId) {
             console.log('切换到任务页面，数据已存在');
             break;
         case 'customers':
-            // 检查是否有缓存数据，如果没有则需要加载
-            console.log('切换到客户页面，检查数据缓存状态...');
-            console.log('缓存数据状态:', window.callCenterAllCustomersCache?.length || 0, '个客户');
-
-            if (typeof loadCustomers === 'function') {
-                // loadCustomers会智能判断是否使用缓存数据
-                console.log('调用loadCustomers函数...');
-                loadCustomers();
-            } else {
-                console.error('loadCustomers函数不存在');
-            }
+            // 当前系统移除了客户页面的数据加载逻辑
+            console.log('客户页面的本地数据加载已移除');
             break;
         case 'statistics':
             if (typeof updateStatisticsPageWorkloadStats === 'function') {

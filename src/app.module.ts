@@ -71,13 +71,13 @@ import {
 import { SurveyResponseModule } from "./survey-response/survey-response.module";
 import { FollowupModule } from "./followup/followup.module";
 import { CustomerRelationshipModule } from "./customer-relationship/customer-relationship.module";
-import { CallModule } from "./call/call.module";
 import { AiScriptModule } from "./ai-script/ai-script.module";
 import { HealthRecordModule } from "./health-record/health-record.module";
 import { FollowupTaskModule } from "./followup-task/followup-task.module";
 import { FollowupTaskDictModule } from "./followup-task-dict/followup-task-dict.module";
+import { FollowupRecordModule } from './followup-record/followup-record.module';
+import { TcccModule } from './tccc/tccc.module';
 
-console.log(process.env);
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -154,11 +154,13 @@ console.log(process.env);
     SurveyResponseModule,
     FollowupModule,
     CustomerRelationshipModule,
-    CallModule,
+
     AiScriptModule,
     HealthRecordModule,
     FollowupTaskModule,
     FollowupTaskDictModule,
+    FollowupRecordModule,
+    TcccModule,
   ],
   controllers: [
     AppController,

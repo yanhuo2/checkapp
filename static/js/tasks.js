@@ -419,7 +419,7 @@ async function processLocalTaskCategories(taskDicts) {
     // 获取所有随访任务数据（包含客户信息）
     let allTasks = [];
     try {
-        const response = await fetch('/followup-task-new/with-customer');
+        const response = await fetch('/followup-task/with-customer');
         if (response.ok) {
             allTasks = await response.json();
             console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
@@ -1356,7 +1356,7 @@ async function loadFilteredTasks() {
         container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载筛选数据...</div>';
 
         // 获取所有任务数据
-        const response = await fetch('/followup-task-new/with-customer');
+        const response = await fetch('/followup-task/with-customer');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }

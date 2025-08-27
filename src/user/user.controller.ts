@@ -51,6 +51,22 @@ export class UserController {
     return user;
   }
 
+  @Get('health-managers')
+  @ApiOperation({ summary: 'Get all health managers' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return an array of health managers',
+    type: [User],
+  })
+  @ApiResponse({ status: 500, description: 'Internal server error' })
+  async getHealthManagers(): Promise<User[]> {
+    try {
+      return this.userService.findHealthManagers();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Post()
   @ApiOperation({ summary: '创建新用户' })
   @ApiBody({
@@ -218,6 +234,8 @@ export class UserController {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+
+
 
   @Get('search')
   @ApiOperation({ summary: 'Search users by query' })

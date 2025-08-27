@@ -1,124 +1,110 @@
 /**
- * 客户健康管理页面 - 主入口模块
+ * 客户健康管理主入口文件
+ * 负责协调各个模块的初始化和页面加载
  */
 
-(function() {
-    'use strict';
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function () {
+    // 初始化客户信息管理
+    if (typeof initializeCustomerHealth === 'function') {
+        initializeCustomerHealth();
+    }
 
-    // 页面初始化
-    function initializeCustomerHealth() {
-        console.log('开始初始化客户健康管理页面...');
+    // 初始化导航和事件管理
+    if (typeof initializeNavigation === 'function') {
+        initializeNavigation();
+    }
 
-        // 显示加载页面
-        if (window.showLoading) {
-            window.showLoading();
+    // 检查Bootstrap是否正确加载
+    if (typeof bootstrap === 'undefined') {
+        console.error('Bootstrap未正确加载');
+        if (typeof showMessage === 'function') {
+            showMessage('页面加载不完整，请刷新页面重试', 'error');
+        } else {
+            alert('页面加载不完整，请刷新页面重试');
+        }
+        return;
+    }
+
+    // 测试模态框是否可用
+    setTimeout(() => {
+        const testModal = document.getElementById('basicInfoModal');
+        if (testModal) {
+            console.log('基本信息模态框元素已找到');
+        } else {
+            console.error('基本信息模态框元素未找到');
         }
 
-        // 初始化客户数据
-        if (!window.initializeCustomerData || !window.initializeCustomerData()) {
-            console.error('客户数据初始化失败');
-            return;
-        }
-
-        // 模拟加载延迟
+        // 延迟执行调试检查和函数修复
         setTimeout(() => {
-            const customer = window.getCurrentCustomer();
-            if (!customer) {
-                console.error('无法获取客户数据');
-                return;
-            }
-
-            // 填充UI数据
-            if (window.fillCustomerBasicInfo) {
-                window.fillCustomerBasicInfo(customer);
+            if (typeof debugViewTaskDetails === 'function') {
+                debugViewTaskDetails();
             }
             
-            if (window.fillHealthInfo) {
-                window.fillHealthInfo(customer);
+            // 强制加载任务数据如果还没有
+            if (typeof loadFollowupTasks === 'function' && 
+                (!window.currentTasksData || window.currentTasksData.length === 0)) {
+                loadFollowupTasks().catch(error => {
+                    console.error('强制加载任务数据失败:', error);
+                });
             }
+        }, 2000);
+    }, 1000);
+});
 
-            if (window.fillCustomerRelations && customer.relations) {
-                window.fillCustomerRelations(customer.relations);
-            }
+/**
+ * 调试函数 - 检查关键函数是否存在
+ */
+function debugViewTaskDetails() {
+    const checks = [
+        { name: 'viewTaskDetails', func: window.viewTaskDetails },
+        { name: 'executeTaskInPlace', func: window.executeTaskInPlace },
+        { name: 'showTaskDetailModal', func: window.showTaskDetailModal },
+        { name: 'loadFollowupTasks', func: window.loadFollowupTasks }
+    ];
 
-            if (window.fillExamRecords && customer.examRecords) {
-                window.fillExamRecords(customer.examRecords);
-            }
+    checks.forEach(check => {
+        if (typeof check.func === 'function') {
+            console.log(`✓ ${check.name} 函数已正确加载`);
+        } else {
+            console.error(`✗ ${check.name} 函数未找到`);
+        }
+    });
 
-            if (window.fillQuestionnaires && customer.questionnaires) {
-                window.fillQuestionnaires(customer.questionnaires);
-            }
-
-            // 初始化各功能模块
-            initializeModules();
-
-            // 隐藏加载页面
-            if (window.hideLoading) {
-                window.hideLoading();
-            }
-
-            console.log('客户健康管理页面初始化完成');
-        }, 1000);
+    // 检查任务数据
+    if (window.currentTasksData) {
+        console.log(`任务数据缓存状态: ${window.currentTasksData.length} 条任务`);
+    } else {
+        console.warn('任务数据缓存未初始化');
     }
+}
 
-    // 初始化各功能模块
-    function initializeModules() {
-        // 获取当前客户ID
-        const urlParams = new URLSearchParams(window.location.search);
-        const customerId = parseInt(urlParams.get('customerId'));
-
-        // 健康信息管理模块由customer-health.js统一初始化，避免重复调用
-
-        // 初始化健康管理模块
-        if (window.initializeHealthManagement) {
-            window.initializeHealthManagement();
-        }
-
-        // 初始化打卡管理模块
-        if (window.initializeCheckinManagement) {
-            window.initializeCheckinManagement();
-        }
-
-        // 初始化随访管理模块
-        if (window.initializeFollowupManagement) {
-            window.initializeFollowupManagement();
-        }
-
-        // 初始化布局调整功能
-        if (window.initializeLayoutResizer) {
-            window.initializeLayoutResizer();
-        }
+/**
+ * 窗口大小改变时的处理
+ */
+window.addEventListener('resize', function() {
+    // 重新调整布局
+    if (typeof adjustLayout === 'function') {
+        adjustLayout();
     }
+});
 
-    // DOM加载完成后初始化
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log('DOM加载完成，开始初始化...');
-        
-        // 检查必要的依赖
-        if (typeof bootstrap === 'undefined') {
-            console.error('Bootstrap未正确加载');
-            alert('页面加载不完整，请刷新页面重试');
-            return;
-        }
+/**
+ * 页面离开前的清理
+ */
+window.addEventListener('beforeunload', function() {
+    // 清理定时器
+    if (window.healthPageTimers) {
+        window.healthPageTimers.forEach(timer => clearTimeout(timer));
+    }
+    
+    // 清理事件监听器
+    if (window.healthPageListeners) {
+        window.healthPageListeners.forEach(listener => {
+            listener.element.removeEventListener(listener.event, listener.handler);
+        });
+    }
+});
 
-        if (!window.sampleData) {
-            console.error('示例数据未加载');
-            alert('数据文件加载失败，请刷新页面重试');
-            return;
-        }
-
-        // 延迟初始化，确保所有脚本加载完成
-        setTimeout(initializeCustomerHealth, 100);
-    });
-
-    // 错误处理
-    window.addEventListener('error', function(event) {
-        console.error('页面错误:', event.error);
-    });
-
-    // 未处理的Promise错误
-    window.addEventListener('unhandledrejection', function(event) {
-        console.error('未处理的Promise错误:', event.reason);
-    });
-
-})();
+// 导出调试函数
+window.debugViewTaskDetails = debugViewTaskDetails;

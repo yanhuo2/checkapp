@@ -785,15 +785,11 @@ class CustomerMedicalRecords {
       return window.currentCustomer;
     }
 
-    if (window.currentCustomerId && window.sampleData) {
-      return window.sampleData.customers.find(
-        (c) => c.id === window.currentCustomerId
-      );
-    }
-
-    if (window.sampleData && window.sampleData.customers.length > 0) {
-      // 使用第一个客户作为示例
-      return window.sampleData.customers[0];
+    // 如果有客户ID但没有当前客户数据，从API获取
+    if (window.currentCustomerId && !window.currentCustomer) {
+      // 这里应该从API获取客户数据，但为了避免async问题，返回null
+      console.warn('需要从API加载客户数据');
+      return null;
     }
 
     return null;
