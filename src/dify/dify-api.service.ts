@@ -2,6 +2,7 @@ import { Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import axios, { AxiosInstance } from "axios";
 import FormData = require("form-data");
+import { retry, RETRY_CONFIGS } from "../common/utils/retry.util";
 
 /**
  * Dify API调用服务
@@ -21,9 +22,10 @@ export class DifyApiService {
   }
 
   /**
-   * 上传文件到Dify，实现无文件落地上传
+   * 上传文件到Dify，实现无文件落地上传（支持3次重试）
    * @param jsonData 要上传的JSON数据
    * @param filename 文件名（可选，默认为health-record.json）
+   * @param apiKey API密钥
    * @returns 文件ID
    */
   async uploadFile(
@@ -31,9 +33,31 @@ export class DifyApiService {
     filename: string = "health-record.json",
     apiKey?: string
   ): Promise<string> {
-    try {
-      this.logger.log(`开始上传文件到Dify: ${filename}`);
+    this.logger.log(`开始上传文件到Dify: ${filename}`);
 
+    return retry(
+      async () => {
+        return this.performFileUpload(jsonData, filename, apiKey);
+      },
+      RETRY_CONFIGS.FILE_UPLOAD,
+      this.logger,
+      `上传文件 ${filename}`
+    );
+  }
+
+  /**
+   * 执行实际的文件上传操作
+   * @param jsonData 要上传的JSON数据
+   * @param filename 文件名
+   * @param apiKey API密钥
+   * @returns 文件ID
+   */
+  private async performFileUpload(
+    jsonData: any,
+    filename: string,
+    apiKey?: string
+  ): Promise<string> {
+    try {
       // 将JSON数据转换为Buffer
       const jsonBuffer = Buffer.from(
         JSON.stringify(jsonData, null, 2),
@@ -68,16 +92,15 @@ export class DifyApiService {
         throw new Error("上传响应中没有文件ID");
       }
     } catch (error) {
-      this.logger.error(`上传文件到Dify失败: ${error.message}`, error.stack);
+      this.logger.error(`上传文件失败: ${error.message}`);
       if (error.response) {
         this.logger.error(
           `Dify API响应: ${JSON.stringify(error.response.data)}`
         );
       }
-      throw new HttpException(
-        `文件上传失败: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
+      
+      // 重新抛出错误，让重试机制处理
+      throw error;
     }
   }
 

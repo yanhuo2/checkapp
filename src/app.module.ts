@@ -3,6 +3,10 @@ import session from "express-session";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { BullModule } from '@nestjs/bullmq';
+import { WinstonModule } from 'nest-winston';
+import { createLoggerConfig } from './common/logger/logger.config';
+import { createQueueConfig } from './common/queue/queue.config';
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { WebController } from "./web/web.controller";
@@ -83,6 +87,12 @@ import { TcccModule } from './tccc/tccc.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [".env", ".env.local"],
+    }),
+    WinstonModule.forRoot(createLoggerConfig()),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: () => createQueueConfig(),
+      inject: [ConfigService],
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
