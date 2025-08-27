@@ -15,13 +15,15 @@
     
     /* 筛选区域 */
     .filter-container { background: white; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
-    .filter-row { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
-    .filter-group { flex: 1; min-width: 200px; }
     .filter-label { font-weight: 600; color: #374151; margin-bottom: 0.5rem; display: block; font-size: 0.875rem; }
     .form-control, .form-select { border: 1px solid #d1d5db; border-radius: 8px; padding: 0.75rem; transition: all 0.2s; }
     .form-control:focus, .form-select:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    .form-control.is-invalid { border-color: #dc3545; box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1); }
+    .invalid-feedback { display: block; color: #dc3545; font-size: 0.875rem; margin-top: 0.25rem; }
     .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 0.75rem 2rem; border-radius: 8px; font-weight: 600; }
     .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); }
+    .btn-export { background: none; border: 1px solid #6b7280; color: #6b7280; padding: 0.5rem 1.5rem; border-radius: 8px; font-weight: 500; }
+    .btn-export:hover { background: #f3f4f6; color: #374151; border-color: #374151; }
     
     /* 视图切换 */
     .view-toggle { background: white; border-radius: 16px; padding: 1rem; margin-bottom: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
@@ -31,13 +33,41 @@
     .toggle-btn:hover:not(.active) { background: #e5e7eb; }
     
     /* 图表容器 */
-    .chart-container { background: white; border-radius: 16px; padding: 2rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
-    .chart-header { display: flex; justify-content: between; align-items: center; margin-bottom: 1.5rem; }
-    .chart-title { font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0; }
-    #followupChart { height: 400px !important; }
+    .chart-container { 
+      background: white; 
+      border-radius: 16px; 
+      padding: 2rem; 
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05); 
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(0,0,0,0.02);
+      transition: box-shadow 0.3s ease;
+    }
+    .chart-container:hover {
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .chart-title { 
+      font-size: 1.375rem; 
+      font-weight: 700; 
+      color: #1f2937; 
+      margin: 0;
+      background: linear-gradient(135deg, #5B8FF9 0%, #73D13D 50%, #FF9C07 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 4px; transition: background 0.2s; }
+    .legend-item:hover { background: #f3f4f6; }
+    .legend-color { width: 20px; height: 3px; border-radius: 2px; }
+    .legend-text { font-size: 0.875rem; font-weight: 500; }
+    .legend-item.hidden .legend-text { opacity: 0.5; text-decoration: line-through; }
+    #followupChart, #trendChart { height: 400px !important; }
     
     /* 表格样式 */
     .table-container { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .table-header { display: flex; justify-content: between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; }
+    .table-header-title { font-size: 1.125rem; font-weight: 600; color: #1f2937; margin: 0; }
     .table { margin: 0; }
     .table thead th { background: #f8fafc; border: none; padding: 1rem; font-weight: 600; color: #374151; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.5px; }
     .table tbody td { padding: 1rem; border-color: #f1f5f9; vertical-align: middle; }
@@ -57,15 +87,40 @@
     .percentage.fair { background: #fef3c7; color: #92400e; }
     .percentage.poor { background: #fee2e2; color: #991b1b; }
     
-    /* Select2 样式调整 */
-    .select2-container .select2-selection--multiple { border: 1px solid #d1d5db; border-radius: 8px; min-height: 42px; }
-    .select2-container--default .select2-selection--multiple .select2-selection__choice { background: #667eea; border-color: #667eea; color: white; }
+        /* Select2 样式调整 */
+    .select2-container { width: 100% !important; }
+    .select2-container .select2-selection--multiple { border: 1px solid #d1d5db; border-radius: 8px; min-height: 42px; padding: 2px; }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice { 
+      background: #667eea; border-color: #667eea; color: white; border-radius: 4px; 
+      margin: 2px; padding: 0 22px 0 8px; line-height: 20px; font-size: 0.875rem;
+      position: relative;
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove { 
+      color: white; 
+      border: none;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      width: 16px; 
+      height: 16px;
+      text-align: center;
+      line-height: 14px;
+      font-size: 12px;
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+      background: rgba(255,255,255,0.4); 
+    }
+    .select2-container .select2-search--inline .select2-search__field { margin-top: 5px; }
+    .select2-dropdown { border: 1px solid #d1d5db; border-radius: 8px; }
     
     /* 响应式 */
     @media (max-width: 768px) {
-      .filter-row { flex-direction: column; }
-      .filter-group { min-width: 100%; }
       .dashboard-title { font-size: 1.5rem; }
+      .chart-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .chart-legend { width: 100%; }
     }
   </style>
 </head>
@@ -83,29 +138,32 @@
   <div class="container">
     <!-- 筛选器 -->
     <div class="filter-container">
-      <div class="filter-row">
-        <div class="filter-group">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-2">
           <label class="filter-label">开始月份</label>
           <input id="startMonth" type="month" class="form-control" />
+          <div class="invalid-feedback" id="startMonthError"></div>
         </div>
-        <div class="filter-group">
+        <div class="col-md-2">
           <label class="filter-label">结束月份</label>
           <input id="endMonth" type="month" class="form-control" />
+          <div class="invalid-feedback" id="endMonthError"></div>
         </div>
-        <div class="filter-group">
+        <div class="col-md-3">
           <label class="filter-label">任务类型</label>
           <select id="taskTypes" multiple class="form-control" style="width: 100%;">
             <!-- 动态加载 -->
           </select>
         </div>
-        <div class="filter-group">
+        <div class="col-md-3">
           <label class="filter-label">执行人员</label>
           <select id="staffList" multiple class="form-control" style="width: 100%;">
             <!-- 动态加载 -->
           </select>
         </div>
-        <div class="filter-group">
-          <button id="queryBtn" class="btn btn-primary">
+        <div class="col-md-2">
+          <label class="filter-label">&nbsp;</label>
+          <button id="queryBtn" class="btn btn-primary w-100">
             <i class="fas fa-search me-2"></i>查询分析
           </button>
         </div>
@@ -115,17 +173,20 @@
     <!-- 视图切换 -->
     <div class="view-toggle">
       <div class="toggle-buttons">
-        <button class="toggle-btn active" data-view="chart">
-          <i class="fas fa-chart-bar me-2"></i>图表视图
+        <button class="toggle-btn" data-view="overview">
+          <i class="fas fa-chart-bar me-2"></i>总览图表
         </button>
-        <button class="toggle-btn" data-view="table">
-          <i class="fas fa-table me-2"></i>表格视图
+        <button class="toggle-btn" data-view="trend">
+          <i class="fas fa-chart-line me-2"></i>趋势分析
+        </button>
+        <button class="toggle-btn active" data-view="table">
+          <i class="fas fa-table me-2"></i>数据表格
         </button>
       </div>
     </div>
     
-    <!-- 图表视图 -->
-    <div id="chartView">
+    <!-- 总览图表视图 -->
+    <div id="overviewView" style="display: none;">
       <!-- 汇总指标卡片 -->
       <div class="row mb-4" id="summaryCards">
         <!-- 动态生成 -->
@@ -134,15 +195,36 @@
       <!-- 图表 -->
       <div class="chart-container">
         <div class="chart-header">
-          <h3 class="chart-title">随访完成情况分析</h3>
+          <h3 class="chart-title">分月随访数据统计</h3>
         </div>
         <canvas id="followupChart"></canvas>
       </div>
     </div>
     
+    <!-- 趋势分析视图 -->
+    <div id="trendView" style="display: none;">
+      <div class="chart-container">
+        <div class="chart-header">
+          <h3 class="chart-title">分月趋势分析</h3>
+          <div class="chart-legend" id="trendLegend">
+            <!-- 动态生成图例 -->
+          </div>
+        </div>
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    
     <!-- 表格视图 -->
-    <div id="tableView" style="display: none;">
+    <div id="tableView">
       <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-header-title">随访统计详情表</h5>
+          <div class="ms-auto">
+            <button id="exportBtn" class="btn btn-export" disabled>
+              <i class="fas fa-file-excel me-2"></i>导出Excel
+            </button>
+          </div>
+        </div>
         <table class="table">
           <thead>
             <tr>
@@ -167,14 +249,22 @@
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     let currentData = [];
+    let currentParams = {};
+    let trendData = {};
     let followupChart = null;
+    let trendChart = null;
+    let hiddenLines = new Set();
     
     $(function() {
       initDatepickers();
       initSelectors();
       loadDropdownData();
+      
+      // 月份变化验证
+      $('#startMonth, #endMonth').on('change', validateMonths);
       
       // 视图切换
       $('.toggle-btn').on('click', function() {
@@ -182,18 +272,29 @@
         $(this).addClass('active');
         
         const view = $(this).data('view');
-        if (view === 'chart') {
-          $('#chartView').show();
-          $('#tableView').hide();
-          if (currentData.length > 0) renderChart();
+        $('#overviewView, #trendView, #tableView').hide();
+        
+        if (view === 'overview') {
+          $('#overviewView').show();
+          if (currentData.length > 0) renderOverviewChart();
+        } else if (view === 'trend') {
+          $('#trendView').show();
+          if (Object.keys(trendData).length > 0) renderTrendChart();
         } else {
-          $('#chartView').hide();
           $('#tableView').show();
         }
       });
       
       // 查询按钮
       $('#queryBtn').on('click', loadData);
+      
+      // 导出按钮
+      $('#exportBtn').on('click', exportToExcel);
+      
+      // 页面加载完成后自动查询当月数据
+      setTimeout(function() {
+        loadData();
+      }, 500);
     });
     
     function initDatepickers() {
@@ -208,10 +309,27 @@
         placeholder: '全部',
         allowClear: true,
         width: '100%'
+      }).on('select2:select select2:unselect', function(){
+        // 同步高度，避免与月份输入框出现微小高度差
+        $('.select2-selection--multiple').css('min-height', $('#startMonth').outerHeight());
       });
+      // 初始同步一次高度
+      setTimeout(function(){
+        $('.select2-selection--multiple').css('min-height', $('#startMonth').outerHeight());
+      }, 0);
     }
     
     function loadDropdownData() {
+      let taskLoaded = false;
+      let staffLoaded = false;
+      
+      function tryAutoQuery() {
+        if (taskLoaded && staffLoaded) {
+          // 所有下拉均加载完成后，再自动查询一次
+          loadData();
+        }
+      }
+      
       // 加载任务类型
       $.get('/statistics/followup-overview/task-types').done(function(types) {
         const $select = $('#taskTypes');
@@ -220,6 +338,9 @@
           $select.append(`<option value="${type.id}">${type.name}</option>`);
         });
         $select.trigger('change');
+      }).always(function() {
+        taskLoaded = true;
+        tryAutoQuery();
       });
       
       // 加载员工列表
@@ -230,30 +351,74 @@
           $select.append(`<option value="${person.id}">${person.name}</option>`);
         });
         $select.trigger('change');
+      }).always(function() {
+        staffLoaded = true;
+        tryAutoQuery();
       });
     }
     
+    function validateMonths() {
+      const startMonth = $('#startMonth').val();
+      const endMonth = $('#endMonth').val();
+      
+      // 清除之前的错误状态
+      $('#startMonth, #endMonth').removeClass('is-invalid');
+      $('#startMonthError, #endMonthError').text('');
+      
+      if (startMonth && endMonth && startMonth > endMonth) {
+        $('#startMonth').addClass('is-invalid');
+        $('#startMonthError').text('开始月份不能大于结束月份');
+        return false;
+      }
+      return true;
+    }
+    
     function loadData() {
+      if (!validateMonths()) return;
+      
+      const taskTypeValues = $('#taskTypes').val();
+      const staffValues = $('#staffList').val();
+      
       const params = {
         startMonth: $('#startMonth').val(),
         endMonth: $('#endMonth').val(),
-        dictIds: $('#taskTypes').val().join(','),
-        staffIds: $('#staffList').val().join(',')
+        dictIds: (taskTypeValues && Array.isArray(taskTypeValues)) ? taskTypeValues.join(',') : '',
+        staffIds: (staffValues && Array.isArray(staffValues)) ? staffValues.join(',') : ''
       };
+      
+      currentParams = params; // 保存当前查询参数用于导出
       
       $('#queryBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>查询中...');
       
-      $.get('/statistics/followup-overview/data', params).done(function(data) {
-        currentData = data;
+      // 并行加载总览数据和趋势数据
+      const overviewPromise = $.get('/statistics/followup-overview/data', params);
+      const trendPromise = $.get('/statistics/followup-overview/monthly-trend', params);
+      
+      Promise.all([overviewPromise, trendPromise]).then(function([overviewData, trendResponse]) {
+        currentData = overviewData;
+        trendData = trendResponse;
+        
         updateSummaryCards();
-        if ($('.toggle-btn.active').data('view') === 'chart') {
-          renderChart();
+        
+        const activeView = $('.toggle-btn.active').data('view');
+        if (activeView === 'overview') {
+          renderOverviewChart();
+        } else if (activeView === 'trend') {
+          renderTrendChart();
         } else {
           renderTable();
         }
-      }).fail(function() {
-        alert('数据加载失败，请重试');
-      }).always(function() {
+        
+        // 启用导出按钮
+        $('#exportBtn').prop('disabled', false);
+        
+      }).catch(function() {
+        console.warn('数据加载失败，可能是数据库中没有相关数据');
+        // 清空当前数据
+        currentData = [];
+        trendData = {};
+        updateSummaryCards();
+      }).finally(function() {
         $('#queryBtn').prop('disabled', false).html('<i class="fas fa-search me-2"></i>查询分析');
       });
     }
@@ -285,17 +450,68 @@
       });
     }
     
-    function renderChart() {
+    function renderOverviewChart() {
       const ctx = document.getElementById('followupChart').getContext('2d');
       
       if (followupChart) {
         followupChart.destroy();
       }
       
-      const labels = currentData.filter(row => row.dictId !== 'total').map(row => row.taskName);
-      const shouldData = currentData.filter(row => row.dictId !== 'total').map(row => row.shouldCount);
-      const visitedData = currentData.filter(row => row.dictId !== 'total').map(row => row.visitedCount);
-      const connectedData = currentData.filter(row => row.dictId !== 'total').map(row => row.connectedCount);
+      if (!trendData.months || !trendData.data) {
+        return;
+      }
+      
+      // 创建渐变背景 - 使用ECharts经典配色方案
+      const shouldGradient = ctx.createLinearGradient(0, 0, 0, 400);
+      shouldGradient.addColorStop(0, 'rgba(91, 143, 249, 0.9)');
+      shouldGradient.addColorStop(1, 'rgba(91, 143, 249, 0.6)');
+      
+      const visitedGradient = ctx.createLinearGradient(0, 0, 0, 400);
+      visitedGradient.addColorStop(0, 'rgba(115, 209, 61, 0.9)');
+      visitedGradient.addColorStop(1, 'rgba(115, 209, 61, 0.6)');
+      
+      const connectedGradient = ctx.createLinearGradient(0, 0, 0, 400);
+      connectedGradient.addColorStop(0, 'rgba(255, 156, 7, 0.9)');
+      connectedGradient.addColorStop(1, 'rgba(255, 156, 7, 0.6)');
+      
+      // trendData.data 是一个按月份顺序的数组，每项形如 { month: 'YYYY-MM', stats: { dictId: { shouldCount, visitedCount, connectedCount } } }
+      // 我们需要把每个月的所有任务类型汇总成三条序列
+      const labels = trendData.months;
+      const shouldData = [];
+      const visitedData = [];
+      const connectedData = [];
+      
+      labels.forEach(function(month, idx) {
+        const monthObj = trendData.data[idx];
+        if (!monthObj || monthObj.month !== month) {
+          // 兜底：若顺序或键不一致，基于月份字符串查找
+          const found = (trendData.data || []).find(function(x){ return x.month === month; });
+          if (!found) {
+            shouldData.push(0);
+            visitedData.push(0);
+            connectedData.push(0);
+            return;
+          }
+          aggregateMonth(found);
+          return;
+        }
+        aggregateMonth(monthObj);
+      });
+      
+      function aggregateMonth(monthObj) {
+        let s = 0, v = 0, c = 0;
+        if (monthObj && monthObj.stats) {
+          Object.keys(monthObj.stats).forEach(function(key){
+            const st = monthObj.stats[key] || {};
+            s += Number(st.shouldCount || 0);
+            v += Number(st.visitedCount || 0);
+            c += Number(st.connectedCount || 0);
+          });
+        }
+        shouldData.push(s);
+        visitedData.push(v);
+        connectedData.push(c);
+      }
       
       followupChart = new Chart(ctx, {
         type: 'bar',
@@ -305,23 +521,38 @@
             {
               label: '应访数',
               data: shouldData,
-              backgroundColor: 'rgba(107, 114, 128, 0.8)',
-              borderColor: 'rgba(107, 114, 128, 1)',
-              borderWidth: 1
+              backgroundColor: shouldGradient,
+              borderColor: '#5B8FF9',
+              borderWidth: 2,
+              borderRadius: 8,
+              borderSkipped: false,
+              hoverBackgroundColor: 'rgba(91, 143, 249, 0.95)',
+              hoverBorderColor: '#4A7FE7',
+              hoverBorderWidth: 3
             },
             {
               label: '实访数',
               data: visitedData,
-              backgroundColor: 'rgba(5, 150, 105, 0.8)',
-              borderColor: 'rgba(5, 150, 105, 1)',
-              borderWidth: 1
+              backgroundColor: visitedGradient,
+              borderColor: '#73D13D',
+              borderWidth: 2,
+              borderRadius: 8,
+              borderSkipped: false,
+              hoverBackgroundColor: 'rgba(115, 209, 61, 0.95)',
+              hoverBorderColor: '#5FB832',
+              hoverBorderWidth: 3
             },
             {
               label: '接通数',
               data: connectedData,
-              backgroundColor: 'rgba(2, 132, 199, 0.8)',
-              borderColor: 'rgba(2, 132, 199, 1)',
-              borderWidth: 1
+              backgroundColor: connectedGradient,
+              borderColor: '#FF9C07',
+              borderWidth: 2,
+              borderRadius: 8,
+              borderSkipped: false,
+              hoverBackgroundColor: 'rgba(255, 156, 7, 0.95)',
+              hoverBorderColor: '#E88A00',
+              hoverBorderWidth: 3
             }
           ]
         },
@@ -331,32 +562,282 @@
           plugins: {
             legend: {
               position: 'top',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'rect',
+                padding: 20,
+                font: {
+                  size: 13,
+                  weight: '500'
+                }
+              }
             },
             tooltip: {
               mode: 'index',
               intersect: false,
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
+              titleColor: '#1f2937',
+              bodyColor: '#374151',
+              borderColor: '#e5e7eb',
+              borderWidth: 1,
+              cornerRadius: 8,
+              displayColors: true,
+              titleFont: {
+                size: 14,
+                weight: 'bold'
+              },
+              bodyFont: {
+                size: 13
+              },
+              padding: 12
             }
           },
           scales: {
             y: {
               beginAtZero: true,
               ticks: {
-                stepSize: 1
+                stepSize: 1,
+                color: '#6b7280',
+                font: {
+                  size: 12
+                }
               },
               title: {
                 display: true,
-                text: '数量'
+                text: '数量',
+                color: '#374151',
+                font: {
+                  size: 14,
+                  weight: '600'
+                }
+              },
+              grid: {
+                color: 'rgba(229, 231, 235, 0.8)',
+                lineWidth: 1
               }
             },
             x: {
+              ticks: {
+                color: '#6b7280',
+                font: {
+                  size: 12
+                }
+              },
               title: {
                 display: true,
-                text: '任务类型'
+                text: '月份',
+                color: '#374151',
+                font: {
+                  size: 14,
+                  weight: '600'
+                }
+              },
+              grid: {
+                display: false
               }
+            }
+          },
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          animation: {
+            duration: 1200,
+            easing: 'easeInOutCubic',
+            delay: function(context) {
+              return context.dataIndex * 150;
             }
           }
         }
       });
+    }
+    
+    function renderTrendChart() {
+      if (!trendData.months || !trendData.taskTypes || !trendData.data) return;
+      
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      
+      if (trendChart) {
+        trendChart.destroy();
+      }
+      
+      // ECharts经典配色方案 - 更丰富的色彩组合
+      const colors = [
+        '#5B8FF9', '#73D13D', '#FF9C07', '#FF6B9D', '#C23531', 
+        '#2F4554', '#61A0A8', '#D48265', '#91C7AE', '#749F83',
+        '#CA8622', '#BDA29A', '#6E7074', '#546570', '#C4CCD3'
+      ];
+      
+      // 构建数据集
+      const datasets = [];
+      trendData.taskTypes.forEach(function(taskType, index) {
+        const data = trendData.data.map(monthData => {
+          const stats = monthData.stats[taskType.id];
+          return stats ? stats.visitRate : 0;
+        });
+        
+        const color = colors[index % colors.length];
+        datasets.push({
+          label: taskType.name,
+          data: data,
+          borderColor: color,
+          backgroundColor: color + '15',
+          borderWidth: 3,
+          fill: false,
+          tension: 0.4,
+          pointRadius: 6,
+          pointHoverRadius: 9,
+          pointBackgroundColor: color,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          pointHoverBackgroundColor: color,
+          pointHoverBorderColor: '#ffffff',
+          pointHoverBorderWidth: 3,
+          hidden: hiddenLines.has(taskType.id)
+        });
+      });
+      
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: trendData.months,
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
+              titleColor: '#1f2937',
+              bodyColor: '#374151',
+              borderColor: '#e5e7eb',
+              borderWidth: 1,
+              cornerRadius: 8,
+              displayColors: true,
+              titleFont: {
+                size: 14,
+                weight: 'bold'
+              },
+              bodyFont: {
+                size: 13
+              },
+              padding: 12,
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                color: '#6b7280',
+                font: {
+                  size: 12
+                },
+                callback: function(value) {
+                  return value + '%';
+                }
+              },
+              title: {
+                display: true,
+                text: '访问率 (%)',
+                color: '#374151',
+                font: {
+                  size: 14,
+                  weight: '600'
+                }
+              },
+              grid: {
+                color: 'rgba(229, 231, 235, 0.8)',
+                lineWidth: 1
+              }
+            },
+            x: {
+              ticks: {
+                color: '#6b7280',
+                font: {
+                  size: 12
+                }
+              },
+              title: {
+                display: true,
+                text: '月份',
+                color: '#374151',
+                font: {
+                  size: 14,
+                  weight: '600'
+                }
+              },
+              grid: {
+                display: false
+              }
+            }
+          },
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          animation: {
+            duration: 800,
+            easing: 'easeInOutQuart'
+          }
+        }
+      });
+      
+      // 生成自定义图例
+      renderTrendLegend();
+    }
+    
+    function renderTrendLegend() {
+      if (!trendData.taskTypes) return;
+      
+      const $legend = $('#trendLegend');
+      $legend.empty();
+      
+      const colors = [
+        '#5B8FF9', '#73D13D', '#FF9C07', '#FF6B9D', '#C23531', 
+        '#2F4554', '#61A0A8', '#D48265', '#91C7AE', '#749F83',
+        '#CA8622', '#BDA29A', '#6E7074', '#546570', '#C4CCD3'
+      ];
+      
+      trendData.taskTypes.forEach(function(taskType, index) {
+        const color = colors[index % colors.length];
+        const isHidden = hiddenLines.has(taskType.id);
+        
+        const $item = $(`
+          <div class="legend-item ${isHidden ? 'hidden' : ''}" data-task-id="${taskType.id}">
+            <div class="legend-color" style="background-color: ${color};"></div>
+            <span class="legend-text">${taskType.name}</span>
+          </div>
+        `);
+        
+        $item.on('click', function() {
+          toggleTrendLine(taskType.id);
+        });
+        
+        $legend.append($item);
+      });
+    }
+    
+    function toggleTrendLine(taskId) {
+      if (hiddenLines.has(taskId)) {
+        hiddenLines.delete(taskId);
+      } else {
+        hiddenLines.add(taskId);
+      }
+      
+      // 重新渲染图表
+      renderTrendChart();
     }
     
     function renderTable() {
@@ -392,6 +873,100 @@
       if (value >= 80) return 'good';
       if (value >= 60) return 'fair';
       return 'poor';
+    }
+    
+    function exportToExcel() {
+      if (!currentData.length) {
+        alert('没有数据可导出');
+        return;
+      }
+      
+      // 创建工作簿
+      const wb = XLSX.utils.book_new();
+      
+      // 准备查询条件信息
+      const conditionInfo = [
+        ['查询条件'],
+        ['开始月份', currentParams.startMonth || '未设置'],
+        ['结束月份', currentParams.endMonth || '未设置'],
+        ['任务类型', getSelectedTaskTypeNames() || '全部'],
+        ['执行人员', getSelectedStaffNames() || '全部'],
+        ['导出时间', new Date().toLocaleString('zh-CN')],
+        [], // 空行
+        ['统计数据']
+      ];
+      
+      // 准备表格数据
+      const tableData = [
+        ['任务类型', '应访数', '实访数', '接通数', '访问率', '接通率', '准时率']
+      ];
+      
+      currentData.forEach(function(row) {
+        tableData.push([
+          row.taskName,
+          row.shouldCount,
+          row.visitedCount,
+          row.connectedCount,
+          row.visitRate,
+          row.connectRate,
+          row.ontimeRate
+        ]);
+      });
+      
+      // 合并条件和数据
+      const excelData = [...conditionInfo, ...tableData];
+      
+      // 创建工作表
+      const ws = XLSX.utils.aoa_to_sheet(excelData);
+      
+      // 设置列宽
+      const colWidths = [
+        { wch: 15 }, // 任务类型
+        { wch: 10 }, // 应访数
+        { wch: 10 }, // 实访数
+        { wch: 10 }, // 接通数
+        { wch: 12 }, // 访问率
+        { wch: 12 }, // 接通率
+        { wch: 12 }  // 准时率
+      ];
+      ws['!cols'] = colWidths;
+      
+      // 添加工作表到工作簿
+      XLSX.utils.book_append_sheet(wb, ws, '随访统计报表');
+      
+      // 生成文件名
+      const fileName = `随访统计报表_${currentParams.startMonth}_${currentParams.endMonth}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      
+      // 导出Excel
+      XLSX.writeFile(wb, fileName);
+    }
+    
+    function getSelectedTaskTypeNames() {
+      const selectedIds = $('#taskTypes').val();
+      if (!selectedIds || selectedIds.length === 0) return '';
+      
+      const selectedTexts = [];
+      selectedIds.forEach(function(id) {
+        const option = $('#taskTypes option[value="' + id + '"]');
+        if (option.length) {
+          selectedTexts.push(option.text());
+        }
+      });
+      return selectedTexts.join(', ');
+    }
+    
+    function getSelectedStaffNames() {
+      const selectedIds = $('#staffList').val();
+      if (!selectedIds || selectedIds.length === 0) return '';
+      
+      const selectedTexts = [];
+      selectedIds.forEach(function(id) {
+        const option = $('#staffList option[value="' + id + '"]');
+        if (option.length) {
+          selectedTexts.push(option.text());
+        }
+      });
+      return selectedTexts.join(', ');
     }
   </script>
 </body>
