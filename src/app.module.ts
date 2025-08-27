@@ -73,7 +73,7 @@ import {
   HospitalApiController,
 } from "./hospital/hospital.controller";
 import { SurveyResponseModule } from "./survey-response/survey-response.module";
-import { FollowupModule } from "./followup/followup.module";
+
 import { CustomerRelationshipModule } from "./customer-relationship/customer-relationship.module";
 import { AiScriptModule } from "./ai-script/ai-script.module";
 import { HealthRecordModule } from "./health-record/health-record.module";
@@ -162,7 +162,7 @@ import { TcccModule } from './tccc/tccc.module';
     PhysicalExamModule,
     ExamModule,
     SurveyResponseModule,
-    FollowupModule,
+
     CustomerRelationshipModule,
 
     AiScriptModule,
