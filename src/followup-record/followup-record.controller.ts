@@ -261,4 +261,50 @@ export class FollowupRecordController {
       throw error;
     }
   }
+
+  @Get('contact-summary/:customerId')
+  @ApiOperation({ summary: '获取客户联系摘要信息' })
+  @ApiParam({ name: 'customerId', description: '客户ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取成功',
+    schema: {
+      type: 'object',
+      properties: {
+        code: { type: 'number', example: 200 },
+        message: { type: 'string', example: '获取成功' },
+        data: {
+          type: 'object',
+          properties: {
+            lastContactTime: { type: 'string', format: 'date-time', nullable: true },
+            averageCooperation: { type: 'number' },
+            totalRecords: { type: 'number' },
+          },
+        },
+      },
+    },
+  })
+  async getContactSummaryByCustomerId(
+    @Param('customerId') customerId: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: {
+      lastContactTime: Date | null;
+      averageCooperation: number;
+      totalRecords: number;
+    };
+  }> {
+    try {
+      const data = await this.followupRecordService.getContactSummaryByCustomerId(+customerId);
+      return {
+        code: 200,
+        message: '获取客户联系摘要信息成功',
+        data,
+      };
+    } catch (error) {
+      console.error('获取客户联系摘要信息失败:', error);
+      throw error;
+    }
+  }
 }

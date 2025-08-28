@@ -192,4 +192,52 @@ export class FollowupRecordService {
       successRate,
     };
   }
+
+  /**
+   * 获取客户的联系摘要信息
+   * @param customerId 客户ID
+   * @returns 包含最新联系时间和平均配合度的信息
+   */
+  async getContactSummaryByCustomerId(customerId: number): Promise<{
+    lastContactTime: Date | null;
+    averageCooperation: number;
+    totalRecords: number;
+  }> {
+    console.log('获取客户联系摘要信息:', customerId);
+    
+    const records = await this.followupRecordRepository.find({
+      where: { customerId },
+      order: { createTime: 'DESC' },
+    });
+
+    let lastContactTime: Date | null = null;
+    let averageCooperation = 0;
+    const totalRecords = records.length;
+
+    if (records.length > 0) {
+      // 获取最新的联系时间
+      lastContactTime = records[0].createTime;
+
+      // 计算有配合度评分的记录的平均值
+      const recordsWithCooperation = records.filter(
+        (record) => record.customerCooperation && record.customerCooperation > 0,
+      );
+      
+      if (recordsWithCooperation.length > 0) {
+        const totalCooperation = recordsWithCooperation.reduce(
+          (sum, record) => sum + record.customerCooperation,
+          0,
+        );
+        averageCooperation = parseFloat((totalCooperation / recordsWithCooperation.length).toFixed(1));
+      }
+    }
+
+    console.log('联系摘要结果:', { lastContactTime, averageCooperation, totalRecords });
+    
+    return {
+      lastContactTime,
+      averageCooperation,
+      totalRecords,
+    };
+  }
 }

@@ -691,6 +691,11 @@
                         // 调用统一的任务渲染函数
                         loadAndRenderTasks();
                         
+                        // 加载客户联系摘要信息
+                        if (typeof window.loadCustomerContactSummary === 'function') {
+                            window.loadCustomerContactSummary(customerId);
+                        }
+                        
                         // 初始化拖拽功能
                         setTimeout(initializeResizers, 500);
                         
@@ -1025,8 +1030,8 @@
                                     <span>${task.followup_type_name || '随访任务'}</span>
                                     ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
                                 </div>
-                                <div class="task-status-badge status-completed">
-                                    ${isOrphan ? '记录' : '已完成'}
+                                <div class="task-status-badge ${isOrphan ? 'status-completed' : getTaskStatusClass(task.status).replace('badge ', '').replace('bg-', 'status-').replace('text-white', '').replace('text-dark', '').trim()}">
+                                    ${isOrphan ? '记录' : getTaskStatusText(task.status)}
                                 </div>
                             </div>
                             
@@ -2676,6 +2681,93 @@
                 // 这里可以集成其他随访方式的功能
             }
             
+            // 加载客户联系摘要信息
+            window.loadCustomerContactSummary = async function(customerId) {
+                console.log('加载客户联系摘要信息，客户ID:', customerId);
+                
+                try {
+                    const response = await fetch(`/api/followup-record/contact-summary/${customerId}`);
+                    
+                    if (!response.ok) {
+                        throw new Error(`获取联系摘要失败: ${response.status}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('联系摘要信息:', result);
+                    
+                    if (result.code === 200 && result.data) {
+                        const { lastContactTime, averageCooperation, totalRecords } = result.data;
+                        
+                        // 更新上次联系时间
+                        const lastContactInfoElement = document.getElementById('last-contact-info');
+                        if (lastContactInfoElement) {
+                            if (lastContactTime) {
+                                const formattedTime = new Date(lastContactTime).toLocaleString('zh-CN', {
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                });
+                                lastContactInfoElement.innerHTML = `<i class="fas fa-clock me-1"></i>上次联系：${formattedTime}`;
+                            } else {
+                                lastContactInfoElement.innerHTML = `<i class="fas fa-clock me-1"></i>上次联系：暂无记录`;
+                            }
+                        }
+                        
+                        // 更新配合度分值和星级
+                        const cooperationValueElement = document.getElementById('cooperation-score-value');
+                        const cooperationStarsElement = document.getElementById('cooperation-score-stars');
+                        
+                        if (cooperationValueElement) {
+                            if (averageCooperation > 0) {
+                                cooperationValueElement.textContent = averageCooperation.toFixed(1);
+                            } else {
+                                cooperationValueElement.textContent = '--';
+                            }
+                        }
+                        
+                        if (cooperationStarsElement) {
+                            // 生成星级显示
+                            let starsHTML = '';
+                            const maxStars = 5;
+                            const fullStars = Math.floor(averageCooperation);
+                            const hasHalfStar = (averageCooperation - fullStars) >= 0.5;
+                            
+                            for (let i = 1; i <= maxStars; i++) {
+                                if (i <= fullStars) {
+                                    starsHTML += '<i class="fas fa-star text-warning"></i>';
+                                } else if (i === fullStars + 1 && hasHalfStar) {
+                                    starsHTML += '<i class="fas fa-star-half-alt text-warning"></i>';
+                                } else {
+                                    starsHTML += '<i class="far fa-star text-muted"></i>';
+                                }
+                            }
+                            
+                            cooperationStarsElement.innerHTML = starsHTML;
+                        }
+                        
+                        console.log('联系摘要信息更新完成');
+                    } else {
+                        console.error('联系摘要数据格式错误:', result);
+                    }
+                    
+                } catch (error) {
+                    console.error('加载客户联系摘要信息失败:', error);
+                    
+                    // 在出错时显示默认信息
+                    const lastContactInfoElement = document.getElementById('last-contact-info');
+                    if (lastContactInfoElement) {
+                        lastContactInfoElement.innerHTML = `<i class="fas fa-clock me-1"></i>上次联系：暂无记录`;
+                    }
+                    
+                    const cooperationValueElement = document.getElementById('cooperation-score-value');
+                    if (cooperationValueElement) {
+                        cooperationValueElement.textContent = '--';
+                    }
+                }
+            };
+
             // 保存任务详情
             window.saveTaskDetails = async function() {
                 const form = document.getElementById('taskDetailsForm');
@@ -2753,9 +2845,14 @@
                     }
                     
                     // 保存成功后立即关闭模态框
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
-                    if (modal) {
+                    const modalElement = document.getElementById('taskDetailsModal');
+                    if (modalElement) {
+                        let modal = bootstrap.Modal.getInstance(modalElement);
+                        if (!modal) {
+                            modal = new bootstrap.Modal(modalElement);
+                        }
                         modal.hide();
+                        console.log('任务编辑模态框已关闭');
                     }
                     
                     showMessage('任务保存成功', 'success');
