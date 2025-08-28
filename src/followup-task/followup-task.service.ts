@@ -32,6 +32,8 @@ export class FollowupTaskService {
     const query = `
       SELECT 
         t.*,
+        u.Name as staff_name,
+        d.name as followup_type_name,
         c.ID as customer_ID,
         c.Customer_Number as customer_Customer_Number,
         c.name as customer_name,
@@ -48,6 +50,8 @@ export class FollowupTaskService {
         c.emergency_phone as customer_emergency_phone,
         cp.Phone as customer_phone
         FROM Followup_Task t
+        LEFT JOIN User u ON t.staff_id = u.ID
+        LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         ORDER BY t.startDateTime DESC, t.priority DESC
@@ -62,6 +66,7 @@ export class FollowupTaskService {
         dict_id: row.dict_id,
         customer_id: row.customer_id,
         staff_id: row.staff_id,
+        staff_name: row.staff_name,
         status: row.status,
         priority: row.priority,
         scheduled_time: row.scheduled_time,
@@ -81,6 +86,7 @@ export class FollowupTaskService {
         startDateTime: row.startDateTime,
         endDateTime: row.endDateTime,
         group_id: row.group_id,
+        followup_type_name: row.followup_type_name,
         customer: row.customer_ID
           ? {
               ID: row.customer_ID,
@@ -145,23 +151,83 @@ export class FollowupTaskService {
     });
   }
 
-  async findByCustomerId(customerId: number): Promise<FollowupTask[]> {
-    return this.FollowupTaskRepository.find({
-      where: { customer_id: customerId },
-      order: { startDateTime: "DESC" }, // 最新的排在前面
-    });
+  async findByCustomerId(customerId: number): Promise<any[]> {
+    // 使用原生SQL进行连表查询，获取负责人员姓名和随访任务类型名称
+    const query = `
+      SELECT 
+        t.*,
+        u.Name as staff_name,
+        d.name as followup_type_name
+      FROM Followup_Task t
+      LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+      WHERE t.customer_id = ?
+      ORDER BY t.startDateTime DESC
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, [customerId]);
+
+    // 转换结果格式
+    return results.map((row) => ({
+      id: row.id,
+      dict_id: row.dict_id,
+      customer_id: row.customer_id,
+      staff_id: row.staff_id,
+      staff_name: row.staff_name,
+      status: row.status,
+      priority: row.priority,
+      contact_method: row.contact_method,
+      notes: row.notes,
+      weight_score: row.weight_score,
+      order_id: row.order_id,
+      create_time: row.create_time,
+      update_time: row.update_time,
+      startDateTime: row.startDateTime,
+      endDateTime: row.endDateTime,
+      group_id: row.group_id,
+      followup_type_name: row.followup_type_name,
+    }));
   }
 
-  async findOne(id: number): Promise<FollowupTask> {
-    const task = await this.FollowupTaskRepository.findOne({
-      where: { id },
-    });
+  async findOne(id: number): Promise<any> {
+    // 使用原生SQL进行连表查询，获取负责人员姓名和随访任务类型名称
+    const query = `
+      SELECT 
+        t.*,
+        u.Name as staff_name,
+        d.name as followup_type_name
+      FROM Followup_Task t
+      LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+      WHERE t.id = ?
+    `;
 
-    if (!task) {
+    const results = await this.FollowupTaskRepository.query(query, [id]);
+
+    if (!results || results.length === 0) {
       throw new NotFoundException(`随访任务ID ${id} 不存在`);
     }
 
-    return task;
+    const row = results[0];
+    return {
+      id: row.id,
+      dict_id: row.dict_id,
+      customer_id: row.customer_id,
+      staff_id: row.staff_id,
+      staff_name: row.staff_name,
+      status: row.status,
+      priority: row.priority,
+      contact_method: row.contact_method,
+      notes: row.notes,
+      weight_score: row.weight_score,
+      order_id: row.order_id,
+      create_time: row.create_time,
+      update_time: row.update_time,
+      startDateTime: row.startDateTime,
+      endDateTime: row.endDateTime,
+      group_id: row.group_id,
+      followup_type_name: row.followup_type_name,
+    };
   }
 
   async update(
