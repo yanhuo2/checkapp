@@ -42,4 +42,13 @@ export class FollowupTask {
   endDateTime: Date;
   @Column({ name: "group_id", comment: "院区ID" })
   group_id: number;
+
+  // 虚拟字段，用于存储从连表查询获取的随访记录信息
+  staff_name?: string;
+  followup_type_name?: string;
+  last_call_time?: Date;
+  latest_call_duration?: number;
+  latest_contact_result?: string;
+  latest_customer_cooperation?: number;
+  customer?: any;
 }

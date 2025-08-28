@@ -28,7 +28,7 @@ export class FollowupTaskService {
   }
 
   async findAllWithCustomer(): Promise<any[]> {
-    // 使用原生SQL进行连表查询
+    // 使用原生SQL进行连表查询，包含随访记录信息
     const query = `
       SELECT 
         t.*,
@@ -48,12 +48,22 @@ export class FollowupTaskService {
         c.blood_type as customer_blood_type,
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
-        cp.Phone as customer_phone
+        cp.Phone as customer_phone,
+        fr.create_time as last_call_time,
+        fr.call_duration,
+        fr.contact_result,
+        fr.customer_cooperation
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
+          AND fr.create_time = (
+            SELECT MAX(create_time) 
+            FROM Followup_Record fr2 
+            WHERE fr2.task_id = t.id
+          )
         ORDER BY t.startDateTime DESC, t.priority DESC
     `;
 
@@ -87,6 +97,11 @@ export class FollowupTaskService {
         endDateTime: row.endDateTime,
         group_id: row.group_id,
         followup_type_name: row.followup_type_name,
+        // 随访记录相关字段
+        last_call_time: row.last_call_time,
+        latest_call_duration: row.call_duration,
+        latest_contact_result: row.contact_result,
+        latest_customer_cooperation: row.customer_cooperation,
         customer: row.customer_ID
           ? {
               ID: row.customer_ID,

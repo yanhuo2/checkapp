@@ -956,7 +956,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 const status = statusMap[task.status] || { text: '未知', class: 'status-unknown' };
 
                 // 处理客户配合度
-                const cooperationLevel = task.customer_rate || 0;
+                const cooperationLevel = task.latest_customer_cooperation || 0;
                 const cooperationStars = generateCooperationStars(cooperationLevel);
 
                 // 格式化时间
@@ -976,7 +976,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 };
 
                 // 获取客户信息
-                const customer = customerMap[task.customer_id] || { name: `客户${task.customer_id}`, phone: '未知电话' };
+                const customer = task.customer || { name: `客户${task.customer_id}`, phone: '未知电话' };
 
                 return `
                     <tr class="task-row">
@@ -992,13 +992,13 @@ async function renderLocalTaskList(tasks, taskCategory) {
                                 ${status.text}
                             </span>
                         </td>
-                        <td>${formatDateTime(task.completed_time)}</td>
-                        <td>${formatCallDuration(task.call_duration)}</td>
-                        <td>${task.staff_id ? '客服' + task.staff_id : ''}</td>
+                        <td>${formatDateTime(task.last_call_time)}</td>
+                        <td>${formatCallDuration(task.latest_call_duration)}</td>
+                        <td>${task.staff_name || '未分配'}</td>
                         <td>
-                            ${task.result ? `<span class="call-status">
-                                ${task.result}
-                            </span>` : ''
+                            ${task.latest_contact_result ? `<span class="call-status">
+                                ${task.latest_contact_result}
+                            </span>` : '未记录'
                     }
                         </td>
                         <td>
