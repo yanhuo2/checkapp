@@ -528,16 +528,8 @@ async function prefillScriptForm(customer) {
         if (focus) focus.value = 'medical';
         
         if (requirements) {
-            // 根据客户信息生成个性化要求
-            let personalizedRequirements = `客户姓名：${customer.name}，年龄：${customer.age}岁`;
-            if (customer.healthStatus) {
-                personalizedRequirements += `，健康状况：${customer.healthStatus}`;
-            }
-            if (customer.height && customer.weight) {
-                const bmi = (customer.weight / Math.pow(customer.height / 100, 2)).toFixed(1);
-                personalizedRequirements += `，BMI：${bmi}`;
-            }
-            requirements.value = personalizedRequirements;
+            // 不再设置默认值，让用户自主填写补充要求
+            requirements.value = '';
         }
 
         const customerId = getCustomerIdFromUrl()
