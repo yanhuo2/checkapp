@@ -18,7 +18,6 @@ export const createQueueConfig = (): BullRootModuleOptions => {
       enableReadyCheck: false,
       // 增加连接池设置以支持并发
       family: 4,
-      keepAlive: true,
       maxRetriesPerRequest: null, // 允许无限重试连接
     },
     // 全局队列配置
