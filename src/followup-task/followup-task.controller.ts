@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   UseGuards,
+  BadRequestException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -160,11 +161,41 @@ export class FollowupTaskController {
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
+  @ApiResponse({ status: 400, description: "验证失败" })
   async update(
     @Param("id") id: string,
     @Body() updateFollowupTaskDto: UpdateFollowupTaskDto
-  ): Promise<FollowupTask> {
-    return this.FollowupTaskService.update(+id, updateFollowupTaskDto);
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupTask;
+  }> {
+    try {
+      const updatedTask = await this.FollowupTaskService.update(+id, updateFollowupTaskDto);
+      return {
+        code: 200,
+        message: "更新成功",
+        data: updatedTask,
+      };
+    } catch (error) {
+      console.error('更新随访任务失败:', error);
+      
+      // 如果是验证错误，返回400状态码
+      if (error.message && (
+        error.message.includes('时间') || 
+        error.message.includes('不能为空') ||
+        error.message.includes('必须')
+      )) {
+        throw new BadRequestException({
+          code: 400,
+          message: error.message,
+          error: 'Validation Error'
+        });
+      }
+      
+      // 其他错误继续抛出
+      throw error;
+    }
   }
 
   @Patch(":id/status")

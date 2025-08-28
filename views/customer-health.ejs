@@ -2170,15 +2170,63 @@
                 
                 if (startTimeInput && endTimeInput) {
                     window.validateEditTaskTimes = function() {
-                        const startTime = new Date(startTimeInput.value);
-                        const endTime = new Date(endTimeInput.value);
+                        let isValid = true;
                         
+                        // 验证开始时间是否为空
+                        if (!startTimeInput.value || !startTimeInput.value.trim()) {
+                            startTimeInput.setCustomValidity('任务起始时间不能为空');
+                            startTimeInput.classList.add('is-invalid');
+                            
+                            let errorDiv = startTimeInput.parentNode.querySelector('.time-validation-error');
+                            if (!errorDiv) {
+                                errorDiv = document.createElement('div');
+                                errorDiv.className = 'time-validation-error text-danger small mt-1';
+                                startTimeInput.parentNode.appendChild(errorDiv);
+                            }
+                            errorDiv.textContent = '任务起始时间不能为空';
+                            isValid = false;
+                        } else {
+                            startTimeInput.setCustomValidity('');
+                            startTimeInput.classList.remove('is-invalid');
+                            
+                            const errorDiv = startTimeInput.parentNode.querySelector('.time-validation-error');
+                            if (errorDiv) {
+                                errorDiv.remove();
+                            }
+                        }
+                        
+                        // 验证结束时间是否为空
+                        if (!endTimeInput.value || !endTimeInput.value.trim()) {
+                            endTimeInput.setCustomValidity('任务截止时间不能为空');
+                            endTimeInput.classList.add('is-invalid');
+                            
+                            let errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
+                            if (!errorDiv) {
+                                errorDiv = document.createElement('div');
+                                errorDiv.className = 'time-validation-error text-danger small mt-1';
+                                endTimeInput.parentNode.appendChild(errorDiv);
+                            }
+                            errorDiv.textContent = '任务截止时间不能为空';
+                            isValid = false;
+                        } else {
+                            endTimeInput.setCustomValidity('');
+                            endTimeInput.classList.remove('is-invalid');
+                            
+                            const errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
+                            if (errorDiv) {
+                                errorDiv.remove();
+                            }
+                        }
+                        
+                        // 如果都有值，验证时间逻辑关系
                         if (startTimeInput.value && endTimeInput.value) {
+                            const startTime = new Date(startTimeInput.value);
+                            const endTime = new Date(endTimeInput.value);
+                            
                             if (endTime <= startTime) {
                                 endTimeInput.setCustomValidity('结束时间必须晚于开始时间');
                                 endTimeInput.classList.add('is-invalid');
                                 
-                                // 添加错误提示
                                 let errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
                                 if (!errorDiv) {
                                     errorDiv = document.createElement('div');
@@ -2186,21 +2234,11 @@
                                     endTimeInput.parentNode.appendChild(errorDiv);
                                 }
                                 errorDiv.textContent = '结束时间必须晚于开始时间';
-                                
-                                return false;
-                            } else {
-                                endTimeInput.setCustomValidity('');
-                                endTimeInput.classList.remove('is-invalid');
-                                
-                                // 移除错误提示
-                                const errorDiv = endTimeInput.parentNode.querySelector('.time-validation-error');
-                                if (errorDiv) {
-                                    errorDiv.remove();
-                                }
-                                return true;
+                                isValid = false;
                             }
                         }
-                        return true;
+                        
+                        return isValid;
                     };
                 }
             }
@@ -2770,27 +2808,75 @@
 
             // 保存任务详情
             window.saveTaskDetails = async function() {
-                const form = document.getElementById('taskDetailsForm');
-                if (!form) return;
+                console.log('开始保存任务详情');
                 
-                const taskId = document.getElementById('editTaskId').value;
-                // 验证时间
-                if (!window.validateEditTaskTimes()) {
+                const form = document.getElementById('taskDetailsForm');
+                if (!form) {
+                    showMessage('表单未找到', 'error');
                     return;
                 }
                 
-                                    const formData = {
-                        dict_id: parseInt(document.getElementById('editTaskType').value) || null,
-                        priority: document.getElementById('editTaskPriority').value || null,
-                        status: document.getElementById('editTaskStatus').value,
-                        contact_method: document.getElementById('editTaskContactMethod').value,
-                        staff_id: parseInt(document.getElementById('editTaskAssignee').value) || null,
-                        startDateTime: document.getElementById('editTaskStartDateTime').value,
-                        endDateTime: document.getElementById('editTaskEndDateTime').value,
-                        weight_score: parseInt(document.getElementById('editTaskWeight').value) || null,
-                        order_id: parseInt(document.getElementById('editTaskOrderId').value) || null,
-                        notes: document.getElementById('editTaskNotes').value || null
-                    };
+                const taskId = document.getElementById('editTaskId').value;
+                if (!taskId) {
+                    showMessage('任务ID未找到', 'error');
+                    return;
+                }
+                
+                // 验证时间
+                if (!window.validateEditTaskTimes()) {
+                    showMessage('请检查时间设置', 'warning');
+                    return;
+                }
+                
+                // 验证必填字段
+                const dictIdElement = document.getElementById('editTaskType');
+                const statusElement = document.getElementById('editTaskStatus');
+                const staffIdElement = document.getElementById('editTaskAssignee');
+                const startTimeElement = document.getElementById('editTaskStartDateTime');
+                const endTimeElement = document.getElementById('editTaskEndDateTime');
+                
+                if (!dictIdElement.value) {
+                    showMessage('请选择任务类型', 'warning');
+                    dictIdElement.focus();
+                    return;
+                }
+                
+                if (!statusElement.value) {
+                    showMessage('请选择任务状态', 'warning');
+                    statusElement.focus();
+                    return;
+                }
+                
+                if (!staffIdElement.value) {
+                    showMessage('请选择负责客服人员', 'warning');
+                    staffIdElement.focus();
+                    return;
+                }
+                
+                if (!startTimeElement.value) {
+                    showMessage('任务起始时间不能为空', 'warning');
+                    startTimeElement.focus();
+                    return;
+                }
+                
+                if (!endTimeElement.value) {
+                    showMessage('任务截止时间不能为空', 'warning');
+                    endTimeElement.focus();
+                    return;
+                }
+                
+                const formData = {
+                    dict_id: parseInt(dictIdElement.value),
+                    priority: document.getElementById('editTaskPriority').value || 'normal',
+                    status: statusElement.value,
+                    contact_method: document.getElementById('editTaskContactMethod').value || 'phone',
+                    staff_id: parseInt(staffIdElement.value),
+                    startDateTime: startTimeElement.value,
+                    endDateTime: endTimeElement.value,
+                    weight_score: parseInt(document.getElementById('editTaskWeight').value) || 5,
+                    order_id: parseInt(document.getElementById('editTaskOrderId').value) || null,
+                    notes: document.getElementById('editTaskNotes').value || null
+                };
                 
                 console.log('保存任务详情:', taskId, formData);
                 
@@ -2805,7 +2891,19 @@
                     });
                     
                     if (!response.ok) {
-                        throw new Error(`保存失败: ${response.status} ${response.statusText}`);
+                        let errorMessage = `HTTP ${response.status}`;
+                        try {
+                            const errorData = await response.json();
+                            if (errorData.message) {
+                                errorMessage = errorData.message;
+                            } else if (errorData.error) {
+                                errorMessage = errorData.error;
+                            }
+                        } catch (e) {
+                            // 如果无法解析错误响应，使用状态文本
+                            errorMessage = response.statusText || errorMessage;
+                        }
+                        throw new Error(errorMessage);
                     }
                     
                     const result = await response.json();
@@ -2845,14 +2943,49 @@
                     }
                     
                     // 保存成功后立即关闭模态框
+                    console.log('准备关闭模态框');
                     const modalElement = document.getElementById('taskDetailsModal');
                     if (modalElement) {
-                        let modal = bootstrap.Modal.getInstance(modalElement);
-                        if (!modal) {
-                            modal = new bootstrap.Modal(modalElement);
+                        try {
+                            // 尝试多种方式关闭模态框
+                            let modal = bootstrap.Modal.getInstance(modalElement);
+                            if (modal) {
+                                console.log('使用现有模态框实例关闭');
+                                modal.hide();
+                            } else {
+                                console.log('创建新的模态框实例并关闭');
+                                modal = new bootstrap.Modal(modalElement);
+                                modal.hide();
+                            }
+                            
+                            // 额外的关闭保障
+                            setTimeout(() => {
+                                if (modalElement.classList.contains('show')) {
+                                    console.log('模态框仍然显示，强制关闭');
+                                    modalElement.style.display = 'none';
+                                    modalElement.classList.remove('show');
+                                    document.body.classList.remove('modal-open');
+                                    const backdrop = document.querySelector('.modal-backdrop');
+                                    if (backdrop) {
+                                        backdrop.remove();
+                                    }
+                                }
+                            }, 500);
+                            
+                            console.log('任务编辑模态框关闭完成');
+                        } catch (modalError) {
+                            console.error('关闭模态框时出错:', modalError);
+                            // 强制关闭模态框
+                            modalElement.style.display = 'none';
+                            modalElement.classList.remove('show');
+                            document.body.classList.remove('modal-open');
+                            const backdrop = document.querySelector('.modal-backdrop');
+                            if (backdrop) {
+                                backdrop.remove();
+                            }
                         }
-                        modal.hide();
-                        console.log('任务编辑模态框已关闭');
+                    } else {
+                        console.warn('找不到模态框元素');
                     }
                     
                     showMessage('任务保存成功', 'success');
