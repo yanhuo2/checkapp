@@ -1025,6 +1025,8 @@ export class OrderService {
           delay: QUEUE_CONFIG.DEFAULT_DELAY,
           removeOnComplete: 20,  // 保留最近20个完成的任务
           removeOnFail: 50,      // 保留最近50个失败的任务
+          // 任务去重：相同订单ID的任务不重复添加
+          jobId: `health-record-${order.ID}`,
         }
       );
 

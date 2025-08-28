@@ -20,5 +20,5 @@ export const QUEUE_CONFIG = {
   DEFAULT_DELAY: 1000, // 默认延迟1秒
   RETRY_ATTEMPTS: 3,   // 重试次数
   RETRY_DELAY: 2000,   // 重试延迟2秒
-  PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 0,   // 重试次数
+  PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 1,   // 健康记录处理重试次数：1次（即总共执行2次）
 } as const;

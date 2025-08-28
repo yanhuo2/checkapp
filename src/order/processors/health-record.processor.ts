@@ -38,11 +38,16 @@ export class HealthRecordProcessor extends WorkerHost {
 
     const { orderId, order } = job.data;
     
-    this.logger.log(`开始处理队列任务: 订单${orderId}的健康记录分析`);
+    this.logger.log(`开始处理队列任务: 订单${orderId}的健康记录分析 (尝试次数: ${job.attemptsMade + 1}/${job.opts.attempts + 1})`);
 
     try {
       // 更新任务进度
       await job.updateProgress(10);
+
+      // 检查是否为重试任务，如果是重试则记录原因
+      if (job.attemptsMade > 0) {
+        this.logger.warn(`订单${orderId}正在进行第${job.attemptsMade + 1}次处理尝试，上次失败原因: ${job.failedReason || '未知'}`);
+      }
 
       // 调用原有的处理方法
       const result = await this.orderService.processOrderHealthRecordInternal(order);
@@ -54,7 +59,7 @@ export class HealthRecordProcessor extends WorkerHost {
       
       return result;
     } catch (error) {
-      this.logger.error(`队列任务失败: 订单${orderId} - ${error.message}`, error.stack);
+      this.logger.error(`队列任务失败: 订单${orderId} (尝试${job.attemptsMade + 1}次) - ${error.message}`, error.stack);
       throw error;
     }
   }
