@@ -14,7 +14,7 @@ export class DifyApiService {
 
   constructor(private readonly configService: ConfigService) {
     this.httpClient = axios.create({
-      timeout: 600000, // 600秒超时
+      timeout: 1000 * 60 * 15, // 15分钟超时
       headers: {
         "Content-Type": "application/json",
       },
@@ -98,7 +98,7 @@ export class DifyApiService {
           `Dify API响应: ${JSON.stringify(error.response.data)}`
         );
       }
-      
+
       // 重新抛出错误，让重试机制处理
       throw error;
     }
@@ -139,7 +139,6 @@ export class DifyApiService {
         // 尝试解析返回的数据
         let result = response.data;
 
-        
         //返回输出参数
         return result.data.outputs;
       } else {
