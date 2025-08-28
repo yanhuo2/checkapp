@@ -20,4 +20,5 @@ export const QUEUE_CONFIG = {
   DEFAULT_DELAY: 1000, // 默认延迟1秒
   RETRY_ATTEMPTS: 3,   // 重试次数
   RETRY_DELAY: 2000,   // 重试延迟2秒
+  PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 0,   // 重试次数
 } as const;

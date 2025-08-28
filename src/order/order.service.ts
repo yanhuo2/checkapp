@@ -1017,7 +1017,7 @@ export class OrderService {
           order: order,
         },
         {
-          attempts: QUEUE_CONFIG.RETRY_ATTEMPTS,
+          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
           backoff: {
             type: 'exponential',
             delay: QUEUE_CONFIG.RETRY_DELAY,
