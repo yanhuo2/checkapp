@@ -564,6 +564,31 @@
                 flex-wrap: wrap;
             }
         }
+
+        /* 转诊提醒标签样式 */
+        #referral-alert-badge {
+            animation: pulse 2s infinite;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        #referral-alert-badge:hover {
+            animation: none;
+            transform: scale(1.05);
+            transition: transform 0.2s ease;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
     </style>
 </head>
 
@@ -4088,6 +4113,125 @@
                 }
             }, 1500);
         };
+
+        // 初始化转诊表单
+        window.initializeReferralForm = function() {
+            // 设置默认转诊医生（从用户信息获取）
+            const referralDoctorInput = document.getElementById('referral-doctor');
+            if (referralDoctorInput && window.user && window.user.name) {
+                referralDoctorInput.value = window.user.name;
+            }
+
+            // 设置默认日期为明天
+            const referralDateInput = document.getElementById('referral-date');
+            if (referralDateInput) {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                referralDateInput.value = tomorrow.toISOString().split('T')[0];
+            }
+        };
+
+        // 监听转诊模态框显示事件，初始化表单
+        document.addEventListener('DOMContentLoaded', function() {
+            const referralModal = document.getElementById('referralModal');
+            if (referralModal) {
+                referralModal.addEventListener('shown.bs.modal', function() {
+                    initializeReferralForm();
+                });
+            }
+
+            // 检查并显示转诊提醒标签
+            checkAndShowReferralAlert();
+        });
+
+        // 检查客户是否需要转诊并显示提醒标签
+        function checkAndShowReferralAlert() {
+            try {
+                // 获取当前客户ID
+                const urlParams = new URLSearchParams(window.location.search);
+                const customerId = urlParams.get('customerId');
+                
+                if (!customerId) return;
+
+                // 模拟检查转诊条件的逻辑
+                // 在实际项目中，这里应该调用API获取客户的健康数据
+                const needsReferral = checkReferralConditions();
+                
+                if (needsReferral) {
+                    showReferralAlert();
+                }
+            } catch (error) {
+                console.error('检查转诊条件失败:', error);
+            }
+        }
+
+        // 检查转诊条件（模拟逻辑）
+        function checkReferralConditions() {
+            // 模拟检查以下情况是否需要转诊：
+            // 1. 血压异常（>140/90）
+            // 2. 血糖异常（>7.0）
+            // 3. 心电图异常
+            // 4. 其他重要异常指标
+            
+            // 这里使用模拟数据，实际应该从API获取
+            const mockHealthData = {
+                bloodPressure: { systolic: 180, diastolic: 110 }, // 高血压
+                bloodSugar: 6.5,
+                ecg: '正常',
+                cholesterol: 6.8, // 胆固醇偏高
+                hasAbnormalFindings: true
+            };
+
+            // 检查血压
+            if (mockHealthData.bloodPressure.systolic > 140 || mockHealthData.bloodPressure.diastolic > 90) {
+                return true;
+            }
+
+            // 检查血糖
+            if (mockHealthData.bloodSugar > 7.0) {
+                return true;
+            }
+
+            // 检查胆固醇
+            if (mockHealthData.cholesterol > 5.2) {
+                return true;
+            }
+
+            // 检查是否有其他异常发现
+            if (mockHealthData.hasAbnormalFindings) {
+                return true;
+            }
+
+            return false;
+        }
+
+        // 显示转诊提醒标签
+        function showReferralAlert() {
+            const badge = document.getElementById('referral-alert-badge');
+            if (badge) {
+                badge.style.display = 'inline-block';
+                badge.classList.add('animate__animated', 'animate__pulse');
+                
+                // 添加点击事件，点击后直接跳转到转诊管理
+                badge.style.cursor = 'pointer';
+                badge.title = '点击查看转诊建议';
+                badge.addEventListener('click', function() {
+                    // 切换到转诊管理选项卡
+                    const referralTab = document.querySelector('[href="#referral-tab"]');
+                    if (referralTab) {
+                        referralTab.click();
+                    }
+                });
+            }
+        }
+
+        // 隐藏转诊提醒标签
+        function hideReferralAlert() {
+            const badge = document.getElementById('referral-alert-badge');
+            if (badge) {
+                badge.style.display = 'none';
+            }
+        }
     </script>
 </body>
 
