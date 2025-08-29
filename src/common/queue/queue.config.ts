@@ -22,8 +22,8 @@ export const createQueueConfig = (): BullRootModuleOptions => {
     },
     // 全局队列配置
     defaultJobOptions: {
-      removeOnComplete: 50, // 保留最近50个完成的任务
-      removeOnFail: 100,    // 保留最近100个失败的任务
+      removeOnComplete: 5,  // 只保留最近5个完成的任务，加快清理
+      removeOnFail: 20,     // 保留最近20个失败的任务
       attempts: QUEUE_CONFIG.RETRY_ATTEMPTS, // 使用配置的重试次数
       backoff: {
         type: 'exponential', // 指数退避

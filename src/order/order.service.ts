@@ -1010,6 +1010,19 @@ export class OrderService {
     try {
       this.logger.log(`添加订单 ${order.ID} 的健康档案处理任务到队列`);
 
+      // 检查是否有相同订单的活跃任务正在处理
+      const activeJobs = await this.healthRecordQueue.getActive();
+      const hasActiveJob = activeJobs.some(job => job.data.orderId === order.ID);
+      
+      if (hasActiveJob) {
+        this.logger.warn(`订单 ${order.ID} 已有活跃任务正在处理，跳过重复添加`);
+        return {
+          success: false,
+          orderId: order.ID.toString(),
+          message: "该订单已有任务正在处理中",
+        };
+      }
+
       const job = await this.healthRecordQueue.add(
         JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
         {
@@ -1023,10 +1036,10 @@ export class OrderService {
             delay: QUEUE_CONFIG.RETRY_DELAY,
           },
           delay: QUEUE_CONFIG.DEFAULT_DELAY,
-          removeOnComplete: 20,  // 保留最近20个完成的任务
-          removeOnFail: 50,      // 保留最近50个失败的任务
-          // 任务去重：相同订单ID的任务不重复添加
-          jobId: `health-record-${order.ID}`,
+          removeOnComplete: 10,  // 减少保留完成任务数量，加快清理
+          removeOnFail: 30,      // 减少保留失败任务数量
+          // 使用时间戳确保任务唯一性，允许重复执行
+          jobId: `health-record-${order.ID}-${Date.now()}`,
         }
       );
 
@@ -1047,6 +1060,42 @@ export class OrderService {
         success: false,
         orderId: order.ID.toString(),
         error: error.message,
+      };
+    }
+  }
+
+  /**
+   * 清理特定订单的已完成任务，为重新执行做准备
+   * @param orderId 订单ID
+   * @returns 清理结果
+   */
+  async cleanCompletedJobsForOrder(orderId: number): Promise<{
+    success: boolean;
+    message: string;
+    cleanedJobsCount?: number;
+  }> {
+    try {
+      const completedJobs = await this.healthRecordQueue.getCompleted();
+      const orderJobs = completedJobs.filter(job => job.data.orderId === orderId);
+      
+      let cleanedCount = 0;
+      for (const job of orderJobs) {
+        await job.remove();
+        cleanedCount++;
+      }
+
+      this.logger.log(`已清理订单 ${orderId} 的 ${cleanedCount} 个已完成任务`);
+      
+      return {
+        success: true,
+        message: `已清理 ${cleanedCount} 个已完成的任务`,
+        cleanedJobsCount: cleanedCount,
+      };
+    } catch (error) {
+      this.logger.error(`清理订单 ${orderId} 的已完成任务失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: `清理失败: ${error.message}`,
       };
     }
   }
