@@ -4185,36 +4185,65 @@
                 });
             }
 
-            // 检查并显示转诊提醒标签
-            checkAndShowReferralAlert();
+            // 延迟检查转诊提醒标签，确保页面完全加载
+            setTimeout(function() {
+                checkAndShowReferralAlert();
+            }, 2000);
         });
 
         // 检查客户是否需要转诊并显示提醒标签
         function checkAndShowReferralAlert() {
             try {
+                console.log('🔍 开始检查转诊提醒条件...');
+                
                 // 获取当前客户ID
                 const urlParams = new URLSearchParams(window.location.search);
                 const customerId = urlParams.get('customerId');
                 
-                if (!customerId) return;
+                console.log('当前客户ID:', customerId);
+                
+                if (!customerId) {
+                    console.warn('没有客户ID，跳过转诊检查');
+                    return;
+                }
 
-                // 模拟检查转诊条件的逻辑
-                // 在实际项目中，这里应该调用API获取客户的健康数据
+                // 检查转诊条件
                 const needsReferral = checkReferralConditions();
+                console.log('是否需要转诊:', needsReferral);
                 
                 if (needsReferral) {
+                    console.log('✅ 客户需要转诊，显示提醒标签');
                     showReferralAlert();
+                } else {
+                    console.log('❌ 客户不需要转诊');
                 }
             } catch (error) {
                 console.error('检查转诊条件失败:', error);
             }
         }
 
+        // 手动测试转诊提醒功能（调试用）
+        window.testReferralAlert = function() {
+            console.log('🧪 手动测试转诊提醒功能');
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId');
+            console.log('当前客户ID:', customerId);
+            
+            // 强制显示转诊提醒标签
+            showReferralAlert();
+            
+            console.log('转诊提醒标签已强制显示');
+        };
+
         // 检查转诊条件（模拟逻辑）
         function checkReferralConditions() {
+            console.log('🩺 检查转诊条件...');
+            
             // 获取当前客户ID
             const urlParams = new URLSearchParams(window.location.search);
             const customerId = urlParams.get('customerId');
+            
+            console.log('检查客户ID:', customerId);
             
             // 根据不同客户ID返回不同的健康状况
             // 这些是需要转诊的客户ID列表（模拟数据）
@@ -4238,52 +4267,89 @@
                 }
             };
             
+            console.log('转诊客户列表:', Object.keys(referralRequiredCustomers));
+            
             // 如果当前客户在需要转诊的列表中
             if (referralRequiredCustomers[customerId]) {
                 const customerData = referralRequiredCustomers[customerId];
+                console.log('找到客户数据:', customerData);
                 
                 // 检查各种异常指标
                 if (customerData.bloodPressure) {
                     const { systolic, diastolic } = customerData.bloodPressure;
+                    console.log('血压检查:', systolic, '/', diastolic);
                     if (systolic > 140 || diastolic > 90) {
+                        console.log('✅ 血压异常，需要转诊');
                         return true;
                     }
                 }
                 
                 if (customerData.cholesterol && customerData.cholesterol > 5.2) {
+                    console.log('✅ 胆固醇异常，需要转诊:', customerData.cholesterol);
                     return true;
                 }
                 
                 if (customerData.bmi && customerData.bmi > 27) {
+                    console.log('✅ BMI异常，需要转诊:', customerData.bmi);
                     return true;
                 }
                 
                 if (customerData.hasAbnormalFindings) {
+                    console.log('✅ 有异常发现，需要转诊');
                     return true;
                 }
+            } else {
+                console.log('❌ 客户ID不在转诊列表中');
             }
 
+            console.log('❌ 不需要转诊');
             return false;
         }
 
         // 显示转诊提醒标签
         function showReferralAlert() {
-            const badge = document.getElementById('referral-alert-badge');
-            if (badge) {
-                badge.style.display = 'inline-block';
-                badge.classList.add('animate__animated', 'animate__pulse');
+            console.log('🚨 显示转诊提醒标签');
+            let badge = document.getElementById('referral-alert-badge');
+            console.log('转诊提醒标签元素:', badge);
+            
+            if (!badge) {
+                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
                 
-                // 添加点击事件，点击后直接跳转到转诊管理
-                badge.style.cursor = 'pointer';
-                badge.title = '点击查看转诊建议';
-                badge.addEventListener('click', function() {
-                    // 切换到转诊管理选项卡
-                    const referralTab = document.querySelector('[href="#referral-tab"]');
-                    if (referralTab) {
-                        referralTab.click();
-                    }
-                });
+                // 查找客户档案标题
+                const customerTitle = document.querySelector('h3');
+                if (customerTitle && customerTitle.textContent.includes('客户档案')) {
+                    console.log('找到客户档案标题，创建转诊提醒标签');
+                    
+                    // 创建转诊提醒标签
+                    badge = document.createElement('span');
+                    badge.id = 'referral-alert-badge';
+                    badge.className = 'badge bg-danger ms-2';
+                    badge.style.display = 'inline-block';
+                    badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
+                    
+                    // 将标签添加到标题后面
+                    customerTitle.appendChild(badge);
+                    
+                    console.log('✅ 转诊提醒标签已创建并添加');
+                } else {
+                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
+                    return;
+                }
+            } else {
+                badge.style.display = 'inline-block';
+                console.log('✅ 转诊提醒标签已显示');
             }
+            
+            // 添加点击事件，点击后直接跳转到转诊管理
+            badge.style.cursor = 'pointer';
+            badge.title = '点击查看转诊建议';
+            badge.addEventListener('click', function() {
+                // 切换到转诊管理选项卡
+                const referralTab = document.querySelector('[href="#referral-tab"]');
+                if (referralTab) {
+                    referralTab.click();
+                }
+            });
         }
 
         // 隐藏转诊提醒标签
@@ -4294,17 +4360,26 @@
             }
         }
 
-        // 生成客户手机号码二维码
-        window.generatePhoneQR = function() {
+        // 生成客户手机号码二维码（异步版本）
+        window.generatePhoneQR = async function() {
             try {
-                // 获取当前客户的手机号码
-                const phoneNumber = getCurrentCustomerPhone();
+                console.log('🔄 开始生成二维码...');
+                
+                // 显示生成状态
+                const generateBtn = document.querySelector('.btn-qr-generate');
+                if (generateBtn) {
+                    generateBtn.disabled = true;
+                    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>生成中...';
+                }
+                
+                // 获取当前客户的手机号码（异步）
+                const phoneNumber = await getCurrentCustomerPhone();
                 
                 if (!phoneNumber) {
                     if (typeof showMessage === 'function') {
-                        showMessage('无法获取客户手机号码', 'warning');
+                        showMessage('无法获取客户手机号码，请检查客户信息', 'warning');
                     } else {
-                        alert('无法获取客户手机号码');
+                        alert('无法获取客户手机号码，请检查客户信息');
                     }
                     return;
                 }
@@ -4339,75 +4414,126 @@
                 
                 console.log('✅ 二维码生成成功，电话号码:', phoneNumber);
                 
-                if (typeof showMessage === 'function') {
-                    showMessage(`已生成客户 ${phoneNumber} 的拨号二维码`, 'success');
-                }
+                // 不显示自动提示消息，解决问题4
                 
             } catch (error) {
                 console.error('生成二维码失败:', error);
                 if (typeof showMessage === 'function') {
-                    showMessage('生成二维码失败', 'error');
+                    showMessage('生成二维码失败: ' + error.message, 'error');
                 } else {
                     alert('生成二维码失败');
+                }
+            } finally {
+                // 恢复生成按钮状态
+                const generateBtn = document.querySelector('.btn-qr-generate');
+                if (generateBtn) {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = '<i class="fas fa-qrcode me-2"></i>生成二维码';
                 }
             }
         };
 
-        // 获取当前客户手机号码
-        function getCurrentCustomerPhone() {
+        // 获取当前客户手机号码（从页面或API获取）
+        async function getCurrentCustomerPhone() {
             try {
-                // 方法1: 从页面中的显示信息获取手机号码
-                const phoneElements = document.querySelectorAll('td');
-                for (let element of phoneElements) {
-                    const text = element.textContent.trim();
-                    // 匹配中国手机号码格式
-                    const phonePattern = /^1[3-9]\d{9}$/;
-                    if (phonePattern.test(text)) {
-                        return text;
-                    }
+                console.log('🔍 开始获取客户手机号码...');
+                
+                // 方法1: 从页面显示元素获取
+                const phoneFromPage = getPhoneFromPage();
+                if (phoneFromPage) {
+                    console.log('✅ 从页面获取到手机号:', phoneFromPage);
+                    return phoneFromPage;
                 }
                 
-                // 方法2: 从URL参数获取customerId，然后从缓存或API获取
+                // 方法2: 如果页面没有，则从API获取
                 const urlParams = new URLSearchParams(window.location.search);
                 const customerId = urlParams.get('customerId');
                 
-                // 如果有客户数据缓存，从中获取手机号
-                if (window.currentCustomerData && window.currentCustomerData.phone) {
-                    return window.currentCustomerData.phone;
+                if (!customerId) {
+                    console.warn('❌ 没有客户ID，无法获取手机号码');
+                    return null;
                 }
                 
-                // 方法3: 使用模拟数据（根据客户ID）
-                const phoneMapping = {
-                    '12288': '18611302740', // 邹枚芳
-                    '12300': '13800138000', // 余卫东
-                    '12286': '13900139000', // 吴少兰
-                    '3981': '13700137000'   // 默认客户
-                };
+                console.log('📞 页面没有手机号，通过API获取客户', customerId, '的手机号码');
                 
-                if (customerId && phoneMapping[customerId]) {
-                    return phoneMapping[customerId];
+                const phone = await getPhoneFromAPI(customerId);
+                
+                if (phone) {
+                    console.log('✅ 通过API获取到手机号:', phone);
+                    return phone;
+                } else {
+                    console.warn('❌ API未返回有效手机号码');
+                    return null;
                 }
-                
-                // 方法4: 从客户基本信息表格中查找
-                const infoRows = document.querySelectorAll('.field-table tr');
-                for (let row of infoRows) {
-                    const label = row.querySelector('td:first-child');
-                    const value = row.querySelector('td:last-child');
-                    
-                    if (label && value && label.textContent.includes('手机')) {
-                        const phoneText = value.textContent.trim();
-                        const phonePattern = /1[3-9]\d{9}/;
-                        const match = phoneText.match(phonePattern);
-                        if (match) {
-                            return match[0];
-                        }
-                    }
-                }
-                
-                return null;
                 
             } catch (error) {
                 console.error('获取客户手机号码失败:', error);
+                return null;
+            }
+        }
+
+        // 从页面获取手机号码
+        function getPhoneFromPage() {
+            // 方法1: 从特定显示元素获取
+            const phoneElements = [
+                document.getElementById('customer-phone'),
+                document.getElementById('contact-customer-phone'),
+                document.querySelector('[data-field="phone"]'),
+                document.querySelector('.customer-phone')
+            ];
+            
+            for (let element of phoneElements) {
+                if (element && element.textContent) {
+                    const phoneText = element.textContent.trim();
+                    const phonePattern = /1[3-9]\d{9}/;
+                    const match = phoneText.match(phonePattern);
+                    if (match) {
+                        console.log('从显示元素获取到手机号:', match[0]);
+                        return match[0];
+                    }
+                }
+            }
+            
+            // 方法2: 从所有表格单元格查找手机号码
+            const allCells = document.querySelectorAll('td');
+            for (let cell of allCells) {
+                const text = cell.textContent.trim();
+                const phonePattern = /^1[3-9]\d{9}$/;
+                if (phonePattern.test(text)) {
+                    console.log('从表格单元格获取到手机号:', text);
+                    return text;
+                }
+            }
+            
+            // 方法3: 从全局缓存获取
+            if (window.currentCustomerData && window.currentCustomerData.phone) {
+                const phonePattern = /1[3-9]\d{9}/;
+                const match = window.currentCustomerData.phone.match(phonePattern);
+                if (match) {
+                    console.log('从全局缓存获取到手机号:', match[0]);
+                    return match[0];
+                }
+            }
+            
+            console.log('页面中未找到手机号码');
+            return null;
+        }
+
+        // 从API获取手机号码
+        async function getPhoneFromAPI(customerId) {
+            try {
+                const response = await fetch(`/health-record/basic-info/${customerId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.phone) {
+                        const phonePattern = /1[3-9]\d{9}/;
+                        const match = data.phone.match(phonePattern);
+                        return match ? match[0] : null;
+                    }
+                }
+                return null;
+            } catch (error) {
+                console.error('API获取客户手机号码失败:', error);
                 return null;
             }
         }

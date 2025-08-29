@@ -260,13 +260,56 @@ async function saveCallRecord(callInfo) {
     }
 }
 
+// 从页面获取客户手机号码
+function getCurrentCustomerPhoneFromPage() {
+    // 方法1: 从页面显示元素获取
+    const phoneElements = [
+        document.getElementById('customer-phone'),
+        document.getElementById('contact-customer-phone'),
+        document.querySelector('[data-field="phone"]'),
+        document.querySelector('.customer-phone')
+    ];
+    
+    for (let element of phoneElements) {
+        if (element && element.textContent) {
+            const phoneText = element.textContent.trim();
+            const phonePattern = /1[3-9]\d{9}/;
+            const match = phoneText.match(phonePattern);
+            if (match) {
+                return match[0];
+            }
+        }
+    }
+    
+    // 方法2: 从表格中查找手机号码
+    const phoneElements2 = document.querySelectorAll('td');
+    for (let element of phoneElements2) {
+        const text = element.textContent.trim();
+        const phonePattern = /^1[3-9]\d{9}$/;
+        if (phonePattern.test(text)) {
+            return text;
+        }
+    }
+    
+    // 方法3: 从全局缓存获取
+    if (window.currentCustomerData && window.currentCustomerData.phone) {
+        const phonePattern = /1[3-9]\d{9}/;
+        const match = window.currentCustomerData.phone.match(phonePattern);
+        if (match) {
+            return match[0];
+        }
+    }
+    
+    return null;
+}
+
 // 显示完整手机号
 function showFullPhone() {
     console.log('showFullPhone 被调用');
     const phoneDisplay = document.getElementById('customer-phone-display');
     
     if (phoneDisplay) {
-        const currentPhone = '13800138000'; // 模拟数据
+        const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
         if (phoneDisplay.textContent.includes('*')) {
             phoneDisplay.textContent = currentPhone;
             showMessage('已显示完整手机号码', 'info');
@@ -279,7 +322,7 @@ function showFullPhone() {
 // 复制手机号
 function copyPhoneNumber() {
     console.log('copyPhoneNumber 被调用');
-    const currentPhone = '13800138000'; // 模拟数据
+    const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
     
     if (navigator.clipboard) {
         navigator.clipboard.writeText(currentPhone).then(() => {
@@ -296,7 +339,7 @@ function copyPhoneNumber() {
 function generatePhoneQR() {
     console.log('generatePhoneQR 被调用');
     const qrContainer = document.getElementById('phone-qr-code');
-    const currentPhone = '13800138000'; // 模拟数据
+    const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
     
     if (!qrContainer) {
         showMessage('二维码容器未找到', 'error');
