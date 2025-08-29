@@ -31,10 +31,10 @@ export class TcccService {
   
   private readonly config: TcccConfig = {
     // 从环境变量读取配置，如果没有则使用默认值
-    sdkAppId: process.env.TCCC_SDK_APP_ID || '1400802616',
-    secretId: process.env.TCCC_SECRET_ID || 'AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle',
-    secretKey: process.env.TCCC_SECRET_KEY || 'lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY',
-    region: process.env.TCCC_REGION || '',
+    sdkAppId: process.env.TCCC_SDK_APP_ID ,
+    secretId: process.env.TCCC_SECRET_ID ,
+    secretKey: process.env.TCCC_SECRET_KEY ,
+    region: process.env.TCCC_REGION ,
   };
 
   /**

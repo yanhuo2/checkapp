@@ -45,6 +45,9 @@ export class User {
   @Column({ name: 'Enable', type: 'tinyint', default: 1 })
   enable: boolean;
 
+  @Column({ name: 'TCCC_USER_ID', length: 100, nullable: true })
+  tcccUserId: string;
+
   @ManyToOne(() => Group)
   @JoinColumn({ name: 'GroupID' })
   group: Group;

@@ -51,6 +51,28 @@ export class UserController {
     return user;
   }
 
+  @Get('current/tccc-user-id')
+  @ApiOperation({ summary: '获取当前用户的座席ID' })
+  @ApiResponse({ 
+    status: 200, 
+    description: '返回当前用户的座席ID',
+    schema: {
+      type: 'object',
+      properties: {
+        tcccUserId: { type: 'string', nullable: true },
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: '未登录' })
+  @ApiResponse({ status: 404, description: '用户未找到' })
+  async getCurrentUserTcccId(@Req() req: Request): Promise<{ tcccUserId: string | null }> {
+    if (!req.session?.userId) {
+      throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
+    }
+    const tcccUserId = await this.userService.getTcccUserIdByUserId(req.session.userId);
+    return { tcccUserId };
+  }
+
   @Get('health-managers')
   @ApiOperation({ summary: 'Get all health managers' })
   @ApiResponse({
