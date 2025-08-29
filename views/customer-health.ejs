@@ -3968,6 +3968,126 @@
                 if (isResizing) e.preventDefault();
             });
         }
+
+        // 转诊功能实现
+        
+        // 预览转诊单
+        window.previewReferral = function() {
+            console.log('🔍 预览转诊单');
+            
+            // 生成转诊单ID
+            const referralId = 'REF' + Date.now();
+            
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId') || '';
+            
+            // 构建转诊单URL
+            const referralUrl = '/referral-print?' + 
+                'id=' + encodeURIComponent(referralId) + 
+                '&customerId=' + encodeURIComponent(customerId);
+            
+            // 在新窗口中打开转诊单
+            const printWindow = window.open(referralUrl, 'referral-preview', 
+                'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (printWindow) {
+                printWindow.focus();
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
+                }
+            }
+        };
+
+        // 打印转诊单
+        window.printReferral = function() {
+            console.log('🖨️ 打印转诊单');
+            
+            // 获取转诊单号
+            const referralIdElement = document.getElementById('success-referral-id');
+            const referralId = referralIdElement ? referralIdElement.textContent.trim() : 'REF' + Date.now();
+            
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId') || '';
+            
+            // 构建转诊单URL
+            const referralUrl = '/referral-print?' + 
+                'id=' + encodeURIComponent(referralId) + 
+                '&customerId=' + encodeURIComponent(customerId);
+            
+            // 在新窗口中打开转诊单并自动打印
+            const printWindow = window.open(referralUrl, 'referral-print', 
+                'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (printWindow) {
+                printWindow.focus();
+                // 等待页面加载完成后自动触发打印
+                printWindow.onload = function() {
+                    setTimeout(() => {
+                        printWindow.print();
+                    }, 500);
+                };
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开打印窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开打印窗口，请检查浏览器弹窗设置');
+                }
+            }
+        };
+
+        // 提交转诊
+        window.submitReferral = function() {
+            console.log('📤 提交转诊');
+            
+            // 模拟提交过程
+            const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+            }
+            
+            setTimeout(() => {
+                // 生成转诊单号
+                const referralId = 'REF' + Date.now();
+                
+                // 关闭转诊模态框
+                const referralModal = document.getElementById('referralModal');
+                if (referralModal) {
+                    const modal = bootstrap.Modal.getInstance(referralModal);
+                    if (modal) {
+                        modal.hide();
+                    }
+                }
+                
+                // 更新成功模态框中的转诊单号
+                const successReferralId = document.getElementById('success-referral-id');
+                if (successReferralId) {
+                    successReferralId.textContent = referralId;
+                }
+                
+                // 显示成功模态框
+                const successModal = document.getElementById('successModal');
+                if (successModal) {
+                    const modal = new bootstrap.Modal(successModal);
+                    modal.show();
+                }
+                
+                // 恢复提交按钮
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
+                }
+                
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊单已成功创建', 'success');
+                }
+            }, 1500);
+        };
     </script>
 </body>
 
