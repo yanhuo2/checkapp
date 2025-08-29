@@ -139,8 +139,6 @@ async function bootstrap() {
   );
 
   await app.listen(3000);
-  if (!isDevelopment()) {
-    logger && logger.log('应用程序已启动：http://localhost:3000', 'Bootstrap');
-  }
+  console.log('应用程序已启动：http://localhost:3000')
 }
 bootstrap();
