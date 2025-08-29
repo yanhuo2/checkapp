@@ -179,7 +179,7 @@ export class WebController {
     });
   }
 
-  @Get('/customer-health')
+    @Get('/customer-health')
   customerHealth(@Req() req: Request, @Res() res: Response) {
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
@@ -196,8 +196,23 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健康管理师'
       },
-              customerId: (req.query.customerId as string) || '3981'
+            customerId: (req.query.customerId as string) || '3981'
     });
+  }
+
+  @Get('/referral-print')
+  @Render('referral-print')
+  referralPrint(@Req() req: Request) {
+    // 获取转诊单ID和相关参数
+    const referralId = req.query.id as string || 'REF' + Date.now();
+    const customerId = req.query.customerId as string;
+    
+    return {
+      title: '转诊单 - 黄冈中医院',
+      session: req.session,
+      referralId: referralId,
+      customerId: customerId
+    };
   }
 
   @Get('/test')

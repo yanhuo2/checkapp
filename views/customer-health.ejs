@@ -564,6 +564,31 @@
                 flex-wrap: wrap;
             }
         }
+
+        /* 转诊提醒标签样式 */
+        #referral-alert-badge {
+            animation: pulse 2s infinite;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        #referral-alert-badge:hover {
+            animation: none;
+            transform: scale(1.05);
+            transition: transform 0.2s ease;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
     </style>
 </head>
 
@@ -801,6 +826,13 @@
                 try {
                     console.log('🔄 开始刷新随访数据...');
                     
+                    // 显示刷新状态
+                    const refreshBtn = document.querySelector('.btn-refresh');
+                    if (refreshBtn) {
+                        refreshBtn.disabled = true;
+                        refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    }
+                    
                     const customerId = getCustomerIdFromUrl();
                     if (!customerId) {
                         console.warn('没有客户ID，无法刷新随访数据');
@@ -820,7 +852,7 @@
                     // 更新缓存任务数据
                     window.currentTaskData = tasks;
                     
-                    // 重新渲染任务列表
+                    // 重新渲染任务列表（保持当前视图状态）
                     await loadAndRenderTasks();
                     
                     // 重新加载统计数据
@@ -828,9 +860,26 @@
                     
                     console.log('✅ 随访数据刷新完成');
                     
+                    // 显示成功消息
+                    if (typeof showMessage === 'function') {
+                        showMessage('随访数据已刷新', 'success');
+                    }
+                    
                 } catch (error) {
                     console.error('❌ 刷新随访数据失败:', error);
                     console.warn('刷新失败，将保持当前数据显示');
+                    
+                    // 显示错误消息
+                    if (typeof showMessage === 'function') {
+                        showMessage('刷新失败，请稍后重试', 'error');
+                    }
+                } finally {
+                    // 恢复刷新按钮状态
+                    const refreshBtn = document.querySelector('.btn-refresh');
+                    if (refreshBtn) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+                    }
                 }
             }
 
@@ -3968,6 +4017,559 @@
                 if (isResizing) e.preventDefault();
             });
         }
+
+        // 转诊功能实现
+        
+        // 预览转诊单
+        window.previewReferral = function() {
+            console.log('🔍 预览转诊单');
+            
+            // 生成转诊单ID
+            const referralId = 'REF' + Date.now();
+            
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId') || '';
+            
+            // 构建转诊单URL
+            const referralUrl = '/referral-print?' + 
+                'id=' + encodeURIComponent(referralId) + 
+                '&customerId=' + encodeURIComponent(customerId);
+            
+            // 在新窗口中打开转诊单
+            const printWindow = window.open(referralUrl, 'referral-preview', 
+                'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (printWindow) {
+                printWindow.focus();
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
+                }
+            }
+        };
+
+        // 打印转诊单
+        window.printReferral = function() {
+            console.log('🖨️ 打印转诊单');
+            
+            // 获取转诊单号
+            const referralIdElement = document.getElementById('success-referral-id');
+            const referralId = referralIdElement ? referralIdElement.textContent.trim() : 'REF' + Date.now();
+            
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId') || '';
+            
+            // 构建转诊单URL
+            const referralUrl = '/referral-print?' + 
+                'id=' + encodeURIComponent(referralId) + 
+                '&customerId=' + encodeURIComponent(customerId);
+            
+            // 在新窗口中打开转诊单并自动打印
+            const printWindow = window.open(referralUrl, 'referral-print', 
+                'width=1200,height=800,scrollbars=yes,resizable=yes');
+            
+            if (printWindow) {
+                printWindow.focus();
+                // 等待页面加载完成后自动触发打印
+                printWindow.onload = function() {
+                    setTimeout(() => {
+                        printWindow.print();
+                    }, 500);
+                };
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开打印窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开打印窗口，请检查浏览器弹窗设置');
+                }
+            }
+        };
+
+        // 提交转诊
+        window.submitReferral = function() {
+            console.log('📤 提交转诊');
+            
+            // 模拟提交过程
+            const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+            }
+            
+            setTimeout(() => {
+                // 生成转诊单号
+                const referralId = 'REF' + Date.now();
+                
+                // 关闭转诊模态框
+                const referralModal = document.getElementById('referralModal');
+                if (referralModal) {
+                    const modal = bootstrap.Modal.getInstance(referralModal);
+                    if (modal) {
+                        modal.hide();
+                    }
+                }
+                
+                // 更新成功模态框中的转诊单号
+                const successReferralId = document.getElementById('success-referral-id');
+                if (successReferralId) {
+                    successReferralId.textContent = referralId;
+                }
+                
+                // 显示成功模态框
+                const successModal = document.getElementById('successModal');
+                if (successModal) {
+                    const modal = new bootstrap.Modal(successModal);
+                    modal.show();
+                }
+                
+                // 恢复提交按钮
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
+                }
+                
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊单已成功创建', 'success');
+                }
+            }, 1500);
+        };
+
+        // 初始化转诊表单
+        window.initializeReferralForm = function() {
+            // 设置默认转诊医生（从用户信息获取真实姓名）
+            const referralDoctorInput = document.getElementById('referral-doctor');
+            if (referralDoctorInput && window.user && window.user.name) {
+                // 获取真实医生姓名
+                const doctorRealName = getDoctorRealName(window.user.name);
+                referralDoctorInput.value = doctorRealName;
+            }
+
+            // 设置默认日期为明天
+            const referralDateInput = document.getElementById('referral-date');
+            if (referralDateInput) {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                referralDateInput.value = tomorrow.toISOString().split('T')[0];
+            }
+        };
+
+        // 获取医生真实姓名的映射函数
+        function getDoctorRealName(username) {
+            // 用户名到真实姓名的映射表（可以根据实际情况配置）
+            const doctorNameMapping = {
+                'dahong': '陈大宏',
+                'admin': '管理员',
+                'doctor1': '李医生',
+                'doctor2': '张医生',
+                'doctor3': '王医生',
+                '李医生': '李医生', // 如果已经是中文姓名就直接返回
+                '张医生': '张医生',
+                '王医生': '王医生',
+                '陈大宏': '陈大宏'
+            };
+            
+            // 如果在映射表中找到，返回真实姓名，否则返回原用户名
+            return doctorNameMapping[username] || username || '医生';
+        }
+
+        // 监听转诊模态框显示事件，初始化表单
+        document.addEventListener('DOMContentLoaded', function() {
+            const referralModal = document.getElementById('referralModal');
+            if (referralModal) {
+                referralModal.addEventListener('shown.bs.modal', function() {
+                    initializeReferralForm();
+                });
+            }
+
+            // 延迟检查转诊提醒标签，确保页面完全加载
+            setTimeout(function() {
+                checkAndShowReferralAlert();
+            }, 2000);
+        });
+
+        // 检查客户是否需要转诊并显示提醒标签
+        function checkAndShowReferralAlert() {
+            try {
+                console.log('🔍 开始检查转诊提醒条件...');
+                
+                // 获取当前客户ID
+                const urlParams = new URLSearchParams(window.location.search);
+                const customerId = urlParams.get('customerId');
+                
+                console.log('当前客户ID:', customerId);
+                
+                if (!customerId) {
+                    console.warn('没有客户ID，跳过转诊检查');
+                    return;
+                }
+
+                // 检查转诊条件
+                const needsReferral = checkReferralConditions();
+                console.log('是否需要转诊:', needsReferral);
+                
+                if (needsReferral) {
+                    console.log('✅ 客户需要转诊，显示提醒标签');
+                    showReferralAlert();
+                } else {
+                    console.log('❌ 客户不需要转诊');
+                }
+            } catch (error) {
+                console.error('检查转诊条件失败:', error);
+            }
+        }
+
+        // 手动测试转诊提醒功能（调试用）
+        window.testReferralAlert = function() {
+            console.log('🧪 手动测试转诊提醒功能');
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId');
+            console.log('当前客户ID:', customerId);
+            
+            // 强制显示转诊提醒标签
+            showReferralAlert();
+            
+            console.log('转诊提醒标签已强制显示');
+        };
+
+        // 检查转诊条件（模拟逻辑）
+        function checkReferralConditions() {
+            console.log('🩺 检查转诊条件...');
+            
+            // 获取当前客户ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = urlParams.get('customerId');
+            
+            console.log('检查客户ID:', customerId);
+            
+            // 根据不同客户ID返回不同的健康状况
+            // 这些是需要转诊的客户ID列表（模拟数据）
+            const referralRequiredCustomers = {
+                '12288': { // 邹枚芳 - 高血压+血脂异常
+                    reason: '高血压3级合并血脂异常',
+                    bloodPressure: { systolic: 180, diastolic: 110 },
+                    cholesterol: 6.8,
+                    hasAbnormalFindings: true
+                },
+                '12300': { // 余卫东 - 超重+呼吸音异常  
+                    reason: 'BMI超重合并双肺呼吸音异常',
+                    bmi: 28.5,
+                    lungFindings: '双肺呼吸音稍低',
+                    hasAbnormalFindings: true
+                },
+                '12286': { // 吴少兰 - 多项异常
+                    reason: '脑血管病变合并多项异常',
+                    brainFindings: '双侧基底节区腔隙性脑梗死',
+                    hasAbnormalFindings: true
+                }
+            };
+            
+            console.log('转诊客户列表:', Object.keys(referralRequiredCustomers));
+            
+            // 如果当前客户在需要转诊的列表中
+            if (referralRequiredCustomers[customerId]) {
+                const customerData = referralRequiredCustomers[customerId];
+                console.log('找到客户数据:', customerData);
+                
+                // 检查各种异常指标
+                if (customerData.bloodPressure) {
+                    const { systolic, diastolic } = customerData.bloodPressure;
+                    console.log('血压检查:', systolic, '/', diastolic);
+                    if (systolic > 140 || diastolic > 90) {
+                        console.log('✅ 血压异常，需要转诊');
+                        return true;
+                    }
+                }
+                
+                if (customerData.cholesterol && customerData.cholesterol > 5.2) {
+                    console.log('✅ 胆固醇异常，需要转诊:', customerData.cholesterol);
+                    return true;
+                }
+                
+                if (customerData.bmi && customerData.bmi > 27) {
+                    console.log('✅ BMI异常，需要转诊:', customerData.bmi);
+                    return true;
+                }
+                
+                if (customerData.hasAbnormalFindings) {
+                    console.log('✅ 有异常发现，需要转诊');
+                    return true;
+                }
+            } else {
+                console.log('❌ 客户ID不在转诊列表中');
+            }
+
+            console.log('❌ 不需要转诊');
+            return false;
+        }
+
+        // 显示转诊提醒标签
+        function showReferralAlert() {
+            console.log('🚨 显示转诊提醒标签');
+            let badge = document.getElementById('referral-alert-badge');
+            console.log('转诊提醒标签元素:', badge);
+            
+            if (!badge) {
+                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
+                
+                // 查找客户档案标题
+                const customerTitle = document.querySelector('h3');
+                if (customerTitle && customerTitle.textContent.includes('客户档案')) {
+                    console.log('找到客户档案标题，创建转诊提醒标签');
+                    
+                    // 创建转诊提醒标签
+                    badge = document.createElement('span');
+                    badge.id = 'referral-alert-badge';
+                    badge.className = 'badge bg-danger ms-2';
+                    badge.style.display = 'inline-block';
+                    badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
+                    
+                    // 将标签添加到标题后面
+                    customerTitle.appendChild(badge);
+                    
+                    console.log('✅ 转诊提醒标签已创建并添加');
+                } else {
+                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
+                    return;
+                }
+            } else {
+                badge.style.display = 'inline-block';
+                console.log('✅ 转诊提醒标签已显示');
+            }
+            
+            // 添加点击事件，点击后直接跳转到转诊管理
+            badge.style.cursor = 'pointer';
+            badge.title = '点击查看转诊建议';
+            badge.addEventListener('click', function() {
+                // 切换到转诊管理选项卡
+                const referralTab = document.querySelector('[href="#referral-tab"]');
+                if (referralTab) {
+                    referralTab.click();
+                }
+            });
+        }
+
+        // 隐藏转诊提醒标签
+        function hideReferralAlert() {
+            const badge = document.getElementById('referral-alert-badge');
+            if (badge) {
+                badge.style.display = 'none';
+            }
+        }
+
+        // 生成客户手机号码二维码（异步版本）
+        window.generatePhoneQR = async function() {
+            try {
+                console.log('🔄 开始生成二维码...');
+                
+                // 显示生成状态
+                const generateBtn = document.querySelector('.btn-qr-generate');
+                if (generateBtn) {
+                    generateBtn.disabled = true;
+                    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>生成中...';
+                }
+                
+                // 获取当前客户的手机号码（异步）
+                const phoneNumber = await getCurrentCustomerPhone();
+                
+                if (!phoneNumber) {
+                    if (typeof showMessage === 'function') {
+                        showMessage('无法获取客户手机号码，请检查客户信息', 'warning');
+                    } else {
+                        alert('无法获取客户手机号码，请检查客户信息');
+                    }
+                    return;
+                }
+                
+                // 生成电话链接（tel:格式）
+                const telUrl = `tel:${phoneNumber}`;
+                
+                // 清空之前的二维码
+                const qrContainer = document.getElementById('phone-qr-code');
+                if (!qrContainer) {
+                    console.error('找不到二维码容器');
+                    return;
+                }
+                
+                qrContainer.innerHTML = '';
+                
+                // 生成新的二维码
+                const qr = new QRCode(qrContainer, {
+                    text: telUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                
+                // 显示下载按钮
+                const downloadBtn = document.querySelector('.btn-qr-download');
+                if (downloadBtn) {
+                    downloadBtn.style.display = 'inline-block';
+                }
+                
+                console.log('✅ 二维码生成成功，电话号码:', phoneNumber);
+                
+                // 不显示自动提示消息，解决问题4
+                
+            } catch (error) {
+                console.error('生成二维码失败:', error);
+                if (typeof showMessage === 'function') {
+                    showMessage('生成二维码失败: ' + error.message, 'error');
+                } else {
+                    alert('生成二维码失败');
+                }
+            } finally {
+                // 恢复生成按钮状态
+                const generateBtn = document.querySelector('.btn-qr-generate');
+                if (generateBtn) {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = '<i class="fas fa-qrcode me-2"></i>生成二维码';
+                }
+            }
+        };
+
+        // 获取当前客户手机号码（从页面或API获取）
+        async function getCurrentCustomerPhone() {
+            try {
+                console.log('🔍 开始获取客户手机号码...');
+                
+                // 方法1: 从页面显示元素获取
+                const phoneFromPage = getPhoneFromPage();
+                if (phoneFromPage) {
+                    console.log('✅ 从页面获取到手机号:', phoneFromPage);
+                    return phoneFromPage;
+                }
+                
+                // 方法2: 如果页面没有，则从API获取
+                const urlParams = new URLSearchParams(window.location.search);
+                const customerId = urlParams.get('customerId');
+                
+                if (!customerId) {
+                    console.warn('❌ 没有客户ID，无法获取手机号码');
+                    return null;
+                }
+                
+                console.log('📞 页面没有手机号，通过API获取客户', customerId, '的手机号码');
+                
+                const phone = await getPhoneFromAPI(customerId);
+                
+                if (phone) {
+                    console.log('✅ 通过API获取到手机号:', phone);
+                    return phone;
+                } else {
+                    console.warn('❌ API未返回有效手机号码');
+                    return null;
+                }
+                
+            } catch (error) {
+                console.error('获取客户手机号码失败:', error);
+                return null;
+            }
+        }
+
+        // 从页面获取手机号码
+        function getPhoneFromPage() {
+            // 方法1: 从特定显示元素获取
+            const phoneElements = [
+                document.getElementById('customer-phone'),
+                document.getElementById('contact-customer-phone'),
+                document.querySelector('[data-field="phone"]'),
+                document.querySelector('.customer-phone')
+            ];
+            
+            for (let element of phoneElements) {
+                if (element && element.textContent) {
+                    const phoneText = element.textContent.trim();
+                    const phonePattern = /1[3-9]\d{9}/;
+                    const match = phoneText.match(phonePattern);
+                    if (match) {
+                        console.log('从显示元素获取到手机号:', match[0]);
+                        return match[0];
+                    }
+                }
+            }
+            
+            // 方法2: 从所有表格单元格查找手机号码
+            const allCells = document.querySelectorAll('td');
+            for (let cell of allCells) {
+                const text = cell.textContent.trim();
+                const phonePattern = /^1[3-9]\d{9}$/;
+                if (phonePattern.test(text)) {
+                    console.log('从表格单元格获取到手机号:', text);
+                    return text;
+                }
+            }
+            
+            // 方法3: 从全局缓存获取
+            if (window.currentCustomerData && window.currentCustomerData.phone) {
+                const phonePattern = /1[3-9]\d{9}/;
+                const match = window.currentCustomerData.phone.match(phonePattern);
+                if (match) {
+                    console.log('从全局缓存获取到手机号:', match[0]);
+                    return match[0];
+                }
+            }
+            
+            console.log('页面中未找到手机号码');
+            return null;
+        }
+
+        // 从API获取手机号码
+        async function getPhoneFromAPI(customerId) {
+            try {
+                const response = await fetch(`/health-record/basic-info/${customerId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.phone) {
+                        const phonePattern = /1[3-9]\d{9}/;
+                        const match = data.phone.match(phonePattern);
+                        return match ? match[0] : null;
+                    }
+                }
+                return null;
+            } catch (error) {
+                console.error('API获取客户手机号码失败:', error);
+                return null;
+            }
+        }
+
+        // 下载二维码
+        window.downloadQRCode = function() {
+            try {
+                const qrCanvas = document.querySelector('#phone-qr-code canvas');
+                if (!qrCanvas) {
+                    if (typeof showMessage === 'function') {
+                        showMessage('请先生成二维码', 'warning');
+                    }
+                    return;
+                }
+                
+                // 创建下载链接
+                const link = document.createElement('a');
+                link.download = '客户拨号二维码.png';
+                link.href = qrCanvas.toDataURL();
+                
+                // 触发下载
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                if (typeof showMessage === 'function') {
+                    showMessage('二维码已下载', 'success');
+                }
+                
+            } catch (error) {
+                console.error('下载二维码失败:', error);
+                if (typeof showMessage === 'function') {
+                    showMessage('下载失败', 'error');
+                }
+            }
+        };
     </script>
 </body>
 

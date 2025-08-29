@@ -89,7 +89,7 @@ function renderRelations() {
             id: 1,
             relationType: '配偶',
             name: '张三',
-            phone: '13800138000',
+            phone: '138****0000',
             type: '紧急联系人'
         },
         {
