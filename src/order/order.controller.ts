@@ -17,8 +17,8 @@ import {
   ApiParam,
   ApiBody,
 } from "@nestjs/swagger";
-import { InjectQueue } from "@nestjs/bull";
-import { Queue } from "bull";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
 import { OrderService } from "./order.service";
 import { Order } from "./entities/order.entity";
 import { PaginationDto, PaginatedResponseDto } from "./dto/pagination.dto";
@@ -806,8 +806,8 @@ export class OrderController {
   async cleanQueue() {
     try {
       await Promise.all([
-        this.healthRecordQueue.clean(0, "completed"),
-        this.healthRecordQueue.clean(0, "failed"),
+        this.healthRecordQueue.clean(0, 0, "completed"),
+        this.healthRecordQueue.clean(0, 0, "failed"),
       ]);
       return { success: true, message: "队列已清理" };
     } catch (error) {
@@ -815,6 +815,27 @@ export class OrderController {
         {
           success: false,
           message: `清理队列失败: ${error.message}`,
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Delete("queue/clean/:orderId")
+  @ApiOperation({ summary: "清理特定订单的已完成任务" })
+  @ApiParam({ name: "orderId", description: "订单ID" })
+  @ApiResponse({ status: 200, description: "订单任务已清理" })
+  @ApiResponse({ status: 500, description: "Internal server error" })
+  async cleanOrderJobs(@Param("orderId") orderId: string) {
+    try {
+      const result = await this.orderService.cleanCompletedJobsForOrder(parseInt(orderId));
+      return result;
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `清理订单任务失败: ${error.message}`,
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR
