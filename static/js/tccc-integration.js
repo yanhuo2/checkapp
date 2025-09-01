@@ -70,19 +70,39 @@ class TCCCIntegration {
                 body: JSON.stringify(requestBody),
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-
             const data = await response.json();
-            
-            if (data.code) {
-                throw new Error(`TCCC 配置错误: ${data.errMsg || data.message}`);
+
+            // 检查HTTP状态码
+            if (!response.ok) {
+                // 如果响应不成功，抛出包含错误信息的错误
+                let errorMessage = '获取TCCC配置失败';
+                
+                if (data && data.message) {
+                    errorMessage = data.message;
+                } else if (data && data.errMsg) {
+                    errorMessage = data.errMsg;
+                } else if (typeof data === 'string') {
+                    errorMessage = data;
+                }
+                
+                const error = new Error(errorMessage);
+                error.status = response.status;
+                error.data = data;
+                throw error;
             }
 
             return data;
         } catch (error) {
             console.error('获取 TCCC 配置失败:', error);
+            
+            // 显示错误消息给用户
+            let displayMessage = error.message || '获取TCCC配置失败';
+            if (typeof showMessage === 'function') {
+                showMessage(displayMessage, 'error');
+            } else {
+                alert(displayMessage);
+            }
+            
             throw error;
         }
     }

@@ -90,9 +90,17 @@ export class TcccController {
       // 根据用户ID获取座席ID
       const tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
       
+      if (!tcccUserId) {
+        throw new HttpException({
+          errMsg: '用户未绑定TCCC座席ID，请联系管理员配置',
+          code: 'TcccUserIdNotFound',
+          type: 'UserConfigError',
+        }, HttpStatus.BAD_REQUEST);
+      }
+      
       if (!this.tcccService.validateConfig()) {
         throw new HttpException({
-          errMsg: '初始化失败',
+          errMsg: 'TCCC服务配置不完整，请检查系统配置',
           code: 'ConfigNotInitialized',
           type: 'NotInitialized',
         }, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -106,11 +114,12 @@ export class TcccController {
         throw error;
       }
 
-      // 兼容原有的错误响应格式
+      // 处理其他类型的错误，确保错误信息能传递到前端
       throw new HttpException(
         {
-          errMsg: error.message,
-          code: error.code,
+          errMsg: error.message || 'TCCC登录过程中发生未知错误',
+          code: error.code || 'TCCC_ERROR',
+          type: 'InternalError',
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
