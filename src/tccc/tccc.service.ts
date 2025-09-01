@@ -31,10 +31,10 @@ export class TcccService {
   
   private readonly config: TcccConfig = {
     // 从环境变量读取配置，如果没有则使用默认值
-    sdkAppId: process.env.TCCC_SDK_APP_ID || '1400802616',
-    secretId: process.env.TCCC_SECRET_ID || 'AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle',
-    secretKey: process.env.TCCC_SECRET_KEY || 'lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY',
-    region: process.env.TCCC_REGION || '',
+    sdkAppId: process.env.TCCC_SDK_APP_ID ,
+    secretId: process.env.TCCC_SECRET_ID ,
+    secretKey: process.env.TCCC_SECRET_KEY ,
+    region: process.env.TCCC_REGION ,
   };
 
   /**
@@ -64,6 +64,10 @@ export class TcccService {
    */
   async createSDKLoginToken(userId: string): Promise<CreateSDKLoginTokenResponse> {
     try {
+      if (!userId) {
+        throw new Error('座席用户ID不能为空');
+      }
+
       const client = this.createCccClient();
       const params = {
         SdkAppId: +this.config.sdkAppId,
@@ -73,6 +77,10 @@ export class TcccService {
       this.logger.log(`为用户 ${userId} 创建 TCCC SDK 登录 Token`);
       
       const data = await client.CreateSDKLoginToken(params);
+      
+      if (!data || !data.Token) {
+        throw new Error('TCCC API返回的Token为空，请检查座席ID是否正确');
+      }
       
       const response: CreateSDKLoginTokenResponse = {
         token: data.Token,
@@ -85,7 +93,26 @@ export class TcccService {
       return response;
     } catch (error) {
       this.logger.error(`创建 TCCC SDK Token 失败: ${error.message}`, error.stack);
-      throw new Error(`创建 TCCC SDK Token 失败: ${error.message}`);
+      
+      // 提供更详细的错误信息
+      let errorMessage = `创建 TCCC SDK Token 失败: ${error.message}`;
+      
+      // 检查是否是腾讯云API错误
+      if (error.code) {
+        errorMessage += ` (错误代码: ${error.code})`;
+      }
+      
+      if (error.message && error.message.includes('座席不存在')) {
+        errorMessage = `座席ID "${userId}" 不存在，请检查用户配置或联系管理员`;
+      } else if (error.message && error.message.includes('SdkAppId')) {
+        errorMessage = 'TCCC应用ID配置错误，请检查系统配置';
+      } else if (error.message && error.message.includes('SecretId')) {
+        errorMessage = 'TCCC密钥配置错误，请检查系统配置';
+      }
+      
+      const newError = new Error(errorMessage);
+      (newError as any).code = error.code;
+      throw newError;
     }
   }
 

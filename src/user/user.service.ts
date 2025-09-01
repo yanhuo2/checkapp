@@ -39,6 +39,7 @@ export class UserService {
     name: true,
     phone: true,
     enable: true,
+    tcccUserId: true,
     group: {
       ID: true,
       name: true,
@@ -84,6 +85,7 @@ export class UserService {
         name: true,
         phone: true,
         enable: true,
+        tcccUserId: true,
         group: {
           ID: true,
           name: true,
@@ -119,6 +121,7 @@ export class UserService {
         name: true,
         phone: true,
         enable: true,
+        tcccUserId: true,
         group: {
           ID: true,
           name: true,
@@ -137,6 +140,19 @@ export class UserService {
         },
       },
     });
+  }
+
+  /**
+   * 根据用户ID获取用户的座席ID
+   * @param userId 用户ID
+   * @returns 座席ID
+   */
+  async getTcccUserIdByUserId(userId: number): Promise<string | null> {
+    const user = await this.userRepository.findOne({
+      where: { ID: userId },
+      select: { tcccUserId: true },
+    });
+    return user?.tcccUserId || null;
   }
 
   async findOneWithPosition(id: number): Promise<User> {
@@ -209,6 +225,7 @@ export class UserService {
         name: true,
         phone: true,
         enable: true,
+        tcccUserId: true,
         group: {
           ID: true,
           name: true,

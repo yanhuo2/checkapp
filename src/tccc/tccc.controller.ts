@@ -1,5 +1,6 @@
 import { Controller, Post, Get, Body, Req, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { TcccService, CreateSDKLoginTokenResponse } from './tccc.service';
+import { UserService } from '../user/user.service';
 
 /**
  * 创建 SDK 登录 Token 的请求 DTO
@@ -16,7 +17,10 @@ export interface CreateTokenDto {
 export class TcccController {
   private readonly logger = new Logger(TcccController.name);
 
-  constructor(private readonly tcccService: TcccService) {}
+  constructor(
+    private readonly tcccService: TcccService,
+    private readonly userService: UserService,
+  ) {}
 
   /**
    * 为指定用户创建 TCCC SDK 登录 Token
@@ -76,23 +80,33 @@ export class TcccController {
    */
   private async loginTCCCInternal(@Req() req: any): Promise<CreateSDKLoginTokenResponse> {
     try {
-      // 从请求中获取当前用户信息
-      // 这里假设用户信息存储在 req.user 中，您可能需要根据实际的认证系统调整
-      const userId = req.user?.email || req.body?.userId || process.env.DEFAULT_TCCC_USER_ID || '846120131@qq.com';
+      // 从session中获取当前用户ID
+      const sessionUserId = req.session?.userId;
       
-      if (!userId) {
+      if (!sessionUserId) {
         throw new HttpException('无法获取用户信息，请先登录', HttpStatus.UNAUTHORIZED);
       }
 
+      // 根据用户ID获取座席ID
+      const tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
+      
+      if (!tcccUserId) {
+        throw new HttpException({
+          errMsg: '用户未绑定TCCC座席ID，请联系管理员配置',
+          code: 'TcccUserIdNotFound',
+          type: 'UserConfigError',
+        }, HttpStatus.BAD_REQUEST);
+      }
+      
       if (!this.tcccService.validateConfig()) {
         throw new HttpException({
-          errMsg: '初始化失败',
+          errMsg: 'TCCC服务配置不完整，请检查系统配置',
           code: 'ConfigNotInitialized',
           type: 'NotInitialized',
         }, HttpStatus.INTERNAL_SERVER_ERROR);
       }
 
-      return await this.tcccService.createSDKLoginToken(userId);
+      return await this.tcccService.createSDKLoginToken(tcccUserId);
     } catch (error) {
       this.logger.error(`TCCC 登录失败: ${error.message}`, error.stack);
       
@@ -100,11 +114,12 @@ export class TcccController {
         throw error;
       }
 
-      // 兼容原有的错误响应格式
+      // 处理其他类型的错误，确保错误信息能传递到前端
       throw new HttpException(
         {
-          errMsg: error.message,
-          code: error.code,
+          errMsg: error.message || 'TCCC登录过程中发生未知错误',
+          code: error.code || 'TCCC_ERROR',
+          type: 'InternalError',
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
       );

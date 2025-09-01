@@ -120,11 +120,11 @@ document.addEventListener("DOMContentLoaded", function () {
         row.innerHTML = `
           <td>${user.username}</td>
           <td>${user.name}</td>
-          <td>${user.phone}</td>
-          <td>${user.group?.name || 'N/A'}</td>
-          <td>${user.campus?.name || 'N/A'}</td>
-          <td>${user.department?.name || 'N/A'}</td>
-          <td>${user.position?.name || 'N/A'}</td>
+          <td>${user.phone || ''}</td>
+          <td>${user.group?.name || ''}</td>
+          <td>${user.campus?.name || ''}</td>
+          <td>${user.department?.name || ''}</td>
+          <td>${user.position?.name || ''}</td>
           <td><span class="badge ${user.enable ? 'bg-success' : 'bg-danger'}">${user.enable ? '启用' : '禁用'}</span></td>
           <td>
             <button type="button" class="btn btn-warning btn-sm mx-1" onclick="editUser('${user.ID}')">编辑</button>
@@ -198,18 +198,13 @@ document.addEventListener("DOMContentLoaded", function () {
     event.preventDefault();
     const formData = new FormData(this);
     
-    // 验证必填字段
-    const requiredFields = ['username', 'name', 'password', 'phone', 'groupId', 'campusId', 'departmentId', 'positionId'];
+    // 验证必填字段（仅用户名、姓名、密码）
+    const requiredFields = ['username', 'name', 'password'];
     for (const field of requiredFields) {
       if (!formData.get(field)) {
         showMessage(`请填写${field === 'username' ? '用户名' : 
                            field === 'name' ? '姓名' : 
-                           field === 'password' ? '密码' : 
-                           field === 'phone' ? '电话' :
-                           field === 'groupId' ? '集团' :
-                           field === 'campusId' ? '院区' :
-                           field === 'departmentId' ? '科室' :
-                           '职位'}`, "error");
+                           '密码'}`, "error");
         return;
       }
     }
@@ -231,7 +226,8 @@ document.addEventListener("DOMContentLoaded", function () {
       groupId: parseInt(formData.get('groupId')),
       campusId: parseInt(formData.get('campusId')),
       departmentId: parseInt(formData.get('departmentId')),
-      positionId: parseInt(formData.get('positionId'))
+      positionId: parseInt(formData.get('positionId')),
+      tcccUserId: formData.get('tcccUserId') || null
     };
     
     try {
@@ -261,6 +257,15 @@ document.addEventListener("DOMContentLoaded", function () {
     event.preventDefault();
     const formData = new FormData(this);
     
+    // 验证必填字段（仅用户名、姓名）
+    const requiredFields = ['username', 'name'];
+    for (const field of requiredFields) {
+      if (!formData.get(field)) {
+        showMessage(`请填写${field === 'username' ? '用户名' : '姓名'}`, "error");
+        return;
+      }
+    }
+    
     // 构造用户数据，确保ID字段为数字类型
     const userData = {
       username: formData.get('username'),
@@ -269,7 +274,8 @@ document.addEventListener("DOMContentLoaded", function () {
       groupId: formData.get('groupId') ? parseInt(formData.get('groupId')) : null,
       campusId: formData.get('campusId') ? parseInt(formData.get('campusId')) : null,
       departmentId: formData.get('departmentId') ? parseInt(formData.get('departmentId')) : null,
-      positionId: formData.get('positionId') ? parseInt(formData.get('positionId')) : null
+      positionId: formData.get('positionId') ? parseInt(formData.get('positionId')) : null,
+      tcccUserId: formData.get('tcccUserId') || null
     };
     
     try {
@@ -376,6 +382,7 @@ document.addEventListener("DOMContentLoaded", function () {
       form.querySelector('[name="campusId"]').value = user.campusId || user.campus?.ID || '';
       form.querySelector('[name="departmentId"]').value = user.departmentId || user.department?.ID || '';
       form.querySelector('[name="positionId"]').value = user.positionId || user.position?.ID || '';
+      form.querySelector('[name="tcccUserId"]').value = user.tcccUserId || '';
       
       editUserModal.show();
     } catch (error) {

@@ -19,10 +19,11 @@ export class CreateUserDto {
   @ApiProperty({
     description: '密码',
     example: '123456',
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  password: string;
+  @IsOptional()
+  password?: string;
 
   @ApiProperty({
     description: '姓名',
@@ -35,10 +36,11 @@ export class CreateUserDto {
   @ApiProperty({
     description: '手机号',
     example: '13800138000',
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  phone: string;
+  @IsOptional()
+  phone?: string;
 
   @ApiProperty({
     description: '组织ID',
@@ -84,4 +86,13 @@ export class CreateUserDto {
   @IsBoolean()
   @IsOptional()
   enable?: boolean;
+
+  @ApiProperty({
+    description: '腾讯云呼叫中心座席ID',
+    required: false,
+    example: '846120131@qq.com',
+  })
+  @IsString()
+  @IsOptional()
+  tcccUserId?: string;
 }
