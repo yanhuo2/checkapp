@@ -25,4 +25,7 @@ export class SummaryAiDify {
 
   @Column({ name: 'Exercise', nullable: true })
   exercise: string;
+
+  @Column({ name: 'CreateTime', nullable: true, type: 'datetime' })
+  createtime: Date;
 } 

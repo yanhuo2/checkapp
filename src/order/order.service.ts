@@ -1251,6 +1251,7 @@ export class OrderService {
         entity.summaryId = parseInt(summary.summaryId);
         entity.diagnosisName = summary.diagnosisName;
         entity.content = summary.content;
+        entity.createtime = new Date();
 
         // 处理医疗建议
         if (summary.medicalAdvice) {
