@@ -15,6 +15,7 @@ import { HealthPlanService } from '../services/health-plan.service';
 import { HealthPlanDifyService } from '../services/health-plan-dify.service';
 import { HealthRecordService } from '../../health-record/health-record.service';
 import { CreateHealthPlanDto } from '../dto/create-health-plan.dto';
+import { UpdateHealthPlanDto } from '../dto/update-health-plan.dto';
 import { AiGenerationDto } from '../dto/ai-generation.dto';
 import { HealthPlan, HealthPlanType } from '../entities/health-plan.entity';
 
@@ -146,10 +147,10 @@ export class HealthPlanController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() updateData: Partial<HealthPlan>
+    @Body() updateHealthPlanDto: UpdateHealthPlanDto
   ): Promise<HealthPlan> {
     try {
-      return await this.healthPlanService.update(+id, updateData);
+      return await this.healthPlanService.update(+id, updateHealthPlanDto);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;

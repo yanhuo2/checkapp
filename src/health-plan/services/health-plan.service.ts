@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HealthPlan, HealthPlanStatus, HealthPlanType } from '../entities/health-plan.entity';
 import { CreateHealthPlanDto } from '../dto/create-health-plan.dto';
+import { UpdateHealthPlanDto } from '../dto/update-health-plan.dto';
 import { HealthPlanDifyService } from './health-plan-dify.service';
 import { AiGenerationDto } from '../dto/ai-generation.dto';
 
@@ -78,10 +79,10 @@ export class HealthPlanService {
   /**
    * 更新健康管理方案
    */
-  async update(id: number, updateData: Partial<HealthPlan>): Promise<HealthPlan> {
+  async update(id: number, updateHealthPlanDto: UpdateHealthPlanDto): Promise<HealthPlan> {
     try {
       const healthPlan = await this.findById(id);
-      Object.assign(healthPlan, updateData);
+      Object.assign(healthPlan, updateHealthPlanDto);
       return await this.healthPlanRepository.save(healthPlan);
     } catch (error) {
       if (error instanceof HttpException) {

@@ -4814,7 +4814,7 @@ function showPlanTypeSelectionModal() {
     }
 }
 
-function createNewPlan(planType) {
+async function createNewPlan(planType) {
     try {
         // 记录健康管理方案选择数据
         recordHealthPlanSelection(planType);
@@ -4848,8 +4848,6 @@ function createNewPlan(planType) {
 
         console.log('新方案创建成功:', planId);
         console.log('健康管理方案选择数据已记录:', selectedHealthPlanData);
-        
-
         
     } catch (error) {
         console.error('创建新方案时出错:', error);
@@ -5118,54 +5116,63 @@ function editPlan(planId) {
 }
 
 // 初始化健康管理方案
-function initializeHealthPlans() {
-    // 创建示例方案（BMI管理和围绝经期管理）
-    const customer = sampleData.customers.find(c => c.id === currentCustomerId);
-    const customerName = customer ? customer.name : '客户';
-
-    // 创建心脑血管健康管理方案示例
-    const cardiovascular2PlanId = `plan_cardiovascular2_${Date.now() + 1}`;
-    healthPlans[cardiovascular2PlanId] = {
-        id: cardiovascular2PlanId,
-        type: 'cardiovascular',
-        title: '心脑血管健康管理方案',
-        content: samplePlanContent, // 使用现有的示例内容
-        status: 'approved',
-        createTime: new Date(Date.now() - 86400000 * 5).toISOString(), // 5天前创建
-        lastUpdate: new Date(Date.now() - 86400000 * 2).toISOString(), // 2天前更新
-        history: [
-            {
-                id: 1,
-                content: samplePlanContent,
-                status: 'draft',
-                timestamp: new Date(Date.now() - 86400000 * 5).toISOString(),
-                operator: '李医生',
-                action: '创建初版方案'
-            },
-            {
-                id: 2,
-                content: samplePlanContent,
-                status: 'pending',
-                timestamp: new Date(Date.now() - 86400000 * 3).toISOString(),
-                operator: '李医生',
-                action: '提交审核'
-            },
-            {
-                id: 3,
-                content: samplePlanContent,
-                status: 'approved',
-                timestamp: new Date(Date.now() - 86400000 * 2).toISOString(),
-                operator: '审核医生',
-                action: '审核通过'
-            }
-        ]
-    };
-
+async function initializeHealthPlans() {
+    // 从服务器加载现有方案
+    await loadHealthPlans();
+    
+    // 如果没有从服务器加载到方案，不再自动创建示例方案
+    // 用户可以通过"新增方案"按钮手动创建方案
+    
     // 渲染方案列表
     renderHealthPlans();
 }
 
-function savePlan(planId) {
+
+
+// 从服务器加载健康方案
+async function loadHealthPlans() {
+    try {
+        if (!currentCustomerId) {
+            console.log('当前客户ID不存在，跳过加载方案');
+            return;
+        }
+
+        const response = await fetch(`/api/health-plan/customer/${currentCustomerId}`);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.log('该客户暂无健康方案');
+                return;
+            }
+            throw new Error(`加载失败: ${response.status}`);
+        }
+        
+        const plans = await response.json();
+        console.log('从服务器加载的健康方案:', plans);
+        
+        // 转换数据格式
+        plans.forEach(dbPlan => {
+            const planId = `plan_${dbPlan.id}`;
+            healthPlans[planId] = {
+                id: planId,
+                dbId: dbPlan.id,
+                type: dbPlan.type,
+                title: dbPlan.title,
+                content: dbPlan.content,
+                status: dbPlan.status,
+                createTime: dbPlan.createdAt,
+                lastUpdate: dbPlan.updatedAt,
+                history: []
+            };
+        });
+        
+    } catch (error) {
+        console.error('加载健康方案失败:', error);
+        showMessage('加载健康方案失败，将使用本地数据', 'warning');
+    }
+}
+
+async function savePlan(planId) {
     const editor = tinymceEditors[planId];
     if (!editor) {
         showMessage('编辑器未初始化', 'error');
@@ -5177,11 +5184,46 @@ function savePlan(planId) {
 
     // 获取编辑器内容
     const content = editor.getContent();
+    const plan = healthPlans[planId];
 
-    // 模拟保存
-    setTimeout(() => {
-        const plan = healthPlans[planId];
+    try {
+        // 准备保存数据
+        const planData = {
+            type: plan.type,
+            title: plan.title,
+            content: content,
+            updatedBy: '当前用户'
+        };
 
+        let response;
+        if (plan.dbId) {
+            // 更新现有方案
+            response = await fetch(`/api/health-plan/${plan.dbId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(planData)
+            });
+        } else {
+            // 创建新方案 - 需要添加必需的字段
+            const createPlanData = {
+                ...planData,
+                customerId: currentCustomerId, // 添加客户ID
+                createdBy: '当前用户' // 添加创建人
+            };
+            response = await fetch('/api/health-plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(createPlanData)
+            });
+        }
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `保存失败: ${response.status}`);
+        }
+
+        const result = await response.json();
+        
         // 保存到历史记录
         if (!plan.history) plan.history = [];
         plan.history.push({
@@ -5189,18 +5231,24 @@ function savePlan(planId) {
             content: plan.content,
             status: plan.status,
             timestamp: plan.lastUpdate || new Date().toISOString(),
-            operator: '李医生',
-            action: '保存草稿'
+            operator: '当前用户',
+            action: plan.dbId ? '更新方案' : '创建方案'
         });
 
         // 更新当前数据
         plan.content = content;
         plan.lastUpdate = new Date().toISOString();
+        plan.dbId = result.id; // 保存数据库ID
 
         updateSaveStatus(planId, 'saved');
         updatePlanCardMeta(planId);
-        showMessage('方案已保存', 'success');
-    }, 1000);
+        showMessage('方案已保存到数据库', 'success');
+        
+    } catch (error) {
+        console.error('保存失败:', error);
+        updateSaveStatus(planId, 'error');
+        showMessage(`保存失败: ${error.message}`, 'error');
+    }
 }
 
 
@@ -6081,25 +6129,43 @@ function viewPlan(planId) {
 }
 
 // 删除方案
-function deletePlan(planId) {
+async function deletePlan(planId) {
     const plan = healthPlans[planId];
     if (!plan) return;
 
     if (confirm(`确定要删除"${plan.title}"吗？此操作不可恢复。`)) {
-        // 销毁编辑器
-        const editor = tinymceEditors[planId];
-        if (editor) {
-            editor.destroy();
-            delete tinymceEditors[planId];
+        try {
+            // 如果方案已保存到数据库，则调用删除API
+            if (plan.dbId) {
+                const response = await fetch(`/api/health-plan/${plan.dbId}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`删除失败: ${response.status}`);
+                }
+            }
+
+            // 销毁编辑器
+            const editor = tinymceEditors[planId];
+            if (editor) {
+                editor.destroy();
+                delete tinymceEditors[planId];
+            }
+
+            // 删除方案数据
+            delete healthPlans[planId];
+
+            // 重新渲染方案列表
+            renderHealthPlans();
+
+            showMessage('方案已删除', 'success');
+            
+        } catch (error) {
+            console.error('删除方案失败:', error);
+            showMessage(`删除方案失败: ${error.message}`, 'error');
         }
-
-        // 删除方案数据
-        delete healthPlans[planId];
-
-        // 重新渲染方案列表
-        renderHealthPlans();
-
-        showMessage('方案已删除', 'success');
     }
 }
 
@@ -6454,7 +6520,7 @@ async function callAIGenerationAPI(planId, prompt, includeDiagnosis, includeLife
         }
 
         // 处理AI生成的内容
-        handleAIGeneratedContent(planId, result.content);
+        await handleAIGeneratedContent(planId, result.content);
 
     } catch (error) {
         console.error('AI API调用失败:', error);
@@ -6547,7 +6613,7 @@ function getSystemPromptByPlanType(planType) {
 }
 
 // 处理AI生成的内容
-function handleAIGeneratedContent(planId, content) {
+async function handleAIGeneratedContent(planId, content) {
     try {
         const plan = healthPlans[planId];
         const editor = tinymceEditors[planId];
@@ -6576,6 +6642,9 @@ function handleAIGeneratedContent(planId, content) {
         editor.setContent(content);
         updateSaveStatus(planId, 'unsaved');
         updatePlanCardMeta(planId);
+
+        // 自动保存到数据库
+        await savePlan(planId);
 
         showMessage(`AI方案生成完成！使用Dify平台AI服务`, 'success');
         
@@ -11375,6 +11444,9 @@ document.addEventListener('DOMContentLoaded', function () {
         
         // 初始化健康管理方案选择数据
         initializeHealthPlanSelection();
+        
+        // 初始化健康管理方案
+        initializeHealthPlans();
     }, 1000);
 });
 
