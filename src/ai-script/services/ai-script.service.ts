@@ -222,7 +222,7 @@ export class AiScriptService {
       const fieldsInfo = concatenateAIScriptFields({
         followupType: "",
         scriptTone: "专业医学",
-        scriptLength: "详细（5-8分钟）",
+        scriptLength: "详细（5分钟）",
         keyContent: "医学重点",
         supplementaryRequirements: "",
       });
