@@ -417,6 +417,9 @@
                             <button class="btn btn-outline-primary btn-xs" onclick="viewFollowupRecord(${record.id})">
                                 <i class="fas fa-eye me-1"></i>查看详情
                             </button>
+                            <button class="btn btn-outline-success btn-xs ms-2" onclick="playRecording(${record.id})">
+                                <i class="fas fa-play me-1"></i>查看录音
+                            </button>
                         </div>
                     </div>
                 `;
@@ -2714,6 +2717,888 @@
             const cooperationValueElement = document.getElementById('cooperation-score-value');
             if (cooperationValueElement) {
                 cooperationValueElement.textContent = '--';
+            }
+        }
+    };
+
+    // ===========================================
+    // 录音播放相关功能
+    // ===========================================
+    
+    // 全局变量
+    let currentRecording = null;
+    let currentTranscriptionText = '';
+    
+    /**
+     * 播放录音函数 - 完全按照原型实现
+     * @param {string|number} recordId - 记录ID
+     */
+    window.playRecording = function(recordId) {
+        console.log('播放录音，记录ID:', recordId);
+        
+        // 模拟录音数据 - 按照原型格式
+        const mockRecordingData = {
+            id: recordId,
+            duration: '8:00',
+            fileSize: '2.3MB',
+            quality: 'HD',
+            uploadTime: '2024/3/20 14:35:00',
+            transcriptionStatus: '转换完成',
+            customerName: '刘志强',
+            recordingUrl: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.wav'
+        };
+        
+        if (!mockRecordingData) {
+            showMessage('录音文件不存在', 'error');
+            return;
+        }
+        
+        currentRecording = mockRecordingData;
+        
+        // 显示录音信息
+        renderRecordingInfo(currentRecording);
+        
+        // 设置音频播放器
+        setupAudioPlayer(currentRecording);
+        
+        // 确保模态框HTML已添加到页面
+        ensureRecordingModalExists();
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('recordingPlayerModal'));
+        modal.show();
+    };
+    
+    /**
+     * 渲染录音信息
+     * @param {Object} recording - 录音数据
+     */
+    function renderRecordingInfo(recording) {
+        const recordingInfo = document.getElementById('recording-info');
+        if (!recordingInfo) return;
+        
+        const formatDuration = (seconds) => {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        };
+        
+        const formatDateTime = (dateTime) => {
+            return new Date(dateTime).toLocaleString('zh-CN');
+        };
+        
+        // 获取当前客户信息
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = parseInt(urlParams.get('customerId'));
+        
+        recordingInfo.innerHTML = `
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="mb-2">
+                        <strong>录音时长</strong><br>
+                        ${recording.duration}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-2">
+                        <strong>文件大小</strong><br>
+                        ${recording.fileSize}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-2">
+                        <strong>录音质量</strong><br>
+                        <span class="badge bg-success">${recording.quality}</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-2">
+                        <strong>上传时间</strong><br>
+                        ${recording.uploadTime}
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <strong>转文字状态</strong><br>
+                        <span class="badge bg-success">${getTranscriptionStatusText(recording.transcriptionStatus)}</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <strong>通话对象</strong><br>
+                        ${recording.customerName}
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle me-1"></i>
+                录音文件仅用于质量监控和服务改进，严格保密处理
+            </div>
+        `;
+    }
+    
+    /**
+     * 渲染录音信息
+     * @param {Object} recording - 录音数据
+     * @param {Object} record - 通话记录数据
+     */
+    function renderRecordingInfo(recording, record) {
+        const recordingInfo = document.getElementById('recording-info');
+        if (!recordingInfo) return;
+        
+        const formatDuration = (seconds) => {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        };
+        
+        const formatDateTime = (dateTime) => {
+            return new Date(dateTime).toLocaleString('zh-CN');
+        };
+        
+        recordingInfo.innerHTML = `
+            <div class="recording-meta">
+                <div class="meta-item">
+                    <div class="meta-label">录音时长</div>
+                    <div class="meta-value">${formatDuration(recording.duration)}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">文件大小</div>
+                    <div class="meta-value">${recording.fileSize}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">录音质量</div>
+                    <div class="meta-value">
+                        <span class="quality-badge ${recording.quality.toLowerCase()}">${recording.quality}</span>
+                    </div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">上传时间</div>
+                    <div class="meta-value">${formatDateTime(recording.uploadTime)}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">转文字状态</div>
+                    <div class="meta-value">
+                        <span class="transcription-status ${recording.transcriptionStatus}">
+                            ${recording.transcriptionStatus === 'processing' ? '<div class="status-spinner"></div>' : ''}
+                            ${getTranscriptionStatusText(recording.transcriptionStatus)}
+                        </span>
+                    </div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">通话对象</div>
+                    <div class="meta-value">${recording.customerName || '未知'}</div>
+                </div>
+            </div>
+            <div class="mt-2">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    录音文件仅用于质量监控和服务改进，严格保密处理
+                </small>
+            </div>
+        `;
+    }
+
+    /**
+     * 设置音频播放器
+     * @param {Object} recording - 录音数据
+     */
+    function setupAudioPlayer(recording) {
+        const audioPlayer = document.getElementById('recording-audio');
+        if (!audioPlayer) return;
+        
+        // 设置音频源
+        audioPlayer.src = recording.recordingUrl;
+        
+        // 添加播放速度控制事件监听
+        const speedControls = document.querySelectorAll('input[name="playback-speed"]');
+        speedControls.forEach(control => {
+            control.addEventListener('change', function() {
+                if (this.checked) {
+                    audioPlayer.playbackRate = parseFloat(this.value);
+                }
+            });
+        });
+        
+        // 重置播放速度为1x
+        const speed1Control = document.getElementById('speed-1');
+        if (speed1Control) {
+            speed1Control.checked = true;
+            audioPlayer.playbackRate = 1.0;
+        }
+    }
+
+    /**
+     * 获取转文字状态文本
+     * @param {string} status - 状态值
+     * @returns {string} 状态文本
+     */
+    function getTranscriptionStatusText(status) {
+        const statusMap = {
+            'completed': '已完成',
+            'processing': '处理中...',
+            'failed': '转换失败',
+            'pending': '等待处理',
+            'not_available': '不可用'
+        };
+        return statusMap[status] || '未知状态';
+    }
+
+    /**
+     * 播放录音
+     * @param {string} recordId - 录音ID
+     */
+    function playRecording(recordId) {
+        // 模拟录音数据 - 实际项目中应该从API获取
+        const recording = {
+            id: recordId,
+            duration: 180, // 3分钟
+            fileSize: '2.1MB',
+            quality: 'HD',
+            uploadTime: new Date().toISOString(),
+            transcriptionStatus: 'completed',
+            customerName: '张三',
+            recordingUrl: 'data:audio/mpeg;base64,//sample_audio_data_placeholder//'
+        };
+
+        const record = {
+            id: recordId,
+            customerName: recording.customerName
+        };
+
+        // 渲染录音信息
+        renderRecordingInfo(recording, record);
+        
+        // 设置音频播放器
+        setupAudioPlayer(recording);
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('recordingPlayerModal'));
+        modal.show();
+    }
+
+    /**
+     * 下载录音
+     */
+    function downloadRecording() {
+        // 实际项目中应该从当前播放的录音获取下载链接
+        const audioPlayer = document.getElementById('recording-audio');
+        if (audioPlayer && audioPlayer.src) {
+            const link = document.createElement('a');
+            link.href = audioPlayer.src;
+            link.download = `录音文件_${new Date().getTime()}.mp3`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            if (typeof showMessage === 'function') {
+                showMessage('录音下载已开始', 'success');
+            }
+        } else {
+            if (typeof showMessage === 'function') {
+                showMessage('录音文件不可用', 'warning');
+            }
+        }
+    }
+
+    /**
+     * 查看转文字
+     */
+    function viewTranscription() {
+        // 关闭当前录音播放模态框
+        const recordingModal = bootstrap.Modal.getInstance(document.getElementById('recordingPlayerModal'));
+        if (recordingModal) {
+            recordingModal.hide();
+        }
+        
+        // 这里应该打开转文字模态框
+        if (typeof showMessage === 'function') {
+            showMessage('转文字功能开发中...', 'info');
+        }
+    }
+
+    /**
+     * 导出录音
+     */
+    function exportRecording() {
+        // 实际项目中应该提供多种导出格式选项
+        if (typeof showMessage === 'function') {
+            showMessage('录音导出功能开发中...', 'info');
+        }
+    }
+
+    // 导出到全局作用域
+    window.playRecording = playRecording;
+    window.downloadRecording = downloadRecording;
+    window.viewTranscription = viewTranscription;
+    window.exportRecording = exportRecording;
+    
+    /**
+     * 格式化时间显示
+     * @param {number} seconds - 秒数
+     * @returns {string} 格式化后的时间字符串
+     */
+    function formatTime(seconds) {
+        if (isNaN(seconds) || seconds < 0) return '0:00';
+        
+        const minutes = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${minutes}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    /**
+     * 切换播放/暂停
+     */
+    window.togglePlayPause = function() {
+        const audioPlayer = document.getElementById('recording-audio');
+        const playBtn = document.getElementById('play-pause-btn');
+        
+        if (!audioPlayer) return;
+        
+        if (audioPlayer.paused) {
+            audioPlayer.play();
+            playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+        } else {
+            audioPlayer.pause();
+            playBtn.innerHTML = '<i class="fas fa-play"></i>';
+        }
+    };
+    
+    /**
+     * 跳转到指定位置
+     * @param {number} value - 进度条值（0-100）
+     */
+    window.seekAudio = function(value) {
+        const audioPlayer = document.getElementById('recording-audio');
+        if (!audioPlayer || !audioPlayer.duration) return;
+        
+        const seekTime = (value / 100) * audioPlayer.duration;
+        audioPlayer.currentTime = seekTime;
+    };
+    
+    /**
+     * 切换静音
+     */
+    window.toggleMute = function() {
+        const audioPlayer = document.getElementById('recording-audio');
+        const volumeBtn = document.getElementById('volume-btn');
+        
+        if (!audioPlayer) return;
+        
+        audioPlayer.muted = !audioPlayer.muted;
+        
+        if (audioPlayer.muted) {
+            volumeBtn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+        } else {
+            volumeBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+        }
+    };
+    
+    /**
+     * 显示音频选项菜单
+     */
+    window.showAudioOptions = function() {
+        showMessage('音频选项功能开发中...', 'info');
+    };
+    
+    /**
+     * 获取转文字状态文本
+     * @param {string} status - 状态
+     * @returns {string} 状态文本
+     */
+    function getTranscriptionStatusText(status) {
+        const statusTexts = {
+            'completed': '转换完成',
+            'processing': '转换中...',
+            'failed': '转换失败'
+        };
+        return statusTexts[status] || '未知状态';
+    }
+    
+    /**
+     * 下载录音
+     */
+    window.downloadRecording = function() {
+        if (!currentRecording) {
+            showMessage('没有可下载的录音文件', 'error');
+            return;
+        }
+        
+        // 模拟下载功能
+        showMessage('录音下载功能开发中...', 'info');
+        
+        // 在实际应用中，这里应该触发文件下载
+        // const link = document.createElement('a');
+        // link.href = currentRecording.recordingUrl;
+        // link.download = `recording_${currentRecording.id}.mp3`;
+        // link.click();
+    };
+    
+    /**
+     * 查看转文字内容
+     */
+    window.viewTranscription = function() {
+        if (!currentRecording) {
+            showMessage('没有可查看的转文字内容', 'error');
+            return;
+        }
+        
+        if (currentRecording.transcriptionStatus !== 'completed') {
+            showMessage('转文字内容尚未准备就绪', 'warning');
+            return;
+        }
+        
+        currentTranscriptionText = currentRecording.transcriptionText;
+        
+        // 渲染转文字内容
+        renderTranscriptionContent();
+        
+        // 渲染质量分析
+        renderTranscriptionAnalysis();
+        
+        // 设置编辑器内容
+        const editor = document.getElementById('transcription-editor');
+        if (editor) {
+            editor.value = currentTranscriptionText;
+        }
+        
+        // 确保转文字模态框HTML已添加到页面
+        ensureTranscriptionModalExists();
+        
+        // 关闭录音播放模态框
+        const recordingModal = bootstrap.Modal.getInstance(document.getElementById('recordingPlayerModal'));
+        if (recordingModal) {
+            recordingModal.hide();
+        }
+        
+        // 显示转文字模态框
+        const transcriptionModal = new bootstrap.Modal(document.getElementById('transcriptionModal'));
+        transcriptionModal.show();
+    };
+    
+    /**
+     * 渲染转文字内容
+     */
+    function renderTranscriptionContent() {
+        const transcriptionContent = document.getElementById('transcription-content');
+        if (!transcriptionContent || !currentTranscriptionText) return;
+        
+        // 解析转文字内容，分离说话人和内容
+        const lines = currentTranscriptionText.split('\n').filter(line => line.trim());
+        
+        transcriptionContent.innerHTML = lines.map((line, index) => {
+            const isDoctor = line.startsWith('医生：');
+            const isCustomer = line.startsWith('客户：');
+            
+            let speakerClass = '';
+            let speakerLabel = '';
+            let content = line;
+            
+            if (isDoctor) {
+                speakerClass = 'speaker-doctor';
+                speakerLabel = '医生';
+                content = line.replace('医生：', '').trim();
+            } else if (isCustomer) {
+                speakerClass = 'speaker-customer';
+                speakerLabel = '客户';
+                content = line.replace('客户：', '').trim();
+            }
+            
+            return `
+                <div class="transcription-line">
+                    ${speakerLabel ? `<span class="speaker-label ${speakerClass}">${speakerLabel}：</span>` : ''}
+                    <span class="transcription-text">${content}</span>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    /**
+     * 渲染转文字质量分析
+     */
+    function renderTranscriptionAnalysis() {
+        const analysisContent = document.getElementById('transcription-analysis-content');
+        if (!analysisContent) return;
+        
+        // 模拟质量分析数据
+        const analysisData = {
+            accuracy: 94,
+            keywords: ['血脂', '胆固醇', '体检', '健康', '复查'],
+            speakers: ['医生', '客户'],
+            totalWords: 156,
+            qualityScore: 92
+        };
+        
+        analysisContent.innerHTML = `
+            <div class="analysis-metrics">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <div class="metric-value">${analysisData.accuracy}%</div>
+                            <div class="metric-label">转换准确率</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <div class="metric-value">${analysisData.totalWords}</div>
+                            <div class="metric-label">总词数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <div class="metric-value">${analysisData.speakers.length}</div>
+                            <div class="metric-label">说话人数</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card">
+                            <div class="metric-value">${analysisData.qualityScore}</div>
+                            <div class="metric-label">质量评分</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="keywords-analysis mt-4">
+                <h6><i class="fas fa-tags me-2"></i>关键词识别</h6>
+                <div class="keywords-list">
+                    ${analysisData.keywords.map(keyword => `<span class="keyword-tag">${keyword}</span>`).join('')}
+                </div>
+            </div>
+            
+            <div class="speakers-analysis mt-4">
+                <h6><i class="fas fa-users me-2"></i>说话人分析</h6>
+                <div class="speakers-list">
+                    ${analysisData.speakers.map(speaker => `<span class="speaker-tag">${speaker}</span>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    /**
+     * 确保录音播放模态框存在
+     */
+    function ensureRecordingModalExists() {
+        if (document.getElementById('recordingPlayerModal')) return;
+        
+        const modalHTML = `
+            <div class="modal fade" id="recordingPlayerModal" tabindex="-1">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header" style="background: #fff; border-bottom: 1px solid #dee2e6;">
+                            <h5 class="modal-title" >
+                                <i class="fas fa-play-circle me-2" ></i>通话录音播放
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="recording-info mb-3" id="recording-info">
+                                <!-- 录音信息将通过JS动态生成 -->
+                            </div>
+                            
+                            <div class="audio-player-container">
+                                <!-- 隐藏的原生音频元素 -->
+                                <audio id="recording-audio" style="display: none;">
+                                    您的浏览器不支持音频播放。
+                                </audio>
+                                
+                                <!-- 自定义音频播放器界面 -->
+                                <div class="custom-audio-player" style="background-color: #f0f0f0; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                                    <div class="player-controls-top d-flex align-items-center gap-3">
+                                        <button class="btn btn-outline-secondary btn-lg rounded-circle" id="play-pause-btn" onclick="togglePlayPause()" style="width: 48px; height: 48px;">
+                                            <i class="fas fa-play"></i>
+                                        </button>
+                                        
+                                        <div class="time-display" style="min-width: 120px; font-family: monospace; color: #666;">
+                                            <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
+                                        </div>
+                                        
+                                        <div class="progress-container flex-grow-1">
+                                            <input type="range" class="form-range" id="progress-bar" min="0" max="100" value="0" 
+                                                   style="width: 100%;" onchange="seekAudio(this.value)">
+                                        </div>
+                                        
+                                        <button class="btn btn-outline-secondary" id="volume-btn" onclick="toggleMute()" style="width: 40px; height: 40px;">
+                                            <i class="fas fa-volume-up"></i>
+                                        </button>
+                                        
+                                        <button class="btn btn-outline-secondary" onclick="showAudioOptions()" style="width: 40px; height: 40px;">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="player-controls">
+                                    <div class="speed-controls mb-2">
+                                        <label class="form-label">播放速度：</label>
+                                        <div class="btn-group" role="group">
+                                            <input type="radio" class="btn-check" name="playback-speed" id="speed-05" value="0.5">
+                                            <label class="btn btn-outline-secondary btn-sm" for="speed-05">0.5x</label>
+                                            
+                                            <input type="radio" class="btn-check" name="playback-speed" id="speed-1" value="1" checked>
+                                            <label class="btn btn-outline-secondary btn-sm" for="speed-1">1x</label>
+                                            
+                                            <input type="radio" class="btn-check" name="playback-speed" id="speed-15" value="1.5">
+                                            <label class="btn btn-outline-secondary btn-sm" for="speed-15">1.5x</label>
+                                            
+                                            <input type="radio" class="btn-check" name="playback-speed" id="speed-2" value="2">
+                                            <label class="btn btn-outline-secondary btn-sm" for="speed-2">2x</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="recording-actions">
+                                        <button class="btn btn-outline-primary btn-sm" onclick="downloadRecording()">
+                                            <i class="fas fa-download me-1"></i>下载录音
+                                        </button>
+                                        <button class="btn btn-outline-info btn-sm" onclick="viewTranscription()">
+                                            <i class="fas fa-file-alt me-1"></i>查看转文字
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="exportRecording()">
+                                            <i class="fas fa-file-export me-1"></i>导出
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+    }
+    
+    /**
+     * 确保转文字模态框存在
+     */
+    function ensureTranscriptionModalExists() {
+        if (document.getElementById('transcriptionModal')) return;
+        
+        const modalHTML = `
+            <div class="modal fade" id="transcriptionModal" tabindex="-1">
+                <div class="modal-dialog modal-xl modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-file-alt me-2"></i>录音转文字内容
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="transcription-tabs">
+                                <ul class="nav nav-tabs" id="transcription-tab" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="view-transcription-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#view-transcription" type="button" role="tab">
+                                            <i class="fas fa-eye me-1"></i>查看转文字
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="edit-transcription-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#edit-transcription" type="button" role="tab">
+                                            <i class="fas fa-edit me-1"></i>编辑转文字
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="analysis-tab" data-bs-toggle="tab" 
+                                                data-bs-target="#transcription-analysis" type="button" role="tab">
+                                            <i class="fas fa-chart-line me-1"></i>质量分析
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <div class="tab-content" id="transcription-tab-content">
+                                    <!-- 查看转文字选项卡 -->
+                                    <div class="tab-pane fade show active" id="view-transcription" role="tabpanel">
+                                        <div class="transcription-toolbar mt-3 mb-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div class="search-controls">
+                                                    <input type="text" class="form-control" id="transcription-search" 
+                                                           placeholder="搜索关键词..." style="width: 250px;">
+                                                </div>
+                                                <div class="view-controls">
+                                                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleSpeakerColors()">
+                                                        <i class="fas fa-palette me-1"></i>说话人着色
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-primary" onclick="highlightKeywords()">
+                                                        <i class="fas fa-highlighter me-1"></i>关键词高亮
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="transcription-content" id="transcription-content">
+                                            <!-- 转文字内容将通过JS动态生成 -->
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 编辑转文字选项卡 -->
+                                    <div class="tab-pane fade" id="edit-transcription" role="tabpanel">
+                                        <div class="edit-toolbar mt-3 mb-3">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="d-flex gap-2">
+                                                        <button class="btn btn-sm btn-outline-primary" onclick="addSpeakerLabel()">
+                                                            <i class="fas fa-user-plus me-1"></i>添加说话人
+                                                        </button>
+                                                        <button class="btn btn-sm btn-outline-secondary" onclick="addTimestamp()">
+                                                            <i class="fas fa-clock me-1"></i>添加时间戳
+                                                        </button>
+                                                        <button class="btn btn-sm btn-outline-info" onclick="addPunctuation()">
+                                                            <i class="fas fa-comma me-1"></i>智能标点
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6 text-end">
+                                                    <button class="btn btn-sm btn-success" onclick="saveTranscription()">
+                                                        <i class="fas fa-save me-1"></i>保存修改
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-warning" onclick="resetTranscription()">
+                                                        <i class="fas fa-undo me-1"></i>重置
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="transcription-editor">
+                                            <textarea class="form-control" id="transcription-editor" rows="20" 
+                                                      placeholder="在此编辑录音转文字内容..."></textarea>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 质量分析选项卡 -->
+                                    <div class="tab-pane fade" id="transcription-analysis" role="tabpanel">
+                                        <div class="analysis-content mt-3" id="transcription-analysis-content">
+                                            <!-- 质量分析内容将通过JS动态生成 -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-primary" onclick="exportTranscription()">
+                                <i class="fas fa-file-export me-1"></i>导出文档
+                            </button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+    }
+    
+    /**
+     * 导出录音
+     */
+    window.exportRecording = function() {
+        showMessage('录音导出功能开发中...', 'info');
+    };
+    
+    /**
+     * 导出转文字内容
+     */
+    window.exportTranscription = function() {
+        if (!currentTranscriptionText) {
+            showMessage('没有可导出的转文字内容', 'error');
+            return;
+        }
+        
+        // 创建下载链接
+        const blob = new Blob([currentTranscriptionText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `transcription_${Date.now()}.txt`;
+        link.click();
+        URL.revokeObjectURL(url);
+        
+        showMessage('转文字内容已导出', 'success');
+    };
+    
+    /**
+     * 切换说话人着色
+     */
+    window.toggleSpeakerColors = function() {
+        const transcriptionContent = document.getElementById('transcription-content');
+        if (transcriptionContent) {
+            transcriptionContent.classList.toggle('speaker-colors-enabled');
+        }
+    };
+    
+    /**
+     * 高亮关键词
+     */
+    window.highlightKeywords = function() {
+        showMessage('关键词高亮功能开发中...', 'info');
+    };
+    
+    /**
+     * 添加说话人标签
+     */
+    window.addSpeakerLabel = function() {
+        const editor = document.getElementById('transcription-editor');
+        if (editor) {
+            const cursorPos = editor.selectionStart;
+            const textBefore = editor.value.substring(0, cursorPos);
+            const textAfter = editor.value.substring(cursorPos);
+            editor.value = textBefore + '\n医生：' + textAfter;
+            editor.focus();
+            editor.setSelectionRange(cursorPos + 4, cursorPos + 4);
+        }
+    };
+    
+    /**
+     * 添加时间戳
+     */
+    window.addTimestamp = function() {
+        const editor = document.getElementById('transcription-editor');
+        if (editor) {
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString('zh-CN');
+            const cursorPos = editor.selectionStart;
+            const textBefore = editor.value.substring(0, cursorPos);
+            const textAfter = editor.value.substring(cursorPos);
+            editor.value = textBefore + `[${timestamp}] ` + textAfter;
+            editor.focus();
+            editor.setSelectionRange(cursorPos + timestamp.length + 3, cursorPos + timestamp.length + 3);
+        }
+    };
+    
+    /**
+     * 智能标点
+     */
+    window.addPunctuation = function() {
+        showMessage('智能标点功能开发中...', 'info');
+    };
+    
+    /**
+     * 保存转文字修改
+     */
+    window.saveTranscription = function() {
+        const editor = document.getElementById('transcription-editor');
+        if (editor) {
+            currentTranscriptionText = editor.value;
+            showMessage('转文字内容已保存', 'success');
+        }
+    };
+    
+    /**
+     * 重置转文字内容
+     */
+    window.resetTranscription = function() {
+        if (confirm('确定要重置转文字内容吗？所有修改将丢失。')) {
+            const editor = document.getElementById('transcription-editor');
+            if (editor && currentRecording) {
+                editor.value = currentRecording.transcriptionText;
+                currentTranscriptionText = currentRecording.transcriptionText;
+                showMessage('转文字内容已重置', 'info');
             }
         }
     };
