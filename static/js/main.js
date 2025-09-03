@@ -18,8 +18,8 @@ function initializeApp() {
         return;
     }
 
-    // 设置默认的时间范围为近3天
-    setDateRange('recent3');
+    // 设置默认的时间范围为近30天
+    setDateRange('recent30');
 
     // 设置默认的下次随访日期为一周后
     const nextWeek = new Date();
@@ -142,6 +142,12 @@ function setDateRange(range) {
             break;
         case 'recent3':
             startDate = new Date(today.getTime() - 2 * 24 * 60 * 60 * 1000);
+            startDate.setHours(0, 0, 0, 0);
+            endDate = new Date(today);
+            endDate.setHours(23, 59, 59, 999);
+            break;
+        case 'recent30':
+            startDate = new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000);
             startDate.setHours(0, 0, 0, 0);
             endDate = new Date(today);
             endDate.setHours(23, 59, 59, 999);

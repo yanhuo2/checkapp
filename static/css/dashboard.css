@@ -2002,4 +2002,84 @@ body.modal-open {
     width: 12px;
     height: 12px;
     border-radius: 2px;
+}
+
+/* 平滑过渡动画 - 防止列表闪烁 */
+.loading-overlay {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    background: rgba(255, 255, 255, 0.8) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 10 !important;
+    transition: opacity 0.2s ease !important;
+}
+
+#task-list {
+    position: relative;
+    transition: opacity 0.2s ease;
+    min-height: 200px;
+}
+
+#task-list.updating {
+    opacity: 0.7;
+}
+
+/* 表格平滑过渡 */
+.task-table {
+    transition: opacity 0.2s ease;
+}
+
+.task-table tbody tr {
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.task-table tbody tr:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 防止表格跳跃 */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 任务类别切换平滑过渡 */
+.task-category-item {
+    transition: all 0.2s ease;
+}
+
+.task-category-item.active {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* 加载动画优化 */
+.fa-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 平滑滚动 */
+html {
+    scroll-behavior: smooth;
+}
+
+/* 防止内容跳跃的容器样式 */
+.content-container {
+    transition: all 0.2s ease;
+}
+
+.content-container.loading {
+    opacity: 0.7;
+    pointer-events: none;
 } 
