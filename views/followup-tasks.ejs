@@ -94,22 +94,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="row mt-3">
-                                            <div class="col-12">
-                                                <div class="d-flex gap-2">
-                                                    <button class="btn btn-outline-primary btn-sm"
-                                                        onclick="setDateRangeAndUpdateButton(this, 'today')">今天</button>
-                                                    <button class="btn btn-outline-primary btn-sm"
-                                                        onclick="setDateRangeAndUpdateButton(this, 'yesterday')">昨天</button>
-                                                    <button class="btn btn-outline-primary btn-sm active"
-                                                        onclick="setDateRangeAndUpdateButton(this, 'recent3')">近3天</button>
-                                                    <button class="btn btn-outline-primary btn-sm"
-                                                        onclick="setDateRangeAndUpdateButton(this, 'week')">本周</button>
-                                                    <button class="btn btn-outline-primary btn-sm"
-                                                        onclick="setDateRangeAndUpdateButton(this, 'month')">本月</button>
-                                                </div>
-                                            </div>
-                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -985,6 +970,11 @@
                         break;
                     case 'recent3':
                         startTime.setDate(now.getDate() - 2);
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                    case 'recent30':
+                        startTime.setDate(now.getDate() - 29);
                         startTime.setHours(0, 0, 0, 0);
                         endTime.setHours(23, 59, 59, 999);
                         break;

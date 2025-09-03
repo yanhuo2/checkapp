@@ -423,6 +423,20 @@ async function processLocalTaskCategories(taskDicts) {
         if (response.ok) {
             allTasks = await response.json();
             console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
+            
+            // 应用默认的30天时间范围筛选
+            const today = new Date();
+            const thirtyDaysAgo = new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000);
+            thirtyDaysAgo.setHours(0, 0, 0, 0);
+            today.setHours(23, 59, 59, 999);
+            
+            allTasks = allTasks.filter(task => {
+                if (!task.startDateTime) return false;
+                const taskDate = new Date(task.startDateTime);
+                return taskDate >= thirtyDaysAgo && taskDate <= today;
+            });
+            
+            console.log('应用30天时间范围筛选后的任务数据:', allTasks.length, '条');
         }
     } catch (error) {
         console.warn('获取随访任务数据失败:', error);
@@ -1505,11 +1519,13 @@ function filterTasks(tasks) {
         });
     }
 
-    // 按客服人员筛选
+    // 按健管师筛选
     if (currentFilters.staffId) {
-        filteredTasks = filteredTasks.filter(task =>
-            task.staff_id.toString() === currentFilters.staffId
-        );
+        filteredTasks = filteredTasks.filter(task => {
+            // 确保task.staff_id存在且不为null/undefined
+            if (task.staff_id == null) return false;
+            return task.staff_id.toString() === currentFilters.staffId;
+        });
     }
 
     console.log(`筛选前: ${tasks.length} 个任务，筛选后: ${filteredTasks.length} 个任务`);
@@ -1760,7 +1776,7 @@ async function updateTaskCategoriesWithFilters() {
 }
 
 /**
- * 处理筛选后的任务分类
+ * 处理筛选后的任务分类（保持按日期分组）
  */
 async function processFilteredTaskCategories(filteredTasks) {
     // 先获取任务字典
@@ -1775,38 +1791,60 @@ async function processFilteredTaskCategories(filteredTasks) {
     // 重置本地任务分类
     localTaskCategories = {};
 
-    // 只处理有筛选结果的任务字典
-    taskDicts.forEach(dict => {
-        const taskId = dict.id.toString();
+    // 按日期和任务类型分组筛选后的任务
+    const tasksByDateAndType = {};
+    
+    filteredTasks.forEach(task => {
+        if (!task.startDateTime) return;
         
-        // 根据dict_id筛选对应的任务
-        const tasksForDict = filteredTasks.filter(task => task.dict_id === dict.id);
+        const taskDate = new Date(task.startDateTime);
+        taskDate.setHours(0, 0, 0, 0);
+        const dateKey = formatDate(taskDate);
+        const dictId = task.dict_id;
         
-        // 只有当筛选结果中包含这个字典的任务时才添加到分类中
-        if (tasksForDict.length > 0) {
-            const totalCount = tasksForDict.length;
-            const completedCount = tasksForDict.filter(task => task.status === 'completed').length;
-
-            localTaskCategories[taskId] = {
-                id: taskId,
-                name: dict.name,
-                code: dict.code,
-                category: dict.category,
-                icon: dict.icon || 'fas fa-tasks',
-                color: dict.color || '#007bff',
-                totalCount: totalCount,
-                completedCount: completedCount,
-                weight: dict.weight || 1,
-                tasks: tasksForDict
+        const key = `${dateKey}_${dictId}`;
+        
+        if (!tasksByDateAndType[key]) {
+            tasksByDateAndType[key] = {
+                dateKey: dateKey,
+                dictId: dictId,
+                tasks: []
             };
         }
+        
+        tasksByDateAndType[key].tasks.push(task);
+    });
+
+    // 为每个日期+任务类型组合创建分类项
+    Object.values(tasksByDateAndType).forEach(group => {
+        const dict = taskDicts.find(d => d.id === group.dictId);
+        if (!dict) return;
+        
+        const taskId = `${group.dateKey}_${group.dictId}`;
+        const totalCount = group.tasks.length;
+        const completedCount = group.tasks.filter(task => task.status === 'completed').length;
+
+        localTaskCategories[taskId] = {
+            id: taskId,
+            name: dict.name,
+            code: dict.code,
+            category: dict.category,
+            icon: dict.icon || 'fas fa-tasks',
+            color: dict.color || '#007bff',
+            totalCount: totalCount,
+            completedCount: completedCount,
+            weight: dict.weight || 1,
+            tasks: group.tasks,
+            dateKey: group.dateKey,
+            dictId: group.dictId
+        };
     });
 
     console.log('筛选后的任务分类处理完成:', Object.keys(localTaskCategories).length, '个分类');
 }
 
 /**
- * 渲染筛选后的任务分类
+ * 渲染筛选后的任务分类（按日期分组）
  */
 function renderFilteredTaskCategories() {
     const container = document.getElementById('task-categories');
@@ -1828,14 +1866,21 @@ function renderFilteredTaskCategories() {
         return;
     }
 
-    // 按类别分组任务分类
-    const categoriesByType = {};
+    // 按日期分组任务分类
+    const categoriesByDate = {};
     Object.values(localTaskCategories).forEach(category => {
-        const categoryType = category.category || '其他';
-        if (!categoriesByType[categoryType]) {
-            categoriesByType[categoryType] = [];
+        const dateKey = category.dateKey || '未知日期';
+        if (!categoriesByDate[dateKey]) {
+            categoriesByDate[dateKey] = [];
         }
-        categoriesByType[categoryType].push(category);
+        categoriesByDate[dateKey].push(category);
+    });
+
+    // 按日期排序（最新日期在前）
+    const sortedDates = Object.keys(categoriesByDate).sort((a, b) => {
+        if (a === '未知日期') return 1;
+        if (b === '未知日期') return -1;
+        return new Date(b) - new Date(a);
     });
 
     // 生成HTML
@@ -1843,13 +1888,13 @@ function renderFilteredTaskCategories() {
     let hasSelectedDefault = false;
     let firstTaskId = null;
 
-    // 按类别显示（简化版，不按日期分组）
-    Object.keys(categoriesByType).sort().forEach(categoryType => {
-        const categories = categoriesByType[categoryType];
+    // 按日期分组显示
+    sortedDates.forEach(dateKey => {
+        const categories = categoriesByDate[dateKey];
         
         if (categories.length > 0) {
             html += `<div class="date-group">`;
-            html += `<div class="date-header">筛选结果 - ${categoryType}</div>`;
+            html += `<div class="date-header">${getDateDisplayText(dateKey)} ${categories[0].category}</div>`;
 
             categories.forEach(dict => {
                 const totalCount = dict.totalCount;
@@ -1923,7 +1968,8 @@ async function selectFilteredTaskCategory(taskId) {
     if (selectedTask) {
         const currentDateDisplay = document.getElementById('current-date-display');
         if (currentDateDisplay) {
-            currentDateDisplay.textContent = `筛选结果 - ${selectedTask.category} - ${selectedTask.name}`;
+            const dateText = selectedTask.dateKey ? getDateDisplayText(selectedTask.dateKey) : '筛选结果';
+            currentDateDisplay.textContent = `${dateText} - ${selectedTask.category} - ${selectedTask.name}`;
         }
     }
 
