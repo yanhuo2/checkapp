@@ -1,7 +1,7 @@
 import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, Connection, SelectQueryBuilder, Brackets } from "typeorm";
+import { Repository, Connection, SelectQueryBuilder, Brackets, In } from "typeorm";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { Order } from "./entities/order.entity";
@@ -997,10 +997,10 @@ export class OrderService {
 
   /**
    * 添加订单健康档案处理任务到队列
-   * @param order 订单对象
+   * @param orderId 订单ID
    * @returns 队列任务ID和状态
    */
-  async processOrderHealthRecord(order: Order): Promise<{
+  async processOrderHealthRecord(orderId: number): Promise<{
     success: boolean;
     orderId: string;
     jobId?: string;
@@ -1008,17 +1008,17 @@ export class OrderService {
     error?: string;
   }> {
     try {
-      this.logger.log(`添加订单 ${order.ID} 的健康档案处理任务到队列`);
+      this.logger.log(`添加订单 ${orderId} 的健康档案处理任务到队列`);
 
       // 检查是否有相同订单的活跃任务正在处理
       const activeJobs = await this.healthRecordQueue.getActive();
-      const hasActiveJob = activeJobs.some(job => job.data.orderId === order.ID);
+      const hasActiveJob = activeJobs.some(job => job.data.orderId === orderId);
       
       if (hasActiveJob) {
-        this.logger.warn(`订单 ${order.ID} 已有活跃任务正在处理，跳过重复添加`);
+        this.logger.warn(`订单 ${orderId} 已有活跃任务正在处理，跳过重复添加`);
         return {
           success: false,
-          orderId: order.ID.toString(),
+          orderId: orderId.toString(),
           message: "该订单已有任务正在处理中",
         };
       }
@@ -1026,8 +1026,7 @@ export class OrderService {
       const job = await this.healthRecordQueue.add(
         JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
         {
-          orderId: order.ID,
-          order: order,
+          orderId: orderId,
         },
         {
           attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
@@ -1039,80 +1038,46 @@ export class OrderService {
           removeOnComplete: 10,  // 减少保留完成任务数量，加快清理
           removeOnFail: 30,      // 减少保留失败任务数量
           // 使用时间戳确保任务唯一性，允许重复执行
-          jobId: `health-record-${order.ID}-${Date.now()}`,
+          jobId: `health-record-${orderId}-${Date.now()}`,
         }
       );
 
-      this.logger.log(`订单 ${order.ID} 的处理任务已添加到队列，任务ID: ${job.id}`);
+      this.logger.log(`订单 ${orderId} 的处理任务已添加到队列，任务ID: ${job.id}`);
       
       return {
         success: true,
-        orderId: order.ID.toString(),
+        orderId: orderId.toString(),
         jobId: job.id?.toString(),
         message: "任务已添加到队列",
       };
     } catch (error) {
       this.logger.error(
-        `添加订单 ${order.ID} 的任务到队列失败: ${error.message}`,
+        `添加订单 ${orderId} 的任务到队列失败: ${error.message}`,
         error.stack
       );
       return {
         success: false,
-        orderId: order.ID.toString(),
+        orderId: orderId.toString(),
         error: error.message,
       };
     }
   }
 
-  /**
-   * 清理特定订单的已完成任务，为重新执行做准备
-   * @param orderId 订单ID
-   * @returns 清理结果
-   */
-  async cleanCompletedJobsForOrder(orderId: number): Promise<{
-    success: boolean;
-    message: string;
-    cleanedJobsCount?: number;
-  }> {
-    try {
-      const completedJobs = await this.healthRecordQueue.getCompleted();
-      const orderJobs = completedJobs.filter(job => job.data.orderId === orderId);
-      
-      let cleanedCount = 0;
-      for (const job of orderJobs) {
-        await job.remove();
-        cleanedCount++;
-      }
 
-      this.logger.log(`已清理订单 ${orderId} 的 ${cleanedCount} 个已完成任务`);
-      
-      return {
-        success: true,
-        message: `已清理 ${cleanedCount} 个已完成的任务`,
-        cleanedJobsCount: cleanedCount,
-      };
-    } catch (error) {
-      this.logger.error(`清理订单 ${orderId} 的已完成任务失败: ${error.message}`, error.stack);
-      return {
-        success: false,
-        message: `清理失败: ${error.message}`,
-      };
-    }
-  }
 
   /**
    * 处理单个订单的健康档案数据并生成AI分析（内部方法，由队列处理器调用）
-   * @param order 订单对象
+   * @param orderId 订单ID
    * @returns AI分析结果和保存状态
    */
-  async processOrderHealthRecordInternal(order: Order): Promise<{
+  async processOrderHealthRecordInternal(orderId: number): Promise<{
     success: boolean;
     orderId: string;
     message?: string;
     error?: string;
   }> {
     try {
-      this.logger.log(`开始处理订单 ${order.ID} 的健康档案`);
+      this.logger.log(`开始处理订单 ${orderId} 的健康档案`);
 
       // 1. 通过订单ID获取健康档案数据
       const healthRecordOptions = {
@@ -1129,24 +1094,24 @@ export class OrderService {
 
       const healthRecordData =
         await this.healthRecordService.getHealthRecordByOrder(
-          order.ID,
+          orderId,
           healthRecordOptions
         );
 
       if (!healthRecordData) {
-        this.logger.warn(`订单 ${order.ID} 没有健康档案数据，跳过处理`);
+        this.logger.warn(`订单 ${orderId} 没有健康档案数据，跳过处理`);
         return {
           success: false,
-          orderId: order.ID.toString(),
+          orderId: orderId.toString(),
           message: "没有健康档案数据",
         };
       }
 
       if ((healthRecordData?.summaries?.length ?? 0) === 0) {
-        this.logger.warn(`订单 ${order.ID} 没有阳性小结数据，跳过处理`);
+        this.logger.warn(`订单 ${orderId} 没有阳性小结数据，跳过处理`);
         return {
           success: false,
-          orderId: order.ID.toString(),
+          orderId: orderId.toString(),
           message: "没有阳性小结数据",
         };
       }
@@ -1154,41 +1119,41 @@ export class OrderService {
       // 2. 调用AI分析处理健康档案
       const aiResult = await this.processHealthRecord(
         healthRecordData,
-        order.ID.toString()
+        orderId.toString()
       );
 
       // 3. 解析AI结果并保存到数据库
-      await this.saveAiAnalysisResults(aiResult, order.ID.toString());
+      await this.saveAiAnalysisResults(aiResult, orderId.toString());
 
       // 4. 自动生成随访话术
       try {
-        this.logger.log(`为订单 ${order.ID} 自动生成随访话术`);
-        const scriptResult = await this.aiScriptService.generateFollowupScriptForOrder(order.ID);
+        this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
+        const scriptResult = await this.aiScriptService.generateFollowupScriptForOrder(orderId);
         
         if (scriptResult.success) {
-          this.logger.log(`订单 ${order.ID} 的随访话术生成成功`);
+          this.logger.log(`订单 ${orderId} 的随访话术生成成功`);
         } else {
-          this.logger.warn(`订单 ${order.ID} 的随访话术生成失败: ${scriptResult.error}`);
+          this.logger.warn(`订单 ${orderId} 的随访话术生成失败: ${scriptResult.error}`);
         }
       } catch (scriptError) {
         // 随访话术生成失败不影响整个流程，只记录警告
-        this.logger.warn(`订单 ${order.ID} 的随访话术生成出现异常: ${scriptError.message}`);
+        this.logger.warn(`订单 ${orderId} 的随访话术生成出现异常: ${scriptError.message}`);
       }
 
-      this.logger.log(`订单 ${order.ID} 处理完成`);
+      this.logger.log(`订单 ${orderId} 处理完成`);
       return {
         success: true,
-        orderId: order.ID.toString(),
+        orderId: orderId.toString(),
         message: "处理成功",
       };
     } catch (error) {
       this.logger.error(
-        `处理订单 ${order.ID} 失败: ${error.message}`,
+        `处理订单 ${orderId} 失败: ${error.message}`,
         error.stack
       );
       return {
         success: false,
-        orderId: order.ID.toString(),
+        orderId: orderId.toString(),
         error: error.message,
       };
     }
@@ -1343,6 +1308,103 @@ export class OrderService {
   }
 
   /**
+   * 批量处理指定订单ID列表的健康档案数据并生成AI分析
+   * @param orderIdsQuery 订单ID列表查询参数
+   * @returns 批量处理结果
+   */
+  async batchProcessOrdersHealthRecordByIds(
+    orderIdsQuery: { orderIds: number[]; concurrency?: number }
+  ): Promise<{
+    total: number;
+    success: number;
+    failed: number;
+    results: Array<{
+      success: boolean;
+      orderId: string;
+      message?: string;
+      error?: string;
+    }>;
+  }> {
+    try {
+      this.logger.log(`开始批量处理指定的 ${orderIdsQuery.orderIds.length} 个订单健康档案`);
+
+      // 1. 根据订单ID获取订单列表
+      const orders = await this.orderRepository.find({
+        where: {
+          ID: In(orderIdsQuery.orderIds),
+        }
+      });
+
+      if (orders.length === 0) {
+        this.logger.warn("指定的订单ID列表中没有找到有效订单");
+        return {
+          total: 0,
+          success: 0,
+          failed: 0,
+          results: [],
+        };
+      }
+
+      // 2. 检查哪些订单ID没有找到
+      const foundOrderIds = orders.map(order => order.ID);
+      const notFoundOrderIds = orderIdsQuery.orderIds.filter(id => !foundOrderIds.includes(id));
+      
+      if (notFoundOrderIds.length > 0) {
+        this.logger.warn(`以下订单ID未找到: ${notFoundOrderIds.join(', ')}`);
+      }
+
+      // 3. 批量处理找到的订单
+      this.logger.log(`开始处理 ${orders.length} 个订单`);
+
+      const results: Array<{
+        success: boolean;
+        orderId: string;
+        jobId?: string;
+        message?: string;
+        error?: string;
+      }> = [];
+
+      // 添加未找到的订单到结果中
+      for (const notFoundId of notFoundOrderIds) {
+        results.push({
+          success: false,
+          orderId: notFoundId.toString(),
+          error: '订单不存在',
+        });
+      }
+
+      // 批量处理找到的订单
+      for (const order of orders) {
+        const result = await this.processOrderHealthRecord(order.ID);
+        results.push(result);
+      }
+
+      this.logger.log(`已处理 ${orders.length} 个订单`);
+
+      // 4. 统计结果
+      const successCount = results.filter((r) => r.success).length;
+      const failedCount = results.filter((r) => !r.success).length;
+
+      this.logger.log(
+        `批量处理完成: 总计 ${orderIdsQuery.orderIds.length}, 成功 ${successCount}, 失败 ${failedCount}`
+      );
+
+      return {
+        total: orderIdsQuery.orderIds.length,
+        success: successCount,
+        failed: failedCount,
+        results: results,
+      };
+    } catch (error) {
+      this.logger.error(
+        `批量处理指定订单健康档案失败: ${error.message}`,
+        error.stack
+      );
+      throw new Error(`批量处理失败: ${error.message}`);
+    }
+  }
+
+  /**
    * 批量处理时间范围内的订单健康档案
    * @param timeRangeQuery 时间范围查询参数
    * @returns 处理结果统计
@@ -1403,7 +1465,7 @@ export class OrderService {
 
       // 批量添加任务到队列
       for (const order of orders) {
-        const result = await this.processOrderHealthRecord(order);
+        const result = await this.processOrderHealthRecord(order.ID);
         results.push(result);
       }
 
