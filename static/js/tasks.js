@@ -853,8 +853,8 @@ async function loadLocalTaskList(dictId, dateKey = null) {
             return;
         }
 
-        // 显示加载状态
-        container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
+        // 显示加载状态，使用平滑过渡
+        showLoadingOverlay(container, '正在加载任务列表...');
 
         // 获取任务分类信息
         const taskCategory = localTaskCategories[dictId];
@@ -1071,7 +1071,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
         `;
 
         console.log('设置表格HTML到容器');
-        container.innerHTML = tableHtml;
+        smoothUpdateContent(container, tableHtml);
         console.log('任务列表渲染完成');
 
     } catch (error) {
@@ -1245,6 +1245,93 @@ async function refreshTasks() {
 }
 
 // ================================
+// 平滑渲染辅助函数
+// ================================
+
+/**
+ * 显示加载覆盖层，避免内容闪烁
+ */
+function showLoadingOverlay(container, message = '正在加载...') {
+    if (!container) return;
+    
+    // 如果容器已有内容，添加loading overlay而不是替换内容
+    const existingContent = container.innerHTML;
+    if (existingContent && existingContent.trim() && !existingContent.includes('fas fa-spinner')) {
+        // 添加loading overlay到现有内容上方
+        const overlay = document.createElement('div');
+        overlay.className = 'loading-overlay';
+        overlay.style.cssText = `
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: opacity 0.2s ease;
+        `;
+        overlay.innerHTML = `<div class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>${message}</div>`;
+        
+        // 确保容器有相对定位
+        if (container.style.position !== 'relative' && container.style.position !== 'absolute') {
+            container.style.position = 'relative';
+        }
+        
+        container.appendChild(overlay);
+    } else {
+        // 如果容器为空或已经是loading状态，直接设置内容
+        container.innerHTML = `<div class="text-center p-3"><i class="fas fa-spinner fa-spin me-2"></i>${message}</div>`;
+    }
+}
+
+/**
+ * 移除加载覆盖层
+ */
+function removeLoadingOverlay(container) {
+    if (!container) return;
+    
+    const overlay = container.querySelector('.loading-overlay');
+    if (overlay) {
+        overlay.style.opacity = '0';
+        setTimeout(() => {
+            if (overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+        }, 200);
+    }
+}
+
+/**
+ * 平滑更新容器内容
+ */
+function smoothUpdateContent(container, newContent) {
+    if (!container) return;
+    
+    // 移除可能存在的loading overlay
+    removeLoadingOverlay(container);
+    
+    // 如果内容相同，不进行更新
+    if (container.innerHTML === newContent) return;
+    
+    // 添加淡入淡出效果
+    container.style.transition = 'opacity 0.2s ease';
+    container.style.opacity = '0.7';
+    
+    setTimeout(() => {
+        container.innerHTML = newContent;
+        container.style.opacity = '1';
+        
+        // 清理样式
+        setTimeout(() => {
+            container.style.transition = '';
+        }, 200);
+    }, 100);
+}
+
+// ================================
 // 筛选功能
 // ================================
 
@@ -1326,11 +1413,8 @@ async function applyFilters() {
         return;
     }
 
-    // 直接加载筛选后的所有任务数据，忽略左侧的日期和类型选择
-    await loadFilteredTasks();
-
-    // 更新任务分类显示，使其根据筛选条件联动
-    await updateTaskCategoriesWithFilters();
+    // 只调用一次API获取数据，然后传递给两个处理函数
+    await loadAndProcessFilteredTasks();
 
     showMessage('筛选条件已应用', 'success');
 }
@@ -1399,22 +1483,13 @@ function clearFilters() {
 }
 
 /**
- * 直接加载筛选后的所有任务数据
+ * 加载并处理筛选后的任务数据（避免重复API调用）
  */
-async function loadFilteredTasks() {
-    console.log('加载筛选后的所有任务数据...');
-
+async function loadAndProcessFilteredTasks() {
+    console.log('加载并处理筛选后的任务数据...');
+    
     try {
-        const container = document.getElementById('task-list');
-        if (!container) {
-            console.error('找不到task-list容器');
-            return;
-        }
-
-        // 显示加载状态
-        container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载筛选数据...</div>';
-
-        // 获取所有任务数据
+        // 只调用一次API获取所有任务数据
         const response = await fetch('/followup-task/with-customer');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
@@ -1426,6 +1501,40 @@ async function loadFilteredTasks() {
         // 应用筛选条件
         const filteredTasks = filterTasks(allTasks);
         console.log(`筛选后的任务数据: ${filteredTasks.length} 个任务`);
+
+        // 同时处理任务列表和任务分类显示
+        await Promise.all([
+            loadFilteredTasksWithData(filteredTasks),
+            updateTaskCategoriesWithFilteredData(filteredTasks)
+        ]);
+
+    } catch (error) {
+        console.error('渲染筛选任务失败:', error);
+        const container = document.getElementById('task-list');
+        if (container) {
+            container.innerHTML = `<div class="alert alert-danger m-3">
+                渲染筛选任务失败: ${error.message}<br>
+                <small>请查看控制台了解详细错误信息</small>
+            </div>`;
+        }
+    }
+}
+
+/**
+ * 使用已获取的数据渲染筛选后的任务列表
+ */
+async function loadFilteredTasksWithData(filteredTasks) {
+    console.log('使用已获取的数据渲染筛选后的任务列表...');
+
+    try {
+        const container = document.getElementById('task-list');
+        if (!container) {
+            console.error('找不到task-list容器');
+            return;
+        }
+
+        // 显示加载状态，使用平滑过渡
+        showLoadingOverlay(container, '正在渲染筛选数据...');
 
         // 计算统计信息
         const totalCount = filteredTasks.length;
@@ -1627,7 +1736,7 @@ async function renderFilteredTaskList(tasks) {
         `;
 
         console.log('设置表格HTML到容器');
-        container.innerHTML = tableHtml;
+        smoothUpdateContent(container, tableHtml);
         console.log('筛选任务列表渲染完成');
 
     } catch (error) {
@@ -1745,24 +1854,13 @@ function formatDateTime(date) {
 }
 
 /**
- * 根据筛选条件更新任务分类显示
+ * 使用已获取的数据更新任务分类显示
  */
-async function updateTaskCategoriesWithFilters() {
-    console.log('根据筛选条件更新任务分类显示...');
+async function updateTaskCategoriesWithFilteredData(filteredTasks) {
+    console.log('使用已获取的数据更新任务分类显示...');
     
     try {
-        // 获取所有任务数据
-        const response = await fetch('/followup-task/with-customer');
-        if (!response.ok) {
-            throw new Error(`API请求失败: ${response.status}`);
-        }
-
-        const allTasks = await response.json();
-        console.log(`获取到所有任务数据: ${allTasks.length} 个任务`);
-
-        // 应用筛选条件
-        const filteredTasks = filterTasks(allTasks);
-        console.log(`筛选后的任务数据: ${filteredTasks.length} 个任务`);
+        console.log(`处理筛选后的任务数据: ${filteredTasks.length} 个任务`);
 
         // 重新处理任务分类，只显示有筛选结果的分类
         await processFilteredTaskCategories(filteredTasks);
