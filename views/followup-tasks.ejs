@@ -27,16 +27,15 @@
                     <div class="row mb-4">
                         <div class="col-12">
                             <div class="card filter-card">
-                                <div class="card-header" data-bs-toggle="collapse" data-bs-target="#filterCollapse"
-                                    aria-expanded="false" aria-controls="filterCollapse" style="cursor: pointer;">
+                                <div class="card-header" id="filter-header" aria-expanded="true" aria-controls="filterCollapse" style="cursor: pointer;">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0">
                                             <i class="fas fa-filter me-2"></i>筛选条件
                                         </h6>
-                                        <i class="fas fa-chevron-down transition-rotate" id="filter-chevron"></i>
+                                        <i class="fas fa-chevron-down transition-rotate" id="filter-chevron" style="transform: rotate(180deg);"></i>
                                     </div>
                                 </div>
-                                <div class="collapse" id="filterCollapse">
+                                <div class="collapse show" id="filterCollapse">
                                     <div class="card-body">
                                         <div class="row align-items-center">
                                             <div class="col-md-2">
@@ -66,6 +65,23 @@
                                                 </select>
                                             </div>
                                             <div class="col-md-2">
+                                                <label class="form-label fw-500">客户姓名</label>
+                                                <input type="text" class="form-control" id="filter-customer-name" placeholder="请输入客户姓名">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">手机号码</label>
+                                                <input type="text" class="form-control" id="filter-customer-phone" placeholder="请输入手机号码">
+                                            </div>
+                                        </div>
+                                        <div class="row align-items-center mt-3">
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">健管师</label>
+                                                <select class="form-select" id="filter-staff">
+                                                    <option value="">全部健管师</option>
+                                                    <!-- 健管师选项将动态加载 -->
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4">
                                                 <label class="form-label fw-500">&nbsp;</label>
                                                 <div class="d-flex gap-1">
                                                     <button class="btn btn-primary btn-sm" onclick="applyFilters()">
@@ -818,8 +834,78 @@
             }
         </script>
         <script>
-            // 确保随访任务导航项被选中
+            // 筛选条件折叠功能
             document.addEventListener('DOMContentLoaded', function () {
+                const filterHeader = document.getElementById('filter-header');
+                const filterChevron = document.getElementById('filter-chevron');
+                const filterCollapse = document.getElementById('filterCollapse');
+
+                // 初始化Bootstrap折叠组件
+                if (filterCollapse && typeof bootstrap !== 'undefined') {
+                    const bsCollapse = new bootstrap.Collapse(filterCollapse, {
+                        toggle: false
+                    });
+
+                    // 监听折叠状态变化
+                    filterCollapse.addEventListener('shown.bs.collapse', function () {
+                        console.log('筛选条件展开');
+                        if (filterChevron) {
+                            filterChevron.style.transform = 'rotate(180deg)';
+                            filterChevron.style.transition = 'transform 0.3s ease';
+                        }
+                        if (filterHeader) {
+                            filterHeader.setAttribute('aria-expanded', 'true');
+                        }
+                    });
+
+                    filterCollapse.addEventListener('hidden.bs.collapse', function () {
+                        console.log('筛选条件折叠');
+                        if (filterChevron) {
+                            filterChevron.style.transform = 'rotate(0deg)';
+                            filterChevron.style.transition = 'transform 0.3s ease';
+                        }
+                        if (filterHeader) {
+                            filterHeader.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+
+                    // 手动处理点击事件，避免冲突
+                    if (filterHeader) {
+                        filterHeader.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            bsCollapse.toggle();
+                        });
+                    }
+                } else {
+                    // 如果Bootstrap不可用，使用简单的显示/隐藏
+                    if (filterHeader && filterCollapse) {
+                        filterHeader.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            const isExpanded = filterCollapse.classList.contains('show');
+                            
+                            if (isExpanded) {
+                                filterCollapse.classList.remove('show');
+                                if (filterChevron) {
+                                    filterChevron.style.transform = 'rotate(0deg)';
+                                }
+                                filterHeader.setAttribute('aria-expanded', 'false');
+                                console.log('筛选条件折叠');
+                            } else {
+                                filterCollapse.classList.add('show');
+                                if (filterChevron) {
+                                    filterChevron.style.transform = 'rotate(180deg)';
+                                }
+                                filterHeader.setAttribute('aria-expanded', 'true');
+                                console.log('筛选条件展开');
+                            }
+                        });
+                    }
+                }
+
+                // 加载客服人员选项
+                loadStaffFilterOptions();
+
+                // 确保随访任务导航项被选中
                 const taskNav = document.querySelector('.nav-pill[href="/followup-tasks"]');
                 if (taskNav) {
                     taskNav.classList.add('active');
@@ -829,6 +915,114 @@
                     }
                 }
             });
+
+            // 加载健管师筛选选项
+            async function loadStaffFilterOptions() {
+                try {
+                    const response = await fetch('/api/users/health-managers');
+                    if (!response.ok) {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+
+                    const users = await response.json();
+                    const filterSelect = document.getElementById('filter-staff');
+
+                    if (filterSelect && users) {
+                        // 清空现有选项（保留"全部健管师"）
+                        filterSelect.innerHTML = '<option value="">全部健管师</option>';
+
+                        // 如果users是数组，直接使用；如果不是，可能需要访问某个属性
+                        const userList = Array.isArray(users) ? users : (users.data || users.users || []);
+                        
+                        // 添加健管师选项
+                        userList.forEach(user => {
+                            const option = document.createElement('option');
+                            // 兼容不同的用户数据结构
+                            const userId = user.ID || user.id;
+                            const userName = user.Name || user.name || user.username;
+                            
+                            if (userId && userName) {
+                                option.value = userId;
+                                option.textContent = userName;
+                                filterSelect.appendChild(option);
+                            }
+                        });
+
+                        console.log(`加载了 ${userList.length} 个健管师选项`);
+                    }
+                } catch (error) {
+                    console.error('加载健管师筛选选项失败:', error);
+                }
+            }
+
+            // 快速日期范围设置函数
+            function setDateRangeAndUpdateButton(button, range) {
+                // 移除其他按钮的active类
+                document.querySelectorAll('.btn-outline-primary').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                // 给当前按钮添加active类
+                button.classList.add('active');
+
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                
+                const now = new Date();
+                let startTime = new Date();
+                let endTime = new Date();
+
+                switch (range) {
+                    case 'today':
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                    case 'yesterday':
+                        startTime.setDate(now.getDate() - 1);
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime.setDate(now.getDate() - 1);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                    case 'recent3':
+                        startTime.setDate(now.getDate() - 2);
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                    case 'week':
+                        const dayOfWeek = now.getDay();
+                        const startOfWeek = now.getDate() - dayOfWeek;
+                        startTime.setDate(startOfWeek);
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                    case 'month':
+                        startTime.setDate(1);
+                        startTime.setHours(0, 0, 0, 0);
+                        endTime = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                        endTime.setHours(23, 59, 59, 999);
+                        break;
+                }
+
+                // 格式化为datetime-local格式
+                if (startTimeInput) {
+                    startTimeInput.value = formatDateTimeLocal(startTime);
+                }
+                if (endTimeInput) {
+                    endTimeInput.value = formatDateTimeLocal(endTime);
+                }
+
+                console.log(`设置日期范围: ${range}, 开始时间: ${startTime}, 结束时间: ${endTime}`);
+            }
+
+            // 格式化日期为datetime-local格式
+            function formatDateTimeLocal(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                return `${year}-${month}-${day}T${hours}:${minutes}`;
+            }
         </script>
 </body>
 
