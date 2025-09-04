@@ -47,7 +47,6 @@ async function bootstrap() {
   // 配置静态文件服务
   app.use('/static', express.static(join(__dirname, '..', 'static')));
   app.use('/public', express.static(join(__dirname, '..', 'public')));
-  
   // 为富文本编辑器添加CSS文件的直接访问路由
   app.use('/css', express.static(join(__dirname, '..', 'public', 'css')));
   
