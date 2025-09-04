@@ -12,6 +12,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
 import { TelRecordQueryDto } from './dto/tel-record-query.dto';
+import { FollowupStatisticsQueryDto } from './dto/followup-statistics-query.dto';
 
 @ApiTags('statistics')
 @Controller('statistics')
@@ -529,6 +530,54 @@ export class StatisticsController {
   @ApiOperation({ summary: '获取任务类型选项' })
   async getTaskTypes() {
     this.logger.log('获取任务类型选项');
+    return this.statisticsService.getTaskTypes();
+  }
+
+  // 渲染随访统计报表页面
+  @Get('followup-statistics')
+  @UseGuards(AuthGuard)
+  @Render('statistics/followup-statistics')
+  async renderFollowupStatisticsPage(@Req() req) {
+    this.logger.log('Rendering followup-statistics page');
+    return { 
+      session: req.session,
+      currentPage: 'followup-statistics'
+    };
+  }
+
+  // 获取随访统计报表数据API
+  @Get('followup-statistics/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访统计报表数据' })
+  @ApiQuery({ name: 'startDate', required: true, description: '开始日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'endDate', required: true, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'dictIds', required: false, description: '任务类型ID，多个用逗号分隔' })
+  async getFollowupStatisticsData(@Query() query: FollowupStatisticsQueryDto) {
+    this.logger.log('获取随访统计报表数据', JSON.stringify(query));
+    
+    try {
+      const data = await this.statisticsService.getFollowupStatistics(query);
+      return {
+        code: 200,
+        message: '获取成功',
+        data,
+      };
+    } catch (error) {
+      this.logger.error('获取随访统计报表数据失败', error.stack);
+      return {
+        code: 500,
+        message: '获取失败',
+        error: error.message,
+      };
+    }
+  }
+
+  // 获取任务类型选项（用于随访统计报表筛选）
+  @Get('followup-statistics/task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务类型选项（用于随访统计报表筛选）' })
+  async getFollowupStatisticsTaskTypes() {
+    this.logger.log('获取随访统计报表任务类型选项');
     return this.statisticsService.getTaskTypes();
   }
 }

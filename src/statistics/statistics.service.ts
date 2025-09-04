@@ -15,6 +15,12 @@ import {
   SeatUserOptionDto,
   TaskTypeOptionDto
 } from './dto/tel-record-query.dto';
+import { 
+  FollowupStatisticsQueryDto, 
+  FollowupStatistic,
+  FollowupStatisticsSummary,
+  FollowupStatisticsResult
+} from './dto/followup-statistics-query.dto';
 
 @Injectable()
 export class StatisticsService {
@@ -2928,5 +2934,140 @@ export class StatisticsService {
       this.logger.error(`获取任务类型选项失败: ${error.message}`, error.stack);
       return [];
     }
+  }
+
+  /**
+   * 获取随访统计数据
+   */
+  async getFollowupStatistics(query: FollowupStatisticsQueryDto): Promise<FollowupStatisticsResult> {
+    const { startDate, endDate, dictIds } = query;
+    
+    this.logger.log(`获取随访统计数据: startDate=${startDate}, endDate=${endDate}, dictIds=${dictIds?.join(',') || 'all'}`);
+    
+    try {
+      // 先获取所有活跃的任务类型
+      let allTaskTypesQuery = 'SELECT id, name, sort_order FROM Followup_Task_Dict WHERE is_active = 1';
+      const allTaskTypesParams = [];
+      
+      if (dictIds && dictIds.length > 0) {
+        allTaskTypesQuery += ` AND id IN (${dictIds.map(() => '?').join(',')})`;
+        allTaskTypesParams.push(...dictIds.map(id => id.toString()));
+      }
+      
+      allTaskTypesQuery += ' ORDER BY sort_order, name';
+      
+      const allTaskTypes = await this.dataSource.query(allTaskTypesQuery, allTaskTypesParams);
+      
+      // 然后获取有数据的任务类型统计
+      let whereClause = 'ftd.is_active = 1 AND ft.startDateTime >= ? AND ft.startDateTime <= ?';
+      const params = [startDate + ' 00:00:00', endDate + ' 23:59:59'];
+      
+      if (dictIds && dictIds.length > 0) {
+        whereClause += ` AND ft.dict_id IN (${dictIds.map(() => '?').join(',')})`;
+        params.push(...dictIds.map(id => id.toString()));
+      }
+      
+      const sql = `
+        SELECT 
+          ftd.id as dict_id,
+          ftd.name as task_type,
+          ftd.sort_order,
+          COUNT(DISTINCT ft.id) as total_tasks,
+          SUM(CASE WHEN ft.status = 'completed' THEN 1 ELSE 0 END) as completed_tasks,
+          CASE 
+            WHEN COUNT(DISTINCT ft.id) > 0 THEN
+              ROUND(SUM(CASE WHEN ft.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT ft.id), 2)
+            ELSE 0 
+          END as completion_rate,
+          COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) as total_calls,
+          SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) as successful_calls,
+          CASE 
+            WHEN COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) > 0 THEN
+              ROUND(SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END), 2)
+            ELSE 0 
+          END as success_rate
+        FROM Followup_Task ft
+        JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        LEFT JOIN Followup_Record fr ON ft.id = fr.task_id
+        LEFT JOIN Tel_Record tr ON fr.recording_id = tr.id
+        WHERE ${whereClause}
+        GROUP BY ft.dict_id, ftd.name, ftd.sort_order
+        ORDER BY ftd.sort_order, ftd.name
+      `;
+      
+      this.logger.log(`执行SQL查询: ${sql}`);
+      this.logger.log(`查询参数: ${JSON.stringify(params)}`);
+      
+      const rawResults = await this.dataSource.query(sql, params);
+      
+      this.logger.log(`查询结果数量: ${rawResults.length}, 总任务类型数量: ${allTaskTypes.length}`);
+      
+      // 创建有数据的统计结果映射
+      const statisticsMap = new Map<number, FollowupStatistic>();
+      rawResults.forEach(row => {
+        statisticsMap.set(parseInt(row.dict_id), {
+          dictId: parseInt(row.dict_id),
+          taskType: row.task_type || '',
+          sortOrder: parseInt(row.sort_order) || 0,
+          totalTasks: parseInt(row.total_tasks) || 0,
+          completedTasks: parseInt(row.completed_tasks) || 0,
+          completionRate: parseFloat(row.completion_rate) || 0,
+          totalCalls: parseInt(row.total_calls) || 0,
+          successfulCalls: parseInt(row.successful_calls) || 0,
+          successRate: parseFloat(row.success_rate) || 0,
+        });
+      });
+      
+      // 合并所有任务类型，没有数据的显示为0
+      const statistics: FollowupStatistic[] = allTaskTypes.map(taskType => {
+        const existingStat = statisticsMap.get(parseInt(taskType.id));
+        return existingStat || {
+          dictId: parseInt(taskType.id),
+          taskType: taskType.name || '',
+          sortOrder: parseInt(taskType.sort_order) || 0,
+          totalTasks: 0,
+          completedTasks: 0,
+          completionRate: 0,
+          totalCalls: 0,
+          successfulCalls: 0,
+          successRate: 0,
+        };
+      });
+      
+      // 计算汇总数据
+      const summary = this.calculateSummary(statistics);
+      
+      const result = {
+        dateRange: { startDate, endDate },
+        statistics,
+        summary,
+      };
+      
+      this.logger.log(`返回统计结果: 共${statistics.length}个任务类型, 总任务数${summary.totalTasks}`);
+      return result;
+      
+    } catch (error) {
+      this.logger.error(`获取随访统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 计算汇总统计数据
+   */
+  private calculateSummary(statistics: FollowupStatistic[]): FollowupStatisticsSummary {
+    const totalTasks = statistics.reduce((sum, stat) => sum + stat.totalTasks, 0);
+    const totalCompletedTasks = statistics.reduce((sum, stat) => sum + stat.completedTasks, 0);
+    const totalCalls = statistics.reduce((sum, stat) => sum + stat.totalCalls, 0);
+    const totalSuccessfulCalls = statistics.reduce((sum, stat) => sum + stat.successfulCalls, 0);
+    
+    return {
+      totalTasks,
+      totalCompletedTasks,
+      totalCompletionRate: totalTasks > 0 ? Math.round((totalCompletedTasks / totalTasks) * 100 * 100) / 100 : 0,
+      totalCalls,
+      totalSuccessfulCalls,
+      totalSuccessRate: totalCalls > 0 ? Math.round((totalSuccessfulCalls / totalCalls) * 100 * 100) / 100 : 0,
+    };
   }
 }
