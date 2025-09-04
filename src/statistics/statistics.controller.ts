@@ -11,6 +11,7 @@ import { StatisticsService } from './statistics.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
+import { TelRecordQueryDto } from './dto/tel-record-query.dto';
 
 @ApiTags('statistics')
 @Controller('statistics')
@@ -474,5 +475,60 @@ export class StatisticsController {
       this.logger.error(`获取客户基本信息失败: ${error.message}`, error.stack);
       return [];
     }
+  }
+
+  // ===== 电话记录查询相关接口 =====
+
+  // 渲染电话记录查询页面
+  @Get('tel-records')
+  @UseGuards(AuthGuard)
+  @Render('statistics/tel-records')
+  async renderTelRecordsPage(@Req() req) {
+    this.logger.log('Rendering tel-records page');
+    return { session: req.session };
+  }
+
+  // 获取电话记录数据API
+  @Get('tel-records/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '查询电话记录数据' })
+  @ApiQuery({ name: 'taskStatus', required: false, description: '任务状态' })
+  @ApiQuery({ name: 'startDate', required: false, description: '开始日期' })
+  @ApiQuery({ name: 'endDate', required: false, description: '结束日期' })
+  @ApiQuery({ name: 'customerName', required: false, description: '客户姓名' })
+  @ApiQuery({ name: 'customerPhone', required: false, description: '客户电话' })
+  @ApiQuery({ name: 'seatUserId', required: false, description: '座席用户ID' })
+  @ApiQuery({ name: 'page', required: false, description: '页码' })
+  @ApiQuery({ name: 'pageSize', required: false, description: '每页大小' })
+  async getTelRecordsData(@Query() queryDto: TelRecordQueryDto) {
+    this.logger.log(`获取电话记录数据: ${JSON.stringify(queryDto)}`);
+    return this.statisticsService.getTelRecords(queryDto);
+  }
+
+  // 获取任务状态选项API
+  @Get('tel-records/task-statuses')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务状态选项' })
+  async getTaskStatuses() {
+    this.logger.log('获取任务状态选项');
+    return this.statisticsService.getTaskStatuses();
+  }
+
+  // 获取座席用户列表API
+  @Get('tel-records/seat-users')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取座席用户列表' })
+  async getSeatUsers() {
+    this.logger.log('获取座席用户列表');
+    return this.statisticsService.getSeatUsers();
+  }
+
+  // 获取任务类型选项API
+  @Get('tel-records/task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务类型选项' })
+  async getTaskTypes() {
+    this.logger.log('获取任务类型选项');
+    return this.statisticsService.getTaskTypes();
   }
 }

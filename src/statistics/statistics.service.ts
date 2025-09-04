@@ -7,6 +7,14 @@ import { Advice } from '../advice/entities/advice.entity';
 import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { 
+  TelRecordQueryDto, 
+  TelRecordListResponseDto, 
+  TelRecordResponseDto,
+  TaskStatusOptionDto,
+  SeatUserOptionDto,
+  TaskTypeOptionDto
+} from './dto/tel-record-query.dto';
 
 @Injectable()
 export class StatisticsService {
@@ -2676,6 +2684,249 @@ export class StatisticsService {
         staffList: [],
         summaryData: []
       };
+    }
+  }
+
+  /**
+   * 查询电话记录
+   */
+  async getTelRecords(queryDto: TelRecordQueryDto): Promise<TelRecordListResponseDto> {
+    this.logger.log(`查询电话记录: ${JSON.stringify(queryDto)}`);
+    
+    try {
+      // 构建查询条件
+      const whereConditions = [];
+      const params = [];
+      
+      // 任务状态筛选
+      if (queryDto.taskStatus) {
+        whereConditions.push('ft.status = ?');
+        params.push(queryDto.taskStatus);
+      }
+      
+      // 任务类型筛选
+      if (queryDto.taskTypeId) {
+        whereConditions.push('ft.dict_id = ?');
+        params.push(queryDto.taskTypeId);
+      }
+      
+      // 日期范围筛选
+      if (queryDto.startDate) {
+        whereConditions.push('DATE(FROM_UNIXTIME(tr.time)) >= ?');
+        params.push(queryDto.startDate);
+      }
+      
+      if (queryDto.endDate) {
+        whereConditions.push('DATE(FROM_UNIXTIME(tr.time)) <= ?');
+        params.push(queryDto.endDate);
+      }
+      
+      // 客户姓名模糊匹配
+      if (queryDto.customerName) {
+        whereConditions.push('c.name LIKE ?');
+        params.push(`%${queryDto.customerName}%`);
+      }
+      
+      // 客户电话模糊匹配
+      if (queryDto.customerPhone) {
+        whereConditions.push('(tr.caller LIKE ? OR tr.callee LIKE ?)');
+        params.push(`%${queryDto.customerPhone}%`, `%${queryDto.customerPhone}%`);
+      }
+      
+      // 座席筛选
+      if (queryDto.seatUserId) {
+        whereConditions.push('u.ID = ?');
+        params.push(queryDto.seatUserId);
+      }
+      
+      const whereClause = whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : '';
+      
+      // 查询总数
+      const countQuery = `
+        SELECT COUNT(DISTINCT tr.id) as total
+        FROM Tel_Record tr
+        INNER JOIN Followup_Record fr ON tr.id = fr.recording_id
+        INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+        INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        INNER JOIN Customer c ON ft.customer_id = c.ID
+        INNER JOIN User u ON ft.staff_id = u.ID AND u.TCCC_USER_ID IS NOT NULL
+        WHERE 1=1 ${whereClause}
+      `;
+      
+      const totalResult = await this.dataSource.query(countQuery, params);
+      const total = parseInt(totalResult[0]?.total || '0');
+      
+      // 查询数据
+      const page = queryDto.page || 1;
+      const pageSize = queryDto.pageSize || 20;
+      const offset = (page - 1) * pageSize;
+      
+      const dataQuery = `
+        SELECT DISTINCT
+          tr.id as tel_record_id,
+          tr.time as last_call_time,
+          tr.duration as call_duration,
+          tr.end_status,
+          CASE 
+            WHEN tr.end_status = 1 THEN '已接通'
+            WHEN tr.end_status = 2 THEN '未接听'
+            WHEN tr.end_status = 3 THEN '占线'
+            ELSE '呼叫失败'
+          END as last_call_result,
+          tr.caller,
+          tr.callee,
+          tr.record_url,
+          u.Name as seat_user_name,
+          c.name as customer_name,
+          ft.status as task_status,
+          ftd.name as task_type,
+          ft.startDateTime as task_start_time,
+          -- 客户电话处理：优先使用被叫号码，去除0086前缀
+          CASE 
+            WHEN tr.callee IS NOT NULL THEN REPLACE(tr.callee, '0086', '')
+            WHEN tr.caller IS NOT NULL THEN REPLACE(tr.caller, '0086', '')
+            ELSE ''
+          END as customer_phone
+        FROM Tel_Record tr
+        INNER JOIN Followup_Record fr ON tr.id = fr.recording_id
+        INNER JOIN Followup_Task ft ON fr.task_id = ft.id  
+        INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        INNER JOIN Customer c ON ft.customer_id = c.ID
+        INNER JOIN User u ON ft.staff_id = u.ID AND u.TCCC_USER_ID IS NOT NULL
+        WHERE 1=1 ${whereClause}
+        ORDER BY tr.time DESC
+        LIMIT ? OFFSET ?
+      `;
+      
+      const dataParams = [...params, pageSize, offset];
+      const dataResult = await this.dataSource.query(dataQuery, dataParams);
+      
+      // 转换数据格式
+      const data: TelRecordResponseDto[] = dataResult.map(row => ({
+        id: row.tel_record_id.toString(),
+        seatUserName: row.seat_user_name || '',
+        customerName: row.customer_name || '',
+        customerPhone: row.customer_phone || '',
+        taskStatus: row.task_status || '',
+        taskType: row.task_type || '',
+        taskStartTime: row.task_start_time || '',
+        lastCallTime: row.last_call_time || '',
+        lastCallResult: row.last_call_result || '',
+        callDuration: parseInt(row.call_duration || '0'),
+        recordUrl: row.record_url || ''
+      }));
+      
+      this.logger.log(`查询到 ${data.length} 条电话记录，总数: ${total}`);
+      
+      return {
+        data,
+        total,
+        page,
+        pageSize
+      };
+      
+    } catch (error) {
+      this.logger.error(`查询电话记录失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取任务状态选项
+   */
+  async getTaskStatuses(): Promise<TaskStatusOptionDto[]> {
+    this.logger.log('获取任务状态选项');
+    
+    try {
+      const query = `
+        SELECT DISTINCT status as value, status as label
+        FROM Followup_Task
+        WHERE status IS NOT NULL AND status != ''
+        ORDER BY status
+      `;
+      
+      const result = await this.dataSource.query(query);
+      
+      // 状态映射
+      const statusMap = {
+        'pending': '待处理',
+        'in_progress': '进行中', 
+        'completed': '已完成',
+        'cancelled': '已取消'
+      };
+      
+      const statuses: TaskStatusOptionDto[] = result.map(row => ({
+        value: row.value,
+        label: statusMap[row.value] || row.value
+      }));
+      
+      this.logger.log(`获取到 ${statuses.length} 个任务状态选项`);
+      return statuses;
+      
+    } catch (error) {
+      this.logger.error(`获取任务状态选项失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
+   * 获取座席用户列表
+   */
+  async getSeatUsers(): Promise<SeatUserOptionDto[]> {
+    this.logger.log('获取座席用户列表');
+    
+    try {
+      const query = `
+        SELECT DISTINCT u.ID as id, u.Name as name, u.TCCC_USER_ID as tccc_user_id
+        FROM User u
+        WHERE u.TCCC_USER_ID IS NOT NULL AND u.TCCC_USER_ID != ''
+        ORDER BY u.Name
+      `;
+      
+      const result = await this.dataSource.query(query);
+      
+      const users: SeatUserOptionDto[] = result.map(row => ({
+        id: parseInt(row.id),
+        name: row.name || '',
+        tcccUserId: row.tccc_user_id || ''
+      }));
+      
+      this.logger.log(`获取到 ${users.length} 个座席用户`);
+      return users;
+      
+    } catch (error) {
+      this.logger.error(`获取座席用户列表失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
+   * 获取任务类型选项
+   */
+  async getTaskTypes(): Promise<TaskTypeOptionDto[]> {
+    this.logger.log('获取任务类型选项');
+    
+    try {
+      const query = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_active = 1
+        ORDER BY sort_order, id
+      `;
+      
+      const result = await this.dataSource.query(query);
+      
+      const taskTypes: TaskTypeOptionDto[] = result.map(row => ({
+        id: parseInt(row.id),
+        name: row.name || ''
+      }));
+      
+      this.logger.log(`获取到 ${taskTypes.length} 个任务类型`);
+      return taskTypes;
+      
+    } catch (error) {
+      this.logger.error(`获取任务类型选项失败: ${error.message}`, error.stack);
+      return [];
     }
   }
 }

@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随访电话记录 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body { 
+      background: #f8fafc; 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    .dashboard-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem 0; margin-bottom: 1rem; }
+    .dashboard-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
+    .dashboard-subtitle { opacity: 0.9; margin-top: 0.25rem; font-size: 0.875rem; }
+    
+    /* 筛选区域 */
+    .filter-container { background: white; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; }
+    .form-control, .form-select { border: 1px solid #d1d5db; border-radius: 6px; padding: 0.5rem 0.75rem; height: 38px; font-size: 0.875rem; transition: all 0.2s; }
+    .form-control:focus, .form-select:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 0.5rem 1.5rem; border-radius: 6px; font-weight: 600; height: 38px; font-size: 0.875rem; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); }
+    .btn-secondary { background: #6b7280; border: 1px solid #6b7280; color: white; padding: 0.5rem 1.25rem; border-radius: 6px; font-weight: 500; height: 38px; font-size: 0.875rem; }
+    .btn-secondary:hover { background: #4b5563; border-color: #4b5563; }
+    
+    /* 表格样式 */
+    .table-container { 
+      background: white; 
+      border-radius: 16px; 
+      overflow: hidden; 
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .table-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
+    .table-header-title { font-size: 1.125rem; font-weight: 600; color: #1f2937; margin: 0; }
+    .table-responsive { flex: 1; overflow-y: auto; min-height: 0; }
+    .table { margin: 0; height: 100%; }
+    .table thead th { background: #f8fafc; border: none; padding: 0.75rem 1rem; font-weight: 600; color: #374151; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .table tbody td { padding: 0.5rem 1rem; border-color: #f1f5f9; vertical-align: middle; }
+    .table tbody tr:hover { background: #f8fafc; }
+    
+    /* 状态标签样式 */
+    .status-badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 12px; font-weight: 500; font-size: 0.6875rem; text-transform: uppercase; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-in-progress { background: #dbeafe; color: #1e40af; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-cancelled { background: #fee2e2; color: #991b1b; }
+    
+    /* 通话结果标签样式 */
+    .call-result-badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 12px; font-weight: 500; font-size: 0.6875rem; }
+    .call-connected { background: #dcfce7; color: #166534; }
+    .call-not-answered { background: #fee2e2; color: #991b1b; }
+    .call-busy { background: #fef3c7; color: #92400e; }
+    .call-failed { background: #f3f4f6; color: #374151; }
+    
+    /* 基础下拉框样式 */
+    .form-select {
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      color: #374151;
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23374151' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 16px 12px;
+      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+    }
+    .form-select:focus {
+      border-color: #667eea;
+      outline: 0;
+      box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    .form-select:hover {
+      border-color: #9ca3af;
+    }
+    .form-select option {
+      color: #374151;
+      background-color: #ffffff;
+    }
+    
+    /* 分页样式 */
+    .pagination-container { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #f8fafc; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
+    .pagination-info { color: #6b7280; font-size: 0.875rem; }
+    .pagination { margin: 0; }
+    .page-link { border: 1px solid #d1d5db; color: #374151; padding: 0.5rem 0.75rem; }
+    .page-link:hover { background: #f3f4f6; color: #667eea; border-color: #667eea; }
+    .page-item.active .page-link { background: #667eea; border-color: #667eea; }
+    
+    /* 加载状态 */
+    .loading { text-align: center; padding: 2rem; color: #6b7280; }
+    .loading i { font-size: 2rem; margin-bottom: 1rem; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    /* 空状态 */
+    .empty-state { text-align: center; padding: 3rem; color: #6b7280; }
+    .empty-state i { font-size: 3rem; margin-bottom: 1rem; color: #d1d5db; }
+    
+    /* 弹窗详情样式 */
+    .call-detail-info {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 1px solid #e2e8f0;
+    }
+    .info-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .info-item:last-child {
+      margin-bottom: 0;
+    }
+    .info-label {
+      font-weight: 600;
+      color: #374151;
+      margin-right: 0.5rem;
+      margin-bottom: 0;
+      min-width: 80px;
+    }
+    .info-value {
+      color: #1f2937;
+      font-weight: 500;
+    }
+    .call-records-table .table {
+      margin-bottom: 0;
+    }
+    .call-records-table .table thead th {
+      background: #f1f5f9;
+      border-bottom: 2px solid #e2e8f0;
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.8125rem;
+    }
+    .call-records-table .table tbody td {
+      padding: 0.625rem 0.75rem;
+      border-color: #f1f5f9;
+      vertical-align: middle;
+      font-size: 0.875rem;
+    }
+    .modal-lg {
+      max-width: 800px;
+    }
+    
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .dashboard-title { font-size: 1.5rem; }
+      .table-responsive { font-size: 0.875rem; }
+      .filter-container .row > .col-md-2, .filter-container .row > .col-md-3 { margin-bottom: 1rem; }
+      .modal-lg { max-width: 95%; }
+      .info-item { flex-direction: column; align-items: flex-start; }
+      .info-label { min-width: auto; margin-bottom: 0.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/header-helper.ejs'); %>
+  
+  <!-- 页头 -->
+  <div class="dashboard-header">
+    <div class="container">
+      <h1 class="dashboard-title">随访电话记录</h1>
+      <p class="dashboard-subtitle">查询和管理随访电话记录</p>
+    </div>
+  </div>
+  
+  <div class="container" style="flex: 1; display: flex; flex-direction: column;">
+    <!-- 筛选器 -->
+    <div class="filter-container">
+      <!-- 第一排：任务状态 + 任务类型 + 开始时间 + 结束时间 -->
+      <div class="row g-2 mb-2">
+        <div class="col-md-3">
+          <select id="taskStatus" class="form-select">
+            <option value="">任务状态：不限制</option>
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select id="taskType" class="form-select">
+            <option value="">任务类型：不限制</option>
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-3">
+          <input id="startDate" type="date" class="form-control" placeholder="开始日期" />
+        </div>
+        <div class="col-md-3">
+          <input id="endDate" type="date" class="form-control" placeholder="结束日期" />
+        </div>
+      </div>
+      <!-- 第二排：客户姓名 + 客户电话 + 座席 + 按钮 -->
+      <div class="row g-2 align-items-center">
+        <div class="col-md-3">
+          <input id="customerName" type="text" class="form-control" placeholder="客户姓名：模糊匹配" />
+        </div>
+        <div class="col-md-3">
+          <input id="customerPhone" type="text" class="form-control" placeholder="客户电话：模糊匹配" />
+        </div>
+        <div class="col-md-3">
+          <select id="seatUser" class="form-select">
+            <option value="">座席：不限制</option>
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button id="queryBtn" class="btn btn-primary flex-fill">
+            <i class="fas fa-search me-1"></i>查询
+          </button>
+          <button id="resetBtn" class="btn btn-secondary flex-fill">
+            <i class="fas fa-redo me-1"></i>重置
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 数据表格 -->
+    <div class="table-container">
+      <div class="table-header">
+        <h5 class="table-header-title">电话记录列表</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>座席姓名</th>
+              <th>客户姓名</th>
+              <th>客户电话</th>
+              <th>任务状态</th>
+              <th>任务类型</th>
+              <th>任务开始时间</th>
+              <th>最后拨打时间</th>
+              <th>最后拨打结果</th>
+              <th>通话时长</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="10" class="empty-state">
+                <i class="fas fa-search"></i><br>
+                请设置查询条件并点击查询
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- 分页 -->
+      <div class="pagination-container" id="paginationContainer" style="display: none;">
+        <div class="pagination-info" id="paginationInfo"></div>
+        <nav>
+          <ul class="pagination" id="pagination"></ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通话记录详情弹窗 -->
+  <div class="modal fade" id="callDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">通话记录</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <!-- 基本信息 -->
+          <div class="call-detail-info mb-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="info-item">
+                  <label class="info-label">任务类型：</label>
+                  <span id="detailTaskType" class="info-value">-</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="info-item">
+                  <label class="info-label">任务状态：</label>
+                  <span id="detailTaskStatus" class="info-value">-</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="info-item">
+                  <label class="info-label">客户姓名：</label>
+                  <span id="detailCustomerName" class="info-value">-</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="info-item">
+                  <label class="info-label">客户电话：</label>
+                  <span id="detailCustomerPhone" class="info-value">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 音频播放器区域 -->
+          <div id="audioPlayerContainer" class="audio-player-container mb-4">
+            <div class="card">
+              <div class="card-header d-flex align-items-center">
+                <i class="fas fa-headphones me-2 text-primary"></i>
+                <h6 class="mb-0">录音播放</h6>
+              </div>
+              <div class="card-body text-center">
+                <audio id="audioPlayer" controls class="w-100" preload="metadata">
+                  您的浏览器不支持音频播放器。
+                </audio>
+                <div class="mt-2 text-muted small">
+                  <i class="fas fa-info-circle me-1"></i>
+                  点击播放按钮开始播放录音
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 通话详情表格 -->
+          <div class="call-records-table">
+            <h6 class="mb-3">通话详情</h6>
+            <div class="table-responsive">
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th>拨打座席</th>
+                    <th>拨打时间</th>
+                    <th>通话结果</th>
+                    <th>通话时长</th>
+                  </tr>
+                </thead>
+                <tbody id="callRecordsBody">
+                  <!-- 动态加载通话记录 -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let totalRecords = 0;
+    
+    $(function() {
+      initSelectors();
+      loadDropdownData();
+      setDefault7Days();
+      
+      // 页面加载后自动查询默认7天数据
+      setTimeout(function() {
+        loadData();
+      }, 500); // 等待下拉数据加载完成
+      
+      // 查询按钮
+      $('#queryBtn').on('click', function() {
+        currentPage = 1;
+        loadData();
+      });
+      
+      // 重置按钮
+      $('#resetBtn').on('click', function() {
+        $('#taskStatus').val('').trigger('change');
+        $('#taskType').val('').trigger('change');
+        $('#customerName').val('');
+        $('#customerPhone').val('');
+        $('#seatUser').val('').trigger('change');
+        currentPage = 1;
+        
+        // 设置默认7天时间范围
+        setDefault7Days();
+        
+        // 清空表格
+        $('#tableBody').html(`
+          <tr>
+            <td colspan="10" class="empty-state">
+              <i class="fas fa-search"></i><br>
+              请设置查询条件并点击查询
+            </td>
+          </tr>
+        `);
+        $('#paginationContainer').hide();
+      });
+      
+      // 回车键查询
+      $('#customerName, #customerPhone').on('keypress', function(e) {
+        if (e.which === 13) {
+          currentPage = 1;
+          loadData();
+        }
+      });
+    });
+    
+    function initSelectors() {
+      // 基础select元素不需要特殊初始化
+      // 已使用原生HTML select元素
+    }
+    
+    function loadDropdownData() {
+      // 加载任务状态选项
+      $.get('/statistics/tel-records/task-statuses').done(function(statuses) {
+        const $select = $('#taskStatus');
+        $select.empty().append('<option value="">任务状态：不限制</option>');
+        statuses.forEach(function(status) {
+          $select.append(`<option value="${status.value}">${status.label}</option>`);
+        });
+        $select.trigger('change');
+      }).fail(function() {
+        console.warn('加载任务状态失败');
+      });
+      
+      // 加载任务类型选项
+      $.get('/statistics/tel-records/task-types').done(function(taskTypes) {
+        const $select = $('#taskType');
+        $select.empty().append('<option value="">任务类型：不限制</option>');
+        taskTypes.forEach(function(taskType) {
+          $select.append(`<option value="${taskType.id}">${taskType.name}</option>`);
+        });
+        $select.trigger('change');
+      }).fail(function() {
+        console.warn('加载任务类型失败');
+      });
+      
+      // 加载座席列表
+      $.get('/statistics/tel-records/seat-users').done(function(users) {
+        const $select = $('#seatUser');
+        $select.empty().append('<option value="">座席：不限制</option>');
+        users.forEach(function(user) {
+          $select.append(`<option value="${user.id}">${user.name}</option>`);
+        });
+        $select.trigger('change');
+      }).fail(function() {
+        console.warn('加载座席列表失败');
+      });
+    }
+    
+    function setDefault7Days() {
+      const today = new Date();
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(today.getDate() - 6); // 包括今天共7天
+      
+      const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+      
+      $('#startDate').val(formatDate(sevenDaysAgo));
+      $('#endDate').val(formatDate(today));
+    }
+    
+    function loadData() {
+      const params = {
+        taskStatus: $('#taskStatus').val(),
+        taskTypeId: $('#taskType').val(),
+        startDate: $('#startDate').val(),
+        endDate: $('#endDate').val(),
+        customerName: $('#customerName').val().trim(),
+        customerPhone: $('#customerPhone').val().trim(),
+        seatUserId: $('#seatUser').val(),
+        page: currentPage,
+        pageSize: pageSize
+      };
+      
+      // 显示加载状态
+      $('#tableBody').html(`
+        <tr>
+          <td colspan="10" class="loading">
+            <i class="fas fa-spinner fa-spin"></i><br>
+            正在查询数据...
+          </td>
+        </tr>
+      `);
+      $('#paginationContainer').hide();
+      
+      $('#queryBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>查询中...');
+      
+      $.get('/statistics/tel-records/data', params).done(function(response) {
+        if (response.data && response.data.length > 0) {
+          renderTable(response.data);
+          renderPagination(response);
+          $('#paginationContainer').show();
+        } else {
+          $('#tableBody').html(`
+            <tr>
+              <td colspan="10" class="empty-state">
+                <i class="fas fa-inbox"></i><br>
+                暂无符合条件的记录
+              </td>
+            </tr>
+          `);
+          $('#paginationContainer').hide();
+        }
+      }).fail(function(xhr) {
+        console.error('查询失败:', xhr);
+        $('#tableBody').html(`
+          <tr>
+            <td colspan="10" class="empty-state">
+              <i class="fas fa-exclamation-triangle text-warning"></i><br>
+              查询失败，请稍后重试
+            </td>
+          </tr>
+        `);
+        $('#paginationContainer').hide();
+      }).always(function() {
+        $('#queryBtn').prop('disabled', false).html('<i class="fas fa-search me-2"></i>查询');
+      });
+    }
+    
+    function renderTable(data) {
+      let html = '';
+      data.forEach(function(record, index) {
+        const detailButton = `<button class="btn btn-primary btn-sm" onclick="showCallDetail(${index})">
+          <i class="fas fa-eye"></i> 查看
+        </button>`;
+          
+        html += `
+          <tr data-record-index="${index}">
+            <td><strong>${record.seatUserName || '-'}</strong></td>
+            <td>${record.customerName || '-'}</td>
+            <td>${formatPhoneNumber(record.customerPhone) || '-'}</td>
+            <td>${renderStatusBadge(record.taskStatus)}</td>
+            <td>${record.taskType || '-'}</td>
+            <td>${formatDateTime(record.taskStartTime)}</td>
+            <td>${formatDateTime(record.lastCallTime)}</td>
+            <td>${renderCallResultBadge(record.lastCallResult)}</td>
+            <td>${formatDuration(record.callDuration)}</td>
+            <td>${detailButton}</td>
+          </tr>
+        `;
+      });
+      $('#tableBody').html(html);
+      
+      // 将数据存储在全局变量中供详情弹窗使用
+      window.currentRecords = data;
+    }
+    
+    function renderPagination(response) {
+      currentPage = response.page || 1;
+      pageSize = response.pageSize || 20;
+      totalRecords = response.total || 0;
+      
+      const totalPages = Math.ceil(totalRecords / pageSize);
+      const startRecord = (currentPage - 1) * pageSize + 1;
+      const endRecord = Math.min(currentPage * pageSize, totalRecords);
+      
+      // 更新分页信息
+      $('#paginationInfo').text(`显示第 ${startRecord}-${endRecord} 条，共 ${totalRecords} 条记录`);
+      
+      // 生成分页按钮
+      let paginationHtml = '';
+      
+      // 上一页
+      if (currentPage > 1) {
+        paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">上一页</a></li>`;
+      }
+      
+      // 页码
+      const maxVisiblePages = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      
+      if (endPage - startPage + 1 < maxVisiblePages) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+      }
+      
+      for (let i = startPage; i <= endPage; i++) {
+        const activeClass = i === currentPage ? 'active' : '';
+        paginationHtml += `<li class="page-item ${activeClass}"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+      }
+      
+      // 下一页
+      if (currentPage < totalPages) {
+        paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">下一页</a></li>`;
+      }
+      
+      $('#pagination').html(paginationHtml);
+    }
+    
+    function changePage(page) {
+      if (page !== currentPage) {
+        currentPage = page;
+        loadData();
+      }
+    }
+    
+    function renderStatusBadge(status) {
+      const statusMap = {
+        'pending': { class: 'status-pending', text: '待处理' },
+        'in_progress': { class: 'status-in-progress', text: '进行中' },
+        'completed': { class: 'status-completed', text: '已完成' },
+        'cancelled': { class: 'status-cancelled', text: '已取消' }
+      };
+      
+      const statusInfo = statusMap[status] || { class: 'status-pending', text: status || '未知' };
+      return `<span class="status-badge ${statusInfo.class}">${statusInfo.text}</span>`;
+    }
+    
+    function renderCallResultBadge(result) {
+      const resultMap = {
+        '已接通': { class: 'call-connected', text: '已接通' },
+        '未接听': { class: 'call-not-answered', text: '未接听' },
+        '占线': { class: 'call-busy', text: '占线' },
+        '呼叫失败': { class: 'call-failed', text: '呼叫失败' }
+      };
+      
+      const resultInfo = resultMap[result] || { class: 'call-failed', text: result || '未知' };
+      return `<span class="call-result-badge ${resultInfo.class}">${resultInfo.text}</span>`;
+    }
+    
+    function formatPhoneNumber(phone) {
+      if (!phone) return '';
+      // 去除0086前缀
+      return phone.replace(/^0086/, '');
+    }
+    
+    function formatDateTime(timestamp) {
+      if (!timestamp) return '-';
+      
+      // 如果是时间戳（数字），转换为日期
+      let date;
+      if (typeof timestamp === 'number') {
+        date = new Date(timestamp * 1000); // Unix时间戳转换
+      } else {
+        date = new Date(timestamp);
+      }
+      
+      if (isNaN(date.getTime())) return '-';
+      
+      return date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+    
+    function formatDuration(duration) {
+      if (!duration || duration <= 0) return '-';
+      
+      const minutes = Math.floor(duration / 60);
+      const seconds = duration % 60;
+      
+      if (minutes > 0) {
+        return `${minutes}分${seconds}秒`;
+      } else {
+        return `${seconds}秒`;
+      }
+    }
+    
+    function showCallDetail(recordIndex) {
+      if (!window.currentRecords || !window.currentRecords[recordIndex]) {
+        console.error('记录不存在');
+        return;
+      }
+      
+      const record = window.currentRecords[recordIndex];
+      
+      // 填充基本信息
+      $('#detailTaskType').text(record.taskType || '-');
+      $('#detailTaskStatus').html(renderStatusBadge(record.taskStatus));
+      $('#detailCustomerName').text(record.customerName || '-');
+      $('#detailCustomerPhone').text(formatPhoneNumber(record.customerPhone) || '-');
+      
+      // 模拟通话记录数据 - 在实际项目中这里应该从后端获取
+      const callRecords = [
+        {
+          seatUserName: record.seatUserName,
+          callTime: record.lastCallTime,
+          callResult: record.lastCallResult,
+          duration: record.callDuration,
+          recordUrl: record.recordUrl
+        }
+      ];
+      
+      // 渲染通话记录表格
+      renderCallRecords(callRecords);
+      
+      // 自动加载第一个有录音的通话记录到音频播放器
+      const firstCallWithRecord = callRecords.find(call => call.recordUrl);
+      if (firstCallWithRecord && firstCallWithRecord.recordUrl) {
+        loadAudioToPlayer(firstCallWithRecord.recordUrl);
+      }
+      
+      // 显示弹窗
+      $('#callDetailModal').modal('show');
+    }
+    
+    function renderCallRecords(callRecords) {
+      let html = '';
+      
+      if (!callRecords || callRecords.length === 0) {
+        html = `
+          <tr>
+            <td colspan="4" class="text-center text-muted">暂无通话记录</td>
+          </tr>
+        `;
+      } else {
+        callRecords.forEach(function(call) {
+          html += `
+            <tr>
+              <td>${call.seatUserName || '-'}</td>
+              <td>${formatDateTime(call.callTime)}</td>
+              <td>${renderCallResultBadge(call.callResult)}</td>
+              <td>${formatDuration(call.duration)}</td>
+            </tr>
+          `;
+        });
+      }
+      
+      $('#callRecordsBody').html(html);
+    }
+    
+    function loadAudioToPlayer(recordUrl) {
+      if (!recordUrl) {
+        return;
+      }
+      
+      const audioPlayer = $('#audioPlayer');
+      
+      // 清空之前的音频源
+      audioPlayer.empty();
+      
+      // 添加新的音频源
+      audioPlayer.append(`
+        <source src="${recordUrl}" type="audio/mpeg">
+        <source src="${recordUrl}" type="audio/wav">
+        <source src="${recordUrl}" type="audio/mp3">
+        您的浏览器不支持音频播放器。
+      `);
+      
+      // 重新加载音频元素
+      audioPlayer[0].load();
+    }
+    
+    $(document).ready(function() {
+      // 弹窗关闭时停止音频播放
+      $('#callDetailModal').on('hidden.bs.modal', function() {
+        const audioPlayer = $('#audioPlayer')[0];
+        if (audioPlayer && !audioPlayer.paused) {
+          audioPlayer.pause();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
