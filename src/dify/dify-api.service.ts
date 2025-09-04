@@ -105,19 +105,38 @@ export class DifyApiService {
   }
 
   /**
-   * 执行Dify工作流（外部传入完整inputs与API Key）
+   * 执行Dify工作流（外部传入完整inputs与API Key），支持重试机制
    * @param inputs 已拼接好的工作流输入
    * @param apiKey Dify工作流对应的API Key
    * @returns 工作流执行结果
    */
   async runWorkflow(inputs: Record<string, any>, apiKey: string): Promise<any> {
+    this.logger.log(`开始执行Dify工作流`);
+
+    return retry(
+      async () => {
+        return this.performWorkflowRun(inputs, apiKey);
+      },
+      RETRY_CONFIGS.API_CALL,
+      this.logger,
+      `执行Dify工作流`
+    );
+  }
+
+  /**
+   * 执行实际的工作流运行操作
+   * @param inputs 已拼接好的工作流输入
+   * @param apiKey Dify工作流对应的API Key
+   * @returns 工作流执行结果
+   */
+  private async performWorkflowRun(inputs: Record<string, any>, apiKey: string): Promise<any> {
     try {
       const resolvedWorkflowUrl = this.configService.get(
         "DIFY_WORKFLOW_URL",
         "https://api.dify.ai/v1/workflows/run"
       );
 
-      this.logger.log(`开始执行Dify工作流，URL: ${resolvedWorkflowUrl}`);
+      this.logger.log(`执行Dify工作流，URL: ${resolvedWorkflowUrl}`);
 
       const requestData = {
         inputs,
@@ -145,79 +164,14 @@ export class DifyApiService {
         throw new Error("工作流执行响应为空");
       }
     } catch (error) {
-      this.logger.error(`执行Dify工作流失败: ${error.message}`, error.stack);
+      this.logger.error(`执行Dify工作流失败: ${error.message}`);
       if (error.response) {
         this.logger.error(
           `Dify API响应: ${JSON.stringify(error.response.data)}`
         );
       }
-      throw new HttpException(
-        `工作流执行失败: ${error.message}`,
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
 
-  /**
-   * 处理健康记录数据并生成AI分析
-   * @param healthRecordData 健康记录数据
-   * @param orderId 订单ID
-   * @returns AI分析结果
-   */
-  async processHealthRecord(
-    healthRecordData: any,
-    orderId: string,
-    options?: {
-      extraInputs?: Record<string, any>;
-    }
-  ): Promise<any> {
-    try {
-      this.logger.log(`开始处理订单 ${orderId} 的健康记录数据`);
-
-      // 1. 上传健康记录数据
-      const effectiveApiKey = this.configService.get(
-        "DIFY_API_KEY_Summary_AiDify",
-        ""
-      );
-      const fileId = await this.uploadFile(
-        healthRecordData,
-        `health-record-${orderId}.json`,
-        effectiveApiKey
-      );
-
-      // 2. 执行工作流
-      const inputs = {
-        // 由调用方可完全覆盖/传入，但此处提供常用文件输入封装
-        customerFileJson: {
-          transfer_method: "local_file",
-          upload_file_id: fileId,
-          type: "custom",
-        },
-        order_id: orderId,
-        ...(options?.extraInputs || {}),
-      };
-      //工作流输出参数
-      const workflowResult = await this.runWorkflow(inputs, effectiveApiKey);
-
-      // 3. 解析结果
-      let analysisResult = workflowResult?.text;
-
-      // 4. 如果结果是字符串，尝试解析为JSON
-      if (typeof analysisResult === "string") {
-        try {
-          analysisResult = JSON.parse(analysisResult);
-        } catch (parseError) {
-          this.logger.warn("无法解析工作流结果为JSON，保持原始格式");
-        }
-      }
-
-      this.logger.log(`订单 ${orderId} 的健康记录处理完成`);
-      return analysisResult;
-    } catch (error) {
-      this.logger.error(
-        `处理订单 ${orderId} 的健康记录失败: ${error.message}`,
-        error.stack
-      );
+      // 重新抛出错误，让重试机制处理
       throw error;
     }
   }

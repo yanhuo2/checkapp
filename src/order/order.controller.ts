@@ -17,22 +17,17 @@ import {
   ApiParam,
   ApiBody,
 } from "@nestjs/swagger";
-import { InjectQueue } from "@nestjs/bullmq";
-import { Queue } from "bullmq";
 import { OrderService } from "./order.service";
 import { Order } from "./entities/order.entity";
 import { PaginationDto, PaginatedResponseDto } from "./dto/pagination.dto";
 import { TimeRangeQueryDto } from "./dto/time-range-query.dto";
-import { QUEUE_NAMES } from "../common/queue/queue.constants";
-import { HealthRecordProcessJob } from "./processors/health-record.processor";
+import { OrderIdsQueryDto } from "./dto/order-ids-query.dto";
 
 @ApiTags("order")
 @Controller("api/orders")
 export class OrderController {
   constructor(
-    private readonly orderService: OrderService,
-    @InjectQueue(QUEUE_NAMES.HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
+    private readonly orderService: OrderService
   ) {}
 
   @Post()
@@ -707,51 +702,83 @@ export class OrderController {
     }
   }
 
-  @Get("queue/status")
-  @ApiOperation({ summary: "获取健康记录处理队列状态" })
+  /**
+   * 批量处理指定订单ID列表的健康档案
+   */
+  @Post("batch-process-health-records-by-ids")
+  @ApiOperation({
+    summary: "批量处理指定订单ID列表的健康档案",
+    description: "根据提供的订单ID列表，批量处理健康档案数据并生成AI分析",
+  })
+  @ApiBody({
+    type: OrderIdsQueryDto,
+    description: "订单ID列表查询参数",
+  })
   @ApiResponse({
     status: 200,
-    description: "队列状态信息",
+    description: "批量处理成功",
     schema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "队列名称" },
-        waiting: { type: "number", description: "等待中的任务数量" },
-        active: { type: "number", description: "正在处理的任务数量" },
-        completed: { type: "number", description: "已完成的任务数量" },
-        failed: { type: "number", description: "失败的任务数量" },
-        delayed: { type: "number", description: "延迟的任务数量" },
-        paused: { type: "boolean", description: "队列是否暂停" },
+        success: { type: "boolean" },
+        data: {
+          type: "object",
+          properties: {
+            total: { type: "number", description: "总订单数" },
+            success: { type: "number", description: "处理成功数" },
+            failed: { type: "number", description: "处理失败数" },
+            results: {
+              type: "array",
+              description: "详细结果列表",
+              items: {
+                type: "object",
+                properties: {
+                  success: { type: "boolean" },
+                  orderId: { type: "string" },
+                  message: { type: "string" },
+                  error: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        message: { type: "string" },
       },
     },
   })
-  @ApiResponse({ status: 500, description: "Internal server error" })
-  async getQueueStatus() {
+  @ApiResponse({ status: 400, description: "请求参数无效" })
+  @ApiResponse({ status: 500, description: "服务器内部错误" })
+  async batchProcessHealthRecordsByIds(
+    @Body() orderIdsQuery: OrderIdsQueryDto
+  ): Promise<{
+    success: boolean;
+    data: {
+      total: number;
+      success: number;
+      failed: number;
+      results: Array<{
+        success: boolean;
+        orderId: string;
+        message?: string;
+        error?: string;
+      }>;
+    };
+    message: string;
+  }> {
     try {
-      const [waiting, active, completed, failed, delayed] = await Promise.all([
-        this.healthRecordQueue.getWaiting(),
-        this.healthRecordQueue.getActive(),
-        this.healthRecordQueue.getCompleted(),
-        this.healthRecordQueue.getFailed(),
-        this.healthRecordQueue.getDelayed(),
-      ]);
-
-      const isPaused = await this.healthRecordQueue.isPaused();
+      const result =
+        await this.orderService.batchProcessOrdersHealthRecordByIds(orderIdsQuery);
 
       return {
-        name: QUEUE_NAMES.HEALTH_RECORD_PROCESSING,
-        waiting: waiting.length,
-        active: active.length,
-        completed: completed.length,
-        failed: failed.length,
-        delayed: delayed.length,
-        paused: isPaused,
+        success: true,
+        data: result,
+        message: `批量处理完成，总计 ${result.total} 个订单，成功 ${result.success} 个，失败 ${result.failed} 个`,
       };
     } catch (error) {
       throw new HttpException(
         {
           success: false,
-          message: `获取队列状态失败: ${error.message}`,
+          message: `批量处理失败: ${error.message}`,
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR
@@ -759,87 +786,4 @@ export class OrderController {
     }
   }
 
-  @Post("queue/pause")
-  @ApiOperation({ summary: "暂停健康记录处理队列" })
-  @ApiResponse({ status: 200, description: "队列已暂停" })
-  @ApiResponse({ status: 500, description: "Internal server error" })
-  async pauseQueue() {
-    try {
-      await this.healthRecordQueue.pause();
-      return { success: true, message: "队列已暂停" };
-    } catch (error) {
-      throw new HttpException(
-        {
-          success: false,
-          message: `暂停队列失败: ${error.message}`,
-          error: error.message,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
-
-  @Post("queue/resume")
-  @ApiOperation({ summary: "恢复健康记录处理队列" })
-  @ApiResponse({ status: 200, description: "队列已恢复" })
-  @ApiResponse({ status: 500, description: "Internal server error" })
-  async resumeQueue() {
-    try {
-      await this.healthRecordQueue.resume();
-      return { success: true, message: "队列已恢复" };
-    } catch (error) {
-      throw new HttpException(
-        {
-          success: false,
-          message: `恢复队列失败: ${error.message}`,
-          error: error.message,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
-
-  @Delete("queue/clean")
-  @ApiOperation({ summary: "清理队列中的已完成和失败任务" })
-  @ApiResponse({ status: 200, description: "队列已清理" })
-  @ApiResponse({ status: 500, description: "Internal server error" })
-  async cleanQueue() {
-    try {
-      await Promise.all([
-        this.healthRecordQueue.clean(0, 0, "completed"),
-        this.healthRecordQueue.clean(0, 0, "failed"),
-      ]);
-      return { success: true, message: "队列已清理" };
-    } catch (error) {
-      throw new HttpException(
-        {
-          success: false,
-          message: `清理队列失败: ${error.message}`,
-          error: error.message,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
-
-  @Delete("queue/clean/:orderId")
-  @ApiOperation({ summary: "清理特定订单的已完成任务" })
-  @ApiParam({ name: "orderId", description: "订单ID" })
-  @ApiResponse({ status: 200, description: "订单任务已清理" })
-  @ApiResponse({ status: 500, description: "Internal server error" })
-  async cleanOrderJobs(@Param("orderId") orderId: string) {
-    try {
-      const result = await this.orderService.cleanCompletedJobsForOrder(parseInt(orderId));
-      return result;
-    } catch (error) {
-      throw new HttpException(
-        {
-          success: false,
-          message: `清理订单任务失败: ${error.message}`,
-          error: error.message,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
-  }
 }

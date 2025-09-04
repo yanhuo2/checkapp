@@ -3,14 +3,12 @@ import { Logger, Inject, forwardRef } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { OrderService } from '../order.service';
 import { QUEUE_NAMES, JOB_TYPES, QUEUE_CONFIG } from '../../common/queue/queue.constants';
-import { Order } from '../entities/order.entity';
 
 /**
  * 健康记录处理任务的数据接口
  */
 export interface HealthRecordProcessJob {
   orderId: number;
-  order: Order;
 }
 
 /**
@@ -39,7 +37,7 @@ export class HealthRecordProcessor extends WorkerHost {
       throw new Error(`Unknown job type: ${job.name}`);
     }
 
-    const { orderId, order } = job.data;
+    const { orderId } = job.data;
     const startTime = Date.now();
     
     this.logger.log(`🚀 [并发处理] 开始处理队列任务: 订单${orderId}的健康记录分析 (尝试次数: ${job.attemptsMade + 1}/${job.opts.attempts + 1}) [任务ID: ${job.id}]`);
@@ -54,7 +52,7 @@ export class HealthRecordProcessor extends WorkerHost {
       }
 
       // 调用原有的处理方法
-      const result = await this.orderService.processOrderHealthRecordInternal(order);
+      const result = await this.orderService.processOrderHealthRecordInternal(orderId);
 
       // 更新任务进度到完成
       await job.updateProgress(100);

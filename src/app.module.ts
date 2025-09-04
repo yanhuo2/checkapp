@@ -3,10 +3,10 @@ import session from "express-session";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { BullModule } from '@nestjs/bullmq';
-import { WinstonModule } from 'nest-winston';
-import { createLoggerConfig } from './common/logger/logger.config';
-import { createQueueConfig } from './common/queue/queue.config';
+import { BullModule } from "@nestjs/bullmq";
+import { WinstonModule } from "nest-winston";
+import { createLoggerConfig } from "./common/logger/logger.config";
+import { createQueueConfig } from "./common/queue/queue.config";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { WebController } from "./web/web.controller";
@@ -79,8 +79,10 @@ import { AiScriptModule } from "./ai-script/ai-script.module";
 import { HealthRecordModule } from "./health-record/health-record.module";
 import { FollowupTaskModule } from "./followup-task/followup-task.module";
 import { FollowupTaskDictModule } from "./followup-task-dict/followup-task-dict.module";
-import { FollowupRecordModule } from './followup-record/followup-record.module';
-import { TcccModule } from './tccc/tccc.module';
+import { FollowupRecordModule } from "./followup-record/followup-record.module";
+import { TcccModule } from "./tccc/tccc.module";
+import { TelRecordModule } from "./tel-record/tel-record.module";
+import { FileModule } from "./file/file.module";
 
 @Module({
   imports: [
@@ -171,6 +173,8 @@ import { TcccModule } from './tccc/tccc.module';
     FollowupTaskDictModule,
     FollowupRecordModule,
     TcccModule,
+    TelRecordModule,
+    FileModule,
   ],
   controllers: [
     AppController,
