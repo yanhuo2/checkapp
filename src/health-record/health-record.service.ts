@@ -338,8 +338,9 @@ export class HealthRecordService {
 
       // 查询订单关联的阳性小结
       const orderSummarys = await this.connection.query(
-        `SELECT b.ID,b.diagnosisName FROM Order_Summary a  LEFT JOIN Summary b on a. SummaryID=b.ID 
-         WHERE a.OrderID IN (?)`,
+        `SELECT b.ID, b.diagnosisName, b.sort FROM Order_Summary a LEFT JOIN Summary b ON a.SummaryID = b.ID 
+         WHERE a.OrderID IN (?)
+         ORDER BY b.sort ASC, b.ID ASC`,
         [orderIds]
       );
 
@@ -354,6 +355,7 @@ export class HealthRecordService {
         return {
           id: oe.ID,
           diagnosisName: oe.diagnosisName,
+          sort: oe.sort || 0,
         };
       });
 
