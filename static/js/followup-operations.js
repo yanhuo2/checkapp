@@ -1302,6 +1302,13 @@ function createFollowupRecord() {
     document.querySelector('#recordDetailModal .modal-title').innerHTML = '<i class="fas fa-plus me-2"></i>新建随访记录';
     
     modal.show();
+    
+    // 模态框显示后重新初始化TinyMCE
+    setTimeout(() => {
+        if (window.reinitTinyMCE) {
+            window.reinitTinyMCE();
+        }
+    }, 300);
 }
 
 // 显示创建任务模态框
@@ -1320,6 +1327,13 @@ function showCreateTaskModal() {
     initializeTaskForm();
     
     modal.show();
+    
+    // 模态框显示后重新初始化TinyMCE
+    setTimeout(() => {
+        if (window.reinitTinyMCE) {
+            window.reinitTinyMCE();
+        }
+    }, 300);
 }
 
 // 初始化任务表单
@@ -1559,11 +1573,10 @@ function formatDateTimeForInput(date) {
     return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
-function convertToUTC(beijingTimeString) {
-    // 将北京时间字符串转换为UTC时间用于保存到数据库
-    const beijingTime = new Date(beijingTimeString);
-    // 减去8小时转换为UTC
-    return new Date(beijingTime.getTime() - (8 * 60 * 60 * 1000));
+function convertToUTC(localTimeString) {
+    // datetime-local 输入框已经返回本地时间，直接创建Date对象
+    // 浏览器会自动处理时区转换，无需手动调整
+    return new Date(localTimeString);
 }
 
 // 设置默认表单值
@@ -1687,7 +1700,7 @@ async function submitFollowupTask() {
         status: document.getElementById('taskStatus').value,
         priority: document.getElementById('taskPriority').value || null,
         contact_method: document.getElementById('taskContactMethod').value,
-        notes: document.getElementById('taskNotes').value || null,
+        notes: getTaskNotesContent(),
         weight_score: currentWeight, // 使用重新获取的权重
         order_id: parseInt(document.getElementById('taskOrderId').value) || null,
         startDateTime: startDateTime ? convertToUTC(startDateTime).toISOString() : null,
@@ -1907,6 +1920,68 @@ function validateTaskTimes() {
 }
 
 window.validateTaskTimes = validateTaskTimes;
+
+// 安全获取任务备注内容的函数
+function getTaskNotesContent() {
+    try {
+        // 首先尝试从TinyMCE获取内容
+        const editor = window.tinymce && window.tinymce.get('taskNotes');
+        if (editor) {
+            // 触发保存，确保内容同步到textarea
+            editor.save();
+            const content = editor.getContent();
+            console.log('从TinyMCE获取任务备注内容:', content);
+            return content || null;
+        }
+        
+        // 如果TinyMCE不可用，从textarea获取
+        const textarea = document.getElementById('taskNotes');
+        if (textarea) {
+            const content = textarea.value;
+            console.log('从textarea获取任务备注内容:', content);
+            return content || null;
+        }
+        
+        console.warn('无法获取任务备注内容：taskNotes元素未找到');
+        return null;
+    } catch (error) {
+        console.error('获取任务备注内容时出错:', error);
+        // 回退到直接读取textarea
+        const textarea = document.getElementById('taskNotes');
+        return textarea ? (textarea.value || null) : null;
+    }
+}
+
+// 安全获取随访记录内容的函数
+function getRecordContent() {
+    try {
+        // 首先尝试从TinyMCE获取内容
+        const editor = window.tinymce && window.tinymce.get('record-content');
+        if (editor) {
+            // 触发保存，确保内容同步到textarea
+            editor.save();
+            const content = editor.getContent();
+            console.log('从TinyMCE获取记录内容:', content);
+            return content || '';
+        }
+        
+        // 如果TinyMCE不可用，从textarea获取
+        const textarea = document.getElementById('record-content');
+        if (textarea) {
+            const content = textarea.value;
+            console.log('从textarea获取记录内容:', content);
+            return content || '';
+        }
+        
+        console.warn('无法获取记录内容：record-content元素未找到');
+        return '';
+    } catch (error) {
+        console.error('获取记录内容时出错:', error);
+        // 回退到直接读取textarea
+        const textarea = document.getElementById('record-content');
+        return textarea ? (textarea.value || '') : '';
+    }
+}
 window.toggleAddMenu = toggleAddMenu;
 window.generatePhoneQR = generatePhoneQR;
 window.returnToCalendarView = returnToCalendarView;
@@ -2218,17 +2293,14 @@ async function submitFollowupRecord() {
         task_id: parseInt(taskId),
         customer_id: parseInt(customerId),
         staff_id: parseInt(document.getElementById('record-staff').value),
-        content: document.getElementById('record-content').value,
+        content: getRecordContent(),
         contact_method: contactMethodRadio.value,
         contact_result: contactResultRadio.value,
         call_duration: parseInt(document.getElementById('record-call-duration').value) || null,
         customer_cooperation: cooperationRadio ? parseInt(cooperationRadio.value) : null
     };
     
-    // 如果是编辑模式，添加记录ID
-    if (isEditMode) {
-        formData.id = parseInt(recordId);
-    }
+    // 注意：编辑模式下不在请求体中包含id，因为id已经在URL路径中
     
     console.log(isEditMode ? '准备更新的随访记录数据:' : '准备创建的随访记录数据:', formData);
     

@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
     
+    <!-- TinyMCE 富文本编辑器 -->
+    <script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+    
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
@@ -2112,7 +2115,110 @@
             </div>
         </div>
     </div>
+
+    <!-- TinyMCE 初始化脚本 -->
+    <script>
+        // TinyMCE 配置
+        const tinymceConfig = {
+            language: 'zh-Hans',
+            language_url: '/public/js/tinymce/langs/zh-Hans.js',
+            plugins: 'lists link image table code help wordcount',
+            toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | outdent indent | link | removeformat | help',
+            menubar: false,
+            statusbar: false,
+            height: 200,
+            resize: true,
+            branding: false,
+            promotion: false,
+            content_style: `
+                body { 
+                    font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+                    font-size: 14px;
+                    line-height: 1.4;
+                }
+            `,
+            setup: function (editor) {
+                editor.on('change', function () {
+                    editor.save();
+                });
+            }
+        };
+
+        // 初始化富文本编辑器的函数
+        function initTinyMCE() {
+            // 为创建任务的备注字段初始化
+            if (document.getElementById('taskNotes')) {
+                tinymce.init({
+                    ...tinymceConfig,
+                    selector: '#taskNotes',
+                    placeholder: '请描述任务的具体内容和要求...'
+                });
+            }
+
+            // 为创建随访记录的内容字段初始化
+            if (document.getElementById('record-content')) {
+                tinymce.init({
+                    ...tinymceConfig,
+                    selector: '#record-content',
+                    height: 250,
+                    placeholder: '请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...'
+                });
+            }
+        }
+
+        // 重新初始化富文本编辑器（用于动态创建的元素）
+        function reinitTinyMCE() {
+            // 销毁所有现有的编辑器实例
+            tinymce.remove();
+            
+            // 等待一小段时间后重新初始化
+            setTimeout(() => {
+                initTinyMCE();
+                
+                // 为编辑任务的备注字段初始化（如果存在）
+                if (document.getElementById('editTaskNotes')) {
+                    tinymce.init({
+                        ...tinymceConfig,
+                        selector: '#editTaskNotes',
+                        placeholder: '请描述任务的具体内容和要求...'
+                    });
+                }
+            }, 100);
+        }
+
+        // 获取富文本编辑器内容的辅助函数
+        function getTinyMCEContent(id) {
+            const editor = tinymce.get(id);
+            if (editor) {
+                return editor.getContent();
+            }
+            return document.getElementById(id)?.value || '';
+        }
+
+        // 设置富文本编辑器内容的辅助函数
+        function setTinyMCEContent(id, content) {
+            const editor = tinymce.get(id);
+            if (editor) {
+                editor.setContent(content || '');
+            } else {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.value = content || '';
+                }
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 延迟初始化，确保所有元素都已加载
+            setTimeout(initTinyMCE, 500);
+        });
+
+        // 导出函数到全局作用域
+        window.reinitTinyMCE = reinitTinyMCE;
+        window.getTinyMCEContent = getTinyMCEContent;
+        window.setTinyMCEContent = setTinyMCEContent;
+    </script>
 </body>
 
-</html>
 </html>

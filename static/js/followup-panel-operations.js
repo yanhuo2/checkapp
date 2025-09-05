@@ -606,10 +606,13 @@
             if (!dateStr) return '';
             try {
                 const date = new Date(dateStr);
-                // 获取本地时间的ISO字符串（去掉时区信息）
-                const offset = date.getTimezoneOffset();
-                const localDate = new Date(date.getTime() - (offset * 60 * 1000));
-                return localDate.toISOString().slice(0, 16);
+                // 直接格式化为本地时间，不需要时区调整
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                return `${year}-${month}-${day}T${hours}:${minutes}`;
             } catch (e) {
                 console.error('日期格式化失败:', e);
                 return '';
@@ -770,6 +773,20 @@
         // 显示模态框
         const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
         modal.show();
+        
+        // 模态框显示后重新初始化TinyMCE
+        setTimeout(() => {
+            if (window.reinitTinyMCE) {
+                window.reinitTinyMCE();
+            }
+            
+            // 设置编辑任务的备注内容
+            if (task.notes && window.setTinyMCEContent) {
+                setTimeout(() => {
+                    window.setTinyMCEContent('editTaskNotes', task.notes);
+                }, 200);
+            }
+        }, 300);
     }
 
     // 更新任务导航计数
@@ -931,7 +948,7 @@
             endDateTime: endTimeElement.value,
             weight_score: parseInt(document.getElementById('editTaskWeight').value) || 5,
             order_id: parseInt(document.getElementById('editTaskOrderId').value) || null,
-            notes: document.getElementById('editTaskNotes').value || null
+            notes: getEditTaskNotesContent()
         };
         
         console.log('保存任务详情:', taskId, formData);
@@ -1071,10 +1088,32 @@
             console.log('任务删除成功:', taskId);
             showMessage('任务删除成功', 'success');
             
-            // 首先关闭模态框
-            const modal = bootstrap.Modal.getInstance(document.getElementById('taskDetailsModal'));
-            if (modal) {
-                modal.hide();
+            // 首先关闭模态框 - 使用多种方法确保关闭
+            const modalElement = document.getElementById('taskDetailsModal');
+            if (modalElement) {
+                // 方法1: 使用Bootstrap Modal实例
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                } else {
+                    // 方法2: 手动关闭模态框
+                    modalElement.style.display = 'none';
+                    modalElement.classList.remove('show');
+                    document.body.classList.remove('modal-open');
+                    
+                    // 移除背景层
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) {
+                        backdrop.remove();
+                    }
+                }
+                
+                // 延迟移除模态框DOM元素
+                setTimeout(() => {
+                    if (modalElement.parentNode) {
+                        modalElement.remove();
+                    }
+                }, 500);
             }
             
             // 无刷新更新随访数据
@@ -1657,7 +1696,8 @@
      */
     async function loadStaffMembersOptions() {
         try {
-            const response = await fetch('/api/users');
+            // 优先尝试获取健管师列表
+            const response = await fetch('/api/users/health-managers');
             if (response.ok) {
                 const users = await response.json();
                 const select = document.getElementById('record-staff');
@@ -1666,12 +1706,10 @@
                     const currentValue = select.value;
                     select.innerHTML = '<option value="">请选择执行人员</option>';
                     
-                    // 过滤启用的用户
-                    const activeUsers = users.filter(user => user.enable !== false);
-                    activeUsers.forEach(user => {
+                    users.forEach(user => {
                         const option = document.createElement('option');
                         option.value = user.ID || user.id;
-                        option.textContent = `${user.name} (${user.role_name || user.role || '员工'})`;
+                        option.textContent = user.name || user.username || user.Name;
                         select.appendChild(option);
                     });
                     
@@ -1679,7 +1717,11 @@
                     if (currentValue) {
                         select.value = currentValue;
                     }
+                    
+                    console.log(`已加载 ${users.length} 个健管师到执行人员选项`);
                 }
+            } else {
+                console.warn('获取健管师列表失败，请检查接口');
             }
         } catch (error) {
             console.error('加载执行人员失败:', error);
@@ -1949,16 +1991,35 @@
                         }
                     }
                     
-                    const contentField = modal.querySelector('#record-content');
-                    if (contentField) {
-                        contentField.value = record.content || '';
-                        console.log('设置记录内容长度:', (record.content || '').length);
+                    // 设置记录内容（使用TinyMCE或普通输入框）
+                    if (window.setTinyMCEContent) {
+                        window.setTinyMCEContent('record-content', record.content || '');
+                    } else {
+                        const contentField = modal.querySelector('#record-content');
+                        if (contentField) {
+                            contentField.value = record.content || '';
+                        }
                     }
+                    console.log('设置记录内容长度:', (record.content || '').length);
                 }, 100);
                 
                 // 显示模态框
                 const bsModal = new bootstrap.Modal(modal);
                 bsModal.show();
+                
+                // 模态框显示后重新初始化TinyMCE并设置内容
+                setTimeout(() => {
+                    if (window.reinitTinyMCE) {
+                        window.reinitTinyMCE();
+                    }
+                    
+                    // 再次设置记录内容（确保TinyMCE已初始化）
+                    setTimeout(() => {
+                        if (window.setTinyMCEContent) {
+                            window.setTinyMCEContent('record-content', record.content || '');
+                        }
+                    }, 200);
+                }, 300);
                 
                 // 设置为编辑模式（显示删除按钮和更新保存按钮）
                 if (typeof setFollowupRecordModalEditMode === 'function') {
@@ -2004,7 +2065,7 @@
                 contactResult: modal.querySelector('#record-contact-result')?.value || '',
                 callDuration: parseInt(modal.querySelector('#record-call-duration')?.value) || 0,
                 customerCooperation: modal.querySelector('#record-customer-cooperation')?.value || '',
-                content: modal.querySelector('#record-content')?.value || ''
+                content: getEditRecordContent()
             };
             
             // 发送更新请求
@@ -3576,6 +3637,68 @@
 
     // 缓存任务数据供模态框使用
     window.currentTaskData = [];
+
+    // 安全获取编辑任务备注内容的函数
+    function getEditTaskNotesContent() {
+        try {
+            // 首先尝试从TinyMCE获取内容
+            const editor = window.tinymce && window.tinymce.get('editTaskNotes');
+            if (editor) {
+                // 触发保存，确保内容同步到textarea
+                editor.save();
+                const content = editor.getContent();
+                console.log('从TinyMCE获取编辑任务备注内容:', content);
+                return content || null;
+            }
+            
+            // 如果TinyMCE不可用，从textarea获取
+            const textarea = document.getElementById('editTaskNotes');
+            if (textarea) {
+                const content = textarea.value;
+                console.log('从textarea获取编辑任务备注内容:', content);
+                return content || null;
+            }
+            
+            console.warn('无法获取编辑任务备注内容：editTaskNotes元素未找到');
+            return null;
+        } catch (error) {
+            console.error('获取编辑任务备注内容时出错:', error);
+            // 回退到直接读取textarea
+            const textarea = document.getElementById('editTaskNotes');
+            return textarea ? (textarea.value || null) : null;
+        }
+    }
+
+    // 安全获取编辑记录内容的函数
+    function getEditRecordContent() {
+        try {
+            // 首先尝试从TinyMCE获取内容
+            const editor = window.tinymce && window.tinymce.get('record-content');
+            if (editor) {
+                // 触发保存，确保内容同步到textarea
+                editor.save();
+                const content = editor.getContent();
+                console.log('从TinyMCE获取编辑记录内容:', content);
+                return content || '';
+            }
+            
+            // 如果TinyMCE不可用，从textarea获取
+            const textarea = document.getElementById('record-content');
+            if (textarea) {
+                const content = textarea.value;
+                console.log('从textarea获取编辑记录内容:', content);
+                return content || '';
+            }
+            
+            console.warn('无法获取编辑记录内容：record-content元素未找到');
+            return '';
+        } catch (error) {
+            console.error('获取编辑记录内容时出错:', error);
+            // 回退到直接读取textarea
+            const textarea = document.getElementById('record-content');
+            return textarea ? (textarea.value || '') : '';
+        }
+    }
     
     console.log('✅ 随访操作面板功能模块加载完成');
 })();
