@@ -11,6 +11,8 @@ import { StatisticsService } from './statistics.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
+import { TelRecordQueryDto } from './dto/tel-record-query.dto';
+import { FollowupStatisticsQueryDto } from './dto/followup-statistics-query.dto';
 
 @ApiTags('statistics')
 @Controller('statistics')
@@ -474,5 +476,108 @@ export class StatisticsController {
       this.logger.error(`获取客户基本信息失败: ${error.message}`, error.stack);
       return [];
     }
+  }
+
+  // ===== 电话记录查询相关接口 =====
+
+  // 渲染电话记录查询页面
+  @Get('tel-records')
+  @UseGuards(AuthGuard)
+  @Render('statistics/tel-records')
+  async renderTelRecordsPage(@Req() req) {
+    this.logger.log('Rendering tel-records page');
+    return { session: req.session };
+  }
+
+  // 获取电话记录数据API
+  @Get('tel-records/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '查询电话记录数据' })
+  @ApiQuery({ name: 'taskStatus', required: false, description: '任务状态' })
+  @ApiQuery({ name: 'startDate', required: false, description: '开始日期' })
+  @ApiQuery({ name: 'endDate', required: false, description: '结束日期' })
+  @ApiQuery({ name: 'customerName', required: false, description: '客户姓名' })
+  @ApiQuery({ name: 'customerPhone', required: false, description: '客户电话' })
+  @ApiQuery({ name: 'seatUserId', required: false, description: '座席用户ID' })
+  @ApiQuery({ name: 'page', required: false, description: '页码' })
+  @ApiQuery({ name: 'pageSize', required: false, description: '每页大小' })
+  async getTelRecordsData(@Query() queryDto: TelRecordQueryDto) {
+    this.logger.log(`获取电话记录数据: ${JSON.stringify(queryDto)}`);
+    return this.statisticsService.getTelRecords(queryDto);
+  }
+
+  // 获取任务状态选项API
+  @Get('tel-records/task-statuses')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务状态选项' })
+  async getTaskStatuses() {
+    this.logger.log('获取任务状态选项');
+    return this.statisticsService.getTaskStatuses();
+  }
+
+  // 获取座席用户列表API
+  @Get('tel-records/seat-users')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取座席用户列表' })
+  async getSeatUsers() {
+    this.logger.log('获取座席用户列表');
+    return this.statisticsService.getSeatUsers();
+  }
+
+  // 获取任务类型选项API
+  @Get('tel-records/task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务类型选项' })
+  async getTaskTypes() {
+    this.logger.log('获取任务类型选项');
+    return this.statisticsService.getTaskTypes();
+  }
+
+  // 渲染随访统计报表页面
+  @Get('followup-statistics')
+  @UseGuards(AuthGuard)
+  @Render('statistics/followup-statistics')
+  async renderFollowupStatisticsPage(@Req() req) {
+    this.logger.log('Rendering followup-statistics page');
+    return { 
+      session: req.session,
+      currentPage: 'followup-statistics'
+    };
+  }
+
+  // 获取随访统计报表数据API
+  @Get('followup-statistics/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访统计报表数据' })
+  @ApiQuery({ name: 'startDate', required: true, description: '开始日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'endDate', required: true, description: '结束日期，格式：YYYY-MM-DD' })
+  @ApiQuery({ name: 'dictIds', required: false, description: '任务类型ID，多个用逗号分隔' })
+  async getFollowupStatisticsData(@Query() query: FollowupStatisticsQueryDto) {
+    this.logger.log('获取随访统计报表数据', JSON.stringify(query));
+    
+    try {
+      const data = await this.statisticsService.getFollowupStatistics(query);
+      return {
+        code: 200,
+        message: '获取成功',
+        data,
+      };
+    } catch (error) {
+      this.logger.error('获取随访统计报表数据失败', error.stack);
+      return {
+        code: 500,
+        message: '获取失败',
+        error: error.message,
+      };
+    }
+  }
+
+  // 获取任务类型选项（用于随访统计报表筛选）
+  @Get('followup-statistics/task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务类型选项（用于随访统计报表筛选）' })
+  async getFollowupStatisticsTaskTypes() {
+    this.logger.log('获取随访统计报表任务类型选项');
+    return this.statisticsService.getTaskTypes();
   }
 }

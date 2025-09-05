@@ -39,6 +39,12 @@ export class FollowupRecord {
   @Column({ name: 'customer_cooperation', nullable: true, comment: '客户配合度（1-5分）' })
   customerCooperation: number;
 
+  @Column({ name: 'has_recording', type: 'tinyint', nullable: true, default: 0, comment: '是否有录音' })
+  hasRecording: number;
+
+  @Column({ name: 'recording_id', nullable: true, comment: '录音ID' })
+  recordingId: string;
+
   @CreateDateColumn({ name: 'create_time', comment: '创建时间' })
   createTime: Date;
 

@@ -20,6 +20,7 @@ import { FollowupRecordService } from './followup-record.service';
 import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
 import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
 import { FollowupRecord } from './entities/followup-record.entity';
+import { RecordingResponseDto } from './dto/recording-response.dto';
 import { AuthGuard } from '../auth/auth.guard';
 
 @ApiTags('随访记录管理')
@@ -304,6 +305,74 @@ export class FollowupRecordController {
       };
     } catch (error) {
       console.error('获取客户联系摘要信息失败:', error);
+      throw error;
+    }
+  }
+
+  @Get(':id/recording')
+  @ApiOperation({ summary: '获取随访记录录音信息' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取录音信息成功',
+    type: RecordingResponseDto,
+  })
+  @ApiResponse({ status: 404, description: '随访记录不存在或无录音' })
+  async getRecording(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: RecordingResponseDto | null;
+  }> {
+    try {
+      const recordId = parseInt(id);
+      const recording = await this.followupRecordService.getRecordingByFollowupRecordId(recordId);
+      
+      return {
+        code: 200,
+        message: recording ? '获取录音信息成功' : '该随访记录无录音',
+        data: recording,
+      };
+    } catch (error) {
+      console.error('获取录音信息失败:', error);
+      throw error;
+    }
+  }
+
+  @Get(':id/has-recording')
+  @ApiOperation({ summary: '检查随访记录是否有录音' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '检查录音状态成功',
+    schema: {
+      type: 'object',
+      properties: {
+        code: { type: 'number' },
+        message: { type: 'string' },
+        data: { type: 'boolean' },
+      },
+    },
+  })
+  async hasRecording(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: boolean;
+  }> {
+    try {
+      const recordId = parseInt(id);
+      const hasRecording = await this.followupRecordService.hasRecording(recordId);
+      
+      return {
+        code: 200,
+        message: '检查录音状态成功',
+        data: hasRecording,
+      };
+    } catch (error) {
+      console.error('检查录音状态失败:', error);
       throw error;
     }
   }

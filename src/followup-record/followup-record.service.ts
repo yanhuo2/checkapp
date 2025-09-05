@@ -4,12 +4,19 @@ import { Repository } from 'typeorm';
 import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
 import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
 import { FollowupRecord } from './entities/followup-record.entity';
+import { TelRecord } from './entities/tel-record.entity';
+import { Customer } from '../customer/entities/customer.entity';
+import { RecordingResponseDto } from './dto/recording-response.dto';
 
 @Injectable()
 export class FollowupRecordService {
   constructor(
     @InjectRepository(FollowupRecord)
     private followupRecordRepository: Repository<FollowupRecord>,
+    @InjectRepository(TelRecord)
+    private telRecordRepository: Repository<TelRecord>,
+    @InjectRepository(Customer)
+    private customerRepository: Repository<Customer>,
   ) {}
 
   /**
@@ -239,5 +246,76 @@ export class FollowupRecordService {
       averageCooperation,
       totalRecords,
     };
+  }
+
+  /**
+   * 根据随访记录ID获取录音信息
+   * @param recordId 随访记录ID
+   * @returns 录音信息
+   */
+  async getRecordingByFollowupRecordId(recordId: number): Promise<RecordingResponseDto | null> {
+    console.log('获取随访记录录音信息:', recordId);
+
+    // 获取随访记录
+    const followupRecord = await this.followupRecordRepository.findOne({
+      where: { id: recordId },
+    });
+
+    if (!followupRecord) {
+      throw new NotFoundException('随访记录不存在');
+    }
+
+    // 检查是否有录音
+    if (!followupRecord.hasRecording || !followupRecord.recordingId) {
+      console.log('该随访记录没有录音');
+      return null;
+    }
+
+    // 根据录音ID查找通话记录
+    // 注意：followupRecord.recordingId 对应 Tel_Record 表的 id 字段，不是 record_id 字段
+    const telRecord = await this.telRecordRepository.findOne({
+      where: { id: parseInt(followupRecord.recordingId) },
+    });
+
+    if (!telRecord) {
+      console.log('未找到对应的通话记录');
+      return null;
+    }
+
+    // 获取客户信息
+    const customer = await this.customerRepository.findOne({
+      where: { ID: followupRecord.customerId },
+    });
+
+    // 优先使用本地录音URL，其次使用远程录音URL
+    const audioUrl = telRecord.localRecordUrl || telRecord.recordUrl || '';
+    
+    const response: RecordingResponseDto = {
+      recordingId: followupRecord.recordingId,
+      audioUrl: audioUrl,
+      duration: telRecord.duration || followupRecord.callDuration || 0,
+      customerName: customer?.name || '未知客户',
+      callTime: telRecord.time ? new Date(telRecord.time * 1000) : new Date(followupRecord.createTime),
+      direction: telRecord.direction || 0,
+      caller: telRecord.caller || '',
+      callee: telRecord.callee || '',
+    };
+
+    console.log('录音信息获取成功:', response);
+    return response;
+  }
+
+  /**
+   * 检查随访记录是否有录音
+   * @param recordId 随访记录ID
+   * @returns 是否有录音
+   */
+  async hasRecording(recordId: number): Promise<boolean> {
+    const followupRecord = await this.followupRecordRepository.findOne({
+      where: { id: recordId },
+      select: ['hasRecording', 'recordingId'],
+    });
+
+    return !!(followupRecord?.hasRecording && followupRecord?.recordingId);
   }
 }

@@ -36,12 +36,6 @@ export class FollowupTaskDict {
   parent_id: number;
 
   @Column({
-    name: "handler_class",
-    comment: "任务处理器类名，用于责任链模式实现",
-  })
-  handler_class: string;
-
-  @Column({
     name: "icon",
     comment: '任务图标类名，如"fas fa-exclamation-triangle"',
   })

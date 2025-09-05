@@ -30,6 +30,9 @@ export class SummaryEntity {
   @CreateDateColumn({ name: 'create_time', type: 'datetime' })
   createTime: Date;
   
+  @Column({ name: 'sort', type: 'int', default: 0, comment: '排序字段，用于阳性指标显示顺序' })
+  sort: number;
+  
   @ManyToOne(() => DataSourceEntity)
   @JoinColumn({ name: 'api_id' })
   apiSource: DataSourceEntity;

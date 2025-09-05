@@ -19,6 +19,9 @@ export class Summary {
   @Column({ name: 'consultAdvise', type: 'text' })
   consultAdvise: string;
 
+  @Column({ name: 'sort', type: 'int', default: 0, comment: '排序字段，用于阳性指标显示顺序' })
+  sort: number;
+
   @OneToMany(() => ReviewSummary, (reviewSummary) => reviewSummary.summary)
   reviewSummaries: ReviewSummary[];
 
