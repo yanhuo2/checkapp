@@ -1934,8 +1934,11 @@ function stripHtmlTags(html) {
 // 安全获取任务备注内容的函数 - 和编辑任务保持一致的逻辑
 function getTaskNotesContent() {
     try {
-        // 首先尝试从TinyMCE获取内容
-        const editor = window.tinymce && window.tinymce.get('taskNotes');
+        // 首先尝试从TinyMCE获取内容（优先新ID）
+        let editor = window.tinymce && window.tinymce.get('createTaskNotes');
+        if (!editor) {
+            editor = window.tinymce && window.tinymce.get('taskNotes');
+        }
         if (editor) {
             // 触发保存，确保内容同步到textarea
             editor.save();
@@ -1945,7 +1948,9 @@ function getTaskNotesContent() {
         }
         
         // 如果TinyMCE不可用，从textarea获取
-        const textarea = document.getElementById('taskNotes');
+        const textareaCreate = document.getElementById('createTaskNotes');
+        const textareaOld = document.getElementById('taskNotes');
+        const textarea = textareaCreate || textareaOld;
         if (textarea) {
             const content = textarea.value;
             console.log('从textarea获取任务备注内容:', content);

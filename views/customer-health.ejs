@@ -2146,11 +2146,11 @@
 
         // 初始化富文本编辑器的函数
         function initTinyMCE() {
-            // 为创建任务的备注字段初始化
-            if (document.getElementById('taskNotes')) {
+            // 为创建任务的备注字段初始化（兼容createTaskNotes与taskNotes）
+            if (document.getElementById('createTaskNotes') || document.getElementById('taskNotes')) {
                 tinymce.init({
                     ...tinymceConfig,
-                    selector: '#taskNotes',
+                    selector: '#createTaskNotes, #taskNotes',
                     placeholder: '请描述任务的具体内容和要求...'
                 });
             }
