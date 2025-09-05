@@ -22,7 +22,7 @@
         
         try {
                     // 先清空计数显示加载状态
-        updateTaskNavigationCounts(0, 0);
+        updateTaskNavigationCounts(0, 0, 0);
             
             console.log('📡 请求任务数据，客户ID:', customerId);
             const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
@@ -54,6 +54,71 @@
         }
     });
     
+    // 清理HTML标签的工具函数
+    function stripHtmlTags(html) {
+        if (!html) return '';
+        // 创建临时div元素来解析HTML
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        // 返回纯文本内容
+        return tempDiv.textContent || tempDiv.innerText || '';
+    }
+
+    // 为随访记录模态框加载订单信息
+    async function loadOrderInfoForRecord(orderId) {
+        if (!orderId) {
+            document.getElementById('task-order-display').textContent = '-';
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/orders/${orderId}`);
+            if (response.ok) {
+                const orderData = await response.json();
+                console.log('订单信息原始数据:', orderData);
+                
+                // 接口返回的是数组，取第一个元素
+                const order = Array.isArray(orderData) ? orderData[0] : orderData;
+                
+                if (!order) {
+                    document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+                    return;
+                }
+                
+                // 构建订单显示文本：套餐名称 - 体检时间 - 订单号
+                let orderText = '';
+                const parts = [];
+                
+                // 套餐名称
+                if (order.pkg_name) {
+                    parts.push(order.pkg_name);
+                }
+                
+                // 体检时间
+                if (order.Order_Time) {
+                    const timeStr = new Date(order.Order_Time).toLocaleDateString('zh-CN');
+                    parts.push(timeStr);
+                }
+                
+                // 订单号
+                if (order.Order_Code) {
+                    parts.push(order.Order_Code);
+                } else if (order.ID) {
+                    parts.push(`#${order.ID}`);
+                }
+                
+                orderText = parts.length > 0 ? parts.join(' | ') : `订单ID: ${orderId}`;
+                document.getElementById('task-order-display').textContent = orderText;
+                
+            } else {
+                document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+            }
+        } catch (error) {
+            console.error('加载订单信息失败:', error);
+            document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
+        }
+    }
+
     // 重新加载和渲染任务
     window.loadAndRenderTasks = async function() {
         const recentTasks = [];
@@ -75,8 +140,22 @@
         await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
         await renderTaskList(completedTasks, 'call-records-list', 'completed');
         
-        // 更新导航计数
-        updateTaskNavigationCounts(recentTasks.length, completedTasks.length);
+        // 更新导航计数 (recentCount, futureCount, completedCount)
+        console.log('📊 [计数更新] 开始更新导航计数：');
+        console.log('📊 [计数更新] 待办任务数:', recentTasks.length);
+        console.log('📊 [计数更新] 已完成任务数:', completedTasks.length);
+        
+        updateTaskNavigationCounts(recentTasks.length, completedTasks.length, 0);
+        
+        // 额外的直接DOM操作作为备份
+        setTimeout(() => {
+            const completedEl = document.getElementById('completed-nav-count');
+            if (completedEl && completedTasks.length > 0) {
+                console.log('📊 [备份更新] 直接设置completed-nav-count为:', completedTasks.length);
+                completedEl.textContent = completedTasks.length;
+                completedEl.style.display = 'inline'; // 确保元素可见
+            }
+        }, 100);
         
         // 如果日历已初始化，刷新日历数据
         if (window.calendar && typeof initCalendar === 'function') {
@@ -791,19 +870,32 @@
 
     // 更新任务导航计数
     window.updateTaskNavigationCounts = function(recentCount, completedCount, futureCount = 0) {
-        console.log('📊 更新任务计数:', {recent: recentCount, completed: completedCount, future: futureCount});
+        console.log('📊 [计数更新] 更新任务计数:', {recent: recentCount, completed: completedCount, future: futureCount});
         
         // 更新待办任务计数
         const recentCountEl = document.getElementById('recent-nav-count');
-        if (recentCountEl) recentCountEl.textContent = recentCount;
+        console.log('📊 [计数更新] recent元素:', recentCountEl, '设置值:', recentCount);
+        if (recentCountEl) {
+            recentCountEl.textContent = recentCount;
+            console.log('📊 [计数更新] recent元素内容已更新为:', recentCountEl.textContent);
+        }
         
         // 更新已完成任务计数  
         const completedCountEl = document.getElementById('completed-nav-count');
-        if (completedCountEl) completedCountEl.textContent = completedCount;
+        console.log('📊 [计数更新] completed元素:', completedCountEl, '设置值:', completedCount);
+        if (completedCountEl) {
+            completedCountEl.textContent = completedCount;
+            console.log('📊 [计数更新] completed元素内容已更新为:', completedCountEl.textContent);
+        } else {
+            console.error('❌ [计数更新] 找不到completed-nav-count元素');
+        }
         
         // 更新将来任务计数（如果存在）
         const futureCountEl = document.getElementById('future-nav-count');
-        if (futureCountEl) futureCountEl.textContent = futureCount;
+        if (futureCountEl) {
+            futureCountEl.textContent = futureCount;
+            console.log('📊 [计数更新] future元素内容已更新为:', futureCountEl.textContent);
+        }
     };
 
     // 获取空任务列表HTML
@@ -1795,11 +1887,11 @@
                             taskPriorityDisplay.className = priorityClass;
                         }
                         
-                        // 任务权重
+                        // 任务权重 (模板中已有"分"字，不需要重复添加)
                         const taskWeightDisplay = document.getElementById('task-weight-display');
                         if (taskWeightDisplay) {
                             const weightScore = task.weight_score || task.weightScore || task.weight;
-                            taskWeightDisplay.textContent = weightScore ? `${weightScore}分` : '-';
+                            taskWeightDisplay.textContent = weightScore || '-';
                         }
                         
                         const taskStartTimeDisplay = document.getElementById('task-start-time-display');
@@ -1814,26 +1906,14 @@
                                 new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
                         }
                         
-                        // 所属订单
+                        // 所属订单 - 先显示临时信息，然后异步加载详细信息
                         const taskOrderDisplay = document.getElementById('task-order-display');
                         if (taskOrderDisplay) {
-                            if (task.order_info) {
-                                // 如果有详细订单信息，显示体检套餐+时间+订单号格式
-                                const pkgName = task.order_info.pkgName || task.order_info.pkg_name || '体检套餐';
-                                const orderTime = task.order_info.orderTime || task.order_info.order_time;
-                                const orderCode = task.order_info.orderCode || task.order_info.order_code || task.order_id;
-                                
-                                let orderText = pkgName;
-                                if (orderTime) {
-                                    const timeStr = new Date(orderTime).toLocaleDateString('zh-CN');
-                                    orderText += ` ${timeStr}`;
-                                }
-                                if (orderCode) {
-                                    orderText += ` 订单号:${orderCode}`;
-                                }
-                                taskOrderDisplay.textContent = orderText;
-                            } else if (task.order_id) {
+                            if (task.order_id) {
+                                // 先显示临时的订单ID
                                 taskOrderDisplay.textContent = `订单 #${task.order_id}`;
+                                // 异步加载详细订单信息
+                                loadOrderInfoForRecord(task.order_id);
                             } else {
                                 taskOrderDisplay.textContent = '-';
                             }
@@ -1877,7 +1957,9 @@
                         
                         const taskNotesDisplay = document.getElementById('task-notes-display');
                         if (taskNotesDisplay) {
-                            taskNotesDisplay.textContent = task.notes || '-';
+                            // 清理HTML标签，只显示纯文本
+                            const notesText = task.notes ? stripHtmlTags(task.notes) : '-';
+                            taskNotesDisplay.textContent = notesText;
                         }
                     }
                     

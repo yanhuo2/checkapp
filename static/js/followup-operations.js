@@ -1921,7 +1921,17 @@ function validateTaskTimes() {
 
 window.validateTaskTimes = validateTaskTimes;
 
-// 安全获取任务备注内容的函数
+// 清理HTML标签的工具函数
+function stripHtmlTags(html) {
+    if (!html) return '';
+    // 创建临时div元素来解析HTML
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    // 返回纯文本内容
+    return tempDiv.textContent || tempDiv.innerText || '';
+}
+
+// 安全获取任务备注内容的函数 - 和编辑任务保持一致的逻辑
 function getTaskNotesContent() {
     try {
         // 首先尝试从TinyMCE获取内容
@@ -1931,7 +1941,7 @@ function getTaskNotesContent() {
             editor.save();
             const content = editor.getContent();
             console.log('从TinyMCE获取任务备注内容:', content);
-            return content || null;
+            return content || '';
         }
         
         // 如果TinyMCE不可用，从textarea获取
@@ -1939,16 +1949,16 @@ function getTaskNotesContent() {
         if (textarea) {
             const content = textarea.value;
             console.log('从textarea获取任务备注内容:', content);
-            return content || null;
+            return content || '';
         }
         
         console.warn('无法获取任务备注内容：taskNotes元素未找到');
-        return null;
+        return '';
     } catch (error) {
         console.error('获取任务备注内容时出错:', error);
         // 回退到直接读取textarea
         const textarea = document.getElementById('taskNotes');
-        return textarea ? (textarea.value || null) : null;
+        return textarea ? (textarea.value || '') : '';
     }
 }
 
@@ -2156,8 +2166,9 @@ async function loadTaskInfo() {
         document.getElementById('task-update-time-display').textContent = task.update_time ? 
             new Date(task.update_time).toLocaleString('zh-CN') : '-';
         
-        // 任务备注
-        document.getElementById('task-notes-display').textContent = task.notes || '-';
+        // 任务备注 - 清理HTML标签
+        const notesText = task.notes ? stripHtmlTags(task.notes) : '-';
+        document.getElementById('task-notes-display').textContent = notesText;
         
         taskInfoSection.style.display = 'block';
         
@@ -2198,20 +2209,19 @@ async function loadOrderInfo(orderId) {
             const parts = [];
             
             // 套餐名称
-            if (order.pkgName || order.pkg_name) {
-                parts.push(order.pkgName || order.pkg_name);
+            if (order.pkg_name) {
+                parts.push(order.pkg_name);
             }
             
             // 体检时间
-            if (order.orderTime || order.Order_Time) {
-                const orderTime = order.orderTime || order.Order_Time;
-                const timeStr = new Date(orderTime).toLocaleDateString('zh-CN');
+            if (order.Order_Time) {
+                const timeStr = new Date(order.Order_Time).toLocaleDateString('zh-CN');
                 parts.push(timeStr);
             }
             
             // 订单号
-            if (order.orderCode || order.Order_Code) {
-                parts.push(order.orderCode || order.Order_Code);
+            if (order.Order_Code) {
+                parts.push(order.Order_Code);
             } else if (order.ID) {
                 parts.push(`#${order.ID}`);
             }
