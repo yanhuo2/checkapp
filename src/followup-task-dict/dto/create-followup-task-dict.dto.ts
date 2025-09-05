@@ -68,13 +68,6 @@ export class CreateFollowupTaskDictDto {
   @IsOptional()
   parent_id: number;
 
-  @ApiProperty({
-    description: "任务处理器类名，用于责任链模式实现",
-    example: "AfterCheckVipHandler",
-  })
-  @IsString()
-  @IsOptional()
-  handler_class: string;
 
   @ApiProperty({
     description: '任务图标类名，如"fas fa-exclamation-triangle"',

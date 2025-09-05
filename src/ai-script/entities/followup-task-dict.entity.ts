@@ -33,8 +33,6 @@ export class FollowupTaskDict {
   @Column({ name: 'parent_id', type: 'int', nullable: true })
   parentId: number;
 
-  @Column({ name: 'handler_class', type: 'varchar', length: 255, nullable: true })
-  handlerClass: string;
 
   @Column({ name: 'icon', type: 'varchar', length: 100, nullable: true })
   icon: string;

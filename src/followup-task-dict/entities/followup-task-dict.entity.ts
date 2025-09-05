@@ -35,11 +35,6 @@ export class FollowupTaskDict {
   @Column({ name: "parent_id", comment: "父级任务ID，用于构建任务层级关系" })
   parent_id: number;
 
-  @Column({
-    name: "handler_class",
-    comment: "任务处理器类名，用于责任链模式实现",
-  })
-  handler_class: string;
 
   @Column({
     name: "icon",
