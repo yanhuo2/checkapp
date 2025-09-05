@@ -580,4 +580,30 @@ export class StatisticsController {
     this.logger.log('获取随访统计报表任务类型选项');
     return this.statisticsService.getTaskTypes();
   }
+
+  // ===== 移动端页面路由 =====
+
+  // 渲染移动端随访统计报表页面
+  @Get('mobile-followup-statistics')
+  @UseGuards(AuthGuard)
+  @Render('statistics/mobile-followup-statistics')
+  async renderMobileFollowupStatisticsPage(@Req() req) {
+    this.logger.log('Rendering mobile followup-statistics page');
+    return { 
+      session: req.session,
+      currentPage: 'mobile-followup-statistics'
+    };
+  }
+
+  // 渲染移动端随访电话记录页面
+  @Get('mobile-tel-records')
+  @UseGuards(AuthGuard)
+  @Render('statistics/mobile-tel-records')
+  async renderMobileTelRecordsPage(@Req() req) {
+    this.logger.log('Rendering mobile tel-records page');
+    return { 
+      session: req.session,
+      currentPage: 'mobile-tel-records'
+    };
+  }
 }

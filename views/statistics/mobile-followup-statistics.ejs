@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>随访统计报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #4F46E5;
+      --primary-light: #6366F1;
+      --secondary-color: #10B981;
+      --danger-color: #EF4444;
+      --warning-color: #F59E0B;
+      --info-color: #06B6D4;
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-300: #D1D5DB;
+      --gray-400: #9CA3AF;
+      --gray-500: #6B7280;
+      --gray-600: #4B5563;
+      --gray-700: #374151;
+      --gray-800: #1F2937;
+      --gray-900: #111827;
+      --white: #FFFFFF;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
+      --radius-xl: 1rem;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: var(--gray-800);
+      line-height: 1.6;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 顶部导航栏 */
+    .mobile-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+      z-index: 1000;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+    }
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .back-button {
+      background: none;
+      border: none;
+      color: var(--white);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      margin: -8px;
+      border-radius: var(--radius-md);
+      transition: background-color 0.2s ease;
+    }
+
+    .back-button:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .header-title {
+      color: var(--white);
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    /* 页面内容 */
+    .page-content {
+      padding-top: 60px;
+      min-height: 100vh;
+    }
+
+    .container-mobile {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* 筛选区域 */
+    .filter-section {
+      background: var(--white);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .filter-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      font-size: 16px;
+      color: var(--gray-900);
+      background: var(--white);
+      transition: all 0.2s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+      border: none;
+      color: var(--white);
+      padding: 14px 20px;
+      border-radius: var(--radius-lg);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--gray-100);
+      border: 2px solid var(--gray-200);
+      color: var(--gray-700);
+      padding: 14px 20px;
+      border-radius: var(--radius-lg);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+      background: var(--gray-200);
+    }
+
+    /* 汇总统计卡片 */
+    .summary-section {
+      background: var(--white);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+    }
+
+    .summary-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .summary-item {
+      text-align: center;
+      padding: 16px 12px;
+      background: var(--gray-50);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-100);
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-bottom: 4px;
+    }
+
+    .summary-value.percentage {
+      color: var(--secondary-color);
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: var(--gray-600);
+      font-weight: 500;
+    }
+
+    /* 统计列表 */
+    .statistics-section {
+      background: var(--white);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .statistics-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-100);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .stat-card:hover {
+      background: var(--gray-100);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .stat-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .stat-type {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+
+    .stat-icon {
+      color: var(--gray-400);
+      font-size: 18px;
+    }
+
+    .stat-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .metric-item {
+      text-align: center;
+    }
+
+    .metric-value {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .metric-value.completion-rate {
+      color: var(--secondary-color);
+    }
+
+    .metric-value.success-rate {
+      color: var(--info-color);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--gray-500);
+      font-weight: 500;
+    }
+
+    /* 加载和空状态 */
+    .loading-state, .empty-state, .error-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--gray-500);
+    }
+
+    .loading-state i, .empty-state i, .error-state i {
+      font-size: 48px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .loading-state i {
+      color: var(--primary-color);
+      animation: spin 1s linear infinite;
+    }
+
+    .empty-state i {
+      color: var(--gray-300);
+    }
+
+    .error-state i {
+      color: var(--warning-color);
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .state-message {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .state-description {
+      font-size: 14px;
+      color: var(--gray-400);
+    }
+
+    /* 详情弹窗 */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 2000;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-content {
+      background: var(--white);
+      margin: auto;
+      width: 95%;
+      max-width: 400px;
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      padding: 20px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: var(--gray-400);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .detail-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .detail-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--gray-50);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-100);
+    }
+
+    .detail-label {
+      font-size: 14px;
+      color: var(--gray-600);
+      font-weight: 500;
+    }
+
+    .detail-value {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+
+    .detail-value.rate {
+      color: var(--secondary-color);
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 375px) {
+      .container-mobile {
+        padding: 12px;
+      }
+      
+      .filter-section, .summary-section, .statistics-section {
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+      
+      .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      
+      .stat-metrics {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <div class="mobile-header">
+    <div class="header-content">
+      <button class="back-button" onclick="history.back()">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <h1 class="header-title">随访统计报表</h1>
+    </div>
+  </div>
+
+  <!-- 页面内容 -->
+  <div class="page-content">
+    <div class="container-mobile">
+      <!-- 筛选区域 -->
+      <div class="filter-section">
+        <div class="filter-title">
+          <i class="fas fa-filter"></i>
+          筛选条件
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">开始日期</label>
+          <input id="startDate" type="date" class="form-control" />
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">结束日期</label>
+          <input id="endDate" type="date" class="form-control" />
+        </div>
+        
+        <div class="button-group">
+          <button id="queryBtn" class="btn-primary">
+            <i class="fas fa-search"></i>
+            查询
+          </button>
+          <button id="resetBtn" class="btn-secondary">
+            <i class="fas fa-redo"></i>
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 汇总统计 -->
+      <div class="summary-section" id="summarySection">
+        <div class="summary-title">
+          <i class="fas fa-chart-bar"></i>
+          总体统计
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-value" id="totalTasks">-</div>
+            <div class="summary-label">总任务数</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-value" id="totalCompletedTasks">-</div>
+            <div class="summary-label">完成任务数</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-value percentage" id="totalCompletionRate">-</div>
+            <div class="summary-label">任务完成率</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-value" id="totalCalls">-</div>
+            <div class="summary-label">拨打总次数</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-value" id="totalSuccessfulCalls">-</div>
+            <div class="summary-label">拨打成功次数</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-value percentage" id="totalSuccessRate">-</div>
+            <div class="summary-label">拨打成功率</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 统计列表 -->
+      <div class="statistics-section">
+        <div class="statistics-title">
+          <i class="fas fa-list"></i>
+          统计详情
+        </div>
+        <div id="statisticsContainer">
+          <div class="empty-state">
+            <i class="fas fa-search"></i>
+            <div class="state-message">请设置查询条件</div>
+            <div class="state-description">点击查询按钮获取统计数据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情弹窗 -->
+  <div class="modal" id="detailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">统计详情</div>
+        <button class="modal-close" onclick="closeDetailModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid" id="detailGrid">
+          <!-- 动态填充详情信息 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    $(function() {
+      initPage();
+      setDefaultDateRange();
+      
+      // 页面默认加载数据
+      loadData();
+      
+      // 查询按钮
+      $('#queryBtn').on('click', function() {
+        loadData();
+      });
+      
+      // 重置按钮
+      $('#resetBtn').on('click', function() {
+        resetForm();
+      });
+      
+      // 回车键查询
+      $('#startDate, #endDate').on('keypress', function(e) {
+        if (e.which === 13) {
+          loadData();
+        }
+      });
+    });
+    
+    function initPage() {
+      // 初始化页面
+    }
+    
+    function setDefaultDateRange() {
+      const today = new Date();
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(today.getDate() - 29); // 包括今天共30天
+      
+      const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+      
+      $('#startDate').val(formatDate(thirtyDaysAgo));
+      $('#endDate').val(formatDate(today));
+    }
+    
+    function resetForm() {
+      setDefaultDateRange();
+      
+      // 重置后自动加载数据
+      loadData();
+    }
+    
+    function loadData() {
+      const startDate = $('#startDate').val();
+      const endDate = $('#endDate').val();
+      
+      if (!startDate || !endDate) {
+        alert('请选择查询的时间范围');
+        return;
+      }
+      
+      const params = {
+        startDate: startDate,
+        endDate: endDate
+      };
+      
+      // 显示加载状态
+      $('#statisticsContainer').html(`
+        <div class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <div class="state-message">正在查询数据...</div>
+          <div class="state-description">请稍候</div>
+        </div>
+      `);
+      $('#summarySection').hide();
+      
+      $('#queryBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> 查询中...');
+      
+      $.get('/statistics/followup-statistics/data', params).done(function(response) {
+        if (response.code === 200 && response.data) {
+          renderData(response.data);
+        } else {
+          showError('查询失败：' + (response.message || '未知错误'));
+        }
+      }).fail(function(xhr) {
+        console.error('查询失败:', xhr);
+        showError('查询失败，请稍后重试');
+      }).always(function() {
+        $('#queryBtn').prop('disabled', false).html('<i class="fas fa-search"></i> 查询');
+      });
+    }
+    
+    function renderData(data) {
+      // 渲染汇总信息
+      renderSummary(data.summary);
+      
+      // 渲染统计列表
+      renderStatistics(data.statistics);
+    }
+    
+    function renderSummary(summary) {
+      $('#totalTasks').text(summary.totalTasks || 0);
+      $('#totalCompletedTasks').text(summary.totalCompletedTasks || 0);
+      $('#totalCompletionRate').text((summary.totalCompletionRate || 0) + '%');
+      $('#totalCalls').text(summary.totalCalls || 0);
+      $('#totalSuccessfulCalls').text(summary.totalSuccessfulCalls || 0);
+      $('#totalSuccessRate').text((summary.totalSuccessRate || 0) + '%');
+      
+      $('#summarySection').show();
+    }
+    
+    function renderStatistics(statistics) {
+      if (!statistics || statistics.length === 0) {
+        $('#statisticsContainer').html(`
+          <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <div class="state-message">暂无统计数据</div>
+            <div class="state-description">当前时间范围内没有找到相关数据</div>
+          </div>
+        `);
+        return;
+      }
+      
+      let html = '';
+      statistics.forEach(function(stat, index) {
+        html += `
+          <div class="stat-card" onclick="showStatDetail(${index})">
+            <div class="stat-header">
+              <div class="stat-type">${stat.taskType || '未知类型'}</div>
+              <div class="stat-icon">
+                <i class="fas fa-chevron-right"></i>
+              </div>
+            </div>
+            <div class="stat-metrics">
+              <div class="metric-item">
+                <div class="metric-value completion-rate">${stat.completionRate || 0}%</div>
+                <div class="metric-label">任务完成率</div>
+              </div>
+              <div class="metric-item">
+                <div class="metric-value success-rate">${stat.successRate || 0}%</div>
+                <div class="metric-label">拨打成功率</div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      $('#statisticsContainer').html(html);
+      
+      // 存储数据供详情弹窗使用
+      window.currentStatistics = statistics;
+    }
+    
+    function showError(message) {
+      $('#statisticsContainer').html(`
+        <div class="error-state">
+          <i class="fas fa-exclamation-triangle"></i>
+          <div class="state-message">查询失败</div>
+          <div class="state-description">${message}</div>
+        </div>
+      `);
+      $('#summarySection').hide();
+    }
+    
+    function showStatDetail(index) {
+      if (!window.currentStatistics || !window.currentStatistics[index]) {
+        return;
+      }
+      
+      const stat = window.currentStatistics[index];
+      
+      $('#modalTitle').text(stat.taskType + ' - 详细统计');
+      
+      const detailHtml = `
+        <div class="detail-item">
+          <div class="detail-label">任务类型</div>
+          <div class="detail-value">${stat.taskType || '-'}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">总任务数</div>
+          <div class="detail-value">${stat.totalTasks || 0}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">完成任务数</div>
+          <div class="detail-value">${stat.completedTasks || 0}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">任务完成率</div>
+          <div class="detail-value rate">${stat.completionRate || 0}%</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">拨打总次数</div>
+          <div class="detail-value">${stat.totalCalls || 0}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">拨打成功次数</div>
+          <div class="detail-value">${stat.successfulCalls || 0}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">拨打成功率</div>
+          <div class="detail-value rate">${stat.successRate || 0}%</div>
+        </div>
+      `;
+      
+      $('#detailGrid').html(detailHtml);
+      $('#detailModal').addClass('show');
+    }
+    
+    function closeDetailModal() {
+      $('#detailModal').removeClass('show');
+    }
+    
+    // 点击弹窗背景关闭
+    $('#detailModal').on('click', function(e) {
+      if (e.target === this) {
+        closeDetailModal();
+      }
+    });
+  </script>
+</body>
+</html>
