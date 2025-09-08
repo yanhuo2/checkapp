@@ -6392,8 +6392,11 @@ function showAIGeneratingStatus() {
     document.getElementById('ai-generate-form').style.display = 'none';
     document.getElementById('ai-generating-status').style.display = 'block';
     
-    // 更新模型名称显示 - 使用固定的Dify平台信息
-    document.getElementById('current-model-name').textContent = 'Dify平台AI服务';
+    // 更新模型名称显示
+    const modelNameElement = document.getElementById('current-model-name');
+    if (modelNameElement) {
+        modelNameElement.textContent = 'AI智能分析技术';
+    }
     
     // 更新按钮状态
     document.getElementById('ai-generate-btn').style.display = 'none';
@@ -6404,9 +6407,8 @@ function showAIGeneratingStatus() {
     startAIProgressAnimation();
 }
 
-// 开始AI进度条动画
+// 开始AI进度动画（转圈加载）
 function startAIProgressAnimation() {
-    const progressBar = document.getElementById('ai-progress-bar');
     const statusMessages = [
         '正在分析客户数据...',
         '正在生成诊断分析...',
@@ -6417,26 +6419,21 @@ function startAIProgressAnimation() {
     ];
     
     let currentStep = 0;
-    let progress = 0;
     
+    // 更新状态消息的间隔（每30秒切换一次消息）
     aiProgressInterval = setInterval(() => {
         if (!aiGenerationInProgress) {
             clearInterval(aiProgressInterval);
             return;
         }
         
-        // 更新进度条
-        progress += Math.random() * 15;
-        if (progress > 95) progress = 95; // 保持在95%以下，等待实际完成
-        
-        progressBar.style.width = progress + '%';
-        
         // 更新状态消息
-        if (progress > (currentStep + 1) * 15 && currentStep < statusMessages.length - 1) {
+        const statusElement = document.getElementById('ai-status-message');
+        if (statusElement && currentStep < statusMessages.length - 1) {
             currentStep++;
-            document.getElementById('ai-status-message').textContent = statusMessages[currentStep];
+            statusElement.textContent = statusMessages[currentStep];
         }
-    }, 800);
+    }, 30000); // 每30秒更新一次状态消息
 }
 
 // 取消AI生成
@@ -6463,8 +6460,11 @@ function resetAIGenerationStatus() {
     document.getElementById('ai-generate-form').style.display = 'block';
     document.getElementById('ai-generating-status').style.display = 'none';
     
-    // 重置进度条
-    document.getElementById('ai-progress-bar').style.width = '0%';
+    // 重置进度条（如果存在）
+    const progressBar = document.getElementById('ai-progress-bar');
+    if (progressBar) {
+        progressBar.style.width = '0%';
+    }
     
     // 恢复按钮状态
     document.getElementById('ai-generate-btn').style.display = 'inline-block';
@@ -6646,7 +6646,7 @@ async function handleAIGeneratedContent(planId, content) {
         // 自动保存到数据库
         await savePlan(planId);
 
-        showMessage(`AI方案生成完成！使用Dify平台AI服务`, 'success');
+        showMessage(`AI方案生成完成！`, 'success');
         
         // 获取父级模态框信息
         const aiModalElement = document.getElementById('ai-generate-modal');
