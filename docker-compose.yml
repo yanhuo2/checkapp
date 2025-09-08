@@ -42,10 +42,9 @@ services:
       TZ: Asia/Shanghai
       
       # 腾讯云呼叫配置
-      TENCENT_CALL_SDK_APP_ID: 1400802616
-      TENCENT_CALL_USER_ID: 04b92e1ae83c199a21b93a0d08fa1df2@hcc.cn
-      TENCENT_CALL_SECRET_ID: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
-      TENCENT_CALL_SECRET_KEY: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
+      TCCC_SDK_APP_ID: 1400802616
+      TCCC_SECRET_ID: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
+      TCCC_SECRET_KEY: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
       
       # Redis配置 - 外部Redis服务
       REDIS_HOST: 192.168.247.220
