@@ -141,13 +141,16 @@ class FollowupDataGenerator {
    * 获取需要处理的通话记录数量
    */
   private async getTelRecordCount(): Promise<number> {
-    return await this.telRecordRepository
+    const records = await this.telRecordRepository
       .createQueryBuilder('tr')
       .where('tr.callee IS NOT NULL')
       .andWhere('tr.seat_user IS NOT NULL')
       .andWhere('tr.end_status IS NOT NULL')
+      .andWhere('tr.direction = 1') // 只处理呼出电话记录
       .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
-      .getCount();
+      .getMany();
+    
+    return records.length;
   }
 
   /**
@@ -173,6 +176,7 @@ class FollowupDataGenerator {
       .where('tr.callee IS NOT NULL')
       .andWhere('tr.seat_user IS NOT NULL')
       .andWhere('tr.end_status IS NOT NULL')
+      .andWhere('tr.direction = 1') // 只处理呼出电话记录
       .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
       .orderBy('tr.time', 'DESC')
       .getMany();
