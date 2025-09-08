@@ -3,10 +3,11 @@
 services:
   # NestJS 应用服务
   app:
+    image: check-in-app:1.0
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: check-in-app_1
+    container_name: check-in-app
     ports:
       - "3000:3000"
     environment:
