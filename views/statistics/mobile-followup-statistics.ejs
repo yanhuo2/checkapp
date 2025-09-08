@@ -8,8 +8,8 @@
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
   <style>
     :root {
-      --primary-color: #4F46E5;
-      --primary-light: #6366F1;
+      --primary-color: #4a6af2;
+      --primary-light: #6b8af5;
       --secondary-color: #10B981;
       --danger-color: #EF4444;
       --warning-color: #F59E0B;
@@ -42,7 +42,7 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #2d4aa7 0%, #4a6af2 25%, #6b8af5 50%, #8aa9f7 75%, #a8c4f9 100%);
       min-height: 100vh;
       color: var(--gray-800);
       line-height: 1.6;
@@ -59,7 +59,7 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 60px;
+      height: 40px;
       background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
       z-index: 1000;
       box-shadow: var(--shadow-md);
@@ -95,12 +95,13 @@
       color: var(--white);
       font-size: 18px;
       font-weight: 600;
-      flex: 1;
+      width: 100%;
+      text-align: center;
     }
 
     /* 页面内容 */
     .page-content {
-      padding-top: 60px;
+      padding-top: 40px;
       min-height: 100vh;
     }
 
@@ -113,41 +114,111 @@
     /* 筛选区域 */
     .filter-section {
       background: var(--white);
-      border-radius: var(--radius-xl);
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow-lg);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-100);
     }
 
-    .filter-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--gray-900);
-      margin-bottom: 16px;
+    .filter-basic {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .filter-advanced {
+      max-height: 0;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .filter-advanced.show {
+      max-height: 500px;
+      margin-top: 12px;
+    }
+
+    .filter-compact {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .filter-compact input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      background: var(--white);
+      color: var(--gray-700);
+    }
+
+    .filter-compact input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 2px rgba(74, 106, 242, 0.1);
+    }
+
+    .filter-toggle {
+      background: none;
+      border: none;
+      color: var(--primary-color);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .filter-toggle:hover {
+      background: var(--gray-50);
+      color: var(--primary-color);
+    }
+
+    .filter-toggle i {
+      font-size: 10px;
+      transition: transform 0.3s ease;
+    }
+
+    .filter-toggle.expanded i {
+      transform: rotate(180deg);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-row.single {
+      grid-template-columns: 1fr;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
     .form-label {
       display: block;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 500;
-      color: var(--gray-700);
-      margin-bottom: 6px;
+      color: var(--gray-600);
+      margin-bottom: 4px;
     }
 
     .form-control {
       width: 100%;
-      padding: 12px 16px;
-      border: 2px solid var(--gray-200);
-      border-radius: var(--radius-lg);
-      font-size: 16px;
-      color: var(--gray-900);
+      padding: 6px 8px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--gray-700);
       background: var(--white);
       transition: all 0.2s ease;
     }
@@ -155,7 +226,7 @@
     .form-control:focus {
       outline: none;
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      box-shadow: 0 0 0 3px rgba(74, 106, 242, 0.1);
     }
 
     .button-group {
@@ -500,9 +571,6 @@
   <!-- 顶部导航栏 -->
   <div class="mobile-header">
     <div class="header-content">
-      <button class="back-button" onclick="history.back()">
-        <i class="fas fa-arrow-left"></i>
-      </button>
       <h1 class="header-title">随访统计报表</h1>
     </div>
   </div>
@@ -511,30 +579,36 @@
   <div class="page-content">
     <div class="container-mobile">
       <!-- 筛选区域 -->
-      <div class="filter-section">
-        <div class="filter-title">
-          <i class="fas fa-filter"></i>
-          筛选条件
+      <div class="filter-section" id="filterSection">
+        <!-- 基础筛选 - 默认显示 -->
+        <div class="filter-basic">
+          <div class="filter-compact">
+            <input id="startDate" type="date" class="form-control" />
+          </div>
+          <div class="filter-compact">
+            <input id="endDate" type="date" class="form-control" />
+          </div>
         </div>
         
-        <div class="form-group">
-          <label class="form-label">开始日期</label>
-          <input id="startDate" type="date" class="form-control" />
+        <!-- 高级筛选 - 默认隐藏 -->
+        <div class="filter-advanced" id="filterAdvanced">
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button type="button" style="flex: 1; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; border: 1px solid var(--gray-300); background: var(--white); color: var(--gray-700); cursor: pointer;" id="resetBtn">
+              <i class="fas fa-redo"></i>
+              重置
+            </button>
+            <button type="button" style="flex: 1; padding: 8px 16px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; border: none; background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%); color: var(--white); cursor: pointer;" id="queryBtn">
+              <i class="fas fa-search"></i>
+              查询
+            </button>
+          </div>
         </div>
         
-        <div class="form-group">
-          <label class="form-label">结束日期</label>
-          <input id="endDate" type="date" class="form-control" />
-        </div>
-        
-        <div class="button-group">
-          <button id="queryBtn" class="btn-primary">
-            <i class="fas fa-search"></i>
-            查询
-          </button>
-          <button id="resetBtn" class="btn-secondary">
-            <i class="fas fa-redo"></i>
-            重置
+        <!-- 展开/收起按钮 - 居中显示 -->
+        <div style="text-align: center; margin-top: 8px;">
+          <button class="filter-toggle" id="filterToggle" onclick="toggleAdvancedFilter()">
+            展开
+            <i class="fas fa-chevron-down"></i>
           </button>
         </div>
       </div>
@@ -609,6 +683,31 @@
 
   <script src="/static/js/jquery.min.js"></script>
   <script>
+    // 节流函数
+    function throttle(func, delay) {
+      let timeoutId;
+      let lastExecTime = 0;
+      return function (...args) {
+        const currentTime = Date.now();
+        
+        if (currentTime - lastExecTime > delay) {
+          func.apply(this, args);
+          lastExecTime = currentTime;
+        } else {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => {
+            func.apply(this, args);
+            lastExecTime = Date.now();
+          }, delay - (currentTime - lastExecTime));
+        }
+      };
+    }
+
+    // 节流查询函数 - 800ms节流，避免过于频繁的请求
+    const throttledLoadData = throttle(function() {
+      loadData();
+    }, 800);
+    
     $(function() {
       initPage();
       setDefaultDateRange();
@@ -616,7 +715,18 @@
       // 页面默认加载数据
       loadData();
       
-      // 查询按钮
+      // 绑定表单变化事件，使用节流查询
+      function bindFormEvents() {
+        // 日期输入框 - 使用change事件
+        $('#startDate, #endDate').on('change', function() {
+          throttledLoadData();
+        });
+      }
+
+      // 初始化表单事件绑定
+      bindFormEvents();
+      
+      // 查询按钮 - 立即查询，不使用节流
       $('#queryBtn').on('click', function() {
         loadData();
       });
@@ -624,6 +734,7 @@
       // 重置按钮
       $('#resetBtn').on('click', function() {
         resetForm();
+        loadData(); // 重置后立即查询
       });
       
       // 回车键查询
@@ -656,9 +767,26 @@
     
     function resetForm() {
       setDefaultDateRange();
+    }
+    
+    function toggleAdvancedFilter() {
+      const $advanced = $('#filterAdvanced');
+      const $toggle = $('#filterToggle');
       
-      // 重置后自动加载数据
-      loadData();
+      $advanced.toggleClass('show');
+      $toggle.toggleClass('expanded');
+      
+      if ($advanced.hasClass('show')) {
+        $toggle.find('i').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+        $toggle.contents().filter(function() {
+          return this.nodeType === 3; // 文本节点
+        }).first().replaceWith('收起');
+      } else {
+        $toggle.find('i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+        $toggle.contents().filter(function() {
+          return this.nodeType === 3; // 文本节点
+        }).first().replaceWith('展开');
+      }
     }
     
     function loadData() {
@@ -779,7 +907,7 @@
       
       const stat = window.currentStatistics[index];
       
-      $('#modalTitle').text(stat.taskType + ' - 详细统计');
+      $('#modalTitle').text(stat.taskType);
       
       const detailHtml = `
         <div class="detail-item">
