@@ -215,19 +215,6 @@ export class WebController {
     };
   }
 
-  @Get('/test')
-  @Render('test')
-  test(@Req() req: Request) {
-    return {
-      title: '系统测试页面',
-      session: req.session,
-      user: {
-        name: req.session?.userName || '用户',
-        role: req.session?.userRole || '健康管理师'
-      }
-    };
-  }
-
   @Post('/AI_query')
   async AI_query(
     @Body('systemPrompt') systemPrompt: string,
