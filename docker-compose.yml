@@ -6,7 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: check-in-app:1.0
+    container_name: check-in-app_1
     ports:
       - "3000:3000"
     environment:
