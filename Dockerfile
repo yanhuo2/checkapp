@@ -18,14 +18,11 @@ RUN pnpm install --frozen-lockfile
 # 复制源代码
 COPY . .
 
-# 构建应用
-RUN pnpm run build
-
 # 暴露端口
 EXPOSE 3000
 
 # 设置环境变量
-ENV NODE_ENV=production
+ENV NODE_ENV=development
 
 # 启动应用
-CMD ["pnpm", "run", "start:prod"]
+CMD ["pnpm", "run", "start:dev"]
