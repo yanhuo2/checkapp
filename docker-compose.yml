@@ -46,7 +46,7 @@ services:
       TENCENT_CALL_SECRET_ID: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
       TENCENT_CALL_SECRET_KEY: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
       
-      # Redis配置
+      # Redis配置 - 外部Redis服务
       REDIS_HOST: 192.168.247.220
       REDIS_PORT: 6379
       REDIS_PASSWORD: "123456"
@@ -57,72 +57,7 @@ services:
       DB_SYNCHRONIZE: false
       DB_LOGGING: true
       
-    depends_on:
-      - mysql
-      - redis
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
-    networks:
-      - app-network
     restart: unless-stopped
-
-  # MySQL 数据库服务
-  mysql:
-    image: mysql:8.0
-    container_name: check-in-mysql
-    environment:
-      MYSQL_ROOT_PASSWORD: G3nt00567@
-      MYSQL_DATABASE: check_in_app_beta_b
-      MYSQL_USER: app_user
-      MYSQL_PASSWORD: app_password
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./migrations:/docker-entrypoint-initdb.d
-    networks:
-      - app-network
-    restart: unless-stopped
-    command: --default-authentication-plugin=mysql_native_password
-
-  # Redis 缓存服务
-  redis:
-    image: redis:7-alpine
-    container_name: check-in-redis
-    environment:
-      REDIS_PASSWORD: "123456"
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    networks:
-      - app-network
-    restart: unless-stopped
-    command: redis-server --requirepass 123456
-
-  # Nginx 反向代理服务
-  nginx:
-    image: nginx:alpine
-    container_name: check-in-nginx
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./ssl:/etc/nginx/ssl:ro
-    depends_on:
-      - app
-    networks:
-      - app-network
-    restart: unless-stopped
-
-volumes:
-  mysql_data:
-    driver: local
-  redis_data:
-    driver: local
-
-networks:
-  app-network:
-    driver: bridge
