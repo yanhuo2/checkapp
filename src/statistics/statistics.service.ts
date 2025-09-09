@@ -7,6 +7,10 @@ import { Advice } from '../advice/entities/advice.entity';
 import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
 import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
+import { FollowupTaskDict } from '../followup-task-dict/entities/followup-task-dict.entity';
+import { FollowupTask } from '../followup-task/entities/followup-task.entity';
+import { FollowupRecord } from '../followup-record/entities/followup-record.entity';
+import { TelRecord } from '../tel-record/entities/tel-record.entity';
 import { 
   TelRecordQueryDto, 
   TelRecordListResponseDto, 
@@ -2770,7 +2774,7 @@ export class StatisticsService {
       const dataQuery = `
         SELECT DISTINCT
           tr.id as tel_record_id,
-          tr.time as last_call_time,
+          tr.ended_timestamp as last_call_time,
           tr.duration as call_duration,
           tr.end_status,
           CASE 
@@ -2800,7 +2804,7 @@ export class StatisticsService {
         INNER JOIN Customer c ON ft.customer_id = c.ID
         INNER JOIN User u ON ft.staff_id = u.ID AND u.TCCC_USER_ID IS NOT NULL
         WHERE 1=1 ${whereClause}
-        ORDER BY tr.time DESC
+        ORDER BY tr.ended_timestamp DESC
         LIMIT ? OFFSET ?
       `;
       
@@ -2946,59 +2950,61 @@ export class StatisticsService {
     
     try {
       // 先获取所有活跃的任务类型
-      let allTaskTypesQuery = 'SELECT id, name, sort_order FROM Followup_Task_Dict WHERE is_active = 1';
-      const allTaskTypesParams = [];
+      const allTaskTypesQueryBuilder = this.dataSource
+        .getRepository(FollowupTaskDict)
+        .createQueryBuilder('ftd')
+        .select([
+          'ftd.id as ftd_id',
+          'ftd.name as ftd_name', 
+          'ftd.sort_order as ftd_sort_order'
+        ])
+        .where('ftd.is_active = :isActive', { isActive: 1 });
       
       if (dictIds && dictIds.length > 0) {
-        allTaskTypesQuery += ` AND id IN (${dictIds.map(() => '?').join(',')})`;
-        allTaskTypesParams.push(...dictIds.map(id => id.toString()));
+        allTaskTypesQueryBuilder.andWhere('ftd.id IN (:...dictIds)', { dictIds });
       }
       
-      allTaskTypesQuery += ' ORDER BY sort_order, name';
+      allTaskTypesQueryBuilder.orderBy('ftd.sort_order', 'ASC').addOrderBy('ftd.name', 'ASC');
       
-      const allTaskTypes = await this.dataSource.query(allTaskTypesQuery, allTaskTypesParams);
+      const allTaskTypes = await allTaskTypesQueryBuilder.getRawMany();
       
       // 然后获取有数据的任务类型统计
-      let whereClause = 'ftd.is_active = 1 AND ft.startDateTime >= ? AND ft.startDateTime <= ?';
-      const params = [startDate + ' 00:00:00', endDate + ' 23:59:59'];
+      const statisticsQueryBuilder = this.dataSource
+        .getRepository(FollowupTask)
+        .createQueryBuilder('ft')
+        .leftJoin(FollowupTaskDict, 'ftd', 'ft.dict_id = ftd.id')
+        .leftJoin(FollowupRecord, 'fr', 'ft.id = fr.taskId')
+        .leftJoin(TelRecord, 'tr', 'fr.recordingId = tr.id')
+        .select([
+          'ftd.id as dict_id',
+          'ftd.name as task_type',
+          'ftd.sort_order as sort_order',
+          'COUNT(DISTINCT ft.id) as total_tasks',
+          'SUM(CASE WHEN ft.status = \'completed\' THEN 1 ELSE 0 END) as completed_tasks',
+          'CASE WHEN COUNT(DISTINCT ft.id) > 0 THEN ROUND(SUM(CASE WHEN ft.status = \'completed\' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT ft.id), 2) ELSE 0 END as completion_rate',
+          'COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) as total_calls',
+          'SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) as successful_calls',
+          'CASE WHEN COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) > 0 THEN ROUND(SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END), 2) ELSE 0 END as success_rate'
+        ])
+        .where('ftd.is_active = :isActive', { isActive: 1 })
+        .andWhere('ft.startDateTime >= :startDate', { startDate: startDate + ' 00:00:00' })
+        .andWhere('ft.startDateTime <= :endDate', { endDate: endDate + ' 23:59:59' });
       
       if (dictIds && dictIds.length > 0) {
-        whereClause += ` AND ft.dict_id IN (${dictIds.map(() => '?').join(',')})`;
-        params.push(...dictIds.map(id => id.toString()));
+        statisticsQueryBuilder.andWhere('ft.dict_id IN (:...dictIds)', { dictIds });
       }
       
-      const sql = `
-        SELECT 
-          ftd.id as dict_id,
-          ftd.name as task_type,
-          ftd.sort_order,
-          COUNT(DISTINCT ft.id) as total_tasks,
-          SUM(CASE WHEN ft.status = 'completed' THEN 1 ELSE 0 END) as completed_tasks,
-          CASE 
-            WHEN COUNT(DISTINCT ft.id) > 0 THEN
-              ROUND(SUM(CASE WHEN ft.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT ft.id), 2)
-            ELSE 0 
-          END as completion_rate,
-          COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) as total_calls,
-          SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) as successful_calls,
-          CASE 
-            WHEN COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END) > 0 THEN
-              ROUND(SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT CASE WHEN tr.id IS NOT NULL THEN tr.id END), 2)
-            ELSE 0 
-          END as success_rate
-        FROM Followup_Task ft
-        JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-        LEFT JOIN Followup_Record fr ON ft.id = fr.task_id
-        LEFT JOIN Tel_Record tr ON fr.recording_id = tr.id
-        WHERE ${whereClause}
-        GROUP BY ft.dict_id, ftd.name, ftd.sort_order
-        ORDER BY ftd.sort_order, ftd.name
-      `;
+      statisticsQueryBuilder
+        .groupBy('ft.dict_id')
+        .addGroupBy('ftd.name')
+        .addGroupBy('ftd.sort_order')
+        .orderBy('ftd.sort_order', 'ASC')
+        .addOrderBy('ftd.name', 'ASC');
       
-      this.logger.log(`执行SQL查询: ${sql}`);
-      this.logger.log(`查询参数: ${JSON.stringify(params)}`);
+      this.logger.log(`执行TypeORM查询: ${statisticsQueryBuilder.getQuery()}`);
+      this.logger.log(`查询参数: ${JSON.stringify(statisticsQueryBuilder.getParameters())}`);
       
-      const rawResults = await this.dataSource.query(sql, params);
+      const rawResults = await statisticsQueryBuilder.getRawMany();
       
       this.logger.log(`查询结果数量: ${rawResults.length}, 总任务类型数量: ${allTaskTypes.length}`);
       
@@ -3020,11 +3026,11 @@ export class StatisticsService {
       
       // 合并所有任务类型，没有数据的显示为0
       const statistics: FollowupStatistic[] = allTaskTypes.map(taskType => {
-        const existingStat = statisticsMap.get(parseInt(taskType.id));
+        const existingStat = statisticsMap.get(parseInt(taskType.ftd_id));
         return existingStat || {
-          dictId: parseInt(taskType.id),
-          taskType: taskType.name || '',
-          sortOrder: parseInt(taskType.sort_order) || 0,
+          dictId: parseInt(taskType.ftd_id),
+          taskType: taskType.ftd_name || '',
+          sortOrder: parseInt(taskType.ftd_sort_order) || 0,
           totalTasks: 0,
           completedTasks: 0,
           completionRate: 0,

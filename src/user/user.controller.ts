@@ -41,10 +41,10 @@ export class UserController {
   @ApiResponse({ status: 401, description: 'Not logged in' })
   async getCurrentUser(@Req() req: Request): Promise<User> {
     console.log('Session data:', req.session);
-    if (!req.session?.userId) {
+    if (!(req.session as any)?.userId) {
       throw new HttpException('Not logged in', HttpStatus.UNAUTHORIZED);
     }
-    const user = await this.userService.findOne(req.session.userId);
+    const user = await this.userService.findOne((req.session as any).userId);
     if (!user) {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
@@ -66,10 +66,10 @@ export class UserController {
   @ApiResponse({ status: 401, description: '未登录' })
   @ApiResponse({ status: 404, description: '用户未找到' })
   async getCurrentUserTcccId(@Req() req: Request): Promise<{ tcccUserId: string | null }> {
-    if (!req.session?.userId) {
+    if (!(req.session as any)?.userId) {
       throw new HttpException('未登录', HttpStatus.UNAUTHORIZED);
     }
-    const tcccUserId = await this.userService.getTcccUserIdByUserId(req.session.userId);
+    const tcccUserId = await this.userService.getTcccUserIdByUserId((req.session as any).userId);
     return { tcccUserId };
   }
 

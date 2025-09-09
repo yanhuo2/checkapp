@@ -98,8 +98,68 @@ node src/scripts/test-physical-exam-data-mock.js
 - 插入记录的详细信息（身高、体重、BMI、血压等）
 - 测试结果摘要
 
+## 通话记录反推随访数据脚本
+
+### 4. generate-followup-from-tel-records.ts
+
+该脚本用于根据通话记录表(Tel_Record)的数据，反推生成随访实例表(Followup_Task)和随访记录表(Followup_Record)的数据。
+
+脚本功能包括：
+- 读取通话记录数据并进行预处理
+- 处理被叫号码的0086前缀
+- 通过被叫号码查找对应的客户ID
+- 通过座席信息查找对应的客服ID  
+- 根据通话状态映射任务状态和联系结果
+- 创建随访实例和随访记录
+- 建立三表之间的关联关系
+- 提供详细的处理统计和错误报告
+
+### 5. run-followup-generator.ts
+
+该脚本是通话记录反推随访数据的独立运行器，不依赖NestJS应用上下文，可以直接运行。
+
+### 运行通话记录反推脚本
+
+```bash
+# 使用NestJS应用上下文运行（推荐）
+npx ts-node src/scripts/generate-followup-from-tel-records.ts
+
+# 使用独立运行器运行
+npx ts-node src/scripts/run-followup-generator.ts
+```
+
+### 脚本配置说明
+
+脚本会自动从项目的.env文件中读取数据库配置：
+- DB_HOST (默认为localhost)
+- DB_PORT (默认为3306) 
+- DB_USERNAME (默认为root)
+- DB_PASSWORD
+- DB_DATABASE (默认为check_in_app)
+
+### 处理逻辑说明
+
+1. **被叫号码处理**：自动去除0086前缀
+2. **任务状态映射**：
+   - 正常通话 → completed (已完成)
+   - 未接通/用户放弃/系统问题 → pending (待处理)
+   - 黑名单 → cancelled (已取消)
+3. **联系结果映射**：
+   - 正常通话 → "已接通"
+   - 未接通 → "未接通"
+   - 用户挂断 → "用户挂断"
+   - 系统繁忙 → "系统繁忙"
+   - 等等...
+4. **固定值设置**：
+   - 字典ID固定为13（普通检后随访任务历史）
+   - 联系方式固定为"phone"
+   - 客户配合度固定为5星
+   - 任务开始时间固定为"2025-01-01 23:59:59"
+
 ## 注意事项
 
-1. 测试前请确保NestJS服务已启动
+1. 测试前请确保NestJS服务已启动（仅限generate-followup-from-tel-records.ts）
 2. 测试脚本会删除已有的测试记录，请谨慎在生产环境中使用
-3. 如果需要测试其他订单，请修改脚本中的测试配置 
+3. 如果需要测试其他订单，请修改脚本中的测试配置
+4. 通话记录反推脚本会跳过已经关联了随访记录的通话记录，避免重复处理
+5. 脚本支持事务处理，确保数据一致性
