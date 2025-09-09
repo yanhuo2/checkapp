@@ -40,6 +40,7 @@ class TCCCIntegration {
             if (options.onStatusChange) this.on('statusChange', options.onStatusChange);
             if (options.onCallStart) this.on('callStart', options.onCallStart);
             if (options.onCallEnd) this.on('callEnd', options.onCallEnd);
+            if (options.onSessionEnded) this.on('sessionEnded', options.onSessionEnded);
 
             // 从后端获取 TCCC Token 和配置
             const tcccConfig = await this.fetchTCCCConfig(options.userId);
@@ -184,6 +185,11 @@ class TCCCIntegration {
         this.tcccInstance.on('onCallEnd', (callInfo) => {
             console.log('呼叫结束:', callInfo);
             this.emit('callEnd', callInfo);
+        });
+
+        this.tcccInstance.on('sessionEnded', (callInfo) => {
+            console.log('✅ 会话结束', callInfo);
+            this.emit('sessionEnded', callInfo);
         });
 
         // 监听呼叫接通

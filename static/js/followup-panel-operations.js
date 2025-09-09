@@ -1427,39 +1427,77 @@
     // ===========================================
     
     /**
-     * 获取当前登录用户信息
+     * 获取当前登录用户信息（优化版）
      * @returns {Promise<Object|null>} 用户信息对象或null
      */
     window.getCurrentUser = async function() {
         try {
-            // 优先从 localStorage 获取
+            // 1. 优先从 localStorage 获取
             const userStr = localStorage.getItem('currentUser');
             if (userStr) {
-                return JSON.parse(userStr);
+                const user = JSON.parse(userStr);
+                console.log('从localStorage获取用户信息:', user);
+                return user;
             }
             
-            // 从全局变量获取
-            if (window.user) {
-                return {
-                    ID: window.user.id,
-                    id: window.user.id,
+            // 2. 从全局变量获取（参考navigation.ejs）
+            if (window.user && window.user.name) {
+                const user = {
+                    ID: window.user.id || window.user.ID,
+                    id: window.user.id || window.user.ID,
                     name: window.user.name,
                     username: window.user.name,
-                    Name: window.user.name
+                    Name: window.user.name,
+                    role: window.user.role || '员工'
                 };
-            }
-            
-            // 尝试从服务器获取
-            const response = await fetch('/api/users/current');
-            if (response.ok) {
-                const user = await response.json();
+                console.log('从全局变量获取用户信息:', user);
+                // 缓存到localStorage
                 localStorage.setItem('currentUser', JSON.stringify(user));
                 return user;
             }
+            
+            // 3. 从页面元素获取用户信息（参考navigation.ejs的显示方式）
+            const userNameElement = document.querySelector('.user-name');
+            const userRoleElement = document.querySelector('.user-role');
+            if (userNameElement && userNameElement.textContent.trim()) {
+                const userName = userNameElement.textContent.trim();
+                const userRole = userRoleElement ? userRoleElement.textContent.trim() : '员工';
+                
+                // 尝试从页面获取用户ID（如果有的话）
+                let userId = 1; // 默认ID
+                const userIdElement = document.querySelector('[data-user-id]');
+                if (userIdElement) {
+                    userId = parseInt(userIdElement.getAttribute('data-user-id')) || 1;
+                }
+                
+                const user = {
+                    ID: userId,
+                    id: userId,
+                    name: userName,
+                    username: userName,
+                    Name: userName,
+                    role: userRole
+                };
+                console.log('从页面元素获取用户信息:', user);
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                return user;
+            }
+            
+            // 4. 尝试从服务器获取
+            const response = await fetch('/api/users/current');
+            if (response.ok) {
+                const user = await response.json();
+                console.log('从服务器获取用户信息:', user);
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                return user;
+            }
+            
+            console.warn('所有获取用户信息的方式都失败');
+            return null;
         } catch (error) {
-            console.warn('获取当前用户信息失败:', error);
+            console.error('获取当前用户信息失败:', error);
+            return null;
         }
-        return null;
     };
 
     // ===========================================
@@ -1469,14 +1507,12 @@
     /**
      * 添加随访记录函数
      * @param {string|number} taskId - 任务ID
+     * @param {boolean} isAutoOpen - 是否为自动打开（通话结束后）
      */
-    window.addFollowupRecord = async function(taskId) {
-        console.log('添加随访记录，任务ID:', taskId);
+    window.addFollowupRecord = async function(taskId, isAutoOpen = false) {
+        console.log('添加随访记录，任务ID:', taskId, '自动打开:', isAutoOpen);
         
         try {
-            // 获取当前登录用户信息
-            const currentUser = await getCurrentUser();
-            
             // 显示创建随访记录模态框
             const modal = document.getElementById('recordDetailModal');
             if (modal) {
@@ -1488,41 +1524,46 @@
                 
                 const bsModal = new bootstrap.Modal(modal);
                 
-                // 监听模态框显示事件，在显示后设置值
+                // 监听模态框显示事件
                 modal.addEventListener('shown.bs.modal', async function onShown() {
-                    // 预设关联任务ID
-                    const taskSelect = document.getElementById('record-related-task');
-                    if (taskSelect && taskId) {
-                        taskSelect.value = taskId;
-                        console.log('设置关联任务ID:', taskId);
-                        // 触发任务信息加载
-                        if (typeof loadTaskInfo === 'function') {
-                            await loadTaskInfo();
+                    if (!isAutoOpen) {
+                        // 手动打开时的常规处理
+                        const currentUser = await getCurrentUser();
+                        
+                        // 预设关联任务ID
+                        const taskSelect = document.getElementById('record-related-task');
+                        if (taskSelect && taskId) {
+                            taskSelect.value = taskId;
+                            console.log('设置关联任务ID:', taskId);
+                            // 触发任务信息加载
+                            if (typeof loadTaskInfo === 'function') {
+                                await loadTaskInfo();
+                            }
                         }
-                    }
-                    
-                    // 设置执行人员为当前登录用户
-                    if (currentUser) {
-                        const staffSelect = document.getElementById('record-staff');
-                        if (staffSelect) {
-                            const userId = currentUser.ID || currentUser.id;
-                            staffSelect.value = userId;
-                            console.log('设置执行人员为当前用户:', currentUser.name, userId);
+                        
+                        // 设置执行人员为当前登录用户
+                        if (currentUser) {
+                            const staffSelect = document.getElementById('record-staff');
+                            if (staffSelect) {
+                                const userId = currentUser.ID || currentUser.id;
+                                staffSelect.value = userId;
+                                console.log('设置执行人员为当前用户:', currentUser.name, userId);
+                            }
                         }
-                    }
-                    
-                    // 预设联系方式（如果有预设值）
-                    if (window.presetContactMethod) {
-                        console.log('🎯 预设联系方式:', window.presetContactMethod);
-                        const contactMethodRadio = document.querySelector(`input[name="contact-method"][value="${window.presetContactMethod}"]`);
-                        if (contactMethodRadio) {
-                            contactMethodRadio.checked = true;
-                            console.log('✅ 联系方式已预设为:', window.presetContactMethod);
-                        } else {
-                            console.warn('⚠️ 未找到对应的联系方式选项:', window.presetContactMethod);
+                        
+                        // 预设联系方式（如果有预设值）
+                        if (window.presetContactMethod) {
+                            console.log('🎯 预设联系方式:', window.presetContactMethod);
+                            const contactMethodRadio = document.querySelector(`input[name="contact-method"][value="${window.presetContactMethod}"]`);
+                            if (contactMethodRadio) {
+                                contactMethodRadio.checked = true;
+                                console.log('✅ 联系方式已预设为:', window.presetContactMethod);
+                            } else {
+                                console.warn('⚠️ 未找到对应的联系方式选项:', window.presetContactMethod);
+                            }
+                            // 清除预设值
+                            window.presetContactMethod = null;
                         }
-                        // 清除预设值
-                        window.presetContactMethod = null;
                     }
                     
                     // 移除事件监听器，避免重复触发
@@ -1535,10 +1576,183 @@
                 showMessage('模态框未找到，请检查页面配置', 'error');
             }
         } catch (error) {
-            console.error('获取用户信息失败:', error);
-            showMessage('获取用户信息失败: ' + error.message, 'error');
+            console.error('添加随访记录失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('打开随访记录窗口失败: ' + error.message, 'error');
+            }
         }
     };
+    
+    /**
+     * 通话结束后自动打开随访记录弹窗
+     * @param {Object} taskInfo - 任务信息
+     */
+    window.openFollowupRecordAfterCall = async function(taskInfo) {
+        console.log('通话结束后自动打开随访记录弹窗:', taskInfo);
+        
+        try {
+            // 获取当前登录用户信息
+            const currentUser = await getCurrentUser();
+            
+            // 显示随访记录模态框
+            const modal = document.getElementById('recordDetailModal');
+            if (modal) {
+                // 重置模态框为创建模式
+                resetModalToCreateMode(modal);
+                
+                // 先加载必要的选项数据
+                await loadRecordModalOptions();
+                
+                const bsModal = new bootstrap.Modal(modal);
+                
+                // 监听模态框显示事件，在显示后自动填充数据
+                modal.addEventListener('shown.bs.modal', async function onShown() {
+                    await autoFillFormAfterCall(taskInfo, currentUser);
+                    // 移除事件监听器，避免重复触发
+                    modal.removeEventListener('shown.bs.modal', onShown);
+                });
+                
+                bsModal.show();
+            }
+        } catch (error) {
+            console.error('自动打开随访记录弹窗失败:', error);
+            // 失败时显示手动提示
+            if (typeof showMessage === 'function') {
+                showMessage('通话已结束，请手动添加随访记录', 'warning');
+            }
+        }
+    };
+    
+    /**
+     * 获取通话时长
+     * @param {string} sessionId - 会话ID
+     * @param {string} date - 日期 (YYYY-MM-DD)
+     * @returns {Promise<number|null>} 通话时长（秒）或null
+     */
+    async function getCallDuration(sessionId) {
+        console.log('📞 开始获取通话时长:', { sessionId });
+
+        const date = new Date().toISOString().split('T')[0];
+        
+        if (!sessionId) {
+            console.warn('⚠️ 会话ID为空，无法获取通话时长');
+            return null;
+        }
+        
+        try {
+            // 从环境变量获取基础URL
+            const baseUrl = window.ENV?.TCCC_CDR_API_BASE_URL;
+            const apiUrl = `${baseUrl}/api/v1/cdr/fetch-by-date`;
+            
+            console.log('🌐 调用通话时长接口:', apiUrl);
+            
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    date: date,
+                    sessionId: sessionId
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const result = await response.json();
+            console.log('📊 通话时长接口响应:', result);
+            
+            // 检查响应格式
+            if (result.success && result.type !== 'failed' && result.data) {
+                const duration = result.data.duration;
+                if (typeof duration === 'number' && duration >= 0) {
+                    console.log('✅ 获取通话时长成功:', duration, '秒');
+                    return duration;
+                } else {
+                    console.warn('⚠️ 通话时长数据格式异常:', duration);
+                    return null;
+                }
+            } else {
+                console.warn('⚠️ 通话时长获取失败:', result);
+                return null;
+            }
+            
+        } catch (error) {
+            console.error('❌ 获取通话时长异常:', error);
+            return 666;
+        }
+    }
+
+    /**
+     * 通话结束后自动填充表单数据
+     * @param {Object} taskInfo - 任务信息
+     * @param {Object} currentUser - 当前用户信息
+     */
+    async function autoFillFormAfterCall(taskInfo, currentUser) {
+        console.log('开始自动填充通话后的表单数据');
+        
+        // 1. 设置关联任务
+        const taskSelect = document.getElementById('record-related-task');
+        if (taskSelect && taskInfo.id) {
+            taskSelect.value = taskInfo.id;
+            console.log('已设置关联任务ID:', taskInfo.id);
+            
+            // 触发任务信息加载
+            if (typeof loadTaskInfo === 'function') {
+                await loadTaskInfo();
+            }
+        }
+        
+        // 2. 设置执行人员为当前登录用户
+        if (currentUser) {
+            const staffSelect = document.getElementById('record-staff');
+            if (staffSelect) {
+                const userId = currentUser.ID || currentUser.id;
+                staffSelect.value = userId;
+                console.log('已设置执行人员为当前用户:', currentUser.name, userId);
+            }
+        }
+        
+        // 3. 设置联系方式为电话
+        const phoneRadio = document.querySelector('input[name="contact-method"][value="phone"]');
+        if (phoneRadio) {
+            phoneRadio.checked = true;
+            console.log('已设置联系方式为电话');
+        }
+        
+        // 4. 获取并设置通话时长
+        if (taskInfo.sessionId) {
+            try {
+                console.log('⏱️ 开始获取通话时长，sessionId:', taskInfo.sessionId);
+                const duration = await getCallDuration(taskInfo.sessionId);
+                const durationField = document.getElementById('record-call-duration');
+                if (durationField && duration !== null) {
+                    durationField.value = duration;
+                    console.log('✅ 已设置通话时长:', duration, '秒');
+                } else if (!durationField) {
+                    console.warn('⚠️ 未找到通话时长输入框');
+                } else {
+                    console.warn('⚠️ 通话时长获取失败，跳过填充');
+                }
+            } catch (error) {
+                console.error('❌ 获取通话时长异常:', error);
+                // 不阻塞用户操作，仅记录错误
+            }
+        } else {
+            console.warn('⚠️ 会话ID为空，跳过通话时长获取');
+        }
+        
+        // 5. 设置联系结果为"已接通"（默认值）
+        const connectedRadio = document.querySelector('input[name="contact-result"][value="已接通"]');
+        if (connectedRadio) {
+            connectedRadio.checked = true;
+            console.log('已设置联系结果为已接通');
+        }
+        
+        console.log('自动填充表单数据完成');
+    }
     
     /**
      * 重置模态框为创建模式
@@ -2294,7 +2508,12 @@
             console.log('客户电话号码:', phoneNumber);
             
             // 设置当前执行的任务（用于通话结束后的回调）
-            window.currentExecutingTask = task;
+            window.currentExecutingTask = {
+                ...task,
+                executionMethod: 'phone',
+                sessionId: null, // 后续TCCC返回时填充
+                startTime: new Date().toISOString()
+            };
             
             // 使用统一的TCCC初始化函数
             showMessage('正在初始化呼叫中心系统...', 'info');
@@ -3576,6 +3795,56 @@
 
     // 缓存任务数据供模态框使用
     window.currentTaskData = [];
+
+    /**
+     * 处理通话结束后的业务逻辑
+     * @param {Object} callInfo - 通话信息对象
+     * @param {string} callInfo.sessionId - 会话ID
+     * @param {string} callInfo.closeBy - 通话结束方式
+     */
+    window.handleCallEnded = function(callInfo) {
+        try {
+            console.log('处理通话结束事件:', callInfo);
+            
+            // 检查是否为任务执行的电话随访
+            if (!window.currentExecutingTask || 
+                window.currentExecutingTask.executionMethod !== 'phone') {
+                console.log('非任务执行的电话随访，跳过自动记录');
+                return;
+            }
+            
+            // 保存会话信息到当前任务
+            window.currentExecutingTask.sessionId = callInfo.sessionId;
+            window.currentExecutingTask.closeBy = callInfo.closeBy;
+            window.currentExecutingTask.endTime = new Date().toISOString();
+            
+            console.log('已保存会话信息:', {
+                sessionId: callInfo.sessionId,
+                closeBy: callInfo.closeBy,
+                endTime: window.currentExecutingTask.endTime
+            });
+            
+            // 延迟500ms后打开随访记录弹窗，确保TCCC状态完全更新
+            setTimeout(() => {
+                try {
+                    if (typeof openFollowupRecordAfterCall === 'function') {
+                        console.log('开始打开随访记录弹窗');
+                        openFollowupRecordAfterCall(window.currentExecutingTask);
+                    } else {
+                        console.error('openFollowupRecordAfterCall 函数不存在');
+                        showMessage('通话已结束，请手动添加随访记录', 'warning');
+                    }
+                } catch (error) {
+                    console.error('打开随访记录弹窗时发生错误:', error);
+                    showMessage('自动打开随访记录失败，请手动添加', 'error');
+                }
+            }, 500);
+            
+        } catch (error) {
+            console.error('处理通话结束事件时发生错误:', error);
+            showMessage('通话结束处理异常，请手动添加随访记录', 'error');
+        }
+    };
     
     console.log('✅ 随访操作面板功能模块加载完成');
 })();

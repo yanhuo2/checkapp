@@ -1262,17 +1262,14 @@
                     };
                     return false;
                 }
-
                 await window.tcccIntegration.initialize({
                     onReady: (info) => {
                         console.log('✅ TCCC 初始化完成:', info);
                         updateOutboundSystemStatus('online');
                         showMessage('呼叫系统已连接', 'success');
-                        
                         // 创建全局 tcccCall 函数
                         window.tcccCall = async function(phoneNumber) {
                             console.log('📞 发起TCCC呼叫，传入号码:', phoneNumber);
-                            
                             // 如果没有传入电话号码，通过API获取客户信息（与执行任务相同的方式）
                             if (!phoneNumber) {
                                 try {
@@ -1301,7 +1298,7 @@
                             
                             console.log('📞 准备拨打电话:', phoneNumber);
                             showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
-                            
+
                             if (window.tcccIntegration && window.tcccIntegration.makeOutboundCall) {
                                 return window.tcccIntegration.makeOutboundCall(phoneNumber);
                             } else {
@@ -1334,6 +1331,18 @@
                         }
                         
                         showMessage('通话已接通', 'success');
+                    },
+                     // 会话结束
+                     onSessionEnded:(callInfo) => {
+                        console.log('会话结束:', callInfo);
+                        
+                        // 调用封装的通话结束处理函数
+                        if (typeof window.handleCallEnded === 'function') {
+                            window.handleCallEnded(callInfo);
+                        } else {
+                            console.error('handleCallEnded 函数不存在，请检查 followup-panel-operations.js 是否已加载');
+                            showMessage('通话结束处理功能异常，请手动添加随访记录', 'warning');
+                        }
                     },
                     onCallEnd: (callInfo) => {
                         console.log('📞 呼叫结束:', callInfo);
@@ -1369,6 +1378,7 @@
                         }
                     }
                 });
+
                 
                 // 等待 TCCC 真正就绪
                 console.log('⏳ 等待 TCCC SDK 完全初始化...');
