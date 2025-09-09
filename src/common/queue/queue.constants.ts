@@ -3,6 +3,7 @@
  */
 export const QUEUE_NAMES = {
   HEALTH_RECORD_PROCESSING: 'health-record-processing',
+  ORDER_SYNC: process.env.ORDER_SYNC_QUEUE_NAME || 'order-sync',
 } as const;
 
 /**
@@ -10,6 +11,7 @@ export const QUEUE_NAMES = {
  */
 export const JOB_TYPES = {
   PROCESS_ORDER_HEALTH_RECORD: 'process-order-health-record',
+  SYNC_ORDER_DATA: 'sync-order-data',
 } as const;
 
 /**
