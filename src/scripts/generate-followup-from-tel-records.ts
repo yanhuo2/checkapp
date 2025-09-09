@@ -400,7 +400,7 @@ class FollowupDataGenerator {
   private async findStaffId(seatUser: any): Promise<number | null> {
     if (!seatUser || typeof seatUser !== 'object') return null;
 
-    const userid = seatUser.userid || seatUser.userId || seatUser.user_id;
+    const userid = seatUser.UserId;
     if (!userid) return null;
 
     const user = await this.userRepository.findOne({
