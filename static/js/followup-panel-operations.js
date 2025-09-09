@@ -1432,31 +1432,7 @@
      */
     window.getCurrentUser = async function() {
         try {
-            // 1. 优先从 localStorage 获取
-            const userStr = localStorage.getItem('currentUser');
-            if (userStr) {
-                const user = JSON.parse(userStr);
-                console.log('从localStorage获取用户信息:', user);
-                return user;
-            }
-            
-            // 2. 从全局变量获取（参考navigation.ejs）
-            if (window.user && window.user.name) {
-                const user = {
-                    ID: window.user.id || window.user.ID,
-                    id: window.user.id || window.user.ID,
-                    name: window.user.name,
-                    username: window.user.name,
-                    Name: window.user.name,
-                    role: window.user.role || '员工'
-                };
-                console.log('从全局变量获取用户信息:', user);
-                // 缓存到localStorage
-                localStorage.setItem('currentUser', JSON.stringify(user));
-                return user;
-            }
-            
-            // 3. 从页面元素获取用户信息（参考navigation.ejs的显示方式）
+            // 1. 从页面元素获取用户信息（参考navigation.ejs的显示方式）
             const userNameElement = document.querySelector('.user-name');
             const userRoleElement = document.querySelector('.user-role');
             if (userNameElement && userNameElement.textContent.trim()) {
@@ -1479,16 +1455,28 @@
                     role: userRole
                 };
                 console.log('从页面元素获取用户信息:', user);
-                localStorage.setItem('currentUser', JSON.stringify(user));
                 return user;
             }
             
-            // 4. 尝试从服务器获取
+            // 2. 从全局变量获取（参考navigation.ejs）
+            if (window.user && window.user.name) {
+                const user = {
+                    ID: window.user.id || window.user.ID,
+                    id: window.user.id || window.user.ID,
+                    name: window.user.name,
+                    username: window.user.name,
+                    Name: window.user.name,
+                    role: window.user.role || '员工'
+                };
+                console.log('从全局变量获取用户信息:', user);
+                return user;
+            }
+            
+            // 3. 尝试从服务器获取
             const response = await fetch('/api/users/current');
             if (response.ok) {
                 const user = await response.json();
                 console.log('从服务器获取用户信息:', user);
-                localStorage.setItem('currentUser', JSON.stringify(user));
                 return user;
             }
             
@@ -1593,6 +1581,7 @@
         try {
             // 获取当前登录用户信息
             const currentUser = await getCurrentUser();
+
             
             // 显示随访记录模态框
             const modal = document.getElementById('recordDetailModal');
@@ -1681,7 +1670,7 @@
             
         } catch (error) {
             console.error('❌ 获取通话时长异常:', error);
-            return 666;
+            return null;
         }
     }
 
@@ -1692,6 +1681,8 @@
      */
     async function autoFillFormAfterCall(taskInfo, currentUser) {
         console.log('开始自动填充通话后的表单数据');
+
+        debugger
         
         // 1. 设置关联任务
         const taskSelect = document.getElementById('record-related-task');
