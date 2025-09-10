@@ -3,7 +3,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, DataSource, In } from "typeorm";
 import { FollowupTask } from "../entities/followup-task.entity";
 import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
-import { FollowupTaskGenerateLog } from "../entities/followup-task-generate-log.entity";
 import { OrderSummary } from "src/summary/entities/order-summary.entity";
 import { SummaryRecheck } from "src/summary/entities/summary_recheck.entity";
 import { Summary } from "src/summary/entities/summary.entity";
@@ -35,8 +34,6 @@ export class RecheckFollowupTaskService {
     private followupTaskRepository: Repository<FollowupTask>,
     @InjectRepository(FollowupTaskDict)
     private followupTaskDictRepository: Repository<FollowupTaskDict>,
-    @InjectRepository(FollowupTaskGenerateLog)
-    private followupTaskGenerateLogRepository: Repository<FollowupTaskGenerateLog>,
     @InjectRepository(OrderSummary)
     private orderSummaryRepository: Repository<OrderSummary>,
     @InjectRepository(SummaryRecheck)
@@ -587,52 +584,19 @@ export class RecheckFollowupTaskService {
     taskId: number,
     summaryBasedRecheckData: any[]
   ): Promise<void> {
-    try {
-      // 获取任务详情
-      const task = await this.followupTaskRepository.findOne({
-        where: { id: taskId },
-      });
+    const summaryRecordCount = summaryBasedRecheckData.length;
+    const summaryIds = summaryBasedRecheckData
+      .map((summaryRecord) => summaryRecord.ID)
+      .filter((id) => id);
 
-      if (!task) {
-        this.logger.warn(
-          `[复查随访任务] 任务ID ${taskId} 不存在，无法记录日志`
-        );
-        return;
-      }
-
-      // 获取任务字典信息
-      const taskDict = await this.followupTaskDictRepository.findOne({
-        where: { id: task.dict_id },
-      });
-
-      const taskTypeName = taskDict?.name || "未知类型";
-      const summaryRecordCount = summaryBasedRecheckData.length;
-      const summaryIds = summaryBasedRecheckData
-        .map((summaryRecord) => summaryRecord.ID)
-        .filter((id) => id);
-
-      this.logger.log(
-        `[复查随访任务] 订单${orderCode}创建${taskTypeName}，任务ID: ${taskId}，合并${summaryRecordCount}条复查记录`
-      );
-
-      // 记录任务生成日志
-      const taskGenerationLogData = {
-        title: `订单${orderCode}${taskTypeName}生成`,
-        count: 1,
-        status: "completed" as const,
-        username: "system",
-        mark: `任务详情: 合并${summaryRecordCount}条记录 | 摘要IDs: ${summaryIds.join(", ")} | 类型: ${taskTypeName} | 任务ID: ${taskId}`,
-      };
-
-      const taskGenerationLog = this.followupTaskGenerateLogRepository.create(
-        taskGenerationLogData
-      );
-      await this.followupTaskGenerateLogRepository.save(taskGenerationLog);
-    } catch (error) {
-      this.logger.error(
-        `[复查随访任务] 记录任务${taskId}创建日志失败: ${error.message}`
-      );
-    }
+    const additionalInfo = `合并${summaryRecordCount}条记录 | 摘要IDs: ${summaryIds.join(", ")}`;
+    
+    await this.followupTaskCommonService.recordTaskCreationLog(
+      orderCode,
+      taskId,
+      undefined, // taskTypeName 将由公共服务自动获取
+      additionalInfo
+    );
   }
 
   /**
@@ -834,54 +798,6 @@ export class RecheckFollowupTaskService {
       await this.followupTaskRepository.save(followupTask);
 
     return createdFollowupTask.id;
-  }
-
-  /**
-   * 记录复查任务创建日志
-   *
-   * @param orderCode 订单编码
-   * @param recheckGroup 分组数据
-   * @param taskId 任务ID
-   */
-  private async logRecheckTaskCreation(
-    orderCode: string,
-    recheckGroup: RecheckGroup,
-    taskId: number
-  ): Promise<void> {
-    const { months, isCritical, records: summaryRecords } = recheckGroup;
-
-    const recheckDictName =
-      isCritical === 1
-        ? this.TASK_TYPES.MAJOR_RECHECK_POSITIVE
-        : this.TASK_TYPES.NORMAL_RECHECK_POST_CHECK;
-
-    const summaryRecordCount = summaryRecords.length;
-
-    this.logger.log(
-      `[复查随访任务] 订单${orderCode}创建${recheckDictName}，${months}月后执行，合并${summaryRecordCount}条复查记录，任务ID: ${taskId}`
-    );
-
-    // 记录任务生成日志，包含合并的摘要信息
-    // 现在summaryRecord包含整个Summary对象，使用ID字段
-    const summaryIds = summaryRecords
-      .map((summaryRecord) => summaryRecord.ID)
-      .filter((id) => id);
-
-    const startDateTime = new Date();
-    startDateTime.setMonth(startDateTime.getMonth() + months);
-
-    const taskGenerationLogData = {
-      title: `订单${orderCode}${recheckDictName}生成`,
-      count: 1,
-      status: "completed" as const,
-      username: "system",
-      mark: `任务详情: ${months}月后执行，合并${summaryRecordCount}条记录 | 摘要IDs: ${summaryIds.join(", ")} | 起始时间: ${startDateTime.toISOString()} | 类型: ${recheckDictName} | 任务ID: ${taskId}`,
-    };
-
-    const taskGenerationLog = this.followupTaskGenerateLogRepository.create(
-      taskGenerationLogData
-    );
-    await this.followupTaskGenerateLogRepository.save(taskGenerationLog);
   }
 
   /**
