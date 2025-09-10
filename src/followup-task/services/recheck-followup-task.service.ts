@@ -249,20 +249,8 @@ export class RecheckFollowupTaskService {
       },
     });
 
-    // 获取SummaryAiDifyRecheck数据
-    const aiDifyIds = summaryAiDifies.map((ai) => ai.id);
-    let aiDifyRechecks: SummaryAiDifyRecheck[] = [];
-    if (aiDifyIds.length > 0) {
-      aiDifyRechecks = await this.summaryAiDifyRecheckRepository.find({
-        where: {
-          SummaryAiDifyID: In(aiDifyIds),
-        },
-      });
-    }
-
     // 检查是否有复查数据
-    const hasRecheckData =
-      validSummaryRechecks.length > 0 || aiDifyRechecks.length > 0;
+    const hasRecheckData = validSummaryRechecks.length > 0;
 
     if (!hasRecheckData) {
       return {
@@ -286,8 +274,7 @@ export class RecheckFollowupTaskService {
     const summaryBasedRecheckData = this.mergeRecheckData(
       summaries,
       validSummaryRechecks,
-      summaryAiDifies,
-      aiDifyRechecks
+      summaryAiDifies
     );
 
     // 判定需要生成的任务类型
@@ -299,60 +286,6 @@ export class RecheckFollowupTaskService {
       completedDateTime,
       summaryBasedRecheckData,
     };
-  }
-
-  /**
-   * 获取订单完成时间
-   * @param orderInternalId 订单内部ID
-   * @param orderCode 订单编码
-   * @param apiConfig API配置
-   * @returns 完成时间
-   */
-  private async getOrderCompletedDateTime(
-    orderInternalId: number,
-    orderCode: string,
-    apiConfig: HospitalSystemApi
-  ): Promise<Date> {
-    try {
-      // 先尝试从OrderHashMapping中获取completedDateTime
-      const orderHashMapping = await this.orderHashMappingRepository.findOne({
-        where: {
-          orderId: orderInternalId,
-          hospitalId: apiConfig.hospitalId,
-          systemId: apiConfig.systemId,
-          apiId: apiConfig.ID,
-        },
-      });
-
-      if (orderHashMapping?.completedDateTime) {
-        this.logger.debug(
-          `[复查随访任务] 订单${orderCode}从OrderHashMapping获取完成时间: ${orderHashMapping.completedDateTime}`
-        );
-        return orderHashMapping.completedDateTime;
-      }
-
-      // 如果OrderHashMapping中没有completedDateTime，则使用订单原有的orderTime
-      const orderRow = await this.ordersRepository.findOne({
-        where: { ID: orderInternalId },
-      });
-
-      if (orderRow?.orderTime) {
-        this.logger.debug(
-          `[复查随访任务] 订单${orderCode}从Order实体获取完成时间: ${orderRow.orderTime}`
-        );
-        return orderRow.orderTime;
-      }
-
-      this.logger.warn(
-        `[复查随访任务] 订单${orderCode}缺少完成时间，使用当前时间作为基准`
-      );
-      return new Date();
-    } catch (error) {
-      this.logger.error(
-        `[复查随访任务] 获取订单${orderCode}完成时间失败: ${error.message}，使用当前时间`
-      );
-      return new Date();
-    }
   }
 
   /**
@@ -374,138 +307,6 @@ export class RecheckFollowupTaskService {
     }
 
     return Array.from(taskTypes);
-  }
-
-  /**
-   * 根据任务类型获取对应的任务类型ID数组
-   * @param taskTypes 任务类型名称数组
-   * @param orderCode 订单编码（用于日志）
-   * @returns 任务类型ID数组
-   */
-  private async getTaskTypeIds(
-    taskTypes: string[],
-    orderCode: string
-  ): Promise<number[]> {
-    if (taskTypes.length === 0) {
-      this.logger.warn(`[复查随访任务] 订单${orderCode}没有确定的任务类型`);
-      return [];
-    }
-
-    const taskTypeIds: number[] = [];
-
-    for (const taskType of taskTypes) {
-      try {
-        const taskDicts = await this.followupTaskDictRepository.find({
-          where: {
-            name: taskType,
-            isAuto: true,
-            isActive: true,
-          },
-        });
-
-        if (!taskDicts || taskDicts.length === 0) {
-          this.logger.warn(
-            `[复查随访任务] 订单${orderCode}未找到任务类型「${taskType}」对应的有效任务字典记录`
-          );
-          continue;
-        }
-
-        const typeIds = taskDicts.map((dict) => dict.id);
-        taskTypeIds.push(...typeIds);
-
-        this.logger.log(
-          `[复查随访任务] 订单${orderCode}任务类型「${taskType}」获取到${typeIds.length}个字典ID: [${typeIds.join(", ")}]`
-        );
-      } catch (error) {
-        this.logger.error(
-          `[复查随访任务] 订单${orderCode}获取任务类型「${taskType}」的字典ID失败: ${error.message}`
-        );
-      }
-    }
-
-    if (taskTypeIds.length === 0) {
-      this.logger.warn(
-        `[复查随访任务] 订单${orderCode}所有任务类型[${taskTypes.join(", ")}]都未找到有效的字典记录`
-      );
-    }
-
-    return taskTypeIds;
-  }
-
-  /**
-   * 处理当前订单下相同类型ID的已存在任务
-   * @param orderInternalId 订单内部ID
-   * @param taskTypeIds 任务类型ID数组
-   * @param orderCode 订单编码
-   * @returns 是否应该跳过任务创建
-   */
-  private async handleExistingTasksByTypeIds(
-    orderInternalId: number,
-    taskTypeIds: number[],
-    orderCode: string
-  ): Promise<boolean> {
-    if (taskTypeIds.length === 0) {
-      return true;
-    }
-
-    try {
-      // 查询当前订单下相同类型ID的任务
-      const existingTasks = await this.followupTaskRepository.find({
-        where: {
-          order_id: orderInternalId,
-          dict_id: In(taskTypeIds),
-        },
-      });
-
-      if (existingTasks.length === 0) {
-        this.logger.log(
-          `[复查随访任务] 订单${orderCode}在任务类型[${taskTypeIds.join(", ")}]下没有已存在的任务，可以继续创建`
-        );
-        return false;
-      }
-
-      // 检查是否有非pending状态的任务
-      const nonPendingTasks = existingTasks.filter(
-        (task) => (task.status || "pending") !== "pending"
-      );
-
-      if (nonPendingTasks.length > 0) {
-        const taskDetails = nonPendingTasks
-          .map(
-            (t) =>
-              `ID=${t.id}(status=${t.status || "pending"})，dict_id=${t.dict_id}`
-          )
-          .join(", ");
-
-        this.logger.log(
-          `[复查随访任务] 订单${orderCode}存在非pending状态的任务[${taskDetails}]，跳过处理`
-        );
-        return true;
-      }
-
-      // 删除所有pending状态的任务
-      const pendingTasks = existingTasks.filter(
-        (task) => (task.status || "pending") === "pending"
-      );
-      const pendingTaskIds = pendingTasks.map((task) => task.id);
-
-      if (pendingTaskIds.length > 0) {
-        await this.followupTaskRepository.delete({
-          id: In(pendingTaskIds),
-        });
-
-        this.logger.log(
-          `[复查随访任务] 订单${orderCode}删除${pendingTaskIds.length}个pending状态任务（ID=[${pendingTaskIds.join(", ")}]），准备重建`
-        );
-      }
-
-      return false;
-    } catch (error) {
-      this.logger.error(
-        `[复查随访任务] 订单${orderCode}处理已存在任务失败: ${error.message}`
-      );
-      return true;
-    }
   }
 
   /**
@@ -590,7 +391,7 @@ export class RecheckFollowupTaskService {
       .filter((id) => id);
 
     const additionalInfo = `合并${summaryRecordCount}条记录 | 摘要IDs: ${summaryIds.join(", ")}`;
-    
+
     await this.followupTaskCommonService.recordTaskCreationLog(
       orderCode,
       taskId,
@@ -609,15 +410,13 @@ export class RecheckFollowupTaskService {
   private mergeRecheckData(
     summaries: Summary[],
     summaryRechecks: SummaryRecheck[],
-    summaryAiDifies: SummaryAiDify[],
-    aiDifyRechecks: SummaryAiDifyRecheck[]
+    summaryAiDifies: SummaryAiDify[]
   ): any[] {
     const summaryBasedData: any[] = [];
 
     // 创建映射以便快速查找
     const summaryToRecheckMap = new Map<number, SummaryRecheck[]>();
     const summaryToAiDifyMap = new Map<number, SummaryAiDify[]>();
-    const aiDifyToRecheckMap = new Map<number, SummaryAiDifyRecheck[]>();
 
     // 按summaryId分组SummaryRecheck数据
     summaryRechecks.forEach((recheckRecord) => {
@@ -641,15 +440,6 @@ export class RecheckFollowupTaskService {
       summaryToAiDifyMap.get(summaryId).push(aiDifyRecord);
     });
 
-    // 按SummaryAiDifyID分组SummaryAiDifyRecheck数据
-    aiDifyRechecks.forEach((aiDifyRecheckRecord) => {
-      const aiDifyId = aiDifyRecheckRecord.SummaryAiDifyID;
-      if (!aiDifyToRecheckMap.has(aiDifyId)) {
-        aiDifyToRecheckMap.set(aiDifyId, []);
-      }
-      aiDifyToRecheckMap.get(aiDifyId).push(aiDifyRecheckRecord);
-    });
-
     // 循环summary数组，构建以Summary为主体的数据结构
     summaries.forEach((summaryRecord) => {
       const summaryId = summaryRecord.ID;
@@ -662,11 +452,8 @@ export class RecheckFollowupTaskService {
 
       // 构建summaryAiDify结构，包含其复查数据
       const enrichedAiDifyData = summaryAiDifyList.map((aiDifyRecord) => {
-        const currentAiDifyRechecks =
-          aiDifyToRecheckMap.get(aiDifyRecord.id) || [];
         return {
           ...aiDifyRecord,
-          airecheck: currentAiDifyRechecks,
         };
       });
 

@@ -350,12 +350,21 @@ export class HealthRecordService {
         return [];
       }
 
+      const summaryIds = orderSummarys.map((os) => os.ID);
+
+      //获取复查数据
+      const summaryRecheckList = await this.connection.query(
+        `SELECT * FROM Summary_Recheck WHERE SummaryID IN (?)`,
+        [summaryIds]
+      );
+
       // 组织数据结构
       const examResults = orderSummarys.map((oe) => {
         return {
           id: oe.ID,
           diagnosisName: oe.diagnosisName,
           sort: oe.sort || 0,
+          rechecks: summaryRecheckList.filter((sr) => sr.SummaryID == oe.ID),
         };
       });
 
@@ -366,7 +375,10 @@ export class HealthRecordService {
     }
   }
 
-  async getSummariesAiDify(customerId: number, orderId?: number): Promise<any[]> {
+  async getSummariesAiDify(
+    customerId: number,
+    orderId?: number
+  ): Promise<any[]> {
     try {
       let orderIds: number[];
 
@@ -424,7 +436,10 @@ export class HealthRecordService {
 
       return summariesAiDify;
     } catch (error) {
-      this.logger.error(`获取客户AI分析小结失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `获取客户AI分析小结失败: ${error.message}`,
+        error.stack
+      );
       throw error;
     }
   }
@@ -533,7 +548,6 @@ export class HealthRecordService {
       throw error;
     }
   }
-
 
   // 修改原有的getHealthRecord方法，使其支持通过ID或者身份证号+姓名查询
   async getHealthRecord(

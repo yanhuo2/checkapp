@@ -23,6 +23,13 @@ export class SummaryRecheck {
   @Column({ name: "api_id", comment: "复查项目名称" })
   apiId: string;
 
+  @Column({
+    name: "RecommendedDepartments",
+    nullable: true,
+    comment: "推荐科室",
+  })
+  departments: string;
+
   @Column({ name: "created_at", type: "timestamp" })
   createdAt: Date;
 
