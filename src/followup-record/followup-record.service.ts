@@ -36,6 +36,8 @@ export class FollowupRecordService {
       contactResult: createFollowupRecordDto.contact_result,
       callDuration: createFollowupRecordDto.call_duration,
       customerCooperation: createFollowupRecordDto.customer_cooperation,
+      hasRecording: createFollowupRecordDto.has_recording,
+      recordingId: createFollowupRecordDto.recording_id,
     });
 
     const savedRecord = await this.followupRecordRepository.save(followupRecord);
@@ -133,6 +135,12 @@ export class FollowupRecordService {
     }
     if (updateFollowupRecordDto.customer_cooperation !== undefined) {
       updateData.customerCooperation = updateFollowupRecordDto.customer_cooperation;
+    }
+    if (updateFollowupRecordDto.has_recording !== undefined) {
+      updateData.hasRecording = updateFollowupRecordDto.has_recording;
+    }
+    if (updateFollowupRecordDto.recording_id !== undefined) {
+      updateData.recordingId = updateFollowupRecordDto.recording_id;
     }
     
     // 更新记录

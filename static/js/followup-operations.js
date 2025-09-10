@@ -2176,6 +2176,10 @@ function getPriorityBadgeClass(priority) {
 
 // 提交随访记录
 async function submitFollowupRecord() {
+
+
+    debugger
+
     const form = document.getElementById('createFollowupRecordForm');
     if (!form.checkValidity()) {
         form.reportValidity();
@@ -2224,6 +2228,23 @@ async function submitFollowupRecord() {
         call_duration: parseInt(document.getElementById('record-call-duration').value) || null,
         customer_cooperation: cooperationRadio ? parseInt(cooperationRadio.value) : null
     };
+
+    // 检查是否有通话记录数据
+    if (window.currentTelRecord) {
+        formData.recording_id = window.currentTelRecord.id;
+        formData.has_recording = window.currentTelRecord.record_url ? 1 : 0;
+        // 如果表单中的通话时长为空，使用通话记录中的时长
+        if (!formData.call_duration && window.currentTelRecord.duration) {
+            formData.call_duration = window.currentTelRecord.duration;
+        }
+        console.log('✅ 已关联通话记录数据:', {
+            recording_id: formData.recording_id,
+            has_recording: formData.has_recording,
+            call_duration: formData.call_duration
+        });
+    } else {
+        console.log('ℹ️ 未找到通话记录数据，跳过关联');
+    }
     
     // 如果是编辑模式，添加记录ID
     if (isEditMode) {
@@ -2303,6 +2324,10 @@ async function submitFollowupRecord() {
     } catch (error) {
         console.error(isEditMode ? '更新随访记录失败:' : '创建随访记录失败:', error);
         showMessage(`${isEditMode ? '更新' : '创建'}随访记录失败: ${error.message}`, 'error');
+    } finally {
+        // 清空全局变量，避免数据污染
+        window.currentTelRecord = null;
+        console.log('🧹 已清空通话记录全局变量');
     }
 }
 

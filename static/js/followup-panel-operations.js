@@ -1612,28 +1612,32 @@
         }
     };
     
+    // 全局变量存储当前通话记录
+    window.currentTelRecord = null;
+
     /**
-     * 获取通话时长
+     * 从CDR接口获取通话数据
      * @param {string} sessionId - 会话ID
-     * @param {string} date - 日期 (YYYY-MM-DD)
-     * @returns {Promise<number|null>} 通话时长（秒）或null
+     * @returns {Promise<Object>} 完整的CDR响应数据
      */
-    async function getCallDuration(sessionId) {
-        console.log('📞 开始获取通话时长:', { sessionId });
+    async function fetchCallDataFromCDR(sessionId) {
+        console.log('📞 开始从CDR获取通话数据:', { sessionId });
 
         const date = new Date().toISOString().split('T')[0];
         
         if (!sessionId) {
-            console.warn('⚠️ 会话ID为空，无法获取通话时长');
+            console.warn('⚠️ 会话ID为空，无法获取通话数据');
             return null;
         }
         
         try {
-            // 从环境变量获取基础URL
-            const baseUrl = window.ENV?.TCCC_CDR_API_BASE_URL;
+            // 从环境变量获取基础URL和数据库名称，如果获取不到则使用默认值
+            const baseUrl = window.ENV?.TCCC_CDR_API_BASE_URL || 'https://hm-tccc-push.medicheck.com.cn';
+            const databaseName = window.ENV?.DATABASE_NAME || '测试环境B库';
             const apiUrl = `${baseUrl}/api/v1/cdr/fetch-by-date`;
             
-            console.log('🌐 调用通话时长接口:', apiUrl);
+            console.log('🌐 调用CDR接口:', apiUrl);
+            console.log('🏥 数据库名称:', databaseName);
             
             const response = await fetch(apiUrl, {
                 method: 'POST',
@@ -1642,7 +1646,8 @@
                 },
                 body: JSON.stringify({
                     date: date,
-                    sessionId: sessionId
+                    sessionId: sessionId,
+                    databaseName: databaseName
                 })
             });
 
@@ -1651,11 +1656,40 @@
             }
             
             const result = await response.json();
-            console.log('📊 通话时长接口响应:', result);
+            console.log('📊 CDR接口响应:', result);
+            
+            return result;
+            
+        } catch (error) {
+            console.error('❌ 获取CDR数据异常:', error);
+            return null;
+        }
+    }
+
+    /**
+     * 获取通话时长（保持原有功能）
+     * @param {string} sessionId - 会话ID
+     * @returns {Promise<number|null>} 通话时长（秒）或null
+     */
+    async function getCallDuration(sessionId) {
+        console.log('📞 开始获取通话时长:', { sessionId });
+        
+        if (!sessionId) {
+            console.warn('⚠️ 会话ID为空，无法获取通话时长');
+            return null;
+        }
+        
+        try {
+            const cdrData = await fetchCallDataFromCDR(sessionId);
+            
+            if (!cdrData) {
+                console.warn('⚠️ 无法获取CDR数据');
+                return null;
+            }
             
             // 检查响应格式
-            if (result.success && result.type !== 'failed' && result.data) {
-                const duration = result.data.duration;
+            if (cdrData.success && cdrData.type !== 'failed' && cdrData.data) {
+                const duration = cdrData.data.duration;
                 if (typeof duration === 'number' && duration >= 0) {
                     console.log('✅ 获取通话时长成功:', duration, '秒');
                     return duration;
@@ -1664,7 +1698,7 @@
                     return null;
                 }
             } else {
-                console.warn('⚠️ 通话时长获取失败:', result);
+                console.warn('⚠️ 通话时长获取失败:', cdrData);
                 return null;
             }
             
@@ -1675,16 +1709,97 @@
     }
 
     /**
+     * 获取完整的Tel_Record对象
+     * @param {string} sessionId - 会话ID
+     * @returns {Promise<Object>} 标准化的响应格式
+     */
+    async function getTelRecordBySessionId(sessionId) {
+        console.log('📞 开始获取完整通话记录:', { sessionId });
+        
+        if (!sessionId) {
+            console.warn('⚠️ 会话ID为空，无法获取通话记录');
+            return {
+                sessionId: sessionId,
+                success: false,
+                type: 'failed',
+                data: null
+            };
+        }
+        
+        try {
+            const cdrData = await fetchCallDataFromCDR(sessionId);
+            
+            if (!cdrData) {
+                console.warn('⚠️ 无法获取CDR数据');
+                return {
+                    sessionId: sessionId,
+                    success: false,
+                    type: 'failed',
+                    data: null
+                };
+            }
+            
+            // 检查响应格式并返回标准化格式
+            if (cdrData.success && cdrData.type !== 'failed' && cdrData.data) {
+                console.log('✅ 获取完整通话记录成功:', cdrData.data);
+                return {
+                    sessionId: sessionId,
+                    success: true,
+                    type: cdrData.type,
+                    data: cdrData.data
+                };
+            } else {
+                console.warn('⚠️ 通话记录获取失败:', cdrData);
+                return {
+                    sessionId: sessionId,
+                    success: false,
+                    type: 'failed',
+                    data: null
+                };
+            }
+            
+        } catch (error) {
+            console.error('❌ 获取通话记录异常:', error);
+            return {
+                sessionId: sessionId,
+                success: false,
+                type: 'failed',
+                data: null
+            };
+        }
+    }
+
+    /**
      * 通话结束后自动填充表单数据
      * @param {Object} taskInfo - 任务信息
      * @param {Object} currentUser - 当前用户信息
      */
     async function autoFillFormAfterCall(taskInfo, currentUser) {
         console.log('开始自动填充通话后的表单数据');
-
-        debugger
         
-        // 1. 设置关联任务
+        // 1. 获取完整通话记录并保存到全局变量
+        if (taskInfo.sessionId) {
+            try {
+                console.log('📞 开始获取完整通话记录，sessionId:', taskInfo.sessionId);
+                const telRecord = await getTelRecordBySessionId(taskInfo.sessionId);
+                if (telRecord.success && telRecord.data) {
+                    window.currentTelRecord = telRecord.data;
+                    console.log('✅ 已保存通话记录到全局变量:', window.currentTelRecord);
+                } else {
+                    console.warn('⚠️ 获取通话记录失败，跳过保存到全局变量');
+                    window.currentTelRecord = null;
+                }
+            } catch (error) {
+                console.error('❌ 获取通话记录异常:', error);
+                window.currentTelRecord = null;
+                // 不阻塞用户操作，仅记录错误
+            }
+        } else {
+            console.warn('⚠️ 会话ID为空，跳过通话记录获取');
+            window.currentTelRecord = null;
+        }
+        
+        // 2. 设置关联任务
         const taskSelect = document.getElementById('record-related-task');
         if (taskSelect && taskInfo.id) {
             taskSelect.value = taskInfo.id;
@@ -1696,7 +1811,7 @@
             }
         }
         
-        // 2. 设置执行人员为当前登录用户
+        // 3. 设置执行人员为当前登录用户
         if (currentUser) {
             const staffSelect = document.getElementById('record-staff');
             if (staffSelect) {
@@ -1706,14 +1821,14 @@
             }
         }
         
-        // 3. 设置联系方式为电话
+        // 4. 设置联系方式为电话
         const phoneRadio = document.querySelector('input[name="contact-method"][value="phone"]');
         if (phoneRadio) {
             phoneRadio.checked = true;
             console.log('已设置联系方式为电话');
         }
         
-        // 4. 获取并设置通话时长
+        // 5. 获取并设置通话时长
         if (taskInfo.sessionId) {
             try {
                 console.log('⏱️ 开始获取通话时长，sessionId:', taskInfo.sessionId);
@@ -1735,7 +1850,7 @@
             console.warn('⚠️ 会话ID为空，跳过通话时长获取');
         }
         
-        // 5. 设置联系结果为"已接通"（默认值）
+        // 6. 设置联系结果为"已接通"（默认值）
         const connectedRadio = document.querySelector('input[name="contact-result"][value="已接通"]');
         if (connectedRadio) {
             connectedRadio.checked = true;

@@ -73,4 +73,22 @@ export class UpdateFollowupRecordDto {
   @IsNumber()
   @IsOptional()
   customer_cooperation?: number;
+
+  @ApiProperty({
+    description: '是否有录音（0=无录音，1=有录音）',
+    example: 1,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  has_recording?: number;
+
+  @ApiProperty({
+    description: '录音ID（关联Tel_Record表的ID）',
+    example: '123456789',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  recording_id?: string;
 }
