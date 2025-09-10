@@ -277,142 +277,119 @@
       background: var(--gray-200);
     }
 
-    /* 汇总统计卡片 */
-    .summary-section {
-      background: var(--white);
-      border-radius: var(--radius-xl);
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow-lg);
-      display: none;
-    }
-
-    .summary-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--gray-900);
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-
-    .summary-item {
-      text-align: center;
-      padding: 16px 12px;
-      background: var(--gray-50);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--gray-100);
-    }
-
-    .summary-value {
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--primary-color);
-      margin-bottom: 4px;
-    }
-
-    .summary-value.percentage {
-      color: var(--secondary-color);
-    }
-
-    .summary-label {
-      font-size: 12px;
-      color: var(--gray-600);
-      font-weight: 500;
-    }
 
     /* 统计列表 */
     .statistics-section {
       background: var(--white);
       border-radius: var(--radius-xl);
-      padding: 20px;
       margin-bottom: 16px;
       box-shadow: var(--shadow-lg);
     }
 
     .statistics-title {
+      padding: 20px 20px 0 20px;
       font-size: 16px;
       font-weight: 600;
-      color: var(--gray-900);
+      color: var(--gray-900)1;
       margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .stat-card {
-      background: var(--gray-50);
-      border: 1px solid var(--gray-100);
+    /* 表格容器 */
+    .table-container {
+      overflow-x: auto;
       border-radius: var(--radius-lg);
-      padding: 16px;
-      margin-bottom: 12px;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
     }
 
-    .stat-card:hover {
-      background: var(--gray-100);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
+    .statistics-table {
+      width: 100%;
+      min-width: 600px;
+      border-collapse: collapse;
+      font-size: 14px;
     }
 
-    .stat-card:last-child {
-      margin-bottom: 0;
-    }
-
-    .stat-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .stat-type {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--gray-900);
-    }
-
-    .stat-icon {
-      color: var(--gray-400);
-      font-size: 18px;
-    }
-
-    .stat-metrics {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .metric-item {
+    .statistics-table th,
+    .statistics-table td {
+      padding: 12px 8px;
       text-align: center;
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
     }
 
-    .metric-value {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 2px;
+    .statistics-table th {
+      background: var(--gray-50);
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
-    .metric-value.completion-rate {
+    .statistics-table td {
+      color: var(--gray-800);
+      font-size: 11px;
+    }
+
+    /* 任务类型列固定 */
+    .statistics-table th:first-child,
+    .statistics-table td:first-child {
+      position: sticky;
+      left: 0;
+      background: var(--gray-50);
+      z-index: 5;
+      max-width: 135px;
+      text-align: left;
+      padding-left: 12px;
+    }
+
+    .statistics-table th:first-child {
+      background: var(--gray-100);
+      z-index: 15;
+    }
+
+    .statistics-table tbody tr:hover {
+      background: var(--gray-50);
+    }
+
+    .statistics-table tbody tr:hover td:first-child {
+      background: var(--gray-100);
+    }
+
+    /* 数值样式 */
+    .table-value {
+      font-weight: 600;
+    }
+
+    .table-value.percentage {
       color: var(--secondary-color);
     }
 
-    .metric-value.success-rate {
-      color: var(--info-color);
+    .table-value.number {
+      color: var(--primary-color);
     }
 
-    .metric-label {
-      font-size: 11px;
-      color: var(--gray-500);
-      font-weight: 500;
+    /* 总览行样式 */
+    .summary-row {
+      background: var(--white);
+      color: var(--gray-900);
+      font-weight: 600;
+    }
+
+    .summary-row td {
+      color: var(--gray-900);
+      border-bottom-color: var(--gray-100);
+    }
+
+
+    /* 总体统计行中的数值样式 */
+    .summary-row .table-value.number,
+    .summary-row .table-value.percentage {
+      color: var(--gray-900) !important;
     }
 
     /* 加载和空状态 */
@@ -457,92 +434,6 @@
       color: var(--gray-400);
     }
 
-    /* 详情弹窗 */
-    .modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.5);
-      z-index: 2000;
-      display: none;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .modal.show {
-      display: flex;
-      opacity: 1;
-    }
-
-    .modal-content {
-      background: var(--white);
-      margin: auto;
-      width: 95%;
-      max-width: 400px;
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-lg);
-      max-height: 80vh;
-      overflow-y: auto;
-    }
-
-    .modal-header {
-      padding: 20px 20px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .modal-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--gray-900);
-    }
-
-    .modal-close {
-      background: none;
-      border: none;
-      font-size: 24px;
-      color: var(--gray-400);
-      cursor: pointer;
-      padding: 4px;
-    }
-
-    .modal-body {
-      padding: 20px;
-    }
-
-    .detail-grid {
-      display: grid;
-      gap: 16px;
-    }
-
-    .detail-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 16px;
-      background: var(--gray-50);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--gray-100);
-    }
-
-    .detail-label {
-      font-size: 14px;
-      color: var(--gray-600);
-      font-weight: 500;
-    }
-
-    .detail-value {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--gray-900);
-    }
-
-    .detail-value.rate {
-      color: var(--secondary-color);
-    }
 
     /* 响应式适配 */
     @media (max-width: 375px) {
@@ -550,19 +441,19 @@
         padding: 12px;
       }
       
-      .filter-section, .summary-section, .statistics-section {
+      .filter-section, .statistics-section {
         padding: 16px;
         margin-bottom: 12px;
       }
       
-      .summary-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
+      .statistics-table {
+        min-width: 500px;
+        font-size: 12px;
       }
       
-      .stat-metrics {
-        grid-template-columns: 1fr;
-        gap: 8px;
+      .statistics-table th,
+      .statistics-table td {
+        padding: 8px 6px;
       }
     }
   </style>
@@ -613,44 +504,11 @@
         </div>
       </div>
 
-      <!-- 汇总统计 -->
-      <div class="summary-section" id="summarySection">
-        <div class="summary-title">
-          <i class="fas fa-chart-bar"></i>
-          总体统计
-        </div>
-        <div class="summary-grid">
-          <div class="summary-item">
-            <div class="summary-value" id="totalTasks">-</div>
-            <div class="summary-label">总任务数</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-value" id="totalCompletedTasks">-</div>
-            <div class="summary-label">完成任务数</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-value percentage" id="totalCompletionRate">-</div>
-            <div class="summary-label">任务完成率</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-value" id="totalCalls">-</div>
-            <div class="summary-label">拨打总次数</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-value" id="totalSuccessfulCalls">-</div>
-            <div class="summary-label">拨打成功次数</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-value percentage" id="totalSuccessRate">-</div>
-            <div class="summary-label">拨打成功率</div>
-          </div>
-        </div>
-      </div>
 
-      <!-- 统计列表 -->
+      <!-- 统计表格 -->
       <div class="statistics-section">
         <div class="statistics-title">
-          <i class="fas fa-list"></i>
+          <i class="fas fa-table"></i>
           统计详情
         </div>
         <div id="statisticsContainer">
@@ -664,22 +522,6 @@
     </div>
   </div>
 
-  <!-- 详情弹窗 -->
-  <div class="modal" id="detailModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div class="modal-title" id="modalTitle">统计详情</div>
-        <button class="modal-close" onclick="closeDetailModal()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="detail-grid" id="detailGrid">
-          <!-- 动态填充详情信息 -->
-        </div>
-      </div>
-    </div>
-  </div>
 
   <script src="/static/js/jquery.min.js"></script>
   <script>
@@ -811,7 +653,6 @@
           <div class="state-description">请稍候</div>
         </div>
       `);
-      $('#summarySection').hide();
       
       $('#queryBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> 查询中...');
       
@@ -830,25 +671,11 @@
     }
     
     function renderData(data) {
-      // 渲染汇总信息
-      renderSummary(data.summary);
-      
-      // 渲染统计列表
-      renderStatistics(data.statistics);
+      // 渲染统计表格（包含汇总数据）
+      renderStatisticsTable(data.summary, data.statistics);
     }
     
-    function renderSummary(summary) {
-      $('#totalTasks').text(summary.totalTasks || 0);
-      $('#totalCompletedTasks').text(summary.totalCompletedTasks || 0);
-      $('#totalCompletionRate').text((summary.totalCompletionRate || 0) + '%');
-      $('#totalCalls').text(summary.totalCalls || 0);
-      $('#totalSuccessfulCalls').text(summary.totalSuccessfulCalls || 0);
-      $('#totalSuccessRate').text((summary.totalSuccessRate || 0) + '%');
-      
-      $('#summarySection').show();
-    }
-    
-    function renderStatistics(statistics) {
+    function renderStatisticsTable(summary, statistics) {
       if (!statistics || statistics.length === 0) {
         $('#statisticsContainer').html(`
           <div class="empty-state">
@@ -860,33 +687,60 @@
         return;
       }
       
-      let html = '';
-      statistics.forEach(function(stat, index) {
+      let html = `
+        <div class="table-container">
+          <table class="statistics-table">
+            <thead>
+              <tr>
+                <th>任务类型</th>
+                <th>总任务数</th>
+                <th>任务完成数</th>
+                <th>任务完成率</th>
+                <th>拨打总次数</th>
+                <th>拨打成功次数</th>
+                <th>拨打成功率</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+      
+      // 添加总览行
+      if (summary) {
         html += `
-          <div class="stat-card" onclick="showStatDetail(${index})">
-            <div class="stat-header">
-              <div class="stat-type">${stat.taskType || '未知类型'}</div>
-              <div class="stat-icon">
-                <i class="fas fa-chevron-right"></i>
-              </div>
-            </div>
-            <div class="stat-metrics">
-              <div class="metric-item">
-                <div class="metric-value completion-rate">${stat.completionRate || 0}%</div>
-                <div class="metric-label">任务完成率</div>
-              </div>
-              <div class="metric-item">
-                <div class="metric-value success-rate">${stat.successRate || 0}%</div>
-                <div class="metric-label">拨打成功率</div>
-              </div>
-            </div>
-          </div>
+          <tr class="summary-row">
+            <td>总体统计</td>
+            <td><span class="table-value number">${summary.totalTasks || 0}</span></td>
+            <td><span class="table-value number">${summary.totalCompletedTasks || 0}</span></td>
+            <td><span class="table-value percentage">${(summary.totalCompletionRate || 0).toFixed(2)}%</span></td>
+            <td><span class="table-value number">${summary.totalCalls || 0}</span></td>
+            <td><span class="table-value number">${summary.totalSuccessfulCalls || 0}</span></td>
+            <td><span class="table-value percentage">${(summary.totalSuccessRate || 0).toFixed(2)}%</span></td>
+          </tr>
+        `;
+      }
+      
+      // 添加各任务类型行
+      statistics.forEach(function(stat) {
+        html += `
+          <tr>
+            <td>${stat.taskType || '未知类型'}</td>
+            <td><span class="table-value number">${stat.totalTasks || 0}</span></td>
+            <td><span class="table-value number">${stat.completedTasks || 0}</span></td>
+            <td><span class="table-value percentage">${(stat.completionRate || 0).toFixed(2)}%</span></td>
+            <td><span class="table-value number">${stat.totalCalls || 0}</span></td>
+            <td><span class="table-value number">${stat.successfulCalls || 0}</span></td>
+            <td><span class="table-value percentage">${(stat.successRate || 0).toFixed(2)}%</span></td>
+          </tr>
         `;
       });
-      $('#statisticsContainer').html(html);
       
-      // 存储数据供详情弹窗使用
-      window.currentStatistics = statistics;
+      html += `
+            </tbody>
+          </table>
+        </div>
+      `;
+      
+      $('#statisticsContainer').html(html);
     }
     
     function showError(message) {
@@ -897,63 +751,8 @@
           <div class="state-description">${message}</div>
         </div>
       `);
-      $('#summarySection').hide();
     }
     
-    function showStatDetail(index) {
-      if (!window.currentStatistics || !window.currentStatistics[index]) {
-        return;
-      }
-      
-      const stat = window.currentStatistics[index];
-      
-      $('#modalTitle').text(stat.taskType);
-      
-      const detailHtml = `
-        <div class="detail-item">
-          <div class="detail-label">任务类型</div>
-          <div class="detail-value">${stat.taskType || '-'}</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">总任务数</div>
-          <div class="detail-value">${stat.totalTasks || 0}</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">完成任务数</div>
-          <div class="detail-value">${stat.completedTasks || 0}</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">任务完成率</div>
-          <div class="detail-value rate">${stat.completionRate || 0}%</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">拨打总次数</div>
-          <div class="detail-value">${stat.totalCalls || 0}</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">拨打成功次数</div>
-          <div class="detail-value">${stat.successfulCalls || 0}</div>
-        </div>
-        <div class="detail-item">
-          <div class="detail-label">拨打成功率</div>
-          <div class="detail-value rate">${stat.successRate || 0}%</div>
-        </div>
-      `;
-      
-      $('#detailGrid').html(detailHtml);
-      $('#detailModal').addClass('show');
-    }
-    
-    function closeDetailModal() {
-      $('#detailModal').removeClass('show');
-    }
-    
-    // 点击弹窗背景关闭
-    $('#detailModal').on('click', function(e) {
-      if (e.target === this) {
-        closeDetailModal();
-      }
-    });
   </script>
 </body>
 </html>

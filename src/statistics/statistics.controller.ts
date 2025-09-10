@@ -32,6 +32,14 @@ export class StatisticsController {
     return { session: req.session };
   }
 
+  // 渲染统计报表入口页面
+  @Get('index')
+  @Render('statistics/mobile-statistics-index')
+  async renderStatisticsIndexPage(@Req() req) {
+    this.logger.log('Rendering statistics index page');
+    return { session: req.session };
+  }
+
   // 渲染随访情况统计页面
   @Get('followup-overview')
   @UseGuards(AuthGuard)
@@ -482,7 +490,6 @@ export class StatisticsController {
 
   // 渲染电话记录查询页面
   @Get('tel-records')
-  @UseGuards(AuthGuard)
   @Render('statistics/tel-records')
   async renderTelRecordsPage(@Req() req) {
     this.logger.log('Rendering tel-records page');
@@ -535,7 +542,6 @@ export class StatisticsController {
 
   // 渲染随访统计报表页面
   @Get('followup-statistics')
-  @UseGuards(AuthGuard)
   @Render('statistics/followup-statistics')
   async renderFollowupStatisticsPage(@Req() req) {
     this.logger.log('Rendering followup-statistics page');
@@ -585,7 +591,6 @@ export class StatisticsController {
 
   // 渲染移动端随访统计报表页面
   @Get('mobile-followup-statistics')
-  @UseGuards(AuthGuard)
   @Render('statistics/mobile-followup-statistics')
   async renderMobileFollowupStatisticsPage(@Req() req) {
     this.logger.log('Rendering mobile followup-statistics page');
@@ -597,7 +602,6 @@ export class StatisticsController {
 
   // 渲染移动端随访电话记录页面
   @Get('mobile-tel-records')
-  @UseGuards(AuthGuard)
   @Render('statistics/mobile-tel-records')
   async renderMobileTelRecordsPage(@Req() req) {
     this.logger.log('Rendering mobile tel-records page');
