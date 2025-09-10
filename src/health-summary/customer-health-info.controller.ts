@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Order } from '../order/entities/order.entity';
-import { SummaryAiDify } from '../order/entities/summary-aidify.entity';
+import { SummaryAiDify } from '../order/entities/summary_aidify.entity';
 
 @ApiTags('customer-health-info')
 @Controller('api/customer-health-info')

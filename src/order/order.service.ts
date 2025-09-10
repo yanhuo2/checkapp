@@ -13,13 +13,14 @@ import { Advice } from "../advice/entities/advice.entity";
 import { AdviceModule } from "../advice-module/entities/advice-module.entity";
 import { User } from "../user/entities/user.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
-import { SummaryAiDify } from "./entities/summary-aidify.entity";
+import { SummaryAiDify } from "./entities/summary_aidify.entity";
 import { DifyApiService } from "../dify/dify-api.service";
 import { HealthRecordService } from "../health-record/health-record.service";
 import { AiScriptService } from "../ai-script/services/ai-script.service";
 import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
-import { QUEUE_NAMES, JOB_TYPES, QUEUE_CONFIG } from "../common/queue/queue.constants";
+import { JOB_TYPES, QUEUE_CONFIG, getQueueNames } from "../common/queue/queue.constants";
 import { HealthRecordProcessJob } from "./processors/health-record.processor";
+import { FollowupTaskGenerationJob } from "../followup-task/processors/followup-task-generation.processor";
 
 @Injectable()
 export class OrderService {
@@ -52,8 +53,10 @@ export class OrderService {
     private readonly healthRecordService: HealthRecordService,
     @Inject(forwardRef(() => AiScriptService))
     private readonly aiScriptService: AiScriptService,
-    @InjectQueue(QUEUE_NAMES.HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
+    @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
+    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>,
+    @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
+    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -1124,7 +1127,6 @@ export class OrderService {
 
       // 3. 解析AI结果并保存到数据库
       await this.saveAiAnalysisResults(aiResult, orderId.toString());
-
       // 4. 自动生成随访话术
       try {
         this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
@@ -1558,4 +1560,3 @@ export class OrderService {
     }
   }
 }
-

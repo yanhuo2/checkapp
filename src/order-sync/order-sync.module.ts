@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
-import { QUEUE_NAMES } from '../common/queue/queue.constants';
-import { OrderSyncService } from './order-sync.service';
+import { getQueueNames } from '../common/queue/queue.constants';
 import { OrderSyncProcessor } from './order-sync.processor';
 
 /**
@@ -11,15 +10,19 @@ import { OrderSyncProcessor } from './order-sync.processor';
 @Module({
   imports: [
     BullModule.registerQueue({
-      name: QUEUE_NAMES.ORDER_SYNC,
+      name: getQueueNames().ORDER_SYNC,
+    }),
+    BullModule.registerQueue({
+      name: getQueueNames().HEALTH_RECORD_PROCESSING,
+    }),
+    BullModule.registerQueue({
+      name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
   ],
   providers: [
-    OrderSyncService,
     OrderSyncProcessor,
   ],
   exports: [
-    OrderSyncService,
   ],
 })
 export class OrderSyncModule {}

@@ -83,6 +83,7 @@ import { FollowupRecordModule } from "./followup-record/followup-record.module";
 import { TcccModule } from "./tccc/tccc.module";
 import { TelRecordModule } from "./tel-record/tel-record.module";
 import { FileModule } from "./file/file.module";
+import { OrderSyncModule } from "./order-sync/order-sync.module";
 
 @Module({
   imports: [
@@ -175,6 +176,7 @@ import { FileModule } from "./file/file.module";
     TcccModule,
     TelRecordModule,
     FileModule,
+    OrderSyncModule,
   ],
   controllers: [
     AppController,

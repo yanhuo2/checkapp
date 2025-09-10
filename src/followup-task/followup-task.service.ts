@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Between, Repository } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
@@ -7,6 +7,8 @@ import { FollowupTask } from "./entities/followup-task.entity";
 
 @Injectable()
 export class FollowupTaskService {
+  private readonly logger = new Logger(FollowupTaskService.name);
+
   constructor(
     @InjectRepository(FollowupTask)
     private FollowupTaskRepository: Repository<FollowupTask>
@@ -180,7 +182,9 @@ export class FollowupTaskService {
       ORDER BY t.startDateTime DESC
     `;
 
-    const results = await this.FollowupTaskRepository.query(query, [customerId]);
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
 
     // 转换结果格式
     return results.map((row) => ({
@@ -252,40 +256,57 @@ export class FollowupTaskService {
     const task = await this.findOne(id);
 
     // 验证时间字段
-    if (updateFollowupTaskDto.startDateTime !== undefined && !updateFollowupTaskDto.startDateTime) {
-      throw new Error('任务起始时间不能为空');
+    if (
+      updateFollowupTaskDto.startDateTime !== undefined &&
+      !updateFollowupTaskDto.startDateTime
+    ) {
+      throw new Error("任务起始时间不能为空");
     }
-    
-    if (updateFollowupTaskDto.endDateTime !== undefined && !updateFollowupTaskDto.endDateTime) {
-      throw new Error('任务截止时间不能为空');
+
+    if (
+      updateFollowupTaskDto.endDateTime !== undefined &&
+      !updateFollowupTaskDto.endDateTime
+    ) {
+      throw new Error("任务截止时间不能为空");
     }
-    
+
     // 如果同时更新了开始时间和结束时间，验证时间逻辑关系
-    if (updateFollowupTaskDto.startDateTime && updateFollowupTaskDto.endDateTime) {
+    if (
+      updateFollowupTaskDto.startDateTime &&
+      updateFollowupTaskDto.endDateTime
+    ) {
       const startTime = new Date(updateFollowupTaskDto.startDateTime);
       const endTime = new Date(updateFollowupTaskDto.endDateTime);
-      
+
       if (endTime <= startTime) {
-        throw new Error('任务截止时间必须晚于起始时间');
+        throw new Error("任务截止时间必须晚于起始时间");
       }
     }
-    
+
     // 如果只更新了其中一个时间，需要与现有时间进行比较
-    if (updateFollowupTaskDto.startDateTime && !updateFollowupTaskDto.endDateTime && task.endDateTime) {
+    if (
+      updateFollowupTaskDto.startDateTime &&
+      !updateFollowupTaskDto.endDateTime &&
+      task.endDateTime
+    ) {
       const startTime = new Date(updateFollowupTaskDto.startDateTime);
       const existingEndTime = new Date(task.endDateTime);
-      
+
       if (existingEndTime <= startTime) {
-        throw new Error('任务起始时间不能晚于已设置的截止时间');
+        throw new Error("任务起始时间不能晚于已设置的截止时间");
       }
     }
-    
-    if (updateFollowupTaskDto.endDateTime && !updateFollowupTaskDto.startDateTime && task.startDateTime) {
+
+    if (
+      updateFollowupTaskDto.endDateTime &&
+      !updateFollowupTaskDto.startDateTime &&
+      task.startDateTime
+    ) {
       const endTime = new Date(updateFollowupTaskDto.endDateTime);
       const existingStartTime = new Date(task.startDateTime);
-      
+
       if (endTime <= existingStartTime) {
-        throw new Error('任务截止时间必须晚于已设置的起始时间');
+        throw new Error("任务截止时间必须晚于已设置的起始时间");
       }
     }
 

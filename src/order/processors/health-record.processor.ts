@@ -1,8 +1,18 @@
-import { Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullmq';
-import { Logger, Inject, forwardRef } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { OrderService } from '../order.service';
-import { QUEUE_NAMES, JOB_TYPES, QUEUE_CONFIG } from '../../common/queue/queue.constants';
+import {
+  Processor,
+  WorkerHost,
+  OnWorkerEvent,
+  InjectQueue,
+} from "@nestjs/bullmq";
+import { Logger, Inject, forwardRef } from "@nestjs/common";
+import { Job, Queue } from "bullmq";
+import { OrderService } from "../order.service";
+import {
+  getQueueNames,
+  JOB_TYPES,
+  QUEUE_CONFIG,
+} from "../../common/queue/queue.constants";
+import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task.processor";
 
 /**
  * 健康记录处理任务的数据接口
@@ -15,7 +25,7 @@ export interface HealthRecordProcessJob {
  * 健康记录处理队列处理器
  * 配置最大并发数量为5个任务同时处理
  */
-@Processor(QUEUE_NAMES.HEALTH_RECORD_PROCESSING, {
+@Processor(getQueueNames().HEALTH_RECORD_PROCESSING, {
   concurrency: QUEUE_CONFIG.MAX_CONCURRENCY, // 设置并发数量为5
 })
 export class HealthRecordProcessor extends WorkerHost {
@@ -24,6 +34,8 @@ export class HealthRecordProcessor extends WorkerHost {
   constructor(
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
+    @InjectQueue(getQueueNames().RECHECK_FOLLOWUP_TASK)
+    private readonly recheckFollowupTaskQueue: Queue<RecheckFollowupTaskJobData>
   ) {
     super();
   }
@@ -39,8 +51,10 @@ export class HealthRecordProcessor extends WorkerHost {
 
     const { orderId } = job.data;
     const startTime = Date.now();
-    
-    this.logger.log(`🚀 [并发处理] 开始处理队列任务: 订单${orderId}的健康记录分析 (尝试次数: ${job.attemptsMade + 1}/${job.opts.attempts + 1}) [任务ID: ${job.id}]`);
+
+    this.logger.log(
+      `🚀 [并发处理] 开始处理队列任务: 订单${orderId}的健康记录分析 (尝试次数: ${job.attemptsMade + 1}/${job.opts.attempts + 1}) [任务ID: ${job.id}]`
+    );
 
     try {
       // 更新任务进度
@@ -48,22 +62,33 @@ export class HealthRecordProcessor extends WorkerHost {
 
       // 检查是否为重试任务，如果是重试则记录原因
       if (job.attemptsMade > 0) {
-        this.logger.warn(`⚠️  订单${orderId}正在进行第${job.attemptsMade + 1}次处理尝试，上次失败原因: ${job.failedReason || '未知'}`);
+        this.logger.warn(
+          `⚠️  订单${orderId}正在进行第${job.attemptsMade + 1}次处理尝试，上次失败原因: ${job.failedReason || "未知"}`
+        );
       }
 
       // 调用原有的处理方法
-      const result = await this.orderService.processOrderHealthRecordInternal(orderId);
+      const result =
+        await this.orderService.processOrderHealthRecordInternal(orderId);
+
+      // 在保存阳性小结之后（无论成功或失败）添加复查随访任务队列
+      await this.addRecheckFollowupTaskAfterHealthRecord(orderId);
 
       // 更新任务进度到完成
       await job.updateProgress(100);
 
       const duration = Date.now() - startTime;
-      this.logger.log(`✅ [并发处理] 队列任务完成: 订单${orderId}处理结果 - ${result.success ? '成功' : '失败'} (耗时: ${duration}ms) [任务ID: ${job.id}]`);
-      
+      this.logger.log(
+        `✅ [并发处理] 队列任务完成: 订单${orderId}处理结果 - ${result.success ? "成功" : "失败"} (耗时: ${duration}ms) [任务ID: ${job.id}]`
+      );
+
       return result;
     } catch (error) {
       const duration = Date.now() - startTime;
-      this.logger.error(`❌ [并发处理] 队列任务失败: 订单${orderId} (尝试${job.attemptsMade + 1}次) (耗时: ${duration}ms) - ${error.message} [任务ID: ${job.id}]`, error.stack);
+      this.logger.error(
+        `❌ [并发处理] 队列任务失败: 订单${orderId} (尝试${job.attemptsMade + 1}次) (耗时: ${duration}ms) - ${error.message} [任务ID: ${job.id}]`,
+        error.stack
+      );
       throw error;
     }
   }
@@ -72,10 +97,12 @@ export class HealthRecordProcessor extends WorkerHost {
    * 任务激活时的回调
    * @param job 队列任务
    */
-  @OnWorkerEvent('active')
+  @OnWorkerEvent("active")
   onActive(job: Job<HealthRecordProcessJob>) {
     const { orderId } = job.data;
-    this.logger.log(`🔄 [并发处理] 队列任务激活: 订单${orderId}的健康记录分析任务开始执行 [任务ID: ${job.id}]`);
+    this.logger.log(
+      `🔄 [并发处理] 队列任务激活: 订单${orderId}的健康记录分析任务开始执行 [任务ID: ${job.id}]`
+    );
   }
 
   /**
@@ -83,10 +110,12 @@ export class HealthRecordProcessor extends WorkerHost {
    * @param job 队列任务
    * @param result 处理结果
    */
-  @OnWorkerEvent('completed')
+  @OnWorkerEvent("completed")
   onCompleted(job: Job<HealthRecordProcessJob>, result: any) {
     const { orderId } = job.data;
-    this.logger.log(`🎉 [并发处理] 队列任务完成: 订单${orderId}的健康记录分析任务处理完成 [任务ID: ${job.id}]`);
+    this.logger.log(
+      `🎉 [并发处理] 队列任务完成: 订单${orderId}的健康记录分析任务处理完成 [任务ID: ${job.id}]`
+    );
   }
 
   /**
@@ -94,12 +123,48 @@ export class HealthRecordProcessor extends WorkerHost {
    * @param job 队列任务
    * @param error 错误信息
    */
-  @OnWorkerEvent('failed')
+  @OnWorkerEvent("failed")
   onFailed(job: Job<HealthRecordProcessJob>, error: Error) {
     const { orderId } = job.data;
     this.logger.error(
       `💥 [并发处理] 队列任务失败: 订单${orderId}的健康记录分析任务处理失败 - ${error.message} [任务ID: ${job.id}]`,
       error.stack
     );
+  }
+
+  /**
+   * 在健康记录处理完成后添加复查随访任务队列
+   * @param orderId 订单ID
+   */
+  private async addRecheckFollowupTaskAfterHealthRecord(
+    orderId: number
+  ): Promise<void> {
+    try {
+      const job = await this.recheckFollowupTaskQueue.add(
+        JOB_TYPES.PROCESS_RECHECK_FOLLOWUP_TASK,
+        {
+          orderId,
+        },
+        {
+          removeOnComplete: 10,
+          removeOnFail: 50,
+          attempts: QUEUE_CONFIG.PROCESS_RECHECK_FOLLOWUP_TASK_ATTEMPTS,
+          backoff: {
+            type: "exponential",
+            delay: QUEUE_CONFIG.RETRY_DELAY,
+          },
+          delay: QUEUE_CONFIG.DEFAULT_DELAY + 1000,
+        }
+      );
+
+      this.logger.log(
+        `🔍 [健康记录处理] 已为订单${orderId}添加复查随访任务队列 [任务ID: ${job.id}]`
+      );
+    } catch (error) {
+      this.logger.error(
+        `❌ [健康记录处理] 为订单${orderId}添加复查随访任务队列失败: ${error.message}`,
+        error.stack
+      );
+    }
   }
 }

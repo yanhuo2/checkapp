@@ -171,28 +171,32 @@ export class FollowupTaskController {
     data: FollowupTask;
   }> {
     try {
-      const updatedTask = await this.FollowupTaskService.update(+id, updateFollowupTaskDto);
+      const updatedTask = await this.FollowupTaskService.update(
+        +id,
+        updateFollowupTaskDto
+      );
       return {
         code: 200,
         message: "更新成功",
         data: updatedTask,
       };
     } catch (error) {
-      console.error('更新随访任务失败:', error);
-      
+      console.error("更新随访任务失败:", error);
+
       // 如果是验证错误，返回400状态码
-      if (error.message && (
-        error.message.includes('时间') || 
-        error.message.includes('不能为空') ||
-        error.message.includes('必须')
-      )) {
+      if (
+        error.message &&
+        (error.message.includes("时间") ||
+          error.message.includes("不能为空") ||
+          error.message.includes("必须"))
+      ) {
         throw new BadRequestException({
           code: 400,
           message: error.message,
-          error: 'Validation Error'
+          error: "Validation Error",
         });
       }
-      
+
       // 其他错误继续抛出
       throw error;
     }
