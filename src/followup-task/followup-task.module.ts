@@ -14,7 +14,6 @@ import { OrderSummary } from "../summary/entities/order-summary.entity";
 import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 import { Summary } from "../summary/entities/summary.entity";
 import { SummaryAiDify } from "../order/entities/summary_aidify.entity";
-import { SummaryAiDifyRecheck } from "../order/entities/summary_aidify_recheck.entity";
 import { OrderHashMapping } from "../order/entities/order_hash_mapping.entity";
 import { FollowupTaskDictModule } from "../followup-task-dict/followup-task-dict.module";
 import { getQueueNames } from "../common/queue/queue.constants";
@@ -34,7 +33,6 @@ import { RecheckFollowupTaskService } from "./services/recheck-followup-task.ser
       SummaryRecheck,
       Summary,
       SummaryAiDify,
-      SummaryAiDifyRecheck,
       OrderHashMapping,
     ]),
     FollowupTaskDictModule,

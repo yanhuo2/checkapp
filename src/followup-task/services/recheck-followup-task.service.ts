@@ -9,8 +9,6 @@ import { Summary } from "src/summary/entities/summary.entity";
 import { Order } from "src/order/entities/order.entity";
 import { HospitalSystemApi } from "src/hospital/entities/hospital-system-api.entity";
 import { SummaryAiDify } from "src/order/entities/summary_aidify.entity";
-import { SummaryAiDifyRecheck } from "src/order/entities/summary_aidify_recheck.entity";
-import { OrderHashMapping } from "src/order/entities/order_hash_mapping.entity";
 import { FollowupTaskCommonService } from "./followup-task-common.service";
 
 export interface RecheckGroup {
@@ -46,11 +44,6 @@ export class RecheckFollowupTaskService {
     private hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     @InjectRepository(SummaryAiDify)
     private summaryAiDifyRepository: Repository<SummaryAiDify>,
-    @InjectRepository(SummaryAiDifyRecheck)
-    private summaryAiDifyRecheckRepository: Repository<SummaryAiDifyRecheck>,
-    @InjectRepository(OrderHashMapping)
-    private orderHashMappingRepository: Repository<OrderHashMapping>,
-    private dataSource: DataSource,
     private readonly followupTaskCommonService: FollowupTaskCommonService
   ) {}
 
