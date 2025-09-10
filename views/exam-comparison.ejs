@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+
+    <!-- 基础样式库 -->
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    
+    <!-- 体检对比页面专用样式 -->
+    <link rel="stylesheet" href="/static/css/exam-comparison.css">
+    
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+        
+        .comparison-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .comparison-header {
+            background: white;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 2rem;
+            flex-shrink: 0;
+        }
+        
+        .comparison-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        .comparison-columns {
+            display: flex;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 1rem;
+            gap: 1rem;
+        }
+        
+        .exam-column {
+            flex: 0 0 380px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .column-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            position: relative;
+        }
+        
+        .column-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .column-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .column-navigation {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            padding: 0.75rem 1rem;
+            flex-shrink: 0;
+        }
+        
+        .nav-menu {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .nav-item {
+            background: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.5rem;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        
+        .nav-item:hover {
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .column-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .section {
+            margin-bottom: 1.5rem;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background: #f8f9fa;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .section-content {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-top: none;
+        }
+        
+        .package-info {
+            padding: 1rem;
+        }
+        
+        .package-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+        
+        .package-details {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .detail-label {
+            color: #6c757d;
+            white-space: nowrap;
+        }
+        
+        .detail-value {
+            color: #495057;
+            font-weight: 500;
+        }
+        
+        .positive-indicators {
+            padding: 1rem;
+        }
+        
+        .indicator-item {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .indicator-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .indicator-name {
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 0.5rem;
+        }
+        
+        .indicator-interpretation {
+            font-size: 0.9rem;
+            color: #6c757d;
+            line-height: 1.4;
+        }
+        
+        .measurements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.75rem;
+            padding: 1rem;
+        }
+        
+        .measurement-item {
+            background: #f8f9fa;
+            padding: 0.75rem;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+        
+        .measurement-label {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
+        
+        .measurement-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .measurement-value .unit {
+            font-size: 0.75rem;
+            color: #6c757d;
+            font-weight: 400;
+        }
+        
+        .department-sections {
+            padding: 1rem;
+        }
+        
+        .department-section {
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        
+        .department-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .department-header {
+            background: #f8f9fa;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .department-items {
+            padding: 0.75rem;
+        }
+        
+        .department-item {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 0.5rem;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f8f9fa;
+            font-size: 0.9rem;
+        }
+        
+        .department-item:last-child {
+            border-bottom: none;
+        }
+        
+        .item-name {
+            color: #495057;
+        }
+        
+        .item-value {
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .item-status {
+            text-align: center;
+        }
+        
+        .status-normal {
+            color: #28a745;
+        }
+        
+        .status-abnormal {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .loading-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: #6c757d;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .back-button {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background-color 0.2s ease;
+        }
+        
+        .back-button:hover {
+            background: #5a6268;
+            color: white;
+            text-decoration: none;
+        }
+        
+        /* 滚动条样式 */
+        .comparison-columns::-webkit-scrollbar {
+            height: 8px;
+        }
+        
+        .comparison-columns::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .comparison-columns::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        
+        .comparison-columns::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        .column-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .column-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        .column-content::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        
+        .column-content::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <!-- 使用统一的header组件 -->
+    <%- include('header', { path: '/exam-comparison' }) %>
+    
+    <div class="comparison-container">
+        <!-- 页面头部 -->
+        <div class="comparison-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-chart-line me-2 text-primary"></i>体检记录对比分析
+                    </h2>
+                    <p class="text-muted mb-0">历次体检数据对比，便于趋势分析和健康评估</p>
+                </div>
+                <div>
+                    <a href="/customer-health?customerId=<%= customerId %>" class="back-button">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>返回客户档案</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 对比内容区域 -->
+        <div class="comparison-content">
+            <div class="comparison-columns" id="comparison-columns">
+                <!-- 体检记录列将通过JavaScript动态生成 -->
+                <div class="loading-state">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <div>正在加载体检记录...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript库 -->
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/utils.js"></script>
+    
+    <!-- 体检对比页面专用脚本 -->
+    <script src="/static/js/exam-comparison.js"></script>
+    
+    <script>
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 确保导航栏没有选中任何项
+            const navLinks = document.querySelectorAll('.nav-pill');
+            navLinks.forEach(link => link.classList.remove('active'));
+            
+            // 初始化体检对比功能
+            if (typeof ExamComparison !== 'undefined') {
+                const comparison = new ExamComparison();
+                comparison.init();
+            }
+        });
+    </script>
+</body>
+</html>

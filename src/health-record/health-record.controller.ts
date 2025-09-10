@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Query,
+  Param,
   HttpException,
   HttpStatus,
   Logger,
@@ -311,6 +312,54 @@ export class HealthRecordController {
         {
           code: 500,
           message: "获取健康档案失败：" + error.message,
+          data: null,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Get('exam-comparison/:customerId')
+  @ApiOperation({
+    summary: "获取客户体检记录对比数据",
+    description: "获取客户的所有体检记录，用于对比分析页面"
+  })
+  async getExamComparisonData(@Param('customerId') customerId: string) {
+    try {
+      const customerIdNumber = parseInt(customerId, 10);
+      if (isNaN(customerIdNumber)) {
+        throw new HttpException(
+          {
+            code: 400,
+            message: "无效的客户ID",
+            data: null,
+          },
+          HttpStatus.BAD_REQUEST
+        );
+      }
+      
+      // 获取体检记录数据
+      const physicalExams = await this.healthRecordService.getPhysicalExam(customerIdNumber);
+      
+      return {
+        code: 200,
+        message: "获取体检对比数据成功",
+        data: {
+          customerId: customerIdNumber,
+          examRecords: physicalExams
+        }
+      };
+    } catch (error) {
+      this.logger.error(`获取体检对比数据失败: ${error.message}`, error.stack);
+      
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      
+      throw new HttpException(
+        {
+          code: 500,
+          message: "获取体检对比数据失败：" + error.message,
           data: null,
         },
         HttpStatus.INTERNAL_SERVER_ERROR
