@@ -24,11 +24,11 @@ export class SummaryRecheck {
   apiId: string;
 
   @Column({
-    name: "RecommendedDepartments",
+    name: "recommended_departments",
     nullable: true,
     comment: "推荐科室",
   })
-  departments: string;
+  recommendedDepartments: string;
 
   @Column({ name: "created_at", type: "timestamp" })
   createdAt: Date;

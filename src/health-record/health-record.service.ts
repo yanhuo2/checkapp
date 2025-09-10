@@ -354,7 +354,7 @@ export class HealthRecordService {
 
       //获取复查数据
       const summaryRecheckList = await this.connection.query(
-        `SELECT * FROM Summary_Recheck WHERE SummaryID IN (?)`,
+        `SELECT * FROM Summary_Recheck WHERE summary_id IN (?)`,
         [summaryIds]
       );
 
