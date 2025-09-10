@@ -3,6 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { BullModule } from "@nestjs/bullmq";
 import { FollowupTaskService } from "./followup-task.service";
 import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
+import { FollowupTaskCommonService } from "./services/followup-task-common.service";
 import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { FollowupTaskDict } from "./entities/followup-task-dict.entity";
@@ -47,6 +48,7 @@ import { RecheckFollowupTaskService } from "./services/recheck-followup-task.ser
   controllers: [FollowupTaskController],
   providers: [
     FollowupTaskService,
+    FollowupTaskCommonService,
     FollowupTaskGeneratorService,
     RecheckFollowupTaskService,
     RecheckFollowupTaskProcessor,
