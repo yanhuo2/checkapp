@@ -319,6 +319,51 @@ export class HealthRecordController {
     }
   }
 
+  @Get('basic-info/:customerId')
+  @ApiOperation({
+    summary: "获取客户基本信息",
+    description: "获取客户的基本个人信息"
+  })
+  async getBasicInfo(@Param('customerId') customerId: string) {
+    try {
+      const customerIdNumber = parseInt(customerId, 10);
+      if (isNaN(customerIdNumber)) {
+        throw new HttpException(
+          {
+            code: 400,
+            message: "无效的客户ID",
+            data: null,
+          },
+          HttpStatus.BAD_REQUEST
+        );
+      }
+      
+      // 获取客户基本信息
+      const basicInfo = await this.healthRecordService.getBasicInfo(customerIdNumber);
+      
+      return {
+        code: 200,
+        message: "获取客户基本信息成功",
+        data: basicInfo
+      };
+    } catch (error) {
+      this.logger.error(`获取客户基本信息失败: ${error.message}`, error.stack);
+      
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      
+      throw new HttpException(
+        {
+          code: 500,
+          message: "获取客户基本信息失败：" + error.message,
+          data: null,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
   @Get('exam-comparison/:customerId')
   @ApiOperation({
     summary: "获取客户体检记录对比数据",

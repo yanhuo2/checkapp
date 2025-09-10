@@ -28,7 +28,8 @@ class ExamComparison {
         
         console.log('👤 客户ID:', this.customerId);
         
-        // 加载体检记录数据
+        // 加载客户信息和体检记录数据
+        this.loadCustomerInfo();
         this.loadExamRecords();
     }
 
@@ -38,6 +39,164 @@ class ExamComparison {
     getCustomerIdFromUrl() {
         const urlParams = new URLSearchParams(window.location.search);
         return urlParams.get('customerId');
+    }
+
+    /**
+     * 加载客户基本信息
+     */
+    async loadCustomerInfo() {
+        try {
+            console.log('📋 加载客户基本信息...');
+            const response = await fetch(`/api/health-record/basic-info/${this.customerId}`);
+            if (!response.ok) {
+                throw new Error(`获取客户信息失败: ${response.status}`);
+            }
+            
+            const customerData = await response.json();
+            console.log('✅ 客户信息加载成功:', customerData);
+            
+            this.renderCustomerColumn(customerData);
+        } catch (error) {
+            console.error('❌ 加载客户信息失败:', error);
+            // 即使客户信息加载失败，也显示基本的客户列
+            this.renderCustomerColumnFallback();
+        }
+    }
+
+    /**
+     * 渲染客户信息列
+     */
+    renderCustomerColumn(customerData) {
+        // 处理客户数据
+        const customer = customerData.data || customerData;
+        const name = customer.name || customer.Name || '未知客户';
+        const phone = customer.phone || customer.Phone || '-';
+        const gender = customer.gender || customer.Gender || '-';
+        const age = this.calculateAge(customer.birthday || customer.Birthday);
+        const idCard = customer.customerNumber || customer.Customer_Number || '-';
+        
+        // 创建客户信息列
+        const customerColumn = document.createElement('div');
+        customerColumn.className = 'customer-column';
+        customerColumn.innerHTML = `
+            <div class="customer-header">
+                <div class="customer-title">客户档案</div>
+                <div class="customer-subtitle">基本信息</div>
+            </div>
+            <div class="customer-content">
+                <div class="customer-avatar">${name.charAt(0)}</div>
+                <div class="customer-name">${name}</div>
+                <div class="customer-id">客户ID: ${this.customerId}</div>
+                
+                <div class="customer-info-item">
+                    <div class="customer-info-icon">
+                        <i class="fas fa-venus-mars"></i>
+                    </div>
+                    <div class="customer-info-details">
+                        <div class="customer-info-label">性别</div>
+                        <div class="customer-info-value">${gender}</div>
+                    </div>
+                </div>
+                
+                <div class="customer-info-item">
+                    <div class="customer-info-icon">
+                        <i class="fas fa-birthday-cake"></i>
+                    </div>
+                    <div class="customer-info-details">
+                        <div class="customer-info-label">年龄</div>
+                        <div class="customer-info-value">${age}岁</div>
+                    </div>
+                </div>
+                
+                <div class="customer-info-item">
+                    <div class="customer-info-icon">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="customer-info-details">
+                        <div class="customer-info-label">手机号</div>
+                        <div class="customer-info-value">${phone}</div>
+                    </div>
+                </div>
+                
+                <div class="customer-info-item">
+                    <div class="customer-info-icon">
+                        <i class="fas fa-id-card"></i>
+                    </div>
+                    <div class="customer-info-details">
+                        <div class="customer-info-label">身份证</div>
+                        <div class="customer-info-value">${this.maskIdCard(idCard)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 插入到容器的最前面
+        this.container.insertBefore(customerColumn, this.container.firstChild);
+    }
+
+    /**
+     * 渲染客户信息列（备用版本）
+     */
+    renderCustomerColumnFallback() {
+        const customerColumn = document.createElement('div');
+        customerColumn.className = 'customer-column';
+        customerColumn.innerHTML = `
+            <div class="customer-header">
+                <div class="customer-title">客户档案</div>
+                <div class="customer-subtitle">基本信息</div>
+            </div>
+            <div class="customer-content">
+                <div class="customer-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="customer-name">客户信息</div>
+                <div class="customer-id">客户ID: ${this.customerId}</div>
+                
+                <div class="customer-info-item">
+                    <div class="customer-info-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="customer-info-details">
+                        <div class="customer-info-label">状态</div>
+                        <div class="customer-info-value">信息加载失败</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 插入到容器的最前面
+        this.container.insertBefore(customerColumn, this.container.firstChild);
+    }
+
+    /**
+     * 计算年龄
+     */
+    calculateAge(birthday) {
+        if (!birthday) return '-';
+        
+        try {
+            const birthDate = new Date(birthday);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            
+            return age > 0 ? age : '-';
+        } catch (error) {
+            return '-';
+        }
+    }
+
+    /**
+     * 遮罩身份证号
+     */
+    maskIdCard(idCard) {
+        if (!idCard || idCard === '-') return '-';
+        if (idCard.length < 8) return idCard;
+        return idCard.replace(/(\d{6})\d+(\d{4})/, '$1****$2');
     }
 
     /**
@@ -283,7 +442,15 @@ class ExamComparison {
         
         console.log('🎨 渲染对比列，记录数量:', this.examRecords.length);
         
+        // 保存客户信息栏（如果存在）
+        const customerColumn = this.container.querySelector('.customer-column');
+        
         this.container.innerHTML = '';
+        
+        // 如果客户信息栏存在，先重新添加
+        if (customerColumn) {
+            this.container.appendChild(customerColumn);
+        }
         
         this.examRecords.forEach((record, index) => {
             const column = this.createExamColumn(record, index);
@@ -311,11 +478,15 @@ class ExamComparison {
             <div class="column-header">
                 <div class="column-title">${record.packageName}</div>
                 <div class="column-subtitle">${dateStr} (${timeDesc})</div>
+                <div class="column-order-info">
+                    <small class="text-light">
+                        <i class="fas fa-receipt me-1"></i>订单: ${record.orderCode}
+                    </small>
+                </div>
             </div>
             
             <div class="column-navigation">
                 <div class="nav-menu">
-                    <a href="#package-${index}" class="nav-item">套餐信息</a>
                     ${record.positiveIndicators.length > 0 ? `<a href="#positive-${index}" class="nav-item">阳性指标</a>` : ''}
                     <a href="#measurements-${index}" class="nav-item">体格测量</a>
                     <a href="#departments-${index}" class="nav-item">分科检查</a>
@@ -323,7 +494,6 @@ class ExamComparison {
             </div>
             
             <div class="column-content">
-                ${this.renderPackageSection(record, index)}
                 ${this.renderPositiveIndicatorsSection(record, index)}
                 ${this.renderMeasurementsSection(record, index)}
                 ${this.renderDepartmentsSection(record, index)}
@@ -347,32 +517,6 @@ class ExamComparison {
         return `${Math.ceil(diffDays / 365)}年前`;
     }
 
-    /**
-     * 渲染套餐信息部分
-     */
-    renderPackageSection(record, index) {
-        return `
-            <div class="section" id="package-${index}">
-                <div class="section-header">
-                    <i class="fas fa-box"></i>
-                    <span>套餐信息</span>
-                </div>
-                <div class="section-content">
-                    <div class="package-info">
-                        <div class="package-name">${record.packageName}</div>
-                        <div class="package-details">
-                            <span class="detail-label">体检日期:</span>
-                            <span class="detail-value">${new Date(record.examDate).toLocaleDateString('zh-CN')}</span>
-                            <span class="detail-label">体检机构:</span>
-                            <span class="detail-value">${record.hospital}</span>
-                            <span class="detail-label">订单编号:</span>
-                            <span class="detail-value">${record.orderCode}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
 
     /**
      * 渲染阳性指标部分

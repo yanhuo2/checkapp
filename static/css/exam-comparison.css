@@ -12,6 +12,8 @@
 .comparison-container {
     background: #f5f7fa;
     min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
 }
 
 /* 头部样式 */
@@ -64,7 +66,7 @@
 .comparison-columns {
     background: #f5f7fa;
     padding: 1.5rem;
-    min-height: calc(100vh - 120px);
+    min-height: calc(100vh - 140px);
 }
 
 /* 体检记录列 */
@@ -76,6 +78,140 @@
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
+}
+
+/* 客户信息列 */
+.customer-column {
+    flex: 0 0 280px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 1px solid #e9ecef;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-right: 1rem;
+}
+
+.customer-header {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    padding: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.customer-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+    pointer-events: none;
+}
+
+.customer-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.customer-subtitle {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    font-weight: 400;
+}
+
+.customer-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+.customer-info-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border-radius: 12px;
+    border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.customer-info-item:hover {
+    border-color: #28a745;
+    box-shadow: 0 2px 8px rgba(40, 167, 69, 0.1);
+}
+
+.customer-info-item:last-child {
+    margin-bottom: 0;
+}
+
+.customer-info-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin-right: 1rem;
+    flex-shrink: 0;
+}
+
+.customer-info-details {
+    flex: 1;
+}
+
+.customer-info-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.customer-info-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #212529;
+}
+
+.customer-avatar {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0 auto 1rem;
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.customer-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #2c3e50;
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+
+.customer-id {
+    font-size: 0.9rem;
+    color: #6c757d;
+    text-align: center;
+    margin-bottom: 1.5rem;
 }
 
 .exam-column:hover {
@@ -115,6 +251,16 @@
     font-size: 0.9rem;
     opacity: 0.9;
     font-weight: 400;
+    margin-bottom: 0.5rem;
+}
+
+.column-order-info {
+    margin-top: 0.5rem;
+    opacity: 0.8;
+}
+
+.column-order-info small {
+    font-size: 0.75rem;
 }
 
 /* 导航菜单 */
@@ -518,6 +664,10 @@
         padding: 1rem;
     }
     
+    .customer-column {
+        flex: 0 0 260px;
+    }
+    
     .exam-column {
         flex: 0 0 320px;
     }
@@ -532,17 +682,6 @@
         grid-template-columns: 1fr;
         gap: 0.5rem;
         text-align: center;
-    }
-    
-    .package-details {
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-        text-align: center;
-    }
-    
-    .detail-label {
-        font-weight: 600;
-        color: #495057;
     }
 }
 
