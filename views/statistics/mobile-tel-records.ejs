@@ -423,9 +423,9 @@
       background: var(--primary-color);
       color: var(--white);
       border: none;
-      padding: 8px 16px;
+      padding: 6px 12px;
       border-radius: var(--radius-md);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -527,6 +527,11 @@
     .state-description {
       font-size: 14px;
       color: var(--gray-400);
+    }
+
+    /* 禁止背景滚动 */
+    .no-scroll {
+      overflow: hidden;
     }
 
     /* 详情弹窗 */
@@ -700,28 +705,124 @@
       border: 1px solid var(--gray-100);
       border-radius: var(--radius-lg);
       padding: 16px;
-      text-align: center;
     }
 
-    .audio-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--gray-900);
-      margin-bottom: 12px;
+    .custom-audio-player {
+      width: 100%;
+    }
+
+    .audio-progress-container {
+      position: relative;
+      margin: 12px 0;
+    }
+
+    .audio-progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--gray-200);
+      border-radius: 3px;
+      position: relative;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .audio-progress-fill {
+      height: 100%;
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.1s ease;
+    }
+
+    .audio-progress-handle {
+      position: absolute;
+      top: 50%;
+      right: -8px;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      background: var(--white);
+      border: 2px solid var(--primary-color);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .audio-progress-handle:active {
+      transform: translateY(-50%) scale(1.2);
+    }
+
+    .audio-time-display {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 8px;
+    }
+
+    .audio-controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 16px;
+      margin-top: 16px;
     }
 
-    .audio-player {
-      width: 100%;
-      margin-bottom: 8px;
+    .audio-tip {
+      text-align: center;
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 8px;
+    }
+
+    .audio-control-btn {
+      background: var(--white);
+      border: 1px solid var(--gray-300);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--gray-700);
+    }
+
+    .audio-control-btn:hover {
+      background: var(--gray-50);
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+
+    .audio-control-btn:active {
+      transform: scale(0.95);
+    }
+
+    .audio-control-btn.play-pause {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: var(--white);
+      width: 40px;
+      height: 40px;
+    }
+
+    .audio-control-btn.play-pause:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-light);
+    }
+
+    .audio-control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .audio-description {
       font-size: 12px;
       color: var(--gray-500);
+      text-align: center;
+      margin-top: 12px;
     }
 
     /* 通话记录表格 */
@@ -906,22 +1007,38 @@
 
         <!-- 录音播放 -->
         <div class="detail-section" id="audioSection" style="display: none;">
-          <div class="section-title">
-            <i class="fas fa-headphones"></i>
-            录音播放
-          </div>
           <div class="audio-section">
-            <div class="audio-title">
-              <i class="fas fa-play-circle"></i>
-              通话录音
+            <div class="custom-audio-player">
+              <div class="audio-progress-container">
+                <div class="audio-progress-bar" id="audioProgressBar">
+                  <div class="audio-progress-fill" id="audioProgressFill"></div>
+                  <div class="audio-progress-handle" id="audioProgressHandle"></div>
+                </div>
+                <div class="audio-time-display">
+                  <span id="currentTime">0:00</span>
+                  <span id="totalTime">0:00</span>
+                </div>
+              </div>
+              <div class="audio-controls">
+                <button class="audio-control-btn" id="rewindBtn" title="后退10秒">
+                  <i class="fas fa-backward"></i>
+                </button>
+                <button class="audio-control-btn play-pause" id="playPauseBtn" title="播放/暂停">
+                  <i class="fas fa-play" id="playPauseIcon"></i>
+                </button>
+                <button class="audio-control-btn" id="forwardBtn" title="前进10秒">
+                  <i class="fas fa-forward"></i>
+                </button>
+              </div>
             </div>
-            <audio id="audioPlayer" class="audio-player" controls preload="metadata">
-              您的浏览器不支持音频播放器。
-            </audio>
             <div class="audio-description">
               点击播放按钮开始播放录音
             </div>
           </div>
+          <!-- 隐藏的原生音频元素 -->
+          <audio id="audioPlayer" preload="metadata" style="display: none;">
+            您的浏览器不支持音频播放器。
+          </audio>
         </div>
 
       </div>
@@ -1333,22 +1450,25 @@
       
       const record = window.currentRecords[recordIndex];
       
-      // 填充基本信息
+      // 记录当前滚动位置
+      window.scrollPosition = window.pageYOffset || document.documentElement.scrollTop;
+      
+      // 填充基本信息 - 按照新的布局顺序
       const basicInfoHtml = `
         <div class="detail-row">
-          <div class="detail-item">
-            <div class="detail-label">座席姓名</div>
-            <div class="detail-value">${record.seatUserName || '-'}</div>
-          </div>
           <div class="detail-item">
             <div class="detail-label">客户姓名</div>
             <div class="detail-value">${record.customerName || '-'}</div>
           </div>
-        </div>
-        <div class="detail-row">
           <div class="detail-item">
             <div class="detail-label">客户电话</div>
             <div class="detail-value">${formatPhoneNumber(record.customerPhone) || '-'}</div>
+          </div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-item">
+            <div class="detail-label">任务类型</div>
+            <div class="detail-value">${record.taskTypeName || record.taskType || '普通检后随访任务'}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">任务状态</div>
@@ -1356,10 +1476,11 @@
           </div>
         </div>
         <div class="detail-row">
-          <div class="detail-item">
-            <div class="detail-label">最后拨打时间</div>
-            <div class="detail-value">${formatDateTime(record.lastCallTime)}</div>
+         <div class="detail-item">
+            <div class="detail-label">座席姓名</div>
+            <div class="detail-value">${record.seatUserName || '-'}</div>
           </div>
+
           <div class="detail-item">
             <div class="detail-label">通话时长</div>
             <div class="detail-value">${formatDuration(record.callDuration)}</div>
@@ -1367,8 +1488,8 @@
         </div>
         <div class="detail-row">
           <div class="detail-item">
-            <div class="detail-label">任务类型</div>
-            <div class="detail-value">${record.taskTypeName || record.taskType || '普通检后随访任务'}</div>
+            <div class="detail-label">最后拨打时间</div>
+            <div class="detail-value">${formatDateTime(record.lastCallTime)}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">任务开始时间</div>
@@ -1380,46 +1501,290 @@
       
       // 处理录音播放
       if (record.recordUrl) {
-        loadAudioToPlayer(record.recordUrl);
-        $('#audioSection').show();
+        // 重建音频播放器DOM
+        createAudioPlayer();
+        // 等待DOM创建完成后再加载音频和绑定事件
+        setTimeout(() => {
+          loadAudioToPlayer(record.recordUrl);
+          $('#audioSection').show();
+        }, 10);
       } else {
         $('#audioSection').hide();
       }
       
+      // 禁止背景滚动
+      document.body.classList.add('no-scroll');
       
       $('#detailModal').addClass('show');
     }
     
+    function createAudioPlayer() {
+      // 如果音频播放器DOM已存在，先删除
+      $('#audioSection').remove();
+      
+      // 创建新的音频播放器DOM
+      const audioPlayerHtml = `
+        <div class="detail-section" id="audioSection" style="display: none;">
+          <div class="audio-section">
+            <div class="custom-audio-player">
+              <div class="audio-progress-container">
+                <div class="audio-progress-bar" id="audioProgressBar">
+                  <div class="audio-progress-fill" id="audioProgressFill"></div>
+                  <div class="audio-progress-handle" id="audioProgressHandle"></div>
+                </div>
+                <div class="audio-time-display">
+                  <span id="currentTime">0:00</span>
+                  <span id="totalTime">0:00</span>
+                </div>
+              </div>
+              <div class="audio-controls">
+                <button class="audio-control-btn" id="rewindBtn" title="后退10秒">
+                  <i class="fas fa-backward"></i>
+                </button>
+                <button class="audio-control-btn play-pause" id="playPauseBtn" title="播放/暂停">
+                  <i class="fas fa-play" id="playPauseIcon"></i>
+                </button>
+                <button class="audio-control-btn" id="forwardBtn" title="前进10秒">
+                  <i class="fas fa-forward"></i>
+                </button>
+              </div>
+              <div class="audio-tip">
+                点击播放按钮开始播放录音
+              </div>
+            </div>
+          </div>
+          <!-- 隐藏的原生音频元素 -->
+          <audio id="audioPlayer" preload="metadata" style="display: none;">
+            您的浏览器不支持音频播放器。
+          </audio>
+        </div>
+      `;
+      
+      // 将音频播放器DOM插入到基本信息后面
+      $('#basicInfoGrid').after(audioPlayerHtml);
+    }
     
     function loadAudioToPlayer(recordUrl) {
       if (!recordUrl) {
         return;
       }
       
-      const audioPlayer = $('#audioPlayer');
+      const audioPlayer = $('#audioPlayer')[0];
+      if (!audioPlayer) {
+        console.error('音频播放器DOM不存在');
+        return;
+      }
       
       // 清空之前的音频源
-      audioPlayer.empty();
+      audioPlayer.innerHTML = '';
       
       // 添加新的音频源
-      audioPlayer.append(`
+      audioPlayer.innerHTML = `
         <source src="${recordUrl}" type="audio/mpeg">
         <source src="${recordUrl}" type="audio/wav">
         <source src="${recordUrl}" type="audio/mp3">
         您的浏览器不支持音频播放器。
-      `);
+      `;
       
       // 重新加载音频元素
-      audioPlayer[0].load();
+      audioPlayer.load();
+      
+      // 立即重置进度条位置
+      const progressFill = document.getElementById('audioProgressFill');
+      const progressHandle = document.getElementById('audioProgressHandle');
+      const currentTimeSpan = document.getElementById('currentTime');
+      if (progressFill && progressHandle && currentTimeSpan) {
+        progressFill.style.width = '0%';
+        progressHandle.style.left = '0%';
+        currentTimeSpan.textContent = '0:00';
+      }
+      
+      // 初始化自定义音频播放器
+      initCustomAudioPlayer(audioPlayer);
+    }
+    
+    function initCustomAudioPlayer(audioElement) {
+      const progressBar = document.getElementById('audioProgressBar');
+      const progressFill = document.getElementById('audioProgressFill');
+      const progressHandle = document.getElementById('audioProgressHandle');
+      const currentTimeSpan = document.getElementById('currentTime');
+      const totalTimeSpan = document.getElementById('totalTime');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playPauseIcon = document.getElementById('playPauseIcon');
+      const rewindBtn = document.getElementById('rewindBtn');
+      const forwardBtn = document.getElementById('forwardBtn');
+      
+      // 检查所有必要的DOM元素是否存在
+      if (!progressBar || !progressFill || !progressHandle || !currentTimeSpan || 
+          !totalTimeSpan || !playPauseBtn || !playPauseIcon || !rewindBtn || !forwardBtn) {
+        console.error('音频播放器DOM元素不完整', {
+          progressBar: !!progressBar,
+          progressFill: !!progressFill,
+          progressHandle: !!progressHandle,
+          currentTimeSpan: !!currentTimeSpan,
+          totalTimeSpan: !!totalTimeSpan,
+          playPauseBtn: !!playPauseBtn,
+          playPauseIcon: !!playPauseIcon,
+          rewindBtn: !!rewindBtn,
+          forwardBtn: !!forwardBtn
+        });
+        return;
+      }
+      
+      let isDragging = false;
+      
+      // 格式化时间显示
+      function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      }
+      
+      // 更新进度条
+      function updateProgress() {
+        if (audioElement.duration) {
+          const progress = (audioElement.currentTime / audioElement.duration) * 100;
+          progressFill.style.width = progress + '%';
+          progressHandle.style.left = progress + '%';
+          currentTimeSpan.textContent = formatTime(audioElement.currentTime);
+        }
+      }
+      
+      // 设置播放进度
+      function setProgress(e) {
+        if (!audioElement.duration) return;
+        
+        const rect = progressBar.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const progress = (clickX / rect.width) * 100;
+        const newTime = (progress / 100) * audioElement.duration;
+        
+        audioElement.currentTime = newTime;
+        updateProgress();
+      }
+      
+      // 触摸事件处理
+      function handleTouchStart(e) {
+        isDragging = true;
+        e.preventDefault();
+      }
+      
+      function handleTouchMove(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        
+        const rect = progressBar.getBoundingClientRect();
+        const touch = e.touches[0];
+        const clickX = touch.clientX - rect.left;
+        const progress = Math.max(0, Math.min(100, (clickX / rect.width) * 100));
+        
+        if (audioElement.duration) {
+          const newTime = (progress / 100) * audioElement.duration;
+          audioElement.currentTime = newTime;
+          updateProgress();
+        }
+      }
+      
+      function handleTouchEnd(e) {
+        isDragging = false;
+        e.preventDefault();
+      }
+      
+      // 播放/暂停处理
+      function handlePlayPause() {
+        console.log('播放按钮被点击', {
+          paused: audioElement.paused,
+          readyState: audioElement.readyState,
+          src: audioElement.src
+        });
+        
+        if (audioElement.paused) {
+          audioElement.play().then(() => {
+            console.log('音频开始播放');
+            playPauseIcon.className = 'fas fa-pause';
+          }).catch(error => {
+            console.error('音频播放失败:', error);
+          });
+        } else {
+          audioElement.pause();
+          playPauseIcon.className = 'fas fa-play';
+        }
+      }
+      
+      // 后退10秒处理
+      function handleRewind() {
+        audioElement.currentTime = Math.max(0, audioElement.currentTime - 10);
+        updateProgress();
+      }
+      
+      // 前进10秒处理
+      function handleForward() {
+        audioElement.currentTime = Math.min(audioElement.duration, audioElement.currentTime + 10);
+        updateProgress();
+      }
+      
+      // 音频加载完成处理
+      function handleLoadedMetadata() {
+        totalTimeSpan.textContent = formatTime(audioElement.duration);
+        // 初始化进度条位置到开始
+        progressFill.style.width = '0%';
+        progressHandle.style.left = '0%';
+        currentTimeSpan.textContent = '0:00';
+      }
+      
+      // 音频结束处理
+      function handleEnded() {
+        playPauseIcon.className = 'fas fa-play';
+        progressFill.style.width = '0%';
+        progressHandle.style.left = '0%';
+        currentTimeSpan.textContent = '0:00';
+      }
+      
+      // 音频播放处理
+      function handlePlay() {
+        playPauseIcon.className = 'fas fa-pause';
+      }
+      
+      // 音频暂停处理
+      function handlePause() {
+        playPauseIcon.className = 'fas fa-play';
+      }
+      
+      // 绑定事件（每次都是全新的DOM，不需要移除旧的事件监听器）
+      progressBar.addEventListener('click', setProgress);
+      progressBar.addEventListener('touchstart', handleTouchStart, { passive: false });
+      progressBar.addEventListener('touchmove', handleTouchMove, { passive: false });
+      progressBar.addEventListener('touchend', handleTouchEnd, { passive: false });
+      playPauseBtn.addEventListener('click', handlePlayPause);
+      rewindBtn.addEventListener('click', handleRewind);
+      forwardBtn.addEventListener('click', handleForward);
+      audioElement.addEventListener('loadedmetadata', handleLoadedMetadata);
+      audioElement.addEventListener('timeupdate', updateProgress);
+      audioElement.addEventListener('ended', handleEnded);
+      audioElement.addEventListener('play', handlePlay);
+      audioElement.addEventListener('pause', handlePause);
+      
+      console.log('音频播放器事件绑定完成');
     }
     
     function closeDetailModal() {
       $('#detailModal').removeClass('show');
       
-      // 停止音频播放
+      // 停止音频播放并删除音频播放器DOM
       const audioPlayer = $('#audioPlayer')[0];
       if (audioPlayer && !audioPlayer.paused) {
         audioPlayer.pause();
+      }
+      
+      // 删除整个音频播放器DOM
+      $('#audioSection').remove();
+      
+      // 恢复背景滚动
+      document.body.classList.remove('no-scroll');
+      
+      // 恢复滚动位置
+      if (window.scrollPosition !== undefined) {
+        window.scrollTo(0, window.scrollPosition);
       }
     }
     
