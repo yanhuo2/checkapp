@@ -11,6 +11,7 @@ import { FollowupTaskDict } from '../followup-task-dict/entities/followup-task-d
 import * as ExcelJS from 'exceljs';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as moment from 'moment';
 
 /**
  * 通话记录反推随访数据脚本
@@ -147,6 +148,8 @@ class FollowupDataGenerator {
       .andWhere('tr.seat_user IS NOT NULL')
       .andWhere('tr.end_status IS NOT NULL')
       .andWhere('tr.direction = 1') // 只处理呼出电话记录
+      .andWhere('tr.record_url IS NOT NULL')
+      .andWhere('tr.record_url != ""')
       .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
       .getMany();
     
@@ -177,6 +180,8 @@ class FollowupDataGenerator {
       .andWhere('tr.seat_user IS NOT NULL')
       .andWhere('tr.end_status IS NOT NULL')
       .andWhere('tr.direction = 1') // 只处理呼出电话记录
+      .andWhere('tr.record_url IS NOT NULL')
+      .andWhere('tr.record_url != ""')
       .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
       .orderBy('tr.time', 'DESC')
       .getMany();
@@ -473,8 +478,10 @@ class FollowupDataGenerator {
     followupTask.order_id = null; // 暂不设置
     followupTask.create_time = new Date();
     followupTask.update_time = new Date();
-    followupTask.startDateTime = new Date('2025-01-01 23:59:59'); // 固定时间
-    followupTask.endDateTime = null; // 暂不设置
+    // 使用通话记录的呼叫发起时间作为开始时间
+    followupTask.startDateTime = data.telRecord.time ? moment.unix(data.telRecord.time).toDate() : null;
+    // 使用通话记录的结束时间作为结束时间
+    followupTask.endDateTime = data.telRecord.ended_timestamp ? moment.unix(data.telRecord.ended_timestamp).toDate() : null;
     followupTask.group_id = null; // 暂不设置
 
     return await manager.getRepository(FollowupTask).save(followupTask);
