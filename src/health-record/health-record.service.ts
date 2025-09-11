@@ -354,7 +354,7 @@ export class HealthRecordService {
 
       //获取复查数据
       const summaryRecheckList = await this.connection.query(
-        `SELECT * FROM Summary_Recheck WHERE summary_id IN (?)`,
+        `SELECT sr.ID,sr.summary_id,sr.months,sr.union_name FROM Summary_Recheck sr WHERE  sr.summary_id IN (?)`,
         [summaryIds]
       );
 
@@ -364,7 +364,7 @@ export class HealthRecordService {
           id: oe.ID,
           diagnosisName: oe.diagnosisName,
           sort: oe.sort || 0,
-          rechecks: summaryRecheckList.filter((sr) => sr.SummaryID == oe.ID),
+          rechecks: summaryRecheckList.filter((sr) => sr.summary_id == oe.ID),
         };
       });
 
@@ -420,6 +420,14 @@ export class HealthRecordService {
         return [];
       }
 
+      const summaryIds = orderSummaryAiDifys.map((os) => os.SummaryID);
+
+      //获取复查数据
+      const summaryRecheckList = await this.connection.query(
+        `SELECT * FROM Summary_Recheck WHERE summary_id IN (?)`,
+        [summaryIds]
+      );
+
       // 组织数据结构
       const summariesAiDify = orderSummaryAiDifys.map((oa) => {
         return {
@@ -427,10 +435,11 @@ export class HealthRecordService {
           summaryId: oa.SummaryID,
           diagnosisName: oa.DiagnosisName,
           content: oa.Content,
-          interval: oa.Interval,
-          checkItem: oa.CheckItem,
           food: oa.Food,
           exercise: oa.Exercise,
+          rechecks: summaryRecheckList.filter(
+            (sr) => sr.summary_id == oa.SummaryID
+          ),
         };
       });
 

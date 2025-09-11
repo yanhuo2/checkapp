@@ -2255,16 +2255,52 @@ class CustomerMedicalRecords {
   }
 
   /**
-   * 更新解读内容显示
+   * 更新解读内容显示 - 支持多个复查建议和AI标记
    */
   updateInterpretationContent(container, apiData, indicatorName) {
     const message = apiData.message || {};
-    const medicalAdvice = apiData.medicalAdvice || {};
+    const medicalAdvice = apiData.medicalAdvice || [];
     const lifeAdvice = apiData.lifeAdvice || {};
+
+    // 处理医疗建议（平铺布局）
+    let medicalAdviceHtml = '';
+    if (Array.isArray(medicalAdvice) && medicalAdvice.length > 0) {
+      medicalAdviceHtml = `
+        <div class="recheck-advice-container">
+          ${medicalAdvice.map((advice) => {
+            const aiIcon = advice.isAiGenerated ? '<i class="ai-icon fas fa-robot" title="AI生成建议"></i>' : '';
+            return `
+              <div class="recheck-advice-item">
+                <div class="advice-header">
+                  <span class="advice-label">复查建议</span>
+                  ${aiIcon}
+                </div>
+                <div class="advice-details">
+                  <div class="advice-row">
+                    <span class="advice-field">复查时间：</span>
+                    <span class="advice-value">${advice.interval}</span>
+                  </div>
+                  <div class="advice-row">
+                    <span class="advice-field">复查项目：</span>
+                    <span class="advice-value">${advice.checkItem}</span>
+                  </div>
+                  <div class="advice-row">
+                    <span class="advice-field">推荐科室：</span>
+                    <span class="advice-value">${advice.department}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
 
     container.innerHTML = `
       <div class="interpretation-section">
-        <div class="interpretation-title">${indicatorName}</div>
+        <div class="interpretation-title">
+          ${indicatorName}
+        </div>
         <div class="interpretation-text">${message.content || '暂无详细解释'}</div>
       </div>
       <div class="interpretation-section">
@@ -2276,11 +2312,9 @@ class CustomerMedicalRecords {
         <div class="interpretation-text">${lifeAdvice.exercise || '建议适量运动'}</div>
       </div>
       <div class="interpretation-section">
-        <div class="interpretation-title">治疗建议</div>
-        <div class="interpretation-text">
-          复查时间：${medicalAdvice.interval || 6}个月<br>
-          复查项目：${medicalAdvice.checkItem || '相关检查'}<br>
-          推荐科室：${medicalAdvice.department || '专科门诊'}
+        <div class="interpretation-title">复查建议</div>
+        <div class="medical-advice-container">
+          ${medicalAdviceHtml}
         </div>
       </div>
     `;

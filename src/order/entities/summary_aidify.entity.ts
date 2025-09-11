@@ -14,12 +14,6 @@ export class SummaryAiDify {
   @Column({ name: 'Content', type: 'text', nullable: true })
   content: string;
 
-  @Column({ name: 'Interval', nullable: true })
-  interval: string;
-
-  @Column({ name: 'CheckItem', nullable: true })
-  checkItem: string;
-
   @Column({ name: 'Food', nullable: true })
   food: string;
 

@@ -800,4 +800,334 @@
 .survey-container .question-answer-pair:hover {
     background-color: #e9ecef;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* AI图标样式 */
+.ai-icon {
+    color: #667eea;
+    font-size: 1rem;
+    margin-left: 0.5rem;
+    animation: aiPulse 2s ease-in-out infinite;
+    cursor: help;
+    transition: all 0.3s ease;
+}
+
+.ai-icon:hover {
+    color: #5a6fd8;
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 4px rgba(102, 126, 234, 0.6));
+}
+
+@keyframes aiPulse {
+    0%, 100% { opacity: 0.8; }
+    50% { opacity: 1; }
+}
+
+/* 复查建议容器样式优化 */
+.recheck-advice-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.recheck-advice-item {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 1.2rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.recheck-advice-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+    border-radius: 2px;
+}
+
+.recheck-advice-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    border-color: #1a73e8;
+}
+
+.advice-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 2px solid #f1f3f4;
+}
+
+.advice-label {
+    font-weight: 600;
+    color: #1a73e8;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.advice-label::before {
+    content: '📝';
+    margin-right: 0.5rem;
+    font-size: 1.1rem;
+}
+
+.advice-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.advice-row {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.4rem 0;
+    transition: background-color 0.2s ease;
+    border-radius: 6px;
+    padding-left: 0.5rem;
+}
+
+.advice-row:hover {
+    background-color: #f8f9fa;
+}
+
+.advice-field {
+    color: #6c757d;
+    font-weight: 500;
+    font-size: 0.9rem;
+    min-width: 80px;
+    margin-right: 0.8rem;
+    flex-shrink: 0;
+}
+
+.advice-value {
+    color: #495057;
+    font-weight: 400;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    flex: 1;
+}
+
+/* 移除旧样式 */
+.ai-tag {
+    display: none;
+}
+
+.recheck-item {
+    display: none;
+}
+
+.recheck-header {
+    display: none;
+}
+
+.recheck-title {
+    display: none;
+}
+
+.ai-indicator {
+    display: none;
+}
+
+.recheck-content {
+    display: none;
+}
+
+/* AI标记和数据源标记样式 */
+.ai-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    margin-left: 0.5rem;
+    font-weight: 500;
+    box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+    animation: aiGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes aiGlow {
+    from { box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3); }
+    to { box-shadow: 0 4px 8px rgba(102, 126, 234, 0.6); }
+}
+
+.data-source-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 8px;
+    margin-left: 0.5rem;
+    font-weight: 500;
+}
+
+.data-source-tag.local {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.data-source-tag.external {
+    background-color: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+/* 复查建议容器样式 */
+.medical-advice-container {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    border: 1px solid #e9ecef;
+}
+
+.recheck-item {
+    background-color: white;
+    border-radius: 6px;
+    padding: 0.8rem;
+    margin-bottom: 0.8rem;
+    border: 1px solid #dee2e6;
+    transition: all 0.2s ease;
+}
+
+.recheck-item:last-child {
+    margin-bottom: 0;
+}
+
+.recheck-item:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+.recheck-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.recheck-title {
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.9rem;
+}
+
+.ai-indicator {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    font-weight: 500;
+    box-shadow: 0 1px 3px rgba(79, 172, 254, 0.3);
+}
+
+.recheck-content {
+    font-size: 0.85rem;
+    color: #6c757d;
+    line-height: 1.5;
+}
+
+/* 解读内容区域增强样式 */
+.interpretation-content {
+    margin-top: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    border-left: 4px solid #1a73e8;
+}
+
+.interpretation-section {
+    margin-bottom: 1rem;
+}
+
+.interpretation-section:last-child {
+    margin-bottom: 0;
+}
+
+.interpretation-title {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.interpretation-text {
+    color: #6c757d;
+    line-height: 1.6;
+    font-size: 0.9rem;
+}
+
+/* 阳性指标样式增强 */
+.positive-indicator {
+    margin-bottom: 15px;
+    padding: 15px;
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 6px;
+    border-left: 4px solid #ffc107;
+}
+
+.indicator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.indicator-name {
+    font-weight: 600;
+    color: #856404;
+}
+
+.indicator-value {
+    color: #dc3545;
+    font-weight: 500;
+}
+
+.indicator-note {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.indicator-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-interpret {
+    background: #ffc107;
+    color: #856404;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-interpret:hover {
+    background: #e0a800;
+}
+
+.btn-interpret:disabled {
+    background: #f8f9fa;
+    color: #6c757d;
+    cursor: not-allowed;
 } 

@@ -9,6 +9,7 @@ import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/ad
 import { User } from '../user/entities/user.entity';
 import { HospitalSystemApi } from '../hospital/entities/hospital-system-api.entity';
 import { SummaryAiDify } from './entities/summary_aidify.entity';
+import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { OrderCustomPromptService } from './order-custom-prompt.service';
@@ -32,7 +33,8 @@ import { HealthRecordProcessor } from './processors/health-record.processor';
       AdviceModuleEntity, 
       User, 
       HospitalSystemApi,
-      SummaryAiDify
+      SummaryAiDify,
+      SummaryRecheck
     ]),
     BullModule.registerQueue({
       name: getQueueNames().HEALTH_RECORD_PROCESSING,

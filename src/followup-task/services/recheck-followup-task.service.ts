@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, DataSource, In } from "typeorm";
+import { Repository, In } from "typeorm";
 import { FollowupTask } from "../entities/followup-task.entity";
 import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
 import { OrderSummary } from "src/summary/entities/order-summary.entity";
@@ -8,7 +8,6 @@ import { SummaryRecheck } from "src/summary/entities/summary_recheck.entity";
 import { Summary } from "src/summary/entities/summary.entity";
 import { Order } from "src/order/entities/order.entity";
 import { HospitalSystemApi } from "src/hospital/entities/hospital-system-api.entity";
-import { SummaryAiDify } from "src/order/entities/summary_aidify.entity";
 import { FollowupTaskCommonService } from "./followup-task-common.service";
 
 export interface RecheckGroup {
@@ -42,17 +41,17 @@ export class RecheckFollowupTaskService {
     private ordersRepository: Repository<Order>,
     @InjectRepository(HospitalSystemApi)
     private hospitalSystemApiRepository: Repository<HospitalSystemApi>,
-    @InjectRepository(SummaryAiDify)
-    private summaryAiDifyRepository: Repository<SummaryAiDify>,
     private readonly followupTaskCommonService: FollowupTaskCommonService
   ) {}
 
   /**
    * 生成复查随访任务（基于SummaryRecheck数据）
-   * 新业务流程：
-   * 1. 根据任务类型获取对应的任务类型ID数组
-   * 2. 查询当前订单下相同类型ID的数据，处理任务状态
-   * 3. 创建当前任务类型的随访任务
+   *
+   * 业务流程：
+   * 1. 获取并验证订单和API配置信息
+   * 2. 获取复查数据并判定任务类型
+   * 3. 获取任务类型ID并处理已存在任务
+   * 4. 创建任务并记录日志
    *
    * @param orderInternalId 订单内部ID
    * @returns 创建的任务ID数组
@@ -60,55 +59,28 @@ export class RecheckFollowupTaskService {
   async generateRecheckFollowupTasks(
     orderInternalId: number
   ): Promise<number[]> {
-    const createdTaskIds: number[] = [];
     let orderCode = "";
 
     try {
-      // 1. 通过订单ID查询订单数据
-      const orderRow = await this.ordersRepository.findOne({
-        where: { ID: orderInternalId },
-      });
-
-      if (!orderRow) {
-        this.logger.error(
-          `[复查随访任务] 未找到订单ID为${orderInternalId}的订单`
-        );
-        return [];
-      }
-
+      // 1. 获取并验证订单信息
+      const { orderRow, apiConfig } =
+        await this.getOrderAndApiConfig(orderInternalId);
       orderCode = orderRow.orderCode;
 
-      // 2. 通过订单中的API信息查询Hospital System API配置
-      const apiConfig = await this.hospitalSystemApiRepository.findOne({
-        where: {
-          ID: orderRow.apiId,
-          hospitalId: orderRow.hospitalId,
-          systemId: orderRow.systemId,
-        },
-      });
-
-      if (!apiConfig) {
-        this.logger.error(
-          `[复查随访任务] 未找到订单${orderCode}对应的API配置 (apiId: ${orderRow.apiId}, hospitalId: ${orderRow.hospitalId}, systemId: ${orderRow.systemId})`
-        );
-        return [];
-      }
-
-      // 3. 获取复查任务相关数据并判定需要生成的任务类型
-      const taskTypeInfo = await this.getTaskTypeInfo(
+      // 2. 获取复查数据和任务类型信息
+      const recheckData = await this.getRecheckData(
         orderInternalId,
         orderCode,
         apiConfig
       );
-
-      if (!taskTypeInfo.hasRecheckData) {
+      if (!recheckData.hasData) {
         this.logger.log(`[复查随访任务] 订单${orderCode}没有需要复查的数据`);
         return [];
       }
 
-      // 4. 根据任务类型获取对应的任务类型ID数组
+      // 3. 获取任务类型ID并处理已存在任务
       const taskTypeIds = await this.followupTaskCommonService.getTaskTypeIds(
-        taskTypeInfo.taskTypes,
+        recheckData.taskTypes,
         orderCode,
         "[复查随访任务]"
       );
@@ -120,7 +92,6 @@ export class RecheckFollowupTaskService {
         return [];
       }
 
-      // 5. 处理当前订单下相同类型ID的已存在任务
       const handleResult =
         await this.followupTaskCommonService.handleExistingTasks(
           orderInternalId,
@@ -133,26 +104,14 @@ export class RecheckFollowupTaskService {
         return [];
       }
 
-      // 6. 创建复查随访任务
-      const taskCreationResults = await this.createRecheckTasksByTypeIds(
+      // 4. 创建任务并记录日志
+      const createdTaskIds = await this.createTasksAndRecordLogs(
         taskTypeIds,
         orderInternalId,
         orderRow,
-        taskTypeInfo.completedDateTime,
-        apiConfig,
-        taskTypeInfo.summaryBasedRecheckData
+        recheckData,
+        apiConfig
       );
-
-      createdTaskIds.push(...taskCreationResults);
-
-      // 7. 记录任务创建日志
-      for (const taskId of taskCreationResults) {
-        await this.logTaskCreationById(
-          orderCode,
-          taskId,
-          taskTypeInfo.summaryBasedRecheckData
-        );
-      }
 
       return createdTaskIds;
     } catch (error) {
@@ -178,23 +137,57 @@ export class RecheckFollowupTaskService {
   }
 
   /**
-   * 获取任务类型相关信息
+   * 获取并验证订单和API配置信息
+   * @param orderInternalId 订单内部ID
+   * @returns 订单和API配置信息
+   */
+  private async getOrderAndApiConfig(orderInternalId: number): Promise<{
+    orderRow: Order;
+    apiConfig: HospitalSystemApi;
+  }> {
+    const orderRow = await this.ordersRepository.findOne({
+      where: { ID: orderInternalId },
+    });
+
+    if (!orderRow) {
+      throw new Error(`未找到订单ID为${orderInternalId}的订单`);
+    }
+
+    const apiConfig = await this.hospitalSystemApiRepository.findOne({
+      where: {
+        ID: orderRow.apiId,
+        hospitalId: orderRow.hospitalId,
+        systemId: orderRow.systemId,
+      },
+    });
+
+    if (!apiConfig) {
+      throw new Error(
+        `未找到订单${orderRow.orderCode}对应的API配置 (apiId: ${orderRow.apiId}, hospitalId: ${orderRow.hospitalId}, systemId: ${orderRow.systemId})`
+      );
+    }
+
+    return { orderRow, apiConfig };
+  }
+
+  /**
+   * 获取复查数据和任务类型信息
    * @param orderInternalId 订单内部ID
    * @param orderCode 订单编码
    * @param apiConfig API配置
-   * @returns 任务类型信息
+   * @returns 复查数据信息
    */
-  private async getTaskTypeInfo(
+  private async getRecheckData(
     orderInternalId: number,
     orderCode: string,
     apiConfig: HospitalSystemApi
   ): Promise<{
-    hasRecheckData: boolean;
+    hasData: boolean;
     taskTypes: string[];
     completedDateTime: Date;
-    summaryBasedRecheckData: any[];
+    summaryData: any[];
   }> {
-    // 获取OrderSummary数据
+    // 获取订单摘要数据
     const orderSummaries = await this.orderSummaryRepository.find({
       where: {
         orderId: orderInternalId,
@@ -204,53 +197,36 @@ export class RecheckFollowupTaskService {
       },
     });
 
-    if (!orderSummaries || orderSummaries.length === 0) {
+    if (!orderSummaries?.length) {
       return {
-        hasRecheckData: false,
+        hasData: false,
         taskTypes: [],
         completedDateTime: new Date(),
-        summaryBasedRecheckData: [],
+        summaryData: [],
       };
     }
 
     const summaryIds = orderSummaries.map((os) => os.summaryId);
 
-    // 获取Summary数据
-    const summaries = await this.summaryRepository.find({
-      where: {
-        ID: In(summaryIds),
-      },
-    });
+    // 并行获取相关数据
+    const [summaries, summaryRechecks] = await Promise.all([
+      this.summaryRepository.find({ where: { ID: In(summaryIds) } }),
+      this.summaryRecheckRepository.find({
+        where: { summaryId: In(summaryIds) },
+      }),
+    ]);
 
-    // 获取SummaryRecheck数据
-    const summaryRechecks = await this.summaryRecheckRepository.find({
-      where: {
-        summaryId: In(summaryIds),
-      },
-    });
+    // 过滤有效的复查数据（months > 0）
+    const validSummaryRechecks = summaryRechecks.filter(
+      (sr) => (sr.months || 0) > 0
+    );
 
-    // 过滤months > 0的记录
-    const validSummaryRechecks = summaryRechecks.filter((sr) => {
-      const monthsNum = parseInt(sr.months) || 0;
-      return monthsNum > 0;
-    });
-
-    // 获取SummaryAiDify数据
-    const summaryAiDifies = await this.summaryAiDifyRepository.find({
-      where: {
-        summaryId: In(summaryIds),
-      },
-    });
-
-    // 检查是否有复查数据
-    const hasRecheckData = validSummaryRechecks.length > 0;
-
-    if (!hasRecheckData) {
+    if (!validSummaryRechecks.length) {
       return {
-        hasRecheckData: false,
+        hasData: false,
         taskTypes: [],
         completedDateTime: new Date(),
-        summaryBasedRecheckData: [],
+        summaryData: [],
       };
     }
 
@@ -263,21 +239,17 @@ export class RecheckFollowupTaskService {
         "[复查随访任务]"
       );
 
-    // 整合所有复查数据
-    const summaryBasedRecheckData = this.mergeRecheckData(
-      summaries,
-      validSummaryRechecks,
-      summaryAiDifies
-    );
+    // 整合复查数据
+    const summaryData = this.mergeRecheckData(summaries, validSummaryRechecks);
 
-    // 判定需要生成的任务类型
-    const taskTypes = this.determineTaskTypes(summaryBasedRecheckData);
+    // 判定任务类型
+    const taskTypes = this.determineTaskTypes(summaryData);
 
     return {
-      hasRecheckData: true,
+      hasData: true,
       taskTypes,
       completedDateTime,
-      summaryBasedRecheckData,
+      summaryData,
     };
   }
 
@@ -303,64 +275,65 @@ export class RecheckFollowupTaskService {
   }
 
   /**
-   * 根据任务类型ID数组创建复查随访任务
+   * 创建任务并记录日志
    * @param taskTypeIds 任务类型ID数组
    * @param orderInternalId 订单内部ID
    * @param orderRow 订单数据
-   * @param completedDateTime 完成时间
+   * @param recheckData 复查数据
    * @param apiConfig API配置
-   * @param summaryBasedRecheckData 复查数据
    * @returns 创建的任务ID数组
    */
-  private async createRecheckTasksByTypeIds(
+  private async createTasksAndRecordLogs(
     taskTypeIds: number[],
     orderInternalId: number,
     orderRow: Order,
-    completedDateTime: Date,
-    apiConfig: HospitalSystemApi,
-    summaryBasedRecheckData: any[]
+    recheckData: { completedDateTime: Date; summaryData: any[] },
+    apiConfig: HospitalSystemApi
   ): Promise<number[]> {
     const createdTaskIds: number[] = [];
     const now = new Date();
 
-    // 按复查时间months和任务类型isCritical进行分组
-    const groupedRecheckData = this.groupRecheckData(summaryBasedRecheckData);
+    // 按复查时间和任务类型分组
+    const groupedData = this.groupRecheckData(recheckData.summaryData);
 
-    // 为每个分组创建一个合并任务，但只创建对应taskTypeIds的任务
-    for (const recheckGroup of Object.values(groupedRecheckData)) {
+    // 为每个分组创建任务
+    for (const recheckGroup of Object.values(groupedData)) {
       const { isCritical } = recheckGroup;
 
-      // 根据isCritical字段选择字典名称
-      const recheckDictName =
+      // 获取任务字典
+      const dictName =
         isCritical === 1
           ? this.TASK_TYPES.MAJOR_RECHECK_POSITIVE
           : this.TASK_TYPES.NORMAL_RECHECK_POST_CHECK;
 
-      // 获取对应的复查随访任务字典ID
       const recheckDict = await this.followupTaskDictRepository.findOne({
-        where: {
-          name: recheckDictName,
-          isAuto: true,
-          isActive: true,
-        },
+        where: { name: dictName, isAuto: true, isActive: true },
       });
 
       if (!recheckDict || !taskTypeIds.includes(recheckDict.id)) {
-        continue; // 跳过不在目标任务类型列表中的任务
+        continue;
       }
 
-      const taskId = await this.createRecheckTask(
+      // 创建任务
+      const taskId = await this.createSingleTask(
         recheckGroup,
         orderInternalId,
         orderRow,
-        completedDateTime,
+        recheckData.completedDateTime,
         now,
         apiConfig,
-        summaryBasedRecheckData
+        recheckData.summaryData
       );
 
       if (taskId) {
         createdTaskIds.push(taskId);
+
+        // 记录创建日志
+        await this.recordTaskCreationLog(
+          orderRow.orderCode,
+          taskId,
+          recheckData.summaryData
+        );
       }
     }
 
@@ -368,19 +341,19 @@ export class RecheckFollowupTaskService {
   }
 
   /**
-   * 根据任务ID记录任务创建日志
+   * 记录任务创建日志
    * @param orderCode 订单编码
    * @param taskId 任务ID
-   * @param summaryBasedRecheckData 复查数据
+   * @param summaryData 复查数据
    */
-  private async logTaskCreationById(
+  private async recordTaskCreationLog(
     orderCode: string,
     taskId: number,
-    summaryBasedRecheckData: any[]
+    summaryData: any[]
   ): Promise<void> {
-    const summaryRecordCount = summaryBasedRecheckData.length;
-    const summaryIds = summaryBasedRecheckData
-      .map((summaryRecord) => summaryRecord.ID)
+    const summaryRecordCount = summaryData.length;
+    const summaryIds = summaryData
+      .map((record) => record.ID)
       .filter((id) => id);
 
     const additionalInfo = `合并${summaryRecordCount}条记录 | 摘要IDs: ${summaryIds.join(", ")}`;
@@ -396,20 +369,17 @@ export class RecheckFollowupTaskService {
   /**
    * 整合所有复查数据
    * @param summaryRechecks SummaryRecheck数据
-   * @param summaryAiDifies SummaryAiDify数据
    * @param aiDifyRechecks SummaryAiDifyRecheck数据
    * @returns 以Summary为主体的合并数据
    */
   private mergeRecheckData(
     summaries: Summary[],
-    summaryRechecks: SummaryRecheck[],
-    summaryAiDifies: SummaryAiDify[]
+    summaryRechecks: SummaryRecheck[]
   ): any[] {
     const summaryBasedData: any[] = [];
 
     // 创建映射以便快速查找
     const summaryToRecheckMap = new Map<number, SummaryRecheck[]>();
-    const summaryToAiDifyMap = new Map<number, SummaryAiDify[]>();
 
     // 按summaryId分组SummaryRecheck数据
     summaryRechecks.forEach((recheckRecord) => {
@@ -418,19 +388,10 @@ export class RecheckFollowupTaskService {
         summaryToRecheckMap.set(summaryId, []);
       }
       // 只包含months > 0的复查数据
-      const monthsNum = parseInt(recheckRecord.months) || 0;
+      const monthsNum = recheckRecord.months || 0;
       if (monthsNum > 0) {
         summaryToRecheckMap.get(summaryId).push(recheckRecord);
       }
-    });
-
-    // 按summaryId分组SummaryAiDify数据
-    summaryAiDifies.forEach((aiDifyRecord) => {
-      const summaryId = aiDifyRecord.summaryId;
-      if (!summaryToAiDifyMap.has(summaryId)) {
-        summaryToAiDifyMap.set(summaryId, []);
-      }
-      summaryToAiDifyMap.get(summaryId).push(aiDifyRecord);
     });
 
     // 循环summary数组，构建以Summary为主体的数据结构
@@ -440,23 +401,12 @@ export class RecheckFollowupTaskService {
       // 获取该Summary关联的复查数据
       const summaryRecheckList = summaryToRecheckMap.get(summaryId) || [];
 
-      // 获取该Summary关联的AiDify数据
-      const summaryAiDifyList = summaryToAiDifyMap.get(summaryId) || [];
-
-      // 构建summaryAiDify结构，包含其复查数据
-      const enrichedAiDifyData = summaryAiDifyList.map((aiDifyRecord) => {
-        return {
-          ...aiDifyRecord,
-        };
-      });
-
       // 构建以Summary为主体的数据结构
       // 只有当Summary有复查数据时才加入结果集
       if (summaryRecheckList.length > 0) {
         summaryBasedData.push({
           ...summaryRecord,
           recheck: summaryRecheckList,
-          summaryAiDify: enrichedAiDifyData,
         });
       }
     });
@@ -504,7 +454,7 @@ export class RecheckFollowupTaskService {
   }
 
   /**
-   * 创建复查任务
+   * 创建单个复查任务
    *
    * @param recheckGroup 分组数据
    * @param orderInternalId 订单内部ID
@@ -515,7 +465,7 @@ export class RecheckFollowupTaskService {
    * @param completeSummaryData 所有复查数据
    * @returns 任务ID
    */
-  private async createRecheckTask(
+  private async createSingleTask(
     recheckGroup: RecheckGroup,
     orderInternalId: number,
     orderRow: Order,
@@ -524,48 +474,43 @@ export class RecheckFollowupTaskService {
     apiConfig: HospitalSystemApi,
     completeSummaryData: any[]
   ): Promise<number | null> {
-    const { months, isCritical, records: summaryRecords } = recheckGroup;
+    const { months, isCritical } = recheckGroup;
 
     // 根据isCritical字段选择字典名称
-    const recheckDictName =
+    const dictName =
       isCritical === 1
         ? this.TASK_TYPES.MAJOR_RECHECK_POSITIVE
         : this.TASK_TYPES.NORMAL_RECHECK_POST_CHECK;
 
-    // 获取对应的复查随访任务字典
+    // 获取任务字典
     const recheckDict = await this.followupTaskDictRepository.findOne({
-      where: {
-        name: recheckDictName,
-        isAuto: true,
-        isActive: true,
-      },
+      where: { name: dictName, isAuto: true, isActive: true },
     });
 
-    const recheckDictId = recheckDict?.id || 0;
-
+    const dictId = recheckDict?.id || 0;
     if (!recheckDict) {
       this.logger.warn(
-        `[复查随访任务] 未找到字典：${recheckDictName}，使用默认dict_id=0`
+        `[复查随访任务] 未找到字典：${dictName}，使用默认dict_id=0`
       );
     }
 
-    // 计算任务起始时间：订单完成时间 + months月
+    // 计算任务开始时间
     const startDateTime = new Date(completedDateTime);
     startDateTime.setMonth(startDateTime.getMonth() + months);
 
-    // 构建HTML格式的备注信息
-    const taskNotesHtml = this.generateGroupedRecheckHtml(
-      completeSummaryData,
-      completedDateTime
+    // 生成任务备注HTML（仅包含当前分组的数据）
+    const taskNotesHtml = this.generateTaskSpecificRecheckHtml(
+      recheckGroup,
+      completedDateTime,
+      dictId
     );
 
-    const followupTaskData = {
+    // 创建任务数据
+    const taskData = {
       order_id: orderInternalId,
       customer_id: orderRow.userId,
-      dict_id: recheckDictId,
+      dict_id: dictId,
       status: "pending",
-      // priority: isCritical === 1 ? "high" : "normal",
-      // contact_method: "phone",
       notes: taskNotesHtml,
       startDateTime: startDateTime,
       group_id: apiConfig.hospitalId || null,
@@ -573,117 +518,93 @@ export class RecheckFollowupTaskService {
       update_time: now,
     };
 
-    const followupTask = this.followupTaskRepository.create(followupTaskData);
-    const createdFollowupTask =
-      await this.followupTaskRepository.save(followupTask);
+    const followupTask = this.followupTaskRepository.create(taskData);
+    const createdTask = await this.followupTaskRepository.save(followupTask);
 
-    return createdFollowupTask.id;
+    return createdTask.id;
   }
 
   /**
-   * 生成按月份分组的复查任务HTML格式内容
+   * 生成特定任务分组的复查HTML格式内容
+   * 根据相同时间（months）和任务类型ID（dictId）进行分组渲染
    *
-   * @param summaryBasedData 以Summary为主体的复查数据
+   * @param recheckGroup 当前任务分组数据
    * @param baseDateTime 基准时间
+   * @param dictId 任务类型ID
    * @returns HTML格式字符串
    */
-  private generateGroupedRecheckHtml(
-    summaryBasedData: any[],
-    baseDateTime: Date
+  private generateTaskSpecificRecheckHtml(
+    recheckGroup: RecheckGroup,
+    baseDateTime: Date,
+    dictId: number
   ): string {
-    if (!summaryBasedData.length) {
+    const { months, isCritical, records } = recheckGroup;
+
+    if (!records.length) {
       return "";
     }
 
-    // 按复查月份分组
-    const recheckMonthGroups = new Map<number, any[]>();
+    // 计算复查时间
+    const recheckDate = new Date(baseDateTime);
+    recheckDate.setMonth(recheckDate.getMonth() + months);
 
-    // 遍历每个Summary，提取其复查数据按月份分组
-    summaryBasedData.forEach((summaryRecord) => {
-      const { recheck } = summaryRecord;
-
-      recheck.forEach((recheckRecord) => {
-        const months = parseInt(recheckRecord.months) || 3; // 默认3个月
-        if (!recheckMonthGroups.has(months)) {
-          recheckMonthGroups.set(months, []);
-        }
-
-        // 构建用于HTML显示的记录
-        recheckMonthGroups.get(months).push({
-          diagnosisName: summaryRecord.diagnosisName || "未知病症",
-          summaryAdvise: summaryRecord.summaryAdvise || "",
-          checkItem:
-            recheckRecord.unionNames ||
-            summaryRecord.summaryAdvise ||
-            "定期检查",
-          departments: "专科门诊", // SummaryRecheck没有科室信息，使用默认值
-          summaryId: summaryRecord.ID,
-        });
-      });
+    const formattedDate = recheckDate.toLocaleDateString("zh-CN", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
     });
 
-    // 按月份排序
-    const sortedRecheckMonths = Array.from(recheckMonthGroups.keys()).sort(
-      (a, b) => a - b
-    );
+    // 任务类型标识
+    const taskTypeName = isCritical === 1 ? "重大阳性复查" : "普通检后复查";
 
+    // 构建HTML内容
     let generatedHtml = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>随访任务安排</title>
+  <title>${taskTypeName}随访任务</title>
+  <style>
+    body { font-family: 'Microsoft YaHei', sans-serif; line-height: 1.6; margin: 20px; }
+    .task-header { background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+    .task-info { color: #6c757d; font-size: 14px; }
+    .diagnosis-item { margin-bottom: 15px; padding: 10px; border-left: 4px solid ${isCritical === 1 ? "#dc3545" : "#007bff"}; background-color: #f8f9fa; }
+    .diagnosis-name { font-weight: bold; color: #495057; font-size: 16px; }
+    .check-details { margin-top: 8px; }
+    .check-item, .department { margin: 5px 0; color: #6c757d; }
+    .summary-id { font-size: 12px; color: #adb5bd; }
+  </style>
 </head>
 <body>
-  <article>`;
+  <div class="task-header">
+    <h2>${taskTypeName}随访任务</h2>
+    <div class="task-info">
+      <p><strong>复查时间：</strong>${formattedDate}（${months}个月后）</p>
+      <p><strong>任务类型ID：</strong>${dictId}</p>
+      <p><strong>记录数量：</strong>${records.length}条</p>
+    </div>
+  </div>
+  
+  <div class="content">`;
 
-    // 为每个月份生成一个section
-    sortedRecheckMonths.forEach((months) => {
-      const recheckRecords = recheckMonthGroups.get(months);
-      const recheckDate = new Date(baseDateTime);
-      recheckDate.setMonth(recheckDate.getMonth() + months);
-
-      const formattedDate = recheckDate.toLocaleDateString("zh-CN", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      generatedHtml += `
-    <section>
-      <h3>${months}个月后复查（${formattedDate}）</h3>
-      <ul>`;
-
-      // 按病症分组处理记录
-      recheckRecords.forEach((recheckDisplayRecord, index) => {
-        const diagnosisName = recheckDisplayRecord.diagnosisName;
-        const checkItem = recheckDisplayRecord.checkItem;
-        const departments = recheckDisplayRecord.departments;
-
-        if (recheckRecords.length === 1) {
-          // 只有一个病症时
-          generatedHtml += `
-        <li><strong>病症：</strong>${diagnosisName}</li>
-        <li><strong>复查项目：</strong>${checkItem}</li>
-        <li><strong>推荐科室：</strong>${departments}</li>`;
-        } else {
-          // 多个病症时
-          generatedHtml += `
-        <li><strong>病症${index + 1}：</strong>${diagnosisName}
-          <ul>
-            <li><strong>复查项目：</strong>${checkItem}</li>
-            <li><strong>推荐科室：</strong>${departments}</li>
-          </ul>
-        </li>`;
-        }
-      });
+    // 遍历当前分组的记录
+    records.forEach((record, index) => {
+      const { diagnosisName, currentRecheck, ID } = record;
+      const checkItem = currentRecheck?.unionNames || "定期检查";
+      const departments = currentRecheck?.recommendedDepartments || "专科门诊";
 
       generatedHtml += `
-      </ul>
-    </section>`;
+    <div class="diagnosis-item">
+      <div class="diagnosis-name">${diagnosisName || `诊断项目${index + 1}`}</div>
+      <div class="check-details">
+        <div class="check-item"><strong>复查项目：</strong>${checkItem}</div>
+        <div class="department"><strong>推荐科室：</strong>${departments}</div>
+        <div class="summary-id">摘要ID: ${ID}</div>
+      </div>
+    </div>`;
     });
 
     generatedHtml += `
-  </article>
+  </div>
 </body>
 </html>`;
 
