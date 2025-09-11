@@ -545,6 +545,9 @@ class ExamComparison {
         this.examRecords.forEach((record, index) => {
             const column = this.createExamColumn(record, index);
             this.container.appendChild(column);
+            
+            // 异步加载检查项目数据
+            this.loadExamItemsForRecord(record.orderId);
         });
         
         // 初始化导航功能
@@ -575,8 +578,8 @@ class ExamComparison {
                         </small>
                     </div>
                     <div class="order-info-right">
-                        <button class="btn-download-report" onclick="window.examComparison.downloadReport('${record.orderCode}')" title="下载电子报告">
-                            <i class="fas fa-download"></i>
+                        <button class="btn-download-report" onclick="window.examComparison.downloadReport(${record.orderId})" title="下载电子报告">
+                            <i class="fas fa-download me-1"></i>电子报告
                         </button>
                     </div>
                 </div>
@@ -706,28 +709,9 @@ class ExamComparison {
     }
 
     /**
-     * 渲染分科检查部分
+     * 渲染检查项目情况部分
      */
     renderDepartmentsSection(record, index) {
-        const examItems = record.examItems;
-        
-        const departmentsHtml = Object.values(examItems).map(department => `
-            <div class="department-section">
-                <div class="department-header">${department.name}</div>
-                <div class="department-items">
-                    ${department.items.map(item => `
-                        <div class="department-item">
-                            <div class="item-name">${item.name}</div>
-                            <div class="item-value">${item.value} ${item.unit}</div>
-                            <div class="item-status ${item.status === 'normal' ? 'status-normal' : 'status-abnormal'}">
-                                ${item.status === 'normal' ? '正常' : '异常'}
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `).join('');
-        
         return `
             <div class="section" id="departments-${index}">
                 <div class="section-header">
@@ -737,8 +721,8 @@ class ExamComparison {
                     </div>
                 </div>
                 <div class="section-content">
-                    <div class="department-sections">
-                        ${departmentsHtml}
+                    <div id="exam-items-${record.orderId}" class="exam-items-container">
+                        <div class="text-muted text-center py-3">正在加载检查项目...</div>
                     </div>
                 </div>
             </div>
@@ -824,12 +808,12 @@ class ExamComparison {
     /**
      * 下载电子报告
      */
-    async downloadReport(orderCode) {
+    async downloadReport(orderId) {
         try {
-            console.log('开始下载电子报告，订单号:', orderCode);
+            console.log('开始下载电子报告，订单ID:', orderId);
             
             // 构建API URL
-            const reportUrl = `http://localhost:3000/api/orders/report/${orderCode}`;
+            const reportUrl = `http://localhost:3000/api/orders/report/${orderId}`;
             
             // 调用API获取报告下载地址
             const response = await fetch(reportUrl);
@@ -849,7 +833,7 @@ class ExamComparison {
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `体检报告_${orderCode}.pdf`;
+                a.download = `体检报告_${orderId}.pdf`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
@@ -865,6 +849,176 @@ class ExamComparison {
             console.error('下载电子报告失败:', error);
             alert(`下载电子报告失败: ${error.message}`);
         }
+    }
+
+    /**
+     * 为特定记录加载检查项目
+     */
+    async loadExamItemsForRecord(orderId) {
+        try {
+            const container = document.getElementById(`exam-items-${orderId}`);
+            if (!container) return;
+
+            // 获取检查项目
+            const examsResponse = await fetch(`/api/exam/by-order/${orderId}`);
+            const detailsResponse = await fetch(`/api/exam-details/by-order/${orderId}`);
+
+            let exams = [];
+            let details = [];
+
+            if (examsResponse.ok) {
+                exams = await examsResponse.json();
+            }
+
+            if (detailsResponse.ok) {
+                details = await detailsResponse.json();
+            }
+
+            if (exams.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-3">暂无检查项目数据</div>';
+                return;
+            }
+
+            // 按照项目分组详情数据
+            const detailsByExam = {};
+            if (details && details.length > 0) {
+                details.forEach((detail) => {
+                    const examId = detail.Exam_Main_ID;
+                    if (!detailsByExam[examId]) {
+                        detailsByExam[examId] = [];
+                    }
+                    detailsByExam[examId].push(detail);
+                });
+            }
+
+            // 渲染检查项目
+            let html = "";
+            exams.forEach((exam) => {
+                const examId = exam.ID;
+                const examDetails = detailsByExam[examId] || [];
+                html += this.renderExamCategory(exam, examDetails);
+            });
+
+            container.innerHTML = html;
+        } catch (error) {
+            console.error("加载检查项目失败:", error);
+            const container = document.getElementById(`exam-items-${orderId}`);
+            if (container) {
+                container.innerHTML = '<div class="text-danger text-center py-3">检查项目加载失败</div>';
+            }
+        }
+    }
+
+    /**
+     * 渲染单个检查项目分类
+     */
+    renderExamCategory(exam, details) {
+        const reportButton = exam.ReportURL
+            ? `<button class="btn-report btn-small" onclick="window.open('${exam.ReportURL}', '_blank')" style="margin-left: 10px;">
+                <i class="fas fa-file-pdf me-1"></i>电子报告
+            </button>`
+            : "";
+
+        let itemsHTML = "";
+
+        if (details.length === 0) {
+            itemsHTML = '<div class="text-muted">暂无详细数据</div>';
+        } else {
+            // 判断是否为影像类型
+            const isImagingExam = details.length === 1 && 
+                details[0].Item_Name === null && 
+                details[0].Unit === null;
+
+            if (isImagingExam) {
+                // 影像类型显示文本
+                itemsHTML = `<div class="imaging-result">${details[0].Text_Value || ""}</div>`;
+            } else {
+                // 常规检查显示表格
+                const sortedDetails = details.sort((a, b) => {
+                    const sortA = a.Sort !== undefined ? a.Sort : 999;
+                    const sortB = b.Sort !== undefined ? b.Sort : 999;
+                    return sortA - sortB;
+                });
+
+                // 添加表头
+                itemsHTML = `
+                    <div class="exam-items-container">
+                        <div class="exam-items-header">
+                            <div class="exam-header-item">检查项目</div>
+                            <div class="exam-header-item">检测结果</div>
+                            <div class="exam-header-item">单位</div>
+                            <div class="exam-header-item">参考范围</div>
+                            <div class="exam-header-item">状态</div>
+                        </div>
+                        <div class="exam-items-grid">
+                `;
+
+                sortedDetails.forEach((detail) => {
+                    const itemName = detail.Item_Name || "";
+                    const textValue = detail.Text_Value || "";
+                    const unit = detail.Unit || "";
+                    const refRange = detail.Ref_Range || "";
+                    const resultFlag = detail.Result_Flag || "";
+                    const isRisk = detail.Is_Risk || false;
+
+                    const statusClass = this.getStatusClass(resultFlag, isRisk);
+                    const statusText = this.getStatusText(resultFlag);
+
+                    // 如果是异常且有Result_Flag值，整行变红
+                    const rowClass = resultFlag && isRisk === true ? "exam-item abnormal-row" : "exam-item";
+
+                    itemsHTML += `
+                        <div class="${rowClass}">
+                            <div class="exam-item-name">${itemName}</div>
+                            <div class="exam-item-value">${textValue}</div>
+                            <div class="exam-item-unit">${unit}</div>
+                            <div class="exam-item-reference">${refRange}</div>
+                            <div class="exam-item-status ${statusClass}">${statusText}</div>
+                        </div>
+                    `;
+                });
+
+                itemsHTML += `
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        return `
+            <div class="exam-category">
+                <div class="category-title">
+                    ${exam.Exam_Name || "未知检查项目"}
+                    ${reportButton}
+                </div>
+                ${itemsHTML}
+            </div>
+        `;
+    }
+
+    /**
+     * 获取状态样式类
+     */
+    getStatusClass(resultFlag, isRisk) {
+        if (resultFlag && isRisk === true) {
+            return 'status-abnormal';
+        }
+        return 'status-normal';
+    }
+
+    /**
+     * 获取状态文本
+     */
+    getStatusText(resultFlag) {
+        if (resultFlag) {
+            switch (resultFlag.toUpperCase()) {
+                case 'H': return '偏高';
+                case 'L': return '偏低';
+                case 'A': return '异常';
+                default: return resultFlag;
+            }
+        }
+        return '正常';
     }
 }
 
