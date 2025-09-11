@@ -249,46 +249,21 @@ class ExamComparison {
     }
 
     /**
-     * 获取检查项目数据（模拟数据）
+     * 获取检查项目数据
      */
     async getExamItemsData() {
-        // 这里可以调用真实的API获取检查项目数据
-        // 目前使用模拟数据
-        return {
-            bloodRoutine: {
-                name: '血常规',
-                items: [
-                    { name: '白细胞计数', unit: '×10⁹/L', referenceRange: '3.5-9.5' },
-                    { name: '红细胞计数', unit: '×10¹²/L', referenceRange: '4.3-5.8' },
-                    { name: '血红蛋白', unit: 'g/L', referenceRange: '130-175' },
-                    { name: '血小板计数', unit: '×10⁹/L', referenceRange: '125-350' }
-                ]
-            },
-            bloodBiochemistry: {
-                name: '生化检查',
-                items: [
-                    { name: '总胆固醇', unit: 'mmol/L', referenceRange: '3.1-5.2' },
-                    { name: '甘油三酯', unit: 'mmol/L', referenceRange: '0.45-1.7' },
-                    { name: '血糖', unit: 'mmol/L', referenceRange: '3.9-6.1' },
-                    { name: '尿酸', unit: 'μmol/L', referenceRange: '208-428' }
-                ]
-            },
-            liverFunction: {
-                name: '肝功能',
-                items: [
-                    { name: 'ALT', unit: 'U/L', referenceRange: '9-50' },
-                    { name: 'AST', unit: 'U/L', referenceRange: '15-40' },
-                    { name: '总胆红素', unit: 'μmol/L', referenceRange: '5.1-22.2' }
-                ]
-            },
-            kidneyFunction: {
-                name: '肾功能',
-                items: [
-                    { name: '肌酐', unit: 'μmol/L', referenceRange: '57-111' },
-                    { name: '尿素氮', unit: 'mmol/L', referenceRange: '3.6-9.5' }
-                ]
+        // 调用真实的API获取检查项目数据
+        try {
+            const response = await fetch(`/api/exam-items/by-customer/${this.customerId}`);
+            if (!response.ok) {
+                console.warn('获取检查项目数据失败，返回空数据');
+                return {};
             }
-        };
+            return await response.json();
+        } catch (error) {
+            console.warn('获取检查项目数据失败:', error);
+            return {};
+        }
     }
 
     /**
@@ -298,12 +273,12 @@ class ExamComparison {
         // 按时间倒序排列订单（最新的在前）
         const sortedOrders = orders.sort((a, b) => new Date(b.Order_Time) - new Date(a.Order_Time));
         
-        return sortedOrders.slice(0, 10).map((order, index) => {
+        return sortedOrders.slice(0, 10).map(order => {
             // 查找对应的体检记录
             const examRecord = examData.find(record => record.orderId === order.ID) || {};
             
-            // 生成模拟的检查数据
-            const mockExamItems = this.generateMockExamItems(examItemsData, index);
+            // 从订单的summaries数据生成阳性指标
+            const positiveIndicators = this.generatePositiveIndicatorsFromSummaries(order.summaries || []);
             
             return {
                 orderId: order.ID,
@@ -313,106 +288,221 @@ class ExamComparison {
                 hospital: order.Hospital_Name || '黄冈中医院',
                 // 体格测量数据
                 measurements: {
-                    height: examRecord.height || this.generateMockMeasurement('height', index),
-                    weight: examRecord.weight || this.generateMockMeasurement('weight', index),
-                    bmi: examRecord.bmi || this.calculateBMI(examRecord.height, examRecord.weight, index),
-                    systolicPressure: examRecord.systolic_pressure || this.generateMockMeasurement('systolic', index),
-                    diastolicPressure: examRecord.diastolic_pressure || this.generateMockMeasurement('diastolic', index),
-                    waist: examRecord.waist || this.generateMockMeasurement('waist', index),
-                    hip: examRecord.hip || this.generateMockMeasurement('hip', index)
+                    height: examRecord.height || '-',
+                    weight: examRecord.weight || '-',
+                    bmi: this.calculateBMI(examRecord.height, examRecord.weight),
+                    systolicPressure: examRecord.systolic_pressure || '-',
+                    diastolicPressure: examRecord.diastolic_pressure || '-',
+                    waist: examRecord.waist || '-',
+                    hip: examRecord.hip || '-'
                 },
                 // 检查项目数据
-                examItems: mockExamItems,
-                // 阳性指标
-                positiveIndicators: this.generatePositiveIndicators(mockExamItems)
+                examItems: examItemsData || {},
+                // 阳性指标（基于真实的summaries数据）
+                positiveIndicators: positiveIndicators
             };
         });
     }
 
     /**
-     * 生成模拟的检查项目数据
+     * 从订单summaries数据生成阳性指标
      */
-    generateMockExamItems(examItemsData, index) {
-        const result = {};
+    generatePositiveIndicatorsFromSummaries(summaries) {
+        if (!summaries || !Array.isArray(summaries)) {
+            return [];
+        }
         
-        Object.keys(examItemsData).forEach(category => {
-            result[category] = {
-                name: examItemsData[category].name,
-                items: examItemsData[category].items.map(item => ({
-                    name: item.name,
-                    value: this.generateMockValue(item.name, item.referenceRange, index),
-                    unit: item.unit,
-                    referenceRange: item.referenceRange,
-                    status: Math.random() > 0.7 ? 'abnormal' : 'normal' // 30%概率异常
-                }))
-            };
-        });
-        
-        return result;
-    }
-
-    /**
-     * 生成模拟测量值
-     */
-    generateMockMeasurement(type, index) {
-        const baseValues = {
-            height: 165,
-            weight: 65,
-            systolic: 120,
-            diastolic: 80,
-            waist: 75,
-            hip: 95
-        };
-        
-        const variation = (Math.random() - 0.5) * 10; // ±5的变化
-        const timeVariation = index * (Math.random() - 0.5) * 2; // 随时间的轻微变化
-        
-        return Math.round((baseValues[type] + variation + timeVariation) * 10) / 10;
+        return summaries.map(summary => ({
+            name: summary.diagnosisName || '未知指标',
+            value: '', // 删除指标值内容
+            unit: '',
+            summaryId: summary.summaryId,
+            note: '', // 删除异常文本
+            status: 'abnormal'
+        }));
     }
 
     /**
      * 计算BMI
      */
-    calculateBMI(height, weight, index) {
-        const h = height || this.generateMockMeasurement('height', index);
-        const w = weight || this.generateMockMeasurement('weight', index);
+    calculateBMI(height, weight) {
+        if (!height || !weight) return '-';
         
-        return Math.round((w / Math.pow(h / 100, 2)) * 10) / 10;
+        return Math.round((weight / Math.pow(height / 100, 2)) * 10) / 10;
     }
 
     /**
-     * 生成模拟检查值
+     * 获取阳性指标
      */
-    generateMockValue(itemName, referenceRange, index) {
-        const [min, max] = referenceRange.split('-').map(v => parseFloat(v));
-        const range = max - min;
-        const baseValue = min + range * 0.5; // 中位数
-        const variation = (Math.random() - 0.5) * range * 0.4; // ±20%的变化
+    getPositiveIndicators(examItems) {
+        if (!examItems || typeof examItems !== 'object') {
+            return [];
+        }
         
-        return Math.round((baseValue + variation) * 100) / 100;
-    }
-
-    /**
-     * 生成阳性指标
-     */
-    generatePositiveIndicators(examItems) {
         const indicators = [];
         
         Object.values(examItems).forEach(category => {
-            category.items.forEach(item => {
-                if (item.status === 'abnormal') {
-                    indicators.push({
-                        name: item.name,
-                        value: item.value,
-                        unit: item.unit,
-                        referenceRange: item.referenceRange,
-                        interpretation: this.getInterpretation(item.name, item.value, item.referenceRange)
-                    });
-                }
-            });
+            if (category.items && Array.isArray(category.items)) {
+                category.items.forEach(item => {
+                    if (item.status === 'abnormal') {
+                        indicators.push({
+                            name: item.name,
+                            value: item.value,
+                            unit: item.unit,
+                            referenceRange: item.referenceRange,
+                            interpretation: this.getInterpretation(item.name, item.value, item.referenceRange)
+                        });
+                    }
+                });
+            }
         });
         
         return indicators;
+    }
+
+    /**
+     * 阳性指标解读功能 - 调用外部API获取解读
+     */
+    async toggleInterpretation(buttonElement) {
+        const interpretationContent = buttonElement.closest('.positive-indicator').querySelector('.interpretation-content');
+        const indicatorElement = buttonElement.closest('.positive-indicator');
+        const indicatorName = indicatorElement.querySelector('.indicator-name').textContent.trim();
+        
+        // 如果已经展开，则收起
+        if (interpretationContent.style.display === 'block') {
+            interpretationContent.style.display = 'none';
+            buttonElement.textContent = '查看解读';
+            return;
+        }
+
+        // 显示加载状态
+        buttonElement.textContent = '加载中...';
+        buttonElement.disabled = true;
+
+        try {
+            // 获取summaryId
+            const summaryId = indicatorElement.getAttribute('data-summary-id');
+            console.log(`获取解读: 客户ID=${this.customerId}, 指标=${indicatorName}, summaryId=${summaryId}`);
+            
+            // 构建API URL，如果有summaryId则传递
+            let apiUrl = `/api/customer-health-info/interpretation/${this.customerId}?key=${encodeURIComponent(indicatorName)}`;
+            if (summaryId && summaryId.trim()) {
+                apiUrl += `&summaryId=${summaryId}`;
+            }
+            
+            // 调用后端API获取解读
+            const response = await fetch(apiUrl);
+            const result = await response.json();
+
+            if (result.success && result.data) {
+                // 更新解读内容
+                this.updateInterpretationContent(interpretationContent, result.data, indicatorName);
+                interpretationContent.style.display = 'block';
+                buttonElement.textContent = '收起解读';
+            } else {
+                // 显示错误信息或使用默认内容
+                this.updateInterpretationContent(interpretationContent, result.data || {}, indicatorName);
+                interpretationContent.style.display = 'block';
+                buttonElement.textContent = '收起解读';
+            }
+        } catch (error) {
+            console.error('获取解读失败:', error);
+            // 显示错误提示
+            interpretationContent.innerHTML = `
+                <div class="interpretation-section">
+                    <div class="interpretation-title">获取解读失败</div>
+                    <div class="interpretation-text">暂时无法获取详细解读信息，请稍后重试。</div>
+                </div>
+            `;
+            interpretationContent.style.display = 'block';
+            buttonElement.textContent = '收起解读';
+        } finally {
+            buttonElement.disabled = false;
+        }
+    }
+
+    /**
+     * 更新解读内容显示
+     */
+    updateInterpretationContent(container, apiData, indicatorName) {
+        const message = apiData.message || {};
+        const medicalAdvice = apiData.medicalAdvice || {};
+        const lifeAdvice = apiData.lifeAdvice || {};
+
+        container.innerHTML = `
+            <div class="interpretation-section">
+                <div class="interpretation-title">${indicatorName}</div>
+                <div class="interpretation-text">${message.content || '暂无详细解释'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">饮食建议</div>
+                <div class="interpretation-text">${lifeAdvice.food || '请遵医嘱，保持均衡饮食'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">运动建议</div>
+                <div class="interpretation-text">${lifeAdvice.exercise || '建议适量运动'}</div>
+            </div>
+            <div class="interpretation-section">
+                <div class="interpretation-title">治疗建议</div>
+                <div class="interpretation-text">
+                    复查时间：${medicalAdvice.interval || 6}个月<br>
+                    复查项目：${medicalAdvice.checkItem || '相关检查'}<br>
+                    推荐科室：${medicalAdvice.department || '专科门诊'}
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * 切换所有解读的展开/折叠状态
+     */
+    async toggleAllInterpretations(columnIndex, buttonElement) {
+        const column = document.getElementById(`exam-column-${columnIndex}`);
+        if (!column) return;
+
+        const positiveSection = column.querySelector(`#positive-${columnIndex}`);
+        if (!positiveSection) return;
+
+        const interpretButtons = positiveSection.querySelectorAll('.btn-interpret');
+        const interpretContents = positiveSection.querySelectorAll('.interpretation-content');
+        
+        // 检查当前状态：如果有任何一个是展开的，就全部折叠；否则全部展开
+        const hasExpanded = Array.from(interpretContents).some(content => content.style.display === 'block');
+        
+        if (hasExpanded) {
+            // 全部折叠
+            interpretContents.forEach(content => {
+                content.style.display = 'none';
+            });
+            interpretButtons.forEach(btn => {
+                btn.textContent = '查看解读';
+                btn.disabled = false;
+            });
+            buttonElement.textContent = '全部展开';
+        } else {
+            // 全部展开
+            buttonElement.textContent = '正在加载...';
+            buttonElement.disabled = true;
+            
+            // 为每个未展开的指标加载解读
+            const promises = Array.from(interpretButtons).map(async (btn, index) => {
+                const interpretationContent = btn.closest('.positive-indicator').querySelector('.interpretation-content');
+                if (interpretationContent.style.display !== 'block') {
+                    // 调用单个解读的加载逻辑
+                    await this.toggleInterpretation(btn);
+                }
+            });
+            
+            try {
+                await Promise.all(promises);
+                buttonElement.textContent = '全部折叠';
+            } catch (error) {
+                console.error('批量加载解读失败:', error);
+                buttonElement.textContent = '全部展开';
+            } finally {
+                buttonElement.disabled = false;
+            }
+        }
     }
 
     /**
@@ -527,20 +617,31 @@ class ExamComparison {
         }
         
         const indicatorsHtml = record.positiveIndicators.map(indicator => `
-            <div class="indicator-item">
-                <div class="indicator-name">
-                    ${indicator.name}: ${indicator.value} ${indicator.unit}
-                    <small class="text-muted">(参考范围: ${indicator.referenceRange})</small>
+            <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
+                <div class="indicator-header">
+                    <span class="indicator-name">${indicator.name}</span>
                 </div>
-                <div class="indicator-interpretation">${indicator.interpretation}</div>
+                <div class="indicator-actions">
+                    <button class="btn-interpret" onclick="window.examComparison.toggleInterpretation(this)">查看解读</button>
+                </div>
+                <div class="interpretation-content" style="display: none;">
+                    <!-- 解读内容将通过API动态加载 -->
+                </div>
             </div>
         `).join('');
         
         return `
             <div class="section" id="positive-${index}">
                 <div class="section-header">
-                    <i class="fas fa-exclamation-triangle text-warning"></i>
-                    <span>阳性指标 (${record.positiveIndicators.length})</span>
+                    <div class="section-header-left">
+                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                        <span>阳性指标 (${record.positiveIndicators.length})</span>
+                    </div>
+                    <div class="section-header-right">
+                        <button class="btn-expand-all" onclick="window.examComparison.toggleAllInterpretations(${index}, this)">
+                            全部展开解读
+                        </button>
+                    </div>
                 </div>
                 <div class="section-content">
                     <div class="positive-indicators">
@@ -646,9 +747,9 @@ class ExamComparison {
                 const targetElement = document.getElementById(targetId);
                 
                 if (targetElement) {
-                    // 平滑滚动到目标元素
+                    // 直接跳转到目标元素，不使用平滑滚动
                     targetElement.scrollIntoView({
-                        behavior: 'smooth',
+                        behavior: 'auto',
                         block: 'start'
                     });
                     

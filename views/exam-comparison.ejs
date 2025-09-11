@@ -128,7 +128,38 @@
             color: #495057;
             display: flex;
             align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-header-left {
+            display: flex;
+            align-items: center;
             gap: 0.5rem;
+        }
+
+        .section-header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .btn-expand-all {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-expand-all:hover {
+            background: #218838;
+        }
+
+        .btn-expand-all:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
         }
         
         .section-content {
@@ -358,6 +389,93 @@
         .column-content::-webkit-scrollbar-thumb:hover {
             background: #a8a8a8;
         }
+
+        /* 阳性指标样式 */
+        .positive-indicator {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .positive-indicator:last-child {
+            margin-bottom: 0;
+        }
+
+        .indicator-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .indicator-name {
+            font-weight: 600;
+            color: #856404;
+        }
+
+        .indicator-value {
+            font-weight: 500;
+            color: #856404;
+        }
+
+        .indicator-note {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+        }
+
+        .indicator-actions {
+            text-align: right;
+        }
+
+        .btn-interpret {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-interpret:hover {
+            background: #0056b3;
+        }
+
+        .btn-interpret:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .interpretation-content {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .interpretation-section {
+            margin-bottom: 1rem;
+        }
+
+        .interpretation-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .interpretation-title {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.25rem;
+            font-size: 0.9rem;
+        }
+
+        .interpretation-text {
+            color: #6c757d;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
     </style>
  </head>
  <body>
@@ -412,8 +530,8 @@
             
             // 初始化体检对比功能
             if (typeof ExamComparison !== 'undefined') {
-                const comparison = new ExamComparison();
-                comparison.init();
+                window.examComparison = new ExamComparison();
+                window.examComparison.init();
             }
         });
     </script>
