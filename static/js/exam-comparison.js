@@ -431,7 +431,7 @@ class ExamComparison {
 
         container.innerHTML = `
             <div class="interpretation-section">
-                <div class="interpretation-title">${indicatorName}</div>
+                <div class="interpretation-title">医学解释</div>
                 <div class="interpretation-text">${message.content || '暂无详细解释'}</div>
             </div>
             <div class="interpretation-section">
@@ -569,9 +569,16 @@ class ExamComparison {
                 <div class="column-title">${record.packageName}</div>
                 <div class="column-subtitle">${dateStr} (${timeDesc})</div>
                 <div class="column-order-info">
-                    <small class="text-light">
-                        <i class="fas fa-receipt me-1"></i>订单: ${record.orderCode}
-                    </small>
+                    <div class="order-info-left">
+                        <small class="text-light">
+                            <i class="fas fa-receipt me-1"></i>订单: ${record.orderCode}
+                        </small>
+                    </div>
+                    <div class="order-info-right">
+                        <button class="btn-download-report" onclick="window.examComparison.downloadReport('${record.orderCode}')" title="下载电子报告">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
             
@@ -639,7 +646,7 @@ class ExamComparison {
                     </div>
                     <div class="section-header-right">
                         <button class="btn-expand-all" onclick="window.examComparison.toggleAllInterpretations(${index}, this)">
-                            全部展开解读
+                            全部展开
                         </button>
                     </div>
                 </div>
@@ -661,8 +668,10 @@ class ExamComparison {
         return `
             <div class="section" id="measurements-${index}">
                 <div class="section-header">
-                    <i class="fas fa-ruler"></i>
-                    <span>体格测量</span>
+                    <div class="section-header-left">
+                        <i class="fas fa-ruler"></i>
+                        <span>体格测量</span>
+                    </div>
                 </div>
                 <div class="section-content">
                     <div class="measurements-grid">
@@ -722,8 +731,10 @@ class ExamComparison {
         return `
             <div class="section" id="departments-${index}">
                 <div class="section-header">
-                    <i class="fas fa-microscope"></i>
-                    <span>分科检查</span>
+                    <div class="section-header-left">
+                        <i class="fas fa-microscope"></i>
+                        <span>检查项目情况</span>
+                    </div>
                 </div>
                 <div class="section-content">
                     <div class="department-sections">
@@ -808,6 +819,52 @@ class ExamComparison {
                 </a>
             </div>
         `;
+    }
+
+    /**
+     * 下载电子报告
+     */
+    async downloadReport(orderCode) {
+        try {
+            console.log('开始下载电子报告，订单号:', orderCode);
+            
+            // 构建API URL
+            const reportUrl = `http://localhost:3000/api/orders/report/${orderCode}`;
+            
+            // 调用API获取报告下载地址
+            const response = await fetch(reportUrl);
+            
+            if (!response.ok) {
+                throw new Error(`获取报告失败: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            
+            if (result.success && result.data && result.data.reportUrl) {
+                // 如果API返回了报告下载地址，直接跳转下载
+                window.open(result.data.reportUrl, '_blank');
+            } else if (result.data && result.data.pdfContent) {
+                // 如果API返回了PDF内容，创建下载链接
+                const blob = new Blob([atob(result.data.pdfContent)], { type: 'application/pdf' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `体检报告_${orderCode}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } else {
+                // 如果API没有返回具体内容，直接访问API地址
+                window.open(reportUrl, '_blank');
+            }
+            
+            console.log('电子报告下载完成');
+            
+        } catch (error) {
+            console.error('下载电子报告失败:', error);
+            alert(`下载电子报告失败: ${error.message}`);
+        }
     }
 }
 

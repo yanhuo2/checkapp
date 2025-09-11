@@ -476,6 +476,41 @@
             font-size: 0.85rem;
             line-height: 1.4;
         }
+
+        /* 订单信息区域样式 */
+        .column-order-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .order-info-left {
+            flex: 1;
+        }
+
+        .order-info-right {
+            flex-shrink: 0;
+            margin-left: 0.5rem;
+        }
+
+        .btn-download-report {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            font-size: 0.8rem;
+        }
+
+        .btn-download-report:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-download-report:active {
+            background: rgba(255, 255, 255, 0.1);
+        }
     </style>
  </head>
  <body>
