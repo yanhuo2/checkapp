@@ -218,7 +218,7 @@ export class FollowupTaskGeneratorService {
       const criticalSummarieCount = await this.summaryRepository.count({
         where: {
           ID: In(summaryIds),
-          isCritical: true, // 使用boolean类型
+          isCritical: 1,
         },
       });
 

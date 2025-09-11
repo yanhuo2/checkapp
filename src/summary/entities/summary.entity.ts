@@ -19,8 +19,8 @@ export class Summary {
   @Column({ name: "consultAdvise", type: "text" })
   consultAdvise: string;
 
-  @Column({ name: "isCritical", type: "bit", nullable: true })
-  isCritical: boolean;
+  @Column({ name: "isCritical", nullable: true })
+  isCritical: number;
 
   @Column({
     name: "sort",
