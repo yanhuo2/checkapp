@@ -1,0 +1,63 @@
+﻿version: '3.8'
+
+services:
+  # NestJS 应用服务
+  app:
+    image: check-in-app:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: check-in-app
+    ports:
+      - "3000:3000"
+    environment:
+      # DashScope AI服务配置
+      DASHSCOPE_API_KEY: sk-614af8d33ee84840aedb283c14959fee
+      
+      # 报告服务配置
+      REPORT_BASE_URL: https://wx-agent.medicheck.com.cn/ygxrmyy/data/
+      
+      # 数据同步配置
+      MEDICHECK_BASE_URL: https://wx-agent.medicheck.com.cn/ygxrmyy
+      MEDICHECK_TENANT: 3a0f6e2a-bf07-45f8-f228-776103260605
+      MEDICHECK_USERNAME: 丁磊
+      MEDICHECK_PASSWORD: "123456"
+      
+      # 数据库配置 - 线上生产环境
+      DB_HOST: 210.12.11.251
+      DB_PORT: 58033
+      DB_USERNAME: root
+      DB_PASSWORD: G3nt00567@
+      DB_DATABASE: check_in_app_beta_b
+      
+      # 应用程序配置
+      NODE_ENV: development
+      PORT: 3000
+      APP_URL: http://localhost:3000
+      
+      # AI营养师配置
+      CALORIE_PROMPT: "你是一个专业的营养师，擅长根据用户的饮食描述，准确计算每餐的热量（卡路里）。你会分析用户提供的饮食文本，识别其中的食物种类和分量，并结合营养热量数据库，计算出总热量。你必须严格按照以下格式返回结果，注意每一行的格式都必须完全一致，包括减号、空格和换行：{\"content\": \"根据您的饮食内容，摄入热量千卡\n- 米饭（一碗）：300 千卡\n- 红烧鸡腿（一份，约150克）：200 千卡\n- 空心菜（一份，约200克）：50 千卡\n- 酸辣汤（一汤，约250毫升）：60 千卡\n- 总热量：600 千卡\",\"total\": 600}"
+      
+      # 系统时区设置
+      TZ: Asia/Shanghai
+      
+      # 腾讯云呼叫配置
+      TCCC_SDK_APP_ID: 1400802616
+      TCCC_SECRET_ID: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
+      TCCC_SECRET_KEY: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
+      
+      # Redis配置 - 外部Redis服务
+      REDIS_HOST: 192.168.247.220
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: "123456"
+      REDIS_DB: 0
+      
+      # 数据库连接配置（用于应用内部）
+      DB_TYPE: mysql
+      DB_SYNCHRONIZE: false
+      DB_LOGGING: true
+      
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    restart: unless-stopped

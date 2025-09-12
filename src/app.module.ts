@@ -121,6 +121,25 @@ import { OrderSyncModule } from "./order-sync/order-sync.module";
       rootPath: join(__dirname, "..", "static"),
       serveRoot: "/static/",
     }),
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), "uploads"),
+      serveRoot: "/uploads/",
+      serveStaticOptions: {
+        index: false,
+        fallthrough: true,
+        dotfiles: "allow",
+        etag: true,
+        maxAge: 0,
+        lastModified: true,
+        setHeaders: (res, path) => {
+          res.set("Access-Control-Allow-Origin", "*");
+          if (path.endsWith(".mp3")) {
+            res.set("Content-Type", "audio/mpeg");
+          }
+        },
+      },
+      exclude: ["/api*", "/auth*"],
+    }),
     WebModule,
     GroupsModule,
     DepartmentModule,

@@ -42,6 +42,8 @@ export class FollowupTask {
   endDateTime: Date;
   @Column({ name: "group_id", comment: "院区ID" })
   group_id: number;
+  @Column({ name: "filter_json", comment: "筛选条件", nullable: true })
+  filter_json?: string;
 
   // 虚拟字段，用于存储从连表查询获取的随访记录信息
   staff_name?: string;

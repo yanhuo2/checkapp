@@ -223,4 +223,17 @@ export class FollowupTaskController {
   async remove(@Param("id") id: string): Promise<void> {
     return this.FollowupTaskService.remove(+id);
   }
+
+  @Post("batch-create")
+  @ApiOperation({ summary: "批量创建随访任务" })
+  @ApiResponse({ status: 201, description: "批量创建成功" })
+  @ApiResponse({ status: 400, description: "请求参数错误" })
+  async batchCreate(@Body() batchCreateDto: any): Promise<{
+    successCount: number;
+    failedCount: number;
+    totalCount: number;
+    message: string;
+  }> {
+    return this.FollowupTaskService.batchCreate(batchCreateDto);
+  }
 }
