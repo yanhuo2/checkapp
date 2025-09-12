@@ -576,11 +576,8 @@ export class RecheckFollowupTaskService {
 </head>
 <body>
   <div class="task-header">
-    <h2>${taskTypeName}随访任务</h2>
     <div class="task-info">
       <p><strong>复查时间：</strong>${formattedDate}（${months}个月后）</p>
-      <p><strong>任务类型ID：</strong>${dictId}</p>
-      <p><strong>记录数量：</strong>${records.length}条</p>
     </div>
   </div>
   
@@ -598,7 +595,6 @@ export class RecheckFollowupTaskService {
       <div class="check-details">
         <div class="check-item"><strong>复查项目：</strong>${checkItem}</div>
         <div class="department"><strong>推荐科室：</strong>${departments}</div>
-        <div class="summary-id">摘要ID: ${ID}</div>
       </div>
     </div>`;
     });
