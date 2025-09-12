@@ -171,28 +171,32 @@ export class FollowupTaskController {
     data: FollowupTask;
   }> {
     try {
-      const updatedTask = await this.FollowupTaskService.update(+id, updateFollowupTaskDto);
+      const updatedTask = await this.FollowupTaskService.update(
+        +id,
+        updateFollowupTaskDto
+      );
       return {
         code: 200,
         message: "更新成功",
         data: updatedTask,
       };
     } catch (error) {
-      console.error('更新随访任务失败:', error);
-      
+      console.error("更新随访任务失败:", error);
+
       // 如果是验证错误，返回400状态码
-      if (error.message && (
-        error.message.includes('时间') || 
-        error.message.includes('不能为空') ||
-        error.message.includes('必须')
-      )) {
+      if (
+        error.message &&
+        (error.message.includes("时间") ||
+          error.message.includes("不能为空") ||
+          error.message.includes("必须"))
+      ) {
         throw new BadRequestException({
           code: 400,
           message: error.message,
-          error: 'Validation Error'
+          error: "Validation Error",
         });
       }
-      
+
       // 其他错误继续抛出
       throw error;
     }
@@ -218,5 +222,18 @@ export class FollowupTaskController {
   @ApiResponse({ status: 404, description: "任务不存在" })
   async remove(@Param("id") id: string): Promise<void> {
     return this.FollowupTaskService.remove(+id);
+  }
+
+  @Post("batch-create")
+  @ApiOperation({ summary: "批量创建随访任务" })
+  @ApiResponse({ status: 201, description: "批量创建成功" })
+  @ApiResponse({ status: 400, description: "请求参数错误" })
+  async batchCreate(@Body() batchCreateDto: any): Promise<{
+    successCount: number;
+    failedCount: number;
+    totalCount: number;
+    message: string;
+  }> {
+    return this.FollowupTaskService.batchCreate(batchCreateDto);
   }
 }
