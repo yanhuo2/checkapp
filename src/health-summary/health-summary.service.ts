@@ -642,6 +642,7 @@ export class HealthSummaryService {
         null, // customerNumber
         null, // name
         customerId, // customerId
+        null, // orderId
         {
           includeBasicInfo: true,
           includeMedicalHistory: true,

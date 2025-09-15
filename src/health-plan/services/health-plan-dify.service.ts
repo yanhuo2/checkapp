@@ -1,6 +1,6 @@
 import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DifyApiService } from '../../order/dify-api.service';
+import { DifyApiService } from '../../dify/dify-api.service';
 import { HealthPlanType } from '../entities/health-plan.entity';
 
 /**

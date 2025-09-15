@@ -205,6 +205,7 @@ export class HealthPlanController {
         undefined, // customerNumber
         undefined, // name
         +customerId, // customerId
+        undefined, // orderId
         {
           includeBasicInfo: true,
           includeMedicalHistory: true,

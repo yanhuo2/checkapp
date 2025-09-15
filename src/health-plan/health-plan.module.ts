@@ -5,7 +5,7 @@ import { HealthPlan } from './entities/health-plan.entity';
 import { HealthPlanService } from './services/health-plan.service';
 import { HealthPlanDifyService } from './services/health-plan-dify.service';
 import { HealthPlanController } from './controllers/health-plan.controller';
-import { DifyApiService } from '../order/dify-api.service';
+import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
 
 /**
@@ -16,12 +16,12 @@ import { HealthRecordModule } from '../health-record/health-record.module';
     TypeOrmModule.forFeature([HealthPlan]),
     ConfigModule,
     HealthRecordModule, // 添加健康记录模块依赖
+    DifyModule, // 添加Dify模块依赖
   ],
   controllers: [HealthPlanController],
   providers: [
     HealthPlanService,
     HealthPlanDifyService,
-    DifyApiService,
   ],
   exports: [
     HealthPlanService,
