@@ -82,7 +82,7 @@
 
 /* 客户信息列 */
 .customer-column {
-    flex: 0 0 280px;
+    flex: 0 0 260px;
     background: white;
     border-radius: 16px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.08);
@@ -90,13 +90,13 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    margin-right: 1rem;
+    margin-right: 0.75rem;
 }
 
 .customer-header {
     background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
     color: white;
-    padding: 1.5rem;
+    padding: 1.25rem 1rem;
     text-align: center;
     position: relative;
     overflow: hidden;
@@ -129,14 +129,14 @@
 .customer-content {
     flex: 1;
     overflow-y: auto;
-    padding: 1.5rem;
+    padding: 1rem;
 }
 
 .customer-info-item {
     display: flex;
     align-items: center;
-    padding: 1rem;
-    margin-bottom: 1rem;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
     background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
     border-radius: 12px;
     border: 2px solid #e9ecef;
@@ -153,15 +153,15 @@
 }
 
 .customer-info-icon {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
-    margin-right: 1rem;
+    margin-right: 0.75rem;
     flex-shrink: 0;
 }
 

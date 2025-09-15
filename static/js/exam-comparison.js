@@ -552,6 +552,12 @@ class ExamComparison {
         
         // 初始化导航功能
         this.initNavigation();
+        
+        // 初始化搜索功能
+        this.initSearchFunctionality();
+        
+        // 初始化全局事件监听
+        this.initGlobalEventListeners();
     }
 
     /**
@@ -590,6 +596,17 @@ class ExamComparison {
                     ${record.positiveIndicators.length > 0 ? `<a href="#positive-${index}" class="nav-item">阳性指标</a>` : ''}
                     <a href="#measurements-${index}" class="nav-item">体格测量</a>
                     <a href="#departments-${index}" class="nav-item">分科检查</a>
+                    <div class="quick-jump-container">
+                        <button class="quick-jump-btn" onclick="window.examComparison.toggleQuickJump(${index})">
+                            <i class="fas fa-compass"></i>快速跳转
+                        </button>
+                        <div class="quick-jump-menu" id="quick-jump-${index}" style="display: none;">
+                            <div class="quick-jump-header">快速定位检查项目</div>
+                            <div class="quick-jump-items" id="quick-jump-items-${index}">
+                                <!-- 动态加载检查项目 -->
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -630,8 +647,6 @@ class ExamComparison {
             <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
                 <div class="indicator-header">
                     <span class="indicator-name">${indicator.name}</span>
-                </div>
-                <div class="indicator-actions">
                     <button class="btn-interpret" onclick="window.examComparison.toggleInterpretation(this)">查看解读</button>
                 </div>
                 <div class="interpretation-content" style="display: none;">
@@ -875,7 +890,7 @@ class ExamComparison {
             }
 
             if (exams.length === 0) {
-                container.innerHTML = '<div class="text-muted text-center py-3">暂无检查项目数据</div>';
+                container.innerHTML = '<div class="no-exam-data"><i class="fas fa-clipboard-list"></i><span>暂无检查项目数据</span></div>';
                 return;
             }
 
@@ -922,7 +937,7 @@ class ExamComparison {
         let itemsHTML = "";
 
         if (details.length === 0) {
-            itemsHTML = '<div class="text-muted">暂无详细数据</div>';
+            itemsHTML = '<div class="no-detail-data"><i class="fas fa-info-circle"></i><span>暂无详细数据</span></div>';
         } else {
             // 判断是否为影像类型
             const isImagingExam = details.length === 1 && 
@@ -1019,6 +1034,535 @@ class ExamComparison {
             }
         }
         return '正常';
+    }
+
+    /**
+     * 初始化搜索功能
+     */
+    initSearchFunctionality() {
+        const searchInput = document.getElementById('exam-search-input');
+        const searchBtn = document.getElementById('exam-search-btn');
+        const clearBtn = document.getElementById('search-clear-btn');
+        const resultsInfo = document.getElementById('search-results-info');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+
+        if (!searchInput || !searchBtn) {
+            console.warn('搜索元素未找到，跳过搜索功能初始化');
+            return;
+        }
+
+        // 搜索按钮点击事件
+        searchBtn.addEventListener('click', () => {
+            this.performSearch();
+        });
+
+        // 回车键搜索
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                this.performSearch();
+            }
+        });
+
+        // 输入框变化事件 - 显示/隐藏清除按钮
+        searchInput.addEventListener('input', (e) => {
+            const value = e.target.value.trim();
+            if (clearBtn) {
+                clearBtn.classList.toggle('show', value.length > 0);
+            }
+        });
+
+        // 清除搜索框内容
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearBtn.classList.remove('show');
+                searchInput.focus();
+            });
+        }
+
+        // 清除搜索结果
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                this.clearSearch();
+            });
+        }
+    }
+
+    /**
+     * 执行搜索
+     */
+    performSearch() {
+        const searchInput = document.getElementById('exam-search-input');
+        const keyword = searchInput.value.trim();
+
+        if (!keyword) {
+            alert('请输入搜索关键词');
+            return;
+        }
+
+        console.log('🔍 搜索关键词:', keyword);
+
+        // 清除之前的高亮
+        this.clearSearchHighlights();
+
+        // 搜索并高亮结果
+        const results = this.searchExamItems(keyword);
+
+        // 显示搜索结果信息
+        this.showSearchResults(results, keyword);
+
+        // 滚动到第一个匹配结果
+        if (results.length > 0) {
+            this.scrollToFirstResult(results);
+        }
+    }
+
+    /**
+     * 搜索检查项目
+     */
+    searchExamItems(keyword) {
+        const results = [];
+        const lowerKeyword = keyword.toLowerCase();
+
+        // 遍历所有体检记录列
+        const examColumns = document.querySelectorAll('.exam-column');
+        examColumns.forEach((column, columnIndex) => {
+            // 搜索检查项目分类
+            const examCategories = column.querySelectorAll('.exam-category');
+            examCategories.forEach((category) => {
+                const categoryTitle = category.querySelector('.category-title');
+                const categoryName = categoryTitle ? categoryTitle.textContent.trim() : '';
+
+                // 检查分类名称是否匹配
+                if (categoryName.toLowerCase().includes(lowerKeyword)) {
+                    results.push({
+                        type: 'category',
+                        element: category,
+                        columnIndex: columnIndex,
+                        text: categoryName,
+                        matchedText: categoryName
+                    });
+                    return; // 如果分类匹配，不再搜索其下的项目
+                }
+
+                // 搜索具体检查项目
+                const examItems = category.querySelectorAll('.exam-item');
+                examItems.forEach((item) => {
+                    const itemName = item.querySelector('.exam-item-name');
+                    const itemText = itemName ? itemName.textContent.trim() : '';
+
+                    if (itemText.toLowerCase().includes(lowerKeyword)) {
+                        results.push({
+                            type: 'item',
+                            element: item,
+                            columnIndex: columnIndex,
+                            text: itemText,
+                            matchedText: itemText,
+                            category: categoryName
+                        });
+                    }
+                });
+            });
+        });
+
+        console.log('🎯 搜索结果:', results);
+        return results;
+    }
+
+    /**
+     * 显示搜索结果信息
+     */
+    showSearchResults(results, keyword) {
+        const resultsInfo = document.getElementById('search-results-info');
+        const resultsCount = resultsInfo.querySelector('.results-count');
+
+        if (results.length > 0) {
+            resultsCount.textContent = `找到 ${results.length} 个包含"${keyword}"的检查项目`;
+            resultsInfo.style.display = 'flex';
+
+            // 高亮匹配的元素
+            results.forEach(result => {
+                result.element.classList.add('search-highlight');
+            });
+        } else {
+            resultsCount.textContent = `未找到包含"${keyword}"的检查项目`;
+            resultsInfo.style.display = 'flex';
+            resultsInfo.style.background = 'rgba(220, 53, 69, 0.1)';
+            resultsInfo.style.borderColor = 'rgba(220, 53, 69, 0.2)';
+            resultsInfo.style.color = '#721c24';
+        }
+    }
+
+    /**
+     * 滚动到搜索结果
+     */
+    scrollToFirstResult(results) {
+        if (results.length === 0) return;
+
+        // 按列分组结果
+        const resultsByColumn = {};
+        results.forEach(result => {
+            const columnIndex = result.columnIndex;
+            if (!resultsByColumn[columnIndex]) {
+                resultsByColumn[columnIndex] = [];
+            }
+            resultsByColumn[columnIndex].push(result);
+        });
+
+        // 为每个有结果的列进行滚动
+        Object.keys(resultsByColumn).forEach((columnIndex, index) => {
+            const columnResults = resultsByColumn[columnIndex];
+            const firstResultInColumn = columnResults[0];
+            
+            setTimeout(() => {
+                this.scrollToElementInColumn(firstResultInColumn.element);
+            }, index * 200); // 延迟滚动以避免冲突
+        });
+
+        // 横向滚动到第一个结果的列
+        const firstResult = results[0];
+        this.scrollToColumn(firstResult.columnIndex);
+    }
+
+    /**
+     * 滚动到指定列
+     */
+    scrollToColumn(columnIndex) {
+        const column = document.getElementById(`exam-column-${columnIndex}`);
+        if (!column) return;
+
+        const columnsContainer = document.getElementById('comparison-columns');
+        if (!columnsContainer) return;
+
+        // 检查列是否在可视区域内
+        const columnRect = column.getBoundingClientRect();
+        const containerRect = columnsContainer.getBoundingClientRect();
+
+        if (columnRect.left < containerRect.left || columnRect.right > containerRect.right) {
+            column.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+                inline: 'center'
+            });
+        }
+    }
+
+    /**
+     * 在列内滚动到指定元素
+     */
+    scrollToElementInColumn(targetElement) {
+        const column = targetElement.closest('.exam-column');
+        if (!column) return;
+
+        const columnContent = column.querySelector('.column-content');
+        if (!columnContent) return;
+
+        // 检查元素是否在列的可视区域内
+        const targetRect = targetElement.getBoundingClientRect();
+        const contentRect = columnContent.getBoundingClientRect();
+
+        if (targetRect.top < contentRect.top || targetRect.bottom > contentRect.bottom) {
+            // 计算需要滚动的距离，使元素居中显示
+            const scrollTop = columnContent.scrollTop + 
+                             (targetRect.top - contentRect.top) - 
+                             (contentRect.height - targetRect.height) / 2;
+
+            columnContent.scrollTo({
+                top: Math.max(0, scrollTop),
+                behavior: 'smooth'
+            });
+        }
+    }
+
+    /**
+     * 清除搜索高亮
+     */
+    clearSearchHighlights() {
+        const highlightedElements = document.querySelectorAll('.search-highlight');
+        highlightedElements.forEach(element => {
+            element.classList.remove('search-highlight');
+        });
+    }
+
+    /**
+     * 清除搜索
+     */
+    clearSearch() {
+        const searchInput = document.getElementById('exam-search-input');
+        const clearBtn = document.getElementById('search-clear-btn');
+        const resultsInfo = document.getElementById('search-results-info');
+
+        // 清除输入框
+        if (searchInput) {
+            searchInput.value = '';
+        }
+
+        // 隐藏清除按钮
+        if (clearBtn) {
+            clearBtn.classList.remove('show');
+        }
+
+        // 隐藏搜索结果信息
+        if (resultsInfo) {
+            resultsInfo.style.display = 'none';
+            // 重置样式
+            resultsInfo.style.background = 'rgba(40, 167, 69, 0.1)';
+            resultsInfo.style.borderColor = 'rgba(40, 167, 69, 0.2)';
+            resultsInfo.style.color = '#155724';
+        }
+
+        // 清除高亮
+        this.clearSearchHighlights();
+
+        console.log('🧹 搜索已清除');
+    }
+
+    /**
+     * 切换快速跳转菜单
+     */
+    toggleQuickJump(columnIndex) {
+        const menu = document.getElementById(`quick-jump-${columnIndex}`);
+        const itemsContainer = document.getElementById(`quick-jump-items-${columnIndex}`);
+        
+        if (!menu || !itemsContainer) return;
+
+        const isVisible = menu.style.display !== 'none';
+        
+        // 隐藏所有其他快速跳转菜单
+        document.querySelectorAll('.quick-jump-menu').forEach(m => {
+            if (m !== menu) m.style.display = 'none';
+        });
+
+        if (isVisible) {
+            menu.style.display = 'none';
+        } else {
+            // 加载检查项目列表
+            this.loadQuickJumpItems(columnIndex);
+            menu.style.display = 'block';
+        }
+    }
+
+    /**
+     * 加载快速跳转项目
+     */
+    loadQuickJumpItems(columnIndex) {
+        const itemsContainer = document.getElementById(`quick-jump-items-${columnIndex}`);
+        if (!itemsContainer) return;
+
+        const column = document.getElementById(`exam-column-${columnIndex}`);
+        if (!column) return;
+
+        const items = [];
+
+        // 收集阳性指标
+        const positiveIndicators = column.querySelectorAll('.positive-indicator .indicator-name');
+        positiveIndicators.forEach(indicator => {
+            items.push({
+                type: 'positive',
+                name: indicator.textContent.trim(),
+                element: indicator.closest('.positive-indicator'),
+                icon: 'fas fa-exclamation-triangle',
+                color: '#dc3545'
+            });
+        });
+
+        // 收集检查分类
+        const examCategories = column.querySelectorAll('.exam-category .category-title');
+        examCategories.forEach(category => {
+            const categoryText = category.textContent.replace(/电子报告/g, '').trim();
+            if (categoryText) {
+                items.push({
+                    type: 'category',
+                    name: categoryText,
+                    element: category.closest('.exam-category'),
+                    icon: 'fas fa-clipboard-list',
+                    color: '#007bff'
+                });
+            }
+        });
+
+        // 收集异常检查项目
+        const abnormalItems = column.querySelectorAll('.exam-item.abnormal-row .exam-item-name');
+        abnormalItems.forEach(item => {
+            const itemName = item.textContent.trim();
+            if (itemName) {
+                items.push({
+                    type: 'abnormal',
+                    name: itemName,
+                    element: item.closest('.exam-item'),
+                    icon: 'fas fa-exclamation-circle',
+                    color: '#dc3545'
+                });
+            }
+        });
+
+        // 按类型分组并渲染
+        const groupedItems = {
+            positive: items.filter(item => item.type === 'positive'),
+            abnormal: items.filter(item => item.type === 'abnormal'),
+            category: items.filter(item => item.type === 'category')
+        };
+
+        let html = '';
+
+        if (groupedItems.positive.length > 0) {
+            html += `<div class="quick-jump-group">
+                <div class="quick-jump-group-title">
+                    <i class="fas fa-exclamation-triangle"></i>阳性指标
+                </div>`;
+            groupedItems.positive.forEach(item => {
+                html += `<div class="quick-jump-item" onclick="window.examComparison.jumpToElement(event, ${columnIndex})">
+                    <i class="${item.icon}" style="color: ${item.color}"></i>
+                    <span>${item.name}</span>
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        if (groupedItems.abnormal.length > 0) {
+            html += `<div class="quick-jump-group">
+                <div class="quick-jump-group-title">
+                    <i class="fas fa-exclamation-circle"></i>异常项目
+                </div>`;
+            groupedItems.abnormal.forEach(item => {
+                html += `<div class="quick-jump-item" onclick="window.examComparison.jumpToElement(event, ${columnIndex})">
+                    <i class="${item.icon}" style="color: ${item.color}"></i>
+                    <span>${item.name}</span>
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        if (groupedItems.category.length > 0) {
+            html += `<div class="quick-jump-group">
+                <div class="quick-jump-group-title">
+                    <i class="fas fa-clipboard-list"></i>检查分类
+                </div>`;
+            groupedItems.category.forEach(item => {
+                html += `<div class="quick-jump-item" onclick="window.examComparison.jumpToElement(event, ${columnIndex})">
+                    <i class="${item.icon}" style="color: ${item.color}"></i>
+                    <span>${item.name}</span>
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        if (html === '') {
+            html = '<div class="quick-jump-empty">暂无可跳转的项目</div>';
+        }
+
+        itemsContainer.innerHTML = html;
+        
+        // 存储项目数据到元素上，供跳转使用
+        itemsContainer.setAttribute('data-items', JSON.stringify(items));
+    }
+
+    /**
+     * 跳转到指定元素
+     */
+    jumpToElement(event, columnIndex) {
+        event.stopPropagation();
+        
+        const clickedItem = event.currentTarget;
+        const itemName = clickedItem.querySelector('span').textContent.trim();
+        const itemsContainer = document.getElementById(`quick-jump-items-${columnIndex}`);
+        const items = JSON.parse(itemsContainer.getAttribute('data-items') || '[]');
+        
+        const targetItem = items.find(item => item.name === itemName);
+        if (!targetItem) return;
+
+        // 重新查找元素（因为JSON序列化后丢失了DOM引用）
+        const column = document.getElementById(`exam-column-${columnIndex}`);
+        let targetElement = null;
+
+        if (targetItem.type === 'positive') {
+            // 查找阳性指标
+            const indicators = column.querySelectorAll('.positive-indicator .indicator-name');
+            for (const indicator of indicators) {
+                if (indicator.textContent.trim() === itemName) {
+                    targetElement = indicator.closest('.positive-indicator');
+                    break;
+                }
+            }
+        } else if (targetItem.type === 'abnormal') {
+            // 查找异常项目
+            const abnormalItems = column.querySelectorAll('.exam-item.abnormal-row .exam-item-name');
+            for (const item of abnormalItems) {
+                if (item.textContent.trim() === itemName) {
+                    targetElement = item.closest('.exam-item');
+                    break;
+                }
+            }
+        } else if (targetItem.type === 'category') {
+            // 查找检查分类
+            const categories = column.querySelectorAll('.exam-category .category-title');
+            for (const category of categories) {
+                const categoryText = category.textContent.replace(/电子报告/g, '').trim();
+                if (categoryText === itemName) {
+                    targetElement = category.closest('.exam-category');
+                    break;
+                }
+            }
+        }
+
+        if (targetElement) {
+            // 隐藏快速跳转菜单
+            const menu = document.getElementById(`quick-jump-${columnIndex}`);
+            if (menu) menu.style.display = 'none';
+
+            // 高亮目标元素
+            targetElement.classList.add('quick-jump-highlight');
+            setTimeout(() => {
+                targetElement.classList.remove('quick-jump-highlight');
+            }, 2000);
+
+            // 滚动到目标元素
+            this.scrollToElementInColumn(targetElement);
+        }
+    }
+
+    /**
+     * 初始化全局事件监听
+     */
+    initGlobalEventListeners() {
+        // 点击外部关闭快速跳转菜单
+        document.addEventListener('click', (e) => {
+            const isQuickJumpClick = e.target.closest('.quick-jump-container');
+            if (!isQuickJumpClick) {
+                document.querySelectorAll('.quick-jump-menu').forEach(menu => {
+                    menu.style.display = 'none';
+                });
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+F 或 Cmd+F 聚焦搜索框
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                const searchInput = document.getElementById('exam-search-input');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.select();
+                }
+            }
+            
+            // Esc 键清除搜索或关闭菜单
+            if (e.key === 'Escape') {
+                // 先尝试关闭快速跳转菜单
+                const openMenus = document.querySelectorAll('.quick-jump-menu[style*="block"]');
+                if (openMenus.length > 0) {
+                    openMenus.forEach(menu => menu.style.display = 'none');
+                    return;
+                }
+                
+                // 然后清除搜索
+                const resultsInfo = document.getElementById('search-results-info');
+                if (resultsInfo && resultsInfo.style.display !== 'none') {
+                    this.clearSearch();
+                }
+            }
+        });
     }
 }
 
