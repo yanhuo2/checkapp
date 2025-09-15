@@ -59,16 +59,23 @@ export class WebService {
     Prompt_System: string,
     Prompt_User: string,
     AdviceTypeID: string,
+    model?: string,
   ) {
-    this.logger.log(`开始处理AI查询，建议类型ID: ${AdviceTypeID}`);
+    this.logger.log(`开始处理AI查询，建议类型ID: ${AdviceTypeID}，模型: ${model || 'qwen-plus'}`);
     this.logger.debug(`系统提示: ${Prompt_System.substring(0, 100)}...`);
     this.logger.debug(`用户提示: ${Prompt_User.substring(0, 100)}...`);
+
+    // 验证模型是否可用
+    const availableModels = ['qwen-plus', 'qwen-turbo', 'deepseek-r1'];
+    const selectedModel = model && availableModels.includes(model) ? model : 'qwen-plus';
+    
+    this.logger.log(`使用AI模型: ${selectedModel}`);
 
     try {
       // 使用重试机制
       const response = await this.retryOperation(async () => {
         return this.openai.chat.completions.create({
-          model: 'qwen-plus',
+          model: selectedModel,
           temperature: 0.1,
           messages: [
             { role: 'system', content: Prompt_System },

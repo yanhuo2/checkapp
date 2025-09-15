@@ -783,3 +783,91 @@
 </div>
 
 <!-- 登录模态框 - 已移除，使用session-check.js中的统一模态框 -->
+
+<!-- AI生成健康管理方案模态框 -->
+<div class="modal fade" id="ai-generate-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-robot me-2"></i>AI生成健康管理方案</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 配置表单 -->
+                <form id="ai-generate-form" class="ai-config-form">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">生成选项</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="include-diagnosis" checked>
+                                    <label class="form-check-label" for="include-diagnosis">
+                                        诊断结果分析
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="include-lifestyle" checked>
+                                    <label class="form-check-label" for="include-lifestyle">
+                                        生活方式建议
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="include-followup" checked>
+                                    <label class="form-check-label" for="include-followup">
+                                        随访计划安排
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">补充提示词</label>
+                                <textarea class="form-control" id="ai-prompt-text" rows="3" 
+                                    placeholder="可选：添加特定的生成要求，如重点关注某些健康指标、特定的生活方式建议等"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>AI生成说明：</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>系统将基于客户体检数据和选择的方案类型生成个性化健康管理方案</li>
+                            <li>使用先进的AI技术，基于大语言模型，确保内容专业可靠</li>
+                            <li>生成时间约需3-4分钟，请耐心等待</li>
+                            <li>生成完成后，内容将自动填充到编辑器中，您可进一步优化</li>
+                            <li>如AI服务不可用，系统将自动使用备选方案</li>
+                        </ul>
+                    </div>
+                </form>
+
+                <!-- 等待动画和进度显示 -->
+                <div id="ai-generating-status" class="ai-generating-status" style="display: none;">
+                    <div class="text-center py-4">
+                        <div class="ai-robot-icon mb-3">
+                            <i class="fas fa-robot fa-2x text-primary"></i>
+                        </div>
+                        <h5 class="text-primary mb-2">AI正在生成健康管理方案</h5>
+                        <p class="text-muted mb-3">正在使用AI智能分析技术生成内容...</p>
+                        <div class="d-flex justify-content-center mb-3">
+                            <div class="spinner-border text-primary" role="status" style="width: 2rem; height: 2rem;">
+                                <span class="visually-hidden">生成中...</span>
+                            </div>
+                        </div>
+                        <div class="ai-status-text text-muted">
+                            <small id="ai-status-message">正在分析客户数据...</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="ai-modal-cancel-btn">取消</button>
+                <button type="button" class="btn btn-primary" onclick="startAIGeneration()" id="ai-generate-btn">
+                    <i class="fas fa-robot me-2"></i>开始AI生成
+                </button>
+                <button type="button" class="btn btn-warning" onclick="cancelAIGeneration()" id="ai-cancel-generation-btn" style="display: none;">
+                    <i class="fas fa-stop me-2"></i>停止生成
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
