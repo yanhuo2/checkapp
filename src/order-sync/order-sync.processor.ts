@@ -103,7 +103,7 @@ export class OrderSyncProcessor extends WorkerHost {
         });
 
         // 订单同步成功后，添加健康记录处理队列任务
-        await this.addHealthRecordProcessingTask(order.id);
+        await this.addHealthRecordProcessingTask(order.id, order.action);
 
         // 根据action类型决定是否创建随访任务生成队列
         await this.addFollowupTaskGenerationIfNeeded(
@@ -365,8 +365,15 @@ export class OrderSyncProcessor extends WorkerHost {
    * 添加健康记录处理队列任务
    * @param orderId 订单ID
    */
-  private async addHealthRecordProcessingTask(orderId: number): Promise<void> {
+  private async addHealthRecordProcessingTask(
+    orderId: number,
+    action: string
+  ): Promise<void> {
     try {
+      //未修改则不处理
+      if (action == "unchanged") {
+        return;
+      }
       const job = await this.healthRecordQueue.add(
         JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
         { orderId },
