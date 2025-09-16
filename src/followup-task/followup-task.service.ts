@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Between, Repository } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
@@ -7,6 +7,8 @@ import { FollowupTask } from "./entities/followup-task.entity";
 
 @Injectable()
 export class FollowupTaskService {
+  private readonly logger = new Logger(FollowupTaskService.name);
+
   constructor(
     @InjectRepository(FollowupTask)
     private FollowupTaskRepository: Repository<FollowupTask>
@@ -180,7 +182,9 @@ export class FollowupTaskService {
       ORDER BY t.startDateTime DESC
     `;
 
-    const results = await this.FollowupTaskRepository.query(query, [customerId]);
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
 
     // 转换结果格式
     return results.map((row) => ({
@@ -252,40 +256,57 @@ export class FollowupTaskService {
     const task = await this.findOne(id);
 
     // 验证时间字段
-    if (updateFollowupTaskDto.startDateTime !== undefined && !updateFollowupTaskDto.startDateTime) {
-      throw new Error('任务起始时间不能为空');
+    if (
+      updateFollowupTaskDto.startDateTime !== undefined &&
+      !updateFollowupTaskDto.startDateTime
+    ) {
+      throw new Error("任务起始时间不能为空");
     }
-    
-    if (updateFollowupTaskDto.endDateTime !== undefined && !updateFollowupTaskDto.endDateTime) {
-      throw new Error('任务截止时间不能为空');
+
+    if (
+      updateFollowupTaskDto.endDateTime !== undefined &&
+      !updateFollowupTaskDto.endDateTime
+    ) {
+      throw new Error("任务截止时间不能为空");
     }
-    
+
     // 如果同时更新了开始时间和结束时间，验证时间逻辑关系
-    if (updateFollowupTaskDto.startDateTime && updateFollowupTaskDto.endDateTime) {
+    if (
+      updateFollowupTaskDto.startDateTime &&
+      updateFollowupTaskDto.endDateTime
+    ) {
       const startTime = new Date(updateFollowupTaskDto.startDateTime);
       const endTime = new Date(updateFollowupTaskDto.endDateTime);
-      
+
       if (endTime <= startTime) {
-        throw new Error('任务截止时间必须晚于起始时间');
+        throw new Error("任务截止时间必须晚于起始时间");
       }
     }
-    
+
     // 如果只更新了其中一个时间，需要与现有时间进行比较
-    if (updateFollowupTaskDto.startDateTime && !updateFollowupTaskDto.endDateTime && task.endDateTime) {
+    if (
+      updateFollowupTaskDto.startDateTime &&
+      !updateFollowupTaskDto.endDateTime &&
+      task.endDateTime
+    ) {
       const startTime = new Date(updateFollowupTaskDto.startDateTime);
       const existingEndTime = new Date(task.endDateTime);
-      
+
       if (existingEndTime <= startTime) {
-        throw new Error('任务起始时间不能晚于已设置的截止时间');
+        throw new Error("任务起始时间不能晚于已设置的截止时间");
       }
     }
-    
-    if (updateFollowupTaskDto.endDateTime && !updateFollowupTaskDto.startDateTime && task.startDateTime) {
+
+    if (
+      updateFollowupTaskDto.endDateTime &&
+      !updateFollowupTaskDto.startDateTime &&
+      task.startDateTime
+    ) {
       const endTime = new Date(updateFollowupTaskDto.endDateTime);
       const existingStartTime = new Date(task.startDateTime);
-      
+
       if (endTime <= existingStartTime) {
-        throw new Error('任务截止时间必须晚于已设置的起始时间');
+        throw new Error("任务截止时间必须晚于已设置的起始时间");
       }
     }
 
@@ -391,5 +412,198 @@ export class FollowupTaskService {
       totalCount: parseInt(stat.totalCount),
       completedCount: parseInt(stat.completedCount),
     }));
+  }
+
+  // 批量创建随访任务
+  async batchCreate(batchCreateDto: any): Promise<{
+    successCount: number;
+    failedCount: number;
+    totalCount: number;
+    message: string;
+  }> {
+    const {
+      dictId,
+      staffId,
+      startDateTime,
+      endDateTime,
+      priority,
+      contactMethod,
+      notes,
+      mode,
+      filters,
+      selectedCustomerIds,
+    } = batchCreateDto;
+
+    // 验证必填字段
+    if (!dictId || !staffId || !startDateTime || !endDateTime) {
+      throw new Error("必填字段不能为空");
+    }
+
+    let customerIds: number[] = [];
+
+    if (mode === "filter") {
+      // 根据筛选条件获取客户ID列表
+      customerIds = await this.getCustomerIdsByFilters(filters);
+    } else if (mode === "selection") {
+      // 使用选中的客户ID列表
+      customerIds = selectedCustomerIds || [];
+    } else {
+      throw new Error("无效的模式参数");
+    }
+
+    if (customerIds.length === 0) {
+      return {
+        successCount: 0,
+        failedCount: 0,
+        totalCount: 0,
+        message: "没有找到符合条件的客户",
+      };
+    }
+
+    let successCount = 0;
+    let failedCount = 0;
+
+    // 批量创建随访任务
+    for (const customerId of customerIds) {
+      try {
+        // 获取客户的最新订单ID
+        const latestOrderId =
+          await this.getLatestOrderIdByCustomerId(customerId);
+
+        const taskData = {
+          dict_id: parseInt(dictId),
+          customer_id: customerId,
+          staff_id: parseInt(staffId),
+          status: "pending",
+          priority: priority || "medium",
+          contact_method: contactMethod || "phone",
+          notes: notes || "",
+          startDateTime: new Date(startDateTime),
+          endDateTime: new Date(endDateTime),
+          order_id: latestOrderId,
+          create_time: new Date(),
+          update_time: new Date(),
+          filter_json: mode === "filter" ? JSON.stringify(filters) : null,
+        };
+
+        await this.FollowupTaskRepository.save(taskData);
+        successCount++;
+      } catch (error) {
+        console.error(`为客户ID ${customerId} 创建随访任务失败:`, error);
+        failedCount++;
+      }
+    }
+
+    return {
+      successCount,
+      failedCount,
+      totalCount: customerIds.length,
+      message: `成功创建 ${successCount} 个随访任务，失败 ${failedCount} 个`,
+    };
+  }
+
+  // 根据筛选条件获取客户ID列表
+  private async getCustomerIdsByFilters(filters: any): Promise<number[]> {
+    // 构建查询条件
+    let whereConditions = [];
+    let queryParams = [];
+
+    // 客户姓名筛选条件
+    if (filters.customerName) {
+      whereConditions.push("c.name LIKE ?");
+      queryParams.push(`%${filters.customerName}%`);
+    }
+
+    // 客户电话筛选条件
+    if (filters.customerPhone) {
+      whereConditions.push("cp.Phone LIKE ?");
+      queryParams.push(`%${filters.customerPhone}%`);
+    }
+
+    // 性别筛选条件
+    if (filters.gender) {
+      whereConditions.push("c.gender = ?");
+      queryParams.push(filters.gender);
+    }
+
+    // 订单类型筛选条件
+    if (filters.orderType) {
+      whereConditions.push("o.Order_Type = ?");
+      queryParams.push(filters.orderType);
+    }
+
+    // 年龄范围筛选条件
+    if (filters.minAge && filters.maxAge) {
+      whereConditions.push(
+        "TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= ? AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= ?"
+      );
+      queryParams.push(parseInt(filters.minAge), parseInt(filters.maxAge));
+    }
+
+    // 团检组织筛选条件
+    if (filters.groupName) {
+      whereConditions.push("o.Check_Group_Name LIKE ?");
+      queryParams.push(`%${filters.groupName}%`);
+    }
+
+    // 诊断结果筛选条件
+    if (filters.diagnosisName) {
+      whereConditions.push(`EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = o.ID 
+        AND s2.diagnosisName LIKE ?
+      )`);
+      queryParams.push(`%${filters.diagnosisName}%`);
+    }
+
+    // 时间范围筛选条件
+    if (filters.startDate && filters.endDate) {
+      whereConditions.push("DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)");
+      queryParams.push(filters.startDate, filters.endDate);
+    } else if (filters.endDate) {
+      whereConditions.push("DATE(o.Order_Time) <= DATE(?)");
+      queryParams.push(filters.endDate);
+    }
+
+    const whereClause =
+      whereConditions.length > 0
+        ? "WHERE " + whereConditions.join(" AND ")
+        : "";
+
+    // 查询客户ID
+    const query = `
+      SELECT DISTINCT c.ID
+      FROM Customer c
+      LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      LEFT JOIN (
+        SELECT Customer_ID, MAX(Order_Time) as max_time
+        FROM Orders
+        GROUP BY Customer_ID
+      ) latest_time ON c.ID = latest_time.Customer_ID
+      LEFT JOIN Orders o ON c.ID = o.Customer_ID AND o.Order_Time = latest_time.max_time
+      ${whereClause}
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, queryParams);
+    return results.map((row) => row.ID);
+  }
+
+  // 根据客户ID获取最新订单ID
+  private async getLatestOrderIdByCustomerId(
+    customerId: number
+  ): Promise<number | null> {
+    const query = `
+      SELECT ID 
+      FROM Orders 
+      WHERE Customer_ID = ? 
+      ORDER BY Order_Time DESC 
+      LIMIT 1
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
+    return results.length > 0 ? results[0].ID : null;
   }
 }

@@ -8,7 +8,8 @@ import { Advice } from '../advice/entities/advice.entity';
 import { AdviceModule as AdviceModuleEntity } from '../advice-module/entities/advice-module.entity';
 import { User } from '../user/entities/user.entity';
 import { HospitalSystemApi } from '../hospital/entities/hospital-system-api.entity';
-import { SummaryAiDify } from './entities/summary-aidify.entity';
+import { SummaryAiDify } from './entities/summary_aidify.entity';
+import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { OrderService } from './order.service';
 import { OrderController } from './order.controller';
 import { OrderCustomPromptService } from './order-custom-prompt.service';
@@ -18,7 +19,7 @@ import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
 import { AiScriptModule } from '../ai-script/ai-script.module';
 import { ConfigModule } from '@nestjs/config';
-import { QUEUE_NAMES } from '../common/queue/queue.constants';
+import { getQueueNames } from '../common/queue/queue.constants';
 import { HealthRecordProcessor } from './processors/health-record.processor';
 
 @Module({
@@ -32,10 +33,17 @@ import { HealthRecordProcessor } from './processors/health-record.processor';
       AdviceModuleEntity, 
       User, 
       HospitalSystemApi,
-      SummaryAiDify
+      SummaryAiDify,
+      SummaryRecheck
     ]),
     BullModule.registerQueue({
-      name: QUEUE_NAMES.HEALTH_RECORD_PROCESSING,
+      name: getQueueNames().HEALTH_RECORD_PROCESSING,
+    }),
+    BullModule.registerQueue({
+      name: getQueueNames().FOLLOWUP_TASK_GENERATION,
+    }),
+    BullModule.registerQueue({
+      name: getQueueNames().RECHECK_FOLLOWUP_TASK,
     }),
 
     forwardRef(() => HealthRecordModule),

@@ -6,77 +6,98 @@ import {
   OneToMany,
   JoinColumn,
   AfterLoad,
-} from 'typeorm';
-import { Customer } from '../../customer/entities/customer.entity';
-import { OrderCustomPrompt } from './order-custom-prompt.entity';
-import { ApiProperty } from '@nestjs/swagger';
-import { DataSourceEntity } from '../../data-source/entities/data-source.entity';
-import { Review } from '../../review/entities/review.entity';
+} from "typeorm";
+import { Customer } from "../../customer/entities/customer.entity";
+import { OrderCustomPrompt } from "./order-custom-prompt.entity";
+import { ApiProperty } from "@nestjs/swagger";
+import { DataSourceEntity } from "../../data-source/entities/data-source.entity";
+import { Review } from "../../review/entities/review.entity";
 
-@Entity('Orders')
+@Entity("Orders")
 export class Order {
   @ApiProperty({
-    description: '订单ID（数据库自增主键）',
+    description: "订单ID（数据库自增主键）",
     example: 1,
-    readOnly: true
+    readOnly: true,
   })
   @PrimaryGeneratedColumn()
   ID: number;
 
   @ApiProperty({
-    description: '订单唯一标识',
-    example: 'ORD-12345-ABCDE',
-    required: true
+    description: "订单唯一标识",
+    example: "ORD-12345-ABCDE",
+    required: true,
   })
   // 虚拟字段，不映射到数据库列
   orderId: string;
 
   @ApiProperty({
-    description: '用户ID',
-    example: 'USR-12345',
-    required: true
+    description: "用户ID",
+    example: "USR-12345",
+    required: true,
   })
-  @Column({ name: 'Customer_ID' })
+  @Column({ name: "Customer_ID" })
   userId: number;
 
   @ApiProperty({
-    description: '订单编码',
-    example: 'C123456',
-    required: true
+    description: "订单编码",
+    example: "C123456",
+    required: true,
   })
-  @Column({ name: 'Order_Code' })
+  @Column({ name: "Order_Code" })
   orderCode: string;
 
   @ApiProperty({
-    description: '订单时间',
-    example: '2023-01-01T08:00:00Z',
+    description: "订单时间",
+    example: "2023-01-01T08:00:00Z",
     type: Date,
-    required: true
+    required: true,
   })
-  @Column({ name: 'Order_Time', type: 'datetime' })
+  @Column({ name: "Order_Time", type: "datetime" })
   orderTime: Date;
 
-  @Column({ name: 'Order_Type', nullable: true })
+  @Column({ name: "Order_Type", nullable: true })
   orderType: string;
 
-  @Column({ name: 'Check_Group_ID', nullable: true })
+  @Column({ name: "Check_Group_ID", nullable: true })
   checkGroupId: string;
 
-  @Column({ name: 'Check_Group_Name', nullable: true })
+  @Column({ name: "Check_Group_Name", nullable: true })
   checkGroupName: string;
 
-  @Column({ name: 'pkg_name', nullable: true })
+  @Column({ name: "pkg_name", nullable: true })
   pkgName: string;
 
-  @Column({ name: 'hospital_id', type: 'int', nullable: true })
+  @Column({ name: "hospital_id", type: "int", nullable: true })
   hospitalId: number;
 
-  @Column({ name: 'system_id', type: 'int', nullable: true })
+  @Column({ name: "system_id", type: "int", nullable: true })
   systemId: number;
 
-  @Column({ name: 'api_id', type: 'int', nullable: true })
+  @Column({ name: "api_id", type: "int", nullable: true })
   apiId: number;
-  
+
+  @Column({
+    name: "Cost",
+    type: "decimal",
+    precision: 10,
+    scale: 2,
+    nullable: true,
+  })
+  cost: number;
+
+  @Column({
+    name: "Charge",
+    type: "decimal",
+    precision: 10,
+    scale: 2,
+    nullable: true,
+  })
+  charge: number;
+
+  @Column({ name: "IsVip", nullable: true })
+  isVip: boolean;
+
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
 
@@ -90,20 +111,20 @@ export class Order {
   }>;
 
   @ManyToOne(() => Customer, (customer) => customer.orders)
-  @JoinColumn({ name: 'Customer_ID', referencedColumnName: 'ID' })
+  @JoinColumn({ name: "Customer_ID", referencedColumnName: "ID" })
   customer: Customer;
 
   @ApiProperty({
-    description: '评审信息列表',
-    type: [Review]
+    description: "评审信息列表",
+    type: [Review],
   })
   @ManyToOne(() => DataSourceEntity)
-  @JoinColumn({ name: 'api_id' })
+  @JoinColumn({ name: "api_id" })
   dataSource: DataSourceEntity;
 
-  @OneToMany(() => OrderCustomPrompt, customPrompt => customPrompt.order)
+  @OneToMany(() => OrderCustomPrompt, (customPrompt) => customPrompt.order)
   customPrompts: OrderCustomPrompt[];
-  
+
   /**
    * 加载实体后，同步ID到orderId
    */

@@ -1,7 +1,13 @@
 import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, Connection, SelectQueryBuilder, Brackets, In } from "typeorm";
+import {
+  Repository,
+  Connection,
+  SelectQueryBuilder,
+  Brackets,
+  In,
+} from "typeorm";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { Order } from "./entities/order.entity";
@@ -13,13 +19,19 @@ import { Advice } from "../advice/entities/advice.entity";
 import { AdviceModule } from "../advice-module/entities/advice-module.entity";
 import { User } from "../user/entities/user.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
-import { SummaryAiDify } from "./entities/summary-aidify.entity";
+import { SummaryAiDify } from "./entities/summary_aidify.entity";
+import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 import { DifyApiService } from "../dify/dify-api.service";
 import { HealthRecordService } from "../health-record/health-record.service";
 import { AiScriptService } from "../ai-script/services/ai-script.service";
 import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
-import { QUEUE_NAMES, JOB_TYPES, QUEUE_CONFIG } from "../common/queue/queue.constants";
+import {
+  JOB_TYPES,
+  QUEUE_CONFIG,
+  getQueueNames,
+} from "../common/queue/queue.constants";
 import { HealthRecordProcessJob } from "./processors/health-record.processor";
+import { FollowupTaskGenerationJob } from "../followup-task/processors/followup-task-generation.processor";
 
 @Injectable()
 export class OrderService {
@@ -44,6 +56,8 @@ export class OrderService {
     private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
+    @InjectRepository(SummaryRecheck)
+    private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     private readonly connection: Connection,
 
     private readonly difyApiService: DifyApiService,
@@ -52,8 +66,10 @@ export class OrderService {
     private readonly healthRecordService: HealthRecordService,
     @Inject(forwardRef(() => AiScriptService))
     private readonly aiScriptService: AiScriptService,
-    @InjectQueue(QUEUE_NAMES.HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
+    @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
+    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>,
+    @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
+    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -68,9 +84,9 @@ export class OrderService {
    */
   async getLatestOrderByCustomerId(customerId: number): Promise<Order> {
     const order = await this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Customer_ID = :customerId', { customerId })
-      .orderBy('order.Order_Time', 'DESC')
+      .createQueryBuilder("order")
+      .where("order.Customer_ID = :customerId", { customerId })
+      .orderBy("order.Order_Time", "DESC")
       .getOne();
 
     if (!order) {
@@ -250,7 +266,7 @@ export class OrderService {
           );
         } else if (followupStatus === "today") {
           queryBuilder = queryBuilder.andWhere(
-            "EXISTS (SELECT 1 FROM Followup_Task ft WHERE ft.customer_id = o.Customer_ID AND DATE(ft.startDateTime) = CURDATE())",
+            "EXISTS (SELECT 1 FROM Followup_Task ft WHERE ft.customer_id = o.Customer_ID AND DATE(ft.startDateTime) = CURDATE())"
           );
         }
       }
@@ -576,14 +592,16 @@ export class OrderService {
             FROM Order_Summary os 
             JOIN Summary s ON os.SummaryID = s.ID 
             WHERE os.OrderID = ? AND s.diagnosisName IS NOT NULL AND s.diagnosisName != ''
-            ORDER BY s.sort,s.ID
+            ORDER BY s.ID
           `;
-          
-          const summaries = await this.orderRepository.query(summariesQuery, [order.ID]);
-          
+
+          const summaries = await this.orderRepository.query(summariesQuery, [
+            order.ID,
+          ]);
+
           return {
             ...order,
-            summaries: summaries || []
+            summaries: summaries || [],
           };
         })
       );
@@ -811,14 +829,16 @@ export class OrderService {
         ORDER BY o.Order_Time DESC
       `;
 
-      const orders = await this.orderRepository.query(orderQuery, [parseInt(customerId)]);
-      
+      const orders = await this.orderRepository.query(orderQuery, [
+        parseInt(customerId),
+      ]);
+
       if (!orders || orders.length === 0) {
         return [];
       }
 
       // 获取所有订单ID
-      const orderIds = orders.map(order => order.ID);
+      const orderIds = orders.map((order) => order.ID);
 
       // 获取订单对应的summaries信息
       const summariesQuery = `
@@ -828,11 +848,14 @@ export class OrderService {
           s.diagnosisName
         FROM Order_Summary os 
         JOIN Summary s ON os.SummaryID = s.ID 
-        WHERE os.OrderID IN (${orderIds.map(() => '?').join(',')})
+        WHERE os.OrderID IN (${orderIds.map(() => "?").join(",")})
         ORDER BY os.OrderID, s.ID
       `;
 
-      const summariesData = await this.orderRepository.query(summariesQuery, orderIds);
+      const summariesData = await this.orderRepository.query(
+        summariesQuery,
+        orderIds
+      );
 
       // 将summaries数据按订单ID分组
       const summariesByOrderId = summariesData.reduce((acc, summary) => {
@@ -841,15 +864,15 @@ export class OrderService {
         }
         acc[summary.OrderID].push({
           summaryId: summary.summaryId,
-          diagnosisName: summary.diagnosisName
+          diagnosisName: summary.diagnosisName,
         });
         return acc;
       }, {});
 
       // 为每个订单添加summaries数组
-      const result = orders.map(order => ({
+      const result = orders.map((order) => ({
         ...order,
-        summaries: summariesByOrderId[order.ID] || []
+        summaries: summariesByOrderId[order.ID] || [],
       }));
 
       return result;
@@ -1012,8 +1035,10 @@ export class OrderService {
 
       // 检查是否有相同订单的活跃任务正在处理
       const activeJobs = await this.healthRecordQueue.getActive();
-      const hasActiveJob = activeJobs.some(job => job.data.orderId === orderId);
-      
+      const hasActiveJob = activeJobs.some(
+        (job) => job.data.orderId === orderId
+      );
+
       if (hasActiveJob) {
         this.logger.warn(`订单 ${orderId} 已有活跃任务正在处理，跳过重复添加`);
         return {
@@ -1031,19 +1056,21 @@ export class OrderService {
         {
           attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
           backoff: {
-            type: 'exponential',
+            type: "exponential",
             delay: QUEUE_CONFIG.RETRY_DELAY,
           },
           delay: QUEUE_CONFIG.DEFAULT_DELAY,
-          removeOnComplete: 10,  // 减少保留完成任务数量，加快清理
-          removeOnFail: 30,      // 减少保留失败任务数量
+          removeOnComplete: 10, // 减少保留完成任务数量，加快清理
+          removeOnFail: 30, // 减少保留失败任务数量
           // 使用时间戳确保任务唯一性，允许重复执行
           jobId: `health-record-${orderId}-${Date.now()}`,
         }
       );
 
-      this.logger.log(`订单 ${orderId} 的处理任务已添加到队列，任务ID: ${job.id}`);
-      
+      this.logger.log(
+        `订单 ${orderId} 的处理任务已添加到队列，任务ID: ${job.id}`
+      );
+
       return {
         success: true,
         orderId: orderId.toString(),
@@ -1062,8 +1089,6 @@ export class OrderService {
       };
     }
   }
-
-
 
   /**
    * 处理单个订单的健康档案数据并生成AI分析（内部方法，由队列处理器调用）
@@ -1123,21 +1148,25 @@ export class OrderService {
       );
 
       // 3. 解析AI结果并保存到数据库
-      await this.saveAiAnalysisResults(aiResult, orderId.toString());
-
+      await this.saveAiAnalysisResults(aiResult, orderId);
       // 4. 自动生成随访话术
       try {
         this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
-        const scriptResult = await this.aiScriptService.generateFollowupScriptForOrder(orderId);
-        
+        const scriptResult =
+          await this.aiScriptService.generateFollowupScriptForOrder(orderId);
+
         if (scriptResult.success) {
           this.logger.log(`订单 ${orderId} 的随访话术生成成功`);
         } else {
-          this.logger.warn(`订单 ${orderId} 的随访话术生成失败: ${scriptResult.error}`);
+          this.logger.warn(
+            `订单 ${orderId} 的随访话术生成失败: ${scriptResult.error}`
+          );
         }
       } catch (scriptError) {
         // 随访话术生成失败不影响整个流程，只记录警告
-        this.logger.warn(`订单 ${orderId} 的随访话术生成出现异常: ${scriptError.message}`);
+        this.logger.warn(
+          `订单 ${orderId} 的随访话术生成出现异常: ${scriptError.message}`
+        );
       }
 
       this.logger.log(`订单 ${orderId} 处理完成`);
@@ -1166,13 +1195,16 @@ export class OrderService {
    */
   private async saveAiAnalysisResults(
     aiResult: any,
-    orderId: string
+    orderId: number
   ): Promise<void> {
     try {
       this.logger.log(`保存订单 ${orderId} 的AI分析结果`);
 
-      // 解析AI结果，期望格式与out.json一致
       let analysisData = aiResult;
+
+      const order = await this.orderRepository.findOne({
+        where: { ID: orderId },
+      });
 
       // 如果是字符串，尝试解析
       if (typeof analysisData === "string") {
@@ -1210,6 +1242,11 @@ export class OrderService {
 
       // 批量保存到数据库
       const summaryEntities: SummaryAiDify[] = [];
+      const recheckEntitiesToInsert: SummaryRecheck[] = [];
+      const recheckEntitiesToUpdate: {
+        entity: SummaryRecheck;
+        updateData: Partial<SummaryRecheck>;
+      }[] = [];
 
       for (const summary of analysisData.summaries) {
         const entity = new SummaryAiDify();
@@ -1218,12 +1255,6 @@ export class OrderService {
         entity.content = summary.content;
         entity.createtime = new Date();
 
-        // 处理医疗建议
-        if (summary.medicalAdvice) {
-          entity.interval = summary.medicalAdvice.interval;
-          entity.checkItem = summary.medicalAdvice.checkItem;
-        }
-
         // 处理生活建议
         if (summary.lifeAdvice) {
           entity.food = summary.lifeAdvice.food;
@@ -1231,12 +1262,83 @@ export class OrderService {
         }
 
         summaryEntities.push(entity);
+
+        // 处理复查记录
+        if (summary.rechecks && Array.isArray(summary.rechecks)) {
+          for (const recheck of summary.rechecks) {
+            const isAiGenerated = recheck.id === "AI生成";
+
+            if (isAiGenerated) {
+              //检查months及union_name字段
+              if (recheck.months && recheck.union_name) {
+                // AI生成的数据进行插入
+                const recheckEntity = new SummaryRecheck();
+                recheckEntity.summaryId = parseInt(summary.summaryId);
+                recheckEntity.months = recheck.months;
+                recheckEntity.unionNames = recheck.union_name;
+                recheckEntity.recommendedDepartments =
+                  recheck.recommended_departments || "";
+                recheckEntity.dataSource = "AiGenerated";
+                recheckEntity.createdAt = new Date();
+                recheckEntity.updatedAt = new Date();
+
+                recheckEntity.hospitalId = order.hospitalId;
+                recheckEntity.systemId = order.systemId;
+                recheckEntity.apiId = order.apiId;
+
+                recheckEntitiesToInsert.push(recheckEntity);
+              }
+            } else {
+              // 非AI生成的数据进行更新
+              const existingRecheck =
+                await this.summaryRecheckRepository.findOne({
+                  where: {
+                    ID: parseInt(recheck.id),
+                  },
+                });
+
+              if (existingRecheck) {
+                const updateData: Partial<SummaryRecheck> = {
+                  recommendedDepartments:
+                    recheck.recommended_departments ||
+                    existingRecheck.recommendedDepartments,
+                  dataSource: "DataSync",
+                  updatedAt: new Date(),
+                };
+
+                recheckEntitiesToUpdate.push({
+                  entity: existingRecheck,
+                  updateData,
+                });
+              }
+            }
+          }
+        }
       }
 
+      // 保存AI分析结果
       if (summaryEntities.length > 0) {
         await this.summaryAiDifyRepository.save(summaryEntities);
         this.logger.log(
           `订单 ${orderId} 保存了 ${summaryEntities.length} 条AI分析记录`
+        );
+      }
+
+      // 保存AI生成的复查记录
+      if (recheckEntitiesToInsert.length > 0) {
+        await this.summaryRecheckRepository.save(recheckEntitiesToInsert);
+        this.logger.log(
+          `订单 ${orderId} 新增了 ${recheckEntitiesToInsert.length} 条AI生成的复查记录`
+        );
+      }
+
+      // 更新非AI生成的复查记录
+      if (recheckEntitiesToUpdate.length > 0) {
+        for (const { entity, updateData } of recheckEntitiesToUpdate) {
+          await this.summaryRecheckRepository.update(entity.ID, updateData);
+        }
+        this.logger.log(
+          `订单 ${orderId} 更新了 ${recheckEntitiesToUpdate.length} 条复查记录的推荐科室和更新时间`
         );
       }
     } catch (error) {
@@ -1266,7 +1368,10 @@ export class OrderService {
         LIMIT 1
       `;
 
-      const followupTaskResult = await this.orderRepository.query(followupTaskQuery, [orderId]);
+      const followupTaskResult = await this.orderRepository.query(
+        followupTaskQuery,
+        [orderId]
+      );
 
       if (!followupTaskResult || followupTaskResult.length === 0) {
         throw new Error(`未找到订单ID ${orderId} 对应的随访任务记录`);
@@ -1295,14 +1400,16 @@ export class OrderService {
       const result = {
         orderId: orderId,
         dictId: dictId,
-        dictName: dictName
+        dictName: dictName,
       };
 
       this.logger.log(`查询完成，返回结果: ${JSON.stringify(result)}`);
       return result;
-
     } catch (error) {
-      this.logger.error(`查询订单ID ${orderId} 的随访任务字典信息失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `查询订单ID ${orderId} 的随访任务字典信息失败: ${error.message}`,
+        error.stack
+      );
       throw error;
     }
   }
@@ -1312,9 +1419,10 @@ export class OrderService {
    * @param orderIdsQuery 订单ID列表查询参数
    * @returns 批量处理结果
    */
-  async batchProcessOrdersHealthRecordByIds(
-    orderIdsQuery: { orderIds: number[]; concurrency?: number }
-  ): Promise<{
+  async batchProcessOrdersHealthRecordByIds(orderIdsQuery: {
+    orderIds: number[];
+    concurrency?: number;
+  }): Promise<{
     total: number;
     success: number;
     failed: number;
@@ -1326,13 +1434,15 @@ export class OrderService {
     }>;
   }> {
     try {
-      this.logger.log(`开始批量处理指定的 ${orderIdsQuery.orderIds.length} 个订单健康档案`);
+      this.logger.log(
+        `开始批量处理指定的 ${orderIdsQuery.orderIds.length} 个订单健康档案`
+      );
 
       // 1. 根据订单ID获取订单列表
       const orders = await this.orderRepository.find({
         where: {
           ID: In(orderIdsQuery.orderIds),
-        }
+        },
       });
 
       if (orders.length === 0) {
@@ -1346,11 +1456,13 @@ export class OrderService {
       }
 
       // 2. 检查哪些订单ID没有找到
-      const foundOrderIds = orders.map(order => order.ID);
-      const notFoundOrderIds = orderIdsQuery.orderIds.filter(id => !foundOrderIds.includes(id));
-      
+      const foundOrderIds = orders.map((order) => order.ID);
+      const notFoundOrderIds = orderIdsQuery.orderIds.filter(
+        (id) => !foundOrderIds.includes(id)
+      );
+
       if (notFoundOrderIds.length > 0) {
-        this.logger.warn(`以下订单ID未找到: ${notFoundOrderIds.join(', ')}`);
+        this.logger.warn(`以下订单ID未找到: ${notFoundOrderIds.join(", ")}`);
       }
 
       // 3. 批量处理找到的订单
@@ -1369,7 +1481,7 @@ export class OrderService {
         results.push({
           success: false,
           orderId: notFoundId.toString(),
-          error: '订单不存在',
+          error: "订单不存在",
         });
       }
 
@@ -1533,7 +1645,10 @@ export class OrderService {
         ...(options?.extraInputs || {}),
       };
       //工作流输出参数
-      const workflowResult = await this.difyApiService.runWorkflow(inputs, effectiveApiKey);
+      const workflowResult = await this.difyApiService.runWorkflow(
+        inputs,
+        effectiveApiKey
+      );
 
       // 3. 解析结果
       let analysisResult = workflowResult?.text;
@@ -1558,4 +1673,3 @@ export class OrderService {
     }
   }
 }
-

@@ -34,7 +34,7 @@ class TCCCIntegration {
     async initialize(options = {}) {
         try {
             console.log('正在初始化 TCCC SDK...');
-            
+
             // 设置事件监听器
             if (options.onReady) this.on('ready', options.onReady);
             if (options.onStatusChange) this.on('statusChange', options.onStatusChange);
@@ -44,10 +44,10 @@ class TCCCIntegration {
 
             // 从后端获取 TCCC Token 和配置
             const tcccConfig = await this.fetchTCCCConfig(options.userId);
-            
+
             // 注入 TCCC SDK
             await this.injectTCCCScript(tcccConfig);
-            
+
             console.log('TCCC SDK 初始化成功');
             return true;
         } catch (error) {
@@ -62,7 +62,7 @@ class TCCCIntegration {
      */
     async fetchTCCCConfig(userId) {
         try {
-            const requestBody = userId ? { userId } : {};
+            const requestBody = userId ? { userId } : { userId: "3dd272d78778baf52cf33a1755be28a1@hcc.cn" };
             const response = await fetch('/tccc/loginTCCC', {
                 method: 'POST',
                 headers: {
@@ -77,7 +77,7 @@ class TCCCIntegration {
             if (!response.ok) {
                 // 如果响应不成功，抛出包含错误信息的错误
                 let errorMessage = '获取TCCC配置失败';
-                
+
                 if (data && data.message) {
                     errorMessage = data.message;
                 } else if (data && data.errMsg) {
@@ -85,7 +85,7 @@ class TCCCIntegration {
                 } else if (typeof data === 'string') {
                     errorMessage = data;
                 }
-                
+
                 const error = new Error(errorMessage);
                 error.status = response.status;
                 error.data = data;
@@ -95,7 +95,7 @@ class TCCCIntegration {
             return data;
         } catch (error) {
             console.error('获取 TCCC 配置失败:', error);
-            
+
             // 显示错误消息给用户
             let displayMessage = error.message || '获取TCCC配置失败';
             if (typeof showMessage === 'function') {
@@ -103,7 +103,7 @@ class TCCCIntegration {
             } else {
                 alert(displayMessage);
             }
-            
+
             throw error;
         }
     }
@@ -138,7 +138,7 @@ class TCCCIntegration {
             });
 
             document.body.appendChild(scriptElement);
-            
+
             this.currentUserId = userId;
         });
     }
@@ -160,7 +160,7 @@ class TCCCIntegration {
             this.isInitialized = true;
             this.currentStatus = this.tcccInstance.Agent.getStatus();
             this.emit('ready', { userId, status: this.currentStatus });
-            
+
             // 启动状态监控
             this.startStatusMonitoring();
         });
@@ -219,10 +219,10 @@ class TCCCIntegration {
                 if (newStatus !== this.currentStatus) {
                     const oldStatus = this.currentStatus;
                     this.currentStatus = newStatus;
-                    this.emit('statusChange', { 
-                        oldStatus, 
-                        newStatus, 
-                        statusText: this.statusMap[newStatus] || newStatus 
+                    this.emit('statusChange', {
+                        oldStatus,
+                        newStatus,
+                        statusText: this.statusMap[newStatus] || newStatus
                     });
                 }
             }
@@ -246,11 +246,11 @@ class TCCCIntegration {
             }
 
             console.log(`正在拨打电话: ${phoneNumber}`);
-            
+
             // 调用 TCCC SDK 的呼出方法
-            await this.tcccInstance.Call.startOutboundCall({ 
+            await this.tcccInstance.Call.startOutboundCall({
                 phoneNumber: phoneNumber.toString(),
-                ...options 
+                ...options
             });
 
             return true;
