@@ -3930,21 +3930,21 @@
                 endTime: window.currentExecutingTask.endTime
             });
             
-            // 延迟500ms后打开随访记录弹窗，确保TCCC状态完全更新
-            setTimeout(() => {
-                try {
-                    if (typeof openFollowupRecordAfterCall === 'function') {
-                        console.log('开始打开随访记录弹窗');
-                        openFollowupRecordAfterCall(window.currentExecutingTask);
-                    } else {
-                        console.error('openFollowupRecordAfterCall 函数不存在');
-                        showMessage('通话已结束，请手动添加随访记录', 'warning');
-                    }
-                } catch (error) {
-                    console.error('打开随访记录弹窗时发生错误:', error);
-                    showMessage('自动打开随访记录失败，请手动添加', 'error');
-                }
-            }, 500);
+            // 延迟500ms后打开随访记录弹窗，确保TCCC状态完全更新 （展示不需要自动打开弹窗）
+            // setTimeout(() => {
+            //     try {
+            //         if (typeof openFollowupRecordAfterCall === 'function') {
+            //             console.log('开始打开随访记录弹窗');
+            //             openFollowupRecordAfterCall(window.currentExecutingTask);
+            //         } else {
+            //             console.error('openFollowupRecordAfterCall 函数不存在');
+            //             showMessage('通话已结束，请手动添加随访记录', 'warning');
+            //         }
+            //     } catch (error) {
+            //         console.error('打开随访记录弹窗时发生错误:', error);
+            //         showMessage('自动打开随访记录失败，请手动添加', 'error');
+            //     }
+            // }, 500);
             
         } catch (error) {
             console.error('处理通话结束事件时发生错误:', error);
