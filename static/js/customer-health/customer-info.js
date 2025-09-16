@@ -23,13 +23,9 @@ function initializeCustomerHealth() {
     window.currentCustomerId = currentCustomerId;
 
     if (!currentCustomerId) {
-        console.warn('缺少客户ID参数，使用默认客户ID 3980');
-        currentCustomerId = 3980;
-        window.currentCustomerId = currentCustomerId;
-        // 更新URL参数
-        const newUrl = new URL(window.location);
-        newUrl.searchParams.set('customerId', currentCustomerId);
-        window.history.replaceState({}, '', newUrl);
+        console.warn('缺少客户ID参数，无法初始化客户信息');
+        showMessage('缺少客户ID参数，请重新选择客户', 'error');
+        return;
     }
 
     // 处理URL中的taskId参数，自动显示任务详情

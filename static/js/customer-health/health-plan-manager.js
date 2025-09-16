@@ -21,8 +21,51 @@
         ]
     };
 
-    // 当前客户ID - 从全局变量获取或使用默认值
-    const currentCustomerId = window.currentCustomerId || 1;
+    // 获取当前客户ID的函数
+    function getCurrentCustomerId() {
+        // 优先从URL参数获取
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlCustomerId = urlParams.get('customerId');
+        if (urlCustomerId && !isNaN(urlCustomerId) && parseInt(urlCustomerId) > 0) {
+            return parseInt(urlCustomerId);
+        }
+        
+        // 从全局变量获取
+        if (window.currentCustomerId && !isNaN(window.currentCustomerId) && parseInt(window.currentCustomerId) > 0) {
+            return parseInt(window.currentCustomerId);
+        }
+        
+        // 从客户对象获取
+        if (window.currentCustomer && window.currentCustomer.id) {
+            return parseInt(window.currentCustomer.id);
+        }
+        
+        return null;
+    }
+
+    // 当前客户ID - 使用函数获取
+    const currentCustomerId = getCurrentCustomerId();
+
+    // 调试函数：测试客户ID获取
+    window.testHealthPlanManagerCustomerId = function() {
+        console.log('=== Health Plan Manager 客户ID测试 ===');
+        console.log('1. URL参数:', window.location.search);
+        console.log('2. window.currentCustomerId:', window.currentCustomerId);
+        console.log('3. window.currentCustomer:', window.currentCustomer);
+        console.log('4. getCurrentCustomerId() 返回值:', getCurrentCustomerId());
+        console.log('5. currentCustomerId 变量:', currentCustomerId);
+        
+        const testResult = {
+            urlParams: window.location.search,
+            globalCustomerId: window.currentCustomerId,
+            customerObject: window.currentCustomer,
+            functionResult: getCurrentCustomerId(),
+            variableValue: currentCustomerId
+        };
+        
+        console.log('6. 测试结果:', testResult);
+        return testResult;
+    };
 
     // 健康管理方案选择记录 - 用于Dify工作流
     let selectedHealthPlanData = {
@@ -94,7 +137,7 @@
                 status: 'draft',
                 createTime: new Date().toISOString(),
                 lastUpdate: new Date().toISOString(),
-                customerId: window.currentCustomerId || null,
+                customerId: getCurrentCustomerId() || null,
                 customerName: window.currentCustomerName || '示例客户'
             };
         } catch (error) {
@@ -115,7 +158,7 @@
                 status: 'draft',
                 createTime: new Date().toISOString(),
                 lastUpdate: new Date().toISOString(),
-                customerId: window.currentCustomerId || null,
+                customerId: getCurrentCustomerId() || null,
                 customerName: window.currentCustomerName || '示例客户'
             };
         }
@@ -231,7 +274,7 @@
             selectedHealthPlanData.planType = planType;
             selectedHealthPlanData.planTypeName = planTypes[planType]?.name || '未知方案类型';
             selectedHealthPlanData.planTypeCode = planType;
-            selectedHealthPlanData.customerId = currentCustomer?.id || window.currentCustomerId;
+            selectedHealthPlanData.customerId = currentCustomer?.id || getCurrentCustomerId();
             selectedHealthPlanData.customerName = currentCustomer?.name || '未知客户';
             selectedHealthPlanData.selectionTime = new Date().toISOString();
             
@@ -289,14 +332,7 @@
     async function loadHealthPlansFromDatabase() {
         try {
             // 获取客户ID
-            let customerId = window.currentCustomerId;
-            if (!customerId) {
-                const urlParams = new URLSearchParams(window.location.search);
-                customerId = urlParams.get('customerId');
-            }
-            if (!customerId && window.currentCustomer) {
-                customerId = window.currentCustomer.id;
-            }
+            const customerId = getCurrentCustomerId();
             
             if (!customerId) {
                 console.warn('无法获取客户ID，跳过加载健康管理方案');
@@ -1308,10 +1344,15 @@
     async function startAIGeneration(planId) {
         try {
             // 获取表单数据
-            const includeDiagnosis = document.getElementById('include-diagnosis')?.checked || false;
-            const includeLifestyle = document.getElementById('include-lifestyle')?.checked || false;
-            const includeFollowup = document.getElementById('include-followup')?.checked || false;
-            const customPrompt = document.getElementById('ai-prompt-text')?.value?.trim() || '';
+            const includeDiagnosis = document.getElementById('includeDiagnosis')?.checked || false;
+            const includeLifestyle = document.getElementById('includeLifestyle')?.checked || false;
+            const includeFollowup = document.getElementById('includeFollowup')?.checked || false;
+            const customPrompt = document.getElementById('customPrompt')?.value?.trim() || '';
+            
+            // 调试：输出复选框状态
+            console.log('=== AI生成参数调试 ===');
+            console.log('复选框状态:', { includeDiagnosis, includeLifestyle, includeFollowup });
+            console.log('自定义提示:', customPrompt);
 
             // 显示进度条
             showAIGenerationProgress();
@@ -1429,6 +1470,12 @@
      */
     async function callAIGenerationAPI(planId, prompt, includeDiagnosis, includeLifestyle, includeFollowup) {
         try {
+            // 重新获取客户ID，确保是最新的
+            const customerId = getCurrentCustomerId();
+            if (!customerId) {
+                throw new Error('无法获取客户ID，请刷新页面重试');
+            }
+
             // 获取当前客户信息
             const customer = getCurrentCustomer();
             const customerName = customer ? customer.name : '客户';
@@ -1441,7 +1488,7 @@
                 throw new Error('无法获取方案类型');
             }
 
-            console.log(`开始为客户 ${customerName} 生成 ${planType} 类型的健康管理方案`);
+            console.log(`开始为客户 ${customerName} (ID: ${customerId}) 生成 ${planType} 类型的健康管理方案`);
 
             // 构建请求数据
             const requestData = {
@@ -1453,7 +1500,7 @@
             };
 
             // 发送请求到健康管理方案生成API
-            const response = await fetch(`/api/health-plan/generate?customerId=${currentCustomerId}&customerName=${encodeURIComponent(customerName)}`, {
+            const response = await fetch(`/api/health-plan/generate?customerId=${customerId}&customerName=${encodeURIComponent(customerName)}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1536,9 +1583,7 @@
                 // 确保更新时也包含客户ID
                 const updatePlanData = {
                     ...planData,
-                    customerId: window.currentCustomerId || 
-                               new URLSearchParams(window.location.search).get('customerId') ||
-                               (window.currentCustomer && window.currentCustomer.id)
+                    customerId: getCurrentCustomerId()
                 };
                 response = await fetch(`/api/health-plan/${plan.dbId}`, {
                     method: 'PUT',
@@ -1547,24 +1592,15 @@
                 });
             } else {
                 // 创建新方案
-                // 获取客户ID - 多种方式尝试
-                let customerId = window.currentCustomerId;
-                if (!customerId) {
-                    // 从URL参数获取
-                    const urlParams = new URLSearchParams(window.location.search);
-                    customerId = urlParams.get('customerId');
-                }
-                if (!customerId && window.currentCustomer) {
-                    // 从当前客户对象获取
-                    customerId = window.currentCustomer.id;
-                }
+                // 获取客户ID
+                const customerId = getCurrentCustomerId();
                 if (!customerId) {
                     throw new Error('无法获取客户ID，请刷新页面重试');
                 }
                 
                 const createPlanData = {
                     ...planData,
-                    customerId: parseInt(customerId),
+                    customerId: customerId,
                     createdBy: '当前用户'
                 };
                 response = await fetch('/api/health-plan', {
