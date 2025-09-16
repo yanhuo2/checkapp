@@ -284,6 +284,73 @@
     }
 
     /**
+     * 从数据库加载健康管理方案
+     */
+    async function loadHealthPlansFromDatabase() {
+        try {
+            // 获取客户ID
+            let customerId = window.currentCustomerId;
+            if (!customerId) {
+                const urlParams = new URLSearchParams(window.location.search);
+                customerId = urlParams.get('customerId');
+            }
+            if (!customerId && window.currentCustomer) {
+                customerId = window.currentCustomer.id;
+            }
+            
+            if (!customerId) {
+                console.warn('无法获取客户ID，跳过加载健康管理方案');
+                return;
+            }
+
+            console.log('正在加载客户健康管理方案，客户ID:', customerId);
+            
+            // 调用API获取客户的健康管理方案
+            const response = await fetch(`/api/health-plan/customer/${customerId}`);
+            if (!response.ok) {
+                if (response.status === 404) {
+                    console.log('该客户暂无健康管理方案');
+                    return;
+                }
+                throw new Error(`加载失败: ${response.status}`);
+            }
+
+            const plans = await response.json();
+            console.log('从数据库加载到的健康管理方案:', plans);
+
+            // 清空现有方案数据
+            healthPlans = {};
+
+            // 将数据库中的方案转换为前端格式
+            plans.forEach((plan, index) => {
+                const planId = `plan_${plan.id}_${Date.now()}_${index}`;
+                healthPlans[planId] = {
+                    id: planId,
+                    dbId: plan.id,
+                    type: plan.type,
+                    title: plan.title,
+                    content: plan.content,
+                    status: plan.status || 'draft',
+                    version: plan.version || 1,
+                    remark: plan.remark || '',
+                    createdBy: plan.createdBy || '当前用户',
+                    updatedBy: plan.updatedBy || '当前用户',
+                    createdAt: plan.createdAt,
+                    updatedAt: plan.updatedAt,
+                    lastUpdate: plan.updatedAt,
+                    history: []
+                };
+            });
+
+            console.log('转换后的健康管理方案数据:', healthPlans);
+            
+        } catch (error) {
+            console.error('加载健康管理方案失败:', error);
+            showMessage(`加载健康管理方案失败: ${error.message}`, 'error');
+        }
+    }
+
+    /**
      * 渲染健康管理方案列表
      */
     function renderHealthPlans() {
@@ -1241,10 +1308,10 @@
     async function startAIGeneration(planId) {
         try {
             // 获取表单数据
-            const includeDiagnosis = document.getElementById('includeDiagnosis').checked;
-            const includeLifestyle = document.getElementById('includeLifestyle').checked;
-            const includeFollowup = document.getElementById('includeFollowup').checked;
-            const customPrompt = document.getElementById('customPrompt').value.trim();
+            const includeDiagnosis = document.getElementById('include-diagnosis')?.checked || false;
+            const includeLifestyle = document.getElementById('include-lifestyle')?.checked || false;
+            const includeFollowup = document.getElementById('include-followup')?.checked || false;
+            const customPrompt = document.getElementById('ai-prompt-text')?.value?.trim() || '';
 
             // 显示进度条
             showAIGenerationProgress();
@@ -1263,71 +1330,25 @@
      * 显示AI生成进度
      */
     function showAIGenerationProgress() {
-        const progressContainer = document.getElementById('ai-generation-progress');
         const generateBtn = document.getElementById('ai-generate-btn');
-        const progressBar = document.getElementById('ai-progress-bar');
-        const progressText = document.getElementById('ai-progress-text');
-
-        // 显示进度容器
-        progressContainer.style.display = 'block';
         
-        // 禁用生成按钮
-        generateBtn.disabled = true;
-        generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>生成中...';
-
-        // 模拟进度更新
-        let progress = 0;
-        const progressInterval = setInterval(() => {
-            progress += Math.random() * 15;
-            if (progress > 90) progress = 90;
-            
-            progressBar.style.width = progress + '%';
-            
-            if (progress < 20) {
-                progressText.textContent = '正在获取客户健康数据...';
-            } else if (progress < 40) {
-                progressText.textContent = '正在分析健康指标...';
-            } else if (progress < 60) {
-                progressText.textContent = '正在上传数据到AI平台...';
-            } else if (progress < 80) {
-                progressText.textContent = 'AI正在生成个性化方案...';
-            } else if (progress < 90) {
-                progressText.textContent = '正在优化方案内容...';
-            }
-        }, 800);
-
-        // 保存定时器ID以便清理
-        window.aiProgressInterval = progressInterval;
+        // 在按钮上显示加载效果
+        if (generateBtn) {
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>AI正在生成方案...';
+        }
     }
 
     /**
      * 重置AI生成状态
      */
     function resetAIGenerationStatus() {
-        const progressContainer = document.getElementById('ai-generation-progress');
         const generateBtn = document.getElementById('ai-generate-btn');
-        const progressBar = document.getElementById('ai-progress-bar');
-
-        // 隐藏进度容器
-        if (progressContainer) {
-            progressContainer.style.display = 'none';
-        }
         
         // 恢复生成按钮
         if (generateBtn) {
             generateBtn.disabled = false;
             generateBtn.innerHTML = '<i class="fas fa-robot me-2"></i>开始AI生成';
-        }
-        
-        // 重置进度条
-        if (progressBar) {
-            progressBar.style.width = '0%';
-        }
-        
-        // 清理定时器
-        if (window.aiProgressInterval) {
-            clearInterval(window.aiProgressInterval);
-            window.aiProgressInterval = null;
         }
     }
 
@@ -1512,16 +1533,38 @@
             let response;
             if (plan.dbId) {
                 // 更新现有方案
+                // 确保更新时也包含客户ID
+                const updatePlanData = {
+                    ...planData,
+                    customerId: window.currentCustomerId || 
+                               new URLSearchParams(window.location.search).get('customerId') ||
+                               (window.currentCustomer && window.currentCustomer.id)
+                };
                 response = await fetch(`/api/health-plan/${plan.dbId}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(planData)
+                    body: JSON.stringify(updatePlanData)
                 });
             } else {
                 // 创建新方案
+                // 获取客户ID - 多种方式尝试
+                let customerId = window.currentCustomerId;
+                if (!customerId) {
+                    // 从URL参数获取
+                    const urlParams = new URLSearchParams(window.location.search);
+                    customerId = urlParams.get('customerId');
+                }
+                if (!customerId && window.currentCustomer) {
+                    // 从当前客户对象获取
+                    customerId = window.currentCustomer.id;
+                }
+                if (!customerId) {
+                    throw new Error('无法获取客户ID，请刷新页面重试');
+                }
+                
                 const createPlanData = {
                     ...planData,
-                    customerId: window.currentCustomerId,
+                    customerId: parseInt(customerId),
                     createdBy: '当前用户'
                 };
                 response = await fetch('/api/health-plan', {
@@ -1818,9 +1861,12 @@
     /**
      * 初始化健康管理方案模块
      */
-    function initializeHealthPlanManager() {
+    async function initializeHealthPlanManager() {
         // 初始化选择数据
         initializeHealthPlanSelectionData();
+        
+        // 从数据库加载健康管理方案
+        await loadHealthPlansFromDatabase();
         
         // 渲染健康管理方案列表
         renderHealthPlans();
@@ -1901,6 +1947,7 @@
     window.getSelectedHealthPlanData = getSelectedHealthPlanData;
     window.resetHealthPlanSelectionData = resetHealthPlanSelectionData;
     window.renderHealthPlans = renderHealthPlans;
+    window.loadHealthPlansFromDatabase = loadHealthPlansFromDatabase;
     window.createPlanCardHtml = createPlanCardHtml;
     window.togglePlanCard = togglePlanCard;
     window.saveHealthPlan = saveHealthPlan;

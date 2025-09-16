@@ -4666,23 +4666,55 @@ async function loadHealthPlans() {
     }
 }
 
+/**
+ * 保存健康管理方案
+ * @param {string} planId - 方案ID
+ */
 async function savePlan(planId) {
+    console.log('=== 开始保存方案 ===', { planId });
+    
+    // 1. 验证编辑器
     const editor = tinymceEditors[planId];
     if (!editor) {
-        showMessage('编辑器未初始化', 'error');
-        return;
+        console.error('编辑器未初始化:', planId);
+        showMessage('编辑器未初始化，请刷新页面重试', 'error');
+        return false;
     }
 
-    // 更新保存状态
+    // 2. 获取客户ID
+    const customerId = getCurrentCustomerId();
+    if (!customerId) {
+        console.error('客户ID无效');
+        showMessage('客户ID无效，无法保存方案。请重新进入页面。', 'error');
+        return false;
+    }
+
+    // 3. 更新保存状态
     updateSaveStatus(planId, 'saving');
 
-    // 获取编辑器内容
+    // 4. 获取方案数据
     const content = editor.getContent();
     const plan = healthPlans[planId];
+    
+    if (!plan) {
+        console.error('方案不存在:', planId);
+        showMessage('方案不存在，无法保存', 'error');
+        updateSaveStatus(planId, 'error');
+        return false;
+    }
+
+    console.log('保存数据:', {
+        planId,
+        customerId,
+        planType: plan.type,
+        planTitle: plan.title,
+        hasContent: !!content,
+        isUpdate: !!plan.dbId
+    });
 
     try {
-        // 准备保存数据
-        const planData = {
+        // 5. 准备API数据
+        const apiData = {
             type: plan.type,
             title: plan.title,
             content: content,
@@ -4690,59 +4722,116 @@ async function savePlan(planId) {
         };
 
         let response;
+        let isUpdate = false;
+
         if (plan.dbId) {
             // 更新现有方案
+            isUpdate = true;
             response = await fetch(`/api/health-plan/${plan.dbId}`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(planData)
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(apiData)
             });
         } else {
-            // 创建新方案 - 需要添加必需的字段
-            const createPlanData = {
-                ...planData,
-                customerId: currentCustomerId, // 添加客户ID
-                createdBy: '当前用户' // 添加创建人
+            // 创建新方案
+            const createData = {
+                ...apiData,
+                customerId: customerId,
+                createdBy: '当前用户'
             };
             response = await fetch('/api/health-plan', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(createPlanData)
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(createData)
             });
         }
 
+        console.log('API响应状态:', response.status, response.statusText);
+
+        // 6. 处理响应
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `保存失败: ${response.status}`);
+            let errorMessage = `保存失败: ${response.status}`;
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorMessage;
+                console.error('API错误详情:', errorData);
+            } catch (e) {
+                console.error('无法解析错误响应:', e);
+            }
+            throw new Error(errorMessage);
         }
 
         const result = await response.json();
-        
-        // 保存到历史记录
+        console.log('保存成功:', result);
+
+        // 7. 更新本地数据
+        plan.content = content;
+        plan.lastUpdate = new Date().toISOString();
+        plan.dbId = result.id; // 保存数据库ID
+
+        // 8. 保存历史记录
         if (!plan.history) plan.history = [];
         plan.history.push({
             id: Date.now(),
             content: plan.content,
             status: plan.status,
-            timestamp: plan.lastUpdate || new Date().toISOString(),
+            timestamp: plan.lastUpdate,
             operator: '当前用户',
-            action: plan.dbId ? '更新方案' : '创建方案'
+            action: isUpdate ? '更新方案' : '创建方案'
         });
 
-        // 更新当前数据
-        plan.content = content;
-        plan.lastUpdate = new Date().toISOString();
-        plan.dbId = result.id; // 保存数据库ID
-
+        // 9. 更新UI状态
         updateSaveStatus(planId, 'saved');
         updatePlanCardMeta(planId);
-        showMessage('方案已保存到数据库', 'success');
+        showMessage(`方案已${isUpdate ? '更新' : '保存'}到数据库`, 'success');
+        
+        console.log('=== 保存完成 ===');
+        return true;
         
     } catch (error) {
         console.error('保存失败:', error);
         updateSaveStatus(planId, 'error');
         showMessage(`保存失败: ${error.message}`, 'error');
+        return false;
     }
+}
+
+/**
+ * 获取当前客户ID
+ * @returns {number|null} 客户ID
+ */
+function getCurrentCustomerId() {
+    // 1. 尝试从全局变量获取
+    if (window.currentCustomerId && !isNaN(window.currentCustomerId) && window.currentCustomerId > 0) {
+        return parseInt(window.currentCustomerId);
+    }
+    
+    // 2. 尝试从URL参数获取
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlCustomerId = urlParams.get('customerId');
+    if (urlCustomerId && !isNaN(urlCustomerId) && parseInt(urlCustomerId) > 0) {
+        const customerId = parseInt(urlCustomerId);
+        window.currentCustomerId = customerId; // 缓存到全局变量
+        return customerId;
+    }
+    
+    // 3. 尝试从客户对象获取
+    if (window.currentCustomer && window.currentCustomer.ID) {
+        const customerId = parseInt(window.currentCustomer.ID);
+        if (!isNaN(customerId) && customerId > 0) {
+            window.currentCustomerId = customerId; // 缓存到全局变量
+            return customerId;
+        }
+    }
+    
+    console.error('无法获取有效的客户ID');
+    return null;
 }
 
 
@@ -11421,7 +11510,6 @@ function resetTranscription() {
 
         showMessage('转文字内容已重置', 'info');
     }
->>>>>>> feature-健康管理方案
 }
 
 // 在页面加载完成后显示迁移提示
@@ -11433,8 +11521,67 @@ if (document.readyState === 'loading') {
 
 // 导出主要函数到全局作用域以保持兼容性
 window.initializeCustomerHealth = initializeCustomerHealth;
+window.savePlan = savePlan;
+window.getCurrentCustomerId = getCurrentCustomerId;
 window.loadCustomerData = loadCustomerData;
 window.showMessage = showMessage;
+
+// 调试函数：测试新的保存功能
+window.testNewSavePlan = function(planId) {
+    console.log('=== 测试新的保存功能 ===');
+    
+    // 检查客户ID
+    const customerId = getCurrentCustomerId();
+    console.log('获取到的客户ID:', customerId);
+    
+    if (!customerId) {
+        console.error('客户ID无效，无法测试保存');
+        return false;
+    }
+    
+    // 检查方案数据
+    if (!planId) {
+        console.log('可用的方案ID:', Object.keys(healthPlans));
+        return false;
+    }
+    
+    const plan = healthPlans[planId];
+    if (!plan) {
+        console.error('方案不存在:', planId);
+        return false;
+    }
+    
+    console.log('测试方案数据:', {
+        planId,
+        planType: plan.type,
+        planTitle: plan.title,
+        hasDbId: !!plan.dbId,
+        hasEditor: !!tinymceEditors[planId]
+    });
+    
+    // 调用保存函数
+    return savePlan(planId);
+};
+
+// 调试函数：检查保存环境
+window.debugSaveEnvironment = function() {
+    console.log('=== 保存环境检查 ===');
+    
+    const customerId = getCurrentCustomerId();
+    console.log('1. 客户ID:', customerId);
+    console.log('2. 全局客户ID:', window.currentCustomerId);
+    console.log('3. 当前客户对象:', window.currentCustomer);
+    console.log('4. URL参数:', window.location.search);
+    console.log('5. 健康方案数量:', Object.keys(healthPlans).length);
+    console.log('6. 编辑器数量:', Object.keys(tinymceEditors).length);
+    
+    return {
+        customerId,
+        hasHealthPlans: Object.keys(healthPlans).length > 0,
+        hasEditors: Object.keys(tinymceEditors).length > 0,
+        environment: 'ready'
+    };
+};
 // 定义全局编辑功能函数
 window.editBasicInfo = function () {
     console.log('editBasicInfo被调用');
@@ -11671,4 +11818,164 @@ async function fetchDatabasePrompt(moduleId, typeId) {
         console.error('获取数据库提示词失败:', error);
         return null;
     }
+}
+
+// ==================== 新的保存功能 ====================
+
+/**
+ * 获取当前客户ID
+ * 从多个来源尝试获取客户ID，确保保存功能正常工作
+ */
+function getCurrentCustomerId() {
+    console.log('🔍 [SaveDebug] 开始获取客户ID...');
+    
+    // 1. 尝试从全局变量获取
+    if (window.currentCustomerId) {
+        console.log('✅ [SaveDebug] 从全局变量获取客户ID:', window.currentCustomerId);
+        return window.currentCustomerId;
+    }
+    
+    // 2. 尝试从URL参数获取
+    const urlParams = new URLSearchParams(window.location.search);
+    const customerIdFromUrl = urlParams.get('customerId');
+    if (customerIdFromUrl) {
+        console.log('✅ [SaveDebug] 从URL参数获取客户ID:', customerIdFromUrl);
+        window.currentCustomerId = customerIdFromUrl; // 缓存到全局变量
+        return customerIdFromUrl;
+    }
+    
+    // 3. 尝试从客户对象获取
+    if (window.currentCustomer && window.currentCustomer.id) {
+        console.log('✅ [SaveDebug] 从客户对象获取客户ID:', window.currentCustomer.id);
+        window.currentCustomerId = window.currentCustomer.id; // 缓存到全局变量
+        return window.currentCustomer.id;
+    }
+    
+    // 4. 尝试从页面元素获取
+    const customerIdElement = document.querySelector('[data-customer-id]');
+    if (customerIdElement) {
+        const customerId = customerIdElement.getAttribute('data-customer-id');
+        console.log('✅ [SaveDebug] 从页面元素获取客户ID:', customerId);
+        window.currentCustomerId = customerId; // 缓存到全局变量
+        return customerId;
+    }
+    
+    console.error('❌ [SaveDebug] 无法获取客户ID！');
+    console.log('🔍 [SaveDebug] 调试信息:');
+    console.log('  - window.currentCustomerId:', window.currentCustomerId);
+    console.log('  - URL参数:', Object.fromEntries(urlParams));
+    console.log('  - window.currentCustomer:', window.currentCustomer);
+    console.log('  - 页面元素:', customerIdElement);
+    
+    return null;
+}
+
+/**
+ * 调试保存功能 - 调用原有的savePlan函数
+ * 这个函数用于测试和调试保存功能
+ */
+async function debugSavePlan(planId) {
+    console.log('🧪 [SaveDebug] 开始调试保存功能:', planId);
+    
+    try {
+        // 检查方案是否存在
+        if (!window.healthPlans || !window.healthPlans[planId]) {
+            console.error('❌ [SaveDebug] 方案不存在:', planId);
+            showMessage('方案不存在', 'error');
+            return false;
+        }
+        
+        console.log('✅ [SaveDebug] 方案存在，调用原有保存函数...');
+        
+        // 调用原有的savePlan函数
+        const result = await savePlan(planId);
+        
+        if (result) {
+            console.log('✅ [SaveDebug] 保存成功');
+            showMessage('调试保存成功', 'success');
+        } else {
+            console.log('❌ [SaveDebug] 保存失败');
+            showMessage('调试保存失败', 'error');
+        }
+        
+        return result;
+        
+    } catch (error) {
+        console.error('❌ [SaveDebug] 调试保存过程中发生错误:', error);
+        showMessage(`调试保存失败：${error.message}`, 'error');
+        return false;
+    }
+}
+
+/**
+ * 调试保存环境
+ * 检查保存功能所需的各种环境变量和状态
+ */
+function debugSaveEnvironment() {
+    console.log('🔍 [SaveDebug] ========== 保存环境调试 ==========');
+    
+    // 检查客户ID
+    const customerId = getCurrentCustomerId();
+    console.log('👤 [SaveDebug] 客户ID:', customerId);
+    
+    // 检查全局变量
+    console.log('🌐 [SaveDebug] 全局变量:');
+    console.log('  - window.currentCustomerId:', window.currentCustomerId);
+    console.log('  - window.currentCustomer:', window.currentCustomer);
+    console.log('  - window.healthPlans:', window.healthPlans);
+    
+    // 检查URL参数
+    const urlParams = new URLSearchParams(window.location.search);
+    console.log('🔗 [SaveDebug] URL参数:', Object.fromEntries(urlParams));
+    
+    // 检查页面元素
+    const customerIdElement = document.querySelector('[data-customer-id]');
+    console.log('📄 [SaveDebug] 页面元素:', customerIdElement);
+    
+    // 检查方案数据
+    if (window.healthPlans) {
+        console.log('📋 [SaveDebug] 可用方案:');
+        Object.keys(window.healthPlans).forEach(planId => {
+            const plan = window.healthPlans[planId];
+            console.log(`  - ${planId}: ${plan.title || '未命名'} (${plan.status || '未知状态'})`);
+        });
+    } else {
+        console.log('❌ [SaveDebug] 未找到方案数据');
+    }
+    
+    console.log('🔍 [SaveDebug] ========== 调试完成 ==========');
+}
+
+/**
+ * 测试保存功能
+ * 可以测试特定方案或显示所有可用方案
+ */
+function testNewSavePlan(planId) {
+    console.log('🧪 [SaveDebug] ========== 测试保存功能 ==========');
+    
+    if (!window.healthPlans) {
+        console.error('❌ [SaveDebug] 未找到方案数据，请先加载方案');
+        return;
+    }
+    
+    if (planId) {
+        // 测试特定方案
+        console.log(`🎯 [SaveDebug] 测试方案: ${planId}`);
+        if (window.healthPlans[planId]) {
+            debugSavePlan(planId);
+        } else {
+            console.error(`❌ [SaveDebug] 方案不存在: ${planId}`);
+        }
+    } else {
+        // 显示所有可用方案
+        console.log('📋 [SaveDebug] 可用方案列表:');
+        Object.keys(window.healthPlans).forEach(id => {
+            const plan = window.healthPlans[id];
+            console.log(`  - ${id}: ${plan.title || '未命名'} (${plan.status || '未知状态'})`);
+        });
+        console.log('💡 [SaveDebug] 使用方法: testNewSavePlan("方案ID")');
+        console.log('💡 [SaveDebug] 或者使用: debugSavePlan("方案ID") 直接测试保存');
+    }
+    
+    console.log('🧪 [SaveDebug] ========== 测试完成 ==========');
 }
