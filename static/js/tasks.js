@@ -549,7 +549,7 @@ async function processLocalTaskCategories(taskDicts) {
             // 构建30天时间范围的筛选参数
             const defaultFilters = {
                 startDateTime: thirtyDaysAgo.toISOString(),
-                endDateTime: today.toISOString()
+                endDateTime: null
             };
 
             // 临时设置筛选条件
@@ -1730,7 +1730,7 @@ function filterTasks(tasks) {
  */
 function buildFilterQueryParams() {
     const params = new URLSearchParams();
-
+    console.log(currentFilters, 'currentFilters')
     if (currentFilters.startDateTime) {
         // 确保是Date对象，如果是字符串则转换为Date
         const startDate = currentFilters.startDateTime instanceof Date
@@ -1776,6 +1776,7 @@ function buildFilterQueryParams() {
 async function fetchFilteredTasks() {
     try {
         const queryParams = buildFilterQueryParams();
+        console.log(queryParams, 'queryParams')
         const url = `/followup-task/with-customer/filtered${queryParams ? '?' + queryParams : ''}`;
 
         console.log('调用筛选API:', url);
