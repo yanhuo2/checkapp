@@ -142,8 +142,18 @@ export class FollowupTaskService {
 
     // 时间范围筛选
     if (filterDto.startDateTime) {
-      whereConditions.push("t.startDateTime >= ?");
-      queryParams.push(new Date(filterDto.startDateTime));
+      const startDate = new Date(filterDto.startDateTime);
+      const todayBeijing = this.getTodayBeijingMorning();
+
+      // 如果传入的startDateTime小于北京时间的今天，则使用between查询
+      if (startDate < todayBeijing) {
+        whereConditions.push("t.startDateTime BETWEEN ? AND ?");
+        queryParams.push(startDate);
+        queryParams.push(todayBeijing);
+      } else {
+        whereConditions.push("t.startDateTime >= ?");
+        queryParams.push(startDate);
+      }
     }
 
     if (filterDto.endDateTime) {
@@ -780,5 +790,27 @@ export class FollowupTaskService {
       customerId,
     ]);
     return results.length > 0 ? results[0].ID : null;
+  }
+
+  /**
+   * 获取北京时间的今天早晨00点
+   * @returns Date 北京时间的今天早晨00点
+   */
+  private getTodayBeijingMorning(): Date {
+    const now = new Date();
+    // 获取北京时间的今天早晨00点
+    // 北京时区是UTC+8
+    const beijingTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    const todayMorning = new Date(
+      beijingTime.getFullYear(),
+      beijingTime.getMonth(),
+      beijingTime.getDate(),
+      0,
+      0,
+      0,
+      0
+    );
+    // 转换回UTC时间
+    return new Date(todayMorning.getTime() - 8 * 60 * 60 * 1000);
   }
 }
