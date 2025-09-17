@@ -169,7 +169,7 @@ function setDateRange(range) {
     }
 
     if (startTimeEl) startTimeEl.value = startDate.toISOString().slice(0, 16);
-    if (endTimeEl) endTimeEl.value = endDate.toISOString().slice(0, 16);
+    // if (endTimeEl) endTimeEl.value = endDate.toISOString().slice(0, 16);
 
     // 不自动应用筛选，等待用户点击筛选按钮
     console.log('时间范围已设置，请点击筛选按钮应用筛选条件');
