@@ -200,6 +200,27 @@ export class WebController {
     });
   }
 
+  @Get('/exam-comparison')
+  examComparison(@Req() req: Request, @Res() res: Response) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      return res.redirect('/login');
+    }
+
+    // 渲染体检记录对比页面
+    return res.render('exam-comparison', {
+      title: '体检记录对比 - 健康管理系统',
+      session: req.session,
+      path: '/exam-comparison',
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '李医生',
+        role: req.session['userRole'] || '健康管理师'
+      },
+      customerId: (req.query.customerId as string) || '1'
+    });
+  }
+
   @Get('/referral-print')
   @Render('referral-print')
   referralPrint(@Req() req: Request) {
