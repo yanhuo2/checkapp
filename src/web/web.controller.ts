@@ -431,6 +431,29 @@ export class WebController {
     };
   }
 
+  @Get('/followup-task-dict-settings')
+  @Render('followup-task-dict-settings')
+  followupTaskDictSettings(@Req() req: Request) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      return {
+        title: '随访任务类别设置 - 健康管理系统',
+        user: null,
+        session: { userId: null },
+      };
+    }
+
+    return {
+      title: '随访任务类别设置 - 健康管理系统',
+      user: {
+        name: req.session['name'] || '用户',
+        role: req.session['role'] || '系统管理员',
+        positionId: req.session['positionId'] || 1,
+      },
+      session: req.session,
+    };
+  }
+
   @Get('/wechat/motion')
   @Render('wechat/motion')
   wechatMotionGet(@Req() req: Request) {

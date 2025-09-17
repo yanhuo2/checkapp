@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随访任务类别设置 - 健康管理系统</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6.7.2 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/css/followup-task-dict-settings.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <%- include('partials/navigation', { currentPage: 'followup-task-dict-settings', user: user, session: session }) %>
+
+    <!-- 主内容区域 -->
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-12">
+                <!-- 页面标题 -->
+                <div class="page-header mb-4">
+                    <h2 class="page-title">
+                        <i class="fas fa-cog me-3"></i>随访任务类别设置
+                    </h2>
+                    <p class="page-subtitle text-muted">管理随访任务的类别、图标和颜色设置</p>
+                </div>
+
+                <!-- 创建/编辑表单区域 -->
+                <div class="card form-card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-plus-circle me-2"></i>
+                            <span id="form-title">创建新任务类别</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="task-dict-form" class="row g-3">
+                            <!-- 隐藏字段 -->
+                            <input type="hidden" id="task-dict-id" name="id">
+                            
+                            <!-- 基本信息 -->
+                            <div class="col-md-6">
+                                <label for="category" class="form-label">任务类别 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <select class="form-select" id="category" name="category" required>
+                                        <option value="">请选择类别</option>
+                                        <!-- 动态加载现有类别 -->
+                                    </select>
+                                    <button class="btn btn-outline-secondary" type="button" id="add-category-btn">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">选择现有类别或创建新类别</div>
+                            </div>
+
+                            <!-- 任务编码字段隐藏，由系统自动生成 -->
+                            <input type="hidden" id="code" name="code">
+
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">任务名称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="name" name="name" required 
+                                       placeholder="如：VIP检后随访任务" maxlength="100">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="weight_score" class="form-label">权重分值</label>
+                                <input type="number" class="form-control" id="weight_score" name="weight_score" 
+                                       min="1" max="100" value="5">
+                                <div class="form-text">用于工作量计算</div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="sort_order" class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                                       min="1" max="999" value="1">
+                                <div class="form-text">显示顺序</div>
+                            </div>
+
+                            <!-- 图标和颜色选择器 -->
+                            <div class="col-12">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">图标选择</label>
+                                        <div class="icon-selector-container">
+                                            <div class="selected-icon-preview">
+                                                <i id="selected-icon" class="fas fa-heart"></i>
+                                                <span id="selected-icon-text">fas fa-heart</span>
+                                            </div>
+                                            <button type="button" class="btn btn-outline-primary" id="icon-picker-btn">
+                                                <i class="fas fa-palette me-2"></i>选择图标
+                                            </button>
+                                            <input type="hidden" id="icon" name="icon" value="fas fa-heart">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">颜色选择</label>
+                                        <div class="color-selector-container">
+                                            <div class="selected-color-preview">
+                                                <div id="selected-color" class="color-preview" style="background-color: #dc3545;"></div>
+                                                <span id="selected-color-text">#dc3545</span>
+                                            </div>
+                                            <input type="color" class="form-control form-control-color" id="color" name="color" 
+                                                   value="#dc3545" title="选择颜色">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 表单按钮 -->
+                            <div class="col-12">
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary" id="save-btn">
+                                        <i class="fas fa-save me-2"></i>保存
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="cancel-btn">
+                                        <i class="fas fa-times me-2"></i>取消
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger" id="delete-btn" style="display: none;">
+                                        <i class="fas fa-trash me-2"></i>删除
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 现有类别列表 -->
+                <div class="card list-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>现有任务类别
+                        </h5>
+                        <div class="list-actions">
+                            <button class="btn btn-outline-primary btn-sm" id="refresh-btn">
+                                <i class="fas fa-sync-alt me-1"></i>刷新
+                            </button>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="show-disabled">
+                                <label class="form-check-label" for="show-disabled">显示禁用项</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="task-dict-table">
+                                <thead>
+                                    <tr>
+                                        <th width="5%">
+                                            <input type="checkbox" id="select-all" class="form-check-input">
+                                        </th>
+                                        <th width="8%">图标</th>
+                                        <th width="20%">类别</th>
+                                        <th width="25%">名称</th>
+                                        <th width="8%">权重</th>
+                                        <th width="8%">排序</th>
+                                        <th width="8%">状态</th>
+                                        <th width="15%">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="task-dict-tbody">
+                                    <!-- 动态加载数据 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- 批量操作 -->
+                        <div class="batch-actions mt-3" id="batch-actions" style="display: none;">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="text-muted">已选择 <span id="selected-count">0</span> 项</span>
+                                <button class="btn btn-outline-primary btn-sm" id="batch-edit-btn">
+                                    <i class="fas fa-edit me-1"></i>批量编辑
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" id="batch-delete-btn">
+                                    <i class="fas fa-trash me-1"></i>批量删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图标选择器模态框 -->
+    <div class="modal fade" id="iconPickerModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-palette me-2"></i>选择图标
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="icon-search mb-3">
+                        <input type="text" class="form-control" id="icon-search" placeholder="搜索图标...">
+                    </div>
+                    <div class="icon-categories" id="icon-categories">
+                        <!-- 动态加载图标分类 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirm-icon-btn">确认选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量编辑模态框 -->
+    <div class="modal fade" id="batchEditModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit me-2"></i>批量编辑
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="batch-edit-form">
+                        <div class="mb-3">
+                            <label for="batch-category" class="form-label">任务类别</label>
+                            <select class="form-select" id="batch-category" name="category">
+                                <option value="">不修改</option>
+                                <!-- 动态加载现有类别 -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-weight_score" class="form-label">权重分值</label>
+                            <input type="number" class="form-control" id="batch-weight_score" name="weight_score" 
+                                   min="1" max="100" placeholder="不修改">
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-sort_order" class="form-label">排序顺序</label>
+                            <input type="number" class="form-control" id="batch-sort_order" name="sort_order" 
+                                   min="1" max="999" placeholder="不修改">
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-is_active" class="form-label">状态</label>
+                            <select class="form-select" id="batch-is_active" name="is_active">
+                                <option value="">不修改</option>
+                                <option value="1">启用</option>
+                                <option value="0">禁用</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirm-batch-edit-btn">确认修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 自定义脚本 -->
+    <script src="/js/followup-task-dict-settings.js"></script>
+</body>
+</html>

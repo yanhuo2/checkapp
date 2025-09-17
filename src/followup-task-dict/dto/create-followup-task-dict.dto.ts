@@ -17,12 +17,13 @@ export class CreateFollowupTaskDictDto {
   category: string;
 
   @ApiProperty({
-    description: '任务编码，唯一标识，如"before_check"、"after_check_vip"等',
+    description: '任务编码，唯一标识，由系统自动生成',
     example: "after_check_vip",
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  code: string;
+  @IsOptional()
+  code?: string;
 
   @ApiProperty({
     description: '任务名称，如"检前提醒任务"、"VIP检后随访任务"等',

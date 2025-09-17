@@ -29,12 +29,12 @@
         // 定义角色常量
         const POSITION = {
             SUPER_ADMIN: 1,   // 超级管理员
-            DOCTOR: 2,        // 医生
+            HEALTH_MANAGER: 2, // 健管师
             SERVICE_MANAGER: 3 // 客服经理
         };
         
-        // 只有超级管理员和客服经理可以访问工具和统计数据
-        if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.SERVICE_MANAGER) { 
+        // 只有超级管理员、健管师和客服经理可以访问工具和统计数据
+        if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.HEALTH_MANAGER || positionId === POSITION.SERVICE_MANAGER) { 
         %>
         <div class="dropdown">
           <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">
@@ -43,6 +43,10 @@
           <div class="dropdown-menu">
             <a class="dropdown-item" href="/excel-import-v2">客户数据导入</a>
             <a class="dropdown-item" href="/bmi-calculator">BMI计算器</a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="/followup-task-dict-settings">
+              <i class="fas fa-cog me-2"></i>随访任务类别设置
+            </a>
           </div>
         </div>
 

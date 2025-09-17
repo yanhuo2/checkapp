@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   UseGuards,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -15,16 +16,19 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from "@nestjs/swagger";
 import { FollowupTaskDictService } from "./followup-task-dict.service";
 import { CreateFollowupTaskDictDto } from "./dto/create-followup-task-dict.dto";
 import { UpdateFollowupTaskDictDto } from "./dto/update-followup-task-dict.dto";
 import { FollowupTaskDict } from "./entities/followup-task-dict.entity";
 import { AuthGuard } from "../auth/auth.guard";
+import { FollowupTaskDictGuard } from "./guards/followup-task-dict.guard";
 
 @ApiTags("随访任务字典管理")
 @Controller("followup-task-dict")
-// @UseGuards(AuthGuard) // 暂时移除认证以便测试
+// @UseGuards(AuthGuard, FollowupTaskDictGuard) // 临时注释掉权限检查
+@ApiBearerAuth()
 export class FollowupTaskDictController {
   constructor(
     private readonly followupTaskDictService: FollowupTaskDictService
@@ -99,5 +103,53 @@ export class FollowupTaskDictController {
   @ApiResponse({ status: 404, description: "任务类型不存在" })
   async remove(@Param("id") id: string): Promise<void> {
     return this.followupTaskDictService.remove(+id);
+  }
+
+  @Get("all/including-disabled")
+  @ApiOperation({ summary: "获取所有任务类型（包括禁用的）" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    type: [FollowupTaskDict],
+  })
+  async findAllIncludingDisabled(): Promise<FollowupTaskDict[]> {
+    return this.followupTaskDictService.findAllIncludingDisabled();
+  }
+
+  @Post("batch-update")
+  @ApiOperation({ summary: "批量更新任务类型" })
+  @ApiResponse({ status: 200, description: "批量更新成功" })
+  async batchUpdate(
+    @Body() updateData: { ids: number[]; updates: Partial<UpdateFollowupTaskDictDto> }
+  ): Promise<void> {
+    return this.followupTaskDictService.batchUpdate(updateData.ids, updateData.updates);
+  }
+
+  @Post("validate-code")
+  @ApiOperation({ summary: "验证任务编码是否唯一" })
+  @ApiResponse({ status: 200, description: "验证结果" })
+  async validateCode(
+    @Body() data: { code: string; excludeId?: number }
+  ): Promise<{ isValid: boolean; message: string }> {
+    return this.followupTaskDictService.validateCode(data.code, data.excludeId);
+  }
+
+  @Get("available-icons")
+  @ApiOperation({ summary: "获取可用的Font Awesome图标列表" })
+  @ApiResponse({ status: 200, description: "获取成功" })
+  async getAvailableIcons(): Promise<{ category: string; icons: string[] }[]> {
+    return this.followupTaskDictService.getAvailableIcons();
+  }
+
+  @Get("debug-session")
+  @ApiOperation({ summary: "调试会话数据" })
+  async debugSession(@Req() req): Promise<any> {
+    return {
+      session: req.session,
+      userId: req.session?.userId,
+      positionId: req.session?.positionId,
+      userName: req.session?.userName,
+      userRole: req.session?.userRole,
+    };
   }
 }
