@@ -27,12 +27,14 @@
                     <div class="row mb-4">
                         <div class="col-12">
                             <div class="card filter-card">
-                                <div class="card-header" id="filter-header" aria-expanded="true" aria-controls="filterCollapse" style="cursor: pointer;">
+                                <div class="card-header" id="filter-header" aria-expanded="true"
+                                    aria-controls="filterCollapse" style="cursor: pointer;">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0">
                                             <i class="fas fa-filter me-2"></i>筛选条件
                                         </h6>
-                                        <i class="fas fa-chevron-down transition-rotate" id="filter-chevron" style="transform: rotate(180deg);"></i>
+                                        <i class="fas fa-chevron-down transition-rotate" id="filter-chevron"
+                                            style="transform: rotate(180deg);"></i>
                                     </div>
                                 </div>
                                 <div class="collapse show" id="filterCollapse">
@@ -66,11 +68,13 @@
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">客户姓名</label>
-                                                <input type="text" class="form-control" id="filter-customer-name" placeholder="请输入客户姓名">
+                                                <input type="text" class="form-control" id="filter-customer-name"
+                                                    placeholder="请输入客户姓名">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">手机号码</label>
-                                                <input type="text" class="form-control" id="filter-customer-phone" placeholder="请输入手机号码">
+                                                <input type="text" class="form-control" id="filter-customer-phone"
+                                                    placeholder="请输入手机号码">
                                             </div>
                                         </div>
                                         <div class="row align-items-center mt-3">
@@ -500,43 +504,10 @@
             document.addEventListener('DOMContentLoaded', async function () {
                 try {
                     // 显示加载中状态
-                    showLoadingState();
+                    showLoadingState('正在初始化应用...');
 
                     // 等待脚本加载完成
                     await new Promise(resolve => setTimeout(resolve, 500));
-
-                    // 只使用本地API数据源
-                    console.log('初始化本地API数据源...');
-                    try {
-                        if (typeof switchDataSource === 'function') {
-                            await switchDataSource(true); // useLocalAPI=true
-                            console.log('本地API初始化成功');
-                        }
-                    } catch (error) {
-                        console.error('本地API初始化失败:', error);
-                        throw error;
-                    }
-
-                    // 隐藏加载状态
-                    hideLoadingState();
-
-                    // 加载筛选选项
-                    if (typeof loadTaskTypeFilterOptions === 'function') {
-                        await loadTaskTypeFilterOptions();
-                    }
-
-                    // 数据源初始化完成后，显示页面
-                    const hash = window.location.hash.substring(1); // 去掉 # 号
-                    if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
-                        if (typeof showPage === 'function') {
-                            showPage(hash);
-                        }
-                    } else {
-                        // 默认显示随访任务页面
-                        if (typeof showPage === 'function') {
-                            showPage('tasks');
-                        }
-                    }
 
                     // 检查会话状态，如果会话有效则初始化数据源
                     // 如果会话无效，等待登录成功后再初始化
@@ -580,38 +551,46 @@
                 // 显示加载中状态
                 showLoadingState('正在初始化数据源...');
 
-                // 等待脚本加载完成
-                await new Promise(resolve => setTimeout(resolve, 500));
-
-                // 只使用本地API数据源
-                console.log('初始化本地API数据源...');
                 try {
+                    // 等待脚本加载完成
+                    await new Promise(resolve => setTimeout(resolve, 500));
+
+                    // 只使用本地API数据源
+                    console.log('初始化本地API数据源...');
                     if (typeof switchDataSource === 'function') {
                         await switchDataSource(true);
                         console.log('本地API 初始化成功');
                     }
+
+                    // 加载筛选选项
+                    if (typeof loadTaskTypeFilterOptions === 'function') {
+                        await loadTaskTypeFilterOptions();
+                    }
+
+                    // 标记应用已初始化
+                    window.isAppInitialized = true;
+
+                    // 数据源初始化完成后，显示页面
+                    const hash = window.location.hash.substring(1); // 去掉 # 号
+                    if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
+                        if (typeof showPage === 'function') {
+                            showPage(hash);
+                        }
+                    } else {
+                        // 默认显示随访任务页面
+                        if (typeof showPage === 'function') {
+                            showPage('tasks');
+                        }
+                    }
                 } catch (error) {
-                    console.error('本地API 初始化失败:', error);
-                    throw error;
-                }
+                    console.error('应用初始化失败:', error);
 
-                // 隐藏加载状态
-                hideLoadingState();
-
-                // 标记应用已初始化
-                window.isAppInitialized = true;
-
-                // 数据源初始化完成后，显示页面
-                const hash = window.location.hash.substring(1); // 去掉 # 号
-                if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
-                    if (typeof showPage === 'function') {
-                        showPage(hash);
-                    }
-                } else {
-                    // 默认显示随访任务页面
-                    if (typeof showPage === 'function') {
-                        showPage('tasks');
-                    }
+                    // 其他错误显示通用错误信息
+                    hideLoadingState();
+                    return;
+                } finally {
+                    // 确保loading状态被移除
+                    hideLoadingState();
                 }
             }
 
@@ -630,8 +609,18 @@
                     return;
                 }
 
+                // 检查是否已存在loading overlay，如果存在则更新消息
+                let loadingOverlay = document.getElementById('global-loading-overlay');
+                if (loadingOverlay) {
+                    const messageElement = loadingOverlay.querySelector('.loading-message');
+                    if (messageElement) {
+                        messageElement.textContent = message;
+                    }
+                    return;
+                }
+
                 // 创建全局加载遮罩
-                const loadingOverlay = document.createElement('div');
+                loadingOverlay = document.createElement('div');
                 loadingOverlay.id = 'global-loading-overlay';
                 loadingOverlay.style.cssText = `
                 position: fixed;
@@ -704,6 +693,9 @@
             }
 
             function showErrorState(message) {
+                // 先隐藏loading状态
+                hideLoadingState();
+
                 const errorOverlay = document.createElement('div');
                 errorOverlay.id = 'global-error-overlay';
                 errorOverlay.style.cssText = `
@@ -856,7 +848,7 @@
 
                     // 手动处理点击事件，避免冲突
                     if (filterHeader) {
-                        filterHeader.addEventListener('click', function(e) {
+                        filterHeader.addEventListener('click', function (e) {
                             e.preventDefault();
                             bsCollapse.toggle();
                         });
@@ -864,10 +856,10 @@
                 } else {
                     // 如果Bootstrap不可用，使用简单的显示/隐藏
                     if (filterHeader && filterCollapse) {
-                        filterHeader.addEventListener('click', function(e) {
+                        filterHeader.addEventListener('click', function (e) {
                             e.preventDefault();
                             const isExpanded = filterCollapse.classList.contains('show');
-                            
+
                             if (isExpanded) {
                                 filterCollapse.classList.remove('show');
                                 if (filterChevron) {
@@ -918,14 +910,14 @@
 
                         // 如果users是数组，直接使用；如果不是，可能需要访问某个属性
                         const userList = Array.isArray(users) ? users : (users.data || users.users || []);
-                        
+
                         // 添加健管师选项
                         userList.forEach(user => {
                             const option = document.createElement('option');
                             // 兼容不同的用户数据结构
                             const userId = user.ID || user.id;
                             const userName = user.Name || user.name || user.username;
-                            
+
                             if (userId && userName) {
                                 option.value = userId;
                                 option.textContent = userName;
@@ -946,13 +938,13 @@
                 document.querySelectorAll('.btn-outline-primary').forEach(btn => {
                     btn.classList.remove('active');
                 });
-                
+
                 // 给当前按钮添加active类
                 button.classList.add('active');
 
                 const startTimeInput = document.getElementById('filter-start-time');
                 const endTimeInput = document.getElementById('filter-end-time');
-                
+
                 const now = new Date();
                 let startTime = new Date();
                 let endTime = new Date();

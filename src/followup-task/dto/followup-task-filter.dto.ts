@@ -1,0 +1,101 @@
+import { ApiProperty } from "@nestjs/swagger";
+import { IsOptional, IsString, IsDateString, IsNumber } from "class-validator";
+import { Transform } from "class-transformer";
+
+/**
+ * 随访任务筛选参数DTO
+ */
+export class FollowupTaskFilterDto {
+  @ApiProperty({
+    description: "开始时间",
+    required: false,
+    example: "2024-01-01T00:00:00.000Z",
+  })
+  @IsOptional()
+  @IsDateString()
+  startDateTime?: string;
+
+  @ApiProperty({
+    description: "结束时间",
+    required: false,
+    example: "2024-12-31T23:59:59.999Z",
+  })
+  @IsOptional()
+  @IsDateString()
+  endDateTime?: string;
+
+  @ApiProperty({
+    description: "任务状态",
+    required: false,
+    example: "pending",
+  })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiProperty({
+    description: "任务类型ID",
+    required: false,
+    example: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value ? parseInt(value) : undefined))
+  @IsNumber()
+  taskType?: number;
+
+  @ApiProperty({
+    description: "客户姓名",
+    required: false,
+    example: "张三",
+  })
+  @IsOptional()
+  @IsString()
+  customerName?: string;
+
+  @ApiProperty({
+    description: "客户手机号",
+    required: false,
+    example: "13800138000",
+  })
+  @IsOptional()
+  @IsString()
+  customerPhone?: string;
+
+  @ApiProperty({
+    description: "健管师ID",
+    required: false,
+    example: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value ? parseInt(value) : undefined))
+  @IsNumber()
+  staffId?: number;
+
+  @ApiProperty({
+    description: "院区ID",
+    required: false,
+    example: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value ? parseInt(value) : undefined))
+  @IsNumber()
+  groupId?: number;
+
+  @ApiProperty({
+    description: "任务优先级",
+    required: false,
+    example: "high",
+  })
+  @IsOptional()
+  @IsString()
+  priority?: string;
+
+  @ApiProperty({
+    description: "联系方式",
+    required: false,
+    example: "phone",
+  })
+  @IsOptional()
+  @IsString()
+  contactMethod?: string;
+}

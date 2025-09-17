@@ -20,6 +20,7 @@ import {
 import { FollowupTaskService } from "./followup-task.service";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
+import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
 
@@ -57,6 +58,18 @@ export class FollowupTaskController {
   })
   async findAllWithCustomer(): Promise<any[]> {
     return this.FollowupTaskService.findAllWithCustomer();
+  }
+
+  @Get("with-customer/filtered")
+  @ApiOperation({ summary: "根据筛选条件获取随访任务（包含客户信息）" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+  })
+  async findAllWithCustomerFiltered(
+    @Query() filterDto: FollowupTaskFilterDto
+  ): Promise<any[]> {
+    return this.FollowupTaskService.findAllWithCustomerFiltered(filterDto);
   }
 
   @Get("by-date-range")

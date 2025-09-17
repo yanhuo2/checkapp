@@ -385,7 +385,7 @@ body {
 
 /* 任务分类滚动容器 */
 .task-categories-scroll {
-    max-height: calc(100vh - 300px);
+    max-height: calc(100vh - 520px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;

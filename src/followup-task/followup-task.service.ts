@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Between, Repository } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
+import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 
 @Injectable()
@@ -70,6 +71,180 @@ export class FollowupTaskService {
     `;
 
     const results = await this.FollowupTaskRepository.query(query);
+
+    // 转换结果格式
+    return results.map((row) => {
+      const task = {
+        id: row.id,
+        dict_id: row.dict_id,
+        customer_id: row.customer_id,
+        staff_id: row.staff_id,
+        staff_name: row.staff_name,
+        status: row.status,
+        priority: row.priority,
+        scheduled_time: row.scheduled_time,
+        completed_time: row.completed_time,
+        call_duration: row.call_duration,
+        result: row.result,
+        contact_method: row.contact_method,
+        next_followup_time: row.next_followup_time,
+        customer_rate: row.customer_rate,
+        has_recording: row.has_recording,
+        recording_id: row.recording_id,
+        notes: row.notes,
+        weight_score: row.weight_score,
+        create_time: row.create_time,
+        update_time: row.update_time,
+        order_id: row.order_id,
+        startDateTime: row.startDateTime,
+        endDateTime: row.endDateTime,
+        group_id: row.group_id,
+        followup_type_name: row.followup_type_name,
+        // 随访记录相关字段
+        last_call_time: row.last_call_time,
+        latest_call_duration: row.call_duration,
+        latest_contact_result: row.contact_result,
+        latest_customer_cooperation: row.customer_cooperation,
+        customer: row.customer_ID
+          ? {
+              ID: row.customer_ID,
+              customerId: row.customer_Customer_Number,
+              name: row.customer_name,
+              gender: row.customer_gender,
+              birthday: row.customer_birthday,
+              status: row.customer_status,
+              email: row.customer_email,
+              address: row.customer_address,
+              occupation: row.customer_occupation,
+              marital_status: row.customer_marital_status,
+              insurance_type: row.customer_insurance_type,
+              blood_type: row.customer_blood_type,
+              emergency_contact: row.customer_emergency_contact,
+              emergency_phone: row.customer_emergency_phone,
+              phone: row.customer_phone,
+            }
+          : null,
+      };
+
+      return task;
+    });
+  }
+
+  /**
+   * 根据筛选条件获取随访任务（包含客户信息）
+   */
+  async findAllWithCustomerFiltered(
+    filterDto: FollowupTaskFilterDto
+  ): Promise<any[]> {
+    // 构建WHERE条件
+    const whereConditions = [];
+    const queryParams = [];
+
+    // 时间范围筛选
+    if (filterDto.startDateTime) {
+      whereConditions.push("t.startDateTime >= ?");
+      queryParams.push(new Date(filterDto.startDateTime));
+    }
+
+    if (filterDto.endDateTime) {
+      whereConditions.push("t.endDateTime <= ?");
+      queryParams.push(new Date(filterDto.endDateTime));
+    }
+
+    // 任务状态筛选
+    if (filterDto.status) {
+      whereConditions.push("t.status = ?");
+      queryParams.push(filterDto.status);
+    }
+
+    // 任务类型筛选
+    if (filterDto.taskType) {
+      whereConditions.push("t.dict_id = ?");
+      queryParams.push(filterDto.taskType);
+    }
+
+    // 客户姓名筛选
+    if (filterDto.customerName) {
+      whereConditions.push("c.name LIKE ?");
+      queryParams.push(`%${filterDto.customerName}%`);
+    }
+
+    // 客户手机号筛选
+    if (filterDto.customerPhone) {
+      whereConditions.push("cp.Phone LIKE ?");
+      queryParams.push(`%${filterDto.customerPhone}%`);
+    }
+
+    // 健管师筛选
+    if (filterDto.staffId) {
+      whereConditions.push("t.staff_id = ?");
+      queryParams.push(filterDto.staffId);
+    }
+
+    // 院区筛选
+    if (filterDto.groupId) {
+      whereConditions.push("t.group_id = ?");
+      queryParams.push(filterDto.groupId);
+    }
+
+    // 优先级筛选
+    if (filterDto.priority) {
+      whereConditions.push("t.priority = ?");
+      queryParams.push(filterDto.priority);
+    }
+
+    // 联系方式筛选
+    if (filterDto.contactMethod) {
+      whereConditions.push("t.contact_method = ?");
+      queryParams.push(filterDto.contactMethod);
+    }
+
+    const whereClause =
+      whereConditions.length > 0
+        ? "WHERE " + whereConditions.join(" AND ")
+        : "";
+
+    // 构建完整查询
+    const query = `
+      SELECT 
+        t.*,
+        u.Name as staff_name,
+        d.name as followup_type_name,
+        c.ID as customer_ID,
+        c.Customer_Number as customer_Customer_Number,
+        c.name as customer_name,
+        c.gender as customer_gender,
+        c.birthday as customer_birthday,
+        c.status as customer_status,
+        c.email as customer_email,
+        c.address as customer_address,
+        c.occupation as customer_occupation,
+        c.marital_status as customer_marital_status,
+        c.insurance_type as customer_insurance_type,
+        c.blood_type as customer_blood_type,
+        c.emergency_contact as customer_emergency_contact,
+        c.emergency_phone as customer_emergency_phone,
+        cp.Phone as customer_phone,
+        fr.create_time as last_call_time,
+        fr.call_duration,
+        fr.contact_result,
+        fr.customer_cooperation
+        FROM Followup_Task t
+        LEFT JOIN User u ON t.staff_id = u.ID
+        LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+        LEFT JOIN Customer c ON t.customer_id = c.ID
+        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
+          AND fr.create_time = (
+            SELECT MAX(create_time) 
+            FROM Followup_Record fr2 
+            WHERE fr2.task_id = t.id
+          )
+        ${whereClause}
+        ORDER BY t.startDateTime DESC, t.priority DESC
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, queryParams);
 
     // 转换结果格式
     return results.map((row) => {
