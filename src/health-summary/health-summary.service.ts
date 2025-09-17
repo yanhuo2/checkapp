@@ -1,9 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { HttpService } from '@nestjs/axios';
 import { CheckinRecord } from '../checkin-record/entities/checkin-record.entity';
 import { CheckinGoal } from '../checkin-goal/entities/checkin-goal.entity';
 import { Customer } from '../customer/entities/customer.entity';
+import { HealthRecordService } from '../health-record/health-record.service';
 
 @Injectable()
 export class HealthSummaryService {
@@ -16,6 +19,9 @@ export class HealthSummaryService {
     private readonly checkinGoalRepository: Repository<CheckinGoal>,
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
+    private readonly healthRecordService: HealthRecordService,
+    private readonly configService: ConfigService,
+    private readonly httpService: HttpService,
   ) {}
 
   async getDailySummary(phone: string, date: string): Promise<any> {
@@ -591,5 +597,302 @@ export class HealthSummaryService {
       phone,
       phone,
     ]);
+  }
+
+  /**
+   * 通过手机号码获取客户ID
+   * @param phone 手机号码
+   * @returns 客户ID
+   */
+  async getCustomerIdByPhone(phone: string): Promise<number | null> {
+    try {
+      const query = `
+        SELECT c.ID as customer_id
+        FROM Customer c
+        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        WHERE cp.Phone = ?
+        LIMIT 1
+      `;
+      
+      const result = await this.customerRepository.query(query, [phone]);
+      
+      if (result && result.length > 0) {
+        return result[0].customer_id;
+      }
+      
+      return null;
+    } catch (error) {
+      this.logger.error(`通过手机号码获取客户ID失败: ${error.message}`, error.stack);
+      return null;
+    }
+  }
+
+  /**
+   * 生成健康管理方案
+   * @param customerId 客户ID
+   * @param planType 方案类型
+   * @returns 健康管理方案
+   */
+  async generateHealthPlan(customerId: number, planType: string): Promise<any> {
+    try {
+      this.logger.log(`开始为客户 ${customerId} 生成 ${planType} 健康管理方案`);
+
+      // 1. 获取客户的完整健康档案
+      const healthRecord = await this.healthRecordService.getHealthRecord(
+        null, // customerNumber
+        null, // name
+        customerId, // customerId
+        null, // orderId
+        {
+          includeBasicInfo: true,
+          includeMedicalHistory: true,
+          includeMedication: true,
+          includeLifestyle: true,
+          includePhysicalExam: true,
+          includeExam: true,
+          includeSurvey: true,
+          includeSummaries: true,
+        }
+      );
+
+      // 2. 构建发送给 Dify 的提示词
+      const prompt = this.buildHealthPlanPrompt(healthRecord, planType);
+
+      // 3. 调用 Dify API 生成健康管理方案
+      const healthPlan = await this.callDifyAPI(prompt);
+
+      // 4. 构建响应数据
+      const response = {
+        success: true,
+        message: '健康管理方案生成成功',
+        data: {
+          customerId,
+          planType,
+          healthPlan,
+          generatedAt: new Date().toISOString(),
+        },
+      };
+
+      this.logger.log(`客户 ${customerId} 的 ${planType} 健康管理方案生成成功`);
+      return response;
+
+    } catch (error) {
+      this.logger.error(`生成健康管理方案失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 构建健康管理方案提示词
+   * @param healthRecord 健康档案数据
+   * @param planType 方案类型
+   * @returns 提示词字符串
+   */
+  private buildHealthPlanPrompt(healthRecord: any, planType: string): string {
+    const { basicInfo, medicalHistory, medication, lifestyle, physicalExam, exam, survey, summaries } = healthRecord;
+
+    let prompt = `请根据以下客户健康档案信息，生成一份专业的${planType}健康管理方案。\n\n`;
+
+    // 基本信息
+    if (basicInfo) {
+      prompt += `客户基本信息：\n`;
+      prompt += `- 姓名：${basicInfo.name || '未知'}\n`;
+      prompt += `- 性别：${basicInfo.gender || '未知'}\n`;
+      prompt += `- 年龄：${basicInfo.birthday ? this.calculateAge(basicInfo.birthday) : '未知'}岁\n`;
+      prompt += `- 血型：${basicInfo.bloodType || '未知'}\n`;
+      prompt += `- 职业：${basicInfo.occupation || '未知'}\n\n`;
+    }
+
+    // 既往病史
+    if (medicalHistory && medicalHistory.length > 0) {
+      prompt += `既往病史：\n`;
+      medicalHistory.forEach((history: any, index: number) => {
+        prompt += `- ${index + 1}. ${history.disease_name || '未知疾病'}（${history.diagnosis_date || '未知日期'}）\n`;
+        if (history.treatment_method) {
+          prompt += `  治疗方式：${history.treatment_method}\n`;
+        }
+        if (history.current_status) {
+          prompt += `  当前状态：${history.current_status}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 用药信息
+    if (medication && medication.length > 0) {
+      prompt += `当前用药：\n`;
+      medication.forEach((med: any, index: number) => {
+        prompt += `- ${index + 1}. ${med.medication_name || '未知药物'}\n`;
+        if (med.dosage) {
+          prompt += `  剂量：${med.dosage}\n`;
+        }
+        if (med.frequency) {
+          prompt += `  频次：${med.frequency}\n`;
+        }
+        if (med.start_date) {
+          prompt += `  开始时间：${med.start_date}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 生活方式
+    if (lifestyle && lifestyle.length > 0) {
+      prompt += `生活方式：\n`;
+      lifestyle.forEach((life: any, index: number) => {
+        prompt += `- ${index + 1}. ${life.lifestyle_type || '未知类型'}\n`;
+        if (life.description) {
+          prompt += `  描述：${life.description}\n`;
+        }
+        if (life.frequency) {
+          prompt += `  频率：${life.frequency}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 体检记录
+    if (physicalExam && physicalExam.length > 0) {
+      prompt += `体检记录：\n`;
+      physicalExam.forEach((exam: any, index: number) => {
+        prompt += `- ${index + 1}. 体检日期：${exam.exam_date || '未知'}\n`;
+        if (exam.height) {
+          prompt += `  身高：${exam.height}cm\n`;
+        }
+        if (exam.weight) {
+          prompt += `  体重：${exam.weight}kg\n`;
+        }
+        if (exam.bmi) {
+          prompt += `  BMI：${exam.bmi}\n`;
+        }
+        if (exam.blood_pressure) {
+          prompt += `  血压：${exam.blood_pressure}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 检查项目
+    if (exam && exam.length > 0) {
+      prompt += `检查项目：\n`;
+      exam.forEach((item: any, index: number) => {
+        prompt += `- ${index + 1}. ${item.exam_name || '未知项目'}\n`;
+        if (item.result) {
+          prompt += `  结果：${item.result}\n`;
+        }
+        if (item.reference_range) {
+          prompt += `  参考范围：${item.reference_range}\n`;
+        }
+        if (item.is_abnormal !== undefined) {
+          prompt += `  是否异常：${item.is_abnormal ? '是' : '否'}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 问卷信息
+    if (survey && survey.length > 0) {
+      prompt += `问卷信息：\n`;
+      survey.forEach((item: any, index: number) => {
+        prompt += `- ${index + 1}. ${item.question || '未知问题'}\n`;
+        if (item.answer) {
+          prompt += `  答案：${item.answer}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 阳性小结
+    if (summaries && summaries.length > 0) {
+      prompt += `阳性小结：\n`;
+      summaries.forEach((summary: any, index: number) => {
+        prompt += `- ${index + 1}. ${summary.summary_content || '未知内容'}\n`;
+        if (summary.risk_level) {
+          prompt += `  风险等级：${summary.risk_level}\n`;
+        }
+      });
+      prompt += '\n';
+    }
+
+    // 方案要求
+    prompt += `请基于以上信息，生成一份详细的${planType}健康管理方案，包括：\n`;
+    prompt += `1. 风险评估：根据客户健康状况评估${planType}相关风险\n`;
+    prompt += `2. 预防措施：针对性的预防建议和措施\n`;
+    prompt += `3. 生活方式建议：饮食、运动、作息等具体建议\n`;
+    prompt += `4. 监测指标：需要定期监测的健康指标\n`;
+    prompt += `5. 复查建议：建议的复查时间和项目\n`;
+    prompt += `6. 注意事项：特别需要注意的健康事项\n\n`;
+    prompt += `请用专业但易懂的语言描述，确保客户能够理解和执行。`;
+
+    return prompt;
+  }
+
+  /**
+   * 调用 Dify API 生成健康管理方案
+   * @param prompt 提示词
+   * @returns 生成的健康管理方案
+   */
+  private async callDifyAPI(prompt: string): Promise<any> {
+    try {
+      // 这里应该调用实际的 Dify API
+      // 目前返回模拟数据，实际使用时需要替换为真实的 API 调用
+      this.logger.log('调用 Dify API 生成健康管理方案');
+      
+      // 模拟 API 调用延迟
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // 返回模拟的健康管理方案
+      return {
+        riskAssessment: '基于客户健康状况的${planType}风险评估',
+        preventionMeasures: '针对性的预防建议和措施',
+        lifestyleRecommendations: '饮食、运动、作息等具体建议',
+        monitoringIndicators: '需要定期监测的健康指标',
+        followUpRecommendations: '建议的复查时间和项目',
+        precautions: '特别需要注意的健康事项'
+      };
+      
+      // 实际使用时，应该这样调用：
+      /*
+      const response = await this.httpService.post(
+        'https://api.dify.ai/v1/chat-messages',
+        {
+          inputs: {},
+          query: prompt,
+          response_mode: 'blocking',
+          user: 'system'
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${this.configService.get('DIFY_API_KEY')}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      ).toPromise();
+      
+      return response.data.answer;
+      */
+      
+    } catch (error) {
+      this.logger.error(`调用 Dify API 失败: ${error.message}`, error.stack);
+      throw new Error(`AI 服务调用失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 计算年龄
+   * @param birthday 生日
+   * @returns 年龄
+   */
+  private calculateAge(birthday: string): number {
+    const birthDate = new Date(birthday);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
   }
 }

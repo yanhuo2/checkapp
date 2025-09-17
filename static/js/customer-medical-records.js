@@ -2211,7 +2211,7 @@ class CustomerMedicalRecords {
     try {
       // 获取当前客户ID
       const urlParams = new URLSearchParams(window.location.search);
-      const customerId = urlParams.get('customerId') || '1646';
+      const customerId = urlParams.get('customerId');
       
       // 获取summaryId
       const summaryId = indicatorElement.getAttribute('data-summary-id');
@@ -2383,4 +2383,24 @@ window.downloadReport = function (reportUrl) {
 
 window.openElectronicReport = function (examId, category) {
   return window.customerMedicalRecords.openElectronicReport(examId, category);
+};
+
+// 打开体检记录对比页面
+window.openExamComparison = function() {
+  // 获取当前客户ID
+  const urlParams = new URLSearchParams(window.location.search);
+  const customerId = urlParams.get('customerId') || window.currentCustomerId;
+  
+  if (!customerId) {
+    if (typeof showMessage === 'function') {
+      showMessage('无法获取客户ID，请刷新页面重试', 'error');
+    } else {
+      alert('无法获取客户ID，请刷新页面重试');
+    }
+    return;
+  }
+  
+  // 在新标签页中打开体检对比页面
+  const comparisonUrl = `/exam-comparison?customerId=${customerId}`;
+  window.open(comparisonUrl, '_blank');
 };

@@ -200,6 +200,27 @@ export class WebController {
     });
   }
 
+  @Get('/exam-comparison')
+  examComparison(@Req() req: Request, @Res() res: Response) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      return res.redirect('/login');
+    }
+
+    // 渲染体检记录对比页面
+    return res.render('exam-comparison', {
+      title: '体检记录对比 - 健康管理系统',
+      session: req.session,
+      path: '/exam-comparison',
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '李医生',
+        role: req.session['userRole'] || '健康管理师'
+      },
+      customerId: (req.query.customerId as string) || '1'
+    });
+  }
+
   @Get('/referral-print')
   @Render('referral-print')
   referralPrint(@Req() req: Request) {
@@ -311,6 +332,59 @@ export class WebController {
         message: '生成随访话术失败，请稍后重试'
       };
     }
+  }
+
+  /**
+   * AI生成健康管理方案
+   */
+  @Post('/api/ai/generate-health-plan')
+  async generateHealthPlan(@Body() body: any) {
+    try {
+      const { model, systemPrompt, userPrompt, planId } = body;
+      
+      if (!model || !systemPrompt || !userPrompt || !planId) {
+        return {
+          success: false,
+          message: '缺少必要参数'
+        };
+      }
+
+      // 验证模型是否可用
+      const availableModels = ['qwen-plus', 'qwen-turbo', 'deepseek-r1'];
+      if (!availableModels.includes(model)) {
+        return {
+          success: false,
+          message: '选择的AI模型不可用'
+        };
+      }
+
+      // 调用AI服务
+      const result = await this.webService.AI_query(systemPrompt, userPrompt, 'health-plan', model);
+      
+      if (result.error) {
+        return {
+          success: false,
+          message: result.message || 'AI服务暂时不可用'
+        };
+      }
+
+      return {
+        success: true,
+        data: {
+          content: result.Result,
+          model: model,
+          planId: planId,
+          timestamp: new Date().toISOString()
+        }
+      };
+
+    } catch (error) {
+      console.error('生成健康管理方案失败:', error);
+      return {
+        success: false,
+        message: '生成健康管理方案失败，请稍后重试'
+      };
+      }
   }
 
   @Get('/Record')

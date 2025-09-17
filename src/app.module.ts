@@ -73,7 +73,6 @@ import {
   HospitalApiController,
 } from "./hospital/hospital.controller";
 import { SurveyResponseModule } from "./survey-response/survey-response.module";
-
 import { CustomerRelationshipModule } from "./customer-relationship/customer-relationship.module";
 import { AiScriptModule } from "./ai-script/ai-script.module";
 import { HealthRecordModule } from "./health-record/health-record.module";
@@ -84,6 +83,7 @@ import { TcccModule } from "./tccc/tccc.module";
 import { TelRecordModule } from "./tel-record/tel-record.module";
 import { FileModule } from "./file/file.module";
 import { OrderSyncModule } from "./order-sync/order-sync.module";
+import { HealthPlanModule } from "./health-plan/health-plan.module";
 
 @Module({
   imports: [
@@ -186,7 +186,6 @@ import { OrderSyncModule } from "./order-sync/order-sync.module";
     SurveyResponseModule,
 
     CustomerRelationshipModule,
-
     AiScriptModule,
     HealthRecordModule,
     FollowupTaskModule,
@@ -196,6 +195,7 @@ import { OrderSyncModule } from "./order-sync/order-sync.module";
     TelRecordModule,
     FileModule,
     OrderSyncModule,
+    HealthPlanModule,
   ],
   controllers: [
     AppController,

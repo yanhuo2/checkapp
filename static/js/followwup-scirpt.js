@@ -92,8 +92,6 @@ function getCustomerIdFromUrl() {
         const urlParams = new URLSearchParams(window.location.search);
         const customerId = urlParams.get('customerId');
 
-        return customerId
-        
         console.log('getCustomerIdFromUrl - 原始customerId值:', customerId);
         console.log('getCustomerIdFromUrl - customerId类型:', typeof customerId);
         console.log('getCustomerIdFromUrl - customerId是否为空:', !customerId);
@@ -3025,9 +3023,9 @@ function initializeCustomerId() {
         return;
     }
     
-    // 5. 使用默认值
-    window.currentCustomerId = 3981;
-    console.log('⚠️ 使用默认客户ID:', window.currentCustomerId);
+    // 5. 无法获取客户ID，记录警告
+    console.warn('⚠️ 无法获取客户ID，请确保URL中包含customerId参数');
+    window.currentCustomerId = null;
     
     console.log('=== 初始化客户ID结束 ===');
 }
