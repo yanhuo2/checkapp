@@ -12,8 +12,7 @@
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
     
-    <!-- TinyMCE 富文本编辑器 -->
-    <script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
+    <!-- TinyMCE 富文本编辑器 (本地版本) -->
     
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
@@ -2131,7 +2130,7 @@
         // TinyMCE 配置
         const tinymceConfig = {
             language: 'zh-Hans',
-            language_url: '/public/js/tinymce/langs/zh-Hans.js',
+            language_url: '/static/vendor/tinymce/langs/zh-Hans.js',
             plugins: 'lists link image table code help wordcount',
             toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | outdent indent | link | removeformat | help',
             menubar: false,

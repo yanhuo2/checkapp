@@ -1,6 +1,7 @@
 let currentAIScript = null;
 let selectedPresetScript = null;
 let aiScriptModalInstance = null; // 存储AI话术模态框实例
+let pendingFloatingContent = null; // 待传递的浮动编辑器内容
 
 // 全局随访类型映射表
 let globalFollowupTypeMap = {};
@@ -303,6 +304,10 @@ function initializeScriptGenerator() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM加载完成，设置模态框事件监听器');
     
+    // 🔥 初始化清理：确保页面加载时全局标志为空
+    pendingFloatingContent = null;
+    console.log('🧹 页面加载时清理全局标志');
+    
     // 监听AI话术模态框的显示和隐藏事件
     const aiScriptModal = document.getElementById('aiScriptModal');
     if (aiScriptModal) {
@@ -339,6 +344,13 @@ document.addEventListener('DOMContentLoaded', function() {
         // 监听模态框隐藏事件，用于清理资源
         aiScriptModal.addEventListener('hidden.bs.modal', function() {
             console.log('AI话术模态框已隐藏');
+            
+            // 🔥 安全清理：确保全局标志被清理，避免影响后续操作
+            if (pendingFloatingContent) {
+                console.log('🧹 模态框关闭时清理待传递内容标志');
+                pendingFloatingContent = null;
+            }
+            
             // 清理全局实例引用（可选）
             // aiScriptModalInstance = null;
         });
@@ -550,6 +562,31 @@ async function loadLatestScriptRecord(customerId) {
     try {
         console.log('开始获取客户最新随访话术记录，客户ID:', customerId);
         
+        // 🔥 检查是否有待传递的浮动编辑器内容
+        if (pendingFloatingContent) {
+            console.log('🔄 检测到待传递的浮动编辑器内容，跳过接口调用');
+            
+            // 直接设置内容到编辑器
+            const scriptEditor = tinymce.get('ai-script-content');
+            if (scriptEditor) {
+                scriptEditor.setContent(pendingFloatingContent);
+                console.log('✅ 浮动编辑器内容已设置到弹窗编辑器');
+                
+                // 更新按钮状态
+                checkDefaultScriptAndShowButtons();
+                
+                // 清理全局标志
+                pendingFloatingContent = null;
+                console.log('✅ 已清理待传递内容标志');
+            } else {
+                console.error('❌ 找不到 ai-script-content 元素');
+                // 即使找不到编辑器也要清理标志，避免影响后续操作
+                pendingFloatingContent = null;
+                console.log('✅ 已清理待传递内容标志（编辑器未找到）');
+            }
+            return;
+        }
+        
         const response = await fetch(`/ai-script/customer/${customerId}/scripts`, {
             method: 'GET',
             headers: {
@@ -576,9 +613,9 @@ async function loadLatestScriptRecord(customerId) {
                          // 提取 script 字段
                          if (contentData) {
                              // 显示话术预览
-                             const scriptContent = document.getElementById('ai-script-content');
-                             if (scriptContent) {
-                                 scriptContent.value = contentData;
+                             const scriptEditor = tinymce.get('ai-script-content');
+                             if (scriptEditor) {
+                                 scriptEditor.setContent(contentData);
                                  console.log('✅ 话术预览已显示');
                                  
                                  // 更新按钮状态
@@ -699,9 +736,9 @@ function formatScriptRecord(record) {
  * 隐藏话术预览区域
  */
 function hideScriptPreview() {
-    const scriptContent = document.getElementById('ai-script-content');
-    if (scriptContent) {
-        scriptContent.value = '';
+    const scriptEditor = tinymce.get('ai-script-content');
+    if (scriptEditor) {
+        scriptEditor.setContent('');
         console.log('话术预览已清空');
         
         // 更新按钮状态
@@ -718,9 +755,9 @@ function clearScriptPreview() {
     console.log('清除话术预览');
     
     // 清空话术内容区域
-    const scriptContent = document.getElementById('ai-script-content');
-    if (scriptContent) {
-        scriptContent.value = '';
+    const scriptEditor = tinymce.get('ai-script-content');
+    if (scriptEditor) {
+        scriptEditor.setContent('');
         console.log('话术内容已清空');
     }
     
@@ -750,8 +787,8 @@ function submitAIScript() {
     console.log('提交AI话术');
     
     try {
-        const scriptContent = document.getElementById('ai-script-content');
-        if (!scriptContent || !scriptContent.value.trim()) {
+        const scriptEditor = tinymce.get('ai-script-content');
+        if (!scriptEditor || !scriptEditor.getContent().trim()) {
             console.warn('没有可提交的话术内容');
             if (typeof showMessage === 'function') {
                 showMessage('请先生成话术内容', 'warning');
@@ -926,9 +963,9 @@ function generateAIScripta() {
     generateBtn.disabled = true;
     
         // 显示生成中状态
-    const scriptContent = document.getElementById('ai-script-content');
-    if (scriptContent) {
-        scriptContent.value = '正在生成随访话术，请稍候...';
+    const scriptEditor = tinymce.get('ai-script-content');
+    if (scriptEditor) {
+        scriptEditor.setContent('正在生成随访话术，请稍候...');
     }
     
     // 调用AI生成话术接口，传递拼接后的字段信息
@@ -941,9 +978,9 @@ function generateAIScripta() {
             fieldsInfo // 传递拼接后的字段信息
     }).then(async (script) => {
         // 显示生成的话术在最新记录区域
-        const scriptContent = document.getElementById('ai-script-content');
-        if (scriptContent) {
-            scriptContent.value = script;
+        const scriptEditor = tinymce.get('ai-script-content');
+        if (scriptEditor) {
+            scriptEditor.setContent(script);
             console.log('✅ 话术预览已显示');
         }
         
@@ -980,9 +1017,9 @@ function generateAIScripta() {
         });
         
         // 显示备选话术
-        const scriptContent = document.getElementById('ai-script-content');
-        if (scriptContent) {
-            scriptContent.value = fallbackScript;
+        const scriptEditor = tinymce.get('ai-script-content');
+        if (scriptEditor) {
+            scriptEditor.setContent(fallbackScript);
         }
         
         // 恢复生成按钮
@@ -1002,9 +1039,11 @@ function generateAIScripta() {
  */
 function useAIScript() {
     // 从最新记录区域获取话术内容
-    const scriptText = document.getElementById('ai-script-content');
-    if (scriptText && scriptText.value.trim()) {
-        const scriptContent = scriptText.value.trim();
+    const scriptEditor = tinymce.get('ai-script-content');
+    if (scriptEditor && scriptEditor.getContent().trim()) {
+        const scriptContent = scriptEditor.getContent(); // 🔥 保留完整内容，包括HTML格式
+        
+        console.log('📝 获取到的话术内容:', scriptContent);
         
         // 关闭模态框
         safeCloseModal('aiScriptModal');
@@ -1015,6 +1054,7 @@ function useAIScript() {
         console.log('✅ 话术已使用，模态框已关闭，浮动元素已创建');
     } else {
         showToast('没有可使用的话术内容', 'error');
+        console.log('❌ 没有可使用的话术内容');
     }
 }
 
@@ -1022,11 +1062,31 @@ function useAIScript() {
  * 创建浮动话术元素
  * @param {string} scriptContent - 话术内容
  */
-function createFloatingScript(scriptContent) {
-    // 移除已存在的浮动话术元素
+async function createFloatingScript(scriptContent) {
+    console.log('🔄 开始创建浮动话术元素，内容长度:', scriptContent.length);
+    
+    // 🔥 移除已存在的浮动话术元素，并清理TinyMCE实例
     const existingFloat = document.getElementById('floating-script');
     if (existingFloat) {
+        console.log('🗑️ 发现已存在的浮动元素，先清理...');
+        
+        // 先销毁现有的TinyMCE实例
+        const existingEditor = tinymce.get('floating-script-editor');
+        if (existingEditor) {
+            console.log('🗑️ 销毁现有的浮动编辑器实例...');
+            try {
+                existingEditor.destroy();
+                console.log('✅ 现有浮动编辑器实例已销毁');
+            } catch (error) {
+                console.error('❌ 销毁现有编辑器实例失败:', error);
+            }
+        }
+        
         existingFloat.remove();
+        console.log('✅ 已移除现有浮动元素');
+        
+        // 🔥 等待一小段时间确保DOM完全清理
+        await new Promise(resolve => setTimeout(resolve, 100));
     }
     
     // 创建浮动元素
@@ -1039,7 +1099,9 @@ function createFloatingScript(scriptContent) {
         top: 20px;
         right: 20px;
         width: 350px;
-        max-height: 500px;
+        height: 500px;
+        min-width: 250px;
+        min-height: 200px;
         background: white;
         border: 1px solid #e0e0e0;
         border-radius: 8px;
@@ -1067,39 +1129,149 @@ function createFloatingScript(scriptContent) {
                 <i class="fas fa-grip-vertical" style="opacity: 0.8;"></i>
                 <span style="font-weight: 600;">随访话术</span>
             </div>
-            <button onclick="closeFloatingScript()" style="
-                background: rgba(255, 255, 255, 0.2);
-                border: none;
-                color: white;
-                width: 24px;
-                height: 24px;
-                border-radius: 4px;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                transition: background-color 0.2s;
-            " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'">
-                <i class="fas fa-times"></i>
-            </button>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <!-- 字体大小控制按钮 -->
+                <button onclick="adjustFloatingScriptFontSize(-5)" style="
+                    background: rgba(255, 255, 255, 0.2);
+                    border: none;
+                    color: white;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 12px;
+                " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'" title="缩小文字">
+                    A-
+                </button>
+                <button onclick="adjustFloatingScriptFontSize(5)" style="
+                    background: rgba(255, 255, 255, 0.2);
+                    border: none;
+                    color: white;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 12px;
+                " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'" title="放大文字">
+                    A+
+                </button>
+                <button onclick="closeFloatingScript()" style="
+                    background: rgba(255, 255, 255, 0.2);
+                    border: none;
+                    color: white;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
         </div>
         <div style="
             padding: 16px;
-            max-height: 400px;
-            overflow-y: auto;
+            height: calc(100% - 60px);
+            overflow: hidden;
             background: #fafafa;
             border-radius: 0 0 8px 8px;
         ">
-            <div style="
-                line-height: 1.6;
-                color: #333;
+            <div id="floating-script-editor" style="
                 background: white;
-                padding: 16px;
                 border-radius: 6px;
                 border: 1px solid #e8e8e8;
-                white-space: pre-wrap;
-            ">${scriptContent.replace(/\n/g, '<br>')}</div>
+                height: 100%;
+                box-sizing: border-box;
+            "></div>
         </div>
+        
+        <!-- 调整尺寸的控制点 -->
+        <!-- 边缘控制点 -->
+        <div class="resize-handle resize-left" style="
+            position: absolute;
+            left: 0;
+            top: 8px;
+            bottom: 8px;
+            width: 4px;
+            cursor: w-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-right" style="
+            position: absolute;
+            right: 0;
+            top: 8px;
+            bottom: 8px;
+            width: 4px;
+            cursor: e-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-top" style="
+            position: absolute;
+            top: 0;
+            left: 8px;
+            right: 8px;
+            height: 4px;
+            cursor: n-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-bottom" style="
+            position: absolute;
+            bottom: 0;
+            left: 8px;
+            right: 8px;
+            height: 4px;
+            cursor: s-resize;
+            background: transparent;
+        "></div>
+        
+        <!-- 角落控制点 -->
+        <div class="resize-handle resize-top-left" style="
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            cursor: nw-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-top-right" style="
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 8px;
+            height: 8px;
+            cursor: ne-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-bottom-left" style="
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            cursor: sw-resize;
+            background: transparent;
+        "></div>
+        <div class="resize-handle resize-bottom-right" style="
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 8px;
+            height: 8px;
+            cursor: se-resize;
+            background: transparent;
+        "></div>
     `;
     
     // 添加动画样式
@@ -1126,6 +1298,15 @@ function createFloatingScript(scriptContent) {
                 opacity: 0;
             }
         }
+        
+        /* 关闭动画类 */
+        #floating-script.closing {
+            animation: slideOutToRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+        }
+        
+        .resize-handle:hover {
+            background: rgba(102, 126, 234, 0.3) !important;
+        }
     `;
     document.head.appendChild(style);
     
@@ -1134,6 +1315,55 @@ function createFloatingScript(scriptContent) {
     
     // 初始化拖拽功能
     initializeDragFunctionality(floatingElement);
+    
+    // 初始化调整尺寸功能
+    initializeResizeFunctionality(floatingElement);
+    
+    // 🔥 初始化浮动元素富文本编辑器，增强内容传递逻辑
+    setTimeout(() => {
+        console.log('🔧 开始初始化浮动编辑器，内容长度:', scriptContent.length);
+        console.log('🔧 传递的内容预览:', scriptContent.substring(0, 100) + '...');
+        
+        initializeFloatingEditor(scriptContent).then(() => {
+            console.log('✅ 浮动元素富文本编辑器已初始化完成');
+            
+            // 🔥 增强内容设置逻辑，多次尝试确保内容正确传递
+            let retryCount = 0;
+            const maxRetries = 5;
+            
+            const ensureContent = () => {
+                const floatingEditor = tinymce.get('floating-script-editor');
+                if (floatingEditor && scriptContent) {
+                    const currentContent = floatingEditor.getContent() || '';
+                    console.log(`🔄 第${retryCount + 1}次检查内容，当前长度:`, currentContent.length);
+                    
+                    // 如果内容为空或与期望内容不匹配，重新设置
+                    if (currentContent.trim() === '' || currentContent.length < scriptContent.length * 0.8) {
+                        console.log('🔄 内容不匹配，重新设置...');
+                        floatingEditor.setContent(scriptContent);
+                        
+                        // 等待一小段时间后再次检查
+                        if (retryCount < maxRetries) {
+                            retryCount++;
+                            setTimeout(ensureContent, 200);
+                        } else {
+                            console.log('✅ 内容设置完成（达到最大重试次数）');
+                        }
+                    } else {
+                        console.log('✅ 浮动编辑器内容已正确设置，长度:', currentContent.length);
+                    }
+                } else {
+                    console.error('❌ 无法获取浮动编辑器实例或内容为空');
+                }
+            };
+            
+            // 立即开始内容设置
+            ensureContent();
+            
+        }).catch(error => {
+            console.error('❌ 浮动编辑器初始化失败:', error);
+        });
+    }, 100);
     
     console.log('✅ 浮动话术元素已创建');
 }
@@ -1144,14 +1374,73 @@ function createFloatingScript(scriptContent) {
 function closeFloatingScript() {
     const floatingElement = document.getElementById('floating-script');
     if (floatingElement) {
+        console.log('🔄 开始关闭浮动话术元素...');
+        
+        // 🔥 在关闭前获取浮动编辑器中的内容
+        let floatingContent = '';
+        const floatingEditor = tinymce.get('floating-script-editor');
+        if (floatingEditor) {
+            floatingContent = floatingEditor.getContent() || '';
+            console.log('📝 获取浮动编辑器内容，长度:', floatingContent.length);
+        }
+        
+        // 🔥 设置全局标志，表示要传递内容
+        if (floatingContent.trim()) {
+            pendingFloatingContent = floatingContent;
+            console.log('✅ 已设置待传递内容标志');
+        }
+        
         // 添加关闭动画
         floatingElement.classList.add('closing');
         
         // 等待动画完成后移除元素
         setTimeout(() => {
             floatingElement.remove();
+
+            // 🔥 销毁TinyMCE编辑器实例
+            if (floatingEditor) {
+                console.log('🗑️ 销毁浮动编辑器TinyMCE实例...');
+                try {
+                    floatingEditor.destroy();
+                    console.log('✅ 浮动编辑器TinyMCE实例已销毁');
+                } catch (error) {
+                    console.error('❌ 销毁浮动编辑器实例失败:', error);
+                }
+            } else {
+                console.log('⚠️ 没有找到浮动编辑器实例');
+            }
+
             console.log('✅ 浮动话术元素已关闭');
+            
+            // 🔥 打开AI随访话术弹窗
+            console.log('🔄 准备打开AI随访话术弹窗...');
+            openAIScriptModalWithContent();
+            
         }, 300); // 与动画时长一致
+    } else {
+        console.log('⚠️ 没有找到浮动话术元素');
+    }
+}
+
+/**
+ * 打开AI随访话术弹窗
+ */
+function openAIScriptModalWithContent() {
+    console.log('🔄 开始打开AI随访话术弹窗...');
+    
+    // 使用已有的AI话术模态框
+    const aiScriptModal = document.getElementById('aiScriptModal');
+    if (aiScriptModal) {
+        // 创建或重用模态框实例
+        if (!aiScriptModalInstance) {
+            aiScriptModalInstance = new bootstrap.Modal(aiScriptModal);
+        }
+        aiScriptModalInstance.show();
+        
+        console.log('✅ AI随访话术弹窗已打开');
+        
+    } else {
+        console.log('❌ 没有找到AI随访话术弹窗元素');
     }
 }
 
@@ -1171,7 +1460,7 @@ function initializeDragFunctionality(element) {
     
     // 确保初始位置正确设置
     element.style.position = 'fixed';
-    element.style.zIndex = '99999';
+    element.style.zIndex = '9999';
     
     // 设置初始位置在右上角
     const initialTop = 50;
@@ -1246,6 +1535,117 @@ function initializeDragFunctionality(element) {
 }
 
 /**
+ * 初始化调整尺寸功能
+ * @param {HTMLElement} element - 要调整尺寸的元素
+ */
+function initializeResizeFunctionality(element) {
+    const resizeHandles = element.querySelectorAll('.resize-handle');
+    let isResizing = false;
+    let currentHandle = null;
+    let startX, startY;
+    let startWidth, startHeight;
+    let startLeft, startTop;
+    
+    // 最小尺寸限制
+    const minWidth = 250;
+    const minHeight = 200;
+    
+    resizeHandles.forEach(handle => {
+        handle.addEventListener('mousedown', resizeStart);
+    });
+    
+    document.addEventListener('mousemove', resize);
+    document.addEventListener('mouseup', resizeEnd);
+    
+    function resizeStart(e) {
+        isResizing = true;
+        currentHandle = e.target;
+        
+        // 记录初始状态
+        startX = e.clientX;
+        startY = e.clientY;
+        startWidth = parseInt(window.getComputedStyle(element).width, 10);
+        startHeight = parseInt(window.getComputedStyle(element).height, 10);
+        startLeft = parseInt(window.getComputedStyle(element).left, 10);
+        startTop = parseInt(window.getComputedStyle(element).top, 10);
+        
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    function resize(e) {
+        if (!isResizing || !currentHandle) return;
+        
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        let newWidth = startWidth;
+        let newHeight = startHeight;
+        let newLeft = startLeft;
+        let newTop = startTop;
+        
+        // 根据不同的控制点进行不同的调整
+        if (currentHandle.classList.contains('resize-right')) {
+            // 右边缘：调整宽度
+            newWidth = Math.max(minWidth, startWidth + deltaX);
+        } else if (currentHandle.classList.contains('resize-left')) {
+            // 左边缘：调整宽度和位置
+            newWidth = Math.max(minWidth, startWidth - deltaX);
+            newLeft = startLeft + (startWidth - newWidth);
+        } else if (currentHandle.classList.contains('resize-bottom')) {
+            // 下边缘：调整高度
+            newHeight = Math.max(minHeight, startHeight + deltaY);
+        } else if (currentHandle.classList.contains('resize-top')) {
+            // 上边缘：调整高度和位置
+            newHeight = Math.max(minHeight, startHeight - deltaY);
+            newTop = startTop + (startHeight - newHeight);
+        } else if (currentHandle.classList.contains('resize-bottom-right')) {
+            // 右下角：同时调整宽度和高度
+            newWidth = Math.max(minWidth, startWidth + deltaX);
+            newHeight = Math.max(minHeight, startHeight + deltaY);
+        } else if (currentHandle.classList.contains('resize-bottom-left')) {
+            // 左下角：调整宽度、高度和左侧位置
+            newWidth = Math.max(minWidth, startWidth - deltaX);
+            newHeight = Math.max(minHeight, startHeight + deltaY);
+            newLeft = startLeft + (startWidth - newWidth);
+        } else if (currentHandle.classList.contains('resize-top-right')) {
+            // 右上角：调整宽度、高度和上侧位置
+            newWidth = Math.max(minWidth, startWidth + deltaX);
+            newHeight = Math.max(minHeight, startHeight - deltaY);
+            newTop = startTop + (startHeight - newHeight);
+        } else if (currentHandle.classList.contains('resize-top-left')) {
+            // 左上角：同时调整宽度、高度和位置
+            newWidth = Math.max(minWidth, startWidth - deltaX);
+            newHeight = Math.max(minHeight, startHeight - deltaY);
+            newLeft = startLeft + (startWidth - newWidth);
+            newTop = startTop + (startHeight - newHeight);
+        }
+        
+        // 确保元素不会超出视窗边界
+        const maxWidth = window.innerWidth - newLeft;
+        const maxHeight = window.innerHeight - newTop;
+        
+        newWidth = Math.min(newWidth, maxWidth);
+        newHeight = Math.min(newHeight, maxHeight);
+        
+        // 确保位置不会超出视窗
+        newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - newWidth));
+        newTop = Math.max(0, Math.min(newTop, window.innerHeight - newHeight));
+        
+        // 应用新的尺寸和位置
+        element.style.width = newWidth + 'px';
+        element.style.height = newHeight + 'px';
+        element.style.left = newLeft + 'px';
+        element.style.top = newTop + 'px';
+    }
+    
+    function resizeEnd() {
+        isResizing = false;
+        currentHandle = null;
+    }
+}
+
+/**
  * 提交随访话术到数据库
  */
 async function submitAIScript() {
@@ -1265,14 +1665,14 @@ async function submitAIScript() {
             return;
         }
         
-        const scriptText = document.getElementById('ai-script-content');
+        const scriptEditor = tinymce.get('ai-script-content');
 
-        if (!scriptText || !scriptText.value.trim()) {
+        if (!scriptEditor || !scriptEditor.getContent().trim()) {
             showToast('没有可提交的话术内容', 'error');
             return;
         }
         
-        const scriptContent = scriptText.value.trim();
+        const scriptContent = scriptEditor.getContent().trim();
         
         // 获取表单数据
         const followupTypeElement = document.getElementById('ai-script-followup-type');
@@ -1743,6 +2143,11 @@ window.generateFollowUpScript = generateFollowUpScript;
 window.generateAIScripta = generateAIScripta;
 window.useAIScript = useAIScript;
 window.submitAIScript = submitAIScript;
+window.adjustFloatingScriptFontSize = adjustFloatingScriptFontSize;
+window.initializeRichTextEditor = initializeRichTextEditor;
+window.syncEditorContent = syncEditorContent;
+window.initializeModalEditor = initializeModalEditor;
+window.initializeFloatingEditor = initializeFloatingEditor;
 window.usePresetScript = usePresetScript;
 window.loadPresetScripts = loadPresetScripts;
 window.previewPresetScript = previewPresetScript;
@@ -1760,6 +2165,7 @@ window.clearScriptPreview = clearScriptPreview;
 window.createFloatingScript = createFloatingScript;
 window.closeFloatingScript = closeFloatingScript;
 window.initializeDragFunctionality = initializeDragFunctionality;
+window.initializeResizeFunctionality = initializeResizeFunctionality;
 window.safeCloseModal = safeCloseModal;
 window.getSelectedText = getSelectedText;
 
@@ -2513,15 +2919,11 @@ document.addEventListener('DOMContentLoaded', function() {
 function initializeLatestRecordArea() {
     console.log('=== 初始化最新记录区域开始 ===');
     
-    const scriptContent = document.getElementById('ai-script-content');
-    if (scriptContent) {
-        // 设置初始状态
-        scriptContent.value = '';
-        scriptContent.placeholder = '暂无记录，请生成新的随访话术';
-        console.log('✅ 最新记录区域已初始化');
-    } else {
-        console.warn('❌ 找不到最新记录区域元素');
-    }
+    // 初始化模态框编辑器
+    setTimeout(() => {
+        initializeModalEditor('');
+        console.log('✅ 模态框富文本编辑器已初始化');
+    }, 100);
     
     console.log('=== 初始化最新记录区域结束 ===');
 }
@@ -2532,13 +2934,13 @@ function initializeLatestRecordArea() {
 function checkDefaultScriptAndShowButtons() {
     const useBtn = document.getElementById('use-ai-script-btn');
     const submitBtn = document.getElementById('submit-ai-script-btn');
-    const scriptContent = document.getElementById('ai-script-content');
+    const scriptEditor = tinymce.get('ai-script-content');
     
     console.log('=== 检查默认话术开始 ===');
     
     // 检查话术内容区域是否有有效内容
-    if (scriptContent) {
-        const content = scriptContent.value || '';
+    if (scriptEditor) {
+        const content = scriptEditor.getContent() || '';
         const hasContent = content.trim() && 
                           content.trim() !== '' &&
                           !content.includes('暂无记录') &&
@@ -2628,4 +3030,201 @@ function initializeCustomerId() {
     console.log('⚠️ 使用默认客户ID:', window.currentCustomerId);
     
     console.log('=== 初始化客户ID结束 ===');
+}
+
+// ==================== 富文本编辑器功能 ====================
+
+/**
+ * 初始化富文本编辑器
+ * @param {string} elementId - 编辑器容器ID
+ * @param {string} content - 初始内容
+ * @param {Function} onContentChange - 内容变化回调函数
+ * @returns {Promise} TinyMCE编辑器初始化Promise
+ */
+function initializeRichTextEditor(elementId, content = '', onContentChange = null) {
+    return tinymce.init({
+        selector: `#${elementId}`,
+        height: 180,
+        menubar: false,
+        plugins: ['textcolor'],
+        toolbar: 'bold | forecolor',
+        toolbar_mode: 'wrap',
+        skin: 'oxide',
+        content_css: 'default',
+        language: 'zh_CN',
+        branding: false,
+        resize: false,
+        statusbar: false,
+        content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; margin: 8px; }',
+        setup: function(editor) {
+            editor.on('input change', function() {
+                if (onContentChange) {
+                    onContentChange(editor.getContent());
+                }
+                // 同步内容到其他编辑器
+                syncEditorContent(elementId, editor.getContent());
+            });
+        },
+        init_instance_callback: function(editor) {
+            if (content) {
+                editor.setContent(content);
+            }
+        }
+    });
+}
+
+/**
+ * 调整浮动话术字体大小
+ * @param {number} delta - 字体大小变化量（正数放大，负数缩小）
+ */
+function adjustFloatingScriptFontSize(delta) {
+    const editor = tinymce.get('floating-script-editor');
+    if (!editor) {
+        console.log('⚠️ 浮动编辑器未找到');
+        return;
+    }
+    
+    const body = editor.getBody();
+    const currentFontSize = parseInt(window.getComputedStyle(body).fontSize) || 14;
+    const newFontSize = Math.max(10, Math.min(24, currentFontSize + delta));
+    
+    editor.dom.setStyle(body, 'font-size', newFontSize + 'px');
+    
+    console.log(`字体大小调整为: ${newFontSize}px`);
+}
+
+/**
+ * 同步模态框和浮动元素的内容
+ * @param {string} sourceEditor - 源编辑器ID
+ * @param {string} content - 要同步的内容
+ */
+function syncEditorContent(sourceEditor, content) {
+    console.log('🔄 开始同步编辑器内容:', { sourceEditor, contentLength: content.length });
+    
+    const modalEditor = tinymce.get('ai-script-content');
+    const floatingEditor = tinymce.get('floating-script-editor');
+    
+    // 从模态框同步到浮动编辑器
+    if (sourceEditor === 'ai-script-content' && floatingEditor) {
+        floatingEditor.setContent(content);
+        console.log('✅ 内容已从模态框同步到浮动编辑器');
+    } 
+    // 从浮动编辑器同步到模态框
+    else if (sourceEditor === 'floating-script-editor' && modalEditor) {
+        modalEditor.setContent(content);
+        console.log('✅ 内容已从浮动编辑器同步到模态框');
+    }
+    else {
+        console.log('⚠️ 同步跳过:', {
+            modalEditor: !!modalEditor,
+            floatingEditor: !!floatingEditor,
+            sourceEditor
+        });
+    }
+}
+
+/**
+ * 模态框编辑器初始化
+ * @param {string} content - 初始内容
+ */
+function initializeModalEditor(content = '') {
+    return initializeRichTextEditor('ai-script-content', content, function(newContent) {
+        // 🔥 修复参数顺序：第一个参数是sourceEditor，第二个是content
+        syncEditorContent('ai-script-content', newContent);
+    });
+}
+
+/**
+ * 浮动元素编辑器初始化
+ * @param {string} content - 初始内容
+ */
+function initializeFloatingEditor(content = '') {
+    return tinymce.init({
+        selector: '#floating-script-editor',
+        height: '100%',  // 浮动编辑器使用100%高度
+        menubar: false,
+        plugins: ['textcolor'],
+        toolbar: 'bold | forecolor',
+        toolbar_mode: 'wrap',
+        skin: 'oxide',
+        content_css: 'default',
+        language: 'zh_CN',
+        branding: false,
+        resize: false,
+        statusbar: false,
+        // 🔥 修复颜色选择器z-index问题
+        ui_mode: 'modern',
+        promotion: false,
+        content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; margin: 8px; }',
+        setup: function(editor) {
+            // 🔥 监听内容变化，同步到模态框编辑器
+            editor.on('input change', function() {
+                const currentContent = editor.getContent();
+                console.log('📝 浮动编辑器内容变化，长度:', currentContent.length);
+                syncEditorContent('floating-script-editor', currentContent);
+            });
+            
+            editor.on('init', function() {
+                console.log('🔧 浮动编辑器初始化完成，设置内容...');
+                
+                // 🔥 改进内容设置逻辑，确保编辑器完全准备好
+                if (content) {
+                    // 延迟设置内容，确保编辑器完全准备好
+                    setTimeout(() => {
+                        try {
+                            editor.setContent(content);
+                            console.log('✅ 浮动编辑器内容已设置，长度:', content.length);
+                            
+                            // 🔥 验证内容是否正确设置
+                            setTimeout(() => {
+                                const actualContent = editor.getContent() || '';
+                                console.log('🔍 验证设置的内容，实际长度:', actualContent.length);
+                                if (actualContent.trim() === '') {
+                                    console.log('⚠️ 内容设置可能失败，重新尝试...');
+                                    editor.setContent(content);
+                                }
+                            }, 100);
+                            
+                        } catch (error) {
+                            console.error('❌ 设置浮动编辑器内容失败:', error);
+                        }
+                    }, 50);
+                } else {
+                    console.log('⚠️ 没有内容需要设置');
+                }
+                
+                // 🔥 动态调整TinyMCE弹出层的z-index
+                const editorContainer = editor.getContainer();
+                if (editorContainer) {
+                    // 设置编辑器容器的z-index样式
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        /* 确保TinyMCE弹出层在浮动窗口之上 */
+                        .tox-tinymce-aux {
+                            z-index: 10001 !important;
+                        }
+                        .tox-menu {
+                            z-index: 10001 !important;
+                        }
+                        .tox-collection {
+                            z-index: 10001 !important;
+                        }
+                        .tox-pop {
+                            z-index: 10001 !important;
+                        }
+                        .tox-dialog-wrap {
+                            z-index: 10001 !important;
+                        }
+                        /* 特别针对颜色选择器 */
+                        .tox-swatches,
+                        .tox-swatches__picker,
+                        .tox-color-picker-container {
+                            z-index: 10001 !important;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            });
+        }
+    });
 }
