@@ -1464,7 +1464,7 @@ async function applyFilters() {
 
     currentFilters = {
         startDateTime: startTimeInput.value ? new Date(startTimeInput.value) : null,
-        endDateTime: endTimeInput.value ? new Date(endTimeInput.value) : null,
+        endDateTime: endTimeInput.value || null,
         status: statusSelect.value,
         taskType: taskTypeSelect.value,
         customerName: customerNameInput ? customerNameInput.value.trim() : '',
