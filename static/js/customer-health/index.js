@@ -12,12 +12,13 @@
         'followup-tasks': false,
         'modal-manager': false,
         'navigation': false,
+        'health-plan-manager': false,
         'main': false
     };
 
     // 模块依赖关系
     const dependencies = {
-        'main': ['customer-info', 'followup-tasks', 'modal-manager', 'navigation']
+        'main': ['customer-info', 'followup-tasks', 'modal-manager', 'navigation', 'health-plan-manager']
     };
 
     /**
@@ -73,7 +74,7 @@
      */
     function initializeModules() {
         // 按顺序加载基础模块
-        const baseModules = ['customer-info', 'followup-tasks', 'modal-manager', 'navigation'];
+        const baseModules = ['customer-info', 'followup-tasks', 'modal-manager', 'navigation', 'health-plan-manager'];
         
         let loadIndex = 0;
         function loadNext() {

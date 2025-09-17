@@ -492,8 +492,6 @@
             white-space: nowrap;
         }
         
-
-        
         .record-content {
             font-size: 13px;
             color: #495057;
@@ -589,6 +587,59 @@
                 opacity: 1;
             }
         }
+
+        /* AI生成等待动画样式 */
+        .ai-generating-status {
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .ai-loading-animation {
+            position: relative;
+        }
+        
+        .ai-robot-icon {
+            animation: robot-bounce 2s ease-in-out infinite;
+        }
+        
+        @keyframes robot-bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        .ai-loading-animation .spinner-border {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .ai-status-text {
+            margin-top: 1rem;
+        }
+        
+        .progress {
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
     </style>
 </head>
 
@@ -667,6 +718,7 @@
     <script src="/static/js/followup-operations.js"></script>
     
     <script src="/static/js/customer-health/health-info-manager.js"></script>
+    <script src="/static/js/customer-health/health-plan-manager.js"></script>
     <script src="/static/js/customer-relations.js"></script>
     <!-- 随访话术功能脚本 -->
     <script src="/static/js/followwup-scirpt.js"></script>

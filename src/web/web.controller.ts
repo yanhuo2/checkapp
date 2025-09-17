@@ -347,6 +347,59 @@ export class WebController {
     }
   }
 
+  /**
+   * AI生成健康管理方案
+   */
+  @Post('/api/ai/generate-health-plan')
+  async generateHealthPlan(@Body() body: any) {
+    try {
+      const { model, systemPrompt, userPrompt, planId } = body;
+      
+      if (!model || !systemPrompt || !userPrompt || !planId) {
+        return {
+          success: false,
+          message: '缺少必要参数'
+        };
+      }
+
+      // 验证模型是否可用
+      const availableModels = ['qwen-plus', 'qwen-turbo', 'deepseek-r1'];
+      if (!availableModels.includes(model)) {
+        return {
+          success: false,
+          message: '选择的AI模型不可用'
+        };
+      }
+
+      // 调用AI服务
+      const result = await this.webService.AI_query(systemPrompt, userPrompt, 'health-plan', model);
+      
+      if (result.error) {
+        return {
+          success: false,
+          message: result.message || 'AI服务暂时不可用'
+        };
+      }
+
+      return {
+        success: true,
+        data: {
+          content: result.Result,
+          model: model,
+          planId: planId,
+          timestamp: new Date().toISOString()
+        }
+      };
+
+    } catch (error) {
+      console.error('生成健康管理方案失败:', error);
+      return {
+        success: false,
+        message: '生成健康管理方案失败，请稍后重试'
+      };
+      }
+  }
+
   @Get('/Record')
   @Render('Record')
   record(@Req() req: Request) {

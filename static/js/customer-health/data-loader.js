@@ -39,12 +39,9 @@
         console.log('客户ID列表:', apiData.customers.map(c => c.id));
         
         if (!currentCustomerId) {
-            console.warn('缺少客户ID参数，使用默认客户ID 1646');
-            currentCustomerId = 1646;
-            // 更新URL参数
-            const newUrl = new URL(window.location);
-            newUrl.searchParams.set('customerId', currentCustomerId);
-            window.history.replaceState({}, '', newUrl);
+            console.warn('缺少客户ID参数，无法加载客户数据');
+            showMessage('缺少客户ID参数，请重新选择客户', 'error');
+            return false;
         }
         
         let customer = apiData.customers.find(c => c.id === currentCustomerId);

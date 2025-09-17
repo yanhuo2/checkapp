@@ -2211,7 +2211,7 @@ class CustomerMedicalRecords {
     try {
       // 获取当前客户ID
       const urlParams = new URLSearchParams(window.location.search);
-      const customerId = urlParams.get('customerId') || '1646';
+      const customerId = urlParams.get('customerId');
       
       // 获取summaryId
       const summaryId = indicatorElement.getAttribute('data-summary-id');
