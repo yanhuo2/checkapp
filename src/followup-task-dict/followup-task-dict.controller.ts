@@ -26,8 +26,8 @@ import { AuthGuard } from "../auth/auth.guard";
 import { FollowupTaskDictGuard } from "./guards/followup-task-dict.guard";
 
 @ApiTags("随访任务字典管理")
-@Controller("followup-task-dict")
-// @UseGuards(AuthGuard, FollowupTaskDictGuard) // 临时注释掉权限检查
+@Controller("api/followup-task-dict")
+@UseGuards(AuthGuard, FollowupTaskDictGuard)
 @ApiBearerAuth()
 export class FollowupTaskDictController {
   constructor(
@@ -81,7 +81,11 @@ export class FollowupTaskDictController {
   @ApiResponse({ status: 200, description: "获取成功", type: FollowupTaskDict })
   @ApiResponse({ status: 404, description: "任务类型不存在" })
   async findOne(@Param("id") id: string): Promise<FollowupTaskDict> {
-    return this.followupTaskDictService.findOne(+id);
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.findOne(numericId);
   }
 
   @Patch(":id")
@@ -93,7 +97,11 @@ export class FollowupTaskDictController {
     @Param("id") id: string,
     @Body() updateFollowupTaskDictDto: UpdateFollowupTaskDictDto
   ): Promise<FollowupTaskDict> {
-    return this.followupTaskDictService.update(+id, updateFollowupTaskDictDto);
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.update(numericId, updateFollowupTaskDictDto);
   }
 
   @Delete(":id")
@@ -102,7 +110,11 @@ export class FollowupTaskDictController {
   @ApiResponse({ status: 200, description: "删除成功" })
   @ApiResponse({ status: 404, description: "任务类型不存在" })
   async remove(@Param("id") id: string): Promise<void> {
-    return this.followupTaskDictService.remove(+id);
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.remove(numericId);
   }
 
   @Get("all/including-disabled")
@@ -151,5 +163,41 @@ export class FollowupTaskDictController {
       userName: req.session?.userName,
       userRole: req.session?.userRole,
     };
+  }
+
+  @Delete(":id/soft")
+  @ApiOperation({ summary: "软删除任务字典" })
+  @ApiParam({ name: "id", description: "任务字典ID" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  async softDelete(@Param("id") id: string): Promise<{ message: string }> {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    await this.followupTaskDictService.softDelete(numericId);
+    return { message: "删除成功" };
+  }
+
+  @Patch(":id/restore")
+  @ApiOperation({ summary: "恢复已删除的任务字典" })
+  @ApiParam({ name: "id", description: "任务字典ID" })
+  @ApiResponse({ status: 200, description: "恢复成功", type: FollowupTaskDict })
+  async restore(@Param("id") id: string): Promise<FollowupTaskDict> {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.restore(numericId);
+  }
+
+  @Get("all-with-deleted")
+  @ApiOperation({ summary: "获取所有任务字典（包括已删除的）" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    type: [FollowupTaskDict],
+  })
+  async findAllWithDeleted(): Promise<FollowupTaskDict[]> {
+    return this.followupTaskDictService.findAllWithDeleted();
   }
 }

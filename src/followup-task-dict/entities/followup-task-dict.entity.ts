@@ -44,6 +44,9 @@ export class FollowupTaskDict {
   @Column({ name: "color", comment: '任务颜色代码，如"#dc3545"' })
   color: string;
 
+  @Column({ name: "filter_json", comment: "过滤条件JSON配置", nullable: true })
+  filter_json: string;
+
   @Column({ name: "create_time", comment: "创建时间" })
   create_time: Date;
 

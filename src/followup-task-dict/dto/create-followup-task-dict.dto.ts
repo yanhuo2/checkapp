@@ -84,4 +84,13 @@ export class CreateFollowupTaskDictDto {
   @IsString()
   @IsOptional()
   color: string;
+
+  @ApiProperty({
+    description: "过滤条件JSON配置",
+    example: '{"age_range": [18, 65], "gender": "all"}',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  filter_json: string;
 }

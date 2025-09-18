@@ -8,6 +8,10 @@ class FollowupTaskDictSettings {
         this.selectedIcons = [];
         this.taskDictData = [];
         this.selectedRows = new Set();
+        this.availableCategories = [];
+        this.selectedCategory = '';
+        this.isDropdownOpen = false;
+        this.highlightedIndex = -1;
         
         this.init();
     }
@@ -20,6 +24,8 @@ class FollowupTaskDictSettings {
         this.loadCategories();
         this.loadTaskDictList();
         this.loadAvailableIcons();
+        this.initColorPicker();
+        this.initCategorySelector();
     }
 
     /**
@@ -76,10 +82,9 @@ class FollowupTaskDictSettings {
             this.showIconPicker();
         });
 
-        // 添加类别按钮
-        document.getElementById('add-category-btn').addEventListener('click', () => {
-            this.addNewCategory();
-        });
+        // 新的category选择器事件
+        this.bindCategorySelectorEvents();
+
 
         // 图标选择器模态框事件
         document.getElementById('confirm-icon-btn').addEventListener('click', () => {
@@ -102,26 +107,37 @@ class FollowupTaskDictSettings {
      */
     async loadCategories() {
         try {
+            console.log('开始加载类别数据...');
             const response = await fetch('/api/followup-task-dict/categories');
+            console.log('API响应状态:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
             const categories = await response.json();
+            console.log('获取到的类别数据:', categories);
             
-            const categorySelect = document.getElementById('category');
+            // 保存类别数据
+            this.availableCategories = categories.map(cat => cat.category);
+            console.log('处理后的类别列表:', this.availableCategories);
+            
+            // 更新批量编辑的类别选择器
             const batchCategorySelect = document.getElementById('batch-category');
+            if (batchCategorySelect) {
+                batchCategorySelect.innerHTML = '<option value="">不修改</option>';
+                categories.forEach(category => {
+                    const option = new Option(category.category, category.category);
+                    batchCategorySelect.add(option);
+                });
+            }
             
-            // 清空现有选项
-            categorySelect.innerHTML = '<option value="">请选择类别</option>';
-            batchCategorySelect.innerHTML = '<option value="">不修改</option>';
-            
-            // 添加类别选项
-            categories.forEach(category => {
-                const option1 = new Option(category.category, category.category);
-                const option2 = new Option(category.category, category.category);
-                categorySelect.add(option1);
-                batchCategorySelect.add(option2);
-            });
+            // 更新category选择器的选项
+            this.updateCategoryOptions();
+            console.log('类别选择器初始化完成');
         } catch (error) {
             console.error('加载类别失败:', error);
-            this.showAlert('加载类别失败', 'danger');
+            this.showAlert('加载类别失败: ' + error.message, 'danger');
         }
     }
 
@@ -278,6 +294,10 @@ class FollowupTaskDictSettings {
         document.getElementById('delete-btn').style.display = 'none';
         this.currentEditId = null;
         
+        // 重置category选择器
+        this.selectedCategory = '';
+        this.updateCategoryDisplay();
+        
         // 重置图标和颜色预览
         this.updateIconPreview('fas fa-heart');
         this.updateColorPreview('#dc3545');
@@ -294,13 +314,16 @@ class FollowupTaskDictSettings {
         
         // 填充表单
         document.getElementById('task-dict-id').value = item.id;
-        document.getElementById('category').value = item.category;
         document.getElementById('code').value = item.code; // 保持编码值用于编辑
         document.getElementById('name').value = item.name;
         document.getElementById('weight_score').value = item.weight_score;
         document.getElementById('sort_order').value = item.sort_order;
         document.getElementById('icon').value = item.icon || 'fas fa-heart';
         document.getElementById('color').value = item.color || '#dc3545';
+        
+        // 设置选中的类别
+        this.selectedCategory = item.category;
+        this.updateCategoryDisplay();
         
         // 更新预览
         this.updateIconPreview(item.icon || 'fas fa-heart');
@@ -323,7 +346,7 @@ class FollowupTaskDictSettings {
         }
 
         try {
-            const response = await fetch(`/api/followup-task-dict/${id}`, {
+            const response = await fetch(`/api/followup-task-dict/${id}/soft`, {
                 method: 'DELETE'
             });
 
@@ -451,16 +474,69 @@ class FollowupTaskDictSettings {
         });
     }
 
+
     /**
-     * 添加新类别
+     * 初始化颜色选择器
      */
-    addNewCategory() {
-        const newCategory = prompt('请输入新类别名称:');
-        if (newCategory && newCategory.trim()) {
-            const categorySelect = document.getElementById('category');
-            const option = new Option(newCategory.trim(), newCategory.trim());
-            categorySelect.add(option);
-            categorySelect.value = newCategory.trim();
+    initColorPicker() {
+        const colorInput = document.getElementById('color');
+        const colorPreview = document.getElementById('color-preview');
+        
+        // 预设颜色
+        const presetColors = [
+            '#dc3545', '#fd7e14', '#ffc107', '#198754', '#0d6efd',
+            '#6f42c1', '#d63384', '#20c997', '#fd7e14', '#6c757d',
+            '#e83e8c', '#fd7e14', '#20c997', '#0dcaf0', '#6610f2'
+        ];
+
+        // 创建颜色选择器界面
+        const colorPickerContainer = document.createElement('div');
+        colorPickerContainer.className = 'color-picker-container';
+        colorPickerContainer.innerHTML = `
+            <div class="preset-colors">
+                ${presetColors.map(color => `
+                    <div class="color-option" data-color="${color}" style="background-color: ${color}"></div>
+                `).join('')}
+            </div>
+            <div class="custom-color">
+                <label class="form-label">自定义颜色:</label>
+                <input type="color" class="form-control form-control-color" value="${colorInput.value}">
+            </div>
+        `;
+
+        // 插入到颜色输入框后面
+        colorInput.parentNode.insertBefore(colorPickerContainer, colorInput.nextSibling);
+
+        // 绑定预设颜色点击事件
+        colorPickerContainer.querySelectorAll('.color-option').forEach(option => {
+            option.addEventListener('click', () => {
+                const color = option.dataset.color;
+                colorInput.value = color;
+                this.updateColorPreview(color);
+                
+                // 更新自定义颜色选择器
+                colorPickerContainer.querySelector('.form-control-color').value = color;
+            });
+        });
+
+        // 绑定自定义颜色变化事件
+        colorPickerContainer.querySelector('.form-control-color').addEventListener('change', (e) => {
+            const color = e.target.value;
+            colorInput.value = color;
+            this.updateColorPreview(color);
+        });
+
+        // 初始颜色预览
+        this.updateColorPreview(colorInput.value);
+    }
+
+    /**
+     * 更新颜色预览
+     */
+    updateColorPreview(color) {
+        const colorPreview = document.getElementById('color-preview');
+        if (colorPreview) {
+            colorPreview.style.backgroundColor = color;
         }
     }
 
@@ -579,7 +655,7 @@ class FollowupTaskDictSettings {
 
         try {
             const deletePromises = Array.from(this.selectedRows).map(id => 
-                fetch(`/api/followup-task-dict/${id}`, { method: 'DELETE' })
+                fetch(`/api/followup-task-dict/${id}/soft`, { method: 'DELETE' })
             );
 
             await Promise.all(deletePromises);
@@ -635,6 +711,287 @@ class FollowupTaskDictSettings {
                 alert.remove();
             }
         }, 5000);
+    }
+
+    /**
+     * 初始化category选择器
+     */
+    initCategorySelector() {
+        this.updateCategoryOptions();
+    }
+
+    /**
+     * 绑定category选择器事件
+     */
+    bindCategorySelectorEvents() {
+        const categoryInput = document.getElementById('category-input');
+        const searchInput = document.getElementById('category-search-input');
+        const dropdown = document.getElementById('category-dropdown');
+
+        // 输入框焦点事件
+        searchInput.addEventListener('focus', () => {
+            this.showDropdown();
+        });
+
+        // 输入框输入事件
+        searchInput.addEventListener('input', (e) => {
+            this.handleSearchInput(e.target.value);
+        });
+
+        // 输入框键盘事件
+        searchInput.addEventListener('keydown', (e) => {
+            this.handleKeyDown(e);
+        });
+
+        // 点击外部关闭下拉框
+        document.addEventListener('click', (e) => {
+            if (!categoryInput.contains(e.target)) {
+                this.hideDropdown();
+            }
+        });
+
+        // 下拉框选项点击事件
+        dropdown.addEventListener('click', (e) => {
+            if (e.target.classList.contains('category-option')) {
+                const category = e.target.dataset.category;
+                this.selectCategory(category);
+            } else if (e.target.closest('.create-new-category')) {
+                const searchValue = searchInput.value.trim();
+                if (searchValue) {
+                    this.createNewCategory(searchValue);
+                }
+            }
+        });
+    }
+
+    /**
+     * 更新category选项
+     */
+    updateCategoryOptions() {
+        console.log('更新category选项，可用类别:', this.availableCategories);
+        const optionsContainer = document.getElementById('category-options');
+        
+        if (!optionsContainer) {
+            console.error('找不到category-options元素');
+            return;
+        }
+        
+        optionsContainer.innerHTML = '';
+
+        this.availableCategories.forEach(category => {
+            const option = document.createElement('div');
+            option.className = 'category-option';
+            option.dataset.category = category;
+            option.textContent = category;
+            optionsContainer.appendChild(option);
+            console.log('添加类别选项:', category);
+        });
+        
+        console.log('category选项更新完成，共', this.availableCategories.length, '个选项');
+    }
+
+    /**
+     * 显示下拉框
+     */
+    showDropdown() {
+        console.log('显示下拉框');
+        const dropdown = document.getElementById('category-dropdown');
+        
+        if (!dropdown) {
+            console.error('找不到category-dropdown元素');
+            return;
+        }
+        
+        dropdown.style.display = 'block';
+        this.isDropdownOpen = true;
+        this.highlightedIndex = -1;
+        console.log('下拉框已显示');
+    }
+
+    /**
+     * 隐藏下拉框
+     */
+    hideDropdown() {
+        const dropdown = document.getElementById('category-dropdown');
+        dropdown.style.display = 'none';
+        this.isDropdownOpen = false;
+        this.highlightedIndex = -1;
+    }
+
+    /**
+     * 处理搜索输入
+     */
+    handleSearchInput(value) {
+        const filteredCategories = this.availableCategories.filter(category =>
+            category.toLowerCase().includes(value.toLowerCase())
+        );
+
+        const optionsContainer = document.getElementById('category-options');
+        const createOption = document.getElementById('category-create-option');
+        const newCategoryText = document.getElementById('new-category-text');
+
+        // 更新选项列表
+        optionsContainer.innerHTML = '';
+        filteredCategories.forEach(category => {
+            const option = document.createElement('div');
+            option.className = 'category-option';
+            option.dataset.category = category;
+            option.textContent = category;
+            optionsContainer.appendChild(option);
+        });
+
+        // 显示或隐藏创建新类别选项
+        if (value.trim() && !this.availableCategories.includes(value.trim())) {
+            newCategoryText.textContent = value.trim();
+            createOption.style.display = 'block';
+        } else {
+            createOption.style.display = 'none';
+        }
+
+        this.highlightedIndex = -1;
+        this.showDropdown();
+    }
+
+    /**
+     * 处理键盘事件
+     */
+    handleKeyDown(e) {
+        if (!this.isDropdownOpen) {
+            if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                this.showDropdown();
+                return;
+            }
+        }
+
+        const options = document.querySelectorAll('.category-option');
+        const createOption = document.getElementById('category-create-option');
+        const totalOptions = options.length + (createOption.style.display !== 'none' ? 1 : 0);
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                this.highlightedIndex = Math.min(this.highlightedIndex + 1, totalOptions - 1);
+                this.updateHighlight();
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                this.highlightedIndex = Math.max(this.highlightedIndex - 1, -1);
+                this.updateHighlight();
+                break;
+            case 'Enter':
+                e.preventDefault();
+                if (this.highlightedIndex >= 0 && this.highlightedIndex < options.length) {
+                    const category = options[this.highlightedIndex].dataset.category;
+                    this.selectCategory(category);
+                } else if (this.highlightedIndex === options.length && createOption.style.display !== 'none') {
+                    const searchValue = e.target.value.trim();
+                    if (searchValue) {
+                        this.createNewCategory(searchValue);
+                    }
+                } else {
+                    // 直接创建新类别
+                    const searchValue = e.target.value.trim();
+                    if (searchValue && !this.availableCategories.includes(searchValue)) {
+                        this.createNewCategory(searchValue);
+                    }
+                }
+                break;
+            case 'Escape':
+                this.hideDropdown();
+                break;
+        }
+    }
+
+    /**
+     * 更新高亮选项
+     */
+    updateHighlight() {
+        const options = document.querySelectorAll('.category-option');
+        const createOption = document.getElementById('category-create-option');
+
+        // 清除所有高亮
+        options.forEach(option => option.classList.remove('selected'));
+        createOption.classList.remove('selected');
+
+        // 设置新的高亮
+        if (this.highlightedIndex >= 0 && this.highlightedIndex < options.length) {
+            options[this.highlightedIndex].classList.add('selected');
+        } else if (this.highlightedIndex === options.length && createOption.style.display !== 'none') {
+            createOption.classList.add('selected');
+        }
+    }
+
+    /**
+     * 选择类别
+     */
+    selectCategory(category) {
+        this.selectedCategory = category;
+        this.updateCategoryDisplay();
+        this.hideDropdown();
+        
+        const searchInput = document.getElementById('category-search-input');
+        searchInput.value = '';
+    }
+
+    /**
+     * 创建新类别
+     */
+    createNewCategory(categoryName) {
+        if (!categoryName || categoryName.length < 2) {
+            this.showAlert('类别名称至少需要2个字符', 'warning');
+            return;
+        }
+
+        if (this.availableCategories.includes(categoryName)) {
+            this.showAlert('该类别已存在', 'warning');
+            return;
+        }
+
+        // 添加到可用类别列表
+        this.availableCategories.push(categoryName);
+        this.availableCategories.sort();
+
+        // 选择新创建的类别
+        this.selectCategory(categoryName);
+        
+        // 更新选项列表
+        this.updateCategoryOptions();
+        
+        this.showAlert(`新类别"${categoryName}"已创建`, 'success');
+    }
+
+    /**
+     * 更新类别显示
+     */
+    updateCategoryDisplay() {
+        const tagsContainer = document.getElementById('category-tags');
+        const hiddenInput = document.getElementById('category');
+        const searchInput = document.getElementById('category-search-input');
+
+        // 更新隐藏输入框的值
+        hiddenInput.value = this.selectedCategory;
+
+        // 更新标签显示
+        if (this.selectedCategory) {
+            tagsContainer.innerHTML = `
+                <div class="category-tag">
+                    ${this.selectedCategory}
+                    <span class="remove-tag" onclick="taskDictSettings.removeCategory()">×</span>
+                </div>
+            `;
+            searchInput.placeholder = '';
+        } else {
+            tagsContainer.innerHTML = '';
+            searchInput.placeholder = '请选择类别';
+        }
+    }
+
+    /**
+     * 移除选中的类别
+     */
+    removeCategory() {
+        this.selectedCategory = '';
+        this.updateCategoryDisplay();
     }
 }
 

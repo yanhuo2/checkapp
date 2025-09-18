@@ -58,9 +58,10 @@ export class FollowupTaskDictService {
       .createQueryBuilder("dict")
       .select("dict.category", "category")
       .addSelect("COUNT(dict.id)", "count")
+      .addSelect("MIN(dict.sort_order)", "min_sort_order")
       .where("dict.is_active = :isActive", { isActive: 1 })
       .groupBy("dict.category")
-      .orderBy("dict.sort_order", "ASC")
+      .orderBy("min_sort_order", "ASC")
       .getRawMany();
 
     return categories;
@@ -369,6 +370,50 @@ export class FollowupTaskDictService {
       where: { code }
     });
     return !!existing;
+  }
+
+  /**
+   * 软删除任务字典（设置 is_active = 0）
+   */
+  async softDelete(id: number): Promise<void> {
+    const taskDict = await this.findOne(id);
+    if (!taskDict) {
+      throw new NotFoundException('任务字典不存在');
+    }
+
+    await this.followupTaskDictRepository.update(id, {
+      is_active: 0,
+      update_time: new Date()
+    });
+  }
+
+  /**
+   * 恢复已删除的任务字典
+   */
+  async restore(id: number): Promise<FollowupTaskDict> {
+    const taskDict = await this.followupTaskDictRepository.findOne({
+      where: { id }
+    });
+    
+    if (!taskDict) {
+      throw new NotFoundException('任务字典不存在');
+    }
+
+    await this.followupTaskDictRepository.update(id, {
+      is_active: 1,
+      update_time: new Date()
+    });
+
+    return this.findOne(id);
+  }
+
+  /**
+   * 获取所有任务字典（包括已删除的）
+   */
+  async findAllWithDeleted(): Promise<FollowupTaskDict[]> {
+    return this.followupTaskDictRepository.find({
+      order: { sort_order: 'ASC', create_time: 'DESC' }
+    });
   }
 
 }

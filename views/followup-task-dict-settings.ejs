@@ -44,16 +44,30 @@
                             <!-- 基本信息 -->
                             <div class="col-md-6">
                                 <label for="category" class="form-label">任务类别 <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <select class="form-select" id="category" name="category" required>
-                                        <option value="">请选择类别</option>
-                                        <!-- 动态加载现有类别 -->
-                                    </select>
-                                    <button class="btn btn-outline-secondary" type="button" id="add-category-btn">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
+                                <div class="category-selector-container">
+                                    <div class="category-input-wrapper">
+                                        <div class="category-input" id="category-input">
+                                            <div class="category-tags" id="category-tags">
+                                                <!-- 选中的类别标签将显示在这里 -->
+                                            </div>
+                                            <input type="text" class="category-search-input" id="category-search-input" 
+                                                   placeholder="请选择类别" autocomplete="off">
+                                        </div>
+                                        <div class="category-dropdown" id="category-dropdown" style="display: none;">
+                                            <div class="category-options" id="category-options">
+                                                <!-- 现有类别选项将显示在这里 -->
+                                            </div>
+                                            <div class="category-create-option" id="category-create-option" style="display: none;">
+                                                <div class="create-new-category">
+                                                    <i class="fas fa-plus"></i>
+                                                    <span>创建新类别: "<span id="new-category-text"></span>"</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="category" name="category" required>
                                 </div>
-                                <div class="form-text">选择现有类别或创建新类别</div>
+                                <div class="form-text">选择现有类别或输入新类别名称</div>
                             </div>
 
                             <!-- 任务编码字段隐藏，由系统自动生成 -->
@@ -260,6 +274,228 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        /* 颜色选择器样式 */
+        .color-picker-container {
+            margin-top: 10px;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+        }
+        
+        .preset-colors {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .color-option:hover {
+            border-color: #007bff;
+            transform: scale(1.1);
+        }
+        
+        .color-option.selected {
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+        
+        .custom-color {
+            margin-top: 10px;
+        }
+        
+        .form-control-color {
+            width: 60px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        /* 图标选择器样式 */
+        .icon-category {
+            margin-bottom: 20px;
+        }
+        
+        .icon-category h6 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+        }
+        
+        .icon-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: white;
+        }
+        
+        .icon-item:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+        
+        .icon-item.selected {
+            border-color: #007bff;
+            background-color: #e3f2fd;
+        }
+        
+        .icon-item i {
+            font-size: 1.5rem;
+            color: #495057;
+        }
+        
+        .icon-item.selected i {
+            color: #007bff;
+        }
+        
+        /* 类别选择器样式 */
+        .category-selector-container {
+            position: relative;
+        }
+        
+        .category-input-wrapper {
+            position: relative;
+        }
+        
+        .category-input {
+            min-height: 38px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            padding: 6px 12px;
+            background-color: #fff;
+            cursor: text;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        
+        .category-input:focus-within {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .category-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        
+        .category-tag {
+            background-color: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .category-tag .remove-tag {
+            cursor: pointer;
+            color: #666;
+            font-weight: bold;
+        }
+        
+        .category-tag .remove-tag:hover {
+            color: #d32f2f;
+        }
+        
+        .category-search-input {
+            border: none;
+            outline: none;
+            flex: 1;
+            min-width: 120px;
+            padding: 0;
+            background: transparent;
+        }
+        
+        .category-search-input::placeholder {
+            color: #6c757d;
+        }
+        
+        .category-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .category-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        
+        .category-option:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .category-option.selected {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .category-create-option {
+            border-top: 1px solid #e9ecef;
+            background-color: #f8f9fa;
+        }
+        
+        .create-new-category {
+            padding: 8px 12px;
+            cursor: pointer;
+            color: #1976d2;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .create-new-category:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .create-new-category i {
+            font-size: 0.875rem;
+        }
+    </style>
+    
     <!-- 自定义脚本 -->
     <script src="/js/followup-task-dict-settings.js"></script>
 </body>
