@@ -529,14 +529,19 @@ class FollowupTaskDictSettings {
             console.log('[loadAvailableIcons] 使用本地图标数据');
             const localIcons = this.getLocalIconData();
             const filteredIcons = this.filterIcons(localIcons, searchTerm);
+            
+            // 计算总图标数
+            const totalIcons = filteredIcons.reduce((total, category) => total + category.icons.length, 0);
+            const totalPages = Math.ceil(totalIcons / 50);
+            
             const paginatedIcons = this.paginateIcons(filteredIcons, page, 50);
             
             this.renderIconCategories(paginatedIcons);
             this.updatePagination({
                 currentPage: page,
-                totalPages: Math.ceil(filteredIcons.length / 50),
-                totalIcons: filteredIcons.length,
-                hasNext: page < Math.ceil(filteredIcons.length / 50),
+                totalPages: totalPages,
+                totalIcons: totalIcons,
+                hasNext: page < totalPages,
                 hasPrev: page > 1
             });
             
@@ -567,67 +572,138 @@ class FollowupTaskDictSettings {
                 category: "基础图标",
                 icons: [
                     "fas fa-user", "fas fa-users", "fas fa-user-plus", "fas fa-user-minus", "fas fa-user-times",
-                    "fas fa-user-check", "fas fa-user-edit", "fas fa-user-cog", "fas fa-user-shield",
-                    "fas fa-home", "fas fa-building", "fas fa-warehouse", "fas fa-store",
-                    "fas fa-envelope", "fas fa-envelope-open", "fas fa-envelope-square",
-                    "fas fa-phone", "fas fa-phone-alt", "fas fa-phone-square", "fas fa-phone-volume",
-                    "fas fa-calendar", "fas fa-calendar-alt", "fas fa-calendar-check", "fas fa-calendar-times",
-                    "fas fa-clock", "fas fa-stopwatch", "fas fa-hourglass-start", "fas fa-hourglass-half",
-                    "fas fa-check", "fas fa-times", "fas fa-plus", "fas fa-minus", "fas fa-equals",
-                    "fas fa-edit", "fas fa-eraser", "fas fa-pencil-alt", "fas fa-pen", "fas fa-pen-fancy",
-                    "fas fa-trash", "fas fa-trash-alt", "fas fa-trash-restore", "fas fa-trash-restore-alt",
-                    "fas fa-save", "fas fa-download", "fas fa-upload", "fas fa-file", "fas fa-file-alt",
-                    "fas fa-search", "fas fa-search-plus", "fas fa-search-minus", "fas fa-filter"
+                    "fas fa-user-check", "fas fa-user-edit", "fas fa-user-cog", "fas fa-user-shield", "fas fa-user-gear",
+                    "fas fa-user-graduate", "fas fa-user-tie", "fas fa-user-friends", "fas fa-user-clock",
+                    "fas fa-home", "fas fa-building", "fas fa-warehouse", "fas fa-store", "fas fa-store-alt",
+                    "fas fa-envelope", "fas fa-envelope-open", "fas fa-envelope-square", "fas fa-mail-bulk",
+                    "fas fa-phone", "fas fa-phone-alt", "fas fa-phone-square", "fas fa-phone-volume", "fas fa-mobile",
+                    "fas fa-calendar", "fas fa-calendar-alt", "fas fa-calendar-check", "fas fa-calendar-times", "fas fa-calendar-day",
+                    "fas fa-clock", "fas fa-stopwatch", "fas fa-hourglass-start", "fas fa-hourglass-half", "fas fa-hourglass-end",
+                    "fas fa-check", "fas fa-times", "fas fa-plus", "fas fa-minus", "fas fa-equals", "fas fa-xmark",
+                    "fas fa-edit", "fas fa-eraser", "fas fa-pencil-alt", "fas fa-pen", "fas fa-pen-fancy", "fas fa-pen-to-square",
+                    "fas fa-trash", "fas fa-trash-alt", "fas fa-trash-restore", "fas fa-trash-restore-alt", "fas fa-trash-can",
+                    "fas fa-save", "fas fa-download", "fas fa-upload", "fas fa-file", "fas fa-file-alt", "fas fa-file-pdf",
+                    "fas fa-search", "fas fa-search-plus", "fas fa-search-minus", "fas fa-filter", "fas fa-magnifying-glass"
                 ]
             },
             {
                 category: "医疗健康",
                 icons: [
-                    "fas fa-heart", "fas fa-heartbeat", "fas fa-heart-broken", "fas fa-heart-circle",
-                    "fas fa-stethoscope", "fas fa-user-md", "fas fa-user-nurse", "fas fa-ambulance",
-                    "fas fa-hospital", "fas fa-hospital-alt", "fas fa-clinic-medical", "fas fa-hospital-user",
-                    "fas fa-pills", "fas fa-capsules", "fas fa-prescription-bottle", "fas fa-prescription-bottle-alt",
-                    "fas fa-thermometer-half", "fas fa-thermometer-quarter", "fas fa-thermometer-three-quarters",
-                    "fas fa-band-aid", "fas fa-first-aid", "fas fa-syringe", "fas fa-vial", "fas fa-vials",
-                    "fas fa-x-ray", "fas fa-microscope", "fas fa-dna", "fas fa-virus", "fas fa-virus-slash",
-                    "fas fa-lungs", "fas fa-lungs-virus", "fas fa-brain", "fas fa-eye", "fas fa-eye-dropper",
-                    "fas fa-hand-holding-medical", "fas fa-hand-holding-heart", "fas fa-hands-wash"
+                    "fas fa-heart", "fas fa-heartbeat", "fas fa-heart-broken", "fas fa-heart-circle", "fas fa-heart-pulse",
+                    "fas fa-stethoscope", "fas fa-user-md", "fas fa-user-nurse", "fas fa-ambulance", "fas fa-truck-medical",
+                    "fas fa-hospital", "fas fa-hospital-alt", "fas fa-clinic-medical", "fas fa-hospital-user", "fas fa-hospital-wide",
+                    "fas fa-pills", "fas fa-capsules", "fas fa-prescription-bottle", "fas fa-prescription-bottle-alt", "fas fa-pills-bottle",
+                    "fas fa-thermometer-half", "fas fa-thermometer-quarter", "fas fa-thermometer-three-quarters", "fas fa-thermometer-full",
+                    "fas fa-band-aid", "fas fa-first-aid", "fas fa-syringe", "fas fa-vial", "fas fa-vials", "fas fa-syringe-vial",
+                    "fas fa-x-ray", "fas fa-microscope", "fas fa-dna", "fas fa-virus", "fas fa-virus-slash", "fas fa-virus-covid",
+                    "fas fa-lungs", "fas fa-lungs-virus", "fas fa-brain", "fas fa-eye", "fas fa-eye-dropper", "fas fa-eye-low-vision",
+                    "fas fa-hand-holding-medical", "fas fa-hand-holding-heart", "fas fa-hands-wash", "fas fa-hands-holding",
+                    "fas fa-user-injured", "fas fa-wheelchair", "fas fa-wheelchair-move", "fas fa-crutch", "fas fa-walking-aid"
                 ]
             },
             {
                 category: "任务状态",
                 icons: [
-                    "fas fa-exclamation-triangle", "fas fa-exclamation-circle", "fas fa-exclamation",
-                    "fas fa-info-circle", "fas fa-info", "fas fa-question-circle", "fas fa-question",
-                    "fas fa-check-circle", "fas fa-times-circle", "fas fa-ban", "fas fa-lock", "fas fa-unlock",
-                    "fas fa-pause-circle", "fas fa-play-circle", "fas fa-stop-circle", "fas fa-play",
-                    "fas fa-pause", "fas fa-stop", "fas fa-forward", "fas fa-backward", "fas fa-step-forward",
-                    "fas fa-step-backward", "fas fa-fast-forward", "fas fa-fast-backward", "fas fa-sync",
-                    "fas fa-sync-alt", "fas fa-redo", "fas fa-undo", "fas fa-undo-alt", "fas fa-refresh"
+                    "fas fa-exclamation-triangle", "fas fa-exclamation-circle", "fas fa-exclamation", "fas fa-triangle-exclamation",
+                    "fas fa-info-circle", "fas fa-info", "fas fa-question-circle", "fas fa-question", "fas fa-circle-question",
+                    "fas fa-check-circle", "fas fa-times-circle", "fas fa-ban", "fas fa-lock", "fas fa-unlock", "fas fa-lock-open",
+                    "fas fa-pause-circle", "fas fa-play-circle", "fas fa-stop-circle", "fas fa-play", "fas fa-pause", "fas fa-stop",
+                    "fas fa-forward", "fas fa-backward", "fas fa-step-forward", "fas fa-step-backward", "fas fa-fast-forward", "fas fa-fast-backward",
+                    "fas fa-sync", "fas fa-sync-alt", "fas fa-redo", "fas fa-undo", "fas fa-undo-alt", "fas fa-refresh", "fas fa-rotate",
+                    "fas fa-circle", "fas fa-circle-dot", "fas fa-circle-check", "fas fa-circle-xmark", "fas fa-circle-exclamation",
+                    "fas fa-square", "fas fa-square-check", "fas fa-square-xmark", "fas fa-square-exclamation", "fas fa-square-plus"
                 ]
             },
             {
                 category: "通知提醒",
                 icons: [
-                    "fas fa-bell", "fas fa-bell-slash", "fas fa-bell-on", "fas fa-bell-ring",
-                    "fas fa-exclamation", "fas fa-bullhorn", "fas fa-megaphone", "fas fa-flag",
-                    "fas fa-flag-checkered", "fas fa-flag-usa", "fas fa-star", "fas fa-star-half-alt",
-                    "fas fa-star-of-life", "fas fa-star-and-crescent", "fas fa-star-of-david",
-                    "fas fa-bookmark", "fas fa-bookmark-alt", "fas fa-tag", "fas fa-tags",
-                    "fas fa-paper-plane", "fas fa-paper-plane-alt", "fas fa-share", "fas fa-share-alt",
-                    "fas fa-share-square", "fas fa-reply", "fas fa-reply-all", "fas fa-forward"
+                    "fas fa-bell", "fas fa-bell-slash", "fas fa-bell-on", "fas fa-bell-ring", "fas fa-bell-concierge",
+                    "fas fa-exclamation", "fas fa-bullhorn", "fas fa-megaphone", "fas fa-flag", "fas fa-flag-checkered",
+                    "fas fa-flag-usa", "fas fa-star", "fas fa-star-half-alt", "fas fa-star-of-life", "fas fa-star-and-crescent",
+                    "fas fa-star-of-david", "fas fa-bookmark", "fas fa-bookmark-alt", "fas fa-tag", "fas fa-tags",
+                    "fas fa-paper-plane", "fas fa-paper-plane-alt", "fas fa-share", "fas fa-share-alt", "fas fa-share-square",
+                    "fas fa-reply", "fas fa-reply-all", "fas fa-forward", "fas fa-envelope-circle-check", "fas fa-message"
                 ]
             },
             {
                 category: "商务办公",
                 icons: [
-                    "fas fa-briefcase", "fas fa-suitcase", "fas fa-suitcase-rolling", "fas fa-laptop",
-                    "fas fa-laptop-code", "fas fa-desktop", "fas fa-monitor", "fas fa-keyboard",
-                    "fas fa-mouse", "fas fa-mouse-pointer", "fas fa-print", "fas fa-print-slash",
-                    "fas fa-fax", "fas fa-calculator", "fas fa-chart-line", "fas fa-chart-bar",
-                    "fas fa-chart-pie", "fas fa-chart-area", "fas fa-table", "fas fa-table-tennis",
-                    "fas fa-clipboard", "fas fa-clipboard-list", "fas fa-clipboard-check",
-                    "fas fa-folder", "fas fa-folder-open", "fas fa-folder-plus", "fas fa-folder-minus"
+                    "fas fa-briefcase", "fas fa-suitcase", "fas fa-suitcase-rolling", "fas fa-laptop", "fas fa-laptop-code",
+                    "fas fa-desktop", "fas fa-monitor", "fas fa-keyboard", "fas fa-mouse", "fas fa-mouse-pointer",
+                    "fas fa-print", "fas fa-print-slash", "fas fa-fax", "fas fa-calculator", "fas fa-chart-line",
+                    "fas fa-chart-bar", "fas fa-chart-pie", "fas fa-chart-area", "fas fa-table", "fas fa-table-tennis",
+                    "fas fa-clipboard", "fas fa-clipboard-list", "fas fa-clipboard-check", "fas fa-folder", "fas fa-folder-open",
+                    "fas fa-folder-plus", "fas fa-folder-minus", "fas fa-file-invoice", "fas fa-file-invoice-dollar",
+                    "fas fa-receipt", "fas fa-handshake", "fas fa-handshake-angle", "fas fa-coins", "fas fa-dollar-sign"
+                ]
+            },
+            {
+                category: "交通出行",
+                icons: [
+                    "fas fa-car", "fas fa-truck", "fas fa-bus", "fas fa-train", "fas fa-plane", "fas fa-helicopter",
+                    "fas fa-ship", "fas fa-bicycle", "fas fa-motorcycle", "fas fa-scooter", "fas fa-walking",
+                    "fas fa-running", "fas fa-hiking", "fas fa-map", "fas fa-map-marker", "fas fa-map-marker-alt",
+                    "fas fa-route", "fas fa-road", "fas fa-street-view", "fas fa-compass", "fas fa-location-dot"
+                ]
+            },
+            {
+                category: "教育学习",
+                icons: [
+                    "fas fa-graduation-cap", "fas fa-school", "fas fa-chalkboard", "fas fa-chalkboard-teacher",
+                    "fas fa-book", "fas fa-books", "fas fa-book-open", "fas fa-book-reader", "fas fa-journal-whills",
+                    "fas fa-pen-nib", "fas fa-pencil", "fas fa-highlighter", "fas fa-marker", "fas fa-paint-brush",
+                    "fas fa-palette", "fas fa-calculator", "fas fa-ruler", "fas fa-compass", "fas fa-microscope",
+                    "fas fa-flask", "fas fa-atom", "fas fa-dna", "fas fa-vial", "fas fa-test-tube"
+                ]
+            },
+            {
+                category: "科技数码",
+                icons: [
+                    "fas fa-laptop", "fas fa-desktop", "fas fa-mobile", "fas fa-tablet", "fas fa-keyboard",
+                    "fas fa-mouse", "fas fa-headphones", "fas fa-microphone", "fas fa-camera", "fas fa-video",
+                    "fas fa-tv", "fas fa-radio", "fas fa-satellite", "fas fa-satellite-dish", "fas fa-wifi",
+                    "fas fa-bluetooth", "fas fa-usb", "fas fa-memory", "fas fa-hard-drive", "fas fa-server",
+                    "fas fa-database", "fas fa-cloud", "fas fa-cloud-upload", "fas fa-cloud-download", "fas fa-code"
+                ]
+            },
+            {
+                category: "生活娱乐",
+                icons: [
+                    "fas fa-music", "fas fa-headphones", "fas fa-microphone", "fas fa-guitar", "fas fa-piano",
+                    "fas fa-gamepad", "fas fa-chess", "fas fa-dice", "fas fa-puzzle-piece", "fas fa-trophy",
+                    "fas fa-medal", "fas fa-award", "fas fa-gift", "fas fa-birthday-cake", "fas fa-champagne-glasses",
+                    "fas fa-utensils", "fas fa-coffee", "fas fa-mug-hot", "fas fa-pizza-slice", "fas fa-hamburger",
+                    "fas fa-ice-cream", "fas fa-candy-cane", "fas fa-cookie", "fas fa-cake", "fas fa-wine-glass"
+                ]
+            },
+            {
+                category: "运动健身",
+                icons: [
+                    "fas fa-dumbbell", "fas fa-running", "fas fa-walking", "fas fa-hiking", "fas fa-swimmer",
+                    "fas fa-bicycle", "fas fa-motorcycle", "fas fa-scooter", "fas fa-skating", "fas fa-skiing",
+                    "fas fa-snowboarding", "fas fa-surfing", "fas fa-volleyball", "fas fa-basketball", "fas fa-football",
+                    "fas fa-soccer-ball", "fas fa-baseball", "fas fa-tennis-ball", "fas fa-golf-ball", "fas fa-bowling-ball",
+                    "fas fa-trophy", "fas fa-medal", "fas fa-award", "fas fa-ribbon", "fas fa-flag"
+                ]
+            },
+            {
+                category: "天气环境",
+                icons: [
+                    "fas fa-sun", "fas fa-moon", "fas fa-cloud", "fas fa-cloud-rain", "fas fa-cloud-sun",
+                    "fas fa-cloud-moon", "fas fa-snowflake", "fas fa-rainbow", "fas fa-bolt", "fas fa-wind",
+                    "fas fa-thermometer-half", "fas fa-thermometer-quarter", "fas fa-thermometer-three-quarters", "fas fa-thermometer-full",
+                    "fas fa-umbrella", "fas fa-umbrella-beach", "fas fa-tree", "fas fa-leaf", "fas fa-seedling",
+                    "fas fa-mountain", "fas fa-hill", "fas fa-water", "fas fa-waves", "fas fa-fire"
+                ]
+            },
+            {
+                category: "安全防护",
+                icons: [
+                    "fas fa-shield", "fas fa-shield-alt", "fas fa-shield-halved", "fas fa-shield-check", "fas fa-shield-xmark",
+                    "fas fa-lock", "fas fa-unlock", "fas fa-key", "fas fa-fingerprint", "fas fa-id-card",
+                    "fas fa-passport", "fas fa-credit-card", "fas fa-wallet", "fas fa-sack-dollar", "fas fa-coins",
+                    "fas fa-camera", "fas fa-video", "fas fa-eye", "fas fa-eye-slash", "fas fa-user-secret",
+                    "fas fa-mask", "fas fa-helmet-safety", "fas fa-hard-hat", "fas fa-vest", "fas fa-vest-patches"
                 ]
             }
         ];
@@ -653,30 +729,42 @@ class FollowupTaskDictSettings {
     /**
      * 分页图标
      */
-    paginateIcons(icons, page, pageSize) {
-        const startIndex = (page - 1) * pageSize;
-        const endIndex = startIndex + pageSize;
-        
-        let currentIndex = 0;
-        const paginatedCategories = [];
-        
-        for (const category of icons) {
-            if (currentIndex >= endIndex) break;
-            
-            const categoryStart = Math.max(0, startIndex - currentIndex);
-            const categoryEnd = Math.min(category.icons.length, endIndex - currentIndex);
-            
-            if (categoryStart < category.icons.length && categoryEnd > categoryStart) {
-                paginatedCategories.push({
-                    category: category.category,
-                    icons: category.icons.slice(categoryStart, categoryEnd)
+    paginateIcons(categories, page, pageSize) {
+        // 将所有图标扁平化
+        const allIcons = [];
+        for (const category of categories) {
+            for (const icon of category.icons) {
+                allIcons.push({
+                    icon: icon,
+                    category: category.category
                 });
             }
-            
-            currentIndex += category.icons.length;
         }
         
-        return paginatedCategories;
+        // 计算分页
+        const startIndex = (page - 1) * pageSize;
+        const endIndex = startIndex + pageSize;
+        const paginatedIcons = allIcons.slice(startIndex, endIndex);
+        
+        // 按分类重新组织
+        const categoryMap = new Map();
+        for (const item of paginatedIcons) {
+            if (!categoryMap.has(item.category)) {
+                categoryMap.set(item.category, []);
+            }
+            categoryMap.get(item.category).push(item.icon);
+        }
+        
+        // 转换为最终格式
+        const result = [];
+        for (const [category, icons] of categoryMap.entries()) {
+            result.push({
+                category: category,
+                icons: icons
+            });
+        }
+        
+        return result;
     }
 
     /**

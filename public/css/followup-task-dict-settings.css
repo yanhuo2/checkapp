@@ -364,22 +364,6 @@
     position: relative;
 }
 
-.icon-search .form-control {
-    padding-left: 2.5rem;
-}
-
-.icon-search::before {
-    content: '\f002';
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
-    position: absolute;
-    left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #6c757d;
-    z-index: 10;
-}
-
 .icon-categories {
     max-height: 500px;
     overflow-y: auto;
