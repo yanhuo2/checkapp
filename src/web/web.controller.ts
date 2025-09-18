@@ -434,12 +434,18 @@ export class WebController {
   @Get('/followup-task-dict-settings')
   @Render('followup-task-dict-settings')
   followupTaskDictSettings(@Req() req: Request) {
+    console.log('[WebController] 访问随访任务类别设置页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+    
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
+      console.log('[WebController] 用户未登录，返回需要登录标记');
+      
+      // 返回带有needLogin标记的页面，前端脚本会检测到并弹出登录模态框
       return {
         title: '随访任务类别设置 - 健康管理系统',
         user: null,
         session: { userId: null },
+        needLogin: true // 标记需要登录
       };
     }
 

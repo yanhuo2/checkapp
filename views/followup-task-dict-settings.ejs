@@ -525,7 +525,13 @@
         }
     </style>
     
+    <!-- 会话检查脚本 -->
+    <script src="/js/session-check.js"></script>
+    
     <!-- 自定义脚本 -->
     <script src="/js/followup-task-dict-settings.js"></script>
+    
+    <!-- 隐藏字段：标记页面需要登录 -->
+    <input type="hidden" id="need-login" value="<%= typeof needLogin !== 'undefined' ? needLogin : 'false' %>">
 </body>
 </html>
