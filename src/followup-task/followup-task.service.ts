@@ -143,7 +143,7 @@ export class FollowupTaskService {
     // 时间范围筛选
     if (filterDto.startDateTime) {
       const startDate = new Date(filterDto.startDateTime);
-      const todayBeijing = this.getTodayBeijingMorning();
+      const todayBeijing = this.getTodayBeijingEvening();
 
       // 如果传入的startDateTime小于北京时间的今天，则使用between查询
       if (startDate < todayBeijing) {
@@ -731,15 +731,13 @@ export class FollowupTaskService {
       queryParams.push(`%${filters.groupName}%`);
     }
 
-    // 诊断结果筛选条件
+    // 诊断结果筛选条件 - 支持逗号分隔和or/&操作符
     if (filters.diagnosisName) {
-      whereConditions.push(`EXISTS (
-        SELECT 1 FROM Order_Summary os2 
-        JOIN Summary s2 ON os2.SummaryID = s2.ID 
-        WHERE os2.OrderID = o.ID 
-        AND s2.diagnosisName LIKE ?
-      )`);
-      queryParams.push(`%${filters.diagnosisName}%`);
+      const diagnosisCondition = this.buildDiagnosisSearchCondition(
+        filters.diagnosisName
+      );
+      whereConditions.push(diagnosisCondition.condition);
+      queryParams.push(...diagnosisCondition.params);
     }
 
     // 时间范围筛选条件
@@ -793,24 +791,176 @@ export class FollowupTaskService {
   }
 
   /**
-   * 获取北京时间的今天早晨00点
-   * @returns Date 北京时间的今天早晨00点
+   * 获取北京时间的今天晚上23:59:59
+   * @returns Date 北京时间的今天晚上23:59:59
    */
-  private getTodayBeijingMorning(): Date {
+  private getTodayBeijingEvening(): Date {
     const now = new Date();
-    // 获取北京时间的今天早晨00点
+    // 获取北京时间的今天晚上23:59:59
     // 北京时区是UTC+8
     const beijingTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-    const todayMorning = new Date(
+    const todayEvening = new Date(
       beijingTime.getFullYear(),
       beijingTime.getMonth(),
       beijingTime.getDate(),
-      0,
-      0,
-      0,
-      0
+      23,
+      59,
+      59,
+      999
     );
     // 转换回UTC时间
-    return new Date(todayMorning.getTime() - 8 * 60 * 60 * 1000);
+    return new Date(todayEvening.getTime() - 8 * 60 * 60 * 1000);
+  }
+
+  /**
+   * 构建诊断结果搜索条件
+   * 支持逗号分隔（或关系）和 or/& 操作符
+   * @param diagnosisName 诊断名称搜索条件
+   * @returns 包含SQL条件和参数的对象
+   */
+  private buildDiagnosisSearchCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const trimmedDiagnosis = diagnosisName.trim();
+
+    // 检查是否包含 or 或 & 操作符
+    if (
+      trimmedDiagnosis.includes(" or ") ||
+      trimmedDiagnosis.includes(" OR ")
+    ) {
+      return this.buildOrCondition(trimmedDiagnosis);
+    } else if (
+      trimmedDiagnosis.includes("&") ||
+      trimmedDiagnosis.includes(" AND ")
+    ) {
+      return this.buildAndCondition(trimmedDiagnosis);
+    } else if (
+      trimmedDiagnosis.includes(",") ||
+      trimmedDiagnosis.includes("，")
+    ) {
+      // 默认逗号分隔为或关系
+      return this.buildCommaSeparatedCondition(trimmedDiagnosis);
+    } else {
+      // 单个关键词搜索
+      return this.buildSingleCondition(trimmedDiagnosis);
+    }
+  }
+
+  /**
+   * 构建或关系条件
+   */
+  private buildOrCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/\s+(?:or|OR)\s+/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    const conditions = keywords.map(
+      () =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = o.ID 
+        AND s2.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" OR ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建且关系条件
+   * 确保订单的诊断记录中同时包含所有关键词（可以在不同诊断记录中）
+   */
+  private buildAndCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/\s*(?:&|AND)\s*/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    // 对于AND条件，每个关键词都需要在订单的诊断记录中找到
+    const conditions = keywords.map(
+      (_, index) =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os${index + 2} 
+        JOIN Summary s${index + 2} ON os${index + 2}.SummaryID = s${index + 2}.ID 
+        WHERE os${index + 2}.OrderID = o.ID 
+        AND s${index + 2}.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" AND ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建逗号分隔条件（默认为且关系）
+   * 确保订单的诊断记录中同时包含所有关键词（可以在不同诊断记录中）
+   */
+  private buildCommaSeparatedCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/[,，]/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    const conditions = keywords.map(
+      () =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = o.ID 
+        AND s2.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" OR ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建单个关键词条件
+   */
+  private buildSingleCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    return {
+      condition: `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = o.ID 
+        AND s2.diagnosisName LIKE ?
+      )`,
+      params: [`%${diagnosisName}%`],
+    };
   }
 }

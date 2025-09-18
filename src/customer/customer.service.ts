@@ -1,7 +1,7 @@
-import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Connection } from 'typeorm';
-import { Customer, CustomerPhone } from './entities/customer.entity';
+import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository, Connection } from "typeorm";
+import { Customer, CustomerPhone } from "./entities/customer.entity";
 
 @Injectable()
 export class CustomerService {
@@ -10,7 +10,7 @@ export class CustomerService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
-    private readonly connection: Connection,
+    private readonly connection: Connection
   ) {}
 
   async create(customer: Partial<Customer>): Promise<Customer> {
@@ -26,12 +26,14 @@ export class CustomerService {
     return this.customerRepository.findOne({ where: { ID: id } });
   }
 
-  async findByCustomerNumber(customerNumber: string): Promise<Partial<Customer>> {
+  async findByCustomerNumber(
+    customerNumber: string
+  ): Promise<Partial<Customer>> {
     const result = await this.customerRepository.query(
       `SELECT ID, Customer_Number AS customerId FROM Customer WHERE Customer_Number = ?`,
-      [customerNumber],
+      [customerNumber]
     );
-    
+
     return result && result.length > 0 ? result[0] : null;
   }
 
@@ -102,15 +104,15 @@ export class CustomerService {
       }
 
       const profile = result[0];
-      
+
       // 处理空值，转换为更友好的显示
-      profile.phone = profile.phone || '-';
-      profile.email = profile.email || '-';
-      profile.address = profile.address || '-';
-      profile.occupation = profile.occupation || '-';
-      profile.bloodType = profile.bloodType || '-';
-      profile.emergencyContact = profile.emergencyContact || '-';
-      profile.emergencyPhone = profile.emergencyPhone || '-';
+      profile.phone = profile.phone || "-";
+      profile.email = profile.email || "-";
+      profile.address = profile.address || "-";
+      profile.occupation = profile.occupation || "-";
+      profile.bloodType = profile.bloodType || "-";
+      profile.emergencyContact = profile.emergencyContact || "-";
+      profile.emergencyPhone = profile.emergencyPhone || "-";
       profile.height = profile.height || null;
       profile.weight = profile.weight || null;
 
@@ -188,15 +190,15 @@ export class CustomerService {
       }
 
       const profile = result[0];
-      
+
       // 处理空值，转换为更友好的显示
-      profile.phone = profile.phone || '-';
-      profile.email = profile.email || '-';
-      profile.address = profile.address || '-';
-      profile.occupation = profile.occupation || '-';
-      profile.bloodType = profile.bloodType || '-';
-      profile.emergencyContact = profile.emergencyContact || '-';
-      profile.emergencyPhone = profile.emergencyPhone || '-';
+      profile.phone = profile.phone || "-";
+      profile.email = profile.email || "-";
+      profile.address = profile.address || "-";
+      profile.occupation = profile.occupation || "-";
+      profile.bloodType = profile.bloodType || "-";
+      profile.emergencyContact = profile.emergencyContact || "-";
+      profile.emergencyPhone = profile.emergencyPhone || "-";
       profile.height = profile.height || null;
       profile.weight = profile.weight || null;
 
@@ -237,7 +239,7 @@ export class CustomerService {
          LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
          LEFT JOIN Checkin_Type ct ON at.ID = ct.ID
          WHERE cp.Phone = ?`,
-        [phone],
+        [phone]
       );
 
       if (!rows || rows.length === 0) {
@@ -292,7 +294,7 @@ export class CustomerService {
          JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
          JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
          WHERE cp.Phone = ?`,
-        [phone],
+        [phone]
       );
 
       const goals = goalRows.map((row) => ({
@@ -313,7 +315,11 @@ export class CustomerService {
         Goals: goals,
       };
     } catch (err) {
-      console.error('Error fetching checkin goal and advice ID:', err.message, err.stack);
+      console.error(
+        "Error fetching checkin goal and advice ID:",
+        err.message,
+        err.stack
+      );
       throw err;
     }
   }
@@ -327,19 +333,21 @@ export class CustomerService {
         INNER JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE cp.Phone = ?
       `;
-      const customers = await this.customerRepository.query(customerQuery, [phone]);
-      
+      const customers = await this.customerRepository.query(customerQuery, [
+        phone,
+      ]);
+
       if (!customers || customers.length === 0) {
         throw new HttpException(
           {
             code: 404,
-            message: '用户不存在',
+            message: "用户不存在",
             data: null,
           },
-          HttpStatus.NOT_FOUND,
+          HttpStatus.NOT_FOUND
         );
       }
-      
+
       const customer = customers[0];
 
       // 获取身份证后6位作为密码，并转换为大写
@@ -351,10 +359,10 @@ export class CustomerService {
         throw new HttpException(
           {
             code: 401,
-            message: '密码错误',
+            message: "密码错误",
             data: null,
           },
-          HttpStatus.UNAUTHORIZED,
+          HttpStatus.UNAUTHORIZED
         );
       }
 
@@ -362,7 +370,7 @@ export class CustomerService {
         throw new HttpException(
           {
             code: 403,
-            message: '您的账户尚未获得邀请',
+            message: "您的账户尚未获得邀请",
             data: {
               ID: customer.ID,
               name: customer.name,
@@ -371,7 +379,7 @@ export class CustomerService {
               status: customer.status,
             },
           },
-          HttpStatus.FORBIDDEN,
+          HttpStatus.FORBIDDEN
         );
       }
 
@@ -379,7 +387,7 @@ export class CustomerService {
       let articleUrl = null;
       try {
         this.logger.log(`开始查询客户 ${customer.ID} 的最新订单`);
-        
+
         // 查询客户最新的订单
         const latestOrderQuery = `
           SELECT o.hospital_id, o.system_id, o.api_id, o.Order_Time
@@ -388,12 +396,17 @@ export class CustomerService {
           ORDER BY o.Order_Time DESC 
           LIMIT 1
         `;
-        const latestOrders = await this.customerRepository.query(latestOrderQuery, [customer.ID]);
-        
+        const latestOrders = await this.customerRepository.query(
+          latestOrderQuery,
+          [customer.ID]
+        );
+
         if (latestOrders && latestOrders.length > 0) {
           const latestOrder = latestOrders[0];
-          this.logger.log(`找到最新订单: hospital_id=${latestOrder.hospital_id}, system_id=${latestOrder.system_id}, api_id=${latestOrder.api_id}`);
-          
+          this.logger.log(
+            `找到最新订单: hospital_id=${latestOrder.hospital_id}, system_id=${latestOrder.system_id}, api_id=${latestOrder.api_id}`
+          );
+
           // 根据订单信息查询对应的文章URL
           const articleUrlQuery = `
             SELECT hsa.article_url
@@ -404,12 +417,11 @@ export class CustomerService {
             AND hsa.article_url IS NOT NULL
             LIMIT 1
           `;
-          const articleResults = await this.customerRepository.query(articleUrlQuery, [
-            latestOrder.hospital_id,
-            latestOrder.system_id,
-            latestOrder.api_id
-          ]);
-          
+          const articleResults = await this.customerRepository.query(
+            articleUrlQuery,
+            [latestOrder.hospital_id, latestOrder.system_id, latestOrder.api_id]
+          );
+
           if (articleResults && articleResults.length > 0) {
             articleUrl = articleResults[0].article_url;
             this.logger.log(`找到文章URL: ${articleUrl}`);
@@ -425,10 +437,10 @@ export class CustomerService {
 
       // 返回用户信息时删除敏感字段
       delete customer.customerId;
-      
+
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
-      
+
       return customer;
     } catch (error) {
       if (error instanceof HttpException) {
@@ -437,10 +449,10 @@ export class CustomerService {
       throw new HttpException(
         {
           code: 500,
-          message: '服务器内部错误',
+          message: "服务器内部错误",
           data: null,
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        HttpStatus.INTERNAL_SERVER_ERROR
       );
     }
   }
@@ -464,11 +476,13 @@ export class CustomerService {
     hospitalName?: string,
     followupStatus?: string,
     page: number = 1,
-    limit: number = 10,
+    limit: number = 10
   ): Promise<any> {
     try {
       const startTime = Date.now();
-      this.logger.log(`开始查询客户列表，诊断名称: ${diagnosisName}, 时间范围: ${startDate || '不限'} - ${endDate}`);
+      this.logger.log(
+        `开始查询客户列表，诊断名称: ${diagnosisName}, 时间范围: ${startDate || "不限"} - ${endDate}`
+      );
 
       // 构建基础WHERE条件
       let whereConditions = [];
@@ -476,10 +490,12 @@ export class CustomerService {
 
       // 时间筛选条件
       if (startDate) {
-        whereConditions.push('DATE(latest_order.Order_Time) BETWEEN DATE(?) AND DATE(?)');
+        whereConditions.push(
+          "DATE(latest_order.Order_Time) BETWEEN DATE(?) AND DATE(?)"
+        );
         queryParams.push(startDate, endDate);
       } else {
-        whereConditions.push('DATE(latest_order.Order_Time) <= DATE(?)');
+        whereConditions.push("DATE(latest_order.Order_Time) <= DATE(?)");
         queryParams.push(endDate);
       }
 
@@ -507,61 +523,60 @@ export class CustomerService {
 
       // 客户姓名筛选条件
       if (customerName) {
-        whereConditions.push('c.name LIKE ?');
+        whereConditions.push("c.name LIKE ?");
         queryParams.push(`%${customerName}%`);
       }
 
       // 客户电话筛选条件
       if (customerPhone) {
-        whereConditions.push('cp.Phone LIKE ?');
+        whereConditions.push("cp.Phone LIKE ?");
         queryParams.push(`%${customerPhone}%`);
       }
 
       // 订单类型筛选条件
       if (orderType) {
-        whereConditions.push('latest_order.Order_Type = ?');
+        whereConditions.push("latest_order.Order_Type = ?");
         queryParams.push(orderType);
       }
 
       // 套餐名称筛选条件
       if (groupName) {
-        whereConditions.push('latest_order.Check_Group_Name LIKE ?');
+        whereConditions.push("latest_order.Check_Group_Name LIKE ?");
         queryParams.push(`%${groupName}%`);
       }
 
-      // 诊断名称筛选条件
+      // 诊断名称筛选条件 - 支持逗号分隔和or/&操作符
       if (diagnosisName) {
-        whereConditions.push(`EXISTS (
-          SELECT 1 FROM Order_Summary os2 
-          JOIN Summary s2 ON os2.SummaryID = s2.ID 
-          WHERE os2.OrderID = latest_order.ID 
-          AND s2.diagnosisName LIKE ?
-        )`);
-        queryParams.push(`%${diagnosisName}%`);
+        const diagnosisCondition =
+          this.buildDiagnosisSearchCondition(diagnosisName);
+        whereConditions.push(diagnosisCondition.condition);
+        queryParams.push(...diagnosisCondition.params);
       }
 
       // 性别筛选条件
       if (gender) {
-        whereConditions.push('c.gender = ?');
+        whereConditions.push("c.gender = ?");
         queryParams.push(gender);
       }
 
       // 年龄范围筛选条件
       if (minAge && maxAge) {
-        whereConditions.push('TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= ? AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= ?');
+        whereConditions.push(
+          "TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) >= ? AND TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) <= ?"
+        );
         queryParams.push(parseInt(minAge), parseInt(maxAge));
         this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
       }
 
       // 医院筛选条件
       if (hospitalName) {
-        whereConditions.push('hsa.name = ?');
+        whereConditions.push("hsa.name = ?");
         queryParams.push(hospitalName);
       }
 
       // 随访状态筛选条件
       if (followupStatus) {
-        if (followupStatus === 'pending') {
+        if (followupStatus === "pending") {
           whereConditions.push(`EXISTS (
             SELECT 1 FROM Followup f 
             JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id 
@@ -570,7 +585,7 @@ export class CustomerService {
             AND (fd.code = 'PENDING' OR fd.name = '待随访') 
             AND f.followup_date IS NOT NULL
           )`);
-        } else if (followupStatus === 'today') {
+        } else if (followupStatus === "today") {
           whereConditions.push(`EXISTS (
             SELECT 1 FROM Followup f 
             JOIN Followup_Dictionary fd ON f.status_dict_id = fd.id 
@@ -582,23 +597,26 @@ export class CustomerService {
         }
       }
 
-      const whereClause = whereConditions.length > 0 ? 'WHERE ' + whereConditions.join(' AND ') : '';
+      const whereClause =
+        whereConditions.length > 0
+          ? "WHERE " + whereConditions.join(" AND ")
+          : "";
 
       // 检查是否有复杂筛选条件
       const hasComplexFilters = whereConditions.length > 1;
 
       // 获取总记录数 - 优化版本
       const countStartTime = Date.now();
-      
+
       let countQuery: string;
       let countParams: any[];
-      
+
       if (!hasComplexFilters) {
         // 简单计数查询
         countQuery = `
           SELECT COUNT(DISTINCT Customer_ID) as total
           FROM Orders
-          ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
+          ${startDate ? "WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)" : "WHERE DATE(Order_Time) <= DATE(?)"} 
         `;
         countParams = startDate ? [startDate, endDate] : [endDate];
       } else {
@@ -610,19 +628,24 @@ export class CustomerService {
           LEFT JOIN (
             SELECT o.Customer_ID, MAX(o.Order_Time) as max_time
             FROM Orders o
-            ${startDate ? 'WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(o.Order_Time) <= DATE(?)'} 
+            ${startDate ? "WHERE DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)" : "WHERE DATE(o.Order_Time) <= DATE(?)"} 
             GROUP BY o.Customer_ID
           ) latest_time ON c.ID = latest_time.Customer_ID
           LEFT JOIN Orders latest_order ON c.ID = latest_order.Customer_ID AND latest_order.Order_Time = latest_time.max_time
           LEFT JOIN Hospital_System_Api hsa ON latest_order.api_id = hsa.ID
           ${whereClause}
         `;
-        countParams = startDate ? [startDate, endDate, ...queryParams] : [endDate, ...queryParams];
+        countParams = startDate
+          ? [startDate, endDate, ...queryParams]
+          : [endDate, ...queryParams];
       }
 
-      const countResult = await this.customerRepository.query(countQuery, countParams);
+      const countResult = await this.customerRepository.query(
+        countQuery,
+        countParams
+      );
       const total = parseInt(countResult[0].total);
-      
+
       this.logger.log(`总数查询耗时: ${Date.now() - countStartTime}ms`);
 
       const totalPages = Math.ceil(total / limit);
@@ -642,10 +665,10 @@ export class CustomerService {
 
       // 获取分页的客户数据 - 优化版本
       const dataStartTime = Date.now();
-      
+
       let dataQuery: string;
       let dataParams: any[];
-      
+
       if (!hasComplexFilters) {
         // 简单查询：没有复杂过滤条件时使用优化查询
         dataQuery = `
@@ -667,7 +690,7 @@ export class CustomerService {
           FROM (
             SELECT Customer_ID, MAX(Order_Time) as max_time
             FROM Orders
-            ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
+            ${startDate ? "WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)" : "WHERE DATE(Order_Time) <= DATE(?)"} 
             GROUP BY Customer_ID
             ORDER BY max_time DESC
             LIMIT ? OFFSET ?
@@ -681,7 +704,7 @@ export class CustomerService {
         dataParams = [
           ...(startDate ? [startDate, endDate] : [endDate]),
           Number(limit),
-          (page - 1) * limit
+          (page - 1) * limit,
         ];
       } else {
         // 复杂查询：使用简化版的原查询（移除最耗时的部分）
@@ -709,7 +732,7 @@ export class CustomerService {
             INNER JOIN (
               SELECT Customer_ID, MAX(Order_Time) as max_time
               FROM Orders
-              ${startDate ? 'WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)' : 'WHERE DATE(Order_Time) <= DATE(?)'} 
+              ${startDate ? "WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)" : "WHERE DATE(Order_Time) <= DATE(?)"} 
               GROUP BY Customer_ID
             ) latest_time ON o.Customer_ID = latest_time.Customer_ID AND o.Order_Time = latest_time.max_time
           ) latest_order ON c.ID = latest_order.Customer_ID
@@ -722,13 +745,16 @@ export class CustomerService {
           ...(startDate ? [startDate, endDate] : [endDate]),
           ...queryParams,
           Number(limit),
-          (page - 1) * limit
+          (page - 1) * limit,
         ];
       }
 
-      const baseResult = await this.customerRepository.query(dataQuery, dataParams);
+      const baseResult = await this.customerRepository.query(
+        dataQuery,
+        dataParams
+      );
       this.logger.log(`基础数据查询耗时: ${Date.now() - dataStartTime}ms`);
-      
+
       if (baseResult.length === 0) {
         this.logger.log(`总查询耗时: ${Date.now() - startTime}ms`);
         return {
@@ -743,24 +769,33 @@ export class CustomerService {
       }
 
       // 第二步：并行获取诊断和建议信息（仅针对当前页的客户）
-      const customerIds = baseResult.map(r => r.ID);
-      const orderIds = baseResult.map(r => r.latest_order_id).filter(id => id);
-      
+      const customerIds = baseResult.map((r) => r.ID);
+      const orderIds = baseResult
+        .map((r) => r.latest_order_id)
+        .filter((id) => id);
+
       const [diagnosisData, adviceData] = await Promise.all([
         // 获取诊断信息
-        orderIds.length > 0 ? this.customerRepository.query(`
+        orderIds.length > 0
+          ? this.customerRepository.query(
+              `
           SELECT 
             o.Customer_ID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
           FROM Orders o
           LEFT JOIN Order_Summary os ON o.ID = os.OrderID
           LEFT JOIN Summary s ON os.SummaryID = s.ID
-          WHERE o.ID IN (${orderIds.map(() => '?').join(',')})
+          WHERE o.ID IN (${orderIds.map(() => "?").join(",")})
           GROUP BY o.Customer_ID
-        `, orderIds) : Promise.resolve([]),
-        
+        `,
+              orderIds
+            )
+          : Promise.resolve([]),
+
         // 获取建议信息
-        customerIds.length > 0 ? this.customerRepository.query(`
+        customerIds.length > 0
+          ? this.customerRepository.query(
+              `
           SELECT 
             a.Customer_ID,
             a.Advice_Module_ID,
@@ -774,69 +809,86 @@ export class CustomerService {
           LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
           LEFT JOIN User u1 ON a.Assign_User_ID = u1.ID
           LEFT JOIN User u2 ON a.Advice_User_ID = u2.ID
-          WHERE a.Customer_ID IN (${customerIds.map(() => '?').join(',')})
+          WHERE a.Customer_ID IN (${customerIds.map(() => "?").join(",")})
           AND a.datetime = (
             SELECT MAX(datetime) 
             FROM Advice a2 
             WHERE a2.Customer_ID = a.Customer_ID
           )
-        `, customerIds) : Promise.resolve([])
+        `,
+              customerIds
+            )
+          : Promise.resolve([]),
       ]);
 
       // 创建数据映射以便快速查找
       const diagnosisMap = new Map();
-      diagnosisData.forEach(d => {
-        diagnosisMap.set(d.Customer_ID, d.diagnosisNames || '-');
+      diagnosisData.forEach((d) => {
+        diagnosisMap.set(d.Customer_ID, d.diagnosisNames || "-");
       });
 
       const adviceMap = new Map();
-      adviceData.forEach(a => {
+      adviceData.forEach((a) => {
         adviceMap.set(a.Customer_ID, {
           Advice_Module_ID: a.Advice_Module_ID,
           Advice_User_ID: a.Advice_User_ID,
           Assign_User_ID: a.Assign_User_ID,
           ai_created: a.AI_Created === 1,
           AdviceModuleName: a.AdviceModuleName,
-          managerName: a.managerName || '-',
-          doctorName: a.doctorName || '-',
+          managerName: a.managerName || "-",
+          doctorName: a.doctorName || "-",
           manager_debug: {
             id: a.Assign_User_ID || 0,
-            name: a.managerName || '未知',
-            username: '未知',
-            phone: '未知',
-            role: 'manager',
-            assign_user_id: a.Assign_User_ID || 0
+            name: a.managerName || "未知",
+            username: "未知",
+            phone: "未知",
+            role: "manager",
+            assign_user_id: a.Assign_User_ID || 0,
           },
           doctor_debug: {
             id: a.Advice_User_ID || 0,
-            name: a.doctorName || '未知',
-            username: '未知',
-            phone: '未知',
-            role: 'doctor',
-            advice_user_id: a.Advice_User_ID || 0
-          }
+            name: a.doctorName || "未知",
+            username: "未知",
+            phone: "未知",
+            role: "doctor",
+            advice_user_id: a.Advice_User_ID || 0,
+          },
         });
       });
 
       // 合并数据
-      const result = baseResult.map(base => {
+      const result = baseResult.map((base) => {
         const advice = adviceMap.get(base.ID) || {
           Advice_Module_ID: null,
           Advice_User_ID: null,
           Assign_User_ID: null,
           ai_created: false,
           AdviceModuleName: null,
-          managerName: '-',
-          doctorName: '-',
-          manager_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'manager', assign_user_id: 0 },
-          doctor_debug: { id: 0, name: '未知', username: '未知', phone: '未知', role: 'doctor', advice_user_id: 0 }
+          managerName: "-",
+          doctorName: "-",
+          manager_debug: {
+            id: 0,
+            name: "未知",
+            username: "未知",
+            phone: "未知",
+            role: "manager",
+            assign_user_id: 0,
+          },
+          doctor_debug: {
+            id: 0,
+            name: "未知",
+            username: "未知",
+            phone: "未知",
+            role: "doctor",
+            advice_user_id: 0,
+          },
         };
 
         return {
           ...base,
-          diagnosisNames: diagnosisMap.get(base.ID) || '-',
+          diagnosisNames: diagnosisMap.get(base.ID) || "-",
           ...advice,
-          followup_info: null // 简化随访信息，提升性能
+          followup_info: null, // 简化随访信息，提升性能
         };
       });
 
@@ -855,7 +907,7 @@ export class CustomerService {
         },
       };
     } catch (error) {
-      console.error('Error in getCustomersByDate:', error);
+      console.error("Error in getCustomersByDate:", error);
       this.logger.error(`客户查询失败: ${error.message}`);
       throw error;
     }
@@ -867,22 +919,27 @@ export class CustomerService {
   async searchCustomers(keyword: string, limit: number = 10): Promise<any[]> {
     try {
       // 参数验证
-      if (!keyword || typeof keyword !== 'string' || keyword.trim() === '') {
-        this.logger.log('搜索关键词为空，返回空结果');
+      if (!keyword || typeof keyword !== "string" || keyword.trim() === "") {
+        this.logger.log("搜索关键词为空，返回空结果");
         return [];
       }
-      
+
       // 确保 limit 是有效的数字，并转换为整数
-      const validLimit = Math.floor(Math.max(1, Math.min(isNaN(limit) ? 10 : limit, 100)));
-      
-      this.logger.log(`搜索客户，关键词: "${keyword}", 限制: ${validLimit} (类型: ${typeof validLimit})`);
-      
+      const validLimit = Math.floor(
+        Math.max(1, Math.min(isNaN(limit) ? 10 : limit, 100))
+      );
+
+      this.logger.log(
+        `搜索客户，关键词: "${keyword}", 限制: ${validLimit} (类型: ${typeof validLimit})`
+      );
+
       // 使用原生SQL查询，但使用参数化查询避免注入
       const searchPattern = `%${keyword.trim()}%`;
-      
+
       this.logger.log(`搜索模式: "${searchPattern}"`);
-      
-      const result = await this.customerRepository.manager.query(`
+
+      const result = await this.customerRepository.manager.query(
+        `
         SELECT DISTINCT
           c.ID as id,
           c.name,
@@ -896,13 +953,166 @@ export class CustomerService {
         AND (c.name LIKE ? OR cp.Phone LIKE ?)
         ORDER BY c.name ASC
         LIMIT ?
-      `, [searchPattern, searchPattern, validLimit]);
-      
+      `,
+        [searchPattern, searchPattern, validLimit]
+      );
+
       this.logger.log(`搜索到 ${result.length} 个客户`);
       return result || [];
     } catch (error) {
       this.logger.error(`搜索客户失败: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  /**
+   * 构建诊断结果搜索条件
+   * 支持逗号分隔（或关系）和 or/& 操作符
+   * @param diagnosisName 诊断名称搜索条件
+   * @returns 包含SQL条件和参数的对象
+   */
+  private buildDiagnosisSearchCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const trimmedDiagnosis = diagnosisName.trim();
+
+    // 检查是否包含 or 或 & 操作符
+    if (
+      trimmedDiagnosis.includes(" or ") ||
+      trimmedDiagnosis.includes(" OR ")
+    ) {
+      return this.buildOrCondition(trimmedDiagnosis);
+    } else if (
+      trimmedDiagnosis.includes("&") ||
+      trimmedDiagnosis.includes(" AND ")
+    ) {
+      return this.buildAndCondition(trimmedDiagnosis);
+    } else if (
+      trimmedDiagnosis.includes(",") ||
+      trimmedDiagnosis.includes("，")
+    ) {
+      // 默认逗号分隔为或关系
+      return this.buildCommaSeparatedCondition(trimmedDiagnosis);
+    } else {
+      // 单个关键词搜索
+      return this.buildSingleCondition(trimmedDiagnosis);
+    }
+  }
+
+  /**
+   * 构建或关系条件
+   */
+  private buildOrCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/\s+(?:or|OR)\s+/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    const conditions = keywords.map(
+      () =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = latest_order.ID 
+        AND s2.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" OR ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建且关系条件
+   * 确保订单的诊断记录中同时包含所有关键词（可以在不同诊断记录中）
+   */
+  private buildAndCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/\s*(?:&|AND)\s*/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    // 对于AND条件，每个关键词都需要在订单的诊断记录中找到
+    const conditions = keywords.map(
+      (_, index) =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os${index + 2} 
+        JOIN Summary s${index + 2} ON os${index + 2}.SummaryID = s${index + 2}.ID 
+        WHERE os${index + 2}.OrderID = latest_order.ID 
+        AND s${index + 2}.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" AND ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建逗号分隔条件（默认为或关系）
+   */
+  private buildCommaSeparatedCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    const keywords = diagnosisName
+      .split(/[,，]/)
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0);
+
+    if (keywords.length === 0) {
+      return { condition: "1=0", params: [] };
+    }
+
+    const conditions = keywords.map(
+      () =>
+        `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = latest_order.ID 
+        AND s2.diagnosisName LIKE ?
+      )`
+    );
+
+    return {
+      condition: `(${conditions.join(" OR ")})`,
+      params: keywords.map((k) => `%${k}%`),
+    };
+  }
+
+  /**
+   * 构建单个关键词条件
+   */
+  private buildSingleCondition(diagnosisName: string): {
+    condition: string;
+    params: string[];
+  } {
+    return {
+      condition: `EXISTS (
+        SELECT 1 FROM Order_Summary os2 
+        JOIN Summary s2 ON os2.SummaryID = s2.ID 
+        WHERE os2.OrderID = latest_order.ID 
+        AND s2.diagnosisName LIKE ?
+      )`,
+      params: [`%${diagnosisName}%`],
+    };
   }
 }
