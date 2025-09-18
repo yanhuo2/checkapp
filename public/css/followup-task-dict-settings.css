@@ -380,10 +380,6 @@
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
     border-bottom: 2px solid #e9ecef;
-    position: sticky;
-    top: 0;
-    background: white;
-    z-index: 5;
 }
 
 .icon-grid {

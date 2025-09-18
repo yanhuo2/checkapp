@@ -75,6 +75,28 @@ export class FollowupTaskDictController {
     return this.followupTaskDictService.findByCategory(category);
   }
 
+  @Get("available-icons")
+  @ApiOperation({ summary: "获取可用的Font Awesome图标列表（支持分页和搜索）" })
+  @ApiResponse({ status: 200, description: "获取成功" })
+  async getAvailableIcons(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('search') search?: string
+  ): Promise<{
+    categories: { category: string; icons: string[] }[];
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalIcons: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    const pageNum = page ? parseInt(page, 10) : 1;
+    const pageSizeNum = pageSize ? parseInt(pageSize, 10) : 50;
+    return this.followupTaskDictService.getAvailableIcons(pageNum, pageSizeNum, search);
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "获取指定ID的任务类型详情" })
   @ApiParam({ name: "id", description: "任务类型ID" })
@@ -173,27 +195,6 @@ export class FollowupTaskDictController {
     return this.followupTaskDictService.validateCode(data.code, data.excludeId);
   }
 
-  @Get("available-icons")
-  @ApiOperation({ summary: "获取可用的Font Awesome图标列表（支持分页和搜索）" })
-  @ApiResponse({ status: 200, description: "获取成功" })
-  async getAvailableIcons(
-    @Query('page') page?: string,
-    @Query('pageSize') pageSize?: string,
-    @Query('search') search?: string
-  ): Promise<{
-    categories: { category: string; icons: string[] }[];
-    pagination: {
-      currentPage: number;
-      totalPages: number;
-      totalIcons: number;
-      hasNext: boolean;
-      hasPrev: boolean;
-    };
-  }> {
-    const pageNum = page ? parseInt(page, 10) : 1;
-    const pageSizeNum = pageSize ? parseInt(pageSize, 10) : 50;
-    return this.followupTaskDictService.getAvailableIcons(pageNum, pageSizeNum, search);
-  }
 
   @Get("debug-session")
   @ApiOperation({ summary: "调试会话数据" })
