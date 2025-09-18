@@ -81,24 +81,6 @@ let localTaskCategories = {}; // 本地API任务分类
 let localCurrentTaskId = null; // 本地API当前选中任务ID
 window.useLocalAPI = false; // 本地API数据源标志
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function getCustomerId(customerId, idNumber, jobId, customerName) {
     fetch(`/by-customer-number/${idNumber}`)
         .then(response => {
@@ -587,6 +569,7 @@ async function processLocalTaskCategories(taskDicts) {
             totalCount: totalCount,
             completedCount: completedCount,
             weight: dict.weight || 1,
+            sortOrder: dict.sort_order || dict.sortOrder || 0, // 保存排序字段
             // 保存原始任务数据用于后续按时间分组
             tasks: tasksForDict
         };
@@ -748,9 +731,19 @@ function renderLocalTaskCategories() {
             html += `<div class="date-group">`;
             html += `<div class="date-header">${dateDimension.displayText}</div>`;
 
-            // 按分类名称排序
-            const sortedCategories = categoriesForDateKeys.sort();
+            // 按sort_order排序，而不是按分类名称排序
+            const sortedCategories = categoriesForDateKeys.sort((a, b) => {
+                // 获取该类别下的所有任务字典
+                const categoryDictsA = Object.values(localTaskCategories).filter(dict => dict.category === a);
+                const categoryDictsB = Object.values(localTaskCategories).filter(dict => dict.category === b);
 
+                // 获取最小的sort_order值作为该类别的排序依据
+                const minSortOrderA = Math.min(...categoryDictsA.map(dict => dict.sortOrder || 0));
+                const minSortOrderB = Math.min(...categoryDictsB.map(dict => dict.sortOrder || 0));
+
+                return minSortOrderA - minSortOrderB;
+            });
+            console.log(sortedCategories, 'sortedCategories')
             // 每个日期下按类别分组
             sortedCategories.forEach(category => {
                 const tasks = categoriesForDate[category] || [];
@@ -2085,6 +2078,7 @@ async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
             totalCount: totalCount,
             completedCount: completedCount,
             weight: dict.weight || 1,
+            sortOrder: dict.sort_order || dict.sortOrder || 0, // 保存排序字段
             tasks: group.tasks,
             dateKey: group.dateKey,
             dictId: group.dictId
@@ -2147,7 +2141,10 @@ function renderFilteredTaskCategories() {
             html += `<div class="date-group">`;
             html += `<div class="date-header">${getDateDisplayText(dateKey)} ${categories[0].category}</div>`;
 
-            categories.forEach(dict => {
+            // 按sort_order排序
+            const sortedCategories = categories.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+            sortedCategories.forEach(dict => {
                 const totalCount = dict.totalCount;
                 const completedCount = dict.completedCount;
                 const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
