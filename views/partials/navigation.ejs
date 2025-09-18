@@ -33,8 +33,11 @@
             SERVICE_MANAGER: 3 // 客服经理
         };
         
-        // 只有超级管理员、健管师和客服经理可以访问工具和统计数据
-        if (positionId === POSITION.SUPER_ADMIN || positionId === POSITION.HEALTH_MANAGER || positionId === POSITION.SERVICE_MANAGER) { 
+        // 临时显示所有菜单项，让所有用户都能看到完整的导航
+        // 后续可以根据具体需求调整权限控制
+        const showToolsAndStats = true; // 临时设置为true，显示所有菜单项
+        
+        if (showToolsAndStats) { 
         %>
         <div class="dropdown">
           <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">

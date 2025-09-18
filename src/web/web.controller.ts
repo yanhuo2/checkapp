@@ -65,7 +65,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       }
     });
   }
@@ -174,7 +174,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       }
     });
   }
@@ -194,7 +194,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       },
             customerId: (req.query.customerId as string) || '3981'
     });
@@ -215,7 +215,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       },
       customerId: (req.query.customerId as string) || '1'
     });
@@ -289,7 +289,7 @@ export class WebController {
       }
 
       // 构建AI提示词
-      const systemPrompt = `你是一位专业的健康管理师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
+      const systemPrompt = `你是一位专业的健管师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
       
       const userPrompt = `请为以下客户生成随访话术：
 客户姓名：${customerName}
@@ -443,12 +443,25 @@ export class WebController {
       };
     }
 
+    // 从会话中获取用户信息
+    const userId = req.session['userId'];
+    const userName = req.session['userName'];
+    const userRole = req.session['userRole'];
+    const positionId = req.session['positionId'];
+
+    console.log('[WebController] 随访任务类别设置页面 - 用户信息:', {
+      userId,
+      userName,
+      userRole,
+      positionId
+    });
+
     return {
       title: '随访任务类别设置 - 健康管理系统',
       user: {
-        name: req.session['name'] || '用户',
-        role: req.session['role'] || '系统管理员',
-        positionId: req.session['positionId'] || 1,
+        name: userName || '用户',
+        role: userRole || '系统管理员',
+        positionId: positionId || 1,
       },
       session: req.session,
     };

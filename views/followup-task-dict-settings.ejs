@@ -37,65 +37,81 @@
                         </h5>
                     </div>
                     <div class="card-body">
-                        <form id="task-dict-form" class="row g-3">
+                        <form id="task-dict-form">
                             <!-- 隐藏字段 -->
                             <input type="hidden" id="task-dict-id" name="id">
+                            <input type="hidden" id="code" name="code">
                             
-                            <!-- 基本信息 -->
-                            <div class="col-md-6">
-                                <label for="category" class="form-label">任务类别 <span class="text-danger">*</span></label>
-                                <div class="category-selector-container">
-                                    <div class="category-input-wrapper">
-                                        <div class="category-input" id="category-input">
-                                            <div class="category-tags" id="category-tags">
-                                                <!-- 选中的类别标签将显示在这里 -->
-                                            </div>
-                                            <input type="text" class="category-search-input" id="category-search-input" 
-                                                   placeholder="请选择类别" autocomplete="off">
-                                        </div>
-                                        <div class="category-dropdown" id="category-dropdown" style="display: none;">
-                                            <div class="category-options" id="category-options">
-                                                <!-- 现有类别选项将显示在这里 -->
-                                            </div>
-                                            <div class="category-create-option" id="category-create-option" style="display: none;">
-                                                <div class="create-new-category">
-                                                    <i class="fas fa-plus"></i>
-                                                    <span>创建新类别: "<span id="new-category-text"></span>"</span>
+                            <!-- 基本信息区域 -->
+                            <div class="form-section">
+                                <h6 class="section-title">
+                                    <i class="fas fa-info-circle me-2"></i>基本信息
+                                </h6>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="category" class="form-label">任务类别 <span class="text-danger">*</span></label>
+                                        <div class="category-selector-container">
+                                            <div class="category-input-wrapper">
+                                                <div class="category-input" id="category-input">
+                                                    <div class="category-tags" id="category-tags">
+                                                        <!-- 选中的类别标签将显示在这里 -->
+                                                    </div>
+                                                    <input type="text" class="category-search-input" id="category-search-input" 
+                                                           placeholder="请选择类别" autocomplete="off">
+                                                </div>
+                                                <div class="category-dropdown" id="category-dropdown" style="display: none;">
+                                                    <div class="category-options" id="category-options">
+                                                        <!-- 现有类别选项将显示在这里 -->
+                                                    </div>
+                                                    <div class="category-create-option" id="category-create-option" style="display: none;">
+                                                        <div class="create-new-category">
+                                                            <i class="fas fa-plus"></i>
+                                                            <span>创建新类别: "<span id="new-category-text"></span>"</span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
+                                            <input type="hidden" id="category" name="category" required>
                                         </div>
+                                        <div class="form-text">选择现有类别或输入新类别名称</div>
                                     </div>
-                                    <input type="hidden" id="category" name="category" required>
+
+                                    <div class="col-md-6">
+                                        <label for="name" class="form-label">任务名称 <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="name" name="name" required 
+                                               placeholder="如：VIP检后随访任务" maxlength="100">
+                                    </div>
                                 </div>
-                                <div class="form-text">选择现有类别或输入新类别名称</div>
                             </div>
 
-                            <!-- 任务编码字段隐藏，由系统自动生成 -->
-                            <input type="hidden" id="code" name="code">
+                            <!-- 配置参数区域 -->
+                            <div class="form-section">
+                                <h6 class="section-title">
+                                    <i class="fas fa-cog me-2"></i>配置参数
+                                </h6>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label for="weight_score" class="form-label">权重分值</label>
+                                        <input type="number" class="form-control" id="weight_score" name="weight_score" 
+                                               min="1" max="100" value="5">
+                                        <div class="form-text">用于工作量计算</div>
+                                    </div>
 
-                            <div class="col-md-6">
-                                <label for="name" class="form-label">任务名称 <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="name" name="name" required 
-                                       placeholder="如：VIP检后随访任务" maxlength="100">
+                                    <div class="col-md-3">
+                                        <label for="sort_order" class="form-label">排序顺序</label>
+                                        <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                                               min="1" max="999" value="1">
+                                        <div class="form-text">显示顺序，设置分值越低，顺序越靠前</div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="col-md-3">
-                                <label for="weight_score" class="form-label">权重分值</label>
-                                <input type="number" class="form-control" id="weight_score" name="weight_score" 
-                                       min="1" max="100" value="5">
-                                <div class="form-text">用于工作量计算</div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label for="sort_order" class="form-label">排序顺序</label>
-                                <input type="number" class="form-control" id="sort_order" name="sort_order" 
-                                       min="1" max="999" value="1">
-                                <div class="form-text">显示顺序</div>
-                            </div>
-
-                            <!-- 图标和颜色选择器 -->
-                            <div class="col-12">
-                                <div class="row">
+                            <!-- 外观设置区域 -->
+                            <div class="form-section">
+                                <h6 class="section-title">
+                                    <i class="fas fa-palette me-2"></i>外观设置
+                                </h6>
+                                <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label">图标选择</label>
                                         <div class="icon-selector-container">
@@ -117,8 +133,13 @@
                                                 <div id="selected-color" class="color-preview" style="background-color: #dc3545;"></div>
                                                 <span id="selected-color-text">#dc3545</span>
                                             </div>
-                                            <input type="color" class="form-control form-control-color" id="color" name="color" 
-                                                   value="#dc3545" title="选择颜色">
+                                            <div class="color-picker-wrapper">
+                                                <button type="button" class="btn btn-outline-secondary w-100" id="color-picker-btn">
+                                                    <i class="fas fa-palette me-2"></i>选择颜色
+                                                </button>
+                                                <input type="color" class="form-control form-control-color" id="color" name="color" 
+                                                       value="#dc3545" title="选择颜色">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -152,10 +173,6 @@
                             <button class="btn btn-outline-primary btn-sm" id="refresh-btn">
                                 <i class="fas fa-sync-alt me-1"></i>刷新
                             </button>
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="show-disabled">
-                                <label class="form-check-label" for="show-disabled">显示禁用项</label>
-                            </div>
                         </div>
                     </div>
                     <div class="card-body">
@@ -172,6 +189,7 @@
                                         <th width="8%">权重</th>
                                         <th width="8%">排序</th>
                                         <th width="8%">状态</th>
+                                        <th width="12%">启用/禁用</th>
                                         <th width="15%">操作</th>
                                     </tr>
                                 </thead>
@@ -201,7 +219,7 @@
 
     <!-- 图标选择器模态框 -->
     <div class="modal fade" id="iconPickerModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
@@ -211,10 +229,21 @@
                 </div>
                 <div class="modal-body">
                     <div class="icon-search mb-3">
-                        <input type="text" class="form-control" id="icon-search" placeholder="搜索图标...">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" class="form-control" id="icon-search" placeholder="搜索图标...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="taskDictSettings.loadAvailableIcons(1, '')">
+                                <i class="fas fa-times"></i> 清除
+                            </button>
+                        </div>
                     </div>
                     <div class="icon-categories" id="icon-categories">
                         <!-- 动态加载图标分类 -->
+                    </div>
+                    <div class="icon-pagination mt-3" id="icon-pagination">
+                        <!-- 动态加载分页控件 -->
                     </div>
                 </div>
                 <div class="modal-footer">

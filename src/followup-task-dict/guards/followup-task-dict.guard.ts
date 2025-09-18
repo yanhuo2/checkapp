@@ -51,8 +51,9 @@ export class FollowupTaskDictGuard implements CanActivate {
     // 定义角色权限
     const roles = {
       SUPER_ADMIN: 1,      // 系统管理员
-      HEALTH_MANAGER: 2,   // 健管师
-      SERVICE_STAFF: 3,    // 客服专员
+      DOCTOR: 2,           // 总检医生
+      HEALTH_MANAGER: 3,   // 健管师
+      HEALTH_STAFF: 4,     // 健康管家
     };
 
     // 检查用户是否有访问权限
@@ -74,7 +75,7 @@ export class FollowupTaskDictGuard implements CanActivate {
         console.log(`[FollowupTaskDictGuard] 根据职位ID判断权限: ${hasPermission}`);
       } else if (userRole) {
         // 根据角色名称判断权限
-        hasPermission = userRole.includes('管理员') || userRole.includes('健管师') || userRole.includes('健康管理师');
+        hasPermission = userRole.includes('管理员') || userRole.includes('健管师') || userRole.includes('总检医生');
         console.log(`[FollowupTaskDictGuard] 根据角色名称判断权限: ${hasPermission}`);
       } else {
         // 如果都没有，默认允许访问，避免过度限制
@@ -89,9 +90,17 @@ export class FollowupTaskDictGuard implements CanActivate {
     }
 
     // 健管师不能执行删除操作
-    if ((positionId === roles.HEALTH_MANAGER || userRole?.includes('健管师') || userRole?.includes('健康管理师')) && method === 'DELETE') {
+    if ((positionId === roles.HEALTH_MANAGER || userRole?.includes('健管师')) && method === 'DELETE') {
       console.log('[FollowupTaskDictGuard] 健管师尝试删除操作，拒绝');
       throw new ForbiddenException('健管师没有删除权限');
+    }
+
+    // 硬删除操作只有系统管理员可以执行
+    if (method === 'DELETE' && request.url.includes('/hard')) {
+      if (positionId !== roles.SUPER_ADMIN && !userRole?.includes('管理员')) {
+        console.log('[FollowupTaskDictGuard] 非系统管理员尝试硬删除操作，拒绝');
+        throw new ForbiddenException('只有系统管理员可以执行硬删除操作');
+      }
     }
 
     console.log('[FollowupTaskDictGuard] 权限检查通过');

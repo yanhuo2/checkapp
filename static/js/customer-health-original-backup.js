@@ -3057,7 +3057,7 @@ function showTaskDetailModal(task, isEdit = false) {
 // 加载任务类型选项（用于详情模态框）
 async function loadTaskTypeOptionsForDetail() {
     try {
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (response.ok) {
             const taskTypes = await response.json();
             const select = document.getElementById('taskDetailType');
@@ -3212,7 +3212,7 @@ async function deleteTask() {
 // 加载任务类型选项
 async function loadTaskTypeOptions() {
     try {
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (response.ok) {
             const taskTypes = await response.json();
             const select = document.getElementById('taskType');

@@ -34,7 +34,6 @@ export class FollowupTaskDictService {
     const taskDict = this.followupTaskDictRepository.create({
       ...createFollowupTaskDictDto,
       code: generatedCode, // 使用自动生成的编码
-      is_auto: false, // 用户创建的非系统自动生成
       create_time: new Date(),
       update_time: new Date(),
     });
@@ -171,78 +170,204 @@ export class FollowupTaskDictService {
   }
 
   /**
-   * 获取可用的Font Awesome图标列表
+   * 获取可用的Font Awesome图标列表（支持分页）
    */
-  async getAvailableIcons(): Promise<{ category: string; icons: string[] }[]> {
-    // 这里返回常用的Font Awesome图标分类
+  async getAvailableIcons(page: number = 1, pageSize: number = 50, searchTerm?: string): Promise<{
+    categories: { category: string; icons: string[] }[];
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalIcons: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    try {
+      // 完整的Font Awesome 6.7.2图标库
+      const allIcons = this.getAllFontAwesomeIcons();
+      
+      // 如果有关键词搜索，过滤图标
+      let filteredIcons = allIcons;
+      if (searchTerm && searchTerm.trim()) {
+        const searchLower = searchTerm.toLowerCase();
+        filteredIcons = allIcons.map(category => ({
+          ...category,
+          icons: category.icons.filter(icon => 
+            icon.toLowerCase().includes(searchLower)
+          )
+        })).filter(category => category.icons.length > 0);
+      }
+      
+      // 计算分页
+      const totalIcons = filteredIcons.reduce((sum, category) => sum + category.icons.length, 0);
+      const totalPages = Math.ceil(totalIcons / pageSize);
+      const startIndex = (page - 1) * pageSize;
+      const endIndex = startIndex + pageSize;
+      
+      // 获取当前页的图标 - 修复分页逻辑
+      let currentIndex = 0;
+      const paginatedCategories = [];
+      
+      for (const category of filteredIcons) {
+        if (currentIndex >= endIndex) break;
+        
+        const categoryStart = Math.max(0, startIndex - currentIndex);
+        const categoryEnd = Math.min(category.icons.length, endIndex - currentIndex);
+        
+        if (categoryStart < category.icons.length && categoryEnd > categoryStart) {
+          paginatedCategories.push({
+            category: category.category,
+            icons: category.icons.slice(categoryStart, categoryEnd)
+          });
+        }
+        
+        currentIndex += category.icons.length;
+      }
+      
+      return {
+        categories: paginatedCategories,
+        pagination: {
+          currentPage: page,
+          totalPages,
+          totalIcons,
+          hasNext: page < totalPages,
+          hasPrev: page > 1
+        }
+      };
+    } catch (error) {
+      console.error('[getAvailableIcons] 错误:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取完整的Font Awesome 6.7.2图标库
+   */
+  private getAllFontAwesomeIcons(): { category: string; icons: string[] }[] {
     return [
       {
         category: "基础图标",
         icons: [
-          "fas fa-user",
-          "fas fa-users",
-          "fas fa-home",
-          "fas fa-envelope",
-          "fas fa-phone",
-          "fas fa-calendar",
-          "fas fa-clock",
-          "fas fa-check",
-          "fas fa-times",
-          "fas fa-plus",
-          "fas fa-minus",
-          "fas fa-edit",
-          "fas fa-trash",
-          "fas fa-save",
-          "fas fa-search",
-        ],
+          "fas fa-user", "fas fa-users", "fas fa-user-plus", "fas fa-user-minus", "fas fa-user-times",
+          "fas fa-user-check", "fas fa-user-edit", "fas fa-user-cog", "fas fa-user-shield",
+          "fas fa-home", "fas fa-building", "fas fa-warehouse", "fas fa-store",
+          "fas fa-envelope", "fas fa-envelope-open", "fas fa-envelope-square",
+          "fas fa-phone", "fas fa-phone-alt", "fas fa-phone-square", "fas fa-phone-volume",
+          "fas fa-calendar", "fas fa-calendar-alt", "fas fa-calendar-check", "fas fa-calendar-times",
+          "fas fa-clock", "fas fa-stopwatch", "fas fa-hourglass-start", "fas fa-hourglass-half",
+          "fas fa-check", "fas fa-times", "fas fa-plus", "fas fa-minus", "fas fa-equals",
+          "fas fa-edit", "fas fa-eraser", "fas fa-pencil-alt", "fas fa-pen", "fas fa-pen-fancy",
+          "fas fa-trash", "fas fa-trash-alt", "fas fa-trash-restore", "fas fa-trash-restore-alt",
+          "fas fa-save", "fas fa-download", "fas fa-upload", "fas fa-file", "fas fa-file-alt",
+          "fas fa-search", "fas fa-search-plus", "fas fa-search-minus", "fas fa-filter"
+        ]
       },
       {
-        category: "医疗相关",
+        category: "医疗健康",
         icons: [
-          "fas fa-heart",
-          "fas fa-heartbeat",
-          "fas fa-stethoscope",
-          "fas fa-user-md",
-          "fas fa-ambulance",
-          "fas fa-hospital",
-          "fas fa-pills",
-          "fas fa-thermometer-half",
-          "fas fa-band-aid",
-          "fas fa-syringe",
-          "fas fa-x-ray",
-          "fas fa-microscope",
-        ],
+          "fas fa-heart", "fas fa-heartbeat", "fas fa-heart-broken", "fas fa-heart-circle",
+          "fas fa-stethoscope", "fas fa-user-md", "fas fa-user-nurse", "fas fa-ambulance",
+          "fas fa-hospital", "fas fa-hospital-alt", "fas fa-clinic-medical", "fas fa-hospital-user",
+          "fas fa-pills", "fas fa-capsules", "fas fa-prescription-bottle", "fas fa-prescription-bottle-alt",
+          "fas fa-thermometer-half", "fas fa-thermometer-quarter", "fas fa-thermometer-three-quarters",
+          "fas fa-band-aid", "fas fa-first-aid", "fas fa-syringe", "fas fa-vial", "fas fa-vials",
+          "fas fa-x-ray", "fas fa-microscope", "fas fa-dna", "fas fa-virus", "fas fa-virus-slash",
+          "fas fa-lungs", "fas fa-lungs-virus", "fas fa-brain", "fas fa-eye", "fas fa-eye-dropper",
+          "fas fa-hand-holding-medical", "fas fa-hand-holding-heart", "fas fa-hands-wash"
+        ]
       },
       {
         category: "任务状态",
         icons: [
-          "fas fa-exclamation-triangle",
-          "fas fa-info-circle",
-          "fas fa-question-circle",
-          "fas fa-check-circle",
-          "fas fa-times-circle",
-          "fas fa-pause-circle",
-          "fas fa-play-circle",
-          "fas fa-stop-circle",
-          "fas fa-ban",
-          "fas fa-lock",
-          "fas fa-unlock",
-        ],
+          "fas fa-exclamation-triangle", "fas fa-exclamation-circle", "fas fa-exclamation",
+          "fas fa-info-circle", "fas fa-info", "fas fa-question-circle", "fas fa-question",
+          "fas fa-check-circle", "fas fa-times-circle", "fas fa-ban", "fas fa-lock", "fas fa-unlock",
+          "fas fa-pause-circle", "fas fa-play-circle", "fas fa-stop-circle", "fas fa-play",
+          "fas fa-pause", "fas fa-stop", "fas fa-forward", "fas fa-backward", "fas fa-step-forward",
+          "fas fa-step-backward", "fas fa-fast-forward", "fas fa-fast-backward", "fas fa-sync",
+          "fas fa-sync-alt", "fas fa-redo", "fas fa-undo", "fas fa-undo-alt", "fas fa-refresh"
+        ]
       },
       {
         category: "通知提醒",
         icons: [
-          "fas fa-bell",
-          "fas fa-bell-slash",
-          "fas fa-exclamation",
-          "fas fa-bullhorn",
-          "fas fa-megaphone",
-          "fas fa-flag",
-          "fas fa-flag-checkered",
-          "fas fa-star",
-          "fas fa-star-half-alt",
-        ],
+          "fas fa-bell", "fas fa-bell-slash", "fas fa-bell-on", "fas fa-bell-ring",
+          "fas fa-exclamation", "fas fa-bullhorn", "fas fa-megaphone", "fas fa-flag",
+          "fas fa-flag-checkered", "fas fa-flag-usa", "fas fa-star", "fas fa-star-half-alt",
+          "fas fa-star-of-life", "fas fa-star-and-crescent", "fas fa-star-of-david",
+          "fas fa-bookmark", "fas fa-bookmark-alt", "fas fa-tag", "fas fa-tags",
+          "fas fa-paper-plane", "fas fa-paper-plane-alt", "fas fa-share", "fas fa-share-alt",
+          "fas fa-share-square", "fas fa-reply", "fas fa-reply-all", "fas fa-forward"
+        ]
       },
+      {
+        category: "商务办公",
+        icons: [
+          "fas fa-briefcase", "fas fa-suitcase", "fas fa-suitcase-rolling", "fas fa-laptop",
+          "fas fa-laptop-code", "fas fa-desktop", "fas fa-monitor", "fas fa-keyboard",
+          "fas fa-mouse", "fas fa-mouse-pointer", "fas fa-print", "fas fa-print-slash",
+          "fas fa-fax", "fas fa-calculator", "fas fa-chart-line", "fas fa-chart-bar",
+          "fas fa-chart-pie", "fas fa-chart-area", "fas fa-table", "fas fa-table-tennis",
+          "fas fa-clipboard", "fas fa-clipboard-list", "fas fa-clipboard-check",
+          "fas fa-folder", "fas fa-folder-open", "fas fa-folder-plus", "fas fa-folder-minus"
+        ]
+      },
+      {
+        category: "交通出行",
+        icons: [
+          "fas fa-car", "fas fa-car-alt", "fas fa-car-crash", "fas fa-car-side",
+          "fas fa-bus", "fas fa-bus-alt", "fas fa-train", "fas fa-subway", "fas fa-tram",
+          "fas fa-plane", "fas fa-plane-alt", "fas fa-plane-departure", "fas fa-plane-arrival",
+          "fas fa-ship", "fas fa-anchor", "fas fa-compass", "fas fa-map", "fas fa-map-marked",
+          "fas fa-map-marked-alt", "fas fa-map-pin", "fas fa-map-signs", "fas fa-route",
+          "fas fa-road", "fas fa-street-view", "fas fa-walking", "fas fa-running"
+        ]
+      },
+      {
+        category: "科技网络",
+        icons: [
+          "fas fa-wifi", "fas fa-wifi-slash", "fas fa-broadcast-tower", "fas fa-satellite",
+          "fas fa-satellite-dish", "fas fa-signal", "fas fa-signal-alt", "fas fa-signal-alt-slash",
+          "fas fa-database", "fas fa-server", "fas fa-hdd", "fas fa-memory", "fas fa-microchip",
+          "fas fa-microchip-alt", "fas fa-cpu", "fas fa-memory", "fas fa-hard-drive",
+          "fas fa-usb", "fas fa-usb-drive", "fas fa-ethernet", "fas fa-network-wired",
+          "fas fa-cloud", "fas fa-cloud-download", "fas fa-cloud-upload", "fas fa-cloud-rain"
+        ]
+      },
+      {
+        category: "生活娱乐",
+        icons: [
+          "fas fa-music", "fas fa-music-alt", "fas fa-headphones", "fas fa-headphones-alt",
+          "fas fa-microphone", "fas fa-microphone-alt", "fas fa-microphone-slash",
+          "fas fa-volume-up", "fas fa-volume-down", "fas fa-volume-mute", "fas fa-volume-off",
+          "fas fa-tv", "fas fa-tv-alt", "fas fa-video", "fas fa-video-slash", "fas fa-camera",
+          "fas fa-camera-alt", "fas fa-camera-retro", "fas fa-camera-rotate", "fas fa-photo-video",
+          "fas fa-gamepad", "fas fa-joystick", "fas fa-dice", "fas fa-dice-d6", "fas fa-dice-d20",
+          "fas fa-chess", "fas fa-chess-king", "fas fa-chess-queen", "fas fa-chess-rook"
+        ]
+      },
+      {
+        category: "工具设备",
+        icons: [
+          "fas fa-tools", "fas fa-toolbox", "fas fa-hammer", "fas fa-screwdriver",
+          "fas fa-wrench", "fas fa-wrench-alt", "fas fa-cog", "fas fa-cogs", "fas fa-gear",
+          "fas fa-gears", "fas fa-bolt", "fas fa-bolt-alt", "fas fa-plug", "fas fa-plug-alt",
+          "fas fa-battery-full", "fas fa-battery-half", "fas fa-battery-quarter", "fas fa-battery-empty",
+          "fas fa-lightbulb", "fas fa-lightbulb-on", "fas fa-lightbulb-off", "fas fa-lamp",
+          "fas fa-lamp-desk", "fas fa-lamp-floor", "fas fa-lamp-street", "fas fa-lamp-table"
+        ]
+      },
+      {
+        category: "安全防护",
+        icons: [
+          "fas fa-shield", "fas fa-shield-alt", "fas fa-shield-check", "fas fa-shield-cross",
+          "fas fa-shield-exclamation", "fas fa-shield-plus", "fas fa-shield-times",
+          "fas fa-lock", "fas fa-unlock", "fas fa-lock-alt", "fas fa-unlock-alt",
+          "fas fa-key", "fas fa-key-alt", "fas fa-fingerprint", "fas fa-id-card",
+          "fas fa-id-card-alt", "fas fa-id-badge", "fas fa-id-badge-alt", "fas fa-passport",
+          "fas fa-user-shield", "fas fa-user-lock", "fas fa-user-secret", "fas fa-user-ninja"
+        ]
+      }
     ];
   }
 
@@ -394,7 +519,7 @@ export class FollowupTaskDictService {
     const taskDict = await this.followupTaskDictRepository.findOne({
       where: { id }
     });
-    
+
     if (!taskDict) {
       throw new NotFoundException('任务字典不存在');
     }
@@ -405,6 +530,36 @@ export class FollowupTaskDictService {
     });
 
     return this.findOne(id);
+  }
+
+  /**
+   * 切换任务字典的启用/禁用状态
+   */
+  async toggleStatus(id: number): Promise<FollowupTaskDict> {
+    const taskDict = await this.findOne(id);
+    if (!taskDict) {
+      throw new NotFoundException('任务字典不存在');
+    }
+
+    const newStatus = taskDict.is_active === 1 ? 0 : 1;
+    await this.followupTaskDictRepository.update(id, {
+      is_active: newStatus,
+      update_time: new Date()
+    });
+
+    return this.findOne(id);
+  }
+
+  /**
+   * 硬删除任务字典（仅系统管理员）
+   */
+  async hardDelete(id: number): Promise<void> {
+    const taskDict = await this.findOne(id);
+    if (!taskDict) {
+      throw new NotFoundException('任务字典不存在');
+    }
+
+    await this.followupTaskDictRepository.delete(id);
   }
 
   /**

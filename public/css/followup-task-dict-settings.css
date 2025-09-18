@@ -39,6 +39,29 @@
 }
 
 /* 表单样式 */
+.form-section {
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: #f8f9fa;
+    border-radius: 12px;
+    border: 1px solid #e9ecef;
+}
+
+.section-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #667eea;
+    display: flex;
+    align-items: center;
+}
+
+.section-title i {
+    color: #667eea;
+}
+
 .form-label {
     font-weight: 600;
     color: #495057;
@@ -71,16 +94,26 @@
     align-items: center;
     gap: 1rem;
     padding: 1rem;
-    background: #f8f9fa;
+    background: #fff;
     border-radius: 8px;
     border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.icon-selector-container:hover {
+    border-color: #667eea;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
 }
 
 .selected-icon-preview {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-width: 120px;
+    gap: 0.75rem;
+    min-width: 140px;
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
 }
 
 .selected-icon-preview i {
@@ -89,9 +122,10 @@
 }
 
 .selected-icon-preview span {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     color: #6c757d;
     font-family: 'Courier New', monospace;
+    font-weight: 500;
 }
 
 /* 颜色选择器 */
@@ -100,38 +134,89 @@
     align-items: center;
     gap: 1rem;
     padding: 1rem;
-    background: #f8f9fa;
+    background: #fff;
     border-radius: 8px;
     border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.color-selector-container:hover {
+    border-color: #667eea;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
 }
 
 .selected-color-preview {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-width: 120px;
+    gap: 0.75rem;
+    min-width: 140px;
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
 }
 
 .color-preview {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     border: 2px solid #fff;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease;
+}
+
+.color-preview:hover {
+    transform: scale(1.1);
 }
 
 .selected-color-preview span {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     color: #6c757d;
     font-family: 'Courier New', monospace;
+    font-weight: 500;
 }
+
+/* 颜色选择器增强 - 并排布局 */
+.color-picker-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* 颜色输入框样式 */
+.form-control-color {
+    width: 60px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.form-control-color:hover {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+/* 选择颜色按钮在并排布局中的样式 */
+#color-picker-btn {
+    flex: 1;
+    min-width: 120px;
+}
+
 
 /* 表单按钮 */
 .form-actions {
     display: flex;
     gap: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid #e9ecef;
+    padding: 1.5rem;
+    margin-top: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+    justify-content: flex-end;
 }
 
 .btn {
@@ -139,16 +224,43 @@
     padding: 0.75rem 1.5rem;
     font-weight: 600;
     transition: all 0.3s ease;
+    border: 2px solid transparent;
 }
 
 .btn-primary {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border: none;
+    color: white;
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    border: none;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+    color: white;
+}
+
+.btn-outline-danger {
+    border-color: #dc3545;
+    color: #dc3545;
+}
+
+.btn-outline-danger:hover {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: white;
+    transform: translateY(-1px);
 }
 
 /* 列表样式 */
@@ -269,61 +381,178 @@
 }
 
 .icon-categories {
-    max-height: 400px;
+    max-height: 500px;
     overflow-y: auto;
+    padding: 1rem 0;
 }
 
 .icon-category {
-    margin-bottom: 1.5rem;
+    margin-bottom: 2rem;
 }
 
 .icon-category h6 {
     color: #495057;
     font-weight: 600;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid #e9ecef;
+    border-bottom: 2px solid #e9ecef;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 5;
 }
 
 .icon-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 0.75rem;
 }
 
 .icon-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.75rem 0.5rem;
+    padding: 1rem 0.5rem;
     border: 2px solid transparent;
-    border-radius: 8px;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.3s ease;
     background: #f8f9fa;
+    position: relative;
+    min-height: 80px;
 }
 
 .icon-item:hover {
     border-color: #667eea;
     background: #e3f2fd;
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
 }
 
 .icon-item.selected {
     border-color: #667eea;
     background: #667eea;
     color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
+}
+
+.icon-item.selected::after {
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 0.8rem;
+    color: white;
 }
 
 .icon-item i {
-    font-size: 1.2rem;
-    margin-bottom: 0.25rem;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: #495057;
 }
 
-.icon-item span {
+.icon-item.selected i {
+    color: white;
+}
+
+.icon-item .icon-name {
     font-size: 0.7rem;
     text-align: center;
     word-break: break-all;
+    line-height: 1.2;
+    color: #6c757d;
+}
+
+.icon-item.selected .icon-name {
+    color: white;
+}
+
+/* 分页控件 */
+.icon-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+    margin-top: 1rem;
+}
+
+.pagination-info {
+    font-size: 0.9rem;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.pagination-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.pagination-controls .btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.pagination-controls .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.pagination-controls .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 搜索框增强 */
+.icon-search .input-group {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.icon-search .input-group-text {
+    background: #f8f9fa;
+    border-color: #e9ecef;
+    color: #6c757d;
+}
+
+.icon-search .form-control {
+    border-color: #e9ecef;
+    border-left: none;
+}
+
+.icon-search .form-control:focus {
+    border-color: #667eea;
+    box-shadow: none;
+}
+
+/* 加载状态 */
+.icon-categories.loading {
+    opacity: 0.6;
+    pointer-events: none;
+    position: relative;
+}
+
+.icon-categories.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    z-index: 10;
 }
 
 /* 响应式设计 */

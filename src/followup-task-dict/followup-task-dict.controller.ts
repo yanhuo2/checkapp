@@ -117,6 +117,33 @@ export class FollowupTaskDictController {
     return this.followupTaskDictService.remove(numericId);
   }
 
+  @Patch(":id/toggle")
+  @ApiOperation({ summary: "切换任务类型的启用/禁用状态" })
+  @ApiParam({ name: "id", description: "任务类型ID" })
+  @ApiResponse({ status: 200, description: "状态切换成功" })
+  @ApiResponse({ status: 404, description: "任务类型不存在" })
+  async toggleStatus(@Param("id") id: string): Promise<FollowupTaskDict> {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.toggleStatus(numericId);
+  }
+
+  @Delete(":id/hard")
+  @ApiOperation({ summary: "硬删除指定ID的任务类型（仅系统管理员）" })
+  @ApiParam({ name: "id", description: "任务类型ID" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  @ApiResponse({ status: 404, description: "任务类型不存在" })
+  @ApiResponse({ status: 403, description: "权限不足" })
+  async hardDelete(@Param("id") id: string): Promise<void> {
+    const numericId = parseInt(id, 10);
+    if (isNaN(numericId)) {
+      throw new Error(`Invalid ID: ${id}`);
+    }
+    return this.followupTaskDictService.hardDelete(numericId);
+  }
+
   @Get("all/including-disabled")
   @ApiOperation({ summary: "获取所有任务类型（包括禁用的）" })
   @ApiResponse({
@@ -147,10 +174,25 @@ export class FollowupTaskDictController {
   }
 
   @Get("available-icons")
-  @ApiOperation({ summary: "获取可用的Font Awesome图标列表" })
+  @ApiOperation({ summary: "获取可用的Font Awesome图标列表（支持分页和搜索）" })
   @ApiResponse({ status: 200, description: "获取成功" })
-  async getAvailableIcons(): Promise<{ category: string; icons: string[] }[]> {
-    return this.followupTaskDictService.getAvailableIcons();
+  async getAvailableIcons(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('search') search?: string
+  ): Promise<{
+    categories: { category: string; icons: string[] }[];
+    pagination: {
+      currentPage: number;
+      totalPages: number;
+      totalIcons: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    const pageNum = page ? parseInt(page, 10) : 1;
+    const pageSizeNum = pageSize ? parseInt(pageSize, 10) : 50;
+    return this.followupTaskDictService.getAvailableIcons(pageNum, pageSizeNum, search);
   }
 
   @Get("debug-session")

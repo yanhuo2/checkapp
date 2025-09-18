@@ -32,9 +32,11 @@ export class AuthController {
       case 1:
         return '系统管理员';
       case 2:
-        return '健康管理师';
+        return '总检医生';
       case 3:
-        return '客服专员';
+        return '健管师';
+      case 4:
+        return '健康管家';
       default:
         return '普通用户';
     }
@@ -106,7 +108,7 @@ export class AuthController {
       // Set user info in session
       req.session.userId = loggedInUser.ID;
       req.session.positionId = loggedInUser.PositionID;
-      req.session.userName = loggedInUser.Username;
+      req.session.userName = loggedInUser.Name; // 使用真实姓名而不是用户名
       req.session.userRole = this.getUserRoleByPosition(loggedInUser.PositionID);
 
       // v1.0版本统一重定向到随访任务页面

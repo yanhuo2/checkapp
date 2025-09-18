@@ -1359,7 +1359,7 @@ async function initializeTaskForm() {
 // 加载任务类型
 async function loadTaskTypes() {
     try {
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (response.ok) {
             const taskTypes = await response.json();
             const select = document.getElementById('taskType');

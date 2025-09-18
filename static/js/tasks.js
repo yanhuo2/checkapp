@@ -351,7 +351,7 @@ async function loadLocalTaskCategories() {
         console.log('从本地API加载任务分类...');
 
         // 从followup-task-dict获取任务字典
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }
@@ -1351,7 +1351,7 @@ let currentFilters = {
  */
 async function loadTaskTypeFilterOptions() {
     try {
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (!response.ok) {
             throw new Error(`API请求失败: ${response.status}`);
         }
@@ -1878,7 +1878,7 @@ async function updateTaskCategoriesWithFilteredData(filteredTasks) {
  */
 async function processFilteredTaskCategories(filteredTasks) {
     // 先获取任务字典
-    const taskDictsResponse = await fetch('/followup-task-dict');
+    const taskDictsResponse = await fetch('/api/followup-task-dict');
     const taskDicts = await taskDictsResponse.json();
 
     // 备份原始任务分类

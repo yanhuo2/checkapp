@@ -53,10 +53,6 @@ class FollowupTaskDictSettings {
             this.loadTaskDictList();
         });
 
-        // 显示禁用项切换
-        document.getElementById('show-disabled').addEventListener('change', (e) => {
-            this.loadTaskDictList(e.target.checked);
-        });
 
         // 全选复选框
         document.getElementById('select-all').addEventListener('change', (e) => {
@@ -76,6 +72,12 @@ class FollowupTaskDictSettings {
         document.getElementById('color').addEventListener('change', (e) => {
             this.updateColorPreview(e.target.value);
         });
+
+        // 颜色选择按钮
+        document.getElementById('color-picker-btn').addEventListener('click', () => {
+            document.getElementById('color').click();
+        });
+
 
         // 图标选择器按钮
         document.getElementById('icon-picker-btn').addEventListener('click', () => {
@@ -98,7 +100,8 @@ class FollowupTaskDictSettings {
 
         // 图标搜索
         document.getElementById('icon-search').addEventListener('input', (e) => {
-            this.filterIcons(e.target.value);
+            console.log('[initEventListeners] 图标搜索:', e.target.value);
+            this.loadAvailableIcons(1, e.target.value);
         });
     }
 
@@ -144,11 +147,9 @@ class FollowupTaskDictSettings {
     /**
      * 加载任务字典列表
      */
-    async loadTaskDictList(includeDisabled = false) {
+    async loadTaskDictList() {
         try {
-            const url = includeDisabled 
-                ? '/api/followup-task-dict/all/including-disabled'
-                : '/api/followup-task-dict';
+            const url = '/api/followup-task-dict/all/including-disabled';
             
             const response = await fetch(url);
             this.taskDictData = await response.json();
@@ -169,7 +170,7 @@ class FollowupTaskDictSettings {
         if (this.taskDictData.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="8" class="text-center py-4">
+                    <td colspan="9" class="text-center py-4">
                         <div class="empty-state">
                             <i class="fas fa-inbox"></i>
                             <h5>暂无数据</h5>
@@ -201,12 +202,21 @@ class FollowupTaskDictSettings {
                     </span>
                 </td>
                 <td>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" 
+                               ${item.is_active ? 'checked' : ''} 
+                               onchange="taskDictSettings.toggleStatus(${item.id})"
+                               title="点击切换启用/禁用状态">
+                    </div>
+                </td>
+                <td>
                     <div class="action-buttons">
                         <button class="btn btn-outline-primary btn-sm" onclick="taskDictSettings.editItem(${item.id})">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-outline-danger btn-sm" onclick="taskDictSettings.deleteItem(${item.id})" 
-                                ${this.getUserRole() !== 'SUPER_ADMIN' ? 'disabled' : ''}>
+                        <button class="btn btn-outline-danger btn-sm" onclick="taskDictSettings.hardDeleteItem(${item.id})" 
+                                ${this.getUserRole() !== 'SUPER_ADMIN' ? 'disabled' : ''}
+                                title="删除（仅系统管理员）">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -234,6 +244,9 @@ class FollowupTaskDictSettings {
             return;
         }
 
+        // 处理数据格式，确保符合后端DTO要求
+        const processedData = this.processFormData(data);
+
         try {
             const url = this.currentEditId 
                 ? `/api/followup-task-dict/${this.currentEditId}`
@@ -241,12 +254,14 @@ class FollowupTaskDictSettings {
             
             const method = this.currentEditId ? 'PATCH' : 'POST';
             
+            console.log('提交的数据:', processedData);
+            
             const response = await fetch(url, {
                 method: method,
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(data)
+                body: JSON.stringify(processedData)
             });
 
             if (response.ok) {
@@ -265,6 +280,42 @@ class FollowupTaskDictSettings {
             console.error('提交失败:', error);
             this.showAlert('提交失败', 'danger');
         }
+    }
+
+    /**
+     * 处理表单数据，确保符合后端DTO要求
+     */
+    processFormData(data) {
+        const processedData = {
+            category: data.category,
+            name: data.name,
+            weight_score: parseFloat(data.weight_score) || 0,
+            sort_order: parseInt(data.sort_order) || 1,
+            is_auto: false, // 用户创建的非系统自动生成
+            is_active: 1, // 默认启用
+            parent_id: parseInt(data.parent_id) || 0,
+            icon: data.icon || 'fas fa-heart',
+            color: data.color || '#dc3545'
+        };
+
+        // 如果是编辑模式，保留code字段
+        if (this.currentEditId && data.code) {
+            processedData.code = data.code;
+        }
+
+        // 移除不应该存在的字段（创建时不能包含id字段）
+        delete processedData.id;
+        delete processedData.task_dict_id;
+        
+        // 如果是创建模式，确保不包含任何id相关字段
+        if (!this.currentEditId) {
+            delete processedData.id;
+            delete processedData.task_dict_id;
+        }
+
+        console.log('处理后的数据:', processedData);
+        console.log('当前模式:', this.currentEditId ? '编辑' : '创建');
+        return processedData;
     }
 
     /**
@@ -338,15 +389,37 @@ class FollowupTaskDictSettings {
     }
 
     /**
-     * 删除项目
+     * 切换启用/禁用状态
      */
-    async deleteItem(id) {
-        if (!confirm('确定要删除这个任务类别吗？')) {
+    async toggleStatus(id) {
+        try {
+            const response = await fetch(`/api/followup-task-dict/${id}/toggle`, {
+                method: 'PATCH'
+            });
+
+            if (response.ok) {
+                this.showAlert('状态切换成功', 'success');
+                this.loadTaskDictList();
+            } else {
+                const error = await response.json();
+                this.showAlert(error.message || '状态切换失败', 'danger');
+            }
+        } catch (error) {
+            console.error('状态切换失败:', error);
+            this.showAlert('状态切换失败', 'danger');
+        }
+    }
+
+    /**
+     * 硬删除项目（仅系统管理员）
+     */
+    async hardDeleteItem(id) {
+        if (!confirm('确定要永久删除这个任务类别吗？此操作不可恢复！')) {
             return;
         }
 
         try {
-            const response = await fetch(`/api/followup-task-dict/${id}/soft`, {
+            const response = await fetch(`/api/followup-task-dict/${id}/hard`, {
                 method: 'DELETE'
             });
 
@@ -379,9 +452,15 @@ class FollowupTaskDictSettings {
     updateIconPreview(iconClass) {
         const iconElement = document.getElementById('selected-icon');
         const textElement = document.getElementById('selected-icon-text');
+        const colorInput = document.getElementById('color');
         
         iconElement.className = iconClass;
         textElement.textContent = iconClass;
+        
+        // 同步当前选择的颜色到图标
+        if (colorInput && colorInput.value) {
+            iconElement.style.color = colorInput.value;
+        }
     }
 
     /**
@@ -395,48 +474,291 @@ class FollowupTaskDictSettings {
         textElement.textContent = color;
     }
 
+
     /**
      * 显示图标选择器
      */
     showIconPicker() {
         const modal = new bootstrap.Modal(document.getElementById('iconPickerModal'));
+        
+        // 监听模态框显示事件，自动加载图标
+        const modalElement = document.getElementById('iconPickerModal');
+        modalElement.addEventListener('shown.bs.modal', () => {
+            console.log('[showIconPicker] 模态框已显示，开始加载图标');
+            this.loadAvailableIcons(1, '');
+        });
+        
         modal.show();
     }
 
     /**
-     * 加载可用图标
+     * 加载可用图标（支持分页和搜索）
      */
-    async loadAvailableIcons() {
+    async loadAvailableIcons(page = 1, searchTerm = '') {
         try {
-            const response = await fetch('/api/followup-task-dict/available-icons');
-            const iconCategories = await response.json();
+            console.log('[loadAvailableIcons] 开始加载图标，页码:', page, '搜索词:', searchTerm);
             
+            // 首先尝试从API加载
+            try {
+                const params = new URLSearchParams({
+                    page: page.toString(),
+                    pageSize: '50',
+                    ...(searchTerm && { search: searchTerm })
+                });
+                
+                const response = await fetch(`/api/followup-task-dict/available-icons?${params}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // 检查数据结构
+                    if (data && data.categories) {
+                        console.log('[loadAvailableIcons] API加载成功，图标数量:', data.categories.length);
+                        this.renderIconCategories(data.categories);
+                        this.updatePagination(data.pagination);
+                        return;
+                    }
+                }
+                
+                console.log('[loadAvailableIcons] API加载失败，状态码:', response.status);
+            } catch (apiError) {
+                console.log('[loadAvailableIcons] API请求失败:', apiError.message);
+            }
+            
+            // 如果API失败，使用本地图标数据
+            console.log('[loadAvailableIcons] 使用本地图标数据');
+            const localIcons = this.getLocalIconData();
+            const filteredIcons = this.filterIcons(localIcons, searchTerm);
+            const paginatedIcons = this.paginateIcons(filteredIcons, page, 50);
+            
+            this.renderIconCategories(paginatedIcons);
+            this.updatePagination({
+                currentPage: page,
+                totalPages: Math.ceil(filteredIcons.length / 50),
+                totalIcons: filteredIcons.length,
+                hasNext: page < Math.ceil(filteredIcons.length / 50),
+                hasPrev: page > 1
+            });
+            
+        } catch (error) {
+            console.error('加载图标失败:', error);
+            this.showAlert('加载图标失败: ' + error.message, 'danger');
+            
+            // 显示空状态
             const container = document.getElementById('icon-categories');
-            container.innerHTML = iconCategories.map(category => `
+            if (container) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h5>图标加载失败</h5>
+                        <p>请检查网络连接或联系管理员</p>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    /**
+     * 获取本地图标数据
+     */
+    getLocalIconData() {
+        return [
+            {
+                category: "基础图标",
+                icons: [
+                    "fas fa-user", "fas fa-users", "fas fa-user-plus", "fas fa-user-minus", "fas fa-user-times",
+                    "fas fa-user-check", "fas fa-user-edit", "fas fa-user-cog", "fas fa-user-shield",
+                    "fas fa-home", "fas fa-building", "fas fa-warehouse", "fas fa-store",
+                    "fas fa-envelope", "fas fa-envelope-open", "fas fa-envelope-square",
+                    "fas fa-phone", "fas fa-phone-alt", "fas fa-phone-square", "fas fa-phone-volume",
+                    "fas fa-calendar", "fas fa-calendar-alt", "fas fa-calendar-check", "fas fa-calendar-times",
+                    "fas fa-clock", "fas fa-stopwatch", "fas fa-hourglass-start", "fas fa-hourglass-half",
+                    "fas fa-check", "fas fa-times", "fas fa-plus", "fas fa-minus", "fas fa-equals",
+                    "fas fa-edit", "fas fa-eraser", "fas fa-pencil-alt", "fas fa-pen", "fas fa-pen-fancy",
+                    "fas fa-trash", "fas fa-trash-alt", "fas fa-trash-restore", "fas fa-trash-restore-alt",
+                    "fas fa-save", "fas fa-download", "fas fa-upload", "fas fa-file", "fas fa-file-alt",
+                    "fas fa-search", "fas fa-search-plus", "fas fa-search-minus", "fas fa-filter"
+                ]
+            },
+            {
+                category: "医疗健康",
+                icons: [
+                    "fas fa-heart", "fas fa-heartbeat", "fas fa-heart-broken", "fas fa-heart-circle",
+                    "fas fa-stethoscope", "fas fa-user-md", "fas fa-user-nurse", "fas fa-ambulance",
+                    "fas fa-hospital", "fas fa-hospital-alt", "fas fa-clinic-medical", "fas fa-hospital-user",
+                    "fas fa-pills", "fas fa-capsules", "fas fa-prescription-bottle", "fas fa-prescription-bottle-alt",
+                    "fas fa-thermometer-half", "fas fa-thermometer-quarter", "fas fa-thermometer-three-quarters",
+                    "fas fa-band-aid", "fas fa-first-aid", "fas fa-syringe", "fas fa-vial", "fas fa-vials",
+                    "fas fa-x-ray", "fas fa-microscope", "fas fa-dna", "fas fa-virus", "fas fa-virus-slash",
+                    "fas fa-lungs", "fas fa-lungs-virus", "fas fa-brain", "fas fa-eye", "fas fa-eye-dropper",
+                    "fas fa-hand-holding-medical", "fas fa-hand-holding-heart", "fas fa-hands-wash"
+                ]
+            },
+            {
+                category: "任务状态",
+                icons: [
+                    "fas fa-exclamation-triangle", "fas fa-exclamation-circle", "fas fa-exclamation",
+                    "fas fa-info-circle", "fas fa-info", "fas fa-question-circle", "fas fa-question",
+                    "fas fa-check-circle", "fas fa-times-circle", "fas fa-ban", "fas fa-lock", "fas fa-unlock",
+                    "fas fa-pause-circle", "fas fa-play-circle", "fas fa-stop-circle", "fas fa-play",
+                    "fas fa-pause", "fas fa-stop", "fas fa-forward", "fas fa-backward", "fas fa-step-forward",
+                    "fas fa-step-backward", "fas fa-fast-forward", "fas fa-fast-backward", "fas fa-sync",
+                    "fas fa-sync-alt", "fas fa-redo", "fas fa-undo", "fas fa-undo-alt", "fas fa-refresh"
+                ]
+            },
+            {
+                category: "通知提醒",
+                icons: [
+                    "fas fa-bell", "fas fa-bell-slash", "fas fa-bell-on", "fas fa-bell-ring",
+                    "fas fa-exclamation", "fas fa-bullhorn", "fas fa-megaphone", "fas fa-flag",
+                    "fas fa-flag-checkered", "fas fa-flag-usa", "fas fa-star", "fas fa-star-half-alt",
+                    "fas fa-star-of-life", "fas fa-star-and-crescent", "fas fa-star-of-david",
+                    "fas fa-bookmark", "fas fa-bookmark-alt", "fas fa-tag", "fas fa-tags",
+                    "fas fa-paper-plane", "fas fa-paper-plane-alt", "fas fa-share", "fas fa-share-alt",
+                    "fas fa-share-square", "fas fa-reply", "fas fa-reply-all", "fas fa-forward"
+                ]
+            },
+            {
+                category: "商务办公",
+                icons: [
+                    "fas fa-briefcase", "fas fa-suitcase", "fas fa-suitcase-rolling", "fas fa-laptop",
+                    "fas fa-laptop-code", "fas fa-desktop", "fas fa-monitor", "fas fa-keyboard",
+                    "fas fa-mouse", "fas fa-mouse-pointer", "fas fa-print", "fas fa-print-slash",
+                    "fas fa-fax", "fas fa-calculator", "fas fa-chart-line", "fas fa-chart-bar",
+                    "fas fa-chart-pie", "fas fa-chart-area", "fas fa-table", "fas fa-table-tennis",
+                    "fas fa-clipboard", "fas fa-clipboard-list", "fas fa-clipboard-check",
+                    "fas fa-folder", "fas fa-folder-open", "fas fa-folder-plus", "fas fa-folder-minus"
+                ]
+            }
+        ];
+    }
+
+    /**
+     * 过滤图标
+     */
+    filterIcons(icons, searchTerm) {
+        if (!searchTerm || !searchTerm.trim()) {
+            return icons;
+        }
+        
+        const searchLower = searchTerm.toLowerCase();
+        return icons.map(category => ({
+            ...category,
+            icons: category.icons.filter(icon => 
+                icon.toLowerCase().includes(searchLower)
+            )
+        })).filter(category => category.icons.length > 0);
+    }
+
+    /**
+     * 分页图标
+     */
+    paginateIcons(icons, page, pageSize) {
+        const startIndex = (page - 1) * pageSize;
+        const endIndex = startIndex + pageSize;
+        
+        let currentIndex = 0;
+        const paginatedCategories = [];
+        
+        for (const category of icons) {
+            if (currentIndex >= endIndex) break;
+            
+            const categoryStart = Math.max(0, startIndex - currentIndex);
+            const categoryEnd = Math.min(category.icons.length, endIndex - currentIndex);
+            
+            if (categoryStart < category.icons.length && categoryEnd > categoryStart) {
+                paginatedCategories.push({
+                    category: category.category,
+                    icons: category.icons.slice(categoryStart, categoryEnd)
+                });
+            }
+            
+            currentIndex += category.icons.length;
+        }
+        
+        return paginatedCategories;
+    }
+
+    /**
+     * 渲染图标分类
+     */
+    renderIconCategories(categories) {
+        const container = document.getElementById('icon-categories');
+        
+        // 检查数据有效性
+        if (!categories || !Array.isArray(categories)) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h5>数据格式错误</h5>
+                    <p>无法加载图标数据</p>
+                </div>
+            `;
+            return;
+        }
+        
+        container.innerHTML = categories.map(category => {
+            // 检查分类数据有效性
+            if (!category || !category.category || !Array.isArray(category.icons)) {
+                return '';
+            }
+            
+            return `
                 <div class="icon-category">
                     <h6>${category.category}</h6>
                     <div class="icon-grid">
-                        ${category.icons.map(icon => `
-                            <div class="icon-item" data-icon="${icon}">
-                                <i class="${icon}"></i>
-                                <span>${icon}</span>
-                            </div>
-                        `).join('')}
+                        ${category.icons.map(icon => {
+                            if (!icon || typeof icon !== 'string') {
+                                return '';
+                            }
+                            return `
+                                <div class="icon-item" data-icon="${icon}" title="${icon}">
+                                    <i class="${icon}"></i>
+                                    <span class="icon-name">${icon.replace('fas fa-', '')}</span>
+                                </div>
+                            `;
+                        }).join('')}
                     </div>
                 </div>
-            `).join('');
+            `;
+        }).join('');
 
-            // 绑定图标选择事件
-            document.querySelectorAll('.icon-item').forEach(item => {
-                item.addEventListener('click', () => {
-                    document.querySelectorAll('.icon-item').forEach(i => i.classList.remove('selected'));
-                    item.classList.add('selected');
-                    this.selectedIcon = item.dataset.icon;
-                });
+        // 绑定图标选择事件
+        document.querySelectorAll('.icon-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.icon-item').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                this.selectedIcon = item.dataset.icon;
             });
-        } catch (error) {
-            console.error('加载图标失败:', error);
-        }
+        });
+    }
+
+    /**
+     * 更新分页控件
+     */
+    updatePagination(pagination) {
+        const paginationContainer = document.getElementById('icon-pagination');
+        if (!paginationContainer) return;
+
+        const { currentPage, totalPages, hasNext, hasPrev } = pagination;
+        
+        paginationContainer.innerHTML = `
+            <div class="pagination-info">
+                第 ${currentPage} 页，共 ${totalPages} 页
+            </div>
+            <div class="pagination-controls">
+                <button class="btn btn-outline-secondary btn-sm" 
+                        ${!hasPrev ? 'disabled' : ''} 
+                        onclick="taskDictSettings.loadAvailableIcons(${currentPage - 1}, '${document.getElementById('icon-search').value}')">
+                    <i class="fas fa-chevron-left"></i> 上一页
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" 
+                        ${!hasNext ? 'disabled' : ''} 
+                        onclick="taskDictSettings.loadAvailableIcons(${currentPage + 1}, '${document.getElementById('icon-search').value}')">
+                    下一页 <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        `;
     }
 
     /**
@@ -453,25 +775,14 @@ class FollowupTaskDictSettings {
     }
 
     /**
-     * 过滤图标
+     * 搜索图标
      */
-    filterIcons(searchTerm) {
-        const categories = document.querySelectorAll('.icon-category');
-        
-        categories.forEach(category => {
-            const items = category.querySelectorAll('.icon-item');
-            let hasVisibleItems = false;
-            
-            items.forEach(item => {
-                const iconText = item.dataset.icon.toLowerCase();
-                const isVisible = iconText.includes(searchTerm.toLowerCase());
-                
-                item.style.display = isVisible ? 'flex' : 'none';
-                if (isVisible) hasVisibleItems = true;
-            });
-            
-            category.style.display = hasVisibleItems ? 'block' : 'none';
-        });
+    searchIcons(searchTerm) {
+        // 使用防抖来避免频繁请求
+        clearTimeout(this.searchTimeout);
+        this.searchTimeout = setTimeout(() => {
+            this.loadAvailableIcons(1, searchTerm);
+        }, 300);
     }
 
 
@@ -480,49 +791,10 @@ class FollowupTaskDictSettings {
      */
     initColorPicker() {
         const colorInput = document.getElementById('color');
-        const colorPreview = document.getElementById('color-preview');
         
-        // 预设颜色
-        const presetColors = [
-            '#dc3545', '#fd7e14', '#ffc107', '#198754', '#0d6efd',
-            '#6f42c1', '#d63384', '#20c997', '#fd7e14', '#6c757d',
-            '#e83e8c', '#fd7e14', '#20c997', '#0dcaf0', '#6610f2'
-        ];
-
-        // 创建颜色选择器界面
-        const colorPickerContainer = document.createElement('div');
-        colorPickerContainer.className = 'color-picker-container';
-        colorPickerContainer.innerHTML = `
-            <div class="preset-colors">
-                ${presetColors.map(color => `
-                    <div class="color-option" data-color="${color}" style="background-color: ${color}"></div>
-                `).join('')}
-            </div>
-            <div class="custom-color">
-                <label class="form-label">自定义颜色:</label>
-                <input type="color" class="form-control form-control-color" value="${colorInput.value}">
-            </div>
-        `;
-
-        // 插入到颜色输入框后面
-        colorInput.parentNode.insertBefore(colorPickerContainer, colorInput.nextSibling);
-
-        // 绑定预设颜色点击事件
-        colorPickerContainer.querySelectorAll('.color-option').forEach(option => {
-            option.addEventListener('click', () => {
-                const color = option.dataset.color;
-                colorInput.value = color;
-                this.updateColorPreview(color);
-                
-                // 更新自定义颜色选择器
-                colorPickerContainer.querySelector('.form-control-color').value = color;
-            });
-        });
-
-        // 绑定自定义颜色变化事件
-        colorPickerContainer.querySelector('.form-control-color').addEventListener('change', (e) => {
+        // 绑定颜色变化事件
+        colorInput.addEventListener('change', (e) => {
             const color = e.target.value;
-            colorInput.value = color;
             this.updateColorPreview(color);
         });
 
@@ -534,9 +806,20 @@ class FollowupTaskDictSettings {
      * 更新颜色预览
      */
     updateColorPreview(color) {
-        const colorPreview = document.getElementById('color-preview');
+        const colorPreview = document.getElementById('selected-color');
+        const colorText = document.getElementById('selected-color-text');
+        const selectedIcon = document.getElementById('selected-icon');
+        
         if (colorPreview) {
             colorPreview.style.backgroundColor = color;
+        }
+        
+        if (colorText) {
+            colorText.textContent = color;
+        }
+        
+        if (selectedIcon) {
+            selectedIcon.style.color = color;
         }
     }
 
@@ -687,30 +970,78 @@ class FollowupTaskDictSettings {
      * 显示提示信息
      */
     showAlert(message, type = 'info') {
-        // 移除现有的提示
-        const existingAlert = document.querySelector('.alert');
-        if (existingAlert) {
-            existingAlert.remove();
+        // 移除现有的提示弹窗
+        const existingModal = document.getElementById('alert-modal');
+        if (existingModal) {
+            existingModal.remove();
         }
 
-        // 创建新的提示
-        const alert = document.createElement('div');
-        alert.className = `alert alert-${type} alert-dismissible fade show`;
-        alert.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        // 创建提示弹窗
+        const modal = document.createElement('div');
+        modal.id = 'alert-modal';
+        modal.className = 'modal fade';
+        modal.setAttribute('data-bs-backdrop', 'true');
+        modal.setAttribute('data-bs-keyboard', 'true');
+        modal.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-body text-center py-4">
+                        <div class="alert-icon mb-3">
+                            <i class="fas ${this.getAlertIcon(type)} fa-3x text-${type === 'success' ? 'success' : type === 'danger' ? 'danger' : type === 'warning' ? 'warning' : 'info'}"></i>
+                        </div>
+                        <h5 class="mb-3">${message}</h5>
+                        <div class="text-muted small">点击任意位置关闭或3秒后自动关闭</div>
+                    </div>
+                </div>
+            </div>
         `;
 
-        // 插入到页面顶部
-        const container = document.querySelector('.container-fluid');
-        container.insertBefore(alert, container.firstChild);
+        // 添加到页面
+        document.body.appendChild(modal);
 
-        // 自动隐藏
-        setTimeout(() => {
-            if (alert.parentNode) {
-                alert.remove();
+        // 显示弹窗
+        const bsModal = new bootstrap.Modal(modal, {
+            backdrop: true,
+            keyboard: true
+        });
+        bsModal.show();
+
+        // 点击弹窗背景关闭
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                bsModal.hide();
             }
-        }, 5000);
+        });
+
+        // 3秒后自动关闭
+        setTimeout(() => {
+            if (modal.parentNode) {
+                bsModal.hide();
+            }
+        }, 3000);
+
+        // 弹窗关闭后移除元素
+        modal.addEventListener('hidden.bs.modal', () => {
+            if (modal.parentNode) {
+                modal.remove();
+            }
+        });
+    }
+
+    /**
+     * 获取提示图标
+     */
+    getAlertIcon(type) {
+        switch (type) {
+            case 'success':
+                return 'fa-check-circle';
+            case 'danger':
+                return 'fa-exclamation-circle';
+            case 'warning':
+                return 'fa-exclamation-triangle';
+            default:
+                return 'fa-info-circle';
+        }
     }
 
     /**
