@@ -322,6 +322,30 @@
     color: #721c24;
 }
 
+/* 状态开关样式 */
+.form-switch .form-check-input {
+    width: 3rem;
+    height: 1.5rem;
+    background-color: #dc3545;
+    border: none;
+    border-radius: 1rem;
+    transition: all 0.15s ease-in-out;
+}
+
+.form-switch .form-check-input:checked {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+.form-switch .form-check-input:focus {
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+}
+
+.form-switch .form-check-label {
+    margin-left: 0.5rem;
+    cursor: pointer;
+}
+
 /* 操作按钮 */
 .action-buttons {
     display: flex;

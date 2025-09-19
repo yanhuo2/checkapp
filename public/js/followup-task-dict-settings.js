@@ -7,7 +7,6 @@ class FollowupTaskDictSettings {
         this.currentEditId = null;
         this.selectedIcons = [];
         this.taskDictData = [];
-        this.selectedRows = new Set();
         this.availableCategories = [];
         this.selectedCategory = '';
         this.isDropdownOpen = false;
@@ -54,19 +53,7 @@ class FollowupTaskDictSettings {
         });
 
 
-        // 全选复选框
-        document.getElementById('select-all').addEventListener('change', (e) => {
-            this.toggleSelectAll(e.target.checked);
-        });
 
-        // 批量操作按钮
-        document.getElementById('batch-edit-btn').addEventListener('click', () => {
-            this.showBatchEditModal();
-        });
-
-        document.getElementById('batch-delete-btn').addEventListener('click', () => {
-            this.handleBatchDelete();
-        });
 
         // 颜色选择器
         document.getElementById('color').addEventListener('change', (e) => {
@@ -154,7 +141,7 @@ class FollowupTaskDictSettings {
             const response = await fetch(url);
             this.taskDictData = await response.json();
             
-            this.renderTaskDictTable();
+            await this.renderTaskDictTable();
         } catch (error) {
             console.error('加载任务字典列表失败:', error);
             this.showAlert('加载任务字典列表失败', 'danger');
@@ -164,7 +151,7 @@ class FollowupTaskDictSettings {
     /**
      * 渲染任务字典表格
      */
-    renderTaskDictTable() {
+    async renderTaskDictTable() {
         const tbody = document.getElementById('task-dict-tbody');
         
         if (this.taskDictData.length === 0) {
@@ -182,55 +169,59 @@ class FollowupTaskDictSettings {
             return;
         }
 
-        tbody.innerHTML = this.taskDictData.map(item => `
-            <tr data-id="${item.id}">
-                <td>
-                    <input type="checkbox" class="form-check-input row-checkbox" value="${item.id}">
-                </td>
-                <td>
-                    <div class="task-icon" style="background-color: ${item.color || '#dc3545'};">
-                        <i class="${item.icon || 'fas fa-heart'}"></i>
-                    </div>
-                </td>
-                <td>${item.category}</td>
-                <td>${item.name}</td>
-                <td>${item.weight_score}</td>
-                <td>${item.sort_order}</td>
-                <td>
-                    <span class="status-badge ${item.is_active ? 'status-active' : 'status-inactive'}">
-                        ${item.is_active ? '启用' : '禁用'}
-                    </span>
-                </td>
-                <td>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" 
-                               ${item.is_active ? 'checked' : ''} 
-                               onchange="taskDictSettings.toggleStatus(${item.id})"
-                               title="点击切换启用/禁用状态">
-                    </div>
-                </td>
-                <td>
-                    <div class="action-buttons">
-                        <button class="btn btn-outline-primary btn-sm" onclick="taskDictSettings.editItem(${item.id})">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn btn-outline-danger btn-sm" onclick="taskDictSettings.hardDeleteItem(${item.id})" 
-                                ${this.getUserRole() !== 'SUPER_ADMIN' ? 'disabled' : ''}
-                                title="删除（仅系统管理员）">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `).join('');
-
-        // 绑定行选择事件
-        document.querySelectorAll('.row-checkbox').forEach(checkbox => {
-            checkbox.addEventListener('change', (e) => {
-                this.handleRowSelection(e.target.value, e.target.checked);
-            });
-        });
+        // 获取用户角色
+        const userRole = await this.getUserRole();
+        
+        // 构建表格行HTML
+        const rowsHtml = this.taskDictData.map(item => {
+            const deleteButton = userRole === 'SUPER_ADMIN' ? `
+                <button class="btn btn-outline-danger btn-sm" onclick="taskDictSettings.hardDeleteItem(${item.id})" 
+                        title="删除（仅系统管理员）">
+                    <i class="fas fa-trash"></i>
+                </button>
+            ` : '';
+            
+            
+            return `
+                <tr data-id="${item.id}">
+                    <td>
+                        <div class="task-icon" style="background-color: ${item.color || '#dc3545'};">
+                            <i class="${item.icon || 'fas fa-heart'}"></i>
+                        </div>
+                    </td>
+                    <td>${item.category}</td>
+                    <td>${item.name}</td>
+                    <td>${item.weight_score}</td>
+                    <td>${item.sort_order}</td>
+                    <td>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" 
+                                   ${item.is_active ? 'checked' : ''} 
+                                   onchange="taskDictSettings.toggleStatus(${item.id})"
+                                   id="status-${item.id}">
+                            <label class="form-check-label" for="status-${item.id}">
+                                <span class="status-badge ${item.is_active ? 'status-active' : 'status-inactive'}">
+                                    ${item.is_active ? '启用' : '禁用'}
+                                </span>
+                            </label>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-outline-primary btn-sm" onclick="taskDictSettings.editItem(${item.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${deleteButton}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+        
+        tbody.innerHTML = rowsHtml;
+        
     }
+    
 
     /**
      * 处理表单提交
@@ -911,147 +902,34 @@ class FollowupTaskDictSettings {
         }
     }
 
-    /**
-     * 处理行选择
-     */
-    handleRowSelection(id, checked) {
-        if (checked) {
-            this.selectedRows.add(id);
-        } else {
-            this.selectedRows.delete(id);
-        }
-        
-        this.updateBatchActions();
-    }
-
-    /**
-     * 全选/取消全选
-     */
-    toggleSelectAll(checked) {
-        document.querySelectorAll('.row-checkbox').forEach(checkbox => {
-            checkbox.checked = checked;
-            this.handleRowSelection(checkbox.value, checked);
-        });
-    }
-
-    /**
-     * 更新批量操作区域
-     */
-    updateBatchActions() {
-        const count = this.selectedRows.size;
-        const batchActions = document.getElementById('batch-actions');
-        const selectedCount = document.getElementById('selected-count');
-        
-        if (count > 0) {
-            batchActions.style.display = 'block';
-            selectedCount.textContent = count;
-        } else {
-            batchActions.style.display = 'none';
-        }
-    }
-
-    /**
-     * 显示批量编辑模态框
-     */
-    showBatchEditModal() {
-        const modal = new bootstrap.Modal(document.getElementById('batchEditModal'));
-        modal.show();
-    }
-
-    /**
-     * 确认批量编辑
-     */
-    async confirmBatchEdit() {
-        const formData = new FormData(document.getElementById('batch-edit-form'));
-        const updates = {};
-        
-        // 只收集有值的字段
-        for (const [key, value] of formData.entries()) {
-            if (value) {
-                updates[key] = value;
-            }
-        }
-
-        if (Object.keys(updates).length === 0) {
-            this.showAlert('请至少选择一个要修改的字段', 'warning');
-            return;
-        }
-
-        try {
-            const response = await fetch('/api/followup-task-dict/batch-update', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    ids: Array.from(this.selectedRows),
-                    updates: updates
-                })
-            });
-
-            if (response.ok) {
-                this.showAlert('批量更新成功', 'success');
-                this.loadTaskDictList();
-                this.loadCategories();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('batchEditModal'));
-                modal.hide();
-                
-                // 清空选择
-                this.selectedRows.clear();
-                this.updateBatchActions();
-                document.getElementById('select-all').checked = false;
-            } else {
-                const error = await response.json();
-                this.showAlert(error.message || '批量更新失败', 'danger');
-            }
-        } catch (error) {
-            console.error('批量更新失败:', error);
-            this.showAlert('批量更新失败', 'danger');
-        }
-    }
-
-    /**
-     * 处理批量删除
-     */
-    async handleBatchDelete() {
-        if (this.selectedRows.size === 0) {
-            this.showAlert('请选择要删除的项目', 'warning');
-            return;
-        }
-
-        if (!confirm(`确定要删除选中的 ${this.selectedRows.size} 个项目吗？`)) {
-            return;
-        }
-
-        try {
-            const deletePromises = Array.from(this.selectedRows).map(id => 
-                fetch(`/api/followup-task-dict/${id}/soft`, { method: 'DELETE' })
-            );
-
-            await Promise.all(deletePromises);
-            
-            this.showAlert('批量删除成功', 'success');
-            this.loadTaskDictList();
-            this.loadCategories();
-            
-            // 清空选择
-            this.selectedRows.clear();
-            this.updateBatchActions();
-            document.getElementById('select-all').checked = false;
-        } catch (error) {
-            console.error('批量删除失败:', error);
-            this.showAlert('批量删除失败', 'danger');
-        }
-    }
 
     /**
      * 获取用户角色
      */
-    getUserRole() {
-        // 这里需要根据实际的用户信息获取角色
-        // 暂时返回超级管理员，实际应该从session或API获取
-        return 'SUPER_ADMIN';
+    async getUserRole() {
+        try {
+            const response = await fetch('/api/auth/current-user');
+            
+            if (response.ok) {
+                const user = await response.json();
+                
+                // 根据用户名或ID判断角色
+                if (user.Username === 'setup' || user.ID === 1) {
+                    return 'SUPER_ADMIN';
+                } else if (user.positionId === 2 || user.positionId == 2 || user.positionId === "2") {
+                    return 'HEALTH_MANAGER';
+                } else if (user.positionId === 3 || user.positionId == 3 || user.positionId === "3") {
+                    return 'DOCTOR';
+                } else {
+                    return 'HEALTH_STAFF';
+                }
+            }
+        } catch (error) {
+            console.error('获取用户角色失败:', error);
+        }
+        
+        // 默认返回健管师角色
+        return 'HEALTH_MANAGER';
     }
 
     /**
