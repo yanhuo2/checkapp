@@ -1656,8 +1656,8 @@ class FollowupTaskDictSettings {
      * 创建新类别
      */
     createNewCategory(categoryName) {
-        if (!categoryName || categoryName.length < 2) {
-            this.showAlert('类别名称至少需要2个字符', 'warning');
+        if (!categoryName || categoryName.length < 1) {
+            this.showAlert('类别名称不能为空', 'warning');
             return;
         }
 
@@ -1675,8 +1675,6 @@ class FollowupTaskDictSettings {
         
         // 更新选项列表
         this.updateCategoryOptions();
-        
-        this.showAlert(`新类别"${categoryName}"已创建`, 'success');
     }
 
     /**
