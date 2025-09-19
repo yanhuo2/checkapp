@@ -137,7 +137,8 @@
 /* 颜色选择器 */
 .color-selector-container {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     gap: 1rem;
     padding: 1rem;
     background: #fff;
@@ -198,13 +199,14 @@
 
 /* 颜色输入框样式 */
 .form-control-color {
-    width: 100%;
+    width: 60px;
     height: 40px;
     border-radius: 8px;
     border: 1px solid #dee2e6;
     cursor: pointer;
     transition: all 0.3s ease;
     box-sizing: border-box;
+    flex-shrink: 0;
 }
 
 .form-control-color:hover {
@@ -214,7 +216,7 @@
 
 /* 选择颜色按钮样式 */
 #color-picker-btn {
-    width: 100%;
+    flex: 1;
     box-sizing: border-box;
 }
 

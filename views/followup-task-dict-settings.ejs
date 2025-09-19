@@ -174,7 +174,6 @@
                                     <div class="icon-selector-container">
                                         <div class="selected-icon-preview">
                                             <i id="selected-icon" class="fas fa-heart"></i>
-                                            <span id="selected-icon-text">fas fa-heart</span>
                                         </div>
                                         <button type="button" class="btn btn-outline-primary" id="icon-picker-btn">
                                             <i class="fas fa-palette me-2"></i>选择图标
@@ -186,17 +185,11 @@
                                 <div class="col-md-6">
                                     <label class="form-label">颜色选择</label>
                                     <div class="color-selector-container">
-                                        <div class="selected-color-preview">
-                                            <div id="selected-color" class="color-preview" style="background-color: #dc3545;"></div>
-                                            <span id="selected-color-text">#dc3545</span>
-                                        </div>
-                                        <div class="color-picker-wrapper">
-                                            <button type="button" class="btn btn-outline-secondary w-100" id="color-picker-btn">
-                                                <i class="fas fa-palette me-2"></i>选择颜色
-                                            </button>
-                                            <input type="color" class="form-control form-control-color" id="color" name="color" 
-                                                   value="#dc3545" title="选择颜色">
-                                        </div>
+                                        <input type="color" class="form-control form-control-color" id="color" name="color" 
+                                               value="#dc3545" title="选择颜色">
+                                        <button type="button" class="btn btn-outline-secondary" id="color-picker-btn">
+                                            <i class="fas fa-palette me-2"></i>选择颜色
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -523,6 +516,35 @@
         
         .create-new-category i {
             font-size: 0.875rem;
+        }
+        
+        /* 图标选择器水平布局样式 */
+        .icon-selector-container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .selected-icon-preview {
+            width: 60px;
+            height: 40px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            flex-shrink: 0;
+        }
+        
+        .selected-icon-preview i {
+            font-size: 1.5rem;
+            color: #495057;
+        }
+        
+        #icon-picker-btn {
+            flex: 1;
         }
     </style>
     

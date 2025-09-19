@@ -645,15 +645,10 @@ class FollowupTaskDictSettings {
      */
     updateIconPreview(iconClass) {
         const iconElement = document.getElementById('selected-icon');
-        const textElement = document.getElementById('selected-icon-text');
         const colorInput = document.getElementById('color');
         
         if (iconElement) {
             iconElement.className = iconClass;
-        }
-        
-        if (textElement) {
-            textElement.textContent = iconClass;
         }
         
         // 同步当前选择的颜色到图标
