@@ -14,6 +14,10 @@ class FollowupTaskDictSettings {
         this.isSubmitting = false; // 防重复提交标志
         this.lastSubmitTime = null; // 上次提交时间
         
+        // 智能类别创建相关属性
+        this.isCreatingNewCategory = false; // 是否正在创建新类别
+        this.newCategoryBase = ''; // 新类别的基础部分（用于拼接）
+        
         // 模态框栈管理
         this.modalStack = [];
         this.parentModalInfo = null;
@@ -1559,11 +1563,50 @@ class FollowupTaskDictSettings {
             optionsContainer.appendChild(option);
         });
 
-        // 显示或隐藏创建新类别选项
+        // 智能类别创建逻辑
         if (value.trim() && !this.availableCategories.includes(value.trim())) {
-            newCategoryText.textContent = value.trim();
-            createOption.style.display = 'block';
+            // 检查是否输入的是现有类别名+新内容
+            let isPartialMatch = false;
+            let matchedCategory = '';
+            
+            // 首先检查是否以现有类别名开头
+            for (const existingCategory of this.availableCategories) {
+                if (value.startsWith(existingCategory)) {
+                    isPartialMatch = true;
+                    matchedCategory = existingCategory;
+                    break;
+                }
+            }
+            
+            // 如果没有匹配到现有类别，但用户已经选择了类别，则基于已选择的类别创建
+            if (!isPartialMatch && this.selectedCategory && value.trim()) {
+                isPartialMatch = true;
+                matchedCategory = this.selectedCategory;
+            }
+            
+            if (isPartialMatch) {
+                // 用户正在基于现有类别创建新类别
+                this.isCreatingNewCategory = true;
+                this.newCategoryBase = matchedCategory;
+                
+                // 如果用户已经选择了类别，则显示基于已选择类别的创建提示
+                if (this.selectedCategory && !value.startsWith(this.selectedCategory)) {
+                    newCategoryText.textContent = `基于已选择的 "${this.selectedCategory}" 创建新类别: "${this.selectedCategory}${value.trim()}"`;
+                } else {
+                    newCategoryText.textContent = `基于 "${matchedCategory}" 创建新类别: "${value.trim()}"`;
+                }
+                createOption.style.display = 'block';
+            } else {
+                // 完全新的类别
+                this.isCreatingNewCategory = false;
+                this.newCategoryBase = '';
+                newCategoryText.textContent = `创建新类别: "${value.trim()}"`;
+                createOption.style.display = 'block';
+            }
         } else {
+            // 用户输入了现有类别名，重置创建状态
+            this.isCreatingNewCategory = false;
+            this.newCategoryBase = '';
             createOption.style.display = 'none';
         }
 
@@ -1645,6 +1688,11 @@ class FollowupTaskDictSettings {
      */
     selectCategory(category) {
         this.selectedCategory = category;
+        
+        // 重置创建状态（用户选择了现有类别）
+        this.isCreatingNewCategory = false;
+        this.newCategoryBase = '';
+        
         this.updateCategoryDisplay();
         this.hideDropdown();
         
@@ -1661,17 +1709,52 @@ class FollowupTaskDictSettings {
             return;
         }
 
-        if (this.availableCategories.includes(categoryName)) {
+        // 智能拼接逻辑：如果用户正在创建新类别，且输入的是现有类别名+新内容
+        let finalCategoryName = categoryName;
+        
+        if (this.isCreatingNewCategory && this.newCategoryBase) {
+            // 检查是否输入的是现有类别名
+            if (this.availableCategories.includes(categoryName)) {
+                // 用户选择了现有类别，重置创建状态
+                this.isCreatingNewCategory = false;
+                this.newCategoryBase = '';
+                this.selectCategory(categoryName);
+                return;
+            }
+            
+            // 检查是否输入的是现有类别名+新内容
+            for (const existingCategory of this.availableCategories) {
+                if (categoryName.startsWith(existingCategory)) {
+                    // 提取新内容部分
+                    const newPart = categoryName.substring(existingCategory.length);
+                    if (newPart.trim()) {
+                        finalCategoryName = existingCategory + newPart;
+                        break;
+                    }
+                }
+            }
+            
+            // 如果用户已经选择了类别，且输入的不是以该类别开头，则拼接
+            if (this.selectedCategory && !categoryName.startsWith(this.selectedCategory)) {
+                finalCategoryName = this.selectedCategory + categoryName;
+            }
+        }
+
+        if (this.availableCategories.includes(finalCategoryName)) {
             this.showAlert('该类别已存在', 'warning');
             return;
         }
 
         // 添加到可用类别列表
-        this.availableCategories.push(categoryName);
+        this.availableCategories.push(finalCategoryName);
         this.availableCategories.sort();
 
         // 选择新创建的类别
-        this.selectCategory(categoryName);
+        this.selectCategory(finalCategoryName);
+        
+        // 重置创建状态
+        this.isCreatingNewCategory = false;
+        this.newCategoryBase = '';
         
         // 更新选项列表
         this.updateCategoryOptions();
