@@ -17,12 +17,13 @@ export class CreateFollowupTaskDictDto {
   category: string;
 
   @ApiProperty({
-    description: '任务编码，唯一标识，如"before_check"、"after_check_vip"等',
+    description: '任务编码，唯一标识，由系统自动生成',
     example: "after_check_vip",
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  code: string;
+  @IsOptional()
+  code?: string;
 
   @ApiProperty({
     description: '任务名称，如"检前提醒任务"、"VIP检后随访任务"等',
@@ -54,11 +55,11 @@ export class CreateFollowupTaskDictDto {
   sort_order: number;
 
   @ApiProperty({
-    description: "是否启用，1-启用，0-禁用",
-    example: 1,
+    description: "是否启用",
+    example: true,
   })
-  @IsNumber()
-  is_active: number;
+  @IsBoolean()
+  is_active: boolean;
 
   @ApiProperty({
     description: "父级任务ID，用于构建任务层级关系",
@@ -83,4 +84,13 @@ export class CreateFollowupTaskDictDto {
   @IsString()
   @IsOptional()
   color: string;
+
+  @ApiProperty({
+    description: "过滤条件JSON配置",
+    example: '{"age_range": [18, 65], "gender": "all"}',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  filter_json: string;
 }

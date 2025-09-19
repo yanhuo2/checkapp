@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, In } from "typeorm";
 import { FollowupTask } from "../entities/followup-task.entity";
-import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
 import { OrderSummary } from "src/summary/entities/order-summary.entity";
 import { SummaryRecheck } from "src/summary/entities/summary_recheck.entity";
 import { Summary } from "src/summary/entities/summary.entity";
@@ -67,7 +67,8 @@ export class RecheckFollowupTaskService {
     const taskDicts = await this.followupTaskDictRepository.find({
       where: {
         name: In(taskTypes),
-        isActive: true,
+        is_auto: true,
+        is_active: true,
       },
     });
 
@@ -281,7 +282,7 @@ export class RecheckFollowupTaskService {
       if (taskDict) {
         taskTypesWithWeight.push({
           name: taskTypeName,
-          weightScore: taskDict.weightScore || 0,
+          weightScore: taskDict.weight_score || 0,
         });
       }
     }

@@ -65,7 +65,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       }
     });
   }
@@ -174,7 +174,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       }
     });
   }
@@ -194,7 +194,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       },
             customerId: (req.query.customerId as string) || '3981'
     });
@@ -215,7 +215,7 @@ export class WebController {
       user: {
         id: req.session['userId'],
         name: req.session['userName'] || '李医生',
-        role: req.session['userRole'] || '健康管理师'
+        role: req.session['userRole'] || '健管师'
       },
       customerId: (req.query.customerId as string) || '1'
     });
@@ -289,7 +289,7 @@ export class WebController {
       }
 
       // 构建AI提示词
-      const systemPrompt = `你是一位专业的健康管理师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
+      const systemPrompt = `你是一位专业的健管师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
       
       const userPrompt = `请为以下客户生成随访话术：
 客户姓名：${customerName}
@@ -427,6 +427,48 @@ export class WebController {
   excelImportV2(@Req() req: Request) {
     return {
       title: '客户数据导入 V2',
+      session: req.session,
+    };
+  }
+
+  @Get('/followup-task-dict-settings')
+  @Render('followup-task-dict-settings')
+  followupTaskDictSettings(@Req() req: Request) {
+    console.log('[WebController] 访问随访任务类别设置页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+    
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      console.log('[WebController] 用户未登录，返回需要登录标记');
+      
+      // 返回带有needLogin标记的页面，前端脚本会检测到并弹出登录模态框
+      return {
+        title: '随访任务类别设置 - 健康管理系统',
+        user: null,
+        session: { userId: null },
+        needLogin: true // 标记需要登录
+      };
+    }
+
+    // 从会话中获取用户信息
+    const userId = req.session['userId'];
+    const userName = req.session['userName'];
+    const userRole = req.session['userRole'];
+    const positionId = req.session['positionId'];
+
+    console.log('[WebController] 随访任务类别设置页面 - 用户信息:', {
+      userId,
+      userName,
+      userRole,
+      positionId
+    });
+
+    return {
+      title: '随访任务类别设置 - 健康管理系统',
+      user: {
+        name: userName || '用户',
+        role: userRole || '系统管理员',
+        positionId: positionId || 1,
+      },
       session: req.session,
     };
   }

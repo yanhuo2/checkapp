@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, Repository, In } from "typeorm";
 import { FollowupTask } from "../entities/followup-task.entity";
-import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
 import { FollowupTaskGenerateLog } from "../entities/followup-task-generate-log.entity";
 import { Summary } from "src/summary/entities/summary.entity";
 import { HospitalSystemApi } from "src/hospital/entities/hospital-system-api.entity";
@@ -102,8 +102,8 @@ export class FollowupTaskGeneratorService {
       const taskDicts = await this.followupTaskDictRepository.find({
         where: {
           name: selectedTaskType,
-          isAuto: true,
-          isActive: true,
+          is_auto: true,
+          is_active: true,
         },
       });
 

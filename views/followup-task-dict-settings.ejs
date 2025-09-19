@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随访任务类别设置 - 健康管理系统</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="/css/libs/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6.7.2 -->
+    <link rel="stylesheet" href="/css/libs/font-awesome/css/all.min.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/css/followup-task-dict-settings.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <%- include('partials/navigation', { currentPage: 'followup-task-dict-settings', user: user, session: session }) %>
+
+    <!-- 主内容区域 -->
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-12">
+                <!-- 页面标题 -->
+                <div class="page-header mb-4">
+                    <h2 class="page-title">
+                        <i class="fas fa-cog me-3"></i>随访任务类别设置
+                    </h2>
+                    <p class="page-subtitle text-muted">管理随访任务的类别、图标和颜色设置</p>
+                </div>
+
+
+                <!-- 现有类别列表 -->
+                <div class="card list-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>现有任务类别
+                        </h5>
+                        <div class="list-actions">
+                            <button class="btn btn-primary btn-sm me-2" id="create-task-btn">
+                                <i class="fas fa-plus me-1"></i>创建新任务类别
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" id="refresh-btn">
+                                <i class="fas fa-sync-alt me-1"></i>刷新
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="task-dict-table">
+                                <thead>
+                                    <tr>
+                                        <th width="10%">图标</th>
+                                        <th width="20%">类别</th>
+                                        <th width="25%">名称</th>
+                                        <th width="10%">权重</th>
+                                        <th width="10%">排序</th>
+                                        <th width="10%">状态</th>
+                                        <th width="15%">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="task-dict-tbody">
+                                    <!-- 动态加载数据 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- 批量操作 -->
+                        <div class="batch-actions mt-3" id="batch-actions" style="display: none;">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="text-muted">已选择 <span id="selected-count">0</span> 项</span>
+                                <button class="btn btn-outline-primary btn-sm" id="batch-edit-btn">
+                                    <i class="fas fa-edit me-1"></i>批量编辑
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" id="batch-delete-btn">
+                                    <i class="fas fa-trash me-1"></i>批量删除
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建/编辑任务类别模态框 -->
+    <div class="modal fade" id="taskDictModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus-circle me-2"></i>
+                        <span id="modal-title">创建新任务类别</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="task-dict-form">
+                        <!-- 隐藏字段 -->
+                        <input type="hidden" id="task-dict-id" name="id">
+                        <input type="hidden" id="code" name="code">
+                        
+                        <!-- 基本信息区域 -->
+                        <div class="form-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-info-circle me-2"></i>基本信息
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="category" class="form-label">任务类别 <span class="text-danger">*</span></label>
+                                    <div class="category-selector-container">
+                                        <div class="category-input-wrapper">
+                                            <div class="category-input" id="category-input">
+                                                <div class="category-tags" id="category-tags">
+                                                    <!-- 选中的类别标签将显示在这里 -->
+                                                </div>
+                                                <input type="text" class="category-search-input" id="category-search-input" 
+                                                       placeholder="请选择类别" autocomplete="off">
+                                            </div>
+                                            <div class="category-dropdown" id="category-dropdown" style="display: none;">
+                                                <div class="category-options" id="category-options">
+                                                    <!-- 现有类别选项将显示在这里 -->
+                                                </div>
+                                                <div class="category-create-option" id="category-create-option" style="display: none;">
+                                                    <div class="create-new-category">
+                                                        <i class="fas fa-plus"></i>
+                                                        <span>创建新类别: "<span id="new-category-text"></span>"</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="category" name="category" required>
+                                    </div>
+                                    <div class="form-text">选择现有类别或输入新类别名称</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="name" class="form-label">任务名称 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="name" name="name" required 
+                                           placeholder="如：VIP检后随访任务" maxlength="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 配置参数区域 -->
+                        <div class="form-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-cog me-2"></i>配置参数
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="weight_score" class="form-label">权重分值</label>
+                                    <input type="number" class="form-control" id="weight_score" name="weight_score" 
+                                           min="1" max="100" value="5">
+                                    <div class="form-text">用于工作量计算</div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="sort_order" class="form-label">排序顺序</label>
+                                    <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                                           min="1" max="999" value="1">
+                                    <div class="form-text">显示顺序，设置分值越低，顺序越靠前</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 外观设置区域 -->
+                        <div class="form-section">
+                            <h6 class="section-title">
+                                <i class="fas fa-palette me-2"></i>外观设置
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">图标选择</label>
+                                    <div class="icon-selector-container">
+                                        <div class="selected-icon-preview">
+                                            <i id="selected-icon" class="fas fa-heart"></i>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-primary" id="icon-picker-btn">
+                                            <i class="fas fa-palette me-2"></i>选择图标
+                                        </button>
+                                        <input type="hidden" id="icon" name="icon" value="fas fa-heart">
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">颜色选择</label>
+                                    <div class="color-selector-container">
+                                        <input type="color" class="form-control form-control-color" id="color" name="color" 
+                                               value="#dc3545" title="选择颜色">
+                                        <button type="button" class="btn btn-outline-secondary" id="color-picker-btn">
+                                            <i class="fas fa-palette me-2"></i>选择颜色
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>取消
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" id="delete-btn" style="display: none;">
+                        <i class="fas fa-trash me-2"></i>删除
+                    </button>
+                    <button type="button" class="btn btn-primary" id="save-btn">
+                        <i class="fas fa-save me-2"></i>保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图标选择器模态框 -->
+    <div class="modal fade" id="iconPickerModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-palette me-2"></i>选择图标
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="icon-search mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" class="form-control" id="icon-search" placeholder="搜索图标...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="taskDictSettings.loadAvailableIcons(1, '')">
+                                <i class="fas fa-times"></i> 清除
+                            </button>
+                        </div>
+                    </div>
+                    <div class="icon-categories" id="icon-categories">
+                        <!-- 动态加载图标分类 -->
+                    </div>
+                    <div class="icon-pagination mt-3" id="icon-pagination">
+                        <!-- 动态加载分页控件 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirm-icon-btn">确认选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量编辑模态框 -->
+    <div class="modal fade" id="batchEditModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit me-2"></i>批量编辑
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="batch-edit-form">
+                        <div class="mb-3">
+                            <label for="batch-category" class="form-label">任务类别</label>
+                            <select class="form-select" id="batch-category" name="category">
+                                <option value="">不修改</option>
+                                <!-- 动态加载现有类别 -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-weight_score" class="form-label">权重分值</label>
+                            <input type="number" class="form-control" id="batch-weight_score" name="weight_score" 
+                                   min="1" max="100" placeholder="不修改">
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-sort_order" class="form-label">排序顺序</label>
+                            <input type="number" class="form-control" id="batch-sort_order" name="sort_order" 
+                                   min="1" max="999" placeholder="不修改">
+                        </div>
+                        <div class="mb-3">
+                            <label for="batch-is_active" class="form-label">状态</label>
+                            <select class="form-select" id="batch-is_active" name="is_active">
+                                <option value="">不修改</option>
+                                <option value="1">启用</option>
+                                <option value="0">禁用</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirm-batch-edit-btn">确认修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="/css/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        /* 颜色选择器样式 */
+        .color-picker-container {
+            margin-top: 10px;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+        }
+        
+        .preset-colors {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .color-option:hover {
+            border-color: #007bff;
+            transform: scale(1.1);
+        }
+        
+        .color-option.selected {
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+        
+        .custom-color {
+            margin-top: 10px;
+        }
+        
+        .form-control-color {
+            width: 60px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        /* 图标选择器样式 */
+        .icon-category {
+            margin-bottom: 20px;
+        }
+        
+        .icon-category h6 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+        }
+        
+        .icon-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: white;
+        }
+        
+        .icon-item:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+        
+        .icon-item.selected {
+            border-color: #007bff;
+            background-color: #e3f2fd;
+        }
+        
+        .icon-item i {
+            font-size: 1.5rem;
+            color: #495057;
+        }
+        
+        .icon-item.selected i {
+            color: #007bff;
+        }
+        
+        /* 类别选择器样式 */
+        .category-selector-container {
+            position: relative;
+        }
+        
+        .category-input-wrapper {
+            position: relative;
+        }
+        
+        .category-input {
+            min-height: 38px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            padding: 6px 12px;
+            background-color: #fff;
+            cursor: text;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        
+        .category-input:focus-within {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .category-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        
+        .category-tag {
+            background-color: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .category-tag .remove-tag {
+            cursor: pointer;
+            color: #666;
+            font-weight: bold;
+        }
+        
+        .category-tag .remove-tag:hover {
+            color: #d32f2f;
+        }
+        
+        .category-search-input {
+            border: none;
+            outline: none;
+            flex: 1;
+            min-width: 120px;
+            padding: 0;
+            background: transparent;
+        }
+        
+        .category-search-input::placeholder {
+            color: #6c757d;
+        }
+        
+        .category-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .category-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        
+        .category-option:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .category-option.selected {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .category-create-option {
+            border-top: 1px solid #e9ecef;
+            background-color: #f8f9fa;
+        }
+        
+        .create-new-category {
+            padding: 8px 12px;
+            cursor: pointer;
+            color: #1976d2;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .create-new-category:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .create-new-category i {
+            font-size: 0.875rem;
+        }
+        
+        /* 图标选择器水平布局样式 */
+        .icon-selector-container {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .selected-icon-preview {
+            width: 60px;
+            height: 40px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            flex-shrink: 0;
+        }
+        
+        .selected-icon-preview i {
+            font-size: 1.5rem;
+            color: #495057;
+        }
+        
+        #icon-picker-btn {
+            flex: 1;
+        }
+    </style>
+    
+    <!-- 会话检查脚本 -->
+    <script src="/js/session-check.js"></script>
+    
+    <!-- 自定义脚本 -->
+    <script src="/js/followup-task-dict-settings.js"></script>
+    
+    <!-- 初始化脚本已移至 followup-task-dict-settings.js 文件中 -->
+    
+    <!-- 隐藏字段：标记页面需要登录 -->
+    <input type="hidden" id="need-login" value="<%= typeof needLogin !== 'undefined' ? needLogin : 'false' %>">
+</body>
+</html>

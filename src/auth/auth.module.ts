@@ -9,5 +9,6 @@ import { Auth } from './entities/auth.entity';
   imports: [TypeOrmModule.forFeature([Auth])],
   controllers: [AuthController],
   providers: [AuthService, AuthRepository],
+  exports: [AuthService],
 })
 export class AuthModule {}

@@ -450,7 +450,7 @@ async function loadLocalTaskCategories() {
         console.log('从本地API加载任务分类...');
 
         // 从followup-task-dict获取任务字典
-        const response = await fetch('/followup-task-dict');
+        const response = await fetch('/api/followup-task-dict');
         if (!response.ok) {
             // 检查是否是会话过期
             if (response.status === 401) {
@@ -1455,6 +1455,35 @@ let currentFilters = {
     staffId: ''
 };
 
+/**
+ * 加载任务类型筛选选项
+ */
+async function loadTaskTypeFilterOptions() {
+    try {
+        const response = await fetch('/api/followup-task-dict');
+        if (!response.ok) {
+            throw new Error(`API请求失败: ${response.status}`);
+        }
+
+        const taskDicts = await response.json();
+        const filterSelect = document.getElementById('filter-task-type');
+
+        if (filterSelect) {
+            // 清空现有选项（保留"全部类型"）
+            filterSelect.innerHTML = '<option value="">全部类型</option>';
+
+            // 添加任务类型选项
+            taskDicts.forEach(dict => {
+                const option = document.createElement('option');
+                option.value = dict.id;
+                option.textContent = dict.name;
+                filterSelect.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载任务类型筛选选项失败:', error);
+    }
+}
 
 /**
  * 应用筛选条件
@@ -2050,7 +2079,7 @@ async function updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts = n
 async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
     // 如果没有提供任务字典，则获取
     if (!taskDicts) {
-        const taskDictsResponse = await fetch('/followup-task-dict');
+        const taskDictsResponse = await fetch('/api/followup-task-dict');
         if (!taskDictsResponse.ok) {
             // 检查是否是会话过期
             if (taskDictsResponse.status === 401) {
