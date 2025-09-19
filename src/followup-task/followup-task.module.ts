@@ -6,7 +6,6 @@ import { FollowupTaskGeneratorService } from "./services/followup-task-generator
 import { FollowupTaskCommonService } from "./services/followup-task-common.service";
 import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
-import { FollowupTaskDict } from "./entities/followup-task-dict.entity";
 import { FollowupTaskGenerateLog } from "./entities/followup-task-generate-log.entity";
 import { Order } from "../order/entities/order.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
@@ -25,7 +24,6 @@ import { RecheckFollowupTaskService } from "./services/recheck-followup-task.ser
   imports: [
     TypeOrmModule.forFeature([
       FollowupTask,
-      FollowupTaskDict,
       FollowupTaskGenerateLog,
       Order,
       HospitalSystemApi,
