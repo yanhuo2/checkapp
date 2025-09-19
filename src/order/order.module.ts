@@ -21,6 +21,7 @@ import { AiScriptModule } from '../ai-script/ai-script.module';
 import { ConfigModule } from '@nestjs/config';
 import { getQueueNames } from '../common/queue/queue.constants';
 import { HealthRecordProcessor } from './processors/health-record.processor';
+import { QueueConfigModule } from '../queue-config/queue-config.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { HealthRecordProcessor } from './processors/health-record.processor';
     forwardRef(() => AiScriptModule),
     DifyModule,
     ConfigModule,
+    QueueConfigModule,
   ],
   controllers: [OrderController, OrderCustomPromptController],
   providers: [OrderService, OrderCustomPromptService, HealthRecordProcessor],

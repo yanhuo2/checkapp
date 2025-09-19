@@ -84,6 +84,7 @@ import { TelRecordModule } from "./tel-record/tel-record.module";
 import { FileModule } from "./file/file.module";
 import { OrderSyncModule } from "./order-sync/order-sync.module";
 import { HealthPlanModule } from "./health-plan/health-plan.module";
+import { QueueConfigModule } from "./queue-config/queue-config.module";
 
 @Module({
   imports: [
@@ -196,6 +197,7 @@ import { HealthPlanModule } from "./health-plan/health-plan.module";
     FileModule,
     OrderSyncModule,
     HealthPlanModule,
+    QueueConfigModule,
   ],
   controllers: [
     AppController,

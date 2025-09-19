@@ -20,6 +20,7 @@ import { getQueueNames } from "../common/queue/queue.constants";
 import { RecheckFollowupTaskProcessor } from "./processors/recheck-followup-task-generation.processor";
 import { FollowupTaskGenerationProcessor } from "./processors/followup-task-generation.processor";
 import { RecheckFollowupTaskService } from "./services/recheck-followup-task-generator.service";
+import { QueueConfigModule } from "../queue-config/queue-config.module";
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { RecheckFollowupTaskService } from "./services/recheck-followup-task-gen
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
+    QueueConfigModule,
   ],
   controllers: [FollowupTaskController],
   providers: [

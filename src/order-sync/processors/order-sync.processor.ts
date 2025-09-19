@@ -14,6 +14,7 @@ import {
 import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
 import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
 import { FollowupTaskGenerationJob } from "../../followup-task/processors/followup-task-generation.processor";
+import { QueueConfigService } from "../../queue-config/queue-config.service";
 
 /**
  * 订单同步队列处理器
@@ -29,7 +30,8 @@ export class OrderSyncProcessor extends WorkerHost {
     @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
     private readonly healthRecordQueue: Queue<HealthRecordProcessJob>,
     @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
-    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>
+    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>,
+    private readonly queueConfigService: QueueConfigService
   ) {
     super();
   }
@@ -41,6 +43,23 @@ export class OrderSyncProcessor extends WorkerHost {
   async process(job: Job<OrderSyncJobData, any, string>): Promise<any> {
     if (job.name !== JOB_TYPES.SYNC_ORDER_DATA) {
       throw new Error(`Unknown job type: ${job.name}`);
+    }
+
+    // 检查队列配置是否启用
+    const queueName = getQueueNames().ORDER_SYNC;
+    const jobType = JOB_TYPES.SYNC_ORDER_DATA;
+    const isQueueEnabled = await this.queueConfigService.isQueueJobEnabled(queueName, jobType);
+    
+    if (!isQueueEnabled) {
+      this.logger.log(
+        `🚫 [订单同步] 队列任务已禁用，跳过执行 [任务ID: ${job.id}]`
+      );
+      return {
+        success: true,
+        skipped: true,
+        message: "队列任务已禁用",
+        processedCount: 0,
+      };
     }
 
     const { orders, api_id } = job.data;

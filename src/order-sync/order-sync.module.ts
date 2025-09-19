@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { getQueueNames } from "../common/queue/queue.constants";
 import { OrderSyncProcessor } from "./processors/order-sync.processor";
+import { QueueConfigModule } from "../queue-config/queue-config.module";
 
 /**
  * 订单同步模块
@@ -18,6 +19,7 @@ import { OrderSyncProcessor } from "./processors/order-sync.processor";
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
+    QueueConfigModule,
   ],
   providers: [OrderSyncProcessor],
   exports: [],
