@@ -209,7 +209,7 @@ body {
     background: rgba(248, 250, 252, 0.8);
     border-bottom: 1px solid #e2e8f0;
     border-radius: 16px 16px 0 0 !important;
-    padding: 1.25rem 1.5rem;
+    padding: 1rem 1.25rem; /* 减少填充以节省空间 */
 }
 
 .card-body {
@@ -375,21 +375,58 @@ body {
     top: 20px;
     height: fit-content;
     max-height: calc(100vh - 200px);
+    min-height: 400px; /* 设置最小高度，保证基本可用性 */
     z-index: 20; /* 添加z-index，确保在date-header之上 */
+}
+
+.task-categories-card .card-header {
+    padding: 0.75rem 1rem; /* 进一步减少任务分类卡片头部填充 */
 }
 
 .task-categories-card .card-header h6 {
     color: #2d3748;
     font-weight: 600;
+    margin-bottom: 0.25rem; /* 减少标题下边距 */
+}
+
+.task-categories-card .card-header small {
+    font-size: 0.75rem; /* 减小副标题字体大小 */
+    line-height: 1.2;
 }
 
 /* 任务分类滚动容器 */
 .task-categories-scroll {
     max-height: calc(100vh - 520px);
+    min-height: 300px; /* 设置最小高度，确保内容可见 */
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     scroll-behavior: smooth;
+}
+
+/* 在小屏幕或低高度情况下的适配 */
+@media (max-height: 800px) {
+    .task-categories-card {
+        max-height: calc(100vh - 150px);
+        min-height: 300px;
+    }
+    
+    .task-categories-scroll {
+        max-height: calc(100vh - 400px);
+        min-height: 250px;
+    }
+}
+
+@media (max-height: 600px) {
+    .task-categories-card {
+        max-height: calc(100vh - 120px);
+        min-height: 250px;
+    }
+    
+    .task-categories-scroll {
+        max-height: calc(100vh - 300px);
+        min-height: 200px;
+    }
 }
 
 /* 日期分组 */
@@ -437,6 +474,24 @@ body {
     transition: all 0.3s ease;
     position: relative;
     background: white;
+    min-height: 60px; /* 设置最小高度，确保内容可见 */
+    display: flex;
+    align-items: center; /* 垂直居中对齐 */
+}
+
+/* 在高度受限时调整任务分类项的padding */
+@media (max-height: 800px) {
+    .task-category-item {
+        padding: 0.75rem 1rem;
+        min-height: 50px;
+    }
+}
+
+@media (max-height: 600px) {
+    .task-category-item {
+        padding: 0.5rem 0.75rem;
+        min-height: 45px;
+    }
 }
 
 .task-category-item:hover {
@@ -530,6 +585,24 @@ body {
     font-weight: 600;
 }
 
+/* 筛选卡片折叠状态圆角修复 */
+.filter-card .card-header:not([aria-expanded="true"]) {
+    border-radius: 16px !important;
+}
+
+.filter-card .collapse:not(.show) + .card-header {
+    border-radius: 16px !important;
+}
+
+/* 确保筛选卡片在折叠状态下保持圆角 */
+.filter-card:has(.collapse:not(.show)) {
+    border-radius: 16px;
+}
+
+.filter-card:has(.collapse:not(.show)) .card-header {
+    border-radius: 16px !important;
+}
+
 .transition-rotate {
     transition: transform 0.3s ease;
 }
@@ -567,16 +640,20 @@ body {
 .tasks-card .card-header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
+    padding: 0.8rem; /* 减少任务列表卡片头部填充 */
 }
 
 .tasks-card .card-header h6 {
     color: white;
     font-weight: 600;
+    margin-bottom: 0.25rem; /* 减少标题下边距 */
 }
 
 .tasks-card .card-header small {
     color: white !important;
     opacity: 0.9;
+    font-size: 0.75rem; /* 减小副标题字体大小 */
+    line-height: 1.2;
 }
 
 .tasks-card .task-actions .btn-outline-primary {
@@ -717,7 +794,6 @@ body {
 .task-actions {
     display: flex;
     gap: 0.5rem;
-    margin-top: 1rem;
 }
 
 .btn {
