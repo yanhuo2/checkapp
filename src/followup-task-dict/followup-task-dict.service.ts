@@ -37,7 +37,8 @@ export class FollowupTaskDictService {
       create_time: new Date(),
       update_time: new Date(),
     });
-    return this.followupTaskDictRepository.save(taskDict);
+    const savedTaskDict = await this.followupTaskDictRepository.save(taskDict);
+    return Array.isArray(savedTaskDict) ? savedTaskDict[0] : savedTaskDict;
   }
 
   async findAll(): Promise<FollowupTaskDict[]> {
@@ -47,7 +48,7 @@ export class FollowupTaskDictService {
         id: "ASC",
       },
       where: {
-        is_active: 1,
+        is_active: true,
       },
     });
   }
@@ -68,7 +69,7 @@ export class FollowupTaskDictService {
 
   async findByCategory(category: string): Promise<FollowupTaskDict[]> {
     return this.followupTaskDictRepository.find({
-      where: { category, is_active: 1 },
+      where: { category, is_active: true },
       order: { sort_order: "ASC" },
     });
   }
@@ -507,7 +508,7 @@ export class FollowupTaskDictService {
     }
 
     await this.followupTaskDictRepository.update(id, {
-      is_active: 0,
+      is_active: false,
       update_time: new Date()
     });
   }
@@ -525,7 +526,7 @@ export class FollowupTaskDictService {
     }
 
     await this.followupTaskDictRepository.update(id, {
-      is_active: 1,
+      is_active: true,
       update_time: new Date()
     });
 
@@ -541,7 +542,7 @@ export class FollowupTaskDictService {
       throw new NotFoundException('任务字典不存在');
     }
 
-    const newStatus = taskDict.is_active === 1 ? 0 : 1;
+    const newStatus = taskDict.is_active ? false : true;
     await this.followupTaskDictRepository.update(id, {
       is_active: newStatus,
       update_time: new Date()

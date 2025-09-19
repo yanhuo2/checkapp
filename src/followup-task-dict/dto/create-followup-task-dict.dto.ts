@@ -55,11 +55,11 @@ export class CreateFollowupTaskDictDto {
   sort_order: number;
 
   @ApiProperty({
-    description: "是否启用，1-启用，0-禁用",
-    example: 1,
+    description: "是否启用",
+    example: true,
   })
-  @IsNumber()
-  is_active: number;
+  @IsBoolean()
+  is_active: boolean;
 
   @ApiProperty({
     description: "父级任务ID，用于构建任务层级关系",

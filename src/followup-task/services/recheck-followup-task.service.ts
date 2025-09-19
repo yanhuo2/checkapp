@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, In } from "typeorm";
 import { FollowupTask } from "../entities/followup-task.entity";
-import { FollowupTaskDict } from "../entities/followup-task-dict.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
 import { OrderSummary } from "src/summary/entities/order-summary.entity";
 import { SummaryRecheck } from "src/summary/entities/summary_recheck.entity";
 import { Summary } from "src/summary/entities/summary.entity";
@@ -307,7 +307,7 @@ export class RecheckFollowupTaskService {
           : this.TASK_TYPES.NORMAL_RECHECK_POST_CHECK;
 
       const recheckDict = await this.followupTaskDictRepository.findOne({
-        where: { name: dictName, isAuto: true, isActive: true },
+        where: { name: dictName, is_auto: true, is_active: true },
       });
 
       if (!recheckDict || !taskTypeIds.includes(recheckDict.id)) {
@@ -484,7 +484,7 @@ export class RecheckFollowupTaskService {
 
     // 获取任务字典
     const recheckDict = await this.followupTaskDictRepository.findOne({
-      where: { name: dictName, isAuto: true, isActive: true },
+      where: { name: dictName, is_auto: true, is_active: true },
     });
 
     const dictId = recheckDict?.id || 0;
