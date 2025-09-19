@@ -12,7 +12,7 @@ import {
   JOB_TYPES,
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
-import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task.processor";
+import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task-generation.processor";
 
 /**
  * 健康记录处理任务的数据接口

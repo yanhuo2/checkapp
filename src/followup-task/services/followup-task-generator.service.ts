@@ -119,6 +119,7 @@ export class FollowupTaskGeneratorService {
       );
 
       // 步骤4: 处理已存在的任务（任务状态保护机制）
+      let deletedTaskIds: number[] = [];
       if (taskTypeIds.length > 0) {
         const handleResult =
           await this.followupTaskCommonService.handleExistingTasks(
@@ -142,6 +143,8 @@ export class FollowupTaskGeneratorService {
           }
           return { skipped: true, reason: "task_in_progress_or_completed" };
         }
+
+        deletedTaskIds = handleResult.deletedTaskIds;
       }
 
       // 步骤5: 获取订单完成时间
@@ -176,12 +179,20 @@ export class FollowupTaskGeneratorService {
 
       // 步骤7: 记录成功日志
       if (createdTaskIds.length > 0) {
+        const isTaskRebuilt = deletedTaskIds.length > 0;
+        const markDetails = [
+          `成功创建${selectedTaskType}任务`,
+          `任务ID: ${createdTaskIds.join(", ")}`,
+          isTaskRebuilt ? `任务重建: 删除了${deletedTaskIds.length}个pending任务 [${deletedTaskIds.join(", ")}]` : "新建任务",
+          `生成时间: ${new Date().toISOString()}`
+        ];
+
         await this.followupTaskCommonService.recordLog({
-          title: `订单${orderCode}随访任务生成`,
+          title: `订单${orderCode}随访任务生成${isTaskRebuilt ? "(重建)" : ""}`,
           count: createdTaskIds.length,
           status: "completed",
           username: "system",
-          mark: `成功创建${selectedTaskType}任务 | 任务ID: ${createdTaskIds.join(", ")} | 生成时间: ${new Date().toISOString()}`,
+          mark: markDetails.join(" | "),
         });
       }
 

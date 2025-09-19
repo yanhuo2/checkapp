@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common';
-import { BullModule } from '@nestjs/bullmq';
-import { getQueueNames } from '../common/queue/queue.constants';
-import { OrderSyncProcessor } from './order-sync.processor';
+import { Module } from "@nestjs/common";
+import { BullModule } from "@nestjs/bullmq";
+import { getQueueNames } from "../common/queue/queue.constants";
+import { OrderSyncProcessor } from "./processors/order-sync.processor";
 
 /**
  * 订单同步模块
@@ -19,10 +19,7 @@ import { OrderSyncProcessor } from './order-sync.processor';
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
   ],
-  providers: [
-    OrderSyncProcessor,
-  ],
-  exports: [
-  ],
+  providers: [OrderSyncProcessor],
+  exports: [],
 })
 export class OrderSyncModule {}

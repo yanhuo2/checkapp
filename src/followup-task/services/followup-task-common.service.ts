@@ -80,7 +80,6 @@ export class FollowupTaskCommonService {
         const taskDicts = await this.followupTaskDictRepository.find({
           where: {
             name: taskType,
-            isAuto: true,
             isActive: true,
           },
         });

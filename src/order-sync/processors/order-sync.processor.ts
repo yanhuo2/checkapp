@@ -10,10 +10,10 @@ import {
   getQueueNames,
   JOB_TYPES,
   QUEUE_CONFIG,
-} from "../common/queue/queue.constants";
-import { OrderSyncJobData, OrderSyncAction } from "./order-sync.types";
-import { HealthRecordProcessJob } from "../order/processors/health-record.processor";
-import { FollowupTaskGenerationJob } from "../followup-task/processors/followup-task-generation.processor";
+} from "../../common/queue/queue.constants";
+import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
+import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
+import { FollowupTaskGenerationJob } from "../../followup-task/processors/followup-task-generation.processor";
 
 /**
  * 订单同步队列处理器

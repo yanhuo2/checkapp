@@ -7,7 +7,7 @@ import {
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
 import { FollowupTaskService } from "../followup-task.service";
-import { RecheckFollowupTaskService } from "../services/recheck-followup-task.service";
+import { RecheckFollowupTaskService } from "../services/recheck-followup-task-generator.service";
 
 /**
  * 复查随访任务队列数据结构
