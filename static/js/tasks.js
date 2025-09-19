@@ -37,17 +37,33 @@ function getCustomerInfo(task) {
 
 /**
  * 格式化日期为 YYYY-MM-DD 格式
- * @param {Date} date - 日期对象
+ * 支持 Date 对象和日期字符串
+ * @param {Date|string} date - 日期对象或日期字符串
  * @returns {string} 格式化的日期字符串
  */
 function formatDate(date) {
-    if (!date || isNaN(date.getTime())) {
+    if (!date) {
         return '';
     }
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    // 如果传入的是字符串，先转换为 Date 对象
+    let dateObj;
+    if (typeof date === 'string') {
+        dateObj = new Date(date);
+    } else if (date instanceof Date) {
+        dateObj = date;
+    } else {
+        return '';
+    }
+
+    // 检查日期是否有效
+    if (isNaN(dateObj.getTime())) {
+        return '';
+    }
+
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
 }
 
@@ -1977,17 +1993,33 @@ function getStatusText(status) {
 
 /**
  * 格式化日期时间
+ * 支持 Date 对象和日期字符串
  */
 function formatDateTime(date) {
-    if (!date || isNaN(date.getTime())) {
+    if (!date) {
         return '';
     }
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
+    // 如果传入的是字符串，先转换为 Date 对象
+    let dateObj;
+    if (typeof date === 'string') {
+        dateObj = new Date(date);
+    } else if (date instanceof Date) {
+        dateObj = date;
+    } else {
+        return '';
+    }
+
+    // 检查日期是否有效
+    if (isNaN(dateObj.getTime())) {
+        return '';
+    }
+
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    const hours = String(dateObj.getHours()).padStart(2, '0');
+    const minutes = String(dateObj.getMinutes()).padStart(2, '0');
 
     return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
