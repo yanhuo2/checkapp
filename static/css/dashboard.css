@@ -209,7 +209,7 @@ body {
     background: rgba(248, 250, 252, 0.8);
     border-bottom: 1px solid #e2e8f0;
     border-radius: 16px 16px 0 0 !important;
-    padding: 1.25rem 1.5rem;
+    padding: 1rem 1.25rem; /* 减少填充以节省空间 */
 }
 
 .card-body {
@@ -373,23 +373,66 @@ body {
 .task-categories-card {
     position: sticky;
     top: 20px;
-    height: fit-content;
-    max-height: calc(100vh - 200px);
+    height: calc(100vh - 120px); /* 使用页面可见区域高度 */
     z-index: 20; /* 添加z-index，确保在date-header之上 */
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.task-categories-card .card-header {
+    padding: 0.75rem 1rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
 }
 
 .task-categories-card .card-header h6 {
-    color: #2d3748;
+    color: white;
     font-weight: 600;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.task-categories-card .card-header small {
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: white !important;
+    opacity: 0.9;
 }
 
 /* 任务分类滚动容器 */
 .task-categories-scroll {
-    max-height: calc(100vh - 520px);
+    height: calc(100vh - 200px); /* 使用页面可见区域高度减去头部和其他元素 */
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     scroll-behavior: smooth;
+}
+
+/* 在小屏幕或低高度情况下的适配 */
+@media (max-height: 800px) {
+    .task-categories-card {
+        max-height: calc(100vh - 150px);
+        min-height: 300px;
+    }
+    
+    .task-categories-scroll {
+        max-height: calc(100vh - 400px);
+        min-height: 250px;
+    }
+}
+
+@media (max-height: 600px) {
+    .task-categories-card {
+        max-height: calc(100vh - 120px);
+        min-height: 250px;
+    }
+    
+    .task-categories-scroll {
+        max-height: calc(100vh - 300px);
+        min-height: 200px;
+    }
 }
 
 /* 日期分组 */
@@ -410,17 +453,17 @@ body {
 }
 
 .date-header {
-    padding: 0.75rem 1rem; /* 增加padding，提供更多空间 */
+    padding: 0.75rem 1rem;
     background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
     font-weight: 600;
     font-size: 0.85rem;
     color: #475569;
     border-bottom: 1px solid #e2e8f0;
     position: sticky;
-    top: -1px; /* 增加top值，避免与左侧任务分类卡片重叠 */
+    top: -1px;
     z-index: 10;
     border-radius: 6px 6px 0 0;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); /* 添加轻微阴影，增强层次感 */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .date-group.date-today .date-header {
@@ -432,11 +475,30 @@ body {
 
 /* 任务分类项 */
 .task-category-item {
-    padding: 1rem 1.25rem; /* 增加padding，提供更多空间 */
+    padding: 0.875rem 1rem;
     cursor: pointer;
     transition: all 0.3s ease;
     position: relative;
     background: white;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* 在高度受限时调整任务分类项的padding */
+@media (max-height: 800px) {
+    .task-category-item {
+        padding: 0.75rem 0.875rem;
+        min-height: 50px;
+    }
+}
+
+@media (max-height: 600px) {
+    .task-category-item {
+        padding: 0.5rem 0.75rem;
+        min-height: 45px;
+    }
 }
 
 .task-category-item:hover {
@@ -448,23 +510,28 @@ body {
     color: white;
 }
 
+.task-category-item:last-child {
+    border-bottom: none;
+}
+
 .category-header {
     display: flex;
-    align-items: flex-start; /* 改为顶部对齐，避免垂直居中导致的问题 */
+    align-items: center;
     gap: 0.75rem;
-    width: 100%; /* 确保占满整个宽度 */
+    width: 100%;
 }
 
 .category-icon {
-    width: 28px; /* 稍微减小图标大小 */
+    width: 28px;
     height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    font-size: 0.9rem; /* 稍微减小字体大小 */
-    flex-shrink: 0; /* 防止图标被压缩 */
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    font-size: 0.9rem;
+    flex-shrink: 0;
 }
 
 .task-category-item.active .category-icon {
@@ -472,10 +539,15 @@ body {
     color: white !important;
 }
 
+.task-category-item:hover .category-icon {
+    background: rgba(102, 126, 234, 0.15);
+    color: #5a67d8;
+}
+
 .category-content {
     flex: 1;
-    min-width: 0; /* 防止flex子项溢出 */
-    overflow: hidden; /* 隐藏溢出内容 */
+    min-width: 0;
+    overflow: hidden;
 }
 
 .category-title {
@@ -483,9 +555,10 @@ body {
     font-size: 0.9rem;
     margin: 0 0 0.25rem 0;
     line-height: 1.2;
-    white-space: nowrap; /* 防止标题换行 */
-    overflow: hidden; /* 隐藏溢出内容 */
-    text-overflow: ellipsis; /* 显示省略号 */
+    color: #2d3748;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .task-category-item.active .category-title {
@@ -496,16 +569,16 @@ body {
     display: flex;
     gap: 0.5rem;
     font-size: 0.8rem;
-    white-space: nowrap; /* 防止统计信息换行 */
-    overflow: hidden; /* 隐藏溢出内容 */
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .task-progress {
     color: #64748b;
     font-weight: 600;
     font-size: 0.85rem;
-    overflow: hidden; /* 隐藏溢出内容 */
-    text-overflow: ellipsis; /* 显示省略号 */
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .task-category-item.active .task-progress {
@@ -528,6 +601,24 @@ body {
 .filter-card .card-header h6 {
     color: white;
     font-weight: 600;
+}
+
+/* 筛选卡片折叠状态圆角修复 */
+.filter-card .card-header:not([aria-expanded="true"]) {
+    border-radius: 16px !important;
+}
+
+.filter-card .collapse:not(.show) + .card-header {
+    border-radius: 16px !important;
+}
+
+/* 确保筛选卡片在折叠状态下保持圆角 */
+.filter-card:has(.collapse:not(.show)) {
+    border-radius: 16px;
+}
+
+.filter-card:has(.collapse:not(.show)) .card-header {
+    border-radius: 16px !important;
 }
 
 .transition-rotate {
@@ -567,16 +658,20 @@ body {
 .tasks-card .card-header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
+    padding: 0.8rem; /* 减少任务列表卡片头部填充 */
 }
 
 .tasks-card .card-header h6 {
     color: white;
     font-weight: 600;
+    margin-bottom: 0.25rem; /* 减少标题下边距 */
 }
 
 .tasks-card .card-header small {
     color: white !important;
     opacity: 0.9;
+    font-size: 0.75rem; /* 减小副标题字体大小 */
+    line-height: 1.2;
 }
 
 .tasks-card .task-actions .btn-outline-primary {
@@ -666,18 +761,33 @@ body {
 }
 
 .status-pending {
-    background: transparent;
+    background: #fef3c7;
     color: #92400e;
+    border: 1px solid #f59e0b;
+}
+
+.status-processing {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #3b82f6;
 }
 
 .status-completed {
-    background: transparent;
+    background: #d1fae5;
     color: #065f46;
+    border: 1px solid #10b981;
 }
 
 .status-failed {
-    background: transparent;
+    background: #fecaca;
     color: #991b1b;
+    border: 1px solid #ef4444;
+}
+
+.status-cancelled {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #6b7280;
 }
 
 .priority-high {
@@ -693,6 +803,43 @@ body {
 .priority-low {
     color: #059669;
     font-weight: 500;
+}
+
+/* 通话状态样式优化 */
+.call-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    display: inline-block;
+}
+
+/* 根据通话状态内容设置不同的颜色 */
+.call-status.connected {
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #10b981;
+}
+
+.call-status.no-answer {
+    background: #fecaca;
+    color: #991b1b;
+    border-color: #ef4444;
+}
+
+.call-status.busy {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
+}
+
+.call-status.unreachable {
+    background: #f3f4f6;
+    color: #374151;
+    border-color: #6b7280;
 }
 
 /* 诊断标签 */
@@ -717,7 +864,6 @@ body {
 .task-actions {
     display: flex;
     gap: 0.5rem;
-    margin-top: 1rem;
 }
 
 .btn {

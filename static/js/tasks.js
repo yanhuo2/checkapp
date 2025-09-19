@@ -25,6 +25,27 @@ function formatCallDuration(seconds) {
 }
 
 /**
+ * 根据通话状态获取CSS类
+ */
+function getCallStatusClass(status) {
+    if (!status) return '';
+    
+    const statusText = status.toString().toLowerCase();
+    
+    if (statusText.includes('接通') || statusText.includes('成功')) {
+        return 'connected';
+    } else if (statusText.includes('未接') || statusText.includes('无应答')) {
+        return 'no-answer';
+    } else if (statusText.includes('忙线') || statusText.includes('占线')) {
+        return 'busy';
+    } else if (statusText.includes('关机') || statusText.includes('停机') || statusText.includes('空号')) {
+        return 'unreachable';
+    }
+    
+    return '';
+}
+
+/**
  * 获取客户信息
  */
 function getCustomerInfo(task) {
@@ -766,10 +787,7 @@ function renderLocalTaskCategories() {
 
                 // 只有当这个类别下有任务时才显示类别组
                 if (tasks.length > 0) {
-                    // 添加类别标题
-                    html += `<div class="category-group">`;
-                    html += `<div class="date-header category-subheader">${category} (${tasks.length}条)</div>`;
-
+                    // 删除父级类别标题，直接显示任务字典
                     // 在每个类别下展示任务字典（而不是具体任务）
                     // 获取该类别下的所有任务字典
                     const categoryDicts = Object.values(localTaskCategories).filter(dict => dict.category === category);
@@ -801,13 +819,13 @@ function renderLocalTaskCategories() {
                             setTimeout(() => {
                                 const currentDateDisplay = document.getElementById('current-date-display');
                                 if (currentDateDisplay) {
-                                    currentDateDisplay.textContent = `${dateDimension.displayText} - ${category} - ${dict.name}`;
+                                    currentDateDisplay.textContent = `${dateDimension.displayText} - ${dict.name}`;
                                 }
                             }, 100);
                         }
 
                         html += `
-                            <div class="task-category-item ${isActive}" data-unique-id="${uniqueId}" onclick="selectLocalTaskCategory('${dict.id}', '${dateDimension.key}')" style="border-left: 4px solid ${dict.color};">
+                            <div class="task-category-item ${isActive}" data-unique-id="${uniqueId}" onclick="selectLocalTaskCategory('${dict.id}', '${dateDimension.key}')">
                                 <div class="category-header">
                                     <div class="category-icon">
                                         <i class="${dict.icon}"></i>
@@ -822,8 +840,6 @@ function renderLocalTaskCategories() {
                             </div>
                         `;
                     });
-
-                    html += '</div>'; // 结束category-group
                 }
             });
 
@@ -921,9 +937,9 @@ async function selectLocalTaskCategory(taskId, dateKey = null) {
     if (selectedTask) {
         const currentDateDisplay = document.getElementById('current-date-display');
         if (currentDateDisplay) {
-            // 显示日期+类别+任务名称
+            // 显示日期+任务名称（去掉父级分类）
             const dateDisplay = dateKey ? getDateDisplayText(dateKey) : '';
-            currentDateDisplay.textContent = `${dateDisplay} - ${selectedTask.category} - ${selectedTask.name}`;
+            currentDateDisplay.textContent = `${dateDisplay} - ${selectedTask.name}`;
         }
     }
 
@@ -1116,7 +1132,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
                         <td>${formatCallDuration(task.latest_call_duration)}</td>
                         <td>${task.staff_name || '未分配'}</td>
                         <td>
-                            ${task.latest_contact_result ? `<span class="call-status">
+                            ${task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">
                                 ${task.latest_contact_result}
                             </span>` : '未记录'
                     }
@@ -2200,7 +2216,7 @@ function renderFilteredTaskCategories() {
 
         if (categories.length > 0) {
             html += `<div class="date-group">`;
-            html += `<div class="date-header">${getDateDisplayText(dateKey)} ${categories[0].category}</div>`;
+            html += `<div class="date-header">${getDateDisplayText(dateKey)}</div>`;
 
             // 按sort_order排序
             const sortedCategories = categories.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
@@ -2222,7 +2238,7 @@ function renderFilteredTaskCategories() {
                 }
 
                 html += `
-                    <div class="task-category-item ${isActive}" data-unique-id="${uniqueId}" onclick="selectFilteredTaskCategory('${dict.id}')" style="border-left: 4px solid ${dict.color};">
+                    <div class="task-category-item ${isActive}" data-unique-id="${uniqueId}" onclick="selectFilteredTaskCategory('${dict.id}')">
                         <div class="category-header">
                             <div class="category-icon">
                                 <i class="${dict.icon}"></i>
