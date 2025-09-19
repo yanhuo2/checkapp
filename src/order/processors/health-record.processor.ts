@@ -13,6 +13,7 @@ import {
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
 import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task-generation.processor";
+import { QueueConfigService } from "../../queue-config/queue-config.service";
 
 /**
  * 健康记录处理任务的数据接口
@@ -35,7 +36,8 @@ export class HealthRecordProcessor extends WorkerHost {
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
     @InjectQueue(getQueueNames().RECHECK_FOLLOWUP_TASK)
-    private readonly recheckFollowupTaskQueue: Queue<RecheckFollowupTaskJobData>
+    private readonly recheckFollowupTaskQueue: Queue<RecheckFollowupTaskJobData>,
+    private readonly queueConfigService: QueueConfigService
   ) {
     super();
   }
@@ -47,6 +49,22 @@ export class HealthRecordProcessor extends WorkerHost {
   async process(job: Job<HealthRecordProcessJob, any, string>): Promise<any> {
     if (job.name !== JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD) {
       throw new Error(`Unknown job type: ${job.name}`);
+    }
+
+    // 检查队列配置是否启用
+    const queueName = getQueueNames().HEALTH_RECORD_PROCESSING;
+    const jobType = JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD;
+    const isQueueEnabled = await this.queueConfigService.isQueueJobEnabled(queueName, jobType);
+    
+    if (!isQueueEnabled) {
+      this.logger.log(
+        `🚫 [健康记录处理] 队列任务已禁用，跳过执行 [任务ID: ${job.id}]`
+      );
+      return {
+        success: true,
+        skipped: true,
+        message: "队列任务已禁用",
+      };
     }
 
     const { orderId } = job.data;

@@ -8,6 +8,7 @@ import {
 } from "../../common/queue/queue.constants";
 import { FollowupTaskService } from "../followup-task.service";
 import { RecheckFollowupTaskService } from "../services/recheck-followup-task-generator.service";
+import { QueueConfigService } from "../../queue-config/queue-config.service";
 
 /**
  * 复查随访任务队列数据结构
@@ -28,7 +29,8 @@ export class RecheckFollowupTaskProcessor extends WorkerHost {
 
   constructor(
     @Inject(forwardRef(() => RecheckFollowupTaskService))
-    private readonly recheckFollowupTaskService: RecheckFollowupTaskService
+    private readonly recheckFollowupTaskService: RecheckFollowupTaskService,
+    private readonly queueConfigService: QueueConfigService
   ) {
     super();
   }
@@ -42,6 +44,22 @@ export class RecheckFollowupTaskProcessor extends WorkerHost {
   ): Promise<any> {
     if (job.name !== JOB_TYPES.PROCESS_RECHECK_FOLLOWUP_TASK) {
       throw new Error(`Unknown job type: ${job.name}`);
+    }
+
+    // 检查队列配置是否启用
+    const queueName = getQueueNames().RECHECK_FOLLOWUP_TASK;
+    const jobType = JOB_TYPES.PROCESS_RECHECK_FOLLOWUP_TASK;
+    const isQueueEnabled = await this.queueConfigService.isQueueJobEnabled(queueName, jobType);
+    
+    if (!isQueueEnabled) {
+      this.logger.log(
+        `🚫 [复查随访任务] 队列任务已禁用，跳过执行 [任务ID: ${job.id}]`
+      );
+      return {
+        success: true,
+        skipped: true,
+        message: "队列任务已禁用",
+      };
     }
 
     const { orderId } = job.data;

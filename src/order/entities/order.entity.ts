@@ -95,8 +95,14 @@ export class Order {
   })
   charge: number;
 
-  @Column({ name: "IsVip", nullable: true })
-  isVip: boolean;
+  @Column({
+    name: "IsVip",
+    type: "tinyint",
+    default: 1,
+    nullable: true,
+    comment: "是否VIP",
+  })
+  isVip: number;
 
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;

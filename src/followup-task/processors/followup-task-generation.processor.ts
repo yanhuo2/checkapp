@@ -11,6 +11,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { HospitalSystemApi } from "../../hospital/entities/hospital-system-api.entity";
 import { Order } from "../../order/entities/order.entity";
+import { QueueConfigService } from "../../queue-config/queue-config.service";
 
 /**
  * 随访任务生成任务的数据接口
@@ -37,7 +38,8 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
     @InjectRepository(HospitalSystemApi)
     private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     @InjectRepository(Order)
-    private readonly orderRepository: Repository<Order>
+    private readonly orderRepository: Repository<Order>,
+    private readonly queueConfigService: QueueConfigService
   ) {
     super();
   }
@@ -51,6 +53,22 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
   ): Promise<any> {
     if (job.name !== JOB_TYPES.GENERATE_FOLLOWUP_TASK) {
       throw new Error(`Unknown job type: ${job.name}`);
+    }
+
+    // 检查队列配置是否启用
+    const queueName = getQueueNames().FOLLOWUP_TASK_GENERATION;
+    const jobType = JOB_TYPES.GENERATE_FOLLOWUP_TASK;
+    const isQueueEnabled = await this.queueConfigService.isQueueJobEnabled(queueName, jobType);
+    
+    if (!isQueueEnabled) {
+      this.logger.log(
+        `🚫 [随访任务生成] 队列任务已禁用，跳过执行 [任务ID: ${job.id}]`
+      );
+      return {
+        success: true,
+        skipped: true,
+        message: "队列任务已禁用",
+      };
     }
 
     const { orderId, apiId, isUpdate } = job.data;
