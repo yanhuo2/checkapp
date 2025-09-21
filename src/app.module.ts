@@ -124,10 +124,10 @@ import { QueueConfigModule } from "./queue-config/queue-config.module";
     }),
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), "uploads"),
-      serveRoot: "/uploads/",
+      serveRoot: "/uploads",
       serveStaticOptions: {
         index: false,
-        fallthrough: true,
+        fallthrough: false,
         dotfiles: "allow",
         etag: true,
         maxAge: 0,
