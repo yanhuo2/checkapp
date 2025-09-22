@@ -61,9 +61,19 @@
 
 .form-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
     padding: 12px 16px;
+    align-items: start;
+}
+
+/* 针对不同行数优化网格布局 */
+.form-row:has(.form-group:nth-child(3)) {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.form-row:has(.form-group:nth-child(2):not(.form-group:nth-child(3))) {
+    grid-template-columns: repeat(2, 1fr);
 }
 
 .form-group {
@@ -128,20 +138,40 @@
 }
 
 .btn-add-task {
-    background: #6c757d;
-    border: none;
-    color: white;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 14px;
+    background: none !important;
+    color: #6c757d !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    height: auto;
+    min-height: 32px;
 }
 
 .btn-add-task:hover {
-    background: #5a6268;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    color: #007bff !important;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-add-task:focus,
+.btn-add-task:active {
+    background: #f8f9fa !important;
+    border-color: #dee2e6 !important;
+    color: #007bff !important;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
+}
+
+.btn-add-task i {
+    font-size: 11px;
 }
 
 /* 编辑模式样式 */
@@ -232,19 +262,80 @@
     background: #5a6268;
 }
 
-/* 响应式设计 */
+/* 响应式设计 - 优化小屏幕宽度利用 */
 @media (max-width: 768px) {
     .form-row {
         grid-template-columns: 1fr;
         gap: 8px;
+        padding: 8px 12px; /* 减少水平填充 */
     }
     
     .form-actions {
         flex-direction: column;
+        padding: 8px 12px; /* 减少水平填充 */
     }
     
     .btn-add-record span {
         display: none;
+    }
+    
+    /* 减少卡片间距和内边距 */
+    .task-card {
+        margin-bottom: 8px;
+    }
+    
+    .task-card-header {
+        padding: 8px 12px; /* 减少头部填充 */
+    }
+    
+    .task-card-body {
+        padding: 8px 12px; /* 减少内容区填充 */
+    }
+    
+    .task-card-footer {
+        padding: 6px 12px; /* 减少底部填充 */
+    }
+    
+    /* 统计网格在小屏幕下单列显示 */
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .stat-item {
+        padding: 12px; /* 减少统计项填充 */
+    }
+    
+    /* 优化联系信息卡片在小屏幕下的显示 */
+    .customer-info-card {
+        padding: 12px; /* 减少客户信息卡填充 */
+    }
+    
+    .customer-avatar {
+        font-size: 36px; /* 减小头像尺寸 */
+        margin-right: 12px;
+    }
+    
+    /* 优化按钮组在小屏幕下的布局 */
+    .header-actions {
+        gap: 4px;
+    }
+    
+    .btn-add-task span {
+        display: none; /* 在小屏幕下隐藏按钮文字 */
+    }
+    
+    /* 优化表单字段标签 */
+    .form-group .form-label {
+        font-size: 11px; /* 减小标签字体 */
+        margin-bottom: 3px;
+    }
+    
+    /* 优化表单控件 */
+    .form-group .form-select,
+    .form-group .form-control {
+        font-size: 12px; /* 减小表单控件字体 */
+        padding: 4px 8px; /* 减少内边距 */
     }
 }
 

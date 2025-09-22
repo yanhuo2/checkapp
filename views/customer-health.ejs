@@ -100,6 +100,41 @@
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             position: relative;
+            cursor: default;
+        }
+        
+        /* 取消任务卡片头部的hover效果 */
+        .task-card-header:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 折叠按钮样式优化 */
+        .collapse-toggle-btn, 
+        .btn[data-bs-toggle="collapse"] {
+            background: rgba(255, 255, 255, 0.2) !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+            color: white !important;
+            border-radius: 6px !important;
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+            transition: all 0.2s ease !important;
+            backdrop-filter: blur(10px) !important;
+        }
+        
+        .collapse-toggle-btn:hover,
+        .btn[data-bs-toggle="collapse"]:hover {
+            background: rgba(255, 255, 255, 0.3) !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            color: white !important;
+            transform: scale(1.05) !important;
+        }
+        
+        .collapse-toggle-btn:focus,
+        .btn[data-bs-toggle="collapse"]:focus {
+            background: rgba(255, 255, 255, 0.3) !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+            color: white !important;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25) !important;
         }
         
         .task-title {

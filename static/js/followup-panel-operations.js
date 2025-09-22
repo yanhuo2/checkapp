@@ -4502,8 +4502,8 @@
                 console.warn('获取当前用户失败:', error);
             }
             
-            // 更新所有执行人员下拉框
-            const staffSelects = document.querySelectorAll('select[name="staffId"]');
+            // 更新所有执行人员下拉框（包括内联表单的）
+            const staffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
             console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
             
             if (staffSelects.length === 0) {
@@ -4563,9 +4563,9 @@
     async function loadFilterOptions() {
         try {
             // 加载人员列表到筛选下拉框
-            const response = await fetch('/api/users');
-            if (response.ok) {
-                const result = await response.json();
+            const userResponse = await fetch('/api/users');
+            if (userResponse.ok) {
+                const result = await userResponse.json();
                 let users = [];
                 if (Array.isArray(result)) {
                     users = result;
@@ -4581,6 +4581,19 @@
                         return `<option value="${userId}">${userName}</option>`;
                     }).join('');
                     staffSelect.innerHTML = '<option value="">全部人员</option>' + staffOptions;
+                }
+            }
+            
+            // 加载任务类型到筛选下拉框
+            const taskTypeResponse = await fetch('/followup-task-dict');
+            if (taskTypeResponse.ok) {
+                const taskTypes = await taskTypeResponse.json();
+                const taskTypeSelect = document.getElementById('filterTaskType');
+                if (taskTypeSelect && taskTypes.length > 0) {
+                    const taskTypeOptions = taskTypes.map(type => {
+                        return `<option value="${type.name}">${type.name}</option>`;
+                    }).join('');
+                    taskTypeSelect.innerHTML = '<option value="">全部类型</option>' + taskTypeOptions;
                 }
             }
         } catch (error) {
