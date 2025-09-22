@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="user-id" content="" id="user-id-meta">
+  <meta name="user-id" content="<%= user.id %>" id="user-id-meta">
+  <meta name="user-role" content="<%= user.role %>" id="user-role-meta">
   <title>客户列表</title>
   <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
@@ -1396,11 +1397,13 @@
 
           // 在设置完所有选项后，设置当前用户为默认选中
           try {
-            let user = localStorage.getItem('currentUser');
-            console.log(user, 'user')
-            if (user) {
-              user = JSON.parse(user);
-              select.value = user.ID; // 设置当前用户ID为默认选中
+            // 从meta标签获取当前用户信息，而不是从localStorage获取历史记录
+            const userIdMeta = document.getElementById('user-id-meta');
+            const currentUserId = userIdMeta ? userIdMeta.getAttribute('content') : null;
+
+            if (currentUserId) {
+              select.value = currentUserId; // 设置当前用户ID为默认选中
+              console.log('设置当前用户为默认选中:', currentUserId);
             }
           } catch (error) {
             console.error('设置当前用户失败:', error);
