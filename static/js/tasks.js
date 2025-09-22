@@ -29,9 +29,9 @@ function formatCallDuration(seconds) {
  */
 function getCallStatusClass(status) {
     if (!status) return '';
-    
+
     const statusText = status.toString().toLowerCase();
-    
+
     if (statusText.includes('接通') || statusText.includes('成功')) {
         return 'connected';
     } else if (statusText.includes('未接') || statusText.includes('无应答')) {
@@ -41,7 +41,7 @@ function getCallStatusClass(status) {
     } else if (statusText.includes('关机') || statusText.includes('停机') || statusText.includes('空号')) {
         return 'unreachable';
     }
-    
+
     return '';
 }
 
@@ -1623,7 +1623,7 @@ async function loadAndProcessFilteredTasks() {
     try {
         // 先获取任务字典数据（只获取一次）
         console.log('获取任务字典数据...');
-        const taskDictsResponse = await fetch('/followup-task-dict');
+        const taskDictsResponse = await fetch('/api/followup-task-dict');
         if (!taskDictsResponse.ok) {
             // 检查是否是会话过期
             if (taskDictsResponse.status === 401) {
