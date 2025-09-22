@@ -392,9 +392,10 @@
         
         .records-header {
             padding: 12px 16px;
-            border-bottom: 1px solid #e9ecef;
             background: #f1f3f4;
             border-radius: 8px 8px 0 0;
+            border: 1px solid #e9ecef;
+            border-bottom: none;
         }
         
         .records-header h6 {
@@ -408,13 +409,18 @@
             padding: 0;
             max-height: none;
             overflow: visible;
+            border: 1px solid #e9ecef;
+            border-top: none;
+            border-bottom: none;
+            background: white;
         }
         
         .records-footer {
             padding: 12px 16px;
             background: #f1f3f4;
-            border-top: 1px solid #e9ecef;
             text-align: center;
+            border: 1px solid #e9ecef;
+            border-top: none;
             border-radius: 0 0 8px 8px;
         }
         
@@ -2320,6 +2326,19 @@
                     placeholder: '请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...'
                 });
             }
+
+            // 为所有带有tinymce-editor类的textarea初始化富文本编辑器
+            const editors = document.querySelectorAll('textarea.tinymce-editor');
+            editors.forEach(editor => {
+                if (!tinymce.get(editor.id)) {
+                    tinymce.init({
+                        ...tinymceConfig,
+                        target: editor,
+                        height: 180,
+                        placeholder: editor.placeholder || '请输入内容...'
+                    });
+                }
+            });
         }
 
         // 重新初始化富文本编辑器（用于动态创建的元素）

@@ -164,6 +164,18 @@
         }
 
         // TCCC 现在改为延迟初始化，仅在用户点击拨号按钮时才初始化
+        
+        // 重新初始化富文本编辑器（为新创建的textarea元素）
+        setTimeout(() => {
+            if (typeof window.reinitTinyMCE === 'function') {
+                window.reinitTinyMCE();
+            } else if (typeof window.initTinyMCE === 'function') {
+                window.initTinyMCE();
+            }
+            
+            // 设置默认执行人员为当前用户
+            setDefaultStaffToCurrentUser();
+        }, 100);
     };
 
     // 初始化拖拽功能
@@ -514,10 +526,20 @@
                         </div>
                         <!-- 内联编辑表单 -->
                         <div class="edit-form" id="edit-form-${record.id}" style="display: none;">
-                            <div class="row g-2">
-                                <div class="col-md-6">
-                                    <label class="form-label">联系结果</label>
-                                    <select class="form-control" id="edit-contact-result-${record.id}">
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">联系方式 <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="edit-contact-method-${record.id}">
+                                        <option value="phone" ${record.contactMethod === 'phone' ? 'selected' : ''}>电话</option>
+                                        <option value="enterprise-wechat" ${record.contactMethod === 'enterprise-wechat' ? 'selected' : ''}>企业微信</option>
+                                        <option value="sms" ${record.contactMethod === 'sms' ? 'selected' : ''}>短信</option>
+                                        <option value="video" ${record.contactMethod === 'video' ? 'selected' : ''}>视频通话</option>
+                                        <option value="other" ${record.contactMethod === 'other' ? 'selected' : ''}>其他方式</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">联系结果 <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="edit-contact-result-${record.id}">
                                         <option value="已接通" ${record.contactResult === '已接通' ? 'selected' : ''}>已接通</option>
                                         <option value="未接通" ${record.contactResult === '未接通' ? 'selected' : ''}>未接通</option>
                                         <option value="拒接" ${record.contactResult === '拒接' ? 'selected' : ''}>拒接</option>
@@ -527,23 +549,36 @@
                                         <option value="其他" ${record.contactResult === '其他' ? 'selected' : ''}>其他</option>
                                     </select>
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">执行人员</label>
-                                    <select class="form-control" id="edit-staff-${record.id}">
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">客户配合度</label>
+                                    <select class="form-select" id="edit-customer-cooperation-${record.id}">
+                                        <option value="">请选择配合度</option>
+                                        <option value="5" ${record.customerCooperation === 5 ? 'selected' : ''}>非常配合 (5分)</option>
+                                        <option value="4" ${record.customerCooperation === 4 ? 'selected' : ''}>比较配合 (4分)</option>
+                                        <option value="3" ${record.customerCooperation === 3 ? 'selected' : ''}>一般配合 (3分)</option>
+                                        <option value="2" ${record.customerCooperation === 2 ? 'selected' : ''}>不太配合 (2分)</option>
+                                        <option value="1" ${record.customerCooperation === 1 ? 'selected' : ''}>很不配合 (1分)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">执行人员 <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="edit-staff-${record.id}">
                                         <option value="">正在加载...</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="form-group mt-2">
-                                <label class="form-label">随访内容</label>
-                                <textarea class="form-control tinymce-editor" id="edit-content-${record.id}" rows="4" placeholder="请修改随访内容...">${record.content || ''}</textarea>
+                            <div class="mb-2">
+                                <label class="form-label">随访内容 <span class="text-danger">*</span></label>
+                                <textarea class="form-control tinymce-editor" id="edit-content-${record.id}" rows="4" placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...">${record.content || ''}</textarea>
                             </div>
                             <div class="form-actions">
-                                <button class="btn-cancel" onclick="hideEditForm(${record.id})">
-                                    <i class="fas fa-times me-1"></i>取消
+                                <button type="button" class="btn btn-success btn-sm" onclick="saveEditedRecord(${record.id})">
+                                    <i class="fas fa-save me-1"></i>保存记录
                                 </button>
-                                <button class="btn-save" onclick="saveEditRecord(${record.id})">
-                                    <i class="fas fa-save me-1"></i>保存
+                                <button type="button" class="btn btn-secondary btn-sm ms-2" onclick="hideEditForm(${record.id})">
+                                    <i class="fas fa-times me-1"></i>取消
                                 </button>
                             </div>
                         </div>
@@ -4292,7 +4327,21 @@
         const contactResult = form.querySelector('select[name="contactResult"]')?.value;
         const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
         const staffId = form.querySelector('select[name="staffId"]')?.value;
-        const content = form.querySelector('textarea[name="content"]')?.value?.trim();
+        const contentTextarea = form.querySelector('textarea[name="content"]');
+        let content = '';
+        if (contentTextarea) {
+            // 如果是富文本编辑器，从TinyMCE获取内容
+            if (typeof tinymce !== 'undefined') {
+                const editor = tinymce.get(contentTextarea.id);
+                if (editor) {
+                    content = editor.getContent();
+                } else {
+                    content = contentTextarea.value?.trim();
+                }
+            } else {
+                content = contentTextarea.value?.trim();
+            }
+        }
         
         // 验证必填字段
         if (!contactResult || !content || !staffId) {
@@ -4382,17 +4431,36 @@
     window.clearInlineForm = function(taskId) {
         console.log('清空内联表单，任务ID:', taskId);
         
-        const form = document.querySelector(`[data-task-id="${taskId}"]`);
+        const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (form) {
             if (confirm('确定要清空当前表单内容吗？')) {
                 form.reset();
+                
                 // 重新设置默认值
                 const contactMethodSelect = form.querySelector('select[name="contactMethod"]');
                 if (contactMethodSelect) {
                     contactMethodSelect.value = 'phone';
                 }
+                
+                // 如果富文本编辑器存在，也需要清空
+                const contentTextarea = form.querySelector('textarea[name="content"]');
+                if (contentTextarea && typeof tinymce !== 'undefined') {
+                    const editor = tinymce.get(contentTextarea.id);
+                    if (editor) {
+                        editor.setContent('');
+                    }
+                }
+                
+                // 重新设置默认执行人员
+                setTimeout(async () => {
+                    await setDefaultStaffToCurrentUser();
+                }, 100);
+                
                 showMessage('表单已清空', 'info');
             }
+        } else {
+            console.error('未找到对应的表单，任务ID:', taskId);
+            showMessage('清空失败，未找到对应的表单', 'error');
         }
     };
     
@@ -4401,15 +4469,62 @@
      */
     async function getCurrentUser() {
         try {
+            // 先尝试从window对象获取
+            if (window.currentUser) {
+                return window.currentUser;
+            }
+            
+            // 从API获取
             const response = await fetch('/api/users/current');
             if (response.ok) {
-                return await response.json();
+                const user = await response.json();
+                // 缓存到window对象
+                window.currentUser = user.data || user;
+                return window.currentUser;
             } else {
                 throw new Error('获取用户信息失败');
             }
         } catch (error) {
             console.warn('获取当前用户信息失败:', error);
             throw error;
+        }
+    }
+    
+    /**
+     * 设置默认执行人员为当前用户
+     */
+    async function setDefaultStaffToCurrentUser() {
+        try {
+            const currentUser = await getCurrentUser();
+            if (!currentUser) {
+                console.warn('无法获取当前用户信息');
+                return false;
+            }
+            
+            const userId = currentUser.ID || currentUser.id;
+            console.log('🔧 开始设置默认执行人员:', currentUser.real_name || currentUser.name, userId);
+            
+            // 获取所有需要设置的下拉框
+            const staffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
+            console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
+            
+            let setCount = 0;
+            staffSelects.forEach((select, index) => {
+                if (select.value === '' || select.value === null) {
+                    select.value = String(userId);
+                    // 触发change事件
+                    const event = new Event('change', { bubbles: true });
+                    select.dispatchEvent(event);
+                    setCount++;
+                    console.log(`✅ 第${index + 1}个下拉框已设置为当前用户`);
+                }
+            });
+            
+            console.log(`🎯 成功设置 ${setCount} 个下拉框为当前用户`);
+            return setCount > 0;
+        } catch (error) {
+            console.error('设置默认执行人员失败:', error);
+            return false;
         }
     }
     
@@ -4555,6 +4670,11 @@
                 console.log(`✅ 第${index + 1}个下拉框更新完成，默认选中:`, currentUser?.real_name || currentUser?.name || '无');
             });
             
+            // 延迟一点时间再次确保设置默认用户
+            setTimeout(async () => {
+                await setDefaultStaffToCurrentUser();
+            }, 300);
+            
         } catch (error) {
             console.error('❌ 加载人员列表失败:', error);
             // 显示错误时保持默认选项
@@ -4615,11 +4735,27 @@
      */
     window.saveEditedRecord = async function(recordId) {
         try {
+            const contactMethod = document.getElementById(`edit-contact-method-${recordId}`).value;
             const contactResult = document.getElementById(`edit-contact-result-${recordId}`).value;
+            const customerCooperation = document.getElementById(`edit-customer-cooperation-${recordId}`).value;
             const staffId = document.getElementById(`edit-staff-${recordId}`).value;
-            const content = document.getElementById(`edit-content-${recordId}`).value;
+            const contentTextarea = document.getElementById(`edit-content-${recordId}`);
+            let content = '';
+            if (contentTextarea) {
+                // 如果是富文本编辑器，从TinyMCE获取内容
+                if (typeof tinymce !== 'undefined') {
+                    const editor = tinymce.get(contentTextarea.id);
+                    if (editor) {
+                        content = editor.getContent();
+                    } else {
+                        content = contentTextarea.value?.trim();
+                    }
+                } else {
+                    content = contentTextarea.value?.trim();
+                }
+            }
             
-            if (!contactResult || !content || !staffId) {
+            if (!contactMethod || !contactResult || !content || !staffId) {
                 showMessage('请填写所有必填字段', 'warning');
                 return;
             }
@@ -4630,7 +4766,9 @@
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
+                    contactMethod: contactMethod,
                     contactResult: contactResult,
+                    customerCooperation: customerCooperation ? parseInt(customerCooperation) : null,
                     staffId: parseInt(staffId),
                     content: content
                 })
