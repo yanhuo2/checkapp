@@ -3207,19 +3207,127 @@
             gap: 8px;
         }
         
-        .btn-filter, .btn-refresh {
-            background: none;
+        /* 统一操作按钮样式 */
+        .btn-add-task, .btn-filter, .btn-refresh {
+            background: #ffffff;
             border: 1px solid #dee2e6;
             color: #6c757d;
-            border-radius: 6px;
-            padding: 6px 8px;
+            border-radius: 4px;
+            padding: 6px 10px;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 500;
+        }
+        
+        .btn-add-task {
+            background: #007bff;
+            border-color: #007bff;
+            color: white;
+        }
+        
+        .btn-add-task:hover {
+            background: #0056b3;
+            border-color: #0056b3;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,123,255,0.2);
         }
         
         .btn-filter:hover, .btn-refresh:hover {
             background: #f8f9fa;
+            border-color: #007bff;
             color: #007bff;
+            transform: translateY(-1px);
+        }
+        
+        /* 筛选面板样式 */
+        .filter-panel {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 8px;
+            border-left: 3px solid #28a745;
+        }
+        
+        .filter-content {
+            background: white;
+            border-radius: 4px;
+            padding: 12px;
+        }
+        
+        .filter-row {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 120px;
+        }
+        
+        .filter-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 4px;
+        }
+        
+        .filter-select {
+            font-size: 0.8rem;
+            padding: 5px 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            background: white;
+        }
+        
+        .filter-actions {
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-apply-filter, .btn-clear-filter {
+            padding: 5px 12px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .btn-apply-filter {
+            background: #28a745;
+            border-color: #28a745;
+            color: white;
+        }
+        
+        .btn-apply-filter:hover {
+            background: #218838;
+            border-color: #1e7e34;
+            transform: translateY(-1px);
+        }
+        
+        .btn-clear-filter {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-clear-filter:hover {
+            background: #5a6268;
+            border-color: #545b62;
+            transform: translateY(-1px);
         }
         
         /* 随访记录列表样式已删除 */
@@ -5147,5 +5255,342 @@
     
     .method-info .method-desc {
         font-size: 12px;
+    }
+}
+
+/* 任务卡片折叠功能样式 */
+.task-card-header {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid #e9ecef;
+    border-radius: 6px 6px 0 0;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.task-card-header:hover {
+    background: #ffffff; /* 保持白底，不要灰背景 */
+    border-color: #dee2e6; /* 不高亮边框 */
+}
+
+.task-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.collapse-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    background: transparent;
+    color: #6c757d;
+    transition: all 0.2s ease;
+    border: 1px solid #dee2e6;
+}
+
+.collapse-toggle:hover {
+    background: #f1f3f5; /* 轻微悬停反馈 */
+    color: #495057;
+    border-color: #ced4da;
+}
+
+.collapse-toggle i {
+    font-size: 10px;
+    transition: transform 0.2s ease;
+}
+
+.task-record-card.collapsed .collapse-toggle i {
+    transform: rotate(-90deg);
+}
+
+.collapsible-content {
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.task-record-card.collapsed .collapsible-content {
+    display: none !important;
+}
+
+/* 内联随访记录表单样式 */
+.inline-record-form-section {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 8px;
+    border-left: 3px solid #007bff;
+}
+
+.inline-form-header {
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.inline-form-header h6 {
+    color: #495057;
+    font-weight: 600;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.inline-record-form {
+    background: white;
+    border-radius: 4px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.inline-record-form .form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 3px;
+    font-size: 0.8rem;
+}
+
+.inline-record-form .form-select,
+.inline-record-form .form-control {
+    font-size: 0.8rem;
+    border-color: #dee2e6;
+    padding: 5px 8px;
+    height: auto;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.inline-record-form .form-select:focus,
+.inline-record-form .form-control:focus {
+    border-color: #80bdff;
+    box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+}
+
+.inline-record-form .text-danger {
+    color: #dc3545 !important;
+}
+
+.inline-record-form .form-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid #e9ecef;
+    margin-top: 12px;
+}
+
+.inline-record-form .form-actions .btn {
+    padding: 5px 12px;
+    font-size: 0.8rem;
+    border-radius: 3px;
+    font-weight: 500;
+}
+
+.inline-record-form .btn {
+    font-size: 0.875rem;
+    padding: 6px 12px;
+    transition: all 0.15s ease-in-out;
+}
+
+.inline-record-form .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* 记录卡片样式优化 */
+.task-record-card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: white;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+}
+
+.task-record-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.records-section {
+    border-top: 1px solid #e9ecef;
+    padding: 16px;
+}
+
+.records-header h6 {
+    color: #495057;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+}
+
+.followup-record-item {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.followup-record-item:last-child {
+    margin-bottom: 0;
+}
+
+.record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.record-title {
+    font-weight: 500;
+    color: #495057;
+}
+
+.record-actions .btn-edit,
+.record-actions .btn-delete {
+    background: none;
+    border: none;
+    padding: 4px 8px;
+    margin: 0 2px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.record-actions .btn-edit {
+    color: #007bff;
+}
+
+.record-actions .btn-edit:hover {
+    background: #e7f3ff;
+    color: #0056b3;
+}
+
+.record-actions .btn-delete {
+    color: #dc3545;
+}
+
+.record-actions .btn-delete:hover {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+/* 记录编辑表单样式 */
+.record-item.editing {
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+}
+
+.edit-form {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #dee2e6;
+}
+
+.record-item.editing .edit-form {
+    display: block;
+}
+
+.edit-form .form-group {
+    margin-bottom: 12px;
+}
+
+.edit-form .form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 4px;
+    font-size: 0.875rem;
+}
+
+.edit-form .form-control {
+    font-size: 0.875rem;
+    border-color: #ced4da;
+}
+
+.edit-form .form-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.edit-form .btn-cancel,
+.edit-form .btn-save {
+    background: none;
+    border: 1px solid;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.edit-form .btn-cancel {
+    color: #6c757d;
+    border-color: #6c757d;
+}
+
+.edit-form .btn-cancel:hover {
+    background: #6c757d;
+    color: white;
+}
+
+.edit-form .btn-save {
+    color: #28a745;
+    border-color: #28a745;
+}
+
+.edit-form .btn-save:hover {
+    background: #28a745;
+    color: white;
+}
+
+/* 小屏幕优化 */
+@media (max-width: 1200px) {
+    .inline-record-form .row {
+        margin-left: -3px;
+        margin-right: -3px;
+    }
+    
+    .inline-record-form .row > * {
+        padding-left: 3px;
+        padding-right: 3px;
+    }
+    
+    .inline-record-form-section {
+        padding: 8px;
+        margin-top: 6px;
+    }
+    
+    .inline-record-form {
+        padding: 8px;
+    }
+    
+    .task-card-header {
+        padding: 6px 8px;
+    }
+    
+    .task-header-actions {
+        gap: 6px;
+    }
+}
+
+/* 超小屏幕下堆叠布局 */
+@media (max-width: 768px) {
+    .inline-record-form .col-md-4,
+    .inline-record-form .col-md-6 {
+        margin-bottom: 6px;
+    }
+    
+    .inline-record-form .row .col-md-4:last-child,
+    .inline-record-form .row .col-md-6:last-child {
+        margin-bottom: 0;
     }
 }

@@ -190,6 +190,13 @@
         const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
         container.innerHTML = taskCardsHTML;
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
+        
+        // 加载人员列表到下拉框（使用延迟确保DOM完全渲染）
+        setTimeout(async () => {
+            if (window.loadStaffToSelect) {
+                await window.loadStaffToSelect();
+            }
+        }, 100);
     }
 
     /**
@@ -450,7 +457,7 @@
                 const cooperationText = record.customerCooperation ? `${record.customerCooperation}/5分` : '';
 
                 return `
-                    <div class="followup-record-item">
+                    <div class="followup-record-item record-item" data-record-id="${record.id}">
                         <div class="record-header">
                             <div class="record-title">
                                 <i class="${getContactMethodIcon(record.contactMethod)} me-2"></i>
@@ -493,41 +500,73 @@
                             ` : ''}
                         </table>
                         <div class="record-footer">
-                            <button class="btn btn-outline-primary btn-xs" onclick="viewFollowupRecord(${record.id})">
-                                <i class="fas fa-eye me-1"></i>查看详情
-                            </button>
-                            <button class="btn btn-outline-success btn-xs ms-2" onclick="playRecording(${record.id})">
-                                <i class="fas fa-play me-1"></i>查看录音
-                            </button>
+                            <div class="record-actions">
+                                <button class="btn-edit" onclick="showEditForm(${record.id})" title="编辑记录">
+                                    <i class="fas fa-edit"></i>编辑
+                                </button>
+                                <button class="btn-delete" onclick="deleteInlineRecord(${record.id})" title="删除记录">
+                                    <i class="fas fa-trash"></i>删除
+                                </button>
+                            </div>
+                            <div class="record-view-actions">
+                                <button class="btn btn-outline-primary btn-xs" onclick="viewFollowupRecord(${record.id})">
+                                    <i class="fas fa-eye me-1"></i>查看详情
+                                </button>
+                                <button class="btn btn-outline-success btn-xs ms-2" onclick="playRecording(${record.id})">
+                                    <i class="fas fa-play me-1"></i>查看录音
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 内联编辑表单 -->
+                        <div class="edit-form">
+                            <div class="form-group">
+                                <label class="form-label">随访内容</label>
+                                <textarea class="form-control" rows="3" placeholder="请修改随访内容...">${record.content || ''}</textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-cancel" onclick="hideEditForm(${record.id})">
+                                    <i class="fas fa-times me-1"></i>取消
+                                </button>
+                                <button class="btn-save" onclick="saveEditRecord(${record.id})">
+                                    <i class="fas fa-save me-1"></i>保存
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
             }).join('');
         } else {
-            recordsHTML = `
-                <div class="no-records">
-                    <i class="fas fa-info-circle text-muted"></i>
-                    <span class="text-muted">暂无随访记录</span>
-                </div>
-            `;
+            recordsHTML = ''; // 不显示暂无随访记录的提示
         }
 
         return `
-            <div class="task-record-card ${isOrphan ? 'orphan-record' : ''}" data-task-id="${task.id}">
+            <div 
+                class="task-record-card ${isOrphan ? 'orphan-record' : ''}"
+                data-task-id="${task.id}"
+                data-task-type="${(task.followup_type_name || '随访任务').replace(/"/g, '&quot;')}"
+                data-task-status="${(task.status || '').toString()}"
+                data-staff-id="${(task.staff_id || task.staffId || '').toString()}"
+                data-staff-name="${(task.staff_name || '').replace(/"/g, '&quot;')}"
+            >
                 <!-- 上半部分：随访任务信息 -->
                 <div class="task-section">
-                    <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}">
+                    <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
                         <div class="task-title">
                             <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
                             <span>${task.followup_type_name || '随访任务'}</span>
                             ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
                         </div>
-                        <div class="task-status-badge ${isOrphan ? 'status-completed' : getTaskStatusClass(task.status).replace('badge ', '').replace('bg-', 'status-').replace('text-white', '').replace('text-dark', '').trim()}">
-                            ${isOrphan ? '记录' : getTaskStatusText(task.status)}
+                        <div class="task-header-actions">
+                            <div class="task-status-badge ${isOrphan ? 'status-completed' : getTaskStatusClass(task.status).replace('badge ', '').replace('bg-', 'status-').replace('text-white', '').replace('text-dark', '').trim()}">
+                                ${isOrphan ? '记录' : getTaskStatusText(task.status)}
+                            </div>
+                            <div class="collapse-toggle">
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
                         </div>
                     </div>
                     
-                    <div class="task-card-body">
+                    <div class="task-card-body collapsible-content">
                         <table class="field-table">
                             <tr>
                                 <td>开始时间</td>
@@ -567,17 +606,84 @@
                 </div>
                 
                 <!-- 下半部分：随访记录信息 -->
-                <div class="records-section">
+                <div class="records-section collapsible-content">
                     <div class="records-header">
                         <h6><i class="fas fa-file-medical me-2"></i>随访记录 ${records.length > 0 ? `(${records.length}条)` : ''}</h6>
                     </div>
                     <div class="records-content">
                         ${recordsHTML}
                     </div>
-                    <div class="records-footer">
-                        <button class="btn btn-primary btn-sm" onclick="addFollowupRecord('${task.id}')">
-                            <i class="fas fa-plus me-1"></i>追加随访记录
-                        </button>
+                    
+                    <!-- 内嵌随访记录表单 -->
+                    <div class="inline-record-form-section">
+                        <div class="inline-form-header">
+                            <h6><i class="fas fa-plus-circle me-2"></i>添加随访记录</h6>
+                        </div>
+                        <form class="inline-record-form" data-task-id="${task.id}">
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">联系方式 <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="contactMethod" required>
+                                        <option value="phone" selected>电话</option>
+                                        <option value="enterprise-wechat">企业微信</option>
+                                        <option value="sms">短信</option>
+                                        <option value="video">视频通话</option>
+                                        <option value="other">其他方式</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label">联系结果 <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="contactResult" required>
+                                        <option value="">请选择联系结果</option>
+                                        <option value="已接通">已接通</option>
+                                        <option value="未接通">未接通</option>
+                                        <option value="拒接">拒接</option>
+                                        <option value="占线">占线</option>
+                                        <option value="关机">关机</option>
+                                        <option value="空号">空号</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-lg-4">
+                                    <label class="form-label">通话时长（分钟）</label>
+                                    <input type="number" class="form-control" name="callDuration" min="0" max="120" placeholder="仅电话联系时填写">
+                                </div>
+                                <div class="col-12 col-lg-4">
+                                    <label class="form-label">客户配合度</label>
+                                    <select class="form-select" name="customerCooperation">
+                                        <option value="">请选择配合度</option>
+                                        <option value="5">非常配合 (5分)</option>
+                                        <option value="4">比较配合 (4分)</option>
+                                        <option value="3">一般配合 (3分)</option>
+                                        <option value="2">不太配合 (2分)</option>
+                                        <option value="1">很不配合 (1分)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-4">
+                                    <label class="form-label">执行人员 <span class="text-danger">*</span></label>
+                                    <select class="form-select" name="staffId" required>
+                                        <option value="">正在加载...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-2">
+                                <label class="form-label">随访内容 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" name="content" rows="4" 
+                                    placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息..." required></textarea>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-success btn-sm" onclick="submitInlineRecord('${task.id}')">
+                                    <i class="fas fa-save me-1"></i>保存记录
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-sm ms-2" onclick="clearInlineForm('${task.id}')">
+                                    <i class="fas fa-eraser me-1"></i>清空
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -4154,6 +4260,422 @@
             const textarea = document.getElementById('record-content');
             return textarea ? (textarea.value || '') : '';
         }
+    }
+    
+    // ============= 内联记录表单功能 =============
+    
+    /**
+     * 提交内联随访记录
+     */
+    window.submitInlineRecord = async function(taskId) {
+        console.log('提交内联随访记录，任务ID:', taskId);
+        
+        const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
+        if (!form) {
+            showMessage('无法找到表单', 'error');
+            return;
+        }
+        
+        // 获取表单数据（手动获取，避免FormData构造错误）
+        const contactMethod = form.querySelector('select[name="contactMethod"]')?.value;
+        const contactResult = form.querySelector('select[name="contactResult"]')?.value;
+        const callDuration = form.querySelector('input[name="callDuration"]')?.value;
+        const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
+        const staffId = form.querySelector('select[name="staffId"]')?.value;
+        const content = form.querySelector('textarea[name="content"]')?.value?.trim();
+        
+        // 验证必填字段
+        if (!contactResult || !content || !staffId) {
+            showMessage('请填写联系结果、随访内容和执行人员', 'error');
+            return;
+        }
+        
+        // 获取客户ID
+        const customerId = getCustomerIdFromUrl();
+        if (!customerId) {
+            showMessage('无法获取客户ID', 'error');
+            return;
+        }
+        
+        // 构建数据
+        const recordData = {
+            customer_id: parseInt(customerId),
+            task_id: parseInt(taskId),
+            staff_id: parseInt(staffId),
+            contact_method: contactMethod,
+            contact_result: contactResult,
+            content: content
+        };
+        
+        // 可选字段
+        if (callDuration) {
+            recordData.call_duration = parseInt(callDuration) * 60; // 转换为秒
+        }
+        
+        if (customerCooperation) {
+            recordData.customer_cooperation = parseInt(customerCooperation);
+        }
+        
+        console.log('准备提交的随访记录数据:', recordData);
+        
+        try {
+            // 显示加载状态
+            const submitBtn = form.querySelector('button[onclick*="submitInlineRecord"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>保存中...';
+            submitBtn.disabled = true;
+            
+            const response = await fetch('/api/followup-record', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(recordData)
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                console.log('随访记录创建成功:', result);
+                showMessage('随访记录创建成功', 'success');
+                
+                // 清空表单
+                form.reset();
+                
+                // 刷新数据
+                if (typeof window.refreshFollowupData === 'function') {
+                    setTimeout(async () => {
+                        await window.refreshFollowupData();
+                    }, 500);
+                }
+                
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
+            }
+            
+            // 恢复按钮状态
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+            
+        } catch (error) {
+            console.error('创建随访记录失败:', error);
+            showMessage(`创建随访记录失败: ${error.message}`, 'error');
+            
+            // 恢复按钮状态
+            const submitBtn = form.querySelector('button[onclick*="submitInlineRecord"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-save me-1"></i>保存记录';
+                submitBtn.disabled = false;
+            }
+        }
+    };
+    
+    /**
+     * 清空内联表单
+     */
+    window.clearInlineForm = function(taskId) {
+        console.log('清空内联表单，任务ID:', taskId);
+        
+        const form = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (form) {
+            if (confirm('确定要清空当前表单内容吗？')) {
+                form.reset();
+                // 重新设置默认值
+                const contactMethodSelect = form.querySelector('select[name="contactMethod"]');
+                if (contactMethodSelect) {
+                    contactMethodSelect.value = 'phone';
+                }
+                showMessage('表单已清空', 'info');
+            }
+        }
+    };
+    
+    /**
+     * 获取当前用户信息
+     */
+    async function getCurrentUser() {
+        try {
+            const response = await fetch('/api/users/current');
+            if (response.ok) {
+                return await response.json();
+            } else {
+                throw new Error('获取用户信息失败');
+            }
+        } catch (error) {
+            console.warn('获取当前用户信息失败:', error);
+            throw error;
+        }
+    }
+    
+    function getCustomerIdFromUrl() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+    }
+
+    /**
+     * 切换任务卡片的折叠状态
+     */
+    window.toggleTaskCard = function(taskId) {
+        const card = document.querySelector(`.task-record-card[data-task-id="${taskId}"]`);
+        if (!card) {
+            console.error('任务卡片未找到:', taskId);
+            return;
+        }
+        
+        const isCollapsed = card.classList.contains('collapsed');
+        const collapseIcon = card.querySelector('.collapse-toggle i');
+        const collapsibleContents = card.querySelectorAll('.collapsible-content');
+        
+        if (isCollapsed) {
+            // 展开
+            card.classList.remove('collapsed');
+            collapseIcon.classList.remove('fa-chevron-right');
+            collapseIcon.classList.add('fa-chevron-down');
+            collapsibleContents.forEach(content => {
+                content.style.display = 'block';
+            });
+        } else {
+            // 折叠
+            card.classList.add('collapsed');
+            collapseIcon.classList.remove('fa-chevron-down');
+            collapseIcon.classList.add('fa-chevron-right');
+            collapsibleContents.forEach(content => {
+                content.style.display = 'none';
+            });
+        }
+    };
+    
+    /**
+     * 加载人员列表到下拉框
+     */
+    window.loadStaffToSelect = async function() {
+        try {
+            console.log('🔍 开始加载人员列表...');
+            
+            const response = await fetch('/api/users');
+            if (!response.ok) {
+                throw new Error('获取人员列表失败');
+            }
+            
+            const result = await response.json();
+            console.log('📋 原始API响应:', result);
+            
+            // 检查不同的数据结构
+            let users = [];
+            if (Array.isArray(result)) {
+                users = result;
+            } else if (result.data && Array.isArray(result.data)) {
+                users = result.data;
+            } else if (result.users && Array.isArray(result.users)) {
+                users = result.users;
+            } else {
+                console.warn('⚠️ 无法解析用户数据结构:', result);
+                users = [];
+            }
+            
+            console.log('✅ 获取到人员列表:', users.length, '个用户');
+            console.log('用户数据详情:', users.slice(0, 3)); // 只显示前3个用户避免日志过长
+            
+            // 获取当前用户（多重后备）
+            let currentUser = null;
+            try {
+                if (window.currentUser) {
+                    currentUser = window.currentUser;
+                } else if (window.getCurrentUser) {
+                    currentUser = await window.getCurrentUser();
+                } else {
+                    const userResponse = await fetch('/api/users/current');
+                    if (userResponse.ok) {
+                        const userResult = await userResponse.json();
+                        currentUser = userResult.data || userResult;
+                    } else {
+                        // 兼容部分项目路径
+                        const resp2 = await fetch('/api/user/current');
+                        if (resp2.ok) {
+                            const r2 = await resp2.json();
+                            currentUser = r2.data || r2;
+                        }
+                    }
+                }
+                console.log('✅ 获取到当前用户:', currentUser);
+            } catch (error) {
+                console.warn('获取当前用户失败:', error);
+            }
+            
+            // 更新所有执行人员下拉框
+            const staffSelects = document.querySelectorAll('select[name="staffId"]');
+            console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
+            
+            if (staffSelects.length === 0) {
+                console.warn('⚠️ 没有找到执行人员下拉框，可能DOM还未加载完成');
+                return;
+            }
+            
+            staffSelects.forEach((select, index) => {
+                const optionsHTML = '<option value="">请选择执行人员</option>' +
+                    users.map(user => {
+                        const userId = user.ID || user.id;
+                        const userName = user.real_name || user.realName || user.name || user.username;
+                        const isSelected = currentUser && (currentUser.ID == userId || currentUser.id == userId);
+                        return `<option value="${userId}" ${isSelected ? 'selected' : ''}>${userName}</option>`;
+                    }).join('');
+                
+                select.innerHTML = optionsHTML;
+                // 强制设置选中（再次兜底）
+                if (currentUser) {
+                    const cid = currentUser.ID || currentUser.id;
+                    if (cid) select.value = String(cid);
+                }
+                console.log(`✅ 第${index + 1}个下拉框更新完成，默认选中:`, currentUser?.real_name || currentUser?.name || '无');
+            });
+            
+        } catch (error) {
+            console.error('❌ 加载人员列表失败:', error);
+            // 显示错误时保持默认选项
+            const staffSelects = document.querySelectorAll('select[name="staffId"]');
+            staffSelects.forEach(select => {
+                select.innerHTML = '<option value="">加载失败，请刷新重试</option>';
+            });
+        }
+    };
+    
+    // ============= 筛选功能 =============
+    
+    /**
+     * 切换筛选面板显示/隐藏
+     */
+    window.toggleFilterPanel = function() {
+        const panel = document.getElementById('filterPanel');
+        if (!panel) return;
+        
+        if (panel.style.display === 'none') {
+            panel.style.display = 'block';
+            // 加载筛选选项数据
+            loadFilterOptions();
+        } else {
+            panel.style.display = 'none';
+        }
+    };
+    
+    /**
+     * 加载筛选选项数据
+     */
+    async function loadFilterOptions() {
+        try {
+            // 加载人员列表到筛选下拉框
+            const response = await fetch('/api/users');
+            if (response.ok) {
+                const result = await response.json();
+                let users = [];
+                if (Array.isArray(result)) {
+                    users = result;
+                } else if (result.data && Array.isArray(result.data)) {
+                    users = result.data;
+                }
+                
+                const staffSelect = document.getElementById('filterStaff');
+                if (staffSelect && users.length > 0) {
+                    const staffOptions = users.map(user => {
+                        const userId = user.ID || user.id;
+                        const userName = user.real_name || user.realName || user.name || user.username;
+                        return `<option value="${userId}">${userName}</option>`;
+                    }).join('');
+                    staffSelect.innerHTML = '<option value="">全部人员</option>' + staffOptions;
+                }
+            }
+        } catch (error) {
+            console.error('加载筛选选项失败:', error);
+        }
+    }
+    
+    /**
+     * 应用筛选
+     */
+    window.applyFilter = function() {
+        const taskType = document.getElementById('filterTaskType')?.value || '';
+        const taskStatus = document.getElementById('filterTaskStatus')?.value || '';
+        const staffId = document.getElementById('filterStaff')?.value || '';
+        
+        console.log('应用筛选条件:', { taskType, taskStatus, staffId });
+        
+        // 获取当前显示的任务数据并筛选
+        filterTasks({ taskType, taskStatus, staffId });
+        
+        // 隐藏筛选面板
+        document.getElementById('filterPanel').style.display = 'none';
+    };
+    
+    /**
+     * 清空筛选
+     */
+    window.clearFilter = function() {
+        document.getElementById('filterTaskType').value = '';
+        document.getElementById('filterTaskStatus').value = '';
+        document.getElementById('filterStaff').value = '';
+        
+        // 重新加载所有任务
+        filterTasks({});
+        
+        // 隐藏筛选面板
+        document.getElementById('filterPanel').style.display = 'none';
+    };
+    
+    /**
+     * 筛选任务
+     */
+    function filterTasks(filters) {
+        const taskCards = document.querySelectorAll('.task-record-card');
+        taskCards.forEach(card => {
+            let shouldShow = true;
+            const dataType = (card.getAttribute('data-task-type') || '').trim();
+            const dataStatus = (card.getAttribute('data-task-status') || '').trim();
+            const dataStaffId = (card.getAttribute('data-staff-id') || '').trim();
+            const dataStaffName = (card.getAttribute('data-staff-name') || '').trim();
+
+            if (filters.taskType && dataType && !dataType.includes(filters.taskType)) {
+                shouldShow = false;
+            }
+            if (filters.taskStatus && dataStatus && dataStatus !== filters.taskStatus) {
+                shouldShow = false;
+            }
+            if (filters.staffId) {
+                if (String(dataStaffId) !== String(filters.staffId) && dataStaffName) {
+                    // 如果ID不匹配，尝试名称包含
+                    const picked = document.querySelector('#filterStaff option[value="' + filters.staffId + '"]');
+                    const pickedName = picked ? picked.textContent : '';
+                    if (!pickedName || !dataStaffName.includes(pickedName)) {
+                        shouldShow = false;
+                    }
+                } else if (!dataStaffId) {
+                    shouldShow = false;
+                }
+            }
+
+            card.style.display = shouldShow ? 'block' : 'none';
+        });
+        updateTaskCounts();
+    }
+    
+    /**
+     * 更新任务计数
+     */
+    function updateTaskCounts() {
+        const containers = ['recent-tasks-list', 'future-tasks-list', 'call-records-list'];
+        
+        containers.forEach(containerId => {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            
+            const visibleCards = container.querySelectorAll('.task-record-card[style*="block"], .task-record-card:not([style*="none"])');
+            const totalCards = container.querySelectorAll('.task-record-card');
+            
+            // 如果容器为空，显示空状态
+            if (totalCards.length === 0 || visibleCards.length === 0) {
+                if (totalCards.length > 0 && visibleCards.length === 0) {
+                    container.innerHTML = '<div class="empty-state">无符合条件的任务</div>';
+                }
+            }
+        });
     }
     
     console.log('✅ 随访操作面板功能模块加载完成');

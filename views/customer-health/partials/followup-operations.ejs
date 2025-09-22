@@ -282,27 +282,138 @@
                         </button>
                     </div>
                     <div class="header-actions">
-                        <!-- 添加按钮下拉菜单 -->
-                        <div class="custom-dropdown" id="customDropdown">
-                            <button class="btn-add" type="button" onclick="toggleAddMenu()">
-                                <i class="fas fa-plus"></i>
-                            </button>
-                            <div class="custom-dropdown-menu" id="addDropdownMenu" style="display: none;">
-                                <div class="dropdown-item" onclick="createFollowupRecord()">
-                                    <i class="fas fa-phone-alt me-2"></i>创建随访记录
-                                </div>
-                                <div class="dropdown-item" onclick="showCreateTaskModal()">
-                                    <i class="fas fa-tasks me-2"></i>创建随访任务
-                                </div>
-                            </div>
-                        </div>
-                        <button class="btn-filter" onclick="filterCallRecords()">
+                        <!-- 快速添加按钮已移除，现在直接在任务卡片内添加记录 -->
+                        <button class="btn-add-task" type="button" onclick="showCreateTaskModal()" title="创建随访任务">
+                            <i class="fas fa-plus"></i>
+                            <span>新建任务</span>
+                        </button>
+                        <button class="btn-filter" onclick="toggleFilterPanel()" title="筛选任务">
                             <i class="fas fa-filter"></i>
                         </button>
                         <button class="btn-refresh" onclick="refreshFollowupData()" title="刷新任务列表">
                             <i class="fas fa-sync-alt"></i>
                         </button>
                     </div>
+                </div>
+
+                <!-- 筛选面板 -->
+                <div id="filterPanel" class="filter-panel" style="display: none;">
+                    <div class="filter-content">
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label class="filter-label">任务类型</label>
+                                <select id="filterTaskType" class="filter-select">
+                                    <option value="">全部类型</option>
+                                    <option value="重大阳性复查随访任务">重大阳性复查随访</option>
+                                    <option value="重大阳性检后随访任务">重大阳性检后随访</option>
+                                    <option value="定期随访任务">定期随访</option>
+                                    <option value="紧急随访任务">紧急随访</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">任务状态</label>
+                                <select id="filterTaskStatus" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="pending">待处理</option>
+                                    <option value="in_progress">进行中</option>
+                                    <option value="completed">已完成</option>
+                                    <option value="cancelled">已取消</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">负责人员</label>
+                                <select id="filterStaff" class="filter-select">
+                                    <option value="">全部人员</option>
+                                </select>
+                            </div>
+                            <div class="filter-group filter-actions">
+                                <button class="btn-apply-filter" onclick="applyFilter()">
+                                    <i class="fas fa-search"></i>
+                                    筛选
+                                </button>
+                                <button class="btn-clear-filter" onclick="clearFilter()">
+                                    <i class="fas fa-times"></i>
+                                    清空
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 内联添加随访记录表单 -->
+                <div class="inline-record-form" id="inlineRecordForm" style="display: none;">
+                    <div class="form-header">
+                        <h6><i class="fas fa-plus-circle me-2"></i>添加随访记录</h6>
+                        <button type="button" class="btn-close-form" onclick="hideInlineRecordForm()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="inlineFollowupRecordForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">关联任务</label>
+                                <select class="form-select form-select-sm" id="inline-record-task" onchange="loadInlineTaskInfo()">
+                                    <option value="">选择任务（可选）</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">联系方式</label>
+                                <select class="form-select form-select-sm" id="inline-contact-method">
+                                    <option value="phone">电话</option>
+                                    <option value="wechat">微信</option>
+                                    <option value="sms">短信</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">联系结果</label>
+                                <select class="form-select form-select-sm" id="inline-contact-result">
+                                    <option value="已接通">已接通</option>
+                                    <option value="未接通">未接通</option>
+                                    <option value="拒接">拒接</option>
+                                    <option value="占线">占线</option>
+                                    <option value="关机">关机</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">通话时长（分钟）</label>
+                                <input type="number" class="form-control form-control-sm" id="inline-call-duration" min="0" max="120" placeholder="可选">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">配合度</label>
+                                <select class="form-select form-select-sm" id="inline-cooperation">
+                                    <option value="">请选择</option>
+                                    <option value="5">非常配合</option>
+                                    <option value="4">比较配合</option>
+                                    <option value="3">一般配合</option>
+                                    <option value="2">不太配合</option>
+                                    <option value="1">很不配合</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">执行人员</label>
+                                <select class="form-select form-select-sm" id="inline-staff">
+                                    <option value="">选择人员</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group form-group-full">
+                                <label class="form-label">随访内容</label>
+                                <textarea class="form-control" id="inline-record-content" rows="3" placeholder="请记录随访过程中的沟通内容、客户反馈、健康状况等信息..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="hideInlineRecordForm()">
+                                <i class="fas fa-times me-1"></i>取消
+                            </button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="submitInlineRecord()">
+                                <i class="fas fa-save me-1"></i>保存记录
+                            </button>
+                        </div>
+                    </form>
                 </div>
 
                 <!-- 列表视图 -->
