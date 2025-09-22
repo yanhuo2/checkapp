@@ -1324,7 +1324,7 @@
       // 加载随访任务类型
       async function loadFollowupTaskTypes() {
         try {
-          const response = await fetch('/followup-task-dict');
+          const response = await fetch('/api/followup-task-dict');
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
