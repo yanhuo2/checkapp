@@ -4521,10 +4521,16 @@
                     }).join('');
                 
                 select.innerHTML = optionsHTML;
+                
                 // 强制设置选中（再次兜底）
                 if (currentUser) {
                     const cid = currentUser.ID || currentUser.id;
-                    if (cid) select.value = String(cid);
+                    if (cid) {
+                        select.value = String(cid);
+                        // 触发change事件确保UI更新
+                        const event = new Event('change', { bubbles: true });
+                        select.dispatchEvent(event);
+                    }
                 }
                 console.log(`✅ 第${index + 1}个下拉框更新完成，默认选中:`, currentUser?.real_name || currentUser?.name || '无');
             });

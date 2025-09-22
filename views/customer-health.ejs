@@ -110,31 +110,39 @@
         
         /* 折叠按钮样式优化 */
         .collapse-toggle-btn, 
-        .btn[data-bs-toggle="collapse"] {
-            background: rgba(255, 255, 255, 0.2) !important;
-            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        .btn[data-bs-toggle="collapse"],
+        .collapse-toggle {
+            background: transparent !important;
+            border: none !important;
             color: white !important;
-            border-radius: 6px !important;
-            padding: 4px 8px !important;
-            font-size: 12px !important;
+            border-radius: 3px !important;
+            padding: 2px !important;
+            font-size: 20px !important;
             transition: all 0.2s ease !important;
-            backdrop-filter: blur(10px) !important;
+            width: 18px !important;
+            height: 18px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
         
         .collapse-toggle-btn:hover,
-        .btn[data-bs-toggle="collapse"]:hover {
-            background: rgba(255, 255, 255, 0.3) !important;
-            border-color: rgba(255, 255, 255, 0.5) !important;
+        .btn[data-bs-toggle="collapse"]:hover,
+        .collapse-toggle:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            border: none !important;
             color: white !important;
-            transform: scale(1.05) !important;
+            transform: scale(1.1) !important;
         }
         
         .collapse-toggle-btn:focus,
-        .btn[data-bs-toggle="collapse"]:focus {
-            background: rgba(255, 255, 255, 0.3) !important;
-            border-color: rgba(255, 255, 255, 0.5) !important;
+        .btn[data-bs-toggle="collapse"]:focus,
+        .collapse-toggle:focus {
+            background: rgba(255, 255, 255, 0.2) !important;
+            border: none !important;
             color: white !important;
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25) !important;
+            box-shadow: none !important;
+            outline: none !important;
         }
         
         .task-title {
@@ -396,7 +404,7 @@
         }
         
         .records-content {
-            padding: 8px 16px 8px;
+            padding: 0;
             max-height: none;
             overflow: visible;
         }
@@ -517,6 +525,56 @@
             padding: 4px 8px;
             font-size: 11px;
             border-radius: 4px;
+            margin-right: 4px;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        /* 统一随访记录操作按钮样式 */
+        .record-actions .btn-xs {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+            transition: all 0.2s ease;
+        }
+        
+        .record-actions .btn-xs:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+            color: #212529;
+        }
+        
+        .record-actions .btn-xs.btn-primary {
+            background: #007bff;
+            border-color: #007bff;
+            color: white;
+        }
+        
+        .record-actions .btn-xs.btn-primary:hover {
+            background: #0056b3;
+            border-color: #0056b3;
+        }
+        
+        .record-actions .btn-xs.btn-danger {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: white;
+        }
+        
+        .record-actions .btn-xs.btn-danger:hover {
+            background: #c82333;
+            border-color: #bd2130;
+        }
+        
+        .record-actions .btn-xs.btn-info {
+            background: #17a2b8;
+            border-color: #17a2b8;
+            color: white;
+        }
+        
+        .record-actions .btn-xs.btn-info:hover {
+            background: #138496;
+            border-color: #117a8b;
         }
         
         .record-time {
