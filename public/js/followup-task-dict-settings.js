@@ -399,7 +399,7 @@ class FollowupTaskDictSettings {
             weight_score: parseFloat(data.weight_score) || 0,
             sort_order: parseInt(data.sort_order) || 1,
             is_auto: false, // 用户创建的非系统自动生成
-            is_active: 1, // 默认启用
+            is_active: true, // 默认启用
             parent_id: parseInt(data.parent_id) || 0,
             icon: data.icon || 'fas fa-heart',
             color: data.color || '#dc3545'

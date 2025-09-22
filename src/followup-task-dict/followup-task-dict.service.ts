@@ -92,6 +92,19 @@ export class FollowupTaskDictService {
   ): Promise<FollowupTaskDict> {
     const taskDict = await this.findOne(id);
 
+    // 验证更新数据
+    if (updateFollowupTaskDictDto.code) {
+      await this.validateCodeUniqueness(updateFollowupTaskDictDto.code, id);
+    }
+
+    if (updateFollowupTaskDictDto.icon) {
+      this.validateIconFormat(updateFollowupTaskDictDto.icon);
+    }
+
+    if (updateFollowupTaskDictDto.color) {
+      this.validateColorFormat(updateFollowupTaskDictDto.color);
+    }
+
     Object.assign(taskDict, {
       ...updateFollowupTaskDictDto,
       update_time: new Date(),
