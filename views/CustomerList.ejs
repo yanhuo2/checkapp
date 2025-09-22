@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="user-id" content="" id="user-id-meta">
+  <meta name="user-id" content="<%= user.id %>" id="user-id-meta">
+  <meta name="user-role" content="<%= user.role %>" id="user-role-meta">
   <title>客户列表</title>
   <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
@@ -189,7 +190,7 @@
                   <label class="form-label small">诊断结果</label>
                   <input type="text" class="form-control form-control-sm" id="filter-diagnosis" placeholder="支持多种搜索方式"
                     title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病,心脏病&#10;3. OR操作符：高血压 or 糖尿病 or 心脏病&#10;4. AND操作符：高血压 & 糖尿病 & 心脏病">
-                  <small class="text-muted">支持逗号分隔、or、&操作符</small>
+                  <small class="text-muted">支持逗号分隔、&操作符</small>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label small">订单时间范围</label>
@@ -1324,7 +1325,7 @@
       // 加载随访任务类型
       async function loadFollowupTaskTypes() {
         try {
-          const response = await fetch('/followup-task-dict');
+          const response = await fetch('/api/followup-task-dict');
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
@@ -1396,11 +1397,13 @@
 
           // 在设置完所有选项后，设置当前用户为默认选中
           try {
-            let user = localStorage.getItem('currentUser');
-            console.log(user, 'user')
-            if (user) {
-              user = JSON.parse(user);
-              select.value = user.ID; // 设置当前用户ID为默认选中
+            // 从meta标签获取当前用户信息，而不是从localStorage获取历史记录
+            const userIdMeta = document.getElementById('user-id-meta');
+            const currentUserId = userIdMeta ? userIdMeta.getAttribute('content') : null;
+
+            if (currentUserId) {
+              select.value = currentUserId; // 设置当前用户ID为默认选中
+              console.log('设置当前用户为默认选中:', currentUserId);
             }
           } catch (error) {
             console.error('设置当前用户失败:', error);
