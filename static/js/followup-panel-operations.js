@@ -501,27 +501,42 @@
                         </table>
                         <div class="record-footer">
                             <div class="record-actions">
-                                <button class="btn-edit" onclick="showEditForm(${record.id})" title="编辑记录">
-                                    <i class="fas fa-edit"></i>编辑
+                                <button class="btn btn-outline-primary btn-xs" onclick="editFollowupRecord(${record.id})" title="编辑记录">
+                                    <i class="fas fa-edit me-1"></i>编辑
                                 </button>
-                                <button class="btn-delete" onclick="deleteInlineRecord(${record.id})" title="删除记录">
-                                    <i class="fas fa-trash"></i>删除
+                                <button class="btn btn-outline-danger btn-xs" onclick="deleteInlineRecord(${record.id})" title="删除记录">
+                                    <i class="fas fa-trash me-1"></i>删除
                                 </button>
-                            </div>
-                            <div class="record-view-actions">
-                                <button class="btn btn-outline-primary btn-xs" onclick="viewFollowupRecord(${record.id})">
-                                    <i class="fas fa-eye me-1"></i>查看详情
-                                </button>
-                                <button class="btn btn-outline-success btn-xs ms-2" onclick="playRecording(${record.id})">
+                                <button class="btn btn-outline-success btn-xs" onclick="playRecording(${record.id})" title="查看录音">
                                     <i class="fas fa-play me-1"></i>查看录音
                                 </button>
                             </div>
                         </div>
                         <!-- 内联编辑表单 -->
-                        <div class="edit-form">
-                            <div class="form-group">
+                        <div class="edit-form" id="edit-form-${record.id}" style="display: none;">
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">联系结果</label>
+                                    <select class="form-control" id="edit-contact-result-${record.id}">
+                                        <option value="已接通" ${record.contactResult === '已接通' ? 'selected' : ''}>已接通</option>
+                                        <option value="未接通" ${record.contactResult === '未接通' ? 'selected' : ''}>未接通</option>
+                                        <option value="拒接" ${record.contactResult === '拒接' ? 'selected' : ''}>拒接</option>
+                                        <option value="占线" ${record.contactResult === '占线' ? 'selected' : ''}>占线</option>
+                                        <option value="关机" ${record.contactResult === '关机' ? 'selected' : ''}>关机</option>
+                                        <option value="空号" ${record.contactResult === '空号' ? 'selected' : ''}>空号</option>
+                                        <option value="其他" ${record.contactResult === '其他' ? 'selected' : ''}>其他</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">执行人员</label>
+                                    <select class="form-control" id="edit-staff-${record.id}">
+                                        <option value="">正在加载...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group mt-2">
                                 <label class="form-label">随访内容</label>
-                                <textarea class="form-control" rows="3" placeholder="请修改随访内容...">${record.content || ''}</textarea>
+                                <textarea class="form-control tinymce-editor" id="edit-content-${record.id}" rows="4" placeholder="请修改随访内容...">${record.content || ''}</textarea>
                             </div>
                             <div class="form-actions">
                                 <button class="btn-cancel" onclick="hideEditForm(${record.id})">
@@ -646,11 +661,7 @@
                                 </div>
                             </div>
                             <div class="row g-2 mb-2">
-                                <div class="col-12 col-lg-4">
-                                    <label class="form-label">通话时长（分钟）</label>
-                                    <input type="number" class="form-control" name="callDuration" min="0" max="120" placeholder="仅电话联系时填写">
-                                </div>
-                                <div class="col-12 col-lg-4">
+                                <div class="col-12 col-lg-6">
                                     <label class="form-label">客户配合度</label>
                                     <select class="form-select" name="customerCooperation">
                                         <option value="">请选择配合度</option>
@@ -661,7 +672,7 @@
                                         <option value="1">很不配合 (1分)</option>
                                     </select>
                                 </div>
-                                <div class="col-12 col-lg-4">
+                                <div class="col-12 col-lg-6">
                                     <label class="form-label">执行人员 <span class="text-danger">*</span></label>
                                     <select class="form-select" name="staffId" required>
                                         <option value="">正在加载...</option>
@@ -671,7 +682,7 @@
                             
                             <div class="mb-2">
                                 <label class="form-label">随访内容 <span class="text-danger">*</span></label>
-                                <textarea class="form-control" name="content" rows="4" 
+                                <textarea class="form-control tinymce-editor" name="content" rows="4" 
                                     placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息..." required></textarea>
                             </div>
                             
@@ -4279,7 +4290,6 @@
         // 获取表单数据（手动获取，避免FormData构造错误）
         const contactMethod = form.querySelector('select[name="contactMethod"]')?.value;
         const contactResult = form.querySelector('select[name="contactResult"]')?.value;
-        const callDuration = form.querySelector('input[name="callDuration"]')?.value;
         const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
         const staffId = form.querySelector('select[name="staffId"]')?.value;
         const content = form.querySelector('textarea[name="content"]')?.value?.trim();
@@ -4308,10 +4318,6 @@
         };
         
         // 可选字段
-        if (callDuration) {
-            recordData.call_duration = parseInt(callDuration) * 60; // 转换为秒
-        }
-        
         if (customerCooperation) {
             recordData.customer_cooperation = parseInt(customerCooperation);
         }
@@ -4506,6 +4512,12 @@
             const staffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
             console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
             
+            // 等待一下确保DOM更新完成
+            setTimeout(() => {
+                const updatedStaffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
+                console.log('📝 延迟后找到执行人员下拉框:', updatedStaffSelects.length, '个');
+            }, 500);
+            
             if (staffSelects.length === 0) {
                 console.warn('⚠️ 没有找到执行人员下拉框，可能DOM还未加载完成');
                 return;
@@ -4530,6 +4542,14 @@
                         // 触发change事件确保UI更新
                         const event = new Event('change', { bubbles: true });
                         select.dispatchEvent(event);
+                        
+                        // 再次确认是否选中成功
+                        setTimeout(() => {
+                            if (select.value !== String(cid)) {
+                                console.warn('第一次设置失败，重试设置默认用户');
+                                select.value = String(cid);
+                            }
+                        }, 200);
                     }
                 }
                 console.log(`✅ 第${index + 1}个下拉框更新完成，默认选中:`, currentUser?.real_name || currentUser?.name || '无');
@@ -4544,6 +4564,122 @@
             });
         }
     };
+    
+    // ============= 编辑随访记录功能 =============
+    
+    /**
+     * 编辑随访记录
+     */
+    window.editFollowupRecord = async function(recordId) {
+        console.log('编辑随访记录，ID:', recordId);
+        
+        try {
+            // 隐藏表格，显示编辑表单
+            const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
+            if (recordCard) {
+                const table = recordCard.querySelector('.field-table');
+                const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
+                
+                if (table && editForm) {
+                    table.style.display = 'none';
+                    editForm.style.display = 'block';
+                    
+                    // 加载人员选项到编辑表单
+                    await loadStaffToEditForm(recordId);
+                }
+            }
+        } catch (error) {
+            console.error('编辑随访记录失败:', error);
+            showMessage('编辑失败: ' + error.message, 'error');
+        }
+    };
+    
+    /**
+     * 隐藏编辑表单
+     */
+    window.hideEditForm = function(recordId) {
+        const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
+        if (recordCard) {
+            const table = recordCard.querySelector('.field-table');
+            const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
+            
+            if (table && editForm) {
+                table.style.display = 'table';
+                editForm.style.display = 'none';
+            }
+        }
+    };
+    
+    /**
+     * 保存编辑的随访记录
+     */
+    window.saveEditedRecord = async function(recordId) {
+        try {
+            const contactResult = document.getElementById(`edit-contact-result-${recordId}`).value;
+            const staffId = document.getElementById(`edit-staff-${recordId}`).value;
+            const content = document.getElementById(`edit-content-${recordId}`).value;
+            
+            if (!contactResult || !content || !staffId) {
+                showMessage('请填写所有必填字段', 'warning');
+                return;
+            }
+            
+            const response = await fetch(`/api/followup-records/${recordId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    contactResult: contactResult,
+                    staffId: parseInt(staffId),
+                    content: content
+                })
+            });
+            
+            if (response.ok) {
+                showMessage('随访记录更新成功', 'success');
+                // 刷新数据
+                if (typeof window.loadAndRenderTasks === 'function') {
+                    await window.loadAndRenderTasks();
+                }
+            } else {
+                throw new Error('更新失败');
+            }
+        } catch (error) {
+            console.error('保存编辑记录失败:', error);
+            showMessage('保存失败: ' + error.message, 'error');
+        }
+    };
+    
+    /**
+     * 加载人员到编辑表单
+     */
+    async function loadStaffToEditForm(recordId) {
+        try {
+            const response = await fetch('/api/users');
+            if (response.ok) {
+                const result = await response.json();
+                let users = [];
+                if (Array.isArray(result)) {
+                    users = result;
+                } else if (result.data && Array.isArray(result.data)) {
+                    users = result.data;
+                }
+                
+                const staffSelect = document.getElementById(`edit-staff-${recordId}`);
+                if (staffSelect && users.length > 0) {
+                    const staffOptions = users.map(user => {
+                        const userId = user.ID || user.id;
+                        const userName = user.real_name || user.realName || user.name || user.username;
+                        return `<option value="${userId}">${userName}</option>`;
+                    }).join('');
+                    staffSelect.innerHTML = '<option value="">请选择执行人员</option>' + staffOptions;
+                }
+            }
+        } catch (error) {
+            console.error('加载编辑表单人员列表失败:', error);
+        }
+    }
     
     // ============= 筛选功能 =============
     
