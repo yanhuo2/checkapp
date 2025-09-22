@@ -26,9 +26,7 @@ import { OrderIdsQueryDto } from "./dto/order-ids-query.dto";
 @ApiTags("order")
 @Controller("api/orders")
 export class OrderController {
-  constructor(
-    private readonly orderService: OrderService
-  ) {}
+  constructor(private readonly orderService: OrderService) {}
 
   @Post()
   @ApiOperation({ summary: "Create a new order" })
@@ -66,7 +64,7 @@ export class OrderController {
     type: [Order],
   })
   @ApiResponse({ status: 500, description: "Internal server error" })
-  async findAll(@Query('customerId') customerId?: string): Promise<Order[]> {
+  async findAll(@Query("customerId") customerId?: string): Promise<Order[]> {
     try {
       if (customerId) {
         return this.orderService.findByCustomerId(customerId);
@@ -406,31 +404,10 @@ export class OrderController {
       const result = await this.orderService.executeQuery(query, [order.ID]);
 
       if (!result || result.length === 0 || !result[0].ReportURL) {
-        // 如果没有找到报告，尝试直接从Review表查询
-        const directQuery = `
-          SELECT ID, ReportURL 
-          FROM Review
-          WHERE OrderID = ?
-        `;
-
-        const directResult = await this.orderService.executeQuery(directQuery, [
-          order.ID,
-        ]);
-
-        if (
-          !directResult ||
-          directResult.length === 0 ||
-          !directResult[0].ReportURL
-        ) {
-          throw new HttpException(
-            `订单 ${id} 没有关联的报告`,
-            HttpStatus.NOT_FOUND
-          );
-        }
-
-        const reportUrl = directResult[0].ReportURL;
-        console.log(`订单ID: ${id} 的报告URL (直接查询):`, reportUrl);
-        return { reportUrl };
+        throw new HttpException(
+          `订单 ${id} 没有关联的报告`,
+          HttpStatus.NOT_FOUND
+        );
       }
 
       const reportUrl = result[0].ReportURL;
@@ -496,7 +473,9 @@ export class OrderController {
   @ApiResponse({ status: 500, description: "Internal server error" })
   async getLatestOrderByCustomerId(@Param("customerId") customerId: string) {
     try {
-      const order = await this.orderService.getLatestOrderByCustomerId(parseInt(customerId));
+      const order = await this.orderService.getLatestOrderByCustomerId(
+        parseInt(customerId)
+      );
       return {
         code: 200,
         message: "获取最新订单信息成功",
@@ -517,14 +496,14 @@ export class OrderController {
   @Get("followup-task-dict/:orderId")
   @ApiOperation({
     summary: "根据订单ID获取随访任务字典信息",
-    description: "通过订单ID查询对应的随访任务字典ID和名称"
+    description: "通过订单ID查询对应的随访任务字典ID和名称",
   })
   @ApiParam({
     name: "orderId",
     description: "订单ID",
     required: true,
     type: "number",
-    example: 12345
+    example: 12345,
   })
   @ApiResponse({
     status: 200,
@@ -538,16 +517,21 @@ export class OrderController {
           properties: {
             orderId: { type: "number", description: "订单ID" },
             dictId: { type: "number", description: "字典ID" },
-            dictName: { type: "string", description: "字典名称" }
-          }
+            dictName: { type: "string", description: "字典名称" },
+          },
         },
-        message: { type: "string" }
-      }
-    }
+        message: { type: "string" },
+      },
+    },
   })
-  @ApiResponse({ status: 404, description: "未找到对应的随访任务记录或字典记录" })
+  @ApiResponse({
+    status: 404,
+    description: "未找到对应的随访任务记录或字典记录",
+  })
   @ApiResponse({ status: 500, description: "服务器内部错误" })
-  async getFollowupTaskDictByOrderId(@Param("orderId") orderId: string): Promise<{
+  async getFollowupTaskDictByOrderId(
+    @Param("orderId") orderId: string
+  ): Promise<{
     success: boolean;
     data: {
       orderId: number;
@@ -557,21 +541,25 @@ export class OrderController {
     message: string;
   }> {
     try {
-      const result = await this.orderService.getFollowupTaskDictByOrderId(parseInt(orderId));
-      
+      const result = await this.orderService.getFollowupTaskDictByOrderId(
+        parseInt(orderId)
+      );
+
       return {
         success: true,
         data: result,
-        message: "获取随访任务字典信息成功"
+        message: "获取随访任务字典信息成功",
       };
     } catch (error) {
-      const statusCode = error.message.includes("未找到") ? HttpStatus.NOT_FOUND : HttpStatus.INTERNAL_SERVER_ERROR;
-      
+      const statusCode = error.message.includes("未找到")
+        ? HttpStatus.NOT_FOUND
+        : HttpStatus.INTERNAL_SERVER_ERROR;
+
       throw new HttpException(
         {
           success: false,
           data: null,
-          message: error.message || "获取随访任务字典信息失败"
+          message: error.message || "获取随访任务字典信息失败",
         },
         statusCode
       );
@@ -604,28 +592,28 @@ export class OrderController {
           apiId: 1,
         },
       },
-      "最近7天": {
+      最近7天: {
         value: {
           days: 7,
-          diffdays: 0
+          diffdays: 0,
         },
       },
       "最近7天（不包含今天）": {
         value: {
           days: 7,
-          diffdays: 1
+          diffdays: 1,
         },
       },
       "最近30天-特定医院": {
         value: {
           days: 30,
           diffdays: 0,
-          apiId: 2
+          apiId: 2,
         },
       },
       "默认（昨天）-特定医院": {
         value: {
-          apiId: 1
+          apiId: 1,
         },
       },
     },
@@ -767,7 +755,9 @@ export class OrderController {
   }> {
     try {
       const result =
-        await this.orderService.batchProcessOrdersHealthRecordByIds(orderIdsQuery);
+        await this.orderService.batchProcessOrdersHealthRecordByIds(
+          orderIdsQuery
+        );
 
       return {
         success: true,
@@ -785,5 +775,4 @@ export class OrderController {
       );
     }
   }
-
 }

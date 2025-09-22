@@ -6,10 +6,7 @@ import { CustomerMedicalHistory } from "../medical-history/entities/medical-hist
 import { CustomerMedication } from "../medication/entities/medication.entity";
 import { CustomerLifestyleDetail } from "../lifestyle/entities/lifestyle.entity";
 import { PhysicalExamRecordEntity } from "../data-sync/entities/physical-exam-record.entity";
-import { Exam } from "../exam/entities/exam.entity";
-import { ExamDetails } from "../exam/entities/exam-details.entity";
 import { SurveyResponse } from "../survey-response/entities/survey-response.entity";
-import { Dictionary } from "../dictionary/entities/dictionary.entity";
 
 @Injectable()
 export class HealthRecordService {
@@ -26,14 +23,8 @@ export class HealthRecordService {
     private readonly lifestyleRepository: Repository<CustomerLifestyleDetail>,
     @InjectRepository(PhysicalExamRecordEntity)
     private readonly physicalExamRepository: Repository<PhysicalExamRecordEntity>,
-    @InjectRepository(Exam)
-    private readonly examRepository: Repository<Exam>,
-    @InjectRepository(ExamDetails)
-    private readonly examDetailsRepository: Repository<ExamDetails>,
     @InjectRepository(SurveyResponse)
     private readonly surveyRepository: Repository<SurveyResponse>,
-    @InjectRepository(Dictionary)
-    private readonly dictionaryRepository: Repository<Dictionary>,
     private readonly connection: Connection
   ) {}
 

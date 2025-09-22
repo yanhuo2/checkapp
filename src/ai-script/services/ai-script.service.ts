@@ -115,21 +115,20 @@ export class AiScriptService {
       }
 
       // 2. 根据最新订单ID获取健康记录数据
-      const res =
-        await this.healthRecordService.getHealthRecordByOrder(
-          latestOrder.ID, // 订单ID转换为字符串
-          {
-            includeBasicInfo: true,
-            includeMedicalHistory: true,
-            includeMedication: true,
-            includeLifestyle: true,
-            includePhysicalExam: true,
-            includeExam: true,
-            includeSurvey: true,
-            includeSummaries: true,
-            includeSummariesAiDify: true,
-          }
-        );
+      const res = await this.healthRecordService.getHealthRecordByOrder(
+        latestOrder.ID, // 订单ID转换为字符串
+        {
+          includeBasicInfo: true,
+          includeMedicalHistory: true,
+          includeMedication: true,
+          includeLifestyle: true,
+          includePhysicalExam: true,
+          includeExam: true,
+          includeSurvey: true,
+          includeSummaries: true,
+          includeSummariesAiDify: true,
+        }
+      );
 
       // 整合订单时间
       const healthRecordResult = {
@@ -172,7 +171,7 @@ export class AiScriptService {
       const scriptRecord = await this.create({
         customerId: parseInt(customerId),
         followupTypeId: typeId, // 使用typeId而不是转换followupType
-        generatedContent: aiResult,
+        generatedContent: aiResult ?? "",
         operatorId: 1, // 默认操作员ID，可以根据需要调整
         operatorName: "系统",
       });

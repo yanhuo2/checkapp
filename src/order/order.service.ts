@@ -1,37 +1,23 @@
 import { Injectable, Logger, Inject, forwardRef } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import {
-  Repository,
-  Connection,
-  SelectQueryBuilder,
-  Brackets,
-  In,
-} from "typeorm";
+import { Repository, Connection, In } from "typeorm";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
 import { Order } from "./entities/order.entity";
 import { PaginatedResponseDto } from "./dto/pagination.dto";
-
-import { OrderCustomPrompt } from "./entities/order-custom-prompt.entity";
-import { Customer } from "../customer/entities/customer.entity";
-import { Advice } from "../advice/entities/advice.entity";
-import { AdviceModule } from "../advice-module/entities/advice-module.entity";
-import { User } from "../user/entities/user.entity";
-import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
 import { SummaryAiDify } from "./entities/summary_aidify.entity";
 import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 import { DifyApiService } from "../dify/dify-api.service";
 import { HealthRecordService } from "../health-record/health-record.service";
 import { AiScriptService } from "../ai-script/services/ai-script.service";
-import { TimeRangeQueryDto, TimeRange } from "./dto/time-range-query.dto";
+import { TimeRangeQueryDto } from "./dto/time-range-query.dto";
 import {
   JOB_TYPES,
   QUEUE_CONFIG,
   getQueueNames,
 } from "../common/queue/queue.constants";
 import { HealthRecordProcessJob } from "./processors/health-record.processor";
-import { FollowupTaskGenerationJob } from "../followup-task/processors/followup-task-generation.processor";
 
 @Injectable()
 export class OrderService {
@@ -42,24 +28,11 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    @InjectRepository(OrderCustomPrompt)
-    private readonly orderCustomPromptRepository: Repository<OrderCustomPrompt>,
-    @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>,
-    @InjectRepository(Advice)
-    private readonly adviceRepository: Repository<Advice>,
-    @InjectRepository(AdviceModule)
-    private readonly adviceModuleRepository: Repository<AdviceModule>,
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
-    @InjectRepository(HospitalSystemApi)
-    private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     @InjectRepository(SummaryRecheck)
     private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     private readonly connection: Connection,
-
     private readonly difyApiService: DifyApiService,
     private readonly configService: ConfigService,
     @Inject(forwardRef(() => HealthRecordService))
@@ -67,9 +40,7 @@ export class OrderService {
     @Inject(forwardRef(() => AiScriptService))
     private readonly aiScriptService: AiScriptService,
     @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>,
-    @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
-    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>
+    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>
   ) {}
 
   async create(order: Partial<Order>): Promise<Order> {
@@ -1266,15 +1237,18 @@ export class OrderService {
         // 处理复查记录
         if (summary.rechecks && Array.isArray(summary.rechecks)) {
           for (const recheck of summary.rechecks) {
-            const isAiGenerated = recheck.id === "AI生成";
+            //const isAiGenerated = recheck.id.toLowerCase().includes("ai");
+            const isNaN = Number.isNaN(Number.parseInt(recheck.id));
 
-            if (isAiGenerated) {
+            if (isNaN) {
               //检查months及union_name字段
               if (recheck.months && recheck.union_name) {
                 // AI生成的数据进行插入
                 const recheckEntity = new SummaryRecheck();
                 recheckEntity.summaryId = parseInt(summary.summaryId);
-                recheckEntity.months = recheck.months;
+                recheckEntity.months = Number.isNaN(recheck.months)
+                  ? 0
+                  : recheck.months;
                 recheckEntity.unionNames = recheck.union_name;
                 recheckEntity.recommendedDepartments =
                   recheck.recommended_departments || "";
