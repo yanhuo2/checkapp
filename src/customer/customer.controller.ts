@@ -10,7 +10,9 @@ import {
   HttpStatus,
   Query,
   NotFoundException,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -400,6 +402,64 @@ export class CustomerController {
     } catch (error) {
       throw new HttpException(
         error.message || '获取客户列表失败',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Get('api/customers/export')
+  @ApiOperation({ summary: '导出客户列表Excel文件' })
+  @ApiResponse({ status: 200, description: '成功导出Excel文件' })
+  async exportCustomersToExcel(
+    @Res() res: Response,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('moduleId') moduleId?: string,
+    @Query('doctorId') doctorId?: string,
+    @Query('customerName') customerName?: string,
+    @Query('customerPhone') customerPhone?: string,
+    @Query('orderType') orderType?: string,
+    @Query('groupName') groupName?: string,
+    @Query('diagnosisName') diagnosisName?: string,
+    @Query('gender') gender?: string,
+    @Query('minAge') minAge?: string,
+    @Query('maxAge') maxAge?: string,
+    @Query('hospitalName') hospitalName?: string,
+    @Query('followupStatus') followupStatus?: string,
+  ) {
+    try {
+      const excelBuffer = await this.customerService.exportCustomersToExcel({
+        startDate,
+        endDate,
+        moduleId,
+        doctorId,
+        customerName,
+        customerPhone,
+        orderType,
+        groupName,
+        diagnosisName,
+        gender,
+        minAge,
+        maxAge,
+        hospitalName,
+        followupStatus,
+      });
+
+      // 生成文件名
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+      const fileName = `customer_list_${timestamp}.xlsx`;
+      const encodedFileName = encodeURIComponent(`客户列表_${timestamp}.xlsx`);
+
+      // 设置响应头
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"; filename*=UTF-8''${encodedFileName}`);
+      res.setHeader('Content-Length', Buffer.byteLength(excelBuffer));
+
+      // 发送文件
+      res.send(excelBuffer);
+    } catch (error) {
+      throw new HttpException(
+        error.message || '导出Excel文件失败',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

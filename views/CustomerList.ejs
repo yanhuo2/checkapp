@@ -137,10 +137,15 @@
                 <small class="text-muted">客户信息查询与管理</small>
               </div>
               <div class="col-md-4 text-end">
-                <button class="btn btn-outline-primary btn-sm" type="button" id="search-toggle-btn"
-                  onclick="toggleSearchPanel()">
-                  <i class="fas fa-filter me-2"></i>高级搜索
-                </button>
+                <div class="btn-group" role="group">
+                  <button class="btn btn-success btn-sm me-2 rounded-pill" type="button" onclick="exportCustomersToExcel()">
+                    <i class="fas fa-file-excel me-1"></i>导出Excel
+                  </button>
+                  <button class="btn btn-outline-primary btn-sm rounded-pill" type="button" id="search-toggle-btn"
+                    onclick="toggleSearchPanel()">
+                    <i class="fas fa-filter me-2"></i>高级搜索
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -266,6 +271,40 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Excel导出进度模态框 -->
+    <div class="modal fade" id="exportProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="exportProgressModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-info text-white">
+            <h5 class="modal-title" id="exportProgressModalLabel">
+              <i class="fas fa-file-excel me-2"></i>正在导出Excel文件
+            </h5>
+          </div>
+          <div class="modal-body text-center">
+            <div class="mb-3">
+              <div class="spinner-border text-info" role="status">
+                <span class="visually-hidden">导出中...</span>
+              </div>
+            </div>
+            <div class="mb-3">
+              <div class="progress" style="height: 20px;">
+                <div class="progress-bar bg-info progress-bar-striped progress-bar-animated" role="progressbar" id="exportProgressBar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+              </div>
+            </div>
+            <div id="exportStatusText" class="text-muted">
+              正在准备导出数据...
+            </div>
+            <div id="exportTimeRemaining" class="text-muted small mt-2">
+              <!-- 预估剩余时间将显示在这里 -->
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="cancelExportBtn" onclick="cancelExport()">取消导出</button>
           </div>
         </div>
       </div>
@@ -1412,6 +1451,215 @@
           console.error('加载负责人员失败:', error);
           const select = document.getElementById('followupStaff');
           select.innerHTML = '<option value="">加载失败，请刷新重试</option>';
+        }
+      }
+
+      // Excel导出相关变量
+      let exportController = null; // 导出控制器，用于取消导出
+      let exportStartTime = null; // 导出开始时间
+
+      // 导出客户列表到Excel
+      async function exportCustomersToExcel() {
+        try {
+          // 获取当前搜索条件
+          function getElementValue(id) {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+          }
+
+          const filters = {
+            customerName: getElementValue('filter-customer-name'),
+            customerPhone: getElementValue('filter-customer-phone'),
+            gender: getElementValue('filter-gender'),
+            orderType: getElementValue('filter-order-type'),
+            minAge: getElementValue('filter-min-age'),
+            maxAge: getElementValue('filter-max-age'),
+            groupName: getElementValue('filter-group-name'),
+            diagnosisName: getElementValue('filter-diagnosis'),
+            startDate: getElementValue('filter-start-date'),
+            endDate: getElementValue('filter-end-date')
+          };
+
+          // 如果没有设置结束日期，使用默认值
+          if (!filters.endDate) {
+            filters.endDate = '2030-12-31';
+          }
+
+          // 显示当前数据量和导出确认
+          const hasActiveFilters = Object.values(filters).some(value => value && value !== '2030-12-31');
+          const filterDescription = hasActiveFilters 
+            ? '当前筛选条件下的' 
+            : '全部';
+
+          let confirmMessage = `确定要导出${filterDescription}客户数据吗？\n\n`;
+          confirmMessage += `当前显示记录数: ${totalRecords} 条\n`;
+          confirmMessage += `导出将包含所有字段信息，包括完整的诊断结果\n\n`;
+          
+          if (totalRecords > 10000) {
+            confirmMessage += `⚠️ 数据量较大，导出可能需要较长时间\n`;
+          }
+          
+          if (!hasActiveFilters) {
+            confirmMessage += `⚠️ 未设置任何筛选条件，将导出所有客户数据\n`;
+          }
+          
+          confirmMessage += `\n导出限制: 最多支持 50,000 条记录`;
+
+          if (!confirm(confirmMessage)) {
+            return;
+          }
+
+          // 显示导出进度模态框
+          const exportModal = new bootstrap.Modal(document.getElementById('exportProgressModal'));
+          exportModal.show();
+
+          // 重置进度
+          updateExportProgress(0, '正在准备导出数据...');
+          exportStartTime = Date.now();
+
+          // 创建AbortController用于取消请求
+          exportController = new AbortController();
+
+          // 构建查询参数
+          const params = new URLSearchParams();
+          Object.entries(filters).forEach(([key, value]) => {
+            if (value) {
+              params.append(key, value);
+            }
+          });
+
+          const exportUrl = `/api/customers/export?${params.toString()}`;
+
+          // 模拟进度更新（因为实际下载进度难以准确获取）
+          const progressInterval = setInterval(() => {
+            const currentProgress = parseInt(document.getElementById('exportProgressBar').getAttribute('aria-valuenow'));
+            if (currentProgress < 90) {
+              const increment = Math.random() * 15 + 5; // 随机增加5-20%
+              const newProgress = Math.min(currentProgress + increment, 90);
+              updateExportProgress(newProgress, '正在生成Excel文件...');
+            }
+          }, 500);
+
+          // 发起导出请求
+          const response = await fetch(exportUrl, {
+            method: 'GET',
+            signal: exportController.signal,
+            headers: {
+              'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+          });
+
+          clearInterval(progressInterval);
+
+          if (!response.ok) {
+            throw new Error(`导出失败: ${response.status} ${response.statusText}`);
+          }
+
+          // 更新进度到100%
+          updateExportProgress(100, '文件生成完成，正在下载...');
+
+          // 获取文件内容
+          const blob = await response.blob();
+
+          // 获取文件名（从响应头中获取或使用默认名称）
+          const contentDisposition = response.headers.get('Content-Disposition');
+          let fileName = '客户列表.xlsx';
+          if (contentDisposition) {
+            const fileNameMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/);
+            if (fileNameMatch) {
+              fileName = decodeURIComponent(fileNameMatch[1]);
+            } else {
+              const simpleMatch = contentDisposition.match(/filename="([^"]+)"/);
+              if (simpleMatch) {
+                fileName = simpleMatch[1];
+              }
+            }
+          }
+
+          // 创建下载链接
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          
+          // 清理
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+
+          // 关闭模态框
+          exportModal.hide();
+
+          // 显示成功消息
+          const fileSize = (blob.size / 1024 / 1024).toFixed(2);
+          const duration = ((Date.now() - exportStartTime) / 1000).toFixed(1);
+          alert(`导出成功！\n文件大小: ${fileSize} MB\n耗时: ${duration} 秒`);
+
+        } catch (error) {
+          console.error('导出Excel失败:', error);
+          
+          // 关闭模态框
+          const exportModal = bootstrap.Modal.getInstance(document.getElementById('exportProgressModal'));
+          if (exportModal) {
+            exportModal.hide();
+          }
+
+          if (error.name === 'AbortError') {
+            alert('导出已取消');
+          } else {
+            alert('导出失败: ' + error.message);
+          }
+        } finally {
+          exportController = null;
+          exportStartTime = null;
+        }
+      }
+
+      // 更新导出进度
+      function updateExportProgress(percentage, statusText) {
+        const progressBar = document.getElementById('exportProgressBar');
+        const statusElement = document.getElementById('exportStatusText');
+        const timeElement = document.getElementById('exportTimeRemaining');
+
+        if (progressBar) {
+          progressBar.style.width = percentage + '%';
+          progressBar.setAttribute('aria-valuenow', percentage);
+          progressBar.textContent = Math.round(percentage) + '%';
+        }
+
+        if (statusElement) {
+          statusElement.textContent = statusText;
+        }
+
+        // 计算预估剩余时间
+        if (timeElement && exportStartTime && percentage > 5) {
+          const elapsed = (Date.now() - exportStartTime) / 1000; // 秒
+          const estimatedTotal = elapsed / (percentage / 100);
+          const remaining = estimatedTotal - elapsed;
+          
+          if (remaining > 0 && percentage < 95) {
+            if (remaining > 60) {
+              timeElement.textContent = `预估剩余时间: ${Math.ceil(remaining / 60)} 分钟`;
+            } else {
+              timeElement.textContent = `预估剩余时间: ${Math.ceil(remaining)} 秒`;
+            }
+          } else {
+            timeElement.textContent = '';
+          }
+        }
+      }
+
+      // 取消导出
+      function cancelExport() {
+        if (exportController) {
+          exportController.abort();
+          exportController = null;
+        }
+        
+        const exportModal = bootstrap.Modal.getInstance(document.getElementById('exportProgressModal'));
+        if (exportModal) {
+          exportModal.hide();
         }
       }
 

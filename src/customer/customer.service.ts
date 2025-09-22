@@ -2,6 +2,7 @@ import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection } from "typeorm";
 import { Customer, CustomerPhone } from "./entities/customer.entity";
+import * as ExcelJS from 'exceljs';
 
 @Injectable()
 export class CustomerService {
@@ -624,7 +625,11 @@ export class CustomerService {
         countQuery = `
           SELECT COUNT(DISTINCT c.ID) as total
           FROM Customer c
-          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN (
+            SELECT Customer_ID, MIN(Phone) AS Phone
+            FROM Customer_Phone
+            GROUP BY Customer_ID
+          ) cp ON c.ID = cp.Customer_ID
           LEFT JOIN (
             SELECT o.Customer_ID, MAX(o.Order_Time) as max_time
             FROM Orders o
@@ -697,7 +702,11 @@ export class CustomerService {
           ) latest_times
           INNER JOIN Orders o ON latest_times.Customer_ID = o.Customer_ID AND latest_times.max_time = o.Order_Time
           INNER JOIN Customer c ON o.Customer_ID = c.ID
-          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN (
+            SELECT Customer_ID, MIN(Phone) AS Phone
+            FROM Customer_Phone
+            GROUP BY Customer_ID
+          ) cp ON c.ID = cp.Customer_ID
           LEFT JOIN Hospital_System_Api hsa ON o.api_id = hsa.ID
           ORDER BY o.Order_Time DESC, c.ID DESC
         `;
@@ -725,7 +734,11 @@ export class CustomerService {
             latest_order.api_id,
             COALESCE(hsa.name, '-') as data_source_name
           FROM Customer c
-          LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN (
+            SELECT Customer_ID, MIN(Phone) AS Phone
+            FROM Customer_Phone
+            GROUP BY Customer_ID
+          ) cp ON c.ID = cp.Customer_ID
           LEFT JOIN (
             SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
             FROM Orders o
@@ -948,7 +961,11 @@ export class CustomerService {
           c.gender,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age
         FROM Customer c
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+          LEFT JOIN (
+            SELECT Customer_ID, MIN(Phone) AS Phone
+            FROM Customer_Phone
+            GROUP BY Customer_ID
+          ) cp ON c.ID = cp.Customer_ID
         WHERE c.name IS NOT NULL
         AND (c.name LIKE ? OR cp.Phone LIKE ?)
         ORDER BY c.name ASC
@@ -1114,5 +1131,353 @@ export class CustomerService {
       )`,
       params: [`%${diagnosisName}%`],
     };
+  }
+
+  /**
+   * 导出客户列表到Excel
+   */
+  async exportCustomersToExcel(filters: {
+    startDate?: string;
+    endDate?: string;
+    moduleId?: string;
+    doctorId?: string;
+    customerName?: string;
+    customerPhone?: string;
+    orderType?: string;
+    groupName?: string;
+    diagnosisName?: string;
+    gender?: string;
+    minAge?: string;
+    maxAge?: string;
+    hospitalName?: string;
+    followupStatus?: string;
+  }): Promise<Buffer> {
+    const startTime = Date.now();
+    let totalRecords = 0;
+    
+    try {
+      this.logger.log('开始导出客户列表到Excel');
+      
+      // 确保导出使用和页面完全相同的查询逻辑
+      // 使用10条记录进行估算，而不是1条，获得更准确的统计
+      const estimateResult = await this.getCustomersByDate(
+        filters.startDate,
+        filters.endDate,
+        filters.moduleId,
+        filters.doctorId,
+        filters.customerName,
+        filters.customerPhone,
+        filters.orderType,
+        filters.groupName,
+        filters.diagnosisName,
+        filters.gender,
+        filters.minAge,
+        filters.maxAge,
+        filters.hospitalName,
+        filters.followupStatus,
+        1,
+        10 // 获取10条数据用于估算，更准确
+      );
+
+      const estimatedTotal = estimateResult.pagination?.total || 0;
+      totalRecords = estimatedTotal;
+      
+      this.logger.log(`数据总量估算 - 使用查询条件: startDate=${filters.startDate}, endDate=${filters.endDate}, 其他筛选条件数量: ${Object.values(filters).filter(v => v && v !== '').length - 2}`);
+      this.logger.log(`估算结果: ${estimatedTotal} 条记录`);
+      
+      // 设置导出限制
+      const MAX_EXPORT_RECORDS = 50000; // 最大导出5万条记录
+      if (totalRecords > MAX_EXPORT_RECORDS) {
+        throw new Error(`数据量过大，当前查询结果有 ${totalRecords} 条记录，超过最大导出限制 ${MAX_EXPORT_RECORDS} 条。请增加筛选条件以减少数据量。`);
+      }
+
+      if (totalRecords === 0) {
+        throw new Error('没有找到符合条件的数据，请检查筛选条件。');
+      }
+
+      this.logger.log(`预计导出 ${totalRecords} 条记录`);
+      
+      // 创建工作簿
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = '健康管理系统';
+      workbook.created = new Date();
+      workbook.modified = new Date();
+
+      // 创建工作表
+      const worksheet = workbook.addWorksheet('客户列表');
+
+      // 设置列定义
+      worksheet.columns = [
+        { header: '序号', key: 'serialNumber', width: 8 },
+        { header: '客户姓名', key: 'name', width: 15 },
+        { header: '手机号', key: 'phone', width: 15 },
+        { header: '性别', key: 'gender', width: 8 },
+        { header: '年龄', key: 'age', width: 8 },
+        { header: '出生日期', key: 'birthday', width: 12 },
+        { header: '体检时间', key: 'checkDate', width: 20 },
+        { header: '订单类型', key: 'orderType', width: 15 },
+        { header: '团检组织', key: 'groupName', width: 20 },
+        { header: '数据来源', key: 'dataSource', width: 20 },
+        { header: '诊断结果', key: 'diagnosisNames', width: 50 },
+        { header: '健康管理模块', key: 'adviceModule', width: 20 },
+        { header: '客户ID', key: 'customerId', width: 12 },
+      ];
+
+      // 设置表头样式
+      const headerRow = worksheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: '366092' }
+      };
+      headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+      headerRow.height = 25;
+
+      // 分批获取所有数据（避免内存问题）
+      const batchSize = 1000;
+      let currentPage = 1;
+      let hasMoreData = true;
+      let serialNumber = 1;
+
+      while (hasMoreData) {
+        this.logger.log(`正在导出第 ${currentPage} 批数据...`);
+        
+        const result = await this.getCustomersByDate(
+          filters.startDate,
+          filters.endDate,
+          filters.moduleId,
+          filters.doctorId,
+          filters.customerName,
+          filters.customerPhone,
+          filters.orderType,
+          filters.groupName,
+          filters.diagnosisName,
+          filters.gender,
+          filters.minAge,
+          filters.maxAge,
+          filters.hospitalName,
+          filters.followupStatus,
+          currentPage,
+          batchSize
+        );
+
+        if (!result.data || result.data.length === 0) {
+          hasMoreData = false;
+          break;
+        }
+
+        // 处理当前批次的数据
+        for (const customer of result.data) {
+          // 计算年龄
+          let age = '';
+          if (customer.birthday) {
+            const birthDate = new Date(customer.birthday);
+            const today = new Date();
+            let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+              calculatedAge--;
+            }
+            age = calculatedAge + '岁';
+          }
+
+          // 格式化性别
+          let genderDisplay = customer.gender || '';
+          if (genderDisplay === 'M' || genderDisplay === 'm') {
+            genderDisplay = '男';
+          } else if (genderDisplay === 'F' || genderDisplay === 'f') {
+            genderDisplay = '女';
+          }
+
+          // 格式化体检时间
+          let checkDate = '';
+          if (customer.Check_Date) {
+            try {
+              const date = new Date(customer.Check_Date);
+              if (!isNaN(date.getTime())) {
+                checkDate = date.toISOString().slice(0, 19).replace('T', ' ');
+              }
+            } catch (e) {
+              checkDate = customer.Check_Date.toString();
+            }
+          }
+
+          // 格式化出生日期
+          let birthday = '';
+          if (customer.birthday) {
+            try {
+              const date = new Date(customer.birthday);
+              if (!isNaN(date.getTime())) {
+                birthday = date.toISOString().slice(0, 10);
+              }
+            } catch (e) {
+              birthday = customer.birthday.toString();
+            }
+          }
+
+          // 完整显示诊断结果（每个诊断换行显示）
+          let fullDiagnosisNames = customer.diagnosisNames || '';
+          if (fullDiagnosisNames && fullDiagnosisNames !== '-') {
+            // 将各种分隔符替换为换行符
+            fullDiagnosisNames = fullDiagnosisNames
+              .split(/[，,、；;]/)
+              .filter(d => d.trim())
+              .map(d => d.trim())
+              .join('\n');
+          }
+
+          // 添加行数据
+          const row = worksheet.addRow({
+            serialNumber: serialNumber++,
+            name: customer.name || '',
+            phone: customer.phone || '',
+            gender: genderDisplay,
+            age: age,
+            birthday: birthday,
+            checkDate: checkDate,
+            orderType: customer.Order_Type || '',
+            groupName: customer.Check_Group_Name || '',
+            dataSource: customer.data_source_name || '',
+            diagnosisNames: fullDiagnosisNames,
+            adviceModule: customer.AdviceModuleName || '',
+            customerId: customer.ID || customer.Customer_ID || '',
+          });
+
+        }
+
+        // 检查是否还有更多数据
+        if (result.data.length < batchSize || currentPage >= (result.pagination?.totalPages || 1)) {
+          hasMoreData = false;
+        } else {
+          currentPage++;
+        }
+      }
+
+      // 设置数据行样式
+      worksheet.eachRow((row, rowNumber) => {
+        if (rowNumber > 1) { // 跳过表头
+          row.alignment = { horizontal: 'left', vertical: 'top' };
+          
+          // 检查诊断结果列是否需要增加行高
+          const diagnosisCell = row.getCell(11); // 诊断结果是第11列
+          const diagnosisValue = diagnosisCell.value;
+          
+          if (diagnosisValue && typeof diagnosisValue === 'string' && diagnosisValue.includes('\n')) {
+            const lineCount = (diagnosisValue.match(/\n/g) || []).length + 1;
+            row.height = Math.max(20, lineCount * 18); // 增加行高
+            
+            // 确保诊断结果列启用换行
+            diagnosisCell.alignment = {
+              horizontal: 'left',
+              vertical: 'top',
+              wrapText: true
+            };
+          } else {
+            row.height = 20;
+          }
+          
+          // 设置奇偶行背景色
+          if (rowNumber % 2 === 0) {
+            row.fill = {
+              type: 'pattern',
+              pattern: 'solid',
+              fgColor: { argb: 'F8F9FA' }
+            };
+          }
+        }
+      });
+
+      // 添加边框
+      worksheet.eachRow((row, rowNumber) => {
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' }
+          };
+        });
+      });
+
+      // 冻结首行
+      worksheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+      // 添加筛选条件说明工作表
+      const conditionsSheet = workbook.addWorksheet('导出条件');
+      conditionsSheet.columns = [
+        { header: '筛选条件', key: 'condition', width: 20 },
+        { header: '筛选值', key: 'value', width: 30 }
+      ];
+
+      // 添加筛选条件数据
+      const conditionsData = [
+        { condition: '导出时间', value: new Date().toLocaleString('zh-CN') },
+        { condition: '开始日期', value: filters.startDate || '不限' },
+        { condition: '结束日期', value: filters.endDate || '不限' },
+        { condition: '客户姓名', value: filters.customerName || '不限' },
+        { condition: '手机号', value: filters.customerPhone || '不限' },
+        { condition: '性别', value: filters.gender || '不限' },
+        { condition: '最小年龄', value: filters.minAge || '不限' },
+        { condition: '最大年龄', value: filters.maxAge || '不限' },
+        { condition: '订单类型', value: filters.orderType || '不限' },
+        { condition: '团检组织', value: filters.groupName || '不限' },
+        { condition: '诊断结果', value: filters.diagnosisName || '不限' },
+        { condition: '医院名称', value: filters.hospitalName || '不限' },
+      ];
+
+      conditionsData.forEach(item => {
+        conditionsSheet.addRow(item);
+      });
+
+      // 设置条件表样式
+      const conditionsHeaderRow = conditionsSheet.getRow(1);
+      conditionsHeaderRow.font = { bold: true };
+      conditionsHeaderRow.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'E9ECEF' }
+      };
+
+      // 生成Excel缓冲区
+      const buffer = await workbook.xlsx.writeBuffer();
+      
+      const duration = (Date.now() - startTime) / 1000;
+      const fileSize = (Buffer.byteLength(buffer) / 1024 / 1024).toFixed(2);
+      const actualRecords = serialNumber - 1;
+      
+      this.logger.log(`Excel导出完成 - 预估记录数: ${totalRecords}, 实际导出: ${actualRecords}, 文件大小: ${fileSize}MB, 耗时: ${duration.toFixed(2)}秒`);
+      
+      // 如果实际记录数与预估不同，记录详细日志
+      if (actualRecords !== totalRecords) {
+        this.logger.warn(`导出数据量差异 - 预估: ${totalRecords}条, 实际: ${actualRecords}条, 差异: ${actualRecords - totalRecords}条`);
+        this.logger.warn(`可能原因: 1) 数据在导出过程中发生变化 2) 分页统计与分批查询的逻辑差异 3) 数据库事务隔离级别差异`);
+        
+        // 更新totalRecords为实际记录数，以便在工作簿属性中显示正确的数量
+        totalRecords = actualRecords;
+      }
+      
+      // 添加操作统计信息到工作簿属性
+      workbook.company = `导出统计: ${actualRecords}条记录, ${fileSize}MB, ${duration.toFixed(2)}秒`;
+      
+      return buffer as Buffer;
+
+    } catch (error) {
+      const duration = (Date.now() - startTime) / 1000;
+      this.logger.error(`导出客户列表到Excel失败 (耗时: ${duration.toFixed(2)}秒):`, error);
+      
+      // 根据错误类型提供更友好的错误信息
+      if (error.message.includes('数据量过大')) {
+        throw new Error(error.message);
+      } else if (error.message.includes('没有找到符合条件的数据')) {
+        throw new Error(error.message);
+      } else if (error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT') {
+        throw new Error('数据库连接超时，请稍后重试或减少查询范围。');
+      } else if (error.message.includes('memory') || error.message.includes('ENOMEM')) {
+        throw new Error('内存不足，请减少导出的数据量。');
+      } else {
+        throw new Error(`导出失败: ${error.message || '未知错误，请联系系统管理员。'}`);
+      }
+    }
   }
 }
