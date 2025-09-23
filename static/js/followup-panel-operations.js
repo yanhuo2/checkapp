@@ -660,11 +660,9 @@
                     </div>
                     
                     <div class="task-card-footer">
-                        ${type !== 'completed' ? `
-                            <button class="btn btn-success btn-sm" onclick="executePhoneCall('${task.id}')">
-                                <i class="fas fa-phone me-1"></i>拨打电话
-                            </button>
-                        ` : ''}
+                        <button class="btn btn-success btn-sm" onclick="executePhoneCall('${task.id}')">
+                            <i class="fas fa-phone me-1"></i>拨打电话
+                        </button>
                         <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                             <i class="fas fa-eye me-1"></i>查看详情
                         </button>

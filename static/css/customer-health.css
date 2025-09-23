@@ -2446,6 +2446,35 @@
             border: 1px solid #b3d9ff;
             color: #0066cc;
         }
+
+        /* 企业微信设置样式 */
+        .enterprise-wechat-setting {
+            margin-top: 12px;
+            padding: 8px 0;
+        }
+
+        .enterprise-wechat-setting .form-check {
+            margin-bottom: 0;
+        }
+
+        .enterprise-wechat-setting .form-check-input {
+            margin-top: 0.125em;
+        }
+
+        .enterprise-wechat-setting .form-check-label {
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .enterprise-wechat-setting .form-check-label:hover {
+            color: #198754 !important;
+        }
+
+        .enterprise-wechat-setting .form-check-input:checked + .form-check-label {
+            color: #198754 !important;
+            font-weight: 500;
+        }
         
         .form-check {
             margin-bottom: 8px;

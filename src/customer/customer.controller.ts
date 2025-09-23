@@ -5,6 +5,7 @@ import {
   Body,
   Param,
   Put,
+  Patch,
   Delete,
   HttpException,
   HttpStatus,
@@ -554,6 +555,59 @@ export class CustomerController {
         message: error.message,
         data: []
       };
+    }
+  }
+
+  @Get('api/customer/:id/exam-history')
+  @ApiOperation({ summary: '获取客户完整体检记录' })
+  @ApiParam({ name: 'id', description: '客户ID' })
+  @ApiResponse({ status: 200, description: '返回客户体检记录' })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  async getCustomerExamHistory(@Param('id') id: string) {
+    try {
+      const customerId = parseInt(id);
+      const examHistory = await this.customerService.getCustomerExamHistory(customerId);
+      return { exam_history: examHistory };
+    } catch (error) {
+      console.error('获取客户体检记录失败:', error);
+      throw new HttpException(
+        '获取客户体检记录失败: ' + error.message,
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Patch('api/customer/:id/enterprise-wechat')
+  @ApiOperation({ summary: '更新客户企业微信设置' })
+  @ApiParam({ name: 'id', description: '客户ID' })
+  @ApiBody({
+    description: '企业微信设置',
+    schema: {
+      type: 'object',
+      properties: {
+        hasEnterpriseWechat: { type: 'boolean', description: '是否添加企业微信' }
+      }
+    }
+  })
+  @ApiResponse({ status: 200, description: '更新成功' })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  async updateEnterpriseWechatSetting(
+    @Param('id') id: string, 
+    @Body() updateData: { hasEnterpriseWechat: boolean }
+  ) {
+    try {
+      const customerId = parseInt(id);
+      const result = await this.customerService.updateEnterpriseWechatSetting(
+        customerId, 
+        updateData.hasEnterpriseWechat
+      );
+      return result;
+    } catch (error) {
+      console.error('更新企业微信设置失败:', error);
+      throw new HttpException(
+        '更新企业微信设置失败: ' + error.message,
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
     }
   }
 

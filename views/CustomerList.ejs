@@ -732,7 +732,11 @@
             }).join('');
 
             if (remainingCount > 0) {
-              examHistoryDisplay += `<div class="small text-muted">还有${remainingCount}条记录...</div>`;
+              examHistoryDisplay += `<div class="small">
+                <a href="javascript:void(0)" class="text-info" onclick="showExamHistoryModal('${customer.ID}', '${customer.Name}')">
+                  还有${remainingCount}条记录...
+                </a>
+              </div>`;
             }
           }
 
@@ -2106,7 +2110,83 @@
           }
         }
       });
+
+      // 体检记录模态框功能
+      async function showExamHistoryModal(customerId, customerName) {
+        try {
+          console.log('获取客户体检记录:', customerId);
+          
+          // 获取客户完整体检记录
+          const response = await fetch(`/api/customer/${customerId}/exam-history`);
+          if (!response.ok) {
+            throw new Error('获取体检记录失败');
+          }
+          
+          const data = await response.json();
+          const examHistory = data.exam_history || '';
+          
+          // 解析体检记录
+          let examRecordsHtml = '';
+          if (examHistory) {
+            const historyItems = examHistory.split(';;').filter(item => item.trim());
+            examRecordsHtml = historyItems.map(item => {
+              const [orderType, dateTime, pkgName] = item.split('|');
+              return `
+                <div class="exam-record-item border-bottom py-2">
+                  <div class="row">
+                    <div class="col-4">
+                      <strong class="text-primary">${dateTime || '未知时间'}</strong>
+                    </div>
+                    <div class="col-3">
+                      <span class="badge bg-secondary">${orderType || '个检'}</span>
+                    </div>
+                    <div class="col-5">
+                      <span class="text-muted">${pkgName || '体检套餐'}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+          
+          if (!examRecordsHtml) {
+            examRecordsHtml = '<div class="text-center text-muted py-4">暂无体检记录</div>';
+          }
+          
+          // 显示模态框
+          document.getElementById('examHistoryModalTitle').textContent = `${customerName} - 体检记录`;
+          document.getElementById('examHistoryModalBody').innerHTML = examRecordsHtml;
+          
+          const modal = new bootstrap.Modal(document.getElementById('examHistoryModal'));
+          modal.show();
+          
+        } catch (error) {
+          console.error('获取体检记录失败:', error);
+          alert('获取体检记录失败: ' + error.message);
+        }
+      }
+
+      // 将函数添加到全局
+      window.showExamHistoryModal = showExamHistoryModal;
     </script>
+
+    <!-- 体检记录模态框 -->
+    <div class="modal fade" id="examHistoryModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="examHistoryModalTitle">体检记录</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="examHistoryModalBody">
+            <!-- 体检记录内容将在这里动态加载 -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>
 </body>
 
 </html>

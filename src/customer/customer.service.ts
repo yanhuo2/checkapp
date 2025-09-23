@@ -24,6 +24,9 @@ export class CustomerService {
   }
 
   async findOne(id: number): Promise<Customer> {
+    // 首先确保企业微信字段存在
+    await this.ensureEnterpriseWechatField();
+    
     return this.customerRepository.findOne({ where: { ID: id } });
   }
 
@@ -1774,6 +1777,103 @@ export class CustomerService {
       } else {
         throw new Error(`导出失败: ${error.message || '未知错误，请联系系统管理员。'}`);
       }
+    }
+  }
+
+  /**
+   * 获取客户完整体检记录
+   */
+  async getCustomerExamHistory(customerId: number): Promise<string> {
+    this.logger.log(`获取客户 ${customerId} 的完整体检记录`);
+    
+    try {
+      const query = `
+        SELECT GROUP_CONCAT(
+          CONCAT(COALESCE(o.Order_Type, '个检'), '|', DATE_FORMAT(o.Order_Time, '%Y-%m-%d %H:%i:%s'), '|', COALESCE(o.pkg_name, '体检套餐'))
+          ORDER BY o.Order_Time DESC SEPARATOR ';;'
+        ) as exam_history
+        FROM Orders o 
+        WHERE o.Customer_ID = ? 
+        ORDER BY o.Order_Time DESC
+      `;
+      
+      const result = await this.connection.query(query, [customerId]);
+      
+      if (result && result.length > 0) {
+        return result[0].exam_history || '';
+      }
+      
+      return '';
+    } catch (error) {
+      this.logger.error(`获取客户体检记录失败:`, error);
+      throw new Error(`获取客户体检记录失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 更新客户企业微信设置
+   */
+  async updateEnterpriseWechatSetting(customerId: number, hasEnterpriseWechat: boolean): Promise<any> {
+    this.logger.log(`更新客户 ${customerId} 的企业微信设置: ${hasEnterpriseWechat}`);
+    
+    try {
+      // 首先检查字段是否存在，如果不存在则创建
+      await this.ensureEnterpriseWechatField();
+      
+      const query = `
+        UPDATE Customers 
+        SET has_enterprise_wechat = ? 
+        WHERE ID = ?
+      `;
+      
+      const result = await this.connection.query(query, [hasEnterpriseWechat ? 1 : 0, customerId]);
+      
+      if (result.affectedRows === 0) {
+        throw new Error('客户不存在或更新失败');
+      }
+      
+      return {
+        success: true,
+        customerId: customerId,
+        hasEnterpriseWechat: hasEnterpriseWechat,
+        message: '企业微信设置更新成功'
+      };
+    } catch (error) {
+      this.logger.error(`更新客户企业微信设置失败:`, error);
+      throw new Error(`更新客户企业微信设置失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 确保企业微信字段存在
+   */
+  private async ensureEnterpriseWechatField(): Promise<void> {
+    try {
+      // 检查字段是否存在
+      const checkQuery = `
+        SELECT COLUMN_NAME 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_SCHEMA = DATABASE() 
+        AND TABLE_NAME = 'Customers' 
+        AND COLUMN_NAME = 'has_enterprise_wechat'
+      `;
+      
+      const result = await this.connection.query(checkQuery);
+      
+      if (result.length === 0) {
+        // 字段不存在，创建字段
+        this.logger.log('添加 has_enterprise_wechat 字段到 Customers 表');
+        const alterQuery = `
+          ALTER TABLE Customers 
+          ADD COLUMN has_enterprise_wechat TINYINT(1) DEFAULT 0 COMMENT '是否添加企业微信'
+        `;
+        
+        await this.connection.query(alterQuery);
+        this.logger.log('has_enterprise_wechat 字段添加成功');
+      }
+    } catch (error) {
+      this.logger.error('确保企业微信字段存在失败:', error);
+      // 如果字段创建失败，不抛出错误，因为可能字段已存在但查询失败
     }
   }
 }

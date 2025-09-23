@@ -131,6 +131,12 @@ async function loadCustomerData(customerId) {
         console.log('获取到的客户数据:', customerData);
         console.log('客户数据中的ID:', customerData?.ID);
         console.log('客户数据中的姓名:', customerData?.name);
+        
+        // 加载企业微信设置
+        if (typeof loadEnterpriseWechatSetting === 'function') {
+            setTimeout(() => loadEnterpriseWechatSetting(customerData), 500);
+        }
+        
         return customerData;
     } catch (error) {
         console.error('API调用失败:', error);
@@ -12581,3 +12587,63 @@ window.fixCustomerIdIssue = function () {
         return false;
     }
 };
+
+/**
+ * 更新企业微信设置
+ */
+async function updateEnterpriseWechatSetting() {
+    try {
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        const hasEnterpriseWechat = checkbox.checked;
+        
+        console.log('更新企业微信设置:', { customerId: window.currentCustomerId, hasEnterpriseWechat });
+        
+        // 发送API请求更新设置
+        const response = await fetch(`/api/customer/${window.currentCustomerId}/enterprise-wechat`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                hasEnterpriseWechat: hasEnterpriseWechat
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`更新失败: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('企业微信设置更新成功:', result);
+        
+        // 显示成功消息
+        showMessage(hasEnterpriseWechat ? '已标记为添加企业微信' : '已取消企业微信标记', 'success');
+        
+    } catch (error) {
+        console.error('更新企业微信设置失败:', error);
+        
+        // 恢复checkbox状态
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        checkbox.checked = !checkbox.checked;
+        
+        showMessage('更新企业微信设置失败: ' + error.message, 'error');
+    }
+}
+
+/**
+ * 加载客户企业微信设置
+ */
+async function loadEnterpriseWechatSetting(customer) {
+    try {
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        if (checkbox && customer) {
+            checkbox.checked = customer.hasEnterpriseWechat || false;
+        }
+    } catch (error) {
+        console.error('加载企业微信设置失败:', error);
+    }
+}
+
+// 导出函数到全局
+window.updateEnterpriseWechatSetting = updateEnterpriseWechatSetting;
+window.loadEnterpriseWechatSetting = loadEnterpriseWechatSetting;
