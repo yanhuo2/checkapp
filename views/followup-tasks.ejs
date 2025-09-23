@@ -570,6 +570,9 @@
                     // 标记应用已初始化
                     window.isAppInitialized = true;
 
+                    // 初始化localStorage监听，监听客户详情界面的保存操作
+                    initializeCustomerUpdateListener();
+
                     // 数据源初始化完成后，显示页面
                     const hash = window.location.hash.substring(1); // 去掉 # 号
                     if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
@@ -1004,6 +1007,169 @@
                 const hours = String(date.getHours()).padStart(2, '0');
                 const minutes = String(date.getMinutes()).padStart(2, '0');
                 return `${year}-${month}-${day}T${hours}:${minutes}`;
+            }
+
+            // 初始化客户更新监听器
+            function initializeCustomerUpdateListener() {
+                console.log('🔔 初始化客户更新监听器...');
+
+                // 监听localStorage变化事件
+                window.addEventListener('storage', function (event) {
+                    if (event.key === 'customer_update_event' && event.newValue) {
+                        try {
+                            const updateEvent = JSON.parse(event.newValue);
+                            console.log('📢 收到客户更新事件:', updateEvent);
+
+                            if (updateEvent.type === 'customer_updated') {
+                                handleCustomerUpdate(updateEvent);
+                            }
+                        } catch (error) {
+                            console.error('解析客户更新事件失败:', error);
+                        }
+                    }
+
+                    // 监听随访任务更新事件
+                    if (event.key === 'followup_task_update_event' && event.newValue) {
+                        try {
+                            const taskEvent = JSON.parse(event.newValue);
+                            console.log('📢 收到随访任务事件:', taskEvent);
+
+                            if (taskEvent.type === 'followup_task_updated' || taskEvent.type === 'followup_task_deleted') {
+                                handleFollowupTaskUpdate(taskEvent);
+                            }
+                        } catch (error) {
+                            console.error('解析随访任务事件失败:', error);
+                        }
+                    }
+                });
+
+                // 监听同页面内的storage事件（用于同一标签页内的通信）
+                window.addEventListener('storage', function (event) {
+                    if (event.key === 'customer_update_event' && event.newValue) {
+                        try {
+                            const updateEvent = JSON.parse(event.newValue);
+                            console.log('📢 收到同页面客户更新事件:', updateEvent);
+
+                            if (updateEvent.type === 'customer_updated') {
+                                handleCustomerUpdate(updateEvent);
+                            }
+                        } catch (error) {
+                            console.error('解析同页面客户更新事件失败:', error);
+                        }
+                    }
+
+                    // 监听同页面内的随访任务事件
+                    if (event.key === 'followup_task_update_event' && event.newValue) {
+                        try {
+                            const taskEvent = JSON.parse(event.newValue);
+                            console.log('📢 收到同页面随访任务事件:', taskEvent);
+
+                            if (taskEvent.type === 'followup_task_updated' || taskEvent.type === 'followup_task_deleted') {
+                                handleFollowupTaskUpdate(taskEvent);
+                            }
+                        } catch (error) {
+                            console.error('解析同页面随访任务事件失败:', error);
+                        }
+                    }
+                });
+
+                console.log('✅ 客户更新监听器初始化完成');
+            }
+
+            // 防止重复处理的标志
+            let isProcessingTaskUpdate = false;
+
+            // 处理随访任务更新事件
+            function handleFollowupTaskUpdate(taskEvent) {
+                console.log('🔄 处理随访任务更新事件:', taskEvent);
+
+                // 防止重复处理
+                if (isProcessingTaskUpdate) {
+                    console.log('⚠️ 正在处理任务更新，跳过重复请求');
+                    return;
+                }
+
+                isProcessingTaskUpdate = true;
+
+                // 记录操作日志
+                const operationText = taskEvent.type === 'followup_task_updated' ? '修改' : '删除';
+                console.log(`检测到随访任务${operationText}操作，正在刷新数据...`);
+
+                // 延迟执行刷新操作，确保后端数据已更新
+                setTimeout(async () => {
+                    try {
+                        console.log('🔄 开始刷新随访任务数据...');
+
+                        // 调用刷新函数
+                        refreshFollowupData();
+                        console.log('✅ 随访任务数据刷新完成');
+                    } catch (error) {
+                        console.error('❌ 刷新随访任务数据失败:', error);
+                    } finally {
+                        // 重置处理标志
+                        setTimeout(() => {
+                            isProcessingTaskUpdate = false;
+                        }, 2000);
+                    }
+                }, 1000);
+            }
+
+            // 处理客户更新事件
+            function handleCustomerUpdate(updateEvent) {
+                console.log('🔄 处理客户更新事件:', updateEvent);
+
+                // 执行刷新操作（健康管理按钮上方按钮的刷新功能）
+                refreshFollowupData();
+            }
+
+
+            // 防止重复刷新的标志
+            let isRefreshing = false;
+
+            // 刷新随访数据（健康管理按钮上方按钮的刷新功能）
+            function refreshFollowupData() {
+                console.log('🔄 执行随访数据刷新...');
+
+                // 防止重复刷新
+                if (isRefreshing) {
+                    console.log('⚠️ 正在刷新中，跳过重复请求');
+                    return;
+                }
+
+                isRefreshing = true;
+
+                try {
+                    // 查找页面上的刷新按钮
+                    const refreshButtons = [
+                        document.querySelector('.btn-refresh[title*="刷新"]'),
+                        document.querySelector('.btn-refresh'),
+                        document.querySelector('[onclick*="refreshTasks"]'),
+                        document.querySelector('[onclick*="loadTaskCategories"]')
+                    ].filter(btn => btn !== null);
+
+                    if (refreshButtons.length > 0) {
+                        console.log('🎯 找到刷新按钮，模拟点击');
+                        refreshButtons[0].click();
+                        return;
+                    }
+
+                    // 如果找不到刷新按钮，尝试调用其他刷新函数
+                    if (typeof refreshTasks === 'function') {
+                        console.log('🎯 调用任务刷新函数');
+                        refreshTasks();
+                    } else if (typeof loadTaskCategories === 'function') {
+                        console.log('🎯 调用任务分类加载函数');
+                        loadTaskCategories();
+                    } else {
+                        console.log('⚠️ 未找到可用的刷新函数，尝试重新加载页面');
+                        window.location.reload();
+                    }
+                } finally {
+                    // 重置刷新标志
+                    setTimeout(() => {
+                        isRefreshing = false;
+                    }, 3000);
+                }
             }
         </script>
 </body>

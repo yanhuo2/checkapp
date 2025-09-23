@@ -21,9 +21,9 @@
         }
 
         try {
-                    // 先清空计数显示加载状态
-        updateTaskNavigationCounts(0, 0, 0);
-            
+            // 先清空计数显示加载状态
+            updateTaskNavigationCounts(0, 0, 0);
+
             console.log('📡 请求任务数据，客户ID:', customerId);
             const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
             if (!response.ok) {
@@ -53,7 +53,7 @@
             showError('call-records-list', '加载失败: ' + error.message);
         }
     });
-    
+
     // 清理HTML标签的工具函数
     function stripHtmlTags(html) {
         if (!html) return '';
@@ -70,46 +70,46 @@
             document.getElementById('task-order-display').textContent = '-';
             return;
         }
-        
+
         try {
             const response = await fetch(`/api/orders/${orderId}`);
             if (response.ok) {
                 const orderData = await response.json();
                 console.log('订单信息原始数据:', orderData);
-                
+
                 // 接口返回的是数组，取第一个元素
                 const order = Array.isArray(orderData) ? orderData[0] : orderData;
-                
+
                 if (!order) {
                     document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
                     return;
                 }
-                
+
                 // 构建订单显示文本：套餐名称 - 体检时间 - 订单号
                 let orderText = '';
                 const parts = [];
-                
+
                 // 套餐名称
                 if (order.pkg_name) {
                     parts.push(order.pkg_name);
                 }
-                
+
                 // 体检时间
                 if (order.Order_Time) {
                     const timeStr = new Date(order.Order_Time).toLocaleDateString('zh-CN');
                     parts.push(timeStr);
                 }
-                
+
                 // 订单号
                 if (order.Order_Code) {
                     parts.push(order.Order_Code);
                 } else if (order.ID) {
                     parts.push(`#${order.ID}`);
                 }
-                
+
                 orderText = parts.length > 0 ? parts.join(' | ') : `订单ID: ${orderId}`;
                 document.getElementById('task-order-display').textContent = orderText;
-                
+
             } else {
                 document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
             }
@@ -139,14 +139,14 @@
         // 渲染任务列表（包括空状态）
         await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
         await renderTaskList(completedTasks, 'call-records-list', 'completed');
-        
+
         // 更新导航计数 (recentCount, futureCount, completedCount)
         console.log('📊 [计数更新] 开始更新导航计数：');
         console.log('📊 [计数更新] 待办任务数:', recentTasks.length);
         console.log('📊 [计数更新] 已完成任务数:', completedTasks.length);
-        
+
         updateTaskNavigationCounts(recentTasks.length, completedTasks.length, 0);
-        
+
         // 额外的直接DOM操作作为备份
         setTimeout(() => {
             const completedEl = document.getElementById('completed-nav-count');
@@ -156,7 +156,7 @@
                 completedEl.style.display = 'inline'; // 确保元素可见
             }
         }, 100);
-        
+
         // 如果日历已初始化，刷新日历数据
         if (window.calendar && typeof initCalendar === 'function') {
             console.log('🗓️ 刷新日历数据');
@@ -852,13 +852,13 @@
         // 显示模态框
         const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
         modal.show();
-        
+
         // 模态框显示后重新初始化TinyMCE
         setTimeout(() => {
             if (window.reinitTinyMCE) {
                 window.reinitTinyMCE();
             }
-            
+
             // 设置编辑任务的备注内容
             if (task.notes && window.setTinyMCEContent) {
                 setTimeout(() => {
@@ -869,9 +869,9 @@
     }
 
     // 更新任务导航计数
-    window.updateTaskNavigationCounts = function(recentCount, completedCount, futureCount = 0) {
-        console.log('📊 [计数更新] 更新任务计数:', {recent: recentCount, completed: completedCount, future: futureCount});
-        
+    window.updateTaskNavigationCounts = function (recentCount, completedCount, futureCount = 0) {
+        console.log('📊 [计数更新] 更新任务计数:', { recent: recentCount, completed: completedCount, future: futureCount });
+
         // 更新待办任务计数
         const recentCountEl = document.getElementById('recent-nav-count');
         console.log('📊 [计数更新] recent元素:', recentCountEl, '设置值:', recentCount);
@@ -879,7 +879,7 @@
             recentCountEl.textContent = recentCount;
             console.log('📊 [计数更新] recent元素内容已更新为:', recentCountEl.textContent);
         }
-        
+
         // 更新已完成任务计数  
         const completedCountEl = document.getElementById('completed-nav-count');
         console.log('📊 [计数更新] completed元素:', completedCountEl, '设置值:', completedCount);
@@ -889,7 +889,7 @@
         } else {
             console.error('❌ [计数更新] 找不到completed-nav-count元素');
         }
-        
+
         // 更新将来任务计数（如果存在）
         const futureCountEl = document.getElementById('future-nav-count');
         if (futureCountEl) {
@@ -1074,6 +1074,28 @@
             const result = await response.json();
             console.log('任务保存成功:', result);
 
+            // 触发localStorage更新事件，通知其他页面
+            const updateEvent = {
+                type: 'followup_task_updated',
+                taskId: taskId,
+                customerId: formData.customer_id || null,
+                timestamp: new Date().toISOString(),
+                updatedFields: Object.keys(formData),
+                operation: 'update'
+            };
+
+            localStorage.setItem('followup_task_update_event', JSON.stringify(updateEvent));
+
+            // 触发storage事件，确保同页面也能监听到
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: 'followup_task_update_event',
+                newValue: JSON.stringify(updateEvent),
+                oldValue: null,
+                storageArea: localStorage
+            }));
+
+            console.log('随访任务更新事件已发送到localStorage:', updateEvent);
+
             // 更新缓存中的任务数据
             if (window.currentTaskData) {
                 // 无刷新更新随访数据
@@ -1179,7 +1201,28 @@
 
             console.log('任务删除成功:', taskId);
             showMessage('任务删除成功', 'success');
-            
+
+            // 触发localStorage更新事件，通知其他页面
+            const deleteEvent = {
+                type: 'followup_task_deleted',
+                taskId: taskId,
+                customerId: null, // 删除时可能无法获取客户ID，设为null
+                timestamp: new Date().toISOString(),
+                operation: 'delete'
+            };
+
+            localStorage.setItem('followup_task_update_event', JSON.stringify(deleteEvent));
+
+            // 触发storage事件，确保同页面也能监听到
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: 'followup_task_update_event',
+                newValue: JSON.stringify(deleteEvent),
+                oldValue: null,
+                storageArea: localStorage
+            }));
+
+            console.log('随访任务删除事件已发送到localStorage:', deleteEvent);
+
             // 首先关闭模态框 - 使用多种方法确保关闭
             const modalElement = document.getElementById('taskDetailsModal');
             if (modalElement) {
@@ -1192,14 +1235,14 @@
                     modalElement.style.display = 'none';
                     modalElement.classList.remove('show');
                     document.body.classList.remove('modal-open');
-                    
+
                     // 移除背景层
                     const backdrop = document.querySelector('.modal-backdrop');
                     if (backdrop) {
                         backdrop.remove();
                     }
                 }
-                
+
                 // 延迟移除模态框DOM元素
                 setTimeout(() => {
                     if (modalElement.parentNode) {
@@ -1569,14 +1612,14 @@
             if (userNameElement && userNameElement.textContent.trim()) {
                 const userName = userNameElement.textContent.trim();
                 const userRole = userRoleElement ? userRoleElement.textContent.trim() : '员工';
-                
+
                 // 尝试从页面获取用户ID（如果有的话）
                 let userId = 1; // 默认ID
                 const userIdElement = document.querySelector('[data-user-id]');
                 if (userIdElement) {
                     userId = parseInt(userIdElement.getAttribute('data-user-id')) || 1;
                 }
-                
+
                 const user = {
                     ID: userId,
                     id: userId,
@@ -1588,7 +1631,7 @@
                 console.log('从页面元素获取用户信息:', user);
                 return user;
             }
-            
+
             // 2. 从全局变量获取（参考navigation.ejs）
             if (window.user && window.user.name) {
                 const user = {
@@ -1602,7 +1645,7 @@
                 console.log('从全局变量获取用户信息:', user);
                 return user;
             }
-            
+
             // 3. 尝试从服务器获取
             const response = await fetch('/api/users/current');
             if (response.ok) {
@@ -1610,7 +1653,7 @@
                 console.log('从服务器获取用户信息:', user);
                 return user;
             }
-            
+
             console.warn('所有获取用户信息的方式都失败');
             return null;
         } catch (error) {
@@ -1628,9 +1671,9 @@
      * @param {string|number} taskId - 任务ID
      * @param {boolean} isAutoOpen - 是否为自动打开（通话结束后）
      */
-    window.addFollowupRecord = async function(taskId, isAutoOpen = false) {
+    window.addFollowupRecord = async function (taskId, isAutoOpen = false) {
         console.log('添加随访记录，任务ID:', taskId, '自动打开:', isAutoOpen);
-        
+
         try {
             // 显示创建随访记录模态框
             const modal = document.getElementById('recordDetailModal');
@@ -1642,13 +1685,13 @@
                 await loadRecordModalOptions();
 
                 const bsModal = new bootstrap.Modal(modal);
-                
+
                 // 监听模态框显示事件
                 modal.addEventListener('shown.bs.modal', async function onShown() {
                     if (!isAutoOpen) {
                         // 手动打开时的常规处理
                         const currentUser = await getCurrentUser();
-                        
+
                         // 预设关联任务ID
                         const taskSelect = document.getElementById('record-related-task');
                         if (taskSelect && taskId) {
@@ -1659,7 +1702,7 @@
                                 await loadTaskInfo();
                             }
                         }
-                        
+
                         // 设置执行人员为当前登录用户
                         if (currentUser) {
                             const staffSelect = document.getElementById('record-staff');
@@ -1669,7 +1712,7 @@
                                 console.log('设置执行人员为当前用户:', currentUser.name, userId);
                             }
                         }
-                        
+
                         // 预设联系方式（如果有预设值）
                         if (window.presetContactMethod) {
                             console.log('🎯 预设联系方式:', window.presetContactMethod);
@@ -1706,32 +1749,32 @@
      * 通话结束后自动打开随访记录弹窗
      * @param {Object} taskInfo - 任务信息
      */
-    window.openFollowupRecordAfterCall = async function(taskInfo) {
+    window.openFollowupRecordAfterCall = async function (taskInfo) {
         console.log('通话结束后自动打开随访记录弹窗:', taskInfo);
-        
+
         try {
             // 获取当前登录用户信息
             const currentUser = await getCurrentUser();
 
-            
+
             // 显示随访记录模态框
             const modal = document.getElementById('recordDetailModal');
             if (modal) {
                 // 重置模态框为创建模式
                 resetModalToCreateMode(modal);
-                
+
                 // 先加载必要的选项数据
                 await loadRecordModalOptions();
-                
+
                 const bsModal = new bootstrap.Modal(modal);
-                
+
                 // 监听模态框显示事件，在显示后自动填充数据
                 modal.addEventListener('shown.bs.modal', async function onShown() {
                     await autoFillFormAfterCall(taskInfo, currentUser);
                     // 移除事件监听器，避免重复触发
                     modal.removeEventListener('shown.bs.modal', onShown);
                 });
-                
+
                 bsModal.show();
             }
         } catch (error) {
@@ -1742,7 +1785,7 @@
             }
         }
     };
-    
+
     // 全局变量存储当前通话记录
     window.currentTelRecord = null;
 
@@ -1755,21 +1798,21 @@
         console.log('📞 开始从CDR获取通话数据:', { sessionId });
 
         const date = new Date().toISOString().split('T')[0];
-        
+
         if (!sessionId) {
             console.warn('⚠️ 会话ID为空，无法获取通话数据');
             return null;
         }
-        
+
         try {
             // 从环境变量获取基础URL和数据库名称，如果获取不到则使用默认值
             const baseUrl = window.ENV?.TCCC_CDR_API_BASE_URL || 'https://hm-tccc-push.medicheck.com.cn';
             const databaseName = window.ENV?.DATABASE_NAME || '测试环境B库';
             const apiUrl = `${baseUrl}/api/v1/cdr/fetch-by-date`;
-            
+
             console.log('🌐 调用CDR接口:', apiUrl);
             console.log('🏥 数据库名称:', databaseName);
-            
+
             const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: {
@@ -1785,12 +1828,12 @@
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
-            
+
             const result = await response.json();
             console.log('📊 CDR接口响应:', result);
-            
+
             return result;
-            
+
         } catch (error) {
             console.error('❌ 获取CDR数据异常:', error);
             return null;
@@ -1804,20 +1847,20 @@
      */
     async function getCallDuration(sessionId) {
         console.log('📞 开始获取通话时长:', { sessionId });
-        
+
         if (!sessionId) {
             console.warn('⚠️ 会话ID为空，无法获取通话时长');
             return null;
         }
-        
+
         try {
             const cdrData = await fetchCallDataFromCDR(sessionId);
-            
+
             if (!cdrData) {
                 console.warn('⚠️ 无法获取CDR数据');
                 return null;
             }
-            
+
             // 检查响应格式
             if (cdrData.success && cdrData.type !== 'failed' && cdrData.data) {
                 const duration = cdrData.data.duration;
@@ -1832,7 +1875,7 @@
                 console.warn('⚠️ 通话时长获取失败:', cdrData);
                 return null;
             }
-            
+
         } catch (error) {
             console.error('❌ 获取通话时长异常:', error);
             return null;
@@ -1846,7 +1889,7 @@
      */
     async function getTelRecordBySessionId(sessionId) {
         console.log('📞 开始获取完整通话记录:', { sessionId });
-        
+
         if (!sessionId) {
             console.warn('⚠️ 会话ID为空，无法获取通话记录');
             return {
@@ -1856,10 +1899,10 @@
                 data: null
             };
         }
-        
+
         try {
             const cdrData = await fetchCallDataFromCDR(sessionId);
-            
+
             if (!cdrData) {
                 console.warn('⚠️ 无法获取CDR数据');
                 return {
@@ -1869,7 +1912,7 @@
                     data: null
                 };
             }
-            
+
             // 检查响应格式并返回标准化格式
             if (cdrData.success && cdrData.type !== 'failed' && cdrData.data) {
                 console.log('✅ 获取完整通话记录成功:', cdrData.data);
@@ -1888,7 +1931,7 @@
                     data: null
                 };
             }
-            
+
         } catch (error) {
             console.error('❌ 获取通话记录异常:', error);
             return {
@@ -1907,7 +1950,7 @@
      */
     async function autoFillFormAfterCall(taskInfo, currentUser) {
         console.log('开始自动填充通话后的表单数据');
-        
+
         // 1. 获取完整通话记录并保存到全局变量
         if (taskInfo.sessionId) {
             try {
@@ -1929,19 +1972,19 @@
             console.warn('⚠️ 会话ID为空，跳过通话记录获取');
             window.currentTelRecord = null;
         }
-        
+
         // 2. 设置关联任务
         const taskSelect = document.getElementById('record-related-task');
         if (taskSelect && taskInfo.id) {
             taskSelect.value = taskInfo.id;
             console.log('已设置关联任务ID:', taskInfo.id);
-            
+
             // 触发任务信息加载
             if (typeof loadTaskInfo === 'function') {
                 await loadTaskInfo();
             }
         }
-        
+
         // 3. 设置执行人员为当前登录用户
         if (currentUser) {
             const staffSelect = document.getElementById('record-staff');
@@ -1951,14 +1994,14 @@
                 console.log('已设置执行人员为当前用户:', currentUser.name, userId);
             }
         }
-        
+
         // 4. 设置联系方式为电话
         const phoneRadio = document.querySelector('input[name="contact-method"][value="phone"]');
         if (phoneRadio) {
             phoneRadio.checked = true;
             console.log('已设置联系方式为电话');
         }
-        
+
         // 5. 获取并设置通话时长
         if (taskInfo.sessionId) {
             try {
@@ -1980,17 +2023,17 @@
         } else {
             console.warn('⚠️ 会话ID为空，跳过通话时长获取');
         }
-        
+
         // 6. 设置联系结果为"已接通"（默认值）
         const connectedRadio = document.querySelector('input[name="contact-result"][value="已接通"]');
         if (connectedRadio) {
             connectedRadio.checked = true;
             console.log('已设置联系结果为已接通');
         }
-        
+
         console.log('自动填充表单数据完成');
     }
-    
+
     /**
      * 重置模态框为创建模式
      * @param {HTMLElement} modal - 模态框元素
@@ -2117,7 +2160,7 @@
                     // 保存当前选中的值
                     const currentValue = select.value;
                     select.innerHTML = '<option value="">请选择执行人员</option>';
-                    
+
                     users.forEach(user => {
                         const option = document.createElement('option');
                         option.value = user.ID || user.id;
@@ -2129,7 +2172,7 @@
                     if (currentValue) {
                         select.value = currentValue;
                     }
-                    
+
                     console.log(`已加载 ${users.length} 个健管师到执行人员选项`);
                 }
             } else {
@@ -2206,7 +2249,7 @@
                             }
                             taskPriorityDisplay.className = priorityClass;
                         }
-                        
+
                         // 任务权重 (模板中已有"分"字，不需要重复添加)
                         const taskWeightDisplay = document.getElementById('task-weight-display');
                         if (taskWeightDisplay) {
@@ -2225,7 +2268,7 @@
                             taskEndTimeDisplay.textContent = task.endDateTime ?
                                 new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
                         }
-                        
+
                         // 所属订单 - 先显示临时信息，然后异步加载详细信息
                         const taskOrderDisplay = document.getElementById('task-order-display');
                         if (taskOrderDisplay) {
@@ -2392,7 +2435,7 @@
                             console.log('设置配合度:', record.customerCooperation);
                         }
                     }
-                    
+
                     // 设置记录内容（使用TinyMCE或普通输入框）
                     if (window.setTinyMCEContent) {
                         window.setTinyMCEContent('record-content', record.content || '');
@@ -2408,13 +2451,13 @@
                 // 显示模态框
                 const bsModal = new bootstrap.Modal(modal);
                 bsModal.show();
-                
+
                 // 模态框显示后重新初始化TinyMCE并设置内容
                 setTimeout(() => {
                     if (window.reinitTinyMCE) {
                         window.reinitTinyMCE();
                     }
-                    
+
                     // 再次设置记录内容（确保TinyMCE已初始化）
                     setTimeout(() => {
                         if (window.setTinyMCEContent) {
@@ -2422,7 +2465,7 @@
                         }
                     }, 200);
                 }, 300);
-                
+
                 // 设置为编辑模式（显示删除按钮和更新保存按钮）
                 if (typeof setFollowupRecordModalEditMode === 'function') {
                     setFollowupRecordModalEditMode(record.id);
@@ -2763,7 +2806,7 @@
                 sessionId: null, // 后续TCCC返回时填充
                 startTime: new Date().toISOString()
             };
-            
+
             // 使用统一的TCCC初始化函数
             showMessage('正在初始化呼叫中心系统...', 'info');
             const initSuccess = await initializeTCCC();
@@ -4051,28 +4094,28 @@
      * @param {string} callInfo.sessionId - 会话ID
      * @param {string} callInfo.closeBy - 通话结束方式
      */
-    window.handleCallEnded = function(callInfo) {
+    window.handleCallEnded = function (callInfo) {
         try {
             console.log('处理通话结束事件:', callInfo);
-            
+
             // 检查是否为任务执行的电话随访
-            if (!window.currentExecutingTask || 
+            if (!window.currentExecutingTask ||
                 window.currentExecutingTask.executionMethod !== 'phone') {
                 console.log('非任务执行的电话随访，跳过自动记录');
                 return;
             }
-            
+
             // 保存会话信息到当前任务
             window.currentExecutingTask.sessionId = callInfo.sessionId;
             window.currentExecutingTask.closeBy = callInfo.closeBy;
             window.currentExecutingTask.endTime = new Date().toISOString();
-            
+
             console.log('已保存会话信息:', {
                 sessionId: callInfo.sessionId,
                 closeBy: callInfo.closeBy,
                 endTime: window.currentExecutingTask.endTime
             });
-            
+
             // 延迟500ms后打开随访记录弹窗，确保TCCC状态完全更新 （展示不需要自动打开弹窗）
             // setTimeout(() => {
             //     try {
@@ -4088,7 +4131,7 @@
             //         showMessage('自动打开随访记录失败，请手动添加', 'error');
             //     }
             // }, 500);
-            
+
         } catch (error) {
             console.error('处理通话结束事件时发生错误:', error);
             showMessage('通话结束处理异常，请手动添加随访记录', 'error');
@@ -4106,7 +4149,7 @@
                 console.log('从TinyMCE获取编辑任务备注内容:', content);
                 return content || null;
             }
-            
+
             // 如果TinyMCE不可用，从textarea获取
             const textarea = document.getElementById('editTaskNotes');
             if (textarea) {
@@ -4114,7 +4157,7 @@
                 console.log('从textarea获取编辑任务备注内容:', content);
                 return content || null;
             }
-            
+
             console.warn('无法获取编辑任务备注内容：editTaskNotes元素未找到');
             return null;
         } catch (error) {
@@ -4137,7 +4180,7 @@
                 console.log('从TinyMCE获取编辑记录内容:', content);
                 return content || '';
             }
-            
+
             // 如果TinyMCE不可用，从textarea获取
             const textarea = document.getElementById('record-content');
             if (textarea) {
@@ -4145,7 +4188,7 @@
                 console.log('从textarea获取编辑记录内容:', content);
                 return content || '';
             }
-            
+
             console.warn('无法获取编辑记录内容：record-content元素未找到');
             return '';
         } catch (error) {
@@ -4155,6 +4198,6 @@
             return textarea ? (textarea.value || '') : '';
         }
     }
-    
+
     console.log('✅ 随访操作面板功能模块加载完成');
 })();
