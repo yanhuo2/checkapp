@@ -257,14 +257,14 @@ function formatPhone(phone) {
     return phone;
 }
 
-// 随访方式定义
+// 随访方式定义（iOS风格配色）
 const followupMethods = [
-    { id: 'phone', name: '电话随访', description: '电话沟通', icon: 'fas fa-phone', color: '#28a745' },
-    { id: 'sms', name: '短信随访', description: '短信提醒', icon: 'fas fa-sms', color: '#17a2b8' },
-    { id: 'wechat', name: '微信随访', description: '微信联系', icon: 'fab fa-weixin', color: '#28a745' },
-    { id: 'email', name: '邮件随访', description: '邮件通知', icon: 'fas fa-envelope', color: '#6f42c1' },
-    { id: 'visit', name: '面访随访', description: '现场面谈', icon: 'fas fa-user-md', color: '#fd7e14' },
-    { id: 'video', name: '视频随访', description: '视频通话', icon: 'fas fa-video', color: '#dc3545' }
+    { id: 'phone', name: '电话随访', description: '电话沟通', icon: 'fas fa-phone', color: '#34C759' }, // iOS Phone app 绿色
+    { id: 'sms', name: '短信随访', description: '短信提醒', icon: 'fas fa-comment-sms', color: '#007AFF' }, // iOS Messages app 蓝色
+    { id: 'wechat', name: '微信随访', description: '微信联系', icon: 'fab fa-weixin', color: '#1AAD19' }, // 微信绿色
+    { id: 'email', name: '邮件随访', description: '邮件通知', icon: 'fas fa-envelope', color: '#FF3B30' }, // iOS Mail app 红色
+    { id: 'visit', name: '面访随访', description: '现场面谈', icon: 'fas fa-user-md', color: '#FF9500' }, // iOS 橙色
+    { id: 'video', name: '视频随访', description: '视频通话', icon: 'fas fa-video', color: '#FF3B30' } // iOS FaceTime app 红色
 ];
 
 // 模拟随访记录数据

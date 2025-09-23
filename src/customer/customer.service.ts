@@ -738,10 +738,10 @@ export class CustomerService {
             (SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID) as exam_count,
             -- 历史体检记录（最近3次）
             (SELECT GROUP_CONCAT(
-              CONCAT(o3.Order_Type, '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d'), '|', COALESCE(o3.Check_Group_Name, ''))
+              CONCAT(COALESCE(o3.Order_Type, '个检'), '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d %H:%i:%s'), '|', COALESCE(o3.pkg_name, '体检套餐'))
               ORDER BY o3.Order_Time DESC SEPARATOR ';;'
             ) FROM (
-              SELECT o3.Order_Type, o3.Order_Time, o3.Check_Group_Name
+              SELECT o3.Order_Type, o3.Order_Time, o3.pkg_name
               FROM Orders o3 
               WHERE o3.Customer_ID = c.ID 
               ORDER BY o3.Order_Time DESC 
@@ -805,10 +805,10 @@ export class CustomerService {
             ${examCountJoin ? 'exam_filter.exam_count' : '(SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID)'} as exam_count,
             -- 历史体检记录（最近3次）
             (SELECT GROUP_CONCAT(
-              CONCAT(o3.Order_Type, '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d'), '|', COALESCE(o3.Check_Group_Name, ''))
+              CONCAT(COALESCE(o3.Order_Type, '个检'), '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d %H:%i:%s'), '|', COALESCE(o3.pkg_name, '体检套餐'))
               ORDER BY o3.Order_Time DESC SEPARATOR ';;'
             ) FROM (
-              SELECT o3.Order_Type, o3.Order_Time, o3.Check_Group_Name
+              SELECT o3.Order_Type, o3.Order_Time, o3.pkg_name
               FROM Orders o3 
               WHERE o3.Customer_ID = c.ID 
               ORDER BY o3.Order_Time DESC 

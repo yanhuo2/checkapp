@@ -139,6 +139,9 @@
               </div>
               <div class="col-md-4 text-end">
                 <div class="btn-group" role="group">
+                  <button class="btn btn-outline-primary btn-sm me-2 rounded-pill" type="button" onclick="window.open('/excel-import-v2', '_blank')" style="white-space: nowrap;">
+                    <i class="fas fa-upload me-1"></i>导入
+                  </button>
                   <button class="btn btn-success btn-sm me-2 rounded-pill" type="button" onclick="exportCustomersToExcel()">
                     <i class="fas fa-file-excel me-1"></i>导出Excel
                   </button>
@@ -266,7 +269,6 @@
                     <th data-column="name">姓名</th>
                     <th data-column="phone">电话</th>
                     <th data-column="genderAge">性别/年龄</th>
-                    <th data-column="orderInfo">最新订单信息</th>
                     <th data-column="examInfo">体检记录</th>
                     <th data-column="followupTasks">随访任务</th>
                     <th data-column="organization">组织机构</th>
@@ -389,12 +391,6 @@
                   <input class="form-check-input column-toggle" type="checkbox" id="column-genderAge" checked data-column="genderAge">
                   <label class="form-check-label" for="column-genderAge">
                     性别/年龄
-                  </label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input column-toggle" type="checkbox" id="column-orderInfo" checked data-column="orderInfo">
-                  <label class="form-check-label" for="column-orderInfo">
-                    最新订单信息
                   </label>
                 </div>
                 <div class="form-check">
@@ -727,11 +723,11 @@
             const remainingCount = historyItems.length - maxDisplay;
 
             examHistoryDisplay = displayItems.map(item => {
-              const [orderType, date, groupName] = item.split('|');
+              const [orderType, dateTime, pkgName] = item.split('|');
               return `<div class="exam-history-item small">
-                <span class="text-primary">${date}</span> 
-                <span class="text-muted">${orderType || ''}</span>
-                ${groupName ? `<br><small class="text-secondary">${groupName}</small>` : ''}
+                <span class="text-primary">${dateTime}</span> 
+                <span class="text-muted">${orderType || '个检'}</span>
+                <br><small class="text-secondary">${pkgName || '体检套餐'}</small>
               </div>`;
             }).join('');
 
@@ -840,10 +836,6 @@
               <td data-column="name"><strong>${customer.name || '-'}</strong></td>
               <td data-column="phone">${customer.phone || '-'}</td>
               <td data-column="genderAge">${genderDisplay} ${age}</td>
-              <td data-column="orderInfo">
-                <div class="text-muted">${formattedTime}</div>
-                <small class="text-muted">${orderType}</small>
-              </td>
               <td data-column="examInfo">
                 <div><span class="badge bg-info">${examCount}次</span></div>
                 <div class="exam-history mt-1">${examHistoryDisplay}</div>
@@ -1956,7 +1948,6 @@
         name: true,
         phone: true,
         genderAge: true,
-        orderInfo: true,
         examInfo: true,
         organization: true,
         diagnosis: true,
