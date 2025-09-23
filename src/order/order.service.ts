@@ -1103,15 +1103,6 @@ export class OrderService {
         };
       }
 
-      if ((healthRecordData?.summaries?.length ?? 0) === 0) {
-        this.logger.warn(`订单 ${orderId} 没有阳性小结数据，跳过处理`);
-        return {
-          success: false,
-          orderId: orderId.toString(),
-          message: "没有阳性小结数据",
-        };
-      }
-
       // 2. 调用AI分析处理健康档案
       const aiResult = await this.processHealthRecord(
         healthRecordData,
