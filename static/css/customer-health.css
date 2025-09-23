@@ -3383,7 +3383,6 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
         }
         
         .record-info {
@@ -3579,7 +3578,6 @@
         
         .view-content {
             background: #fff;
-            border: 1px solid #e3e6f0;
             border-radius: 8px;
             margin-bottom: 20px;
         }
@@ -5322,17 +5320,14 @@
 
 /* 内联随访记录表单样式 */
 .inline-record-form-section {
-    background: #f8f9fa;
     border: 1px solid #e9ecef;
     border-radius: 6px;
-    padding: 12px;
-    margin-top: 8px;
-    border-left: 3px solid #007bff;
+    margin: 8px;
 }
 
 .inline-form-header {
     margin-bottom: 12px;
-    padding-bottom: 6px;
+    padding: 12px;
     border-bottom: 1px solid #dee2e6;
 }
 
@@ -5418,7 +5413,6 @@
 }
 
 .records-section {
-    border-top: 1px solid #e9ecef;
     padding: 16px;
 }
 
@@ -5444,7 +5438,6 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
 }
 
 .record-title {

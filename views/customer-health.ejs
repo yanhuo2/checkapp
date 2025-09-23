@@ -75,37 +75,38 @@
             color: white !important;
         }
         
-        /* 任务卡片样式 - 紧凑版 */
+        /* 任务卡片样式 - 简约设计 */
         .task-card {
-            background: white;
-            border-radius: 8px;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-            transition: all 0.2s ease;
+            background: #ffffff;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
             overflow: hidden;
-            border: 1px solid #e9ecef;
+            border: 1px solid #f1f3f4;
         }
         
         .task-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            border-color: #007bff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-color: #e8eaed;
         }
         
         .task-card-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 16px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            padding: 10px 14px;
+            background: #f8f9fa;
+            color: #2d3748;
             position: relative;
             cursor: default;
+            border-bottom: 1px solid #e8eaed;
         }
         
         /* 取消任务卡片头部的hover效果 */
         .task-card-header:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f8f9fa;
         }
         
         /* 折叠按钮样式优化 */
@@ -114,13 +115,13 @@
         .collapse-toggle {
             background: transparent !important;
             border: none !important;
-            color: white !important;
-            border-radius: 3px !important;
-            padding: 2px !important;
-            font-size: 20px !important;
+            color: #718096 !important;
+            border-radius: 6px !important;
+            padding: 4px !important;
+            font-size: 16px !important;
             transition: all 0.2s ease !important;
-            width: 18px !important;
-            height: 18px !important;
+            width: 24px !important;
+            height: 24px !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -129,9 +130,9 @@
         .collapse-toggle-btn:hover,
         .btn[data-bs-toggle="collapse"]:hover,
         .collapse-toggle:hover {
-            background: rgba(255, 255, 255, 0.2) !important;
+            background: #e2e8f0 !important;
             border: none !important;
-            color: white !important;
+            color: #4a5568 !important;
             transform: scale(1.1) !important;
         }
         
@@ -158,34 +159,57 @@
         }
         
         .task-status-badge {
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-size: 10px;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            background: rgba(255, 255, 255, 0.9);
-            color: #495057;
-            backdrop-filter: blur(10px);
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0.2px;
+            background: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #e9ecef;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
         
         .task-status-badge.status-completed {
-            background: #d4edda;
-            color: #155724;
+            background: #d1f2eb;
+            color: #0f5132;
+            border-color: #badbcc;
         }
         
         .task-status-badge.status-pending {
-            background: #fff3cd;
-            color: #856404;
+            background: #ffeaa7;
+            color: #6c4e00;
+            border-color: #e6c968;
         }
         
-        .task-status-badge.status-processing {
+        .task-status-badge.status-processing,
+        .task-status-badge.status-in_progress {
             background: #cce7ff;
-            color: #004085;
+            color: #003d82;
+            border-color: #99d1ff;
+        }
+        
+        .task-status-badge.status-overdue {
+            background: #ffe6e6;
+            color: #8b0000;
+            border-color: #ffb3b3;
+        }
+        
+        .task-status-badge.status-cancelled {
+            background: #f1f3f4;
+            color: #5f6368;
+            border-color: #dadce0;
         }
         
         .task-card-body {
-            padding: 12px 16px;
+            padding: 16px 20px;
+        }
+        
+        .collapsible-content {
+            padding: 0;
         }
         
         .task-meta {
@@ -224,11 +248,11 @@
         }
         
         .priority-badge {
-            padding: 2px 6px;
+            padding: 4px 8px;
             border-radius: 8px;
-            font-size: 9px;
+            font-size: 12px;
             font-weight: 600;
-            text-transform: uppercase;
+            text-transform: none;
         }
         
         .priority-high {
@@ -270,39 +294,75 @@
         }
         
         .task-card-footer {
-            padding: 10px 16px;
+            padding: 16px 20px;
             background: #f8f9fa;
-            border-top: 1px solid #e9ecef;
+            border-top: 1px solid #e8eaed;
             display: flex;
-            gap: 6px;
+            gap: 12px;
             justify-content: flex-end;
         }
         
         .task-card-footer .btn {
-            border-radius: 4px;
+            border-radius: 8px;
             font-weight: 500;
             text-transform: none;
             transition: all 0.2s ease;
-            font-size: 12px;
-            padding: 4px 8px;
+            font-size: 13px;
+            padding: 8px 16px;
+            border: 1px solid transparent;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
         
         .task-card-footer .btn:hover {
             transform: translateY(-1px);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
         
-        /* 不同任务类型的卡片头部颜色 */
-        .recent-task .task-card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .task-card-footer .btn-success {
+            background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+            border-color: #38a169;
+            color: white;
         }
         
-        .future-task .task-card-header {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        .task-card-footer .btn-success:hover {
+            background: linear-gradient(135deg, #2f855a 0%, #276749 100%);
+            border-color: #2f855a;
         }
         
-        .completed-task .task-card-header {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        .task-card-footer .btn-outline-primary {
+            background: white;
+            border-color: #3182ce;
+            color: #3182ce;
+        }
+        
+        .task-card-footer .btn-outline-primary:hover {
+            background: #3182ce;
+            border-color: #3182ce;
+            color: white;
+        }
+        
+        /* TinyMCE 编辑器样式修复 */
+        .tox-tinymce {
+            border: 1px solid #e8eaed !important;
+            border-radius: 6px !important;
+            box-shadow: none !important;
+        }
+        
+        .tox .tox-edit-area {
+            border: none !important;
+        }
+        
+        .tox .tox-edit-area__iframe {
+            border: none !important;
+        }
+        
+        .tox-toolbar-overlord {
+            border-bottom: 1px solid #e8eaed !important;
+        }
+        
+        /* 表单中的TinyMCE */
+        .form-group .tox-tinymce {
+            margin-top: 4px;
         }
         
         /* 响应式设计 */
@@ -331,76 +391,374 @@
             filter: invert(1) grayscale(100%) brightness(200%) !important;
         }
         
-        /* 上下布局卡片样式 */
+        /* 上下布局卡片样式 - 参考task-type-navigation风格 */
         .task-record-card {
-            background: white;
+            background: #f7fafc;
             border-radius: 12px;
             margin-bottom: 16px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
             transition: all 0.3s ease;
             overflow: hidden;
-            border: 1px solid #e9ecef;
+            border: 1px solid #e8eaed;
+            position: relative;
         }
         
         .task-record-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-            border-color: #007bff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #cbd5e0;
+        }
+
+        /* 任务类型导航样式 - 与外部CSS保持一致 */
+        .task-type-navigation {
+            margin-bottom: 16px !important;
+            background: #f7fafc !important;
+            border-radius: 12px !important;
+            padding: 8px !important;
+            border: 1px solid #e8eaed !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .task-nav-buttons {
+            display: flex !important;
+            gap: 3px !important;
+        }
+
+        .task-nav-btn,
+        button.task-nav-btn,
+        #recent-nav-btn,
+        #completed-nav-btn {
+            flex: 1 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 12px 16px !important;
+            background: white !important;
+            border: 1px solid #e8eaed !important;
+            border-radius: 8px !important;
+            color: #718096 !important;
+            text-decoration: none !important;
+            font-weight: 500 !important;
+            font-size: 14px !important;
+            cursor: pointer !important;
+            transition: all 0.3s ease !important;
+            position: relative !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .task-nav-btn:hover,
+        button.task-nav-btn:hover,
+        #recent-nav-btn:hover,
+        #completed-nav-btn:hover {
+            background: #f7fafc !important;
+            color: #4a5568 !important;
+            border-color: #cbd5e0 !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .task-nav-btn.active,
+        button.task-nav-btn.active,
+        #recent-nav-btn.active,
+        #completed-nav-btn.active {
+            background: #3182ce !important;
+            color: white !important;
+            border-color: #3182ce !important;
+            box-shadow: 0 4px 12px rgba(49, 130, 206, 0.3) !important;
+        }
+
+        .nav-label {
+            display: flex !important;
+            align-items: center !important;
+            font-weight: 500 !important;
+            font-size: 13px !important;
+        }
+
+        .nav-count {
+            background: #e2e8f0 !important;
+            color: #4a5568 !important;
+            padding: 4px 10px !important;
+            border-radius: 14px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            min-width: 24px !important;
+            text-align: center !important;
+            line-height: 1 !important;
+        }
+
+        .task-nav-btn.active .nav-count,
+        button.task-nav-btn.active .nav-count,
+        #recent-nav-btn.active .nav-count,
+        #completed-nav-btn.active .nav-count {
+            background: rgba(255, 255, 255, 0.25) !important;
+            color: white !important;
+        }
+
+        /* 统一任务列表样式 */
+        .unified-tasks-list {
+            background: #f7fafc !important;
+            border-radius: 12px !important;
+            padding: 8px !important;
+            border: 1px solid #e8eaed !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+            margin: 0 0 16px 0 !important;
+        }
+
+        .unified-tasks-list .task-record-item,
+        .unified-tasks-list .task-item {
+            background: white !important;
+            border: 1px solid #e8eaed !important;
+            border-radius: 8px !important;
+            padding: 14px !important;
+            margin-bottom: 8px !important;
+            transition: all 0.3s ease !important;
+            border-left: 4px solid #ffc107 !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .unified-tasks-list .task-record-item:hover,
+        .unified-tasks-list .task-item:hover {
+            background: #fafbfc !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+            border-color: #cbd5e0 !important;
+        }
+
+        .unified-tasks-list .task-record-item .record-header,
+        .unified-tasks-list .task-item .task-header {
+            padding-bottom: 8px !important;
+            border-bottom: 1px solid #f1f3f4 !important;
+            margin-bottom: 10px !important;
+        }
+
+        .unified-tasks-list .task-record-item .record-title,
+        .unified-tasks-list .task-item .task-title {
+            color: #3182ce !important;
+            font-weight: 600 !important;
+            margin-bottom: 6px !important;
+        }
+
+        .unified-tasks-list .task-record-item .record-meta,
+        .unified-tasks-list .task-item .task-description {
+            font-size: 13px !important;
+            color: #718096 !important;
+            margin-bottom: 8px !important;
+        }
+
+        .unified-tasks-list .task-record-item .record-actions,
+        .unified-tasks-list .task-item .task-actions {
+            justify-content: flex-end !important;
+            padding-top: 8px !important;
+            border-top: 1px solid #f1f3f4 !important;
+            margin-top: 12px !important;
+        }
+
+        .unified-tasks-list .task-record-item .record-actions .btn,
+        .unified-tasks-list .task-item .task-actions .btn {
+            background: white !important;
+            border: 1px solid #e8eaed !important;
+            color: #718096 !important;
+            border-radius: 8px !important;
+            padding: 6px 12px !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .unified-tasks-list .task-item.completed {
+            border-left-color: #38a169 !important;
+            background: white !important;
+        }
+
+        .unified-tasks-list .task-item.urgent {
+            border-left-color: #e53e3e !important;
+            background: white !important;
+        }
+
+        .unified-tasks-list .task-record-item.future-task,
+        .unified-tasks-list .task-item.future {
+            border-left-color: #718096 !important;
+            background: white !important;
+            opacity: 0.9 !important;
+        }
+
+        /* 问题1：修复随访任务卡片背景色 - 统一使用白色背景 */
+        .unified-tasks-list .task-record-item,
+        .unified-tasks-list .task-item,
+        .task-record-card {
+            background: white !important;
+        }
+
+        /* 问题2：统一已完成随访记录和添加随访记录的视觉宽度和边框 */
+        .followup-record-item,
+        .records-section,
+        .inline-record-form,
+        #addRecordForm,
+        .add-record-section {
+            border-radius: 8px !important;
+            box-sizing: border-box !important;
+        }
+
+        .record-header,
+        .records-header,
+        .form-header {
+            background: #f8f9fa !important;
+            border-bottom: 1px solid #e8eaed !important;
+            border-radius: 8px 8px 0 0 !important;
+            height: auto !important;
+        }
+
+        /* 问题3：移除富文本框选中时的边框颜色 */
+        .tox-tinymce:focus,
+        .tox-tinymce:focus-within,
+        .tox .tox-edit-area:focus,
+        .tox .tox-edit-area__iframe:focus {
+            border-color: #e8eaed !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        .tox-toolbar:focus,
+        .tox-toolbar:focus-within {
+            border-color: #e8eaed !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        /* 问题4：统一所有按钮的圆角 */
+        .record-actions .btn,
+        .form-actions .btn,
+        .btn-xs,
+        #saveRecordBtn,
+        #clearRecordBtn,
+        .btn-edit,
+        .btn-delete,
+        .btn-save,
+        .btn-cancel {
+            border-radius: 8px !important;
+            padding: 6px 12px !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            transition: all 0.3s ease !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        /* 保存记录、清空按钮特定样式 */
+        #saveRecordBtn,
+        .btn-primary {
+            background: #3182ce !important;
+            color: white !important;
+            border: 1px solid #3182ce !important;
+        }
+
+        #saveRecordBtn:hover,
+        .btn-primary:hover {
+            background: #2c5aa0 !important;
+            border-color: #2c5aa0 !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(49, 130, 206, 0.3) !important;
+        }
+
+        #clearRecordBtn,
+        .btn-secondary {
+            background: white !important;
+            color: #718096 !important;
+            border: 1px solid #e8eaed !important;
+        }
+
+        #clearRecordBtn:hover,
+        .btn-secondary:hover {
+            background: #f7fafc !important;
+            color: #4a5568 !important;
+            border-color: #cbd5e0 !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        /* 任务卡片头部设计 */
+        .task-card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #e8eaed;
+            border-radius: 12px 12px 0 0;
+            margin: 8px 8px 0 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8eaed;
+            border-bottom: none;
+        }
+
+        /* 不同任务类型的卡片头部背景颜色 */
+        .recent-task .task-card-header {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
         }
         
-        /* 表格布局样式 */
+        .future-task .task-card-header {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffcc80 100%);
+            color: #ef6c00;
+        }
+        
+        .completed-task .task-card-header {
+            background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+            color: #2e7d32;
+        }
+
+        /* 记录部分设计 */
+        .records-section {
+            background: white;
+            border-radius: 0 0 8px 8px;
+            margin: 0 8px 8px 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8eaed;
+            border-top: none;
+        }
+        
+        /* 表格布局样式 - 统一设计 */
         .field-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 12px 0;
+            margin: 0;
         }
         
         .field-table td {
-            padding: 8px 12px;
-            border-bottom: 1px solid #f0f0f0;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f3f4;
             vertical-align: top;
         }
         
         .field-table td:first-child {
             background: #f8f9fa;
-            color: #495057;
-            font-weight: 600;
-            font-size: 12px;
-            width: 80px;
+            color: #6c757d;
+            font-weight: 500;
+            font-size: 13px;
+            width: 90px;
             white-space: nowrap;
         }
         
         .field-table td:last-child {
-            color: #212529;
-            font-size: 13px;
-            font-weight: 500;
+            color: #2d3748;
+            font-size: 14px;
+            font-weight: 400;
         }
         
         .field-table tr:last-child td {
             border-bottom: none;
         }
         
-        /* 任务部分样式 */
-        .task-section {
-            border-bottom: 1px solid #e9ecef;
-        }
-        
-        /* 记录部分样式 */
-        .records-section {
-            background: #f8f9fa;
-        }
-        
+        /* 记录部分样式优化 */
         .records-header {
             padding: 12px 16px;
-            background: #f1f3f4;
+            background: #f8f9fa;
             border-radius: 8px 8px 0 0;
-            border: 1px solid #e9ecef;
-            border-bottom: none;
+            border-bottom: 1px solid #e8eaed;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
         
         .records-header h6 {
             margin: 0;
-            color: #495057;
+            color: #4a5568;
             font-size: 14px;
             font-weight: 600;
         }
@@ -409,56 +767,56 @@
             padding: 0;
             max-height: none;
             overflow: visible;
-            border: 1px solid #e9ecef;
-            border-top: none;
-            border-bottom: none;
             background: white;
+            border-radius: 0 0 8px 8px;
         }
         
         .records-footer {
             padding: 12px 16px;
-            background: #f1f3f4;
+            background: #f8f9fa;
             text-align: center;
-            border: 1px solid #e9ecef;
-            border-top: none;
             border-radius: 0 0 8px 8px;
+            border-top: 1px solid #e8eaed;
         }
         
         .record-footer {
-            padding: 8px 16px;
+            padding: 12px 16px;
             background: #f8f9fa;
-            border-top: 1px solid #e9ecef;
-            text-align: right;
+            border-top: 1px solid #e8eaed;
+            display: flex;
+            justify-content: center;
             border-radius: 0 0 8px 8px;
         }
         
-        /* 单条随访记录样式 */
+        /* 单条随访记录样式 - 统一风格 */
         .followup-record-item {
             background: white;
-            border: 1px solid #e9ecef;
+            border: 1px solid #e8eaed;
             border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
+            padding: 0;
+            margin: 8px;
             transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
         }
         
         .followup-record-item:hover {
-            background: #f8f9fa;
-            border-color: #007bff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #cbd5e0;
+            transform: translateY(-1px);
         }
         
         .followup-record-item:last-child {
-            margin-bottom: 0;
+            margin-bottom: 8px;
         }
         
         .record-header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 12px;
-            padding: 12px 16px 8px;
-            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-            border-radius: 8px 8px 0 0;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e8eaed;
         }
         
         .record-title {
@@ -526,63 +884,70 @@
         .record-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 12px;
         }
         
         .btn-xs {
-            padding: 4px 8px;
-            font-size: 11px;
-            border-radius: 4px;
-            margin-right: 4px;
-            min-width: 60px;
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 8px;
+            min-width: 70px;
             text-align: center;
         }
         
-        /* 统一随访记录操作按钮样式 */
+        /* 统一随访记录操作按钮样式 - 参考navigation风格 */
         .record-actions .btn-xs {
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            color: #495057;
+            background: white;
+            border: 1px solid #e8eaed;
+            color: #718096;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
             transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
         
         .record-actions .btn-xs:hover {
-            background: #e9ecef;
-            border-color: #adb5bd;
-            color: #212529;
+            background: #f7fafc;
+            border-color: #cbd5e0;
+            color: #4a5568;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
         
-        .record-actions .btn-xs.btn-primary {
-            background: #007bff;
-            border-color: #007bff;
+        .record-actions .btn-xs.btn-outline-primary {
+            border-color: #3182ce;
+            color: #3182ce;
+        }
+        
+        .record-actions .btn-xs.btn-outline-primary:hover {
+            background: #3182ce;
+            border-color: #3182ce;
             color: white;
         }
         
-        .record-actions .btn-xs.btn-primary:hover {
-            background: #0056b3;
-            border-color: #0056b3;
+        .record-actions .btn-xs.btn-outline-danger {
+            border-color: #e53e3e;
+            color: #e53e3e;
         }
         
-        .record-actions .btn-xs.btn-danger {
-            background: #dc3545;
-            border-color: #dc3545;
+        .record-actions .btn-xs.btn-outline-danger:hover {
+            background: #e53e3e;
+            border-color: #e53e3e;
             color: white;
         }
         
-        .record-actions .btn-xs.btn-danger:hover {
-            background: #c82333;
-            border-color: #bd2130;
+        .record-actions .btn-xs.btn-outline-success {
+            border-color: #38a169;
+            color: #38a169;
         }
         
-        .record-actions .btn-xs.btn-info {
-            background: #17a2b8;
-            border-color: #17a2b8;
+        .record-actions .btn-xs.btn-outline-success:hover {
+            background: #38a169;
+            border-color: #38a169;
             color: white;
-        }
-        
-        .record-actions .btn-xs.btn-info:hover {
-            background: #138496;
-            border-color: #117a8b;
         }
         
         .record-time {
@@ -2273,6 +2638,31 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认对话框模态框 -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-2">
+                    <h6 class="modal-title fw-bold text-dark" id="confirmModalLabel">
+                        <i class="fas fa-question-circle text-warning me-2"></i>确认操作
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p class="mb-0 text-muted" id="confirmModalMessage">您确定要执行此操作吗？</p>
+                </div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>取消
+                    </button>
+                    <button type="button" class="btn btn-primary" id="confirmModalConfirm">
+                        <i class="fas fa-check me-1"></i>确认
+                    </button>
                 </div>
             </div>
         </div>

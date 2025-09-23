@@ -472,11 +472,10 @@
                     <div class="followup-record-item record-item" data-record-id="${record.id}">
                         <div class="record-header">
                             <div class="record-title">
-                                <i class="${getContactMethodIcon(record.contactMethod)} me-2"></i>
                                 <span>${contactMethodText}</span>
                             </div>
                             <div class="record-actions">
-                                <span class="record-time">${createTimeStr}</span>
+                                <!-- 移除重复的时间显示 -->
                             </div>
                         </div>
                         <table class="field-table">
@@ -507,7 +506,7 @@
                             ${record.content ? `
                                 <tr>
                                     <td>记录内容</td>
-                                    <td><i class="fas fa-file-alt text-secondary me-1"></i>${record.content}</td>
+                                    <td>${record.content}</td>
                                 </tr>
                             ` : ''}
                         </table>
@@ -591,16 +590,15 @@
 
         return `
             <div 
-                class="task-record-card ${isOrphan ? 'orphan-record' : ''}"
+                class="task-record-card ${type}-task ${isOrphan ? 'orphan-record' : ''}"
                 data-task-id="${task.id}"
                 data-task-type="${(task.followup_type_name || '随访任务').replace(/"/g, '&quot;')}"
                 data-task-status="${(task.status || '').toString()}"
                 data-staff-id="${(task.staff_id || task.staffId || '').toString()}"
                 data-staff-name="${(task.staff_name || '').replace(/"/g, '&quot;')}"
             >
-                <!-- 上半部分：随访任务信息 -->
-                <div class="task-section">
-                    <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
+                <!-- 随访任务信息 -->
+                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
                         <div class="task-title">
                             <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
                             <span>${task.followup_type_name || '随访任务'}</span>
@@ -632,12 +630,12 @@
                             </tr>
                             <tr>
                                 <td>优先级</td>
-                                <td><i class="fas fa-flag text-warning me-1"></i><span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span></td>
+                                <td><span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span></td>
                             </tr>
                             ${task.notes ? `
                                 <tr>
-                                    <td>备注</td>
-                                    <td><i class="fas fa-sticky-note text-info me-1"></i>${task.notes}</td>
+                                    <td>任务描述</td>
+                                    <td>${task.notes}</td>
                                 </tr>
                             ` : ''}
                         </table>
@@ -645,17 +643,16 @@
                     
                     <div class="task-card-footer">
                         ${type !== 'completed' ? `
-                            <button class="btn btn-primary btn-sm" onclick="executeTask('${task.id}')">
-                                <i class="fas fa-play me-1"></i>执行任务
+                            <button class="btn btn-success btn-sm" onclick="executePhoneCall('${task.id}')">
+                                <i class="fas fa-phone me-1"></i>拨打电话
                             </button>
                         ` : ''}
                         <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                             <i class="fas fa-eye me-1"></i>查看详情
                         </button>
                     </div>
-                </div>
                 
-                <!-- 下半部分：随访记录信息 -->
+                <!-- 随访记录信息 -->
                 <div class="records-section collapsible-content">
                     <div class="records-header">
                         <h6><i class="fas fa-file-medical me-2"></i>随访记录 ${records.length > 0 ? `(${records.length}条)` : ''}</h6>
@@ -825,7 +822,7 @@
             if (typeof showMessage === 'function') {
                 showMessage('任务不存在', 'error');
             } else {
-                alert('任务不存在');
+                showBootstrapAlert('任务不存在', '错误');
             }
             return;
         }
@@ -965,7 +962,7 @@
                                 </div>
                                 
                                 <div class="form-group mb-3">
-                                    <label class="form-label">备注</label>
+                                    <label class="form-label">任务描述</label>
                                     <textarea class="form-control" id="editTaskNotes" name="notes" rows="3" 
                                               placeholder="请描述任务的具体内容和要求">${task.notes || ''}</textarea>
                                 </div>
@@ -1316,9 +1313,17 @@
 
     // 删除任务
     window.deleteTask = async function (taskId) {
-        if (!confirm('确定要删除这个任务吗？此操作不可撤销。')) {
-            return;
-        }
+        showBootstrapConfirm(
+            '确定要删除这个任务吗？此操作不可撤销。',
+            '删除任务',
+            async function() {
+                await performDeleteTask(taskId);
+            }
+        );
+    };
+
+    // 执行删除任务的实际操作
+    async function performDeleteTask(taskId) {
 
         try {
             const response = await fetch(`/followup-task/${taskId}`, {
@@ -2672,6 +2677,163 @@
     };
 
     // ===========================================
+    // 确认对话框函数
+    // ===========================================
+
+    /**
+     * 显示Bootstrap确认对话框
+     * @param {string} message - 确认消息
+     * @param {string} title - 对话框标题
+     * @param {Function} onConfirm - 确认回调函数
+     * @param {Function} onCancel - 取消回调函数（可选）
+     */
+    window.showBootstrapConfirm = function(message, title = '确认操作', onConfirm = null, onCancel = null) {
+        const modal = document.getElementById('confirmModal');
+        const titleElement = document.getElementById('confirmModalLabel');
+        const messageElement = document.getElementById('confirmModalMessage');
+        const confirmButton = document.getElementById('confirmModalConfirm');
+        
+        if (!modal || !titleElement || !messageElement || !confirmButton) {
+            console.error('确认对话框元素未找到，使用原生confirm');
+            return confirm(message);
+        }
+
+        // 设置标题和消息
+        titleElement.innerHTML = `<i class="fas fa-question-circle text-warning me-2"></i>${title}`;
+        messageElement.textContent = message;
+
+        // 移除之前的事件监听器
+        const newConfirmButton = confirmButton.cloneNode(true);
+        confirmButton.parentNode.replaceChild(newConfirmButton, confirmButton);
+
+        // 添加确认按钮事件
+        newConfirmButton.addEventListener('click', function() {
+            // 先执行回调
+            if (onConfirm) {
+                onConfirm();
+            }
+            
+            // 然后关闭模态框
+            try {
+                const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                if (bootstrapModal) {
+                    bootstrapModal.hide();
+                } else {
+                    // 如果Bootstrap实例不存在，手动关闭
+                    modal.style.display = 'none';
+                    modal.classList.remove('show');
+                    modal.setAttribute('aria-hidden', 'true');
+                    
+                    // 移除背景遮罩
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(backdrop => backdrop.remove());
+                    
+                    // 恢复body滚动
+                    document.body.classList.remove('modal-open');
+                    document.body.style.paddingRight = '';
+                }
+            } catch (error) {
+                console.error('关闭确认模态框失败:', error);
+                // 强制关闭
+                modal.style.display = 'none';
+                modal.classList.remove('show');
+                document.body.classList.remove('modal-open');
+            }
+        });
+
+        // 添加取消按钮事件（如果有回调）
+        if (onCancel) {
+            modal.addEventListener('hidden.bs.modal', function cancelHandler() {
+                // 移除这个事件监听器，避免重复触发
+                modal.removeEventListener('hidden.bs.modal', cancelHandler);
+                onCancel();
+            }, { once: true });
+        }
+
+        // 显示模态框
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+    };
+
+    /**
+     * 显示Bootstrap警告对话框
+     * @param {string} message - 警告消息
+     * @param {string} title - 对话框标题
+     */
+    window.showBootstrapAlert = function(message, title = '提示') {
+        const modal = document.getElementById('confirmModal');
+        const titleElement = document.getElementById('confirmModalLabel');
+        const messageElement = document.getElementById('confirmModalMessage');
+        const confirmButton = document.getElementById('confirmModalConfirm');
+        const footer = modal.querySelector('.modal-footer');
+        
+        if (!modal || !titleElement || !messageElement || !confirmButton) {
+            console.error('确认对话框元素未找到，使用原生alert');
+            alert(message);
+            return;
+        }
+
+        // 设置标题和消息
+        titleElement.innerHTML = `<i class="fas fa-info-circle text-info me-2"></i>${title}`;
+        messageElement.textContent = message;
+
+        // 隐藏取消按钮，只显示确认按钮
+        const cancelButton = footer.querySelector('.btn-outline-secondary');
+        if (cancelButton) {
+            cancelButton.style.display = 'none';
+        }
+        
+        // 修改确认按钮文字
+        confirmButton.innerHTML = '<i class="fas fa-check me-1"></i>确定';
+
+        // 移除之前的事件监听器
+        const newConfirmButton = confirmButton.cloneNode(true);
+        confirmButton.parentNode.replaceChild(newConfirmButton, confirmButton);
+
+        // 添加确认按钮事件
+        newConfirmButton.addEventListener('click', function() {
+            try {
+                const bootstrapModal = bootstrap.Modal.getInstance(modal);
+                if (bootstrapModal) {
+                    bootstrapModal.hide();
+                } else {
+                    // 手动关闭
+                    modal.style.display = 'none';
+                    modal.classList.remove('show');
+                    modal.setAttribute('aria-hidden', 'true');
+                    
+                    // 移除背景遮罩
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(backdrop => backdrop.remove());
+                    
+                    // 恢复body滚动
+                    document.body.classList.remove('modal-open');
+                    document.body.style.paddingRight = '';
+                }
+            } catch (error) {
+                console.error('关闭警告模态框失败:', error);
+                modal.style.display = 'none';
+                modal.classList.remove('show');
+                document.body.classList.remove('modal-open');
+            }
+        });
+
+        // 恢复取消按钮显示（当模态框隐藏时）
+        modal.addEventListener('hidden.bs.modal', function restoreHandler() {
+            if (cancelButton) {
+                cancelButton.style.display = '';
+            }
+            newConfirmButton.innerHTML = '<i class="fas fa-check me-1"></i>确认';
+            // 移除这个事件监听器
+            modal.removeEventListener('hidden.bs.modal', restoreHandler);
+        }, { once: true });
+
+        // 显示模态框
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+    };
+
+    // ===========================================
     // 任务执行相关函数
     // ===========================================
 
@@ -2685,6 +2847,27 @@
     };
 
     /**
+     * 直接执行电话随访
+     * @param {string|number} taskId - 任务ID
+     */
+    window.executePhoneCall = function (taskId) {
+        console.log('直接拨打电话:', taskId);
+        
+        // 查找任务数据
+        const task = window.currentTaskData ?
+            window.currentTaskData.find(t => t.id == taskId) : null;
+
+        if (!task) {
+            console.error('找不到任务数据');
+            showMessage('找不到任务数据', 'error');
+            return;
+        }
+
+        // 直接执行电话随访
+        executePhoneFollowup(task);
+    };
+
+    /**
      * 显示任务执行模态框（随访方式选择）
      * @param {string|number} taskId - 任务ID
      */
@@ -2695,7 +2878,7 @@
 
         if (!task) {
             console.error('找不到任务数据');
-            alert('任务不存在');
+            showBootstrapAlert('任务不存在', '错误');
             return;
         }
 
@@ -4039,14 +4222,18 @@
      * 重置转文字内容
      */
     window.resetTranscription = function () {
-        if (confirm('确定要重置转文字内容吗？所有修改将丢失。')) {
-            const editor = document.getElementById('transcription-editor');
-            if (editor && currentRecording) {
-                editor.value = currentRecording.transcriptionText;
-                currentTranscriptionText = currentRecording.transcriptionText;
-                showMessage('转文字内容已重置', 'info');
+        showBootstrapConfirm(
+            '确定要重置转文字内容吗？所有修改将丢失。',
+            '重置转文字',
+            function() {
+                const editor = document.getElementById('transcription-editor');
+                if (editor && currentRecording) {
+                    editor.value = currentRecording.transcriptionText;
+                    currentTranscriptionText = currentRecording.transcriptionText;
+                    showMessage('转文字内容已重置', 'info');
+                }
             }
-        }
+        );
     };
 
     // ===========================================
@@ -4433,8 +4620,11 @@
         
         const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (form) {
-            if (confirm('确定要清空当前表单内容吗？')) {
-                form.reset();
+            showBootstrapConfirm(
+                '确定要清空当前表单内容吗？',
+                '清空表单',
+                function() {
+                    form.reset();
                 
                 // 重新设置默认值
                 const contactMethodSelect = form.querySelector('select[name="contactMethod"]');
@@ -4457,7 +4647,8 @@
                 }, 100);
                 
                 showMessage('表单已清空', 'info');
-            }
+                }
+            );
         } else {
             console.error('未找到对应的表单，任务ID:', taskId);
             showMessage('清空失败，未找到对应的表单', 'error');

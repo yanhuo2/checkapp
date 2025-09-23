@@ -348,72 +348,76 @@
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
-                    <form id="inlineFollowupRecordForm">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label class="form-label">关联任务</label>
-                                <select class="form-select form-select-sm" id="inline-record-task" onchange="loadInlineTaskInfo()">
-                                    <option value="">选择任务（可选）</option>
-                                </select>
+                    <div class="form-body">
+                        <form id="inlineFollowupRecordForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">关联任务</label>
+                                    <select class="form-select form-select-sm" id="inline-record-task" onchange="loadInlineTaskInfo()">
+                                        <option value="">选择任务（可选）</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">联系方式</label>
+                                    <select class="form-select form-select-sm" id="inline-contact-method">
+                                        <option value="phone">电话</option>
+                                        <option value="wechat">微信</option>
+                                        <option value="sms">短信</option>
+                                        <option value="other">其他</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">联系结果</label>
+                                    <select class="form-select form-select-sm" id="inline-contact-result">
+                                        <option value="已接通">已接通</option>
+                                        <option value="未接通">未接通</option>
+                                        <option value="拒接">拒接</option>
+                                        <option value="占线">占线</option>
+                                        <option value="关机">关机</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label class="form-label">联系方式</label>
-                                <select class="form-select form-select-sm" id="inline-contact-method">
-                                    <option value="phone">电话</option>
-                                    <option value="wechat">微信</option>
-                                    <option value="sms">短信</option>
-                                    <option value="other">其他</option>
-                                </select>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">通话时长（分钟）</label>
+                                    <input type="number" class="form-control form-control-sm" id="inline-call-duration" min="0" max="120" placeholder="可选">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">配合度</label>
+                                    <select class="form-select form-select-sm" id="inline-cooperation">
+                                        <option value="">请选择</option>
+                                        <option value="5">非常配合</option>
+                                        <option value="4">比较配合</option>
+                                        <option value="3">一般配合</option>
+                                        <option value="2">不太配合</option>
+                                        <option value="1">很不配合</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">执行人员</label>
+                                    <select class="form-select form-select-sm" id="inline-staff">
+                                        <option value="">选择人员</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label class="form-label">联系结果</label>
-                                <select class="form-select form-select-sm" id="inline-contact-result">
-                                    <option value="已接通">已接通</option>
-                                    <option value="未接通">未接通</option>
-                                    <option value="拒接">拒接</option>
-                                    <option value="占线">占线</option>
-                                    <option value="关机">关机</option>
-                                </select>
+                            <div class="form-row">
+                                <div class="form-group form-group-full">
+                                    <label class="form-label">随访内容 <span class="text-danger">*</span></label>
+                                    <textarea class="form-control tinymce-editor" name="content" rows="4" 
+                                        placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息..." required></textarea>
+                                </div>
+                                
                             </div>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label class="form-label">通话时长（分钟）</label>
-                                <input type="number" class="form-control form-control-sm" id="inline-call-duration" min="0" max="120" placeholder="可选">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">配合度</label>
-                                <select class="form-select form-select-sm" id="inline-cooperation">
-                                    <option value="">请选择</option>
-                                    <option value="5">非常配合</option>
-                                    <option value="4">比较配合</option>
-                                    <option value="3">一般配合</option>
-                                    <option value="2">不太配合</option>
-                                    <option value="1">很不配合</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">执行人员</label>
-                                <select class="form-select form-select-sm" id="inline-staff">
-                                    <option value="">选择人员</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group form-group-full">
-                                <label class="form-label">随访内容</label>
-                                <textarea class="form-control" id="inline-record-content" rows="3" placeholder="请记录随访过程中的沟通内容、客户反馈、健康状况等信息..."></textarea>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="hideInlineRecordForm()">
-                                <i class="fas fa-times me-1"></i>取消
-                            </button>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="submitInlineRecord()">
-                                <i class="fas fa-save me-1"></i>保存记录
-                            </button>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="hideInlineRecordForm()">
+                            <i class="fas fa-times me-1"></i>取消
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="submitInlineRecord()">
+                            <i class="fas fa-save me-1"></i>保存记录
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 列表视图 -->
