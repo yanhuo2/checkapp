@@ -2552,6 +2552,338 @@ function setFollowupRecordModalEditMode(recordId) {
     }
 }
 
+// ============= 内联表单功能（已废弃，现在直接在任务卡片内添加记录） =============
+
+// 清空内联表单
+function clearInlineForm() {
+    const form = document.getElementById('inlineFollowupRecordForm');
+    if (form) {
+        form.reset();
+        
+        // 设置默认值
+        document.getElementById('inline-contact-method').value = 'phone';
+        document.getElementById('inline-contact-result').value = '已接通';
+    }
+}
+
+// 加载内联表单数据
+async function loadInlineFormData() {
+    try {
+        // 加载关联任务
+        await loadInlineRelatedTasks();
+        
+        // 加载执行人员
+        await loadInlineStaffMembers();
+        
+    } catch (error) {
+        console.error('加载内联表单数据失败:', error);
+    }
+}
+
+// 加载内联表单的关联任务
+async function loadInlineRelatedTasks() {
+    try {
+        const customerId = getCustomerIdFromUrl();
+        if (!customerId) return;
+        
+        const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
+        if (response.ok) {
+            const tasks = await response.json();
+            const select = document.getElementById('inline-record-task');
+            if (select) {
+                select.innerHTML = '<option value="">选择任务（可选）</option>';
+                tasks.filter(task => task.status === 'pending' || task.status === 'processing').forEach(task => {
+                    const option = document.createElement('option');
+                    option.value = task.id;
+                    const startTime = task.startDateTime ? 
+                        new Date(task.startDateTime).toLocaleDateString('zh-CN') : '';
+                    option.textContent = `${task.followup_type_name || '随访任务'} - ${startTime}`;
+                    select.appendChild(option);
+                });
+            }
+        }
+    } catch (error) {
+        console.error('加载内联关联任务失败:', error);
+    }
+}
+
+// 加载内联表单的执行人员
+async function loadInlineStaffMembers() {
+    try {
+        const response = await fetch('/api/users/health-managers');
+        if (response.ok) {
+            const users = await response.json();
+            const select = document.getElementById('inline-staff');
+            if (select) {
+                select.innerHTML = '<option value="">选择人员</option>';
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    const valueId = user.ID || user.id;
+                    const displayName = user.name || user.username || user.Name;
+                    option.value = valueId != null ? valueId : '';
+                    option.textContent = displayName || '';
+                    select.appendChild(option);
+                });
+                // 默认选中当前登录用户
+                try {
+                    const currentUser = await getCurrentUser();
+                    const currentId = currentUser ? (currentUser.ID || currentUser.id) : null;
+                    if (currentId != null && users.some(u => (u.ID || u.id) === currentId)) {
+                        select.value = String(currentId);
+                    }
+                } catch (e) {}
+            }
+        }
+    } catch (error) {
+        console.error('加载内联执行人员失败:', error);
+    }
+}
+
+// 加载内联任务信息
+async function loadInlineTaskInfo() {
+    // 简化版本，不需要显示完整信息
+    console.log('loadInlineTaskInfo 被调用');
+}
+
+// 提交内联记录
+async function submitInlineRecord() {
+    console.log('submitInlineRecord 被调用');
+    
+    const customerId = getCustomerIdFromUrl();
+    if (!customerId) {
+        showMessage('无法获取客户ID', 'error');
+        return;
+    }
+    
+    // 获取表单数据
+    const taskId = document.getElementById('inline-record-task').value;
+    const staffId = document.getElementById('inline-staff').value;
+    const contactMethod = document.getElementById('inline-contact-method').value;
+    const contactResult = document.getElementById('inline-contact-result').value;
+    const callDuration = document.getElementById('inline-call-duration').value;
+    const cooperation = document.getElementById('inline-cooperation').value;
+    const content = document.getElementById('inline-record-content').value.trim();
+    
+    // 验证必填字段
+    if (!staffId) {
+        showMessage('请选择执行人员', 'error');
+        return;
+    }
+    
+    if (!content) {
+        showMessage('请填写随访内容', 'error');
+        return;
+    }
+    
+    // 构建数据
+    const formData = {
+        customer_id: parseInt(customerId),
+        staff_id: parseInt(staffId),
+        content: content,
+        contact_method: contactMethod,
+        contact_result: contactResult,
+        call_duration: callDuration ? parseInt(callDuration) * 60 : null, // 转换为秒
+        customer_cooperation: cooperation ? parseInt(cooperation) : null
+    };
+    
+    // 如果选择了任务，添加任务ID
+    if (taskId) {
+        formData.task_id = parseInt(taskId);
+    }
+    
+    console.log('准备提交的内联记录数据:', formData);
+    
+    try {
+        const response = await fetch('/api/followup-record', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('内联随访记录创建成功:', result);
+            showMessage('随访记录创建成功', 'success');
+            
+            // 隐藏表单
+            hideInlineRecordForm();
+            
+            // 刷新数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            }
+            
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('创建内联随访记录失败:', error);
+        showMessage(`创建随访记录失败: ${error.message}`, 'error');
+    }
+}
+
+// ============= 内联编辑功能 =============
+
+// 显示编辑表单
+function showEditForm(recordId) {
+    console.log('showEditForm 被调用:', recordId);
+    
+    // 先隐藏添加表单和其他编辑表单
+    hideInlineRecordForm();
+    hideAllEditForms();
+    
+    // 找到对应的记录项
+    const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
+    if (recordItem) {
+        recordItem.classList.add('editing');
+        
+        // 加载记录数据到编辑表单
+        loadRecordDataToEditForm(recordId, recordItem);
+        
+        showMessage('正在编辑随访记录', 'info');
+    }
+}
+
+// 隐藏编辑表单
+function hideEditForm(recordId) {
+    console.log('hideEditForm 被调用:', recordId);
+    
+    const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
+    if (recordItem) {
+        recordItem.classList.remove('editing');
+    }
+}
+
+// 隐藏所有编辑表单
+function hideAllEditForms() {
+    const editingItems = document.querySelectorAll('.record-item.editing');
+    editingItems.forEach(item => {
+        item.classList.remove('editing');
+    });
+}
+
+// 加载记录数据到编辑表单
+async function loadRecordDataToEditForm(recordId, recordItem) {
+    try {
+        // 这里可以从DOM中获取现有数据，或者重新从API获取
+        // 为了简化，我们从DOM中获取现有数据
+        const content = recordItem.querySelector('.record-content')?.textContent || '';
+        const editForm = recordItem.querySelector('.edit-form');
+        
+        if (editForm) {
+            const textarea = editForm.querySelector('textarea');
+            if (textarea) {
+                textarea.value = content;
+            }
+        }
+    } catch (error) {
+        console.error('加载编辑数据失败:', error);
+    }
+}
+
+// 保存编辑的记录
+async function saveEditRecord(recordId) {
+    console.log('saveEditRecord 被调用:', recordId);
+    
+    const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
+    if (!recordItem) {
+        showMessage('无法找到记录', 'error');
+        return;
+    }
+    
+    const editForm = recordItem.querySelector('.edit-form');
+    if (!editForm) {
+        showMessage('无法找到编辑表单', 'error');
+        return;
+    }
+    
+    const textarea = editForm.querySelector('textarea');
+    const content = textarea ? textarea.value.trim() : '';
+    
+    if (!content) {
+        showMessage('请填写随访内容', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/followup-record/${recordId}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                content: content
+            })
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('随访记录更新成功:', result);
+            showMessage('随访记录更新成功', 'success');
+            
+            // 隐藏编辑表单
+            hideEditForm(recordId);
+            
+            // 刷新数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            }
+            
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `更新随访记录失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('更新随访记录失败:', error);
+        showMessage(`更新随访记录失败: ${error.message}`, 'error');
+    }
+}
+
+// 删除记录
+async function deleteInlineRecord(recordId) {
+    console.log('deleteInlineRecord 被调用:', recordId);
+    
+    if (!confirm('确定要删除这条随访记录吗？此操作不可恢复。')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/followup-record/${recordId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            console.log('随访记录删除成功:', result);
+            showMessage('随访记录删除成功', 'success');
+            
+            // 刷新数据
+            if (typeof window.refreshFollowupData === 'function') {
+                setTimeout(async () => {
+                    await window.refreshFollowupData();
+                }, 500);
+            }
+            
+        } else {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `删除随访记录失败，状态码: ${response.status}`);
+        }
+    } catch (error) {
+        console.error('删除随访记录失败:', error);
+        showMessage(`删除随访记录失败: ${error.message}`, 'error');
+    }
+}
+
 // 导出新函数
 window.loadTaskInfo = loadTaskInfo;
 window.submitFollowupRecord = submitFollowupRecord;
@@ -2559,7 +2891,18 @@ window.deleteFollowupRecord = deleteFollowupRecord;
 window.resetFollowupRecordModal = resetFollowupRecordModal;
 window.setFollowupRecordModalEditMode = setFollowupRecordModalEditMode;
 
+// 导出内联功能函数（已废弃的功能）
+// window.showInlineRecordForm = showInlineRecordForm; // 已废弃
+// window.hideInlineRecordForm = hideInlineRecordForm; // 已废弃
+// window.loadInlineTaskInfo = loadInlineTaskInfo; // 已废弃  
+// window.submitInlineRecord = submitInlineRecord; // 已废弃，现在使用任务卡片内的提交
+window.showEditForm = showEditForm;
+window.hideEditForm = hideEditForm;
+window.saveEditRecord = saveEditRecord;
+window.deleteInlineRecord = deleteInlineRecord;
+
 console.log('创建随访记录和任务功能已加载');
+console.log('内联编辑功能已加载');
 
 // 页面加载完成后自动生成二维码
 document.addEventListener('DOMContentLoaded', function() {
