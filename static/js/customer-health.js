@@ -4989,7 +4989,7 @@ function initializeTinyMCE(planId) {
         branding: false, // 禁用品牌信息
         license_key: 'gpl', // 使用GPL许可证
         language: 'zh-Hans', // 修正中文语言支持
-        language_url: 'static/vendor/tinymce/langs/zh-Hans.js', // TinyMCE中文语言包
+        language_url: '/static/vendor/tinymce/langs/zh-Hans.js', // TinyMCE中文语言包
         plugins: [
             'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
             'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',

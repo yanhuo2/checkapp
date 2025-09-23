@@ -1141,7 +1141,6 @@
 
     <!-- JavaScript库 -->
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/tinymce/tinymce.min.js"></script>
     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
     
     <!-- FullCalendar 依赖 -->
@@ -2728,8 +2727,19 @@
 
         // 重新初始化富文本编辑器（用于动态创建的元素）
         function reinitTinyMCE() {
-            // 销毁所有现有的编辑器实例
-            tinymce.remove();
+            // 只销毁非健康方案相关的编辑器实例，避免与customer-health.js冲突
+            const healthPlanEditors = document.querySelectorAll('textarea[id^="editor-"]');
+            const allEditors = tinymce.get();
+            
+            allEditors.forEach(editor => {
+                const editorId = editor.id;
+                // 只销毁非健康方案编辑器
+                if (!editorId.startsWith('editor-') && 
+                    editorId !== 'ai-script-content' && 
+                    editorId !== 'floating-script-editor') {
+                    editor.destroy();
+                }
+            });
             
             // 等待一小段时间后重新初始化
             setTimeout(() => {
