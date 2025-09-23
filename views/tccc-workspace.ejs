@@ -322,8 +322,8 @@
     <div class="container tccc-workspace">
         <!-- 工作台标题 -->
         <div class="workspace-header text-center">
-            <h1><i class="fas fa-phone-alt me-3"></i>TCCC呼叫工作台</h1>
-            <p>腾讯云呼叫中心 - 自由呼叫功能</p>
+            <h1><i class="fas fa-phone-alt me-3"></i>自由呼叫工作台</h1>
+            <p>智能呼叫中心 - 专业通话管理平台</p>
         </div>
 
         <div class="row">
@@ -391,14 +391,49 @@
                 </div>
             </div>
 
-            <!-- 右侧：通话记录 -->
+            <!-- 右侧：操作提示 -->
             <div class="col-lg-4">
-                <div class="call-history">
-                    <h3><i class="fas fa-history"></i>通话记录</h3>
-                    <div id="call-history-list">
-                        <div class="text-center text-muted py-3">
-                            <i class="fas fa-phone-slash fa-2x mb-2"></i>
-                            <p>暂无通话记录</p>
+                <div class="operation-guide">
+                    <h3><i class="fas fa-info-circle"></i>操作指南</h3>
+                    <div class="guide-content">
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-power-off"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>系统初始化</h4>
+                                <p>等待系统状态显示"已连接"后即可开始呼叫</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-keyboard"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>输入号码</h4>
+                                <p>请输入正确的11位手机号码</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>发起呼叫</h4>
+                                <p>点击"发起呼叫"按钮或按回车键开始通话</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-phone-slash"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>结束通话</h4>
+                                <p>通话过程中可随时点击"挂断通话"按钮</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -407,7 +442,7 @@
     </div>
 
     <!-- Toast 提示容器 -->
-    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 11">
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
         <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="toast-header">
                 <i class="fas fa-info-circle text-primary me-2"></i>

@@ -491,7 +491,7 @@ export class WebController {
         // 对于普通页面请求，返回带有空session的渲染页面
         // 前端脚本会检测到未登录状态并弹出登录模态框
         return res.render('tccc-workspace', {
-          title: 'TCCC自由呼叫工作台 - 健康管理系统',
+          title: '自由呼叫工作台 - 健康管理系统',
           session: { userId: null },
           user: {
             id: null,
@@ -505,7 +505,7 @@ export class WebController {
 
     // 用户已登录，渲染页面
     return res.render('tccc-workspace', {
-      title: 'TCCC自由呼叫工作台 - 健康管理系统',
+      title: '自由呼叫工作台 - 健康管理系统',
       session: req.session,
       user: {
         id: req.session['userId'],

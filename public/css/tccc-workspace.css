@@ -360,18 +360,19 @@
     font-family: 'Courier New', monospace;
 }
 
-/* 通话记录 */
-.call-history {
+/* 操作指南 */
+.operation-guide {
     background: white;
     border-radius: 16px;
     padding: 2rem;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
     border: 1px solid rgba(0, 0, 0, 0.05);
+    height: fit-content;
     max-height: 600px;
     overflow-y: auto;
 }
 
-.call-history h3 {
+.operation-guide h3 {
     color: #2c3e50;
     font-size: 1.4rem;
     font-weight: 600;
@@ -383,89 +384,66 @@
     border-bottom: 2px solid #f8f9fa;
 }
 
-.call-history h3 i {
+.operation-guide h3 i {
     color: #667eea;
 }
 
-/* 通话记录项 */
-.call-record {
+/* 指南内容 */
+.guide-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.guide-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
     padding: 1.25rem;
-    border-left: 4px solid #667eea;
     background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-radius: 0 12px 12px 0;
-    margin-bottom: 1rem;
+    border-radius: 12px;
     transition: all 0.3s ease;
-    position: relative;
-    overflow: hidden;
+    border-left: 4px solid #667eea;
 }
 
-.call-record::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-}
-
-.call-record:hover {
-    transform: translateX(8px);
+.guide-item:hover {
+    transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
     background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
 }
 
-.call-record:last-child {
-    margin-bottom: 0;
-}
-
-.call-record-header {
+.guide-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.75rem;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
-.call-record-phone {
+.guide-icon i {
+    color: white;
     font-size: 1.2rem;
-    font-weight: 700;
+}
+
+.guide-text {
+    flex: 1;
+}
+
+.guide-text h4 {
     color: #2c3e50;
-    font-family: 'Courier New', monospace;
-}
-
-.call-record-time {
-    color: #6c757d;
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-/* 通话状态标签 */
-.call-record-status {
-    display: inline-block;
-    padding: 0.4rem 1rem;
-    border-radius: 20px;
-    font-size: 0.8rem;
+    font-size: 1.1rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
 }
 
-.call-record-status.success {
-    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
-    color: #155724;
-    border: 1px solid rgba(21, 87, 36, 0.2);
-}
-
-.call-record-status.failed {
-    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-    color: #721c24;
-    border: 1px solid rgba(114, 28, 36, 0.2);
-}
-
-.call-record-status.busy {
-    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
-    color: #856404;
-    border: 1px solid rgba(133, 100, 4, 0.2);
+.guide-text p {
+    color: #6c757d;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0;
 }
 
 /* 加载动画 */
@@ -632,27 +610,36 @@
     }
 }
 
+/* Toast提示优先级确保 */
+.toast-container {
+    z-index: 9999 !important;
+}
+
+.toast {
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2) !important;
+}
+
 /* 自定义滚动条 */
-.call-history::-webkit-scrollbar {
+.operation-guide::-webkit-scrollbar {
     width: 8px;
 }
 
-.call-history::-webkit-scrollbar-track {
+.operation-guide::-webkit-scrollbar-track {
     background: #f1f1f1;
     border-radius: 4px;
 }
 
-.call-history::-webkit-scrollbar-thumb {
+.operation-guide::-webkit-scrollbar-thumb {
     background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
     border-radius: 4px;
 }
 
-.call-history::-webkit-scrollbar-thumb:hover {
+.operation-guide::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(180deg, #5a6fd8 0%, #6a4190 100%);
 }
 
 /* 动画增强 */
-.status-card, .calling-panel, .call-history {
+.status-card, .calling-panel, .operation-guide {
     animation: fadeInUp 0.6s ease-out;
 }
 

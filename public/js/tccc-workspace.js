@@ -9,7 +9,6 @@ class TCCCWorkspace {
         this.currentCall = null;
         this.callTimer = null;
         this.callStartTime = null;
-        this.callHistory = [];
         
         // DOM元素引用
         this.elements = {
@@ -24,7 +23,6 @@ class TCCCWorkspace {
             currentCallInfo: document.getElementById('current-call-info'),
             currentCallPhone: document.getElementById('current-call-phone'),
             currentCallDuration: document.getElementById('current-call-duration'),
-            callHistoryList: document.getElementById('call-history-list'),
             initializationLoading: document.getElementById('initialization-loading')
         };
         
@@ -135,39 +133,85 @@ class TCCCWorkspace {
      * 更新座席状态
      */
     updateAgentStatus(statusInfo) {
-        const { status, statusText } = statusInfo;
         const statusElement = this.elements.agentStatus;
         const textElement = this.elements.agentStatusText;
 
         // 移除所有状态类
         statusElement.classList.remove('offline', 'online', 'busy', 'calling');
         
-        // 根据状态添加相应的类
-        let statusClass = 'offline';
-        let displayText = statusText || '离线';
+        // 如果有当前通话，强制设置为通话中状态
+        if (this.currentCall && this.currentCall.status === 'calling') {
+            statusElement.classList.add('calling');
+            textElement.textContent = '通话中';
+            return;
+        }
 
-        switch (status) {
-            case 'free':
-            case 'ready':
-                statusClass = 'online';
-                displayText = '空闲中';
-                break;
-            case 'busy':
-            case 'notReady':
-                statusClass = 'busy';
-                displayText = '忙碌中';
-                break;
-            case 'calling':
-                statusClass = 'calling';
-                displayText = '通话中';
-                break;
-            default:
-                statusClass = 'offline';
-                displayText = '离线';
+        // 处理传入的状态信息
+        let statusClass = 'online'; // 默认为在线状态，而不是离线
+        let displayText = '空闲中';
+
+        if (statusInfo && typeof statusInfo === 'object') {
+            const { status, statusText } = statusInfo;
+            
+            switch (status) {
+                case 'free':
+                case 'ready':
+                case 'idle':
+                    statusClass = 'online';
+                    displayText = '空闲中';
+                    break;
+                case 'busy':
+                case 'notReady':
+                    statusClass = 'busy';
+                    displayText = '忙碌中';
+                    break;
+                case 'calling':
+                case 'incall':
+                    statusClass = 'calling';
+                    displayText = '通话中';
+                    break;
+                case 'offline':
+                    statusClass = 'offline';
+                    displayText = '离线';
+                    break;
+                default:
+                    // 对于未知状态，保持在线状态
+                    statusClass = 'online';
+                    displayText = statusText || '就绪';
+            }
+        } else if (typeof statusInfo === 'string') {
+            // 如果传入的是字符串状态
+            switch (statusInfo.toLowerCase()) {
+                case 'free':
+                case 'ready':
+                case 'idle':
+                    statusClass = 'online';
+                    displayText = '空闲中';
+                    break;
+                case 'busy':
+                case 'notready':
+                    statusClass = 'busy';
+                    displayText = '忙碌中';
+                    break;
+                case 'calling':
+                case 'incall':
+                    statusClass = 'calling';
+                    displayText = '通话中';
+                    break;
+                case 'offline':
+                    statusClass = 'offline';
+                    displayText = '离线';
+                    break;
+                default:
+                    statusClass = 'online';
+                    displayText = '就绪';
+            }
         }
 
         statusElement.classList.add(statusClass);
         textElement.textContent = displayText;
+        
+        console.log('座席状态已更新:', { statusClass, displayText, originalStatus: statusInfo });
     }
 
     /**
@@ -280,17 +324,21 @@ class TCCCWorkspace {
     onCallStart(callInfo) {
         this.currentCall = {
             ...callInfo,
+            phoneNumber: callInfo.phoneNumber || this.elements.phoneNumber.value,
             startTime: new Date(),
             status: 'calling'
         };
 
         this.showCurrentCall();
+        // 强制更新座席状态为通话中
         this.updateAgentStatus({ status: 'calling', statusText: '通话中' });
         this.elements.makeCallBtn.style.display = 'none';
         this.elements.hangupBtn.style.display = 'block';
         
         this.showMessage('正在呼叫中...', 'info');
         this.startCallTimer();
+        
+        console.log('呼叫已开始，当前通话信息:', this.currentCall);
     }
 
     /**
@@ -314,9 +362,6 @@ class TCCCWorkspace {
             this.currentCall.endTime = new Date();
             this.currentCall.duration = this.getCurrentCallDuration();
             this.currentCall.status = 'completed';
-            
-            // 添加到通话记录
-            this.addToCallHistory(this.currentCall);
         }
 
         this.hideCurrentCall();
@@ -337,9 +382,6 @@ class TCCCWorkspace {
             this.currentCall.duration = this.getCurrentCallDuration();
             this.currentCall.status = 'failed';
             this.currentCall.error = error.message || '呼叫失败';
-            
-            // 添加到通话记录
-            this.addToCallHistory(this.currentCall);
         }
 
         this.hideCurrentCall();
@@ -429,77 +471,6 @@ class TCCCWorkspace {
         this.enableCalling();
     }
 
-    /**
-     * 添加到通话记录
-     */
-    addToCallHistory(callRecord) {
-        this.callHistory.unshift(callRecord);
-        
-        // 限制记录数量
-        if (this.callHistory.length > 50) {
-            this.callHistory = this.callHistory.slice(0, 50);
-        }
-        
-        this.renderCallHistory();
-    }
-
-    /**
-     * 渲染通话记录
-     */
-    renderCallHistory() {
-        const container = this.elements.callHistoryList;
-        
-        if (this.callHistory.length === 0) {
-            container.innerHTML = `
-                <div class="text-center text-muted py-3">
-                    <i class="fas fa-phone-slash fa-2x mb-2"></i>
-                    <p>暂无通话记录</p>
-                </div>
-            `;
-            return;
-        }
-
-        const recordsHtml = this.callHistory.map(record => {
-            const phoneNumber = record.phoneNumber || this.elements.phoneNumber.value || '未知号码';
-            const startTime = record.startTime ? this.formatTime(record.startTime) : '未知时间';
-            const duration = record.duration || '00:00';
-            const status = record.status || 'unknown';
-            
-            let statusClass = 'failed';
-            let statusText = '失败';
-            
-            switch (status) {
-                case 'completed':
-                    statusClass = 'success';
-                    statusText = '已完成';
-                    break;
-                case 'failed':
-                    statusClass = 'failed';
-                    statusText = '失败';
-                    break;
-                case 'busy':
-                    statusClass = 'busy';
-                    statusText = '忙线';
-                    break;
-            }
-
-            return `
-                <div class="call-record">
-                    <div class="call-record-header">
-                        <span class="call-record-phone">${phoneNumber}</span>
-                        <span class="call-record-status ${statusClass}">${statusText}</span>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <span class="call-record-time">${startTime}</span>
-                        <span class="call-record-time">时长: ${duration}</span>
-                    </div>
-                    ${record.error ? `<div class="text-danger small mt-1">${record.error}</div>` : ''}
-                </div>
-            `;
-        }).join('');
-
-        container.innerHTML = recordsHtml;
-    }
 
     /**
      * 格式化时间
