@@ -196,7 +196,6 @@
     padding: 16px;
     background: #f8f9fa;
     border-radius: 8px;
-    margin-top: 12px;
     border-top: 1px solid #e8eaed;
 }
 
@@ -307,7 +306,6 @@
     background: #ffffff;
     border-radius: 8px;
     border: 1px solid #e9ecef;
-    margin-top: 12px;
 }
 
 .record-item.editing .edit-form {

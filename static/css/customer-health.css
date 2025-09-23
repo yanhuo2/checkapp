@@ -5412,10 +5412,6 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
-.records-section {
-    padding: 16px;
-}
-
 .records-header h6 {
     color: #495057;
     font-weight: 600;
@@ -5483,7 +5479,6 @@
 
 .edit-form {
     display: none;
-    margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid #dee2e6;
 }
