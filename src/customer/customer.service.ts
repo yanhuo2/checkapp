@@ -571,21 +571,23 @@ export class CustomerService {
         this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
       }
 
-      // 体检次数筛选条件
+      // 体检次数筛选条件 - 优化性能，使用JOIN而不是子查询
+      let examCountJoin = '';
       if (examCountMin || examCountMax) {
         const minCount = examCountMin ? parseInt(examCountMin) : 0;
         const maxCount = examCountMax ? parseInt(examCountMax) : 999999;
         
-        whereConditions.push(`(
-          SELECT COUNT(DISTINCT o2.ID) 
-          FROM Orders o2 
-          WHERE o2.Customer_ID = c.ID
-        ) >= ? AND (
-          SELECT COUNT(DISTINCT o3.ID) 
-          FROM Orders o3 
-          WHERE o3.Customer_ID = c.ID
-        ) <= ?`);
-        queryParams.push(minCount, maxCount);
+        examCountJoin = `
+          INNER JOIN (
+            SELECT Customer_ID, COUNT(DISTINCT o_count.ID) as exam_count
+            FROM Orders o_count
+            GROUP BY Customer_ID
+            HAVING exam_count >= ? AND exam_count <= ?
+          ) exam_filter ON c.ID = exam_filter.Customer_ID
+        `;
+        
+        // 将这个条件的参数插入到查询参数的开头，因为它需要在JOIN中使用
+        queryParams.unshift(minCount, maxCount);
         this.logger.log(`体检次数筛选条件: 最小${minCount}次, 最大${maxCount}次`);
       }
 
@@ -624,7 +626,7 @@ export class CustomerService {
           : "";
 
       // 检查是否有复杂筛选条件
-      const hasComplexFilters = whereConditions.length > 1;
+      const hasComplexFilters = whereConditions.length > 1 || examCountJoin;
 
       // 获取总记录数 - 优化版本
       const countStartTime = Date.now();
@@ -645,6 +647,7 @@ export class CustomerService {
         countQuery = `
           SELECT COUNT(DISTINCT c.ID) as total
           FROM Customer c
+          ${examCountJoin}
           LEFT JOIN (
             SELECT Customer_ID, MIN(Phone) AS Phone
             FROM Customer_Phone
@@ -766,8 +769,8 @@ export class CustomerService {
             latest_order.Check_Group_Name,
             latest_order.api_id,
             COALESCE(hsa.name, '-') as data_source_name,
-            -- 体检次数
-            (SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID) as exam_count,
+            -- 体检次数（如果有体检次数筛选，直接使用JOIN的结果）
+            ${examCountJoin ? 'exam_filter.exam_count' : '(SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID)'} as exam_count,
             -- 历史体检记录（最近3次）
             (SELECT GROUP_CONCAT(
               CONCAT(o3.Order_Type, '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d'), '|', COALESCE(o3.Check_Group_Name, ''))
@@ -780,6 +783,7 @@ export class CustomerService {
               LIMIT 3
             ) o3) as exam_history
           FROM Customer c
+          ${examCountJoin}
           LEFT JOIN (
             SELECT Customer_ID, MIN(Phone) AS Phone
             FROM Customer_Phone
@@ -1090,23 +1094,48 @@ export class CustomerService {
     const includeTerms: string[] = [];
     const excludeTerms: string[] = [];
 
-    // 按照逗号或中文逗号分割
-    const allTerms = diagnosisName.split(/[,，]/).map(term => term.trim()).filter(term => term.length > 0);
-
-    for (const term of allTerms) {
-      if (term.startsWith('!') || term.startsWith('！')) {
-        // 排除条件（去掉叹号）
-        const excludeTerm = term.substring(1).trim();
-        if (excludeTerm.length > 0) {
-          excludeTerms.push(excludeTerm);
+    // 首先处理叹号排除逻辑
+    // 将字符串按照 ! 或 ！ 分割，但保留分隔符
+    const parts = diagnosisName.split(/([!！])/);
+    
+    let currentMode = 'include'; // include 或 exclude
+    let currentText = '';
+    
+    for (const part of parts) {
+      if (part === '!' || part === '！') {
+        // 处理之前累积的文本
+        if (currentText.trim()) {
+          this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
         }
+        currentText = '';
+        currentMode = 'exclude';
       } else {
-        // 包含条件
-        includeTerms.push(term);
+        currentText += part;
       }
+    }
+    
+    // 处理最后剩余的文本
+    if (currentText.trim()) {
+      this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
     }
 
     return { includeTerms, excludeTerms };
+  }
+
+  /**
+   * 根据模式处理搜索词
+   */
+  private processTermsForMode(text: string, mode: string, includeTerms: string[], excludeTerms: string[]): void {
+    // 按照逗号或中文逗号分割
+    const terms = text.split(/[,，]/).map(term => term.trim()).filter(term => term.length > 0);
+    
+    for (const term of terms) {
+      if (mode === 'exclude') {
+        excludeTerms.push(term);
+      } else {
+        includeTerms.push(term);
+      }
+    }
   }
 
   /**

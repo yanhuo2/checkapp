@@ -117,6 +117,60 @@
     .text-danger {
       color: #dc3545 !important;
     }
+
+    /* 查询Loading动画样式 - 骨架屏风格 */
+    .table-loading-overlay {
+      position: relative;
+      min-height: 200px;
+    }
+
+    .table-loading-overlay.loading .customer-table tbody {
+      display: none;
+    }
+
+    .loading-skeleton {
+      display: none;
+    }
+
+    .table-loading-overlay.loading .loading-skeleton {
+      display: block;
+    }
+
+    .skeleton-row {
+      animation: skeleton-loading 1.5s infinite ease-in-out;
+    }
+
+    .skeleton-cell {
+      height: 20px;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: skeleton-shimmer 2s infinite;
+      border-radius: 4px;
+      margin: 8px 0;
+    }
+
+    @keyframes skeleton-shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    @keyframes skeleton-loading {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.7;
+      }
+    }
+
+    .skeleton-cell.short { width: 60px; }
+    .skeleton-cell.medium { width: 120px; }
+    .skeleton-cell.long { width: 200px; }
+    .skeleton-cell.full { width: 100%; }
   </style>
 
 </head>
@@ -141,7 +195,7 @@
                   <button class="btn btn-success btn-sm me-2 rounded-pill" type="button" onclick="exportCustomersToExcel()">
                     <i class="fas fa-file-excel me-1"></i>导出Excel
                   </button>
-                  <button class="btn btn-info btn-sm me-2 rounded-pill" type="button" onclick="showColumnVisibilityModal()">
+                  <button class="btn btn-outline-primary btn-sm me-2 rounded-pill" type="button" onclick="showColumnVisibilityModal()">
                     <i class="fas fa-columns me-1"></i>列显示
                   </button>
                   <button class="btn btn-outline-primary btn-sm rounded-pill" type="button" id="search-toggle-btn"
@@ -207,8 +261,8 @@
                 <div class="col-md-3">
                   <label class="form-label small">诊断结果</label>
                   <input type="text" class="form-control form-control-sm" id="filter-diagnosis" placeholder="支持多种搜索方式"
-                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病,心脏病&#10;3. OR操作符：高血压 or 糖尿病 or 心脏病&#10;4. AND操作符：高血压 & 糖尿病 & 心脏病&#10;5. 排除操作符：!高血压,糖尿病（排除高血压但包含糖尿病）">
-                  <small class="text-muted">支持逗号分隔、&操作符、!排除</small>
+                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病&#10;3. OR操作符：高血压 or 糖尿病&#10;4. AND操作符：高血压 & 糖尿病&#10;5. 排除操作符：BMI,血脂高!脂肪肝&#10;（包含BMI或血脂高，但排除脂肪肝）&#10;6. 前后通配：脂肪肝可匹配轻度脂肪肝等">
+                  <small class="text-muted">支持逗号分隔、&操作符、!排除、前后通配</small>
                 </div>
 
                 <!-- 第三行 -->
@@ -245,7 +299,7 @@
             </div>
           </div>
           <div class="card-body p-0">
-            <div class="table-responsive">
+            <div class="table-responsive table-loading-overlay" id="table-container">
               <table class="table table-hover customer-table">
                 <thead>
                   <tr>
@@ -267,17 +321,101 @@
                 <tbody id="customers-table">
                 </tbody>
               </table>
+              
+              <!-- 骨架屏Loading状态 -->
+              <div class="loading-skeleton">
+                <table class="table">
+                  <tbody>
+                    <tr class="skeleton-row">
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td width="120"><div class="skeleton-cell medium"></div></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td width="120"><div class="skeleton-cell medium"></div></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td width="120"><div class="skeleton-cell medium"></div></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td width="120"><div class="skeleton-cell medium"></div></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td width="50"><div class="skeleton-cell short"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td><div class="skeleton-cell long"></div></td>
+                      <td><div class="skeleton-cell medium"></div></td>
+                      <td width="120"><div class="skeleton-cell medium"></div></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- 分页组件 -->
             <div class="card-footer">
               <div class="row align-items-center">
-                <div class="col-md-6">
+                <div class="col-md-4">
                   <div class="dataTables_info" id="customer-info">
                     显示第 1 到 10 条记录，共 0 条记录
                   </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4 text-center">
+                  <div class="d-flex align-items-center justify-content-center">
+                    <span class="me-2 small text-muted">每页显示</span>
+                    <select class="form-select" id="page-size-selector" style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;" onchange="changePageSize()">
+                      <option value="10">10</option>
+                      <option value="50">50</option>
+                      <option value="100">100</option>
+                    </select>
+                    <span class="ms-2 small text-muted">条</span>
+                  </div>
+                </div>
+                <div class="col-md-4">
                   <nav aria-label="客户列表分页">
                     <ul class="pagination pagination-sm justify-content-end mb-0 d-flex flex-row"
                       id="customer-pagination">
@@ -436,6 +574,21 @@
       let totalRecords = 0; // 总记录数
       let isLoading = false; // 防止重复加载
 
+      // 显示/隐藏loading状态
+      function showTableLoading() {
+        const tableContainer = document.getElementById('table-container');
+        if (tableContainer) {
+          tableContainer.classList.add('loading');
+        }
+      }
+
+      function hideTableLoading() {
+        const tableContainer = document.getElementById('table-container');
+        if (tableContainer) {
+          tableContainer.classList.remove('loading');
+        }
+      }
+
       // 切换搜索面板显示/隐藏
       function toggleSearchPanel() {
         const panel = document.getElementById('search-panel');
@@ -516,7 +669,8 @@
         isLoading = true;
 
         try {
-          // 初始化加载状态
+          // 显示loading状态
+          showTableLoading();
           if (window.globalLoading && window.globalLoading.show) {
             window.globalLoading.show();
           }
@@ -607,6 +761,7 @@
 
         } finally {
           // 隐藏加载状态
+          hideTableLoading();
           isLoading = false;
           if (window.globalLoading && window.globalLoading.hide) {
             window.globalLoading.hide();
@@ -782,8 +937,7 @@
                 <div class="exam-history mt-1">${examHistoryDisplay}</div>
               </td>
               <td data-column="organization">
-                <div>${customer.Check_Group_Name || '-'}</div>
-                <small class="text-muted">${customer.data_source_name || ''}</small>
+                <div class="text-truncate" style="max-width: 150px;">${customer.Check_Group_Name || '-'}</div>
               </td>
               <td data-column="diagnosis">${diagnosisDisplay}</td>
               <td data-column="healthService">${healthServiceDisplay}</td>
@@ -974,7 +1128,8 @@
         try {
           console.log('开始加载客户数据...');
 
-          // 初始化加载状态
+          // 显示loading状态
+          showTableLoading();
           if (window.globalLoading && window.globalLoading.show) {
             window.globalLoading.show();
           }
@@ -1051,6 +1206,7 @@
 
         } finally {
           // 隐藏加载状态
+          hideTableLoading();
           isLoading = false;
           if (window.globalLoading && window.globalLoading.hide) {
             window.globalLoading.hide();
@@ -1264,6 +1420,48 @@
         `;
 
         paginationElement.innerHTML = paginationHTML;
+      }
+
+      // 改变页面大小
+      function changePageSize() {
+        const pageSizeSelector = document.getElementById('page-size-selector');
+        const newPageSize = parseInt(pageSizeSelector.value);
+        
+        if (newPageSize !== pageSize) {
+          pageSize = newPageSize;
+          currentPage = 1; // 重置到第一页
+          
+          // 显示loading状态
+          showTableLoading();
+          
+          // 检查是否有搜索条件
+          function getElementValue(id) {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+          }
+
+          const hasActiveFilters =
+            getElementValue('filter-customer-name') ||
+            getElementValue('filter-customer-phone') ||
+            getElementValue('filter-gender') ||
+            getElementValue('filter-order-type') ||
+            getElementValue('filter-min-age') ||
+            getElementValue('filter-max-age') ||
+            getElementValue('filter-exam-count-min') ||
+            getElementValue('filter-exam-count-max') ||
+            getElementValue('filter-group-name') ||
+            getElementValue('filter-diagnosis') ||
+            getElementValue('filter-start-date') ||
+            getElementValue('filter-end-date');
+
+          if (hasActiveFilters) {
+            // 如果有搜索条件，重新应用筛选
+            applyFilters();
+          } else {
+            // 没有搜索条件，重新加载数据
+            loadCustomersFromAPI(1, pageSize);
+          }
+        }
       }
 
       // 切换页码
