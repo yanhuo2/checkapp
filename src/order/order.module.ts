@@ -22,6 +22,7 @@ import { ConfigModule } from '@nestjs/config';
 import { getQueueNames } from '../common/queue/queue.constants';
 import { HealthRecordProcessor } from './processors/health-record.processor';
 import { QueueConfigModule } from '../queue-config/queue-config.module';
+import { WorkflowModule } from '../workflow/workflow.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { QueueConfigModule } from '../queue-config/queue-config.module';
     DifyModule,
     ConfigModule,
     QueueConfigModule,
+    WorkflowModule,
   ],
   controllers: [OrderController, OrderCustomPromptController],
   providers: [OrderService, OrderCustomPromptService, HealthRecordProcessor],

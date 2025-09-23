@@ -31,6 +31,30 @@ export class AiScriptService {
   ) {}
 
   /**
+   * 获取随访类型列表
+   */
+  async getFollowupTypes(): Promise<any[]> {
+    try {
+      const followupTypes = await this.followupTaskDictRepository.find({
+        where: { isActive: true },
+        order: { sortOrder: 'ASC' }
+      });
+
+      // 转换为前端需要的格式
+      return followupTypes.map(type => ({
+        id: type.id,
+        typeName: type.name, // 使用 name 作为 typeName
+        typeCode: type.code,
+        description: type.category,
+        isActive: type.isActive
+      }));
+    } catch (error) {
+      this.logger.error(`获取随访类型列表失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
    * 根据客户ID获取历史随访话术记录
    */
   async getCustomerScripts(customerId: number): Promise<AiScriptRecord[]> {
@@ -137,7 +161,13 @@ export class AiScriptService {
       };
 
       // 3. 调用Dify API生成话术，直接使用uploadFile和runWorkflow方法
-      const scriptApiKey = this.configService.get("DIFY_API_KEY_Script_AiDify");
+      const scriptApiKey = this.configService.get<string>("DIFY_API_KEY_Script_AiDify");
+      
+      if (!scriptApiKey) {
+        throw new Error(
+          '随访话术API Key未配置，请在环境变量中设置 DIFY_API_KEY_Script_AiDify'
+        );
+      }
 
       // 1. 上传健康记录数据
       const fileId = await this.difyApiService.uploadFile(

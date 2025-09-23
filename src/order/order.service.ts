@@ -1119,7 +1119,7 @@ export class OrderService {
       );
 
       // 3. 解析AI结果并保存到数据库
-      await this.saveAiAnalysisResults(aiResult, orderId);
+      await this.saveAiAnalysisResultsInternal(aiResult, orderId);
       // 4. 自动生成随访话术
       try {
         this.logger.log(`为订单 ${orderId} 自动生成随访话术`);
@@ -1160,11 +1160,23 @@ export class OrderService {
   }
 
   /**
-   * 保存AI分析结果到Summary_AiDify表
+   * 保存AI分析结果到Summary_AiDify表（公共方法，供WorkflowService调用）
    * @param aiResult AI分析结果
    * @param orderId 订单ID
    */
-  private async saveAiAnalysisResults(
+  async saveAiAnalysisResults(
+    aiResult: any,
+    orderId: number
+  ): Promise<void> {
+    return this.saveAiAnalysisResultsInternal(aiResult, orderId);
+  }
+
+  /**
+   * 保存AI分析结果到Summary_AiDify表（内部实现）
+   * @param aiResult AI分析结果
+   * @param orderId 订单ID
+   */
+  private async saveAiAnalysisResultsInternal(
     aiResult: any,
     orderId: number
   ): Promise<void> {
@@ -1597,10 +1609,13 @@ export class OrderService {
       this.logger.log(`开始处理订单 ${orderId} 的健康记录数据`);
 
       // 1. 上传健康记录数据
-      const effectiveApiKey = this.configService.get(
-        "DIFY_API_KEY_Summary_AiDify",
-        ""
-      );
+      const effectiveApiKey = this.configService.get<string>("DIFY_API_KEY_Summary_AiDify");
+      
+      if (!effectiveApiKey) {
+        throw new Error(
+          '健康分析API Key未配置，请在环境变量中设置 DIFY_API_KEY_Summary_AiDify'
+        );
+      }
       const fileId = await this.difyApiService.uploadFile(
         healthRecordData,
         `health-record-${orderId}.json`,
