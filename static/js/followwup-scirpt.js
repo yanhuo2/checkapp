@@ -821,16 +821,33 @@ function submitAIScript() {
 }
 
 /**
- * 调用AI生成话术接口
+ * 调用AI生成话术接口（支持统一工作流和传统接口）
  * @param {object} params - 生成参数
  * @param {string} params.followupType - 随访类型
  * @param {string} params.tone - 话术语调
  * @param {string} params.length - 话术长度
  * @param {string} params.focus - 重点内容
  * @param {string} params.requirements - 补充要求
+ * @param {boolean} params.useUnifiedWorkflow - 是否使用统一工作流（默认true）
  * @returns {Promise<string>} 生成的话术内容
  */
 async function callAIGenerateScript(params) {
+    // 默认使用统一工作流，可以通过参数控制
+    const useUnifiedWorkflow = params.useUnifiedWorkflow !== false;
+    
+    if (useUnifiedWorkflow) {
+        return await callUnifiedWorkflowScript(params);
+    } else {
+        return await callLegacyAIScript(params);
+    }
+}
+
+/**
+ * 调用统一工作流生成话术
+ * @param {object} params - 生成参数
+ * @returns {Promise<string>} 生成的话术内容
+ */
+async function callUnifiedWorkflowScript(params) {
     try {
         console.log('调用AI生成话术接口，参数:', params);
         
@@ -845,22 +862,24 @@ async function callAIGenerateScript(params) {
         // 使用全局随访类型映射表
         const followupTypeMap = globalFollowupTypeMap;
         
-        // 准备请求数据，匹配后端DTO结构
+        // 获取最新订单ID（需要实现这个函数，或从页面获取）
+        const orderId = await getLatestOrderId(customerId);
+        if (!orderId) {
+            throw new Error('无法获取客户的订单信息');
+        }
+        
+        // 准备请求数据，调用统一工作流接口
         const requestData = {
+            orderId: orderId,
             customerId: customerId,
-            followupType: params.followupType,
-            typeId: followupTypeMap[params.followupType] || 1, // 添加typeId字段
-            scriptTone: params.tone,
-            scriptLength: params.length,
-            keyContent: params.focus,
-            supplementaryRequirements: params.requirements,
-            fieldsInfo: params.fieldsInfo // 传递拼接后的字段信息给后端AI服务使用
+            fieldsInfo: params.fieldsInfo, // 传递拼接后的字段信息给后端AI服务使用
+            source: 'manual_click' // 手动点击界面调用
         };
         
-        console.log('发送到AI接口的数据:', requestData);
+        console.log('发送到统一工作流接口的数据:', requestData);
         
-        // 调用AI生成接口
-        const response = await fetch('/ai-script/generate-followup-script', {
+        // 调用统一工作流接口
+        const response = await fetch('/api/workflow/process-order', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -874,35 +893,23 @@ async function callAIGenerateScript(params) {
         }
         
         const result = await response.json();
-        console.log('AI接口返回结果:', result);
+        console.log('统一工作流接口返回结果:', result);
         
-        // 检查是否有 generatedContent 字段
-        if (result.success && result.data && result.data.generatedContent) {
-            try {
-                // 解析 generatedContent 中的 JSON 数据
-                const contentData = JSON.parse(result.data.generatedContent);
-                console.log('解析后的 generatedContent:', contentData);
-                
-                // 提取 script 字段
-                if (contentData.script) {
-                    return contentData.script;
-                } else {
-                    throw new Error('generatedContent 中没有 script 字段');
-                }
-            } catch (parseError) {
-                console.error('解析 generatedContent JSON 失败:', parseError);
-                throw new Error('解析生成内容失败: ' + parseError.message);
+        // 检查统一工作流返回结果
+        if (result.success) {
+            // 优先使用随访话术结果
+            if (result.followupScript && result.followupScript.success && result.followupScript.data) {
+                console.log('从统一工作流获取随访话术:', result.followupScript.data);
+                return result.followupScript.data;
             }
-        } else if (result.success && result.data && result.data.script) {
-            return result.data.script;
-        } else if (result.script) {
-            // 兼容直接返回话术的格式
-            return result.script;
-        } else if (result.data && typeof result.data === 'string') {
-            // 如果data直接是话术字符串
-            return result.data;
+            // 如果随访话术生成失败，但健康分析成功，提示用户
+            else if (result.healthAnalysis && result.healthAnalysis.success) {
+                throw new Error('随访话术生成失败，但健康分析已完成');
+            } else {
+                throw new Error('统一工作流未返回有效的随访话术结果');
+            }
         } else {
-            throw new Error(result.message || 'AI生成的话术格式不正确');
+            throw new Error(result.message || result.error || '统一工作流处理失败');
         }
         
     } catch (error) {
@@ -3225,4 +3232,122 @@ function initializeFloatingEditor(content = '') {
             });
         }
     });
+}
+
+/**
+ * 根据客户ID获取最新订单ID
+ * @param {string|number} customerId - 客户ID
+ * @returns {Promise<number|null>} 最新订单ID
+ */
+async function getLatestOrderId(customerId) {
+    try {
+        console.log('获取客户最新订单ID，客户ID:', customerId);
+        
+        // 调用后端接口获取客户订单信息
+        const response = await fetch(`/api/orders/latest-by-customer/${customerId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            console.error('获取客户订单失败，状态码:', response.status);
+            return null;
+        }
+        
+        const result = await response.json();
+        console.log('客户订单信息:', result);
+
+        // 检查是否有订单数据
+        if (result && result.data) {
+            // 取第一个订单（通常已按时间排序）
+            const latestOrder = result.data;
+            console.log('最新订单:', latestOrder);
+            return latestOrder?.orderId;
+        } else {
+            console.warn('客户没有订单记录');
+            return null;
+        }
+        
+    } catch (error) {
+        console.error('获取客户最新订单ID失败:', error);
+        return null;
+    }
+}
+
+/**
+ * 调用传统AI生成话术接口（备用方案）
+ * @param {object} params - 生成参数
+ * @returns {Promise<string>} 生成的话术内容
+ */
+async function callLegacyAIScript(params) {
+    try {
+        console.log('调用传统AI生成话术接口，参数:', params);
+        
+        // 获取当前客户信息
+        const customerId = getCustomerIdFromUrl();
+        const customer = getCustomerInfoFromPage(customerId);
+        
+        if (!customer) {
+            throw new Error('无法获取客户信息');
+        }
+        
+        // 使用全局随访类型映射表
+        const followupTypeMap = globalFollowupTypeMap;
+        
+        // 准备请求数据，匹配后端DTO结构
+        const requestData = {
+            customerId: customerId,
+            followupType: params.followupType,
+            typeId: followupTypeMap[params.followupType] || 1,
+            scriptTone: params.tone,
+            scriptLength: params.length,
+            keyContent: params.focus,
+            supplementaryRequirements: params.requirements,
+            fieldsInfo: params.fieldsInfo
+        };
+        
+        console.log('发送到传统AI接口的数据:', requestData);
+        
+        // 调用传统AI生成接口
+        const response = await fetch('/ai-script/generate-followup-script', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(requestData)
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `AI生成失败，状态码: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('传统AI接口返回结果:', result);
+        
+        // 处理传统接口的返回格式
+        if (result.success && result.data) {
+            if (typeof result.data === 'string') {
+                return result.data;
+            } else if (result.data.generatedContent) {
+                try {
+                    const contentData = JSON.parse(result.data.generatedContent);
+                    if (contentData.script) {
+                        return contentData.script;
+                    }
+                } catch (parseError) {
+                    console.warn('解析generatedContent失败，尝试直接返回:', parseError);
+                    return result.data.generatedContent;
+                }
+            }
+        }
+        
+        throw new Error(result.message || '传统AI接口返回格式不正确');
+        
+    } catch (error) {
+        console.error('调用传统AI生成话术接口失败:', error);
+        throw error;
+    }
 }

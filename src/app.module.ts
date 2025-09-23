@@ -85,6 +85,7 @@ import { FileModule } from "./file/file.module";
 import { OrderSyncModule } from "./order-sync/order-sync.module";
 import { HealthPlanModule } from "./health-plan/health-plan.module";
 import { QueueConfigModule } from "./queue-config/queue-config.module";
+import { WorkflowModule } from "./workflow/workflow.module";
 
 @Module({
   imports: [
@@ -198,6 +199,7 @@ import { QueueConfigModule } from "./queue-config/queue-config.module";
     OrderSyncModule,
     HealthPlanModule,
     QueueConfigModule,
+    WorkflowModule,
   ],
   controllers: [
     AppController,

@@ -14,6 +14,8 @@ import {
 } from "../../common/queue/queue.constants";
 import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task-generation.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
+import { WorkflowService } from "../../workflow/workflow.service";
+import { WorkflowCallSource } from "../../workflow/types/workflow.types";
 
 /**
  * 健康记录处理任务的数据接口
@@ -37,7 +39,8 @@ export class HealthRecordProcessor extends WorkerHost {
     private readonly orderService: OrderService,
     @InjectQueue(getQueueNames().RECHECK_FOLLOWUP_TASK)
     private readonly recheckFollowupTaskQueue: Queue<RecheckFollowupTaskJobData>,
-    private readonly queueConfigService: QueueConfigService
+    private readonly queueConfigService: QueueConfigService,
+    private readonly workflowService: WorkflowService
   ) {
     super();
   }
@@ -85,9 +88,25 @@ export class HealthRecordProcessor extends WorkerHost {
         );
       }
 
-      // 调用原有的处理方法
-      const result =
-        await this.orderService.processOrderHealthRecordInternal(orderId);
+      // 使用统一工作流处理（包含健康分析和随访话术生成）
+      this.logger.log(`🔄 [统一工作流] 开始处理订单${orderId}的统一工作流`);
+      
+      const workflowResult = await this.workflowService.processUnifiedWorkflow({
+        orderId: orderId,
+        source: WorkflowCallSource.SCHEDULED_TASK // 队列任务来源
+      });
+
+      // 转换为兼容的返回格式
+      const result = {
+        success: workflowResult.success,
+        orderId: workflowResult.orderId,
+        message: workflowResult.success ? "统一工作流处理完成" : workflowResult.error,
+        error: workflowResult.success ? undefined : workflowResult.error
+      };
+
+      this.logger.log(
+        `🔄 [统一工作流] 订单${orderId}统一工作流处理${result.success ? "成功" : "失败"}`
+      );
 
       // 在保存阳性小结之后（无论成功或失败）添加复查随访任务队列
       await this.addRecheckFollowupTaskAfterHealthRecord(orderId);
