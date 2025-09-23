@@ -105,10 +105,6 @@ export class WorkflowService {
       throw new Error(`订单 ${params.orderId} 没有健康档案数据`);
     }
 
-    if ((healthRecordData?.summaries?.length ?? 0) === 0) {
-      throw new Error(`订单 ${params.orderId} 没有阳性小结数据`);
-    }
-
     return healthRecordData;
   }
 

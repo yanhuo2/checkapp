@@ -3049,7 +3049,7 @@ function initializeCustomerId() {
 function initializeRichTextEditor(elementId, content = '', onContentChange = null) {
     return tinymce.init({
         selector: `#${elementId}`,
-        height: 180,
+        height: 380,
         menubar: false,
         plugins: [],
         toolbar: 'bold',
