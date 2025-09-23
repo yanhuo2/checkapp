@@ -141,6 +141,9 @@
                   <button class="btn btn-success btn-sm me-2 rounded-pill" type="button" onclick="exportCustomersToExcel()">
                     <i class="fas fa-file-excel me-1"></i>导出Excel
                   </button>
+                  <button class="btn btn-info btn-sm me-2 rounded-pill" type="button" onclick="showColumnVisibilityModal()">
+                    <i class="fas fa-columns me-1"></i>列显示
+                  </button>
                   <button class="btn btn-outline-primary btn-sm rounded-pill" type="button" id="search-toggle-btn"
                     onclick="toggleSearchPanel()">
                     <i class="fas fa-filter me-2"></i>高级搜索
@@ -188,15 +191,27 @@
                   </div>
                 </div>
                 <div class="col-md-3">
+                  <label class="form-label small">体检次数</label>
+                  <div class="d-flex gap-1">
+                    <input type="number" class="form-control form-control-sm" id="filter-exam-count-min" placeholder="最少"
+                      min="0" max="999">
+                    <span class="align-self-center">-</span>
+                    <input type="number" class="form-control form-control-sm" id="filter-exam-count-max" placeholder="最多"
+                      min="0" max="999">
+                  </div>
+                </div>
+                <div class="col-md-3">
                   <label class="form-label small">团检组织</label>
                   <input type="text" class="form-control form-control-sm" id="filter-group-name" placeholder="输入组织名称">
                 </div>
                 <div class="col-md-3">
                   <label class="form-label small">诊断结果</label>
                   <input type="text" class="form-control form-control-sm" id="filter-diagnosis" placeholder="支持多种搜索方式"
-                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病,心脏病&#10;3. OR操作符：高血压 or 糖尿病 or 心脏病&#10;4. AND操作符：高血压 & 糖尿病 & 心脏病">
-                  <small class="text-muted">支持逗号分隔、&操作符</small>
+                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病,心脏病&#10;3. OR操作符：高血压 or 糖尿病 or 心脏病&#10;4. AND操作符：高血压 & 糖尿病 & 心脏病&#10;5. 排除操作符：!高血压,糖尿病（排除高血压但包含糖尿病）">
+                  <small class="text-muted">支持逗号分隔、&操作符、!排除</small>
                 </div>
+
+                <!-- 第三行 -->
                 <div class="col-md-3">
                   <label class="form-label small">订单时间范围</label>
                   <div class="d-flex gap-1">
@@ -234,18 +249,19 @@
               <table class="table table-hover customer-table">
                 <thead>
                   <tr>
-                    <th width="50">
+                    <th width="50" data-column="checkbox">
                       <input type="checkbox" id="select-all-customers" onchange="toggleAllCustomers()" title="全选/取消全选">
                     </th>
-                    <th width="50">序号</th>
-                    <th>姓名</th>
-                    <th>电话</th>
-                    <th>性别/年龄</th>
-                    <th>订单信息</th>
-                    <th>组织机构</th>
-                    <th>诊断结果</th>
-                    <th>健康管理服务</th>
-                    <th width="120">操作</th>
+                    <th width="50" data-column="serialNumber">序号</th>
+                    <th data-column="name">姓名</th>
+                    <th data-column="phone">电话</th>
+                    <th data-column="genderAge">性别/年龄</th>
+                    <th data-column="orderInfo">最新订单信息</th>
+                    <th data-column="examInfo">体检记录</th>
+                    <th data-column="organization">组织机构</th>
+                    <th data-column="diagnosis">诊断结果</th>
+                    <th data-column="healthService">健康管理服务</th>
+                    <th width="120" data-column="actions">操作</th>
                   </tr>
                 </thead>
                 <tbody id="customers-table">
@@ -310,6 +326,102 @@
       </div>
     </div>
 
+    <!-- 列显示控制模态框 -->
+    <div class="modal fade" id="columnVisibilityModal" tabindex="-1" aria-labelledby="columnVisibilityModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="columnVisibilityModalLabel">
+              <i class="fas fa-columns me-2"></i>列显示设置
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row">
+              <div class="col-12">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="column-checkbox" checked disabled>
+                  <label class="form-check-label" for="column-checkbox">
+                    选择框 <small class="text-muted">(必显示)</small>
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="column-serialNumber" checked disabled>
+                  <label class="form-check-label" for="column-serialNumber">
+                    序号 <small class="text-muted">(必显示)</small>
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-name" checked data-column="name">
+                  <label class="form-check-label" for="column-name">
+                    姓名 <small class="text-muted">(建议显示)</small>
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-phone" checked data-column="phone">
+                  <label class="form-check-label" for="column-phone">
+                    电话
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-genderAge" checked data-column="genderAge">
+                  <label class="form-check-label" for="column-genderAge">
+                    性别/年龄
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-orderInfo" checked data-column="orderInfo">
+                  <label class="form-check-label" for="column-orderInfo">
+                    最新订单信息
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-examInfo" checked data-column="examInfo">
+                  <label class="form-check-label" for="column-examInfo">
+                    体检记录 <small class="text-success">(新增)</small>
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-organization" checked data-column="organization">
+                  <label class="form-check-label" for="column-organization">
+                    组织机构
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-diagnosis" checked data-column="diagnosis">
+                  <label class="form-check-label" for="column-diagnosis">
+                    诊断结果
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-healthService" checked data-column="healthService">
+                  <label class="form-check-label" for="column-healthService">
+                    健康管理服务
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="column-actions" checked disabled>
+                  <label class="form-check-label" for="column-actions">
+                    操作 <small class="text-muted">(必显示)</small>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <small class="text-muted">
+                <i class="fas fa-info-circle me-1"></i>
+                注意：导出Excel时会包含所有字段，不受列显示设置限制
+              </small>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" onclick="resetColumnVisibility()">重置</button>
+            <button type="button" class="btn btn-primary" onclick="applyColumnVisibility()" data-bs-dismiss="modal">应用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/jquery.min.js"></script>
     <script src="/public/common/message.js"></script>
@@ -347,6 +459,8 @@
           'filter-order-type',
           'filter-min-age',
           'filter-max-age',
+          'filter-exam-count-min',
+          'filter-exam-count-max',
           'filter-group-name',
           'filter-diagnosis',
           'filter-start-date',
@@ -379,6 +493,8 @@
           orderType: getElementValue('filter-order-type'),
           minAge: getElementValue('filter-min-age'),
           maxAge: getElementValue('filter-max-age'),
+          examCountMin: getElementValue('filter-exam-count-min'),
+          examCountMax: getElementValue('filter-exam-count-max'),
           groupName: getElementValue('filter-group-name'),
           diagnosisName: getElementValue('filter-diagnosis'),
           startDate: getElementValue('filter-start-date'),
@@ -422,6 +538,8 @@
           if (filters.orderType) params.append('orderType', filters.orderType);
           if (filters.minAge) params.append('minAge', filters.minAge);
           if (filters.maxAge) params.append('maxAge', filters.maxAge);
+          if (filters.examCountMin) params.append('examCountMin', filters.examCountMin);
+          if (filters.examCountMax) params.append('examCountMax', filters.examCountMax);
           if (filters.groupName) params.append('groupName', filters.groupName);
           if (filters.diagnosisName) params.append('diagnosisName', filters.diagnosisName);
 
@@ -557,6 +675,29 @@
             }
           }
 
+          // 处理体检记录信息
+          const examCount = customer.exam_count || 0;
+          let examHistoryDisplay = '-';
+          if (customer.exam_history) {
+            const historyItems = customer.exam_history.split(';;').filter(item => item.trim());
+            const maxDisplay = 2; // 最多显示2条历史记录
+            const displayItems = historyItems.slice(0, maxDisplay);
+            const remainingCount = historyItems.length - maxDisplay;
+
+            examHistoryDisplay = displayItems.map(item => {
+              const [orderType, date, groupName] = item.split('|');
+              return `<div class="exam-history-item small">
+                <span class="text-primary">${date}</span> 
+                <span class="text-muted">${orderType || ''}</span>
+                ${groupName ? `<br><small class="text-secondary">${groupName}</small>` : ''}
+              </div>`;
+            }).join('');
+
+            if (remainingCount > 0) {
+              examHistoryDisplay += `<div class="small text-muted">还有${remainingCount}条记录...</div>`;
+            }
+          }
+
           // 组织机构信息
           const organization = customer.Check_Group_Name || customer.data_source_name || '-';
 
@@ -625,24 +766,28 @@
 
           const row = `
             <tr>
-              <td>
+              <td data-column="checkbox">
                 <input type="checkbox" class="customer-checkbox" value="${customer.ID || customer.Customer_ID}" onchange="updateSelectAllStatus()">
               </td>
-              <td>${index + 1}</td>
-              <td><strong>${customer.name || '-'}</strong></td>
-              <td>${customer.phone || '-'}</td>
-              <td>${genderDisplay} ${age}</td>
-              <td>
+              <td data-column="serialNumber">${index + 1}</td>
+              <td data-column="name"><strong>${customer.name || '-'}</strong></td>
+              <td data-column="phone">${customer.phone || '-'}</td>
+              <td data-column="genderAge">${genderDisplay} ${age}</td>
+              <td data-column="orderInfo">
                 <div class="text-muted">${formattedTime}</div>
                 <small class="text-muted">${orderType}</small>
               </td>
-              <td>
+              <td data-column="examInfo">
+                <div><span class="badge bg-info">${examCount}次</span></div>
+                <div class="exam-history mt-1">${examHistoryDisplay}</div>
+              </td>
+              <td data-column="organization">
                 <div>${customer.Check_Group_Name || '-'}</div>
                 <small class="text-muted">${customer.data_source_name || ''}</small>
               </td>
-              <td>${diagnosisDisplay}</td>
-              <td>${healthServiceDisplay}</td>
-              <td>
+              <td data-column="diagnosis">${diagnosisDisplay}</td>
+              <td data-column="healthService">${healthServiceDisplay}</td>
+              <td data-column="actions">
                 <a href="/customer-health?customerId=${customer.ID || customer.Customer_ID}&from=customers" class="btn btn-primary btn-sm rounded-pill">
                   <i class="fas fa-eye me-1"></i>详情
                 </a>
@@ -652,6 +797,9 @@
 
           tableBody.insertAdjacentHTML('beforeend', row);
         });
+        
+        // 渲染完成后应用列显示设置
+        updateTableColumnVisibility();
       }
 
       // 查看客户详情函数 - 跳转到客户健康管理页面
@@ -973,7 +1121,9 @@
               'filter-group-name',
               'filter-diagnosis',
               'filter-min-age',
-              'filter-max-age'
+              'filter-max-age',
+              'filter-exam-count-min',
+              'filter-exam-count-max'
             ];
 
             searchInputs.forEach(id => {
@@ -1017,6 +1167,9 @@
 
         // 延迟添加事件监听器
         setTimeout(addEventListeners, 300);
+
+        // 初始化列显示设置
+        setTimeout(initializeColumnVisibility, 100);
       });
 
       // 更新分页信息和按钮
@@ -1133,6 +1286,8 @@
           getElementValue('filter-order-type') ||
           getElementValue('filter-min-age') ||
           getElementValue('filter-max-age') ||
+          getElementValue('filter-exam-count-min') ||
+          getElementValue('filter-exam-count-max') ||
           getElementValue('filter-group-name') ||
           getElementValue('filter-diagnosis') ||
           getElementValue('filter-start-date') ||
@@ -1147,6 +1302,8 @@
             orderType: getElementValue('filter-order-type'),
             minAge: getElementValue('filter-min-age'),
             maxAge: getElementValue('filter-max-age'),
+            examCountMin: getElementValue('filter-exam-count-min'),
+            examCountMax: getElementValue('filter-exam-count-max'),
             groupName: getElementValue('filter-group-name'),
             diagnosisName: getElementValue('filter-diagnosis'),
             startDate: getElementValue('filter-start-date'),
@@ -1209,6 +1366,8 @@
           orderType: getElementValue('filter-order-type'),
           minAge: getElementValue('filter-min-age'),
           maxAge: getElementValue('filter-max-age'),
+          examCountMin: getElementValue('filter-exam-count-min'),
+          examCountMax: getElementValue('filter-exam-count-max'),
           groupName: getElementValue('filter-group-name'),
           diagnosisName: getElementValue('filter-diagnosis'),
           startDate: getElementValue('filter-start-date'),
@@ -1474,6 +1633,8 @@
             orderType: getElementValue('filter-order-type'),
             minAge: getElementValue('filter-min-age'),
             maxAge: getElementValue('filter-max-age'),
+            examCountMin: getElementValue('filter-exam-count-min'),
+            examCountMax: getElementValue('filter-exam-count-max'),
             groupName: getElementValue('filter-group-name'),
             diagnosisName: getElementValue('filter-diagnosis'),
             startDate: getElementValue('filter-start-date'),
@@ -1660,6 +1821,94 @@
         const exportModal = bootstrap.Modal.getInstance(document.getElementById('exportProgressModal'));
         if (exportModal) {
           exportModal.hide();
+        }
+      }
+
+      // 列显示控制功能
+      let columnVisibilitySettings = {
+        name: true,
+        phone: true,
+        genderAge: true,
+        orderInfo: true,
+        examInfo: true,
+        organization: true,
+        diagnosis: true,
+        healthService: true
+      };
+
+      // 显示列显示控制模态框
+      function showColumnVisibilityModal() {
+        // 从localStorage加载设置
+        const savedSettings = localStorage.getItem('customerListColumnVisibility');
+        if (savedSettings) {
+          columnVisibilitySettings = { ...columnVisibilitySettings, ...JSON.parse(savedSettings) };
+        }
+
+        // 更新模态框中的复选框状态
+        Object.keys(columnVisibilitySettings).forEach(column => {
+          const checkbox = document.getElementById(`column-${column}`);
+          if (checkbox) {
+            checkbox.checked = columnVisibilitySettings[column];
+          }
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('columnVisibilityModal'));
+        modal.show();
+      }
+
+      // 应用列显示设置
+      function applyColumnVisibility() {
+        // 获取当前设置
+        document.querySelectorAll('.column-toggle').forEach(checkbox => {
+          const column = checkbox.dataset.column;
+          if (column) {
+            columnVisibilitySettings[column] = checkbox.checked;
+          }
+        });
+
+        // 保存到localStorage
+        localStorage.setItem('customerListColumnVisibility', JSON.stringify(columnVisibilitySettings));
+
+        // 应用显示/隐藏
+        updateTableColumnVisibility();
+      }
+
+      // 重置列显示设置
+      function resetColumnVisibility() {
+        // 重置为默认值
+        Object.keys(columnVisibilitySettings).forEach(key => {
+          columnVisibilitySettings[key] = true;
+          const checkbox = document.getElementById(`column-${key}`);
+          if (checkbox) {
+            checkbox.checked = true;
+          }
+        });
+      }
+
+      // 更新表格列的显示/隐藏
+      function updateTableColumnVisibility() {
+        Object.keys(columnVisibilitySettings).forEach(column => {
+          const isVisible = columnVisibilitySettings[column];
+          
+          // 隐藏/显示表头
+          const headerCell = document.querySelector(`th[data-column="${column}"]`);
+          if (headerCell) {
+            headerCell.style.display = isVisible ? '' : 'none';
+          }
+          
+          // 隐藏/显示数据行
+          document.querySelectorAll(`td[data-column="${column}"]`).forEach(cell => {
+            cell.style.display = isVisible ? '' : 'none';
+          });
+        });
+      }
+
+      // 页面加载时应用列显示设置
+      function initializeColumnVisibility() {
+        const savedSettings = localStorage.getItem('customerListColumnVisibility');
+        if (savedSettings) {
+          columnVisibilitySettings = { ...columnVisibilitySettings, ...JSON.parse(savedSettings) };
+          updateTableColumnVisibility();
         }
       }
 

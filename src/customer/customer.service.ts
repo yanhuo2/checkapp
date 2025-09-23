@@ -476,6 +476,8 @@ export class CustomerService {
     maxAge?: string,
     hospitalName?: string,
     followupStatus?: string,
+    examCountMin?: string,
+    examCountMax?: string,
     page: number = 1,
     limit: number = 10
   ): Promise<any> {
@@ -546,7 +548,7 @@ export class CustomerService {
         queryParams.push(`%${groupName}%`);
       }
 
-      // 诊断名称筛选条件 - 支持逗号分隔和or/&操作符
+      // 诊断名称筛选条件 - 支持逗号分隔和or/&操作符，支持叹号排除操作符
       if (diagnosisName) {
         const diagnosisCondition =
           this.buildDiagnosisSearchCondition(diagnosisName);
@@ -567,6 +569,24 @@ export class CustomerService {
         );
         queryParams.push(parseInt(minAge), parseInt(maxAge));
         this.logger.log(`年龄筛选条件: 最小${minAge}岁, 最大${maxAge}岁`);
+      }
+
+      // 体检次数筛选条件
+      if (examCountMin || examCountMax) {
+        const minCount = examCountMin ? parseInt(examCountMin) : 0;
+        const maxCount = examCountMax ? parseInt(examCountMax) : 999999;
+        
+        whereConditions.push(`(
+          SELECT COUNT(DISTINCT o2.ID) 
+          FROM Orders o2 
+          WHERE o2.Customer_ID = c.ID
+        ) >= ? AND (
+          SELECT COUNT(DISTINCT o3.ID) 
+          FROM Orders o3 
+          WHERE o3.Customer_ID = c.ID
+        ) <= ?`);
+        queryParams.push(minCount, maxCount);
+        this.logger.log(`体检次数筛选条件: 最小${minCount}次, 最大${maxCount}次`);
       }
 
       // 医院筛选条件
@@ -691,7 +711,20 @@ export class CustomerService {
             o.Check_Group_ID,
             o.Check_Group_Name,
             o.api_id,
-            COALESCE(hsa.name, '-') as data_source_name
+            COALESCE(hsa.name, '-') as data_source_name,
+            -- 体检次数
+            (SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID) as exam_count,
+            -- 历史体检记录（最近3次）
+            (SELECT GROUP_CONCAT(
+              CONCAT(o3.Order_Type, '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d'), '|', COALESCE(o3.Check_Group_Name, ''))
+              ORDER BY o3.Order_Time DESC SEPARATOR ';;'
+            ) FROM (
+              SELECT o3.Order_Type, o3.Order_Time, o3.Check_Group_Name
+              FROM Orders o3 
+              WHERE o3.Customer_ID = c.ID 
+              ORDER BY o3.Order_Time DESC 
+              LIMIT 3
+            ) o3) as exam_history
           FROM (
             SELECT Customer_ID, MAX(Order_Time) as max_time
             FROM Orders
@@ -732,7 +765,20 @@ export class CustomerService {
             latest_order.Check_Group_ID,
             latest_order.Check_Group_Name,
             latest_order.api_id,
-            COALESCE(hsa.name, '-') as data_source_name
+            COALESCE(hsa.name, '-') as data_source_name,
+            -- 体检次数
+            (SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID) as exam_count,
+            -- 历史体检记录（最近3次）
+            (SELECT GROUP_CONCAT(
+              CONCAT(o3.Order_Type, '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d'), '|', COALESCE(o3.Check_Group_Name, ''))
+              ORDER BY o3.Order_Time DESC SEPARATOR ';;'
+            ) FROM (
+              SELECT o3.Order_Type, o3.Order_Time, o3.Check_Group_Name
+              FROM Orders o3 
+              WHERE o3.Customer_ID = c.ID 
+              ORDER BY o3.Order_Time DESC 
+              LIMIT 3
+            ) o3) as exam_history
           FROM Customer c
           LEFT JOIN (
             SELECT Customer_ID, MIN(Phone) AS Phone
@@ -984,7 +1030,7 @@ export class CustomerService {
 
   /**
    * 构建诊断结果搜索条件
-   * 支持逗号分隔（或关系）和 or/& 操作符
+   * 支持逗号分隔（或关系）、or/& 操作符和叹号排除操作符
    * @param diagnosisName 诊断名称搜索条件
    * @returns 包含SQL条件和参数的对象
    */
@@ -994,26 +1040,102 @@ export class CustomerService {
   } {
     const trimmedDiagnosis = diagnosisName.trim();
 
+    // 分离包含条件和排除条件
+    const { includeTerms, excludeTerms } = this.parseIncludeExcludeTerms(trimmedDiagnosis);
+
+    const conditions: string[] = [];
+    const params: string[] = [];
+
+    // 构建包含条件
+    if (includeTerms.length > 0) {
+      const includeStr = includeTerms.join(',');
+      const includeCondition = this.buildConditionForTerms(includeStr);
+      conditions.push(`(${includeCondition.condition})`);
+      params.push(...includeCondition.params);
+    }
+
+    // 构建排除条件（如果有排除条件，排除逻辑优先）
+    if (excludeTerms.length > 0) {
+      const excludeConditions = excludeTerms.map(() => 
+        `NOT EXISTS (
+          SELECT 1 FROM Order_Summary os_exclude 
+          JOIN Summary s_exclude ON os_exclude.SummaryID = s_exclude.ID 
+          WHERE os_exclude.OrderID = latest_order.ID 
+          AND s_exclude.diagnosisName LIKE ?
+        )`
+      );
+      conditions.push(`(${excludeConditions.join(' AND ')})`);
+      params.push(...excludeTerms.map(term => `%${term}%`));
+    }
+
+    // 如果没有任何条件，返回总是为真的条件
+    if (conditions.length === 0) {
+      return { condition: "1=1", params: [] };
+    }
+
+    // 合并条件：包含条件 AND 排除条件
+    return {
+      condition: conditions.join(' AND '),
+      params
+    };
+  }
+
+  /**
+   * 解析包含和排除的搜索词
+   */
+  private parseIncludeExcludeTerms(diagnosisName: string): {
+    includeTerms: string[];
+    excludeTerms: string[];
+  } {
+    const includeTerms: string[] = [];
+    const excludeTerms: string[] = [];
+
+    // 按照逗号或中文逗号分割
+    const allTerms = diagnosisName.split(/[,，]/).map(term => term.trim()).filter(term => term.length > 0);
+
+    for (const term of allTerms) {
+      if (term.startsWith('!') || term.startsWith('！')) {
+        // 排除条件（去掉叹号）
+        const excludeTerm = term.substring(1).trim();
+        if (excludeTerm.length > 0) {
+          excludeTerms.push(excludeTerm);
+        }
+      } else {
+        // 包含条件
+        includeTerms.push(term);
+      }
+    }
+
+    return { includeTerms, excludeTerms };
+  }
+
+  /**
+   * 为一组搜索词构建条件
+   */
+  private buildConditionForTerms(termsString: string): {
+    condition: string;
+    params: string[];
+  } {
     // 检查是否包含 or 或 & 操作符
     if (
-      trimmedDiagnosis.includes(" or ") ||
-      trimmedDiagnosis.includes(" OR ")
+      termsString.includes(" or ") ||
+      termsString.includes(" OR ")
     ) {
-      return this.buildOrCondition(trimmedDiagnosis);
+      return this.buildOrCondition(termsString);
     } else if (
-      trimmedDiagnosis.includes("&") ||
-      trimmedDiagnosis.includes(" AND ")
+      termsString.includes("&") ||
+      termsString.includes(" AND ")
     ) {
-      return this.buildAndCondition(trimmedDiagnosis);
+      return this.buildAndCondition(termsString);
     } else if (
-      trimmedDiagnosis.includes(",") ||
-      trimmedDiagnosis.includes("，")
+      termsString.includes(",") ||
+      termsString.includes("，")
     ) {
       // 默认逗号分隔为或关系
-      return this.buildCommaSeparatedCondition(trimmedDiagnosis);
+      return this.buildCommaSeparatedCondition(termsString);
     } else {
       // 单个关键词搜索
-      return this.buildSingleCondition(trimmedDiagnosis);
+      return this.buildSingleCondition(termsString);
     }
   }
 
@@ -1151,6 +1273,8 @@ export class CustomerService {
     maxAge?: string;
     hospitalName?: string;
     followupStatus?: string;
+    examCountMin?: string;
+    examCountMax?: string;
   }): Promise<Buffer> {
     const startTime = Date.now();
     let totalRecords = 0;
@@ -1175,6 +1299,8 @@ export class CustomerService {
         filters.maxAge,
         filters.hospitalName,
         filters.followupStatus,
+        filters.examCountMin,
+        filters.examCountMax,
         1,
         10 // 获取10条数据用于估算，更准确
       );
@@ -1214,8 +1340,10 @@ export class CustomerService {
         { header: '性别', key: 'gender', width: 8 },
         { header: '年龄', key: 'age', width: 8 },
         { header: '出生日期', key: 'birthday', width: 12 },
-        { header: '体检时间', key: 'checkDate', width: 20 },
-        { header: '订单类型', key: 'orderType', width: 15 },
+        { header: '最新体检时间', key: 'checkDate', width: 20 },
+        { header: '最新订单类型', key: 'orderType', width: 15 },
+        { header: '体检次数', key: 'examCount', width: 10 },
+        { header: '历史体检记录', key: 'examHistory', width: 50 },
         { header: '团检组织', key: 'groupName', width: 20 },
         { header: '数据来源', key: 'dataSource', width: 20 },
         { header: '诊断结果', key: 'diagnosisNames', width: 50 },
@@ -1258,6 +1386,8 @@ export class CustomerService {
           filters.maxAge,
           filters.hospitalName,
           filters.followupStatus,
+          filters.examCountMin,
+          filters.examCountMax,
           currentPage,
           batchSize
         );
@@ -1327,6 +1457,16 @@ export class CustomerService {
               .join('\n');
           }
 
+          // 处理历史体检记录
+          let examHistoryDisplay = '';
+          if (customer.exam_history) {
+            const historyItems = customer.exam_history.split(';;').filter(item => item.trim());
+            examHistoryDisplay = historyItems.map(item => {
+              const [orderType, date, groupName] = item.split('|');
+              return `${date} ${orderType || ''} ${groupName || ''}`.trim();
+            }).join('\n');
+          }
+
           // 添加行数据
           const row = worksheet.addRow({
             serialNumber: serialNumber++,
@@ -1337,6 +1477,8 @@ export class CustomerService {
             birthday: birthday,
             checkDate: checkDate,
             orderType: customer.Order_Type || '',
+            examCount: customer.exam_count || 0,
+            examHistory: examHistoryDisplay,
             groupName: customer.Check_Group_Name || '',
             dataSource: customer.data_source_name || '',
             diagnosisNames: fullDiagnosisNames,
@@ -1359,23 +1501,36 @@ export class CustomerService {
         if (rowNumber > 1) { // 跳过表头
           row.alignment = { horizontal: 'left', vertical: 'top' };
           
-          // 检查诊断结果列是否需要增加行高
-          const diagnosisCell = row.getCell(11); // 诊断结果是第11列
-          const diagnosisValue = diagnosisCell.value;
+          let maxLineCount = 1;
           
+          // 检查历史体检记录列是否需要增加行高
+          const examHistoryCell = row.getCell(10); // 历史体检记录是第10列
+          const examHistoryValue = examHistoryCell.value;
+          if (examHistoryValue && typeof examHistoryValue === 'string' && examHistoryValue.includes('\n')) {
+            const lineCount = (examHistoryValue.match(/\n/g) || []).length + 1;
+            maxLineCount = Math.max(maxLineCount, lineCount);
+            examHistoryCell.alignment = {
+              horizontal: 'left',
+              vertical: 'top',
+              wrapText: true
+            };
+          }
+          
+          // 检查诊断结果列是否需要增加行高
+          const diagnosisCell = row.getCell(13); // 诊断结果是第13列
+          const diagnosisValue = diagnosisCell.value;
           if (diagnosisValue && typeof diagnosisValue === 'string' && diagnosisValue.includes('\n')) {
             const lineCount = (diagnosisValue.match(/\n/g) || []).length + 1;
-            row.height = Math.max(20, lineCount * 18); // 增加行高
-            
-            // 确保诊断结果列启用换行
+            maxLineCount = Math.max(maxLineCount, lineCount);
             diagnosisCell.alignment = {
               horizontal: 'left',
               vertical: 'top',
               wrapText: true
             };
-          } else {
-            row.height = 20;
           }
+          
+          // 设置行高（取最大行数）
+          row.height = Math.max(20, maxLineCount * 18);
           
           // 设置奇偶行背景色
           if (rowNumber % 2 === 0) {
@@ -1421,6 +1576,7 @@ export class CustomerService {
         { condition: '最小年龄', value: filters.minAge || '不限' },
         { condition: '最大年龄', value: filters.maxAge || '不限' },
         { condition: '订单类型', value: filters.orderType || '不限' },
+        { condition: '体检次数范围', value: `${filters.examCountMin || '不限'} - ${filters.examCountMax || '不限'}` },
         { condition: '团检组织', value: filters.groupName || '不限' },
         { condition: '诊断结果', value: filters.diagnosisName || '不限' },
         { condition: '医院名称', value: filters.hospitalName || '不限' },

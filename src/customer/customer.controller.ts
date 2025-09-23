@@ -377,6 +377,8 @@ export class CustomerController {
     @Query('maxAge') maxAge?: string,
     @Query('hospitalName') hospitalName?: string,
     @Query('followupStatus') followupStatus?: string,
+    @Query('examCountMin') examCountMin?: string,
+    @Query('examCountMax') examCountMax?: string,
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
   ) {
@@ -396,6 +398,8 @@ export class CustomerController {
         maxAge,
         hospitalName,
         followupStatus,
+        examCountMin,
+        examCountMax,
         parseInt(page),
         parseInt(limit),
       );
@@ -426,6 +430,8 @@ export class CustomerController {
     @Query('maxAge') maxAge?: string,
     @Query('hospitalName') hospitalName?: string,
     @Query('followupStatus') followupStatus?: string,
+    @Query('examCountMin') examCountMin?: string,
+    @Query('examCountMax') examCountMax?: string,
   ) {
     try {
       const excelBuffer = await this.customerService.exportCustomersToExcel({
@@ -443,6 +449,8 @@ export class CustomerController {
         maxAge,
         hospitalName,
         followupStatus,
+        examCountMin,
+        examCountMax,
       });
 
       // 生成文件名
