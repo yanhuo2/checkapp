@@ -379,6 +379,7 @@ export class CustomerController {
     @Query('followupStatus') followupStatus?: string,
     @Query('examCountMin') examCountMin?: string,
     @Query('examCountMax') examCountMax?: string,
+    @Query('followupTaskType') followupTaskType?: string,
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
   ) {
@@ -400,6 +401,7 @@ export class CustomerController {
         followupStatus,
         examCountMin,
         examCountMax,
+        followupTaskType,
         parseInt(page),
         parseInt(limit),
       );
@@ -432,6 +434,7 @@ export class CustomerController {
     @Query('followupStatus') followupStatus?: string,
     @Query('examCountMin') examCountMin?: string,
     @Query('examCountMax') examCountMax?: string,
+    @Query('followupTaskType') followupTaskType?: string,
   ) {
     try {
       const excelBuffer = await this.customerService.exportCustomersToExcel({
@@ -451,6 +454,7 @@ export class CustomerController {
         followupStatus,
         examCountMin,
         examCountMax,
+        followupTaskType,
       });
 
       // 生成文件名

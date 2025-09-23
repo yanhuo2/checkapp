@@ -478,6 +478,7 @@ export class CustomerService {
     followupStatus?: string,
     examCountMin?: string,
     examCountMax?: string,
+    followupTaskType?: string,
     page: number = 1,
     limit: number = 10
   ): Promise<any> {
@@ -586,8 +587,7 @@ export class CustomerService {
           ) exam_filter ON c.ID = exam_filter.Customer_ID
         `;
         
-        // 将这个条件的参数插入到查询参数的开头，因为它需要在JOIN中使用
-        queryParams.unshift(minCount, maxCount);
+        // 注意：examCount参数将在构建最终参数时处理，不在这里添加到queryParams
         this.logger.log(`体检次数筛选条件: 最小${minCount}次, 最大${maxCount}次`);
       }
 
@@ -620,6 +620,21 @@ export class CustomerService {
         }
       }
 
+      // 随访任务类型筛选条件
+      if (followupTaskType) {
+        const taskTypeIds = followupTaskType.split(',').filter(id => id.trim());
+        if (taskTypeIds.length > 0) {
+          const placeholders = taskTypeIds.map(() => '?').join(',');
+          whereConditions.push(`EXISTS (
+            SELECT 1 FROM Followup_Task ft_filter 
+            WHERE ft_filter.customer_id = c.ID 
+            AND ft_filter.dict_id IN (${placeholders})
+          )`);
+          queryParams.push(...taskTypeIds.map(id => parseInt(id)));
+          this.logger.log(`随访任务类型筛选条件: ${taskTypeIds.join(',')}`);
+        }
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -627,7 +642,7 @@ export class CustomerService {
 
       // 检查是否有复杂筛选条件
       const hasComplexFilters = whereConditions.length > 1 || examCountJoin;
-
+      
       // 获取总记录数 - 优化版本
       const countStartTime = Date.now();
 
@@ -663,11 +678,15 @@ export class CustomerService {
           LEFT JOIN Hospital_System_Api hsa ON latest_order.api_id = hsa.ID
           ${whereClause}
         `;
-        countParams = startDate
-          ? [startDate, endDate, ...queryParams]
-          : [endDate, ...queryParams];
+        // 构建参数数组：examCount参数 + 时间参数 + 其他WHERE条件参数
+        const examCountParams = (examCountMin || examCountMax) ? [
+          examCountMin ? parseInt(examCountMin) : 0,
+          examCountMax ? parseInt(examCountMax) : 999999
+        ] : [];
+        const timeParams = startDate ? [startDate, endDate] : [endDate];
+        countParams = [...examCountParams, ...timeParams, ...queryParams];
       }
-
+      
       const countResult = await this.customerRepository.query(
         countQuery,
         countParams
@@ -727,7 +746,20 @@ export class CustomerService {
               WHERE o3.Customer_ID = c.ID 
               ORDER BY o3.Order_Time DESC 
               LIMIT 3
-            ) o3) as exam_history
+            ) o3) as exam_history,
+            -- 随访任务信息（最近3个）
+            (SELECT GROUP_CONCAT(
+              CONCAT(COALESCE(ftd.name, '未知任务'), '|', DATE_FORMAT(ft.startDateTime, '%Y-%m-%d'), '|', ft.status)
+              ORDER BY ft.startDateTime DESC SEPARATOR ';;'
+            ) FROM (
+              SELECT ft.startDateTime, ft.status, ft.dict_id
+              FROM Followup_Task ft 
+              WHERE ft.customer_id = c.ID 
+              ORDER BY ft.startDateTime DESC 
+              LIMIT 3
+            ) ft 
+            LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+            ) as followup_tasks
           FROM (
             SELECT Customer_ID, MAX(Order_Time) as max_time
             FROM Orders
@@ -781,7 +813,20 @@ export class CustomerService {
               WHERE o3.Customer_ID = c.ID 
               ORDER BY o3.Order_Time DESC 
               LIMIT 3
-            ) o3) as exam_history
+            ) o3) as exam_history,
+            -- 随访任务信息（最近3个）
+            (SELECT GROUP_CONCAT(
+              CONCAT(COALESCE(ftd.name, '未知任务'), '|', DATE_FORMAT(ft.startDateTime, '%Y-%m-%d'), '|', ft.status)
+              ORDER BY ft.startDateTime DESC SEPARATOR ';;'
+            ) FROM (
+              SELECT ft.startDateTime, ft.status, ft.dict_id
+              FROM Followup_Task ft 
+              WHERE ft.customer_id = c.ID 
+              ORDER BY ft.startDateTime DESC 
+              LIMIT 3
+            ) ft 
+            LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+            ) as followup_tasks
           FROM Customer c
           ${examCountJoin}
           LEFT JOIN (
@@ -804,8 +849,15 @@ export class CustomerService {
           ORDER BY latest_order.Order_Time DESC, c.ID DESC
           LIMIT ? OFFSET ?
         `;
+        // 构建参数数组：examCount参数 + 时间参数 + 其他WHERE条件参数 + 分页参数
+        const examCountParams = (examCountMin || examCountMax) ? [
+          examCountMin ? parseInt(examCountMin) : 0,
+          examCountMax ? parseInt(examCountMax) : 999999
+        ] : [];
+        const timeParams = startDate ? [startDate, endDate] : [endDate];
         dataParams = [
-          ...(startDate ? [startDate, endDate] : [endDate]),
+          ...examCountParams,
+          ...timeParams,
           ...queryParams,
           Number(limit),
           (page - 1) * limit,
@@ -1043,6 +1095,36 @@ export class CustomerService {
     params: string[];
   } {
     const trimmedDiagnosis = diagnosisName.trim();
+
+    // 检查是否包含#无异常符号，排除没有阳性指标的客户
+    if (trimmedDiagnosis.includes('#无异常')) {
+      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, '').trim();
+      const baseCondition = cleanQuery ? this.buildDiagnosisSearchCondition(cleanQuery) : { condition: '1=1', params: [] };
+      
+      // 排除诊断结果为空或正常的客户
+      const emptyExcludeCondition = `EXISTS (
+        SELECT 1 FROM Order_Summary os_exclude 
+        JOIN Summary s_exclude ON os_exclude.SummaryID = s_exclude.ID 
+        WHERE os_exclude.OrderID = latest_order.ID 
+        AND s_exclude.diagnosisName IS NOT NULL 
+        AND s_exclude.diagnosisName != '' 
+        AND s_exclude.diagnosisName != '正常'
+        AND s_exclude.diagnosisName NOT LIKE '%无异常%'
+        AND s_exclude.diagnosisName NOT LIKE '%未见异常%'
+      )`;
+      
+      if (baseCondition.condition !== '1=1') {
+        return {
+          condition: `(${baseCondition.condition}) AND ${emptyExcludeCondition}`,
+          params: baseCondition.params
+        };
+      } else {
+        return {
+          condition: emptyExcludeCondition,
+          params: []
+        };
+      }
+    }
 
     // 分离包含条件和排除条件
     const { includeTerms, excludeTerms } = this.parseIncludeExcludeTerms(trimmedDiagnosis);
@@ -1304,6 +1386,7 @@ export class CustomerService {
     followupStatus?: string;
     examCountMin?: string;
     examCountMax?: string;
+    followupTaskType?: string;
   }): Promise<Buffer> {
     const startTime = Date.now();
     let totalRecords = 0;
@@ -1330,6 +1413,7 @@ export class CustomerService {
         filters.followupStatus,
         filters.examCountMin,
         filters.examCountMax,
+        filters.followupTaskType,
         1,
         10 // 获取10条数据用于估算，更准确
       );
@@ -1373,6 +1457,7 @@ export class CustomerService {
         { header: '最新订单类型', key: 'orderType', width: 15 },
         { header: '体检次数', key: 'examCount', width: 10 },
         { header: '历史体检记录', key: 'examHistory', width: 50 },
+        { header: '随访任务', key: 'followupTasks', width: 50 },
         { header: '团检组织', key: 'groupName', width: 20 },
         { header: '数据来源', key: 'dataSource', width: 20 },
         { header: '诊断结果', key: 'diagnosisNames', width: 50 },
@@ -1417,6 +1502,7 @@ export class CustomerService {
           filters.followupStatus,
           filters.examCountMin,
           filters.examCountMax,
+          filters.followupTaskType,
           currentPage,
           batchSize
         );
@@ -1496,6 +1582,17 @@ export class CustomerService {
             }).join('\n');
           }
 
+          // 处理随访任务数据
+          let followupTasksDisplay = '-';
+          if (customer.followup_tasks) {
+            followupTasksDisplay = customer.followup_tasks.split(';;').map(task => {
+              const [name, date, status] = task.split('|');
+              const statusText = status === 'completed' ? '已完成' : 
+                               status === 'processing' ? '进行中' : '待处理';
+              return `${date} ${name} ${statusText}`;
+            }).join('\n');
+          }
+
           // 添加行数据
           const row = worksheet.addRow({
             serialNumber: serialNumber++,
@@ -1508,6 +1605,7 @@ export class CustomerService {
             orderType: customer.Order_Type || '',
             examCount: customer.exam_count || 0,
             examHistory: examHistoryDisplay,
+            followupTasks: followupTasksDisplay,
             groupName: customer.Check_Group_Name || '',
             dataSource: customer.data_source_name || '',
             diagnosisNames: fullDiagnosisNames,
@@ -1545,8 +1643,21 @@ export class CustomerService {
             };
           }
           
+          // 检查随访任务列是否需要增加行高
+          const followupTasksCell = row.getCell(11); // 随访任务是第11列
+          const followupTasksValue = followupTasksCell.value;
+          if (followupTasksValue && typeof followupTasksValue === 'string' && followupTasksValue.includes('\n')) {
+            const lineCount = (followupTasksValue.match(/\n/g) || []).length + 1;
+            maxLineCount = Math.max(maxLineCount, lineCount);
+            followupTasksCell.alignment = {
+              horizontal: 'left',
+              vertical: 'top',
+              wrapText: true
+            };
+          }
+          
           // 检查诊断结果列是否需要增加行高
-          const diagnosisCell = row.getCell(13); // 诊断结果是第13列
+          const diagnosisCell = row.getCell(14); // 诊断结果是第14列
           const diagnosisValue = diagnosisCell.value;
           if (diagnosisValue && typeof diagnosisValue === 'string' && diagnosisValue.includes('\n')) {
             const lineCount = (diagnosisValue.match(/\n/g) || []).length + 1;

@@ -53,6 +53,19 @@ export class FollowupTaskDictService {
     });
   }
 
+  async findAllActive(): Promise<FollowupTaskDict[]> {
+    return this.followupTaskDictRepository.find({
+      select: ['id', 'name', 'category', 'code'],
+      where: {
+        is_active: true,
+      },
+      order: {
+        sort_order: "ASC",
+        name: "ASC",
+      },
+    });
+  }
+
   async findAllCategories(): Promise<any[]> {
     const categories = await this.followupTaskDictRepository
       .createQueryBuilder("dict")

@@ -118,59 +118,6 @@
       color: #dc3545 !important;
     }
 
-    /* 查询Loading动画样式 - 骨架屏风格 */
-    .table-loading-overlay {
-      position: relative;
-      min-height: 200px;
-    }
-
-    .table-loading-overlay.loading .customer-table tbody {
-      display: none;
-    }
-
-    .loading-skeleton {
-      display: none;
-    }
-
-    .table-loading-overlay.loading .loading-skeleton {
-      display: block;
-    }
-
-    .skeleton-row {
-      animation: skeleton-loading 1.5s infinite ease-in-out;
-    }
-
-    .skeleton-cell {
-      height: 20px;
-      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-      background-size: 200% 100%;
-      animation: skeleton-shimmer 2s infinite;
-      border-radius: 4px;
-      margin: 8px 0;
-    }
-
-    @keyframes skeleton-shimmer {
-      0% {
-        background-position: -200% 0;
-      }
-      100% {
-        background-position: 200% 0;
-      }
-    }
-
-    @keyframes skeleton-loading {
-      0%, 100% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 0.7;
-      }
-    }
-
-    .skeleton-cell.short { width: 60px; }
-    .skeleton-cell.medium { width: 120px; }
-    .skeleton-cell.long { width: 200px; }
-    .skeleton-cell.full { width: 100%; }
   </style>
 
 </head>
@@ -261,8 +208,8 @@
                 <div class="col-md-3">
                   <label class="form-label small">诊断结果</label>
                   <input type="text" class="form-control form-control-sm" id="filter-diagnosis" placeholder="支持多种搜索方式"
-                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病&#10;3. OR操作符：高血压 or 糖尿病&#10;4. AND操作符：高血压 & 糖尿病&#10;5. 排除操作符：BMI,血脂高!脂肪肝&#10;（包含BMI或血脂高，但排除脂肪肝）&#10;6. 前后通配：脂肪肝可匹配轻度脂肪肝等">
-                  <small class="text-muted">支持逗号分隔、&操作符、!排除、前后通配</small>
+                    title="支持搜索方式：&#10;1. 单个关键词：高血压&#10;2. 逗号分隔（或关系）：高血压,糖尿病&#10;3. OR操作符：高血压 or 糖尿病&#10;4. AND操作符：高血压 & 糖尿病&#10;5. 排除操作符：BMI,血脂高!脂肪肝&#10;（包含BMI或血脂高，但排除脂肪肝）&#10;6. 排除无阳性：#无异常（排除无阳性指标的客户）&#10;7. 前后通配：脂肪肝可匹配轻度脂肪肝等">
+                  <small class="text-muted">支持逗号分隔、&操作符、!排除、#无异常、前后通配</small>
                 </div>
 
                 <!-- 第三行 -->
@@ -272,6 +219,14 @@
                     <input type="date" class="form-control form-control-sm" id="filter-start-date">
                     <input type="date" class="form-control form-control-sm" id="filter-end-date">
                   </div>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small">随访任务类别</label>
+                  <select class="form-select form-select-sm" id="filter-followup-type" multiple size="3">
+                    <option value="">全部</option>
+                    <!-- 随访任务类别选项将通过JavaScript动态加载 -->
+                  </select>
+                  <small class="text-muted">按住Ctrl多选</small>
                 </div>
 
                 <!-- 搜索按钮行 -->
@@ -299,7 +254,8 @@
             </div>
           </div>
           <div class="card-body p-0">
-            <div class="table-responsive table-loading-overlay" id="table-container">
+            <div class="table-responsive" id="table-container">
+              
               <table class="table table-hover customer-table">
                 <thead>
                   <tr>
@@ -312,6 +268,7 @@
                     <th data-column="genderAge">性别/年龄</th>
                     <th data-column="orderInfo">最新订单信息</th>
                     <th data-column="examInfo">体检记录</th>
+                    <th data-column="followupTasks">随访任务</th>
                     <th data-column="organization">组织机构</th>
                     <th data-column="diagnosis">诊断结果</th>
                     <th data-column="healthService">健康管理服务</th>
@@ -321,79 +278,6 @@
                 <tbody id="customers-table">
                 </tbody>
               </table>
-              
-              <!-- 骨架屏Loading状态 -->
-              <div class="loading-skeleton">
-                <table class="table">
-                  <tbody>
-                    <tr class="skeleton-row">
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td width="120"><div class="skeleton-cell medium"></div></td>
-                    </tr>
-                    <tr class="skeleton-row">
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td width="120"><div class="skeleton-cell medium"></div></td>
-                    </tr>
-                    <tr class="skeleton-row">
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td width="120"><div class="skeleton-cell medium"></div></td>
-                    </tr>
-                    <tr class="skeleton-row">
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td width="120"><div class="skeleton-cell medium"></div></td>
-                    </tr>
-                    <tr class="skeleton-row">
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td width="50"><div class="skeleton-cell short"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td><div class="skeleton-cell long"></div></td>
-                      <td><div class="skeleton-cell medium"></div></td>
-                      <td width="120"><div class="skeleton-cell medium"></div></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
             </div>
 
             <!-- 分页组件 -->
@@ -520,6 +404,12 @@
                   </label>
                 </div>
                 <div class="form-check">
+                  <input class="form-check-input column-toggle" type="checkbox" id="column-followupTasks" checked data-column="followupTasks">
+                  <label class="form-check-label" for="column-followupTasks">
+                    随访任务 <small class="text-success">(新增)</small>
+                  </label>
+                </div>
+                <div class="form-check">
                   <input class="form-check-input column-toggle" type="checkbox" id="column-organization" checked data-column="organization">
                   <label class="form-check-label" for="column-organization">
                     组织机构
@@ -574,21 +464,6 @@
       let totalRecords = 0; // 总记录数
       let isLoading = false; // 防止重复加载
 
-      // 显示/隐藏loading状态
-      function showTableLoading() {
-        const tableContainer = document.getElementById('table-container');
-        if (tableContainer) {
-          tableContainer.classList.add('loading');
-        }
-      }
-
-      function hideTableLoading() {
-        const tableContainer = document.getElementById('table-container');
-        if (tableContainer) {
-          tableContainer.classList.remove('loading');
-        }
-      }
-
       // 切换搜索面板显示/隐藏
       function toggleSearchPanel() {
         const panel = document.getElementById('search-panel');
@@ -617,13 +492,21 @@
           'filter-group-name',
           'filter-diagnosis',
           'filter-start-date',
-          'filter-end-date'
+          'filter-end-date',
+          'filter-followup-type'
         ];
 
         filterIds.forEach(id => {
           const element = document.getElementById(id);
           if (element) {
-            element.value = '';
+            if (element.multiple) {
+              // 对于多选下拉框，取消所有选项
+              Array.from(element.options).forEach(option => {
+                option.selected = false;
+              });
+            } else {
+              element.value = '';
+            }
           }
         });
 
@@ -639,6 +522,15 @@
           return element ? element.value.trim() : '';
         }
 
+        // 获取多选随访任务类型的值
+        function getFollowupTaskTypeValues() {
+          const select = document.getElementById('filter-followup-type');
+          if (!select) return [];
+          return Array.from(select.selectedOptions)
+            .map(option => option.value)
+            .filter(v => v); // 过滤掉空值（"全部"选项）
+        }
+
         const filters = {
           customerName: getElementValue('filter-customer-name'),
           customerPhone: getElementValue('filter-customer-phone'),
@@ -651,7 +543,8 @@
           groupName: getElementValue('filter-group-name'),
           diagnosisName: getElementValue('filter-diagnosis'),
           startDate: getElementValue('filter-start-date'),
-          endDate: getElementValue('filter-end-date')
+          endDate: getElementValue('filter-end-date'),
+          followupTaskType: getFollowupTaskTypeValues()
         };
 
         console.log('应用搜索条件:', filters);
@@ -669,11 +562,6 @@
         isLoading = true;
 
         try {
-          // 显示loading状态
-          showTableLoading();
-          if (window.globalLoading && window.globalLoading.show) {
-            window.globalLoading.show();
-          }
 
           // 构建查询参数
           const params = new URLSearchParams();
@@ -696,6 +584,9 @@
           if (filters.examCountMax) params.append('examCountMax', filters.examCountMax);
           if (filters.groupName) params.append('groupName', filters.groupName);
           if (filters.diagnosisName) params.append('diagnosisName', filters.diagnosisName);
+          if (filters.followupTaskType && filters.followupTaskType.length > 0) {
+            params.append('followupTaskType', filters.followupTaskType.join(','));
+          }
 
           // 添加分页参数
           params.append('page', page.toString());
@@ -761,11 +652,7 @@
 
         } finally {
           // 隐藏加载状态
-          hideTableLoading();
           isLoading = false;
-          if (window.globalLoading && window.globalLoading.hide) {
-            window.globalLoading.hide();
-          }
         }
       }
 
@@ -853,6 +740,31 @@
             }
           }
 
+          // 处理随访任务信息
+          let followupTasksDisplay = '-';
+          if (customer.followup_tasks) {
+            const taskItems = customer.followup_tasks.split(';;').filter(item => item.trim());
+            const maxDisplay = 2; // 最多显示2条任务记录
+            const displayItems = taskItems.slice(0, maxDisplay);
+            const remainingCount = taskItems.length - maxDisplay;
+
+            followupTasksDisplay = displayItems.map(item => {
+              const [taskName, startDate, status] = item.split('|');
+              const statusClass = status === 'completed' ? 'success' : status === 'processing' ? 'warning' : 'secondary';
+              const statusText = status === 'completed' ? '已完成' : status === 'processing' ? '进行中' : '待处理';
+              
+              return `<div class="followup-task-item small">
+                <span class="text-primary">${startDate}</span> 
+                <span class="text-muted">${taskName || '未知任务'}</span>
+                <br><span class="badge bg-${statusClass} small">${statusText}</span>
+              </div>`;
+            }).join('');
+
+            if (remainingCount > 0) {
+              followupTasksDisplay += `<div class="small text-muted">还有${remainingCount}个任务...</div>`;
+            }
+          }
+
           // 组织机构信息
           const organization = customer.Check_Group_Name || customer.data_source_name || '-';
 
@@ -935,6 +847,9 @@
               <td data-column="examInfo">
                 <div><span class="badge bg-info">${examCount}次</span></div>
                 <div class="exam-history mt-1">${examHistoryDisplay}</div>
+              </td>
+              <td data-column="followupTasks">
+                <div class="followup-tasks">${followupTasksDisplay}</div>
               </td>
               <td data-column="organization">
                 <div class="text-truncate" style="max-width: 150px;">${customer.Check_Group_Name || '-'}</div>
@@ -1128,11 +1043,6 @@
         try {
           console.log('开始加载客户数据...');
 
-          // 显示loading状态
-          showTableLoading();
-          if (window.globalLoading && window.globalLoading.show) {
-            window.globalLoading.show();
-          }
 
           // 使用正确的API端点，添加分页参数
           const endDate = '2030-12-31'; // 使用未来日期确保包含所有记录
@@ -1206,21 +1116,10 @@
 
         } finally {
           // 隐藏加载状态
-          hideTableLoading();
           isLoading = false;
-          if (window.globalLoading && window.globalLoading.hide) {
-            window.globalLoading.hide();
-          }
         }
       }
 
-      // 初始化全局加载功能（如果不存在）
-      if (!window.globalLoading) {
-        window.globalLoading = {
-          show: function () { console.log('Loading...'); },
-          hide: function () { console.log('Loading complete.'); }
-        };
-      }
 
       // 初始化消息功能（如果不存在）
       if (!window.showMessage) {
@@ -1228,6 +1127,33 @@
           const message = typeof options === 'string' ? options : options.message;
           console.log('Message:', message);
         };
+      }
+
+      // 加载随访任务类型选项（用于筛选器）
+      async function loadFollowupTaskTypesForFilter() {
+        try {
+          const response = await fetch('/api/followup-task-dict/active');
+          if (response.ok) {
+            const taskTypes = await response.json();
+            const select = document.getElementById('filter-followup-type');
+            if (select) {
+              // 清空现有选项（保留"全部"选项）
+              select.innerHTML = '<option value="">全部</option>';
+              
+              // 添加任务类型选项
+              taskTypes.forEach(taskType => {
+                const option = document.createElement('option');
+                option.value = taskType.id;
+                option.textContent = taskType.name;
+                select.appendChild(option);
+              });
+            }
+          } else {
+            console.error('加载随访任务类型失败:', response.status);
+          }
+        } catch (error) {
+          console.error('加载随访任务类型错误:', error);
+        }
       }
 
       // 页面加载完成后初始化
@@ -1242,6 +1168,11 @@
         }
 
         console.log('客户表格元素找到，准备加载数据...');
+
+        // 初始化随访任务类型选项（延时确保DOM元素已加载）
+        setTimeout(() => {
+          loadFollowupTaskTypesForFilter();
+        }, 100);
 
         // 首先尝试直接加载数据，不等待
         try {
@@ -1431,8 +1362,6 @@
           pageSize = newPageSize;
           currentPage = 1; // 重置到第一页
           
-          // 显示loading状态
-          showTableLoading();
           
           // 检查是否有搜索条件
           function getElementValue(id) {
@@ -1692,7 +1621,7 @@
         document.getElementById('followupEndTime').value = endTime;
 
         // 加载随访任务类型和负责人员
-        loadFollowupTaskTypes();
+        loadFollowupTaskTypesForModal();
         loadFollowupStaff();
 
         // 更新信息文本
@@ -1718,8 +1647,8 @@
         });
       }
 
-      // 加载随访任务类型
-      async function loadFollowupTaskTypes() {
+      // 加载随访任务类型（用于模态框）
+      async function loadFollowupTaskTypesForModal() {
         try {
           const response = await fetch('/api/followup-task-dict');
           if (!response.ok) {
