@@ -347,6 +347,15 @@ function generateTaskCard(task, type) {
                 <div class="task-priority priority-${task.priority || 'normal'}">
                     ${getPriorityText(task.priority)}
                 </div>
+                <div class="task-status-field">
+                    <label class="status-label">状态:</label>
+                    <select class="form-select form-select-sm task-status-select" data-task-id="${task.id}" onchange="updateTaskStatus(${task.id}, this.value)">
+                        <option value="pending" ${task.status === 'pending' ? 'selected' : ''}>待处理</option>
+                        <option value="processing" ${task.status === 'processing' ? 'selected' : ''}>处理中</option>
+                        <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>已完成</option>
+                        <option value="cancelled" ${task.status === 'cancelled' ? 'selected' : ''}>已取消</option>
+                    </select>
+                </div>
             </div>
             ${task.notes ? `<div class="task-notes">"${task.notes}"</div>` : ''}
             <div class="task-actions">
@@ -460,7 +469,55 @@ window.debugFollowupTasks = function() {
     loadFollowupTasks();
 };
 
+/**
+ * 更新任务状态
+ */
+async function updateTaskStatus(taskId, newStatus) {
+    try {
+        const response = await fetch(`/followup-task/${taskId}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        if (!response.ok) {
+            throw new Error(`更新状态失败: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('✅ 任务状态更新成功:', taskId, '->', newStatus);
+        
+        // 显示成功消息
+        if (typeof showMessage === 'function') {
+            showMessage('任务状态更新成功', 'success');
+        }
+        
+        // 重新加载任务列表以反映状态变化
+        await loadFollowupTasks();
+        
+    } catch (error) {
+        console.error('更新任务状态失败:', error);
+        if (typeof showMessage === 'function') {
+            showMessage('更新任务状态失败：' + error.message, 'error');
+        } else {
+            alert('更新任务状态失败：' + error.message);
+        }
+        
+        // 恢复原状态
+        const selectElement = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (selectElement) {
+            const task = currentTasksData.find(t => t.id == taskId);
+            if (task) {
+                selectElement.value = task.status;
+            }
+        }
+    }
+}
+
 // 导出函数
 window.loadFollowupTasks = loadFollowupTasks;
 window.viewTaskDetails = viewTaskDetails;
 window.executeTaskInPlace = executeTaskInPlace;
+window.updateTaskStatus = updateTaskStatus;

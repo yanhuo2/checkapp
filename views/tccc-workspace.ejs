@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/libs/font-awesome/all.min.css">
+    <link rel="stylesheet" href="/public/css/tccc-workspace.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .tccc-workspace {
+            padding: 2rem 0;
+            min-height: 100vh;
+        }
+        
+        .workspace-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .workspace-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .workspace-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+        
+        .status-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        
+        .status-card h3 {
+            color: #2c3e50;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .status-indicator.offline {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-indicator.online {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-indicator.busy {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-indicator.calling {
+            background-color: #cce5ff;
+            color: #0066cc;
+        }
+        
+        .calling-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .calling-panel h3 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+        
+        .phone-input-group {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .phone-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: 500;
+            text-align: center;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .phone-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+        
+        .call-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 1rem 3rem;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.3);
+        }
+        
+        .call-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(17, 153, 142, 0.4);
+        }
+        
+        .call-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .hangup-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 1rem 3rem;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+            display: none;
+        }
+        
+        .hangup-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.4);
+        }
+        
+        .call-history {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .call-history h3 {
+            color: #2c3e50;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        .call-record {
+            padding: 1rem;
+            border-left: 4px solid #667eea;
+            background: #f8f9fa;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+        }
+        
+        .call-record:last-child {
+            margin-bottom: 0;
+        }
+        
+        .call-record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .call-record-phone {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .call-record-time {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .call-record-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .call-record-status.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .call-record-status.failed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .call-record-status.busy {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .loading-spinner {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            color: #667eea;
+            font-weight: 500;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e0e0e0;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .current-call-info {
+            display: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+        
+        .current-call-phone {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .current-call-duration {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .btn-icon {
+            margin-right: 0.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .workspace-header h1 {
+                font-size: 2rem;
+            }
+            
+            .calling-panel {
+                padding: 1.5rem;
+            }
+            
+            .phone-input {
+                font-size: 1.1rem;
+            }
+            
+            .call-btn, .hangup-btn {
+                font-size: 1.1rem;
+                padding: 0.875rem 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 引入公共头部文件 -->
+    <%- include('header.ejs'); %>
+
+    <div class="container tccc-workspace">
+        <!-- 工作台标题 -->
+        <div class="workspace-header text-center">
+            <h1><i class="fas fa-phone-alt me-3"></i>自由呼叫工作台</h1>
+            <p>智能呼叫中心 - 专业通话管理平台</p>
+        </div>
+
+        <div class="row">
+            <!-- 左侧：呼叫面板 -->
+            <div class="col-lg-8">
+                <!-- 系统状态 -->
+                <div class="status-card">
+                    <h3><i class="fas fa-signal"></i>系统状态</h3>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="small text-muted">座席状态</label>
+                            <div>
+                                <span class="status-indicator offline" id="agent-status">
+                                    <i class="fas fa-circle"></i>
+                                    <span id="agent-status-text">离线</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="small text-muted">呼叫系统</label>
+                            <div>
+                                <span class="status-indicator offline" id="system-status">
+                                    <i class="fas fa-circle"></i>
+                                    <span id="system-status-text">未连接</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="loading-spinner" id="initialization-loading">
+                        <div class="spinner"></div>
+                        <span>正在初始化TCCC系统...</span>
+                    </div>
+                </div>
+
+                <!-- 当前通话信息 -->
+                <div class="current-call-info" id="current-call-info">
+                    <div class="current-call-phone" id="current-call-phone">正在呼叫...</div>
+                    <div class="current-call-duration" id="current-call-duration">通话时长: 00:00</div>
+                </div>
+
+                <!-- 呼叫面板 -->
+                <div class="calling-panel">
+                    <h3><i class="fas fa-phone"></i>发起呼叫</h3>
+                    
+                    <div class="phone-input-group">
+                        <input type="tel" 
+                               id="phone-number" 
+                               class="phone-input" 
+                               placeholder="请输入手机号码"
+                               maxlength="11"
+                               pattern="[0-9]{11}">
+                        <div class="invalid-feedback mt-2" id="phone-error" style="display: none;">
+                            请输入正确的11位手机号码
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button class="call-btn" id="make-call-btn" disabled>
+                            <i class="fas fa-phone btn-icon"></i>发起呼叫
+                        </button>
+                        <button class="hangup-btn" id="hangup-btn">
+                            <i class="fas fa-phone-slash btn-icon"></i>挂断通话
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：操作提示 -->
+            <div class="col-lg-4">
+                <div class="operation-guide">
+                    <h3><i class="fas fa-info-circle"></i>操作指南</h3>
+                    <div class="guide-content">
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-power-off"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>系统初始化</h4>
+                                <p>等待系统状态显示"已连接"后即可开始呼叫</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-keyboard"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>输入号码</h4>
+                                <p>请输入正确的11位手机号码</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>发起呼叫</h4>
+                                <p>点击"发起呼叫"按钮或按回车键开始通话</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-phone-slash"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>结束通话</h4>
+                                <p>通话过程中可随时点击"挂断通话"按钮</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示容器 -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                <strong class="me-auto">系统提示</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toast-message">
+                消息内容
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入脚本 -->
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/public/common/message.js"></script>
+    <script src="/static/js/tccc-integration.js"></script>
+    <script src="/public/js/tccc-workspace.js"></script>
+</body>
+</html>

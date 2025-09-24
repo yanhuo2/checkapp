@@ -472,6 +472,7 @@
                     <div class="followup-record-item record-item" data-record-id="${record.id}">
                         <div class="record-header">
                             <div class="record-title">
+                                <i class="${getContactMethodIcon(record.contactMethod)}" style="color: ${getContactMethodIconColor(record.contactMethod)}; margin-right: 8px;"></i>
                                 <span>${contactMethodText}</span>
                             </div>
                             <div class="record-actions">
@@ -632,6 +633,23 @@
                                 <td>优先级</td>
                                 <td><span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span></td>
                             </tr>
+                            <tr>
+                                <td>状态</td>
+                                <td>
+                                    <span class="status-badge-container">
+                                        <span class="status-badge status-${task.status || 'pending'}" onclick="toggleStatusDropdown('${task.id}')" id="status-badge-${task.id}">
+                                            ${getTaskStatusText(task.status || 'pending')}
+                                            <i class="fas fa-chevron-down ms-1"></i>
+                                        </span>
+                                        <div class="status-menu d-none" id="status-menu-${task.id}">
+                                            <div class="status-option status-pending" data-value="pending" onclick="handleStatusOptionClick('${task.id}', 'pending')">待处理</div>
+                                            <div class="status-option status-processing" data-value="processing" onclick="handleStatusOptionClick('${task.id}', 'processing')">进行中</div>
+                                            <div class="status-option status-completed" data-value="completed" onclick="handleStatusOptionClick('${task.id}', 'completed')">已完成</div>
+                                            <div class="status-option status-cancelled" data-value="cancelled" onclick="handleStatusOptionClick('${task.id}', 'cancelled')">已取消</div>
+                                        </div>
+                                    </span>
+                                </td>
+                            </tr>
                             ${task.notes ? `
                                 <tr>
                                     <td>任务描述</td>
@@ -642,11 +660,9 @@
                     </div>
                     
                     <div class="task-card-footer">
-                        ${type !== 'completed' ? `
-                            <button class="btn btn-success btn-sm" onclick="executePhoneCall('${task.id}')">
-                                <i class="fas fa-phone me-1"></i>拨打电话
-                            </button>
-                        ` : ''}
+                        <button class="btn btn-success btn-sm" onclick="executePhoneCall('${task.id}')">
+                            <i class="fas fa-phone me-1"></i>拨打电话
+                        </button>
                         <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                             <i class="fas fa-eye me-1"></i>查看详情
                         </button>
@@ -733,16 +749,28 @@
         `;
     }
 
-    // 获取联系方式图标
+    // 获取联系方式图标（iOS风格）
     function getContactMethodIcon(method) {
         const iconMap = {
             'phone': 'fas fa-phone',
             'enterprise-wechat': 'fab fa-weixin',
-            'sms': 'fas fa-sms',
+            'sms': 'fas fa-comment-sms',
             'video': 'fas fa-video',
             'other': 'fas fa-ellipsis-h'
         };
         return iconMap[method] || 'fas fa-phone';
+    }
+
+    // 获取联系方式图标颜色（iOS风格）
+    function getContactMethodIconColor(method) {
+        const colorMap = {
+            'phone': '#34C759',        // iOS Phone app 绿色
+            'enterprise-wechat': '#1AAD19', // 微信绿色
+            'sms': '#007AFF',          // iOS Messages app 蓝色
+            'video': '#FF3B30',        // iOS FaceTime app 红色
+            'other': '#8E8E93'         // iOS 系统灰色
+        };
+        return colorMap[method] || '#34C759';
     }
 
     // 获取联系方式文本
@@ -5205,5 +5233,204 @@
         });
     }
     
-    console.log('✅ 随访操作面板功能模块加载完成');
+    /**
+     * 切换状态下拉框显示
+     */
+    function toggleStatusDropdown(taskId) {
+        const badge = document.getElementById(`status-badge-${taskId}`);
+        const dropdown = document.getElementById(`status-menu-${taskId}`);
+        
+        if (badge && dropdown) {
+            // 保存当前状态作为原始状态
+            if (!dropdown.dataset.originalStatus) {
+                dropdown.dataset.originalStatus = dropdown.value;
+            }
+            
+            badge.classList.add('d-none');
+            dropdown.classList.remove('d-none');
+            dropdown.focus();
+
+            // 解除父容器裁剪，避免被折叠容器截断
+            const collapsible = dropdown.closest('.collapsible-content');
+            if (collapsible) {
+                dropdown.dataset.parentOverflow = collapsible.style.overflow || '';
+                collapsible.style.overflow = 'visible';
+            }
+            
+            // 点击其他地方时隐藏菜单，不改变状态
+            const hideDropdown = (e) => {
+                if (!dropdown.contains(e.target)) {
+                    dropdown.classList.add('d-none');
+                    badge.classList.remove('d-none');
+                    // 恢复父容器overflow
+                    const parent = dropdown.closest('.collapsible-content');
+                    if (parent && dropdown.dataset.parentOverflow !== undefined) {
+                        parent.style.overflow = dropdown.dataset.parentOverflow;
+                    }
+                    document.removeEventListener('click', hideDropdown);
+                }
+            };
+            
+            // ESC键取消
+            const handleKeydown = (e) => {
+                if (e.key === 'Escape') {
+                    dropdown.classList.add('d-none');
+                    badge.classList.remove('d-none');
+                    const parent = dropdown.closest('.collapsible-content');
+                    if (parent && dropdown.dataset.parentOverflow !== undefined) {
+                        parent.style.overflow = dropdown.dataset.parentOverflow;
+                    }
+                    document.removeEventListener('click', hideDropdown);
+                    document.removeEventListener('keydown', handleKeydown);
+                }
+            };
+            
+            setTimeout(() => {
+                document.addEventListener('click', hideDropdown);
+                document.addEventListener('keydown', handleKeydown);
+            }, 100);
+        }
+    }
+
+    /**
+     * 更新任务状态
+     */
+    async function panelUpdateTaskStatus(taskId, newStatus) {
+        console.log('🔄 开始更新任务状态:', taskId, '->', newStatus);
+        
+        // 先保存原始状态用于错误恢复
+        const dropdown = document.getElementById(`status-menu-${taskId}`);
+        const originalStatus = dropdown ? dropdown.dataset.originalStatus || dropdown.value : null;
+        
+        try {
+            // 后端为 PATCH :id/status?status=xxx
+            const response = await fetch(`/followup-task/${taskId}/status?status=${encodeURIComponent(newStatus)}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`更新状态失败: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log('✅ 任务状态更新成功:', taskId, '->', newStatus);
+            
+            // 🎯 关键修复：更新缓存数据
+            if (window.currentTaskData && Array.isArray(window.currentTaskData)) {
+                const taskIndex = window.currentTaskData.findIndex(task => task.id == taskId);
+                if (taskIndex !== -1) {
+                    window.currentTaskData[taskIndex].status = newStatus;
+                    console.log('✅ 已更新缓存中的任务状态:', taskId, '->', newStatus);
+                }
+            }
+            
+            // 🎯 关键修复：立即重新渲染所有任务以确保正确分类和计数
+            if (typeof window.loadAndRenderTasks === 'function') {
+                console.log('🔄 重新渲染任务列表');
+                await window.loadAndRenderTasks();
+            }
+            
+            // 显示成功消息
+            if (typeof showMessage === 'function') {
+                showMessage('任务状态更新成功', 'success');
+            }
+            
+        } catch (error) {
+            console.error('❌ 更新任务状态失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('更新任务状态失败：' + error.message, 'error');
+            } else {
+                alert('更新任务状态失败：' + error.message);
+            }
+            
+            // 恢复原状态
+            if (dropdown && originalStatus) {
+                // 恢复缓存数据
+                if (window.currentTaskData && Array.isArray(window.currentTaskData)) {
+                    const taskIndex = window.currentTaskData.findIndex(task => task.id == taskId);
+                    if (taskIndex !== -1) {
+                        window.currentTaskData[taskIndex].status = originalStatus;
+                    }
+                }
+                updateTaskStatusInUI(taskId, originalStatus);
+            }
+        }
+    }
+
+    /**
+     * 更新UI中的任务状态显示
+     */
+    function updateTaskStatusInUI(taskId, newStatus) {
+        console.log('🎨 更新UI状态显示:', taskId, '->', newStatus);
+        
+        // 更新任务卡片中的状态显示
+        const badge = document.getElementById(`status-badge-${taskId}`);
+        const dropdown = document.getElementById(`status-menu-${taskId}`);
+        
+        if (badge) {
+            badge.className = `status-badge status-${newStatus}`;
+            badge.innerHTML = `${getTaskStatusText(newStatus)} <i class="fas fa-chevron-down ms-1"></i>`;
+            console.log('✅ 更新状态徽章:', badge.className);
+            
+            // 确保状态菜单隐藏，徽章显示
+            if (dropdown) {
+                dropdown.classList.add('d-none');
+                badge.classList.remove('d-none');
+            }
+        } else {
+            console.warn('⚠️ 未找到状态徽章元素:', `status-badge-${taskId}`);
+        }
+        
+        // 更新任务卡片右上角的状态徽章 - 使用更精确的选择器
+        const taskCard = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (taskCard) {
+            console.log('✅ 找到任务卡片:', taskCard);
+            
+            // 查找右上角状态徽章
+            const headerStatusBadge = taskCard.querySelector('.task-status-badge');
+            if (headerStatusBadge) {
+                headerStatusBadge.className = `task-status-badge status-${newStatus}`;
+                headerStatusBadge.textContent = getTaskStatusText(newStatus);
+                console.log('✅ 更新任务卡片右上角状态:', headerStatusBadge.textContent);
+            } else {
+                console.warn('⚠️ 未找到右上角状态徽章');
+            }
+            
+            // 查找任务标题中的状态显示
+            const titleStatusSpan = taskCard.querySelector('.task-title .task-status');
+            if (titleStatusSpan) {
+                titleStatusSpan.className = `task-status status-${newStatus}`;
+                titleStatusSpan.textContent = getTaskStatusText(newStatus);
+                console.log('✅ 更新任务标题状态:', titleStatusSpan.textContent);
+            }
+        } else {
+            console.warn('⚠️ 未找到任务卡片:', taskId);
+        }
+        
+        // 如果有任务详情模态框打开，也要更新
+        const modal = document.getElementById('taskDetailModal');
+        if (modal && !modal.classList.contains('d-none') && modal.style.display !== 'none') {
+            const modalStatusElement = modal.querySelector('#task-status-display');
+            if (modalStatusElement) {
+                modalStatusElement.innerHTML = `<span class="status-badge status-${newStatus}">${getTaskStatusText(newStatus)}</span>`;
+                console.log('✅ 更新模态框状态显示');
+            }
+        }
+    }
+
+    // 注释：删除旧的moveTaskToCategory、updateTaskCounts、checkAndShowEmptyState函数
+    // 现在使用window.loadAndRenderTasks()统一处理任务渲染和计数更新
+    
+    // 导出到全局
+    window.panelUpdateTaskStatus = panelUpdateTaskStatus;
+    window.toggleStatusDropdown = toggleStatusDropdown;
+    window.updateTaskStatusInUI = updateTaskStatusInUI;
+    window.handleStatusOptionClick = function(taskId, value) {
+        panelUpdateTaskStatus(taskId, value);
+    }
+    
+    console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
 })();

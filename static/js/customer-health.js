@@ -131,6 +131,12 @@ async function loadCustomerData(customerId) {
         console.log('获取到的客户数据:', customerData);
         console.log('客户数据中的ID:', customerData?.ID);
         console.log('客户数据中的姓名:', customerData?.name);
+        
+        // 加载企业微信设置
+        if (typeof loadEnterpriseWechatSetting === 'function') {
+            setTimeout(() => loadEnterpriseWechatSetting(customerData), 500);
+        }
+        
         return customerData;
     } catch (error) {
         console.error('API调用失败:', error);
@@ -257,14 +263,14 @@ function formatPhone(phone) {
     return phone;
 }
 
-// 随访方式定义
+// 随访方式定义（iOS风格配色）
 const followupMethods = [
-    { id: 'phone', name: '电话随访', description: '电话沟通', icon: 'fas fa-phone', color: '#28a745' },
-    { id: 'sms', name: '短信随访', description: '短信提醒', icon: 'fas fa-sms', color: '#17a2b8' },
-    { id: 'wechat', name: '微信随访', description: '微信联系', icon: 'fab fa-weixin', color: '#28a745' },
-    { id: 'email', name: '邮件随访', description: '邮件通知', icon: 'fas fa-envelope', color: '#6f42c1' },
-    { id: 'visit', name: '面访随访', description: '现场面谈', icon: 'fas fa-user-md', color: '#fd7e14' },
-    { id: 'video', name: '视频随访', description: '视频通话', icon: 'fas fa-video', color: '#dc3545' }
+    { id: 'phone', name: '电话随访', description: '电话沟通', icon: 'fas fa-phone', color: '#34C759' }, // iOS Phone app 绿色
+    { id: 'sms', name: '短信随访', description: '短信提醒', icon: 'fas fa-comment-sms', color: '#007AFF' }, // iOS Messages app 蓝色
+    { id: 'wechat', name: '微信随访', description: '微信联系', icon: 'fab fa-weixin', color: '#1AAD19' }, // 微信绿色
+    { id: 'email', name: '邮件随访', description: '邮件通知', icon: 'fas fa-envelope', color: '#FF3B30' }, // iOS Mail app 红色
+    { id: 'visit', name: '面访随访', description: '现场面谈', icon: 'fas fa-user-md', color: '#FF9500' }, // iOS 橙色
+    { id: 'video', name: '视频随访', description: '视频通话', icon: 'fas fa-video', color: '#FF3B30' } // iOS FaceTime app 红色
 ];
 
 // 模拟随访记录数据
@@ -12581,3 +12587,63 @@ window.fixCustomerIdIssue = function () {
         return false;
     }
 };
+
+/**
+ * 更新企业微信设置
+ */
+async function updateEnterpriseWechatSetting() {
+    try {
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        const hasEnterpriseWechat = checkbox.checked;
+        
+        console.log('更新企业微信设置:', { customerId: window.currentCustomerId, hasEnterpriseWechat });
+        
+        // 发送API请求更新设置
+        const response = await fetch(`/api/customer/${window.currentCustomerId}/enterprise-wechat`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                hasEnterpriseWechat: hasEnterpriseWechat
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`更新失败: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('企业微信设置更新成功:', result);
+        
+        // 显示成功消息
+        showMessage(hasEnterpriseWechat ? '已标记为添加企业微信' : '已取消企业微信标记', 'success');
+        
+    } catch (error) {
+        console.error('更新企业微信设置失败:', error);
+        
+        // 恢复checkbox状态
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        checkbox.checked = !checkbox.checked;
+        
+        showMessage('更新企业微信设置失败: ' + error.message, 'error');
+    }
+}
+
+/**
+ * 加载客户企业微信设置
+ */
+async function loadEnterpriseWechatSetting(customer) {
+    try {
+        const checkbox = document.getElementById('has-enterprise-wechat');
+        if (checkbox && customer) {
+            checkbox.checked = customer.hasEnterpriseWechat || false;
+        }
+    } catch (error) {
+        console.error('加载企业微信设置失败:', error);
+    }
+}
+
+// 导出函数到全局
+window.updateEnterpriseWechatSetting = updateEnterpriseWechatSetting;
+window.loadEnterpriseWechatSetting = loadEnterpriseWechatSetting;
