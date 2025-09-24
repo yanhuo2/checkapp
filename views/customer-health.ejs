@@ -3014,6 +3014,9 @@
                         window.checkMultipleTasksAlert = function (tasks) {
                             try {
                                 console.log('🔍 检查多条随访任务提醒...');
+                                console.log('传入的任务数据:', tasks);
+                                console.log('任务数据类型:', typeof tasks);
+                                console.log('任务数据长度:', tasks ? tasks.length : 'N/A');
 
                                 if (!tasks || !Array.isArray(tasks) || tasks.length === 0) {
                                     console.log('没有任务数据，隐藏提醒');
@@ -3026,29 +3029,50 @@
                                 const today = new Date();
                                 today.setHours(0, 0, 0, 0);
 
-                                tasks.forEach(task => {
-                                    if (!task.startDateTime) return;
+                                tasks.forEach((task, index) => {
+                                    console.log(`处理任务 ${index + 1}:`, task);
+                                    console.log(`任务 startDateTime:`, task.startDateTime);
+
+                                    if (!task.startDateTime) {
+                                        console.log(`任务 ${index + 1} 没有 startDateTime，跳过`);
+                                        return;
+                                    }
 
                                     const taskDate = new Date(task.startDateTime);
                                     taskDate.setHours(0, 0, 0, 0);
+                                    console.log(`任务 ${index + 1} 日期:`, taskDate.toISOString().split('T')[0]);
+                                    console.log(`今天日期:`, today.toISOString().split('T')[0]);
+                                    console.log(`任务日期 >= 今天:`, taskDate >= today);
 
                                     // 只检查今天及以后的任务
                                     if (taskDate >= today) {
                                         const dateKey = taskDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
+                                        console.log(`任务 ${index + 1} 添加到日期组:`, dateKey);
 
                                         if (!tasksByDate[dateKey]) {
                                             tasksByDate[dateKey] = [];
                                         }
                                         tasksByDate[dateKey].push(task);
+                                    } else {
+                                        console.log(`任务 ${index + 1} 是过去的任务，跳过`);
                                     }
                                 });
 
                                 console.log('按日期分组的任务:', tasksByDate);
 
                                 // 查找有多条任务的日期
-                                const multipleTasksDates = Object.keys(tasksByDate).filter(dateKey => {
-                                    return tasksByDate[dateKey].length > 1;
+                                console.log('检查每个日期的任务数量:');
+                                Object.keys(tasksByDate).forEach(dateKey => {
+                                    console.log(`日期 ${dateKey}: ${tasksByDate[dateKey].length} 条任务`);
                                 });
+
+                                const multipleTasksDates = Object.keys(tasksByDate).filter(dateKey => {
+                                    const hasMultiple = tasksByDate[dateKey].length > 1;
+                                    console.log(`日期 ${dateKey} 有多条任务:`, hasMultiple);
+                                    return hasMultiple;
+                                });
+
+                                console.log('有多条任务的日期:', multipleTasksDates);
 
                                 if (multipleTasksDates.length > 0) {
                                     // 显示最早有多条任务的日期
@@ -3153,6 +3177,39 @@
                             const today = new Date();
                             const dateString = today.toISOString().split('T')[0];
                             showMultipleTasksAlert(dateString, 3);
+                        };
+
+                        // 测试检查多条任务功能
+                        window.testCheckMultipleTasks = function () {
+                            console.log('🧪 测试检查多条任务功能');
+
+                            // 创建今天有3条任务的模拟数据
+                            const today = new Date();
+                            const todayString = today.toISOString();
+
+                            const mockTasks = [
+                                {
+                                    id: 1,
+                                    startDateTime: todayString,
+                                    status: 'pending',
+                                    dict_id: 1
+                                },
+                                {
+                                    id: 2,
+                                    startDateTime: todayString,
+                                    status: 'pending',
+                                    dict_id: 2
+                                },
+                                {
+                                    id: 3,
+                                    startDateTime: todayString,
+                                    status: 'pending',
+                                    dict_id: 3
+                                }
+                            ];
+
+                            console.log('模拟任务数据:', mockTasks);
+                            window.checkMultipleTasksAlert(mockTasks);
                         };
 
                         // 测试隐藏提醒
