@@ -1123,7 +1123,7 @@
             left: 54% !important;
             z-index: 9999 !important;
             transform: translateX(-50%) !important;
-            width: 320px !important;
+            width: 400px !important;
             max-width: calc(100vw - 40px) !important;
             animation: slideDown 0.3s ease-out !important;
             box-shadow: 0 8px 32px rgba(255, 193, 7, 0.3) !important;
@@ -1322,8 +1322,7 @@
                     <i class="fas fa-exclamation-triangle me-3"></i>
                     <div class="flex-grow-1">
                         <p class="mb-0" id="multiple-tasks-message">
-                            该客户在 <span id="alert-date" class="fw-bold"></span> 有 <span id="alert-count"
-                                class="fw-bold text-danger"></span> 条随访任务</p>
+                            当前客户同日存在多次体检，将生成多条独立随访任务，请逐一核对处理，避免遗漏或混淆。</p>
                         </p>
                     </div>
                 </div>
@@ -3095,21 +3094,11 @@
                         // 显示多条任务提醒
                         function showMultipleTasksAlert(dateString, taskCount) {
                             const alertElement = document.getElementById('multiple-tasks-alert');
-                            const dateElement = document.getElementById('alert-date');
-                            const countElement = document.getElementById('alert-count');
 
-                            if (!alertElement || !dateElement || !countElement) {
+                            if (!alertElement) {
                                 console.error('找不到提醒消息元素');
                                 return;
                             }
-
-                            // 格式化日期显示
-                            const date = new Date(dateString);
-                            const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-                            // 更新内容
-                            dateElement.textContent = formattedDate;
-                            countElement.textContent = taskCount;
 
                             // 显示提醒
                             alertElement.style.display = 'block';
@@ -3117,13 +3106,6 @@
 
                             // 添加脉冲动画效果
                             alertElement.classList.add('pulse');
-
-                            // 5秒后移除脉冲动画
-                            setTimeout(() => {
-                                alertElement.classList.remove('pulse');
-                            }, 5000);
-
-                            console.log(`📢 显示多条任务提醒: ${formattedDate} 有 ${taskCount} 条任务`);
                         }
 
                         // 隐藏多条任务提醒
