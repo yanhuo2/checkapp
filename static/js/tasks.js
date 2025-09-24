@@ -543,6 +543,7 @@ async function processLocalTaskCategories(taskDicts) {
     // 获取所有随访任务数据（包含客户信息）
     let allTasks = [];
     try {
+<<<<<<< Updated upstream
         // 检查是否有筛选条件，如果有则使用筛选API，否则使用默认的30天筛选
         const hasFilters = currentFilters && (
             currentFilters.startDateTime ||
@@ -560,11 +561,20 @@ async function processLocalTaskCategories(taskDicts) {
             console.log('使用筛选API获取任务数据:', allTasks.length, '条');
         } else {
             // 使用筛选API，但设置默认的30天时间范围筛选
+=======
+        const response = await fetch('/followup-task/with-customer');
+        if (response.ok) {
+            allTasks = await response.json();
+            console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
+
+            // 应用默认的30天时间范围筛选
+>>>>>>> Stashed changes
             const today = new Date();
             const thirtyDaysAgo = new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000);
             thirtyDaysAgo.setHours(0, 0, 0, 0);
             today.setHours(23, 59, 59, 999);
 
+<<<<<<< Updated upstream
             // 构建30天时间范围的筛选参数
             const defaultFilters = {
                 startDateTime: thirtyDaysAgo.toISOString(),
@@ -582,6 +592,15 @@ async function processLocalTaskCategories(taskDicts) {
                 // 恢复原始筛选条件
                 currentFilters = originalFilters;
             }
+=======
+            allTasks = allTasks.filter(task => {
+                if (!task.startDateTime) return false;
+                const taskDate = new Date(task.startDateTime);
+                return taskDate >= thirtyDaysAgo && taskDate <= today;
+            });
+
+            console.log('应用30天时间范围筛选后的任务数据:', allTasks.length, '条');
+>>>>>>> Stashed changes
         }
     } catch (error) {
         console.warn('获取随访任务数据失败:', error);
@@ -1048,6 +1067,24 @@ async function loadLocalTaskList(dictId, dateKey = null) {
 }
 
 /**
+ * 计算同一天中每个客户的任务数量
+ * @param {Array} tasks - 任务数组
+ * @returns {Object} 客户任务数量映射 {customerId: count}
+ */
+function calculateCustomerTaskCounts(tasks) {
+    const customerCounts = {};
+
+    tasks.forEach(task => {
+        const customerId = task.customer_id;
+        if (customerId) {
+            customerCounts[customerId] = (customerCounts[customerId] || 0) + 1;
+        }
+    });
+
+    return customerCounts;
+}
+
+/**
  * 渲染本地任务列表
  */
 async function renderLocalTaskList(tasks, taskCategory) {
@@ -1079,6 +1116,9 @@ async function renderLocalTaskList(tasks, taskCategory) {
     }
 
     try {
+        // 计算同一天中每个客户的任务数量
+        const customerTaskCounts = calculateCustomerTaskCounts(tasks);
+
         // 从任务数据中提取客户信息（任务数据已包含客户信息）
         let customerMap = {};
         try {
@@ -1114,9 +1154,13 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 // 获取客户信息
                 const customer = getCustomerInfo(task);
 
+                // 获取该客户的任务数量，如果大于1则显示数量
+                const taskCount = customerTaskCounts[task.customer_id] || 1;
+                const customerNameDisplay = taskCount > 1 ? `${customer.name} (${taskCount})` : customer.name;
+
                 return `
                     <tr class="task-row">
-                        <td><strong>${customer.name}</strong></td>
+                        <td><strong>${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customer.phone}
@@ -1410,7 +1454,10 @@ function showLoadingOverlay(container, message = '正在加载...') {
 function removeLoadingOverlay(container) {
     if (!container) return;
 
+<<<<<<< Updated upstream
     // 查找并移除loading overlay
+=======
+>>>>>>> Stashed changes
     const overlay = container.querySelector('.loading-overlay');
     if (overlay) {
         overlay.style.opacity = '0';
@@ -1875,12 +1922,19 @@ async function renderFilteredTaskList(tasks) {
     }
 
     try {
+        // 计算同一天中每个客户的任务数量
+        const customerTaskCounts = calculateCustomerTaskCounts(tasks);
+
         // 创建任务列表表格
         const tableRows = tasks.map((task, index) => {
             try {
                 const customer = getCustomerInfo(task);
                 const customerName = customer.name;
                 const customerPhone = customer.phone;
+
+                // 获取该客户的任务数量，如果大于1则显示数量
+                const taskCount = customerTaskCounts[task.customer_id] || 1;
+                const customerNameDisplay = taskCount > 1 ? `${customerName} (${taskCount})` : customerName;
 
                 // 获取任务类型名称
                 const taskTypeName = getTaskTypeName(task.dict_id);
@@ -1895,7 +1949,7 @@ async function renderFilteredTaskList(tasks) {
 
                 return `
                     <tr class="task-row">
-                        <td><strong>${customerName}</strong></td>
+                        <td><strong>${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customerPhone}
@@ -2120,7 +2174,13 @@ async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
     filteredTasks.forEach(task => {
         if (!task.startDateTime) return;
 
+<<<<<<< Updated upstream
         const dateKey = getTaskDateKey(task);
+=======
+        const taskDate = new Date(task.startDateTime);
+        taskDate.setHours(0, 0, 0, 0);
+        const dateKey = formatDate(taskDate);
+>>>>>>> Stashed changes
         const dictId = task.dict_id;
 
         const key = `${dateKey}_${dictId}`;
