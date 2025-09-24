@@ -1,5 +1,6 @@
-import { IsString, IsOptional, IsDateString, IsEmail, IsNumber, Min, Max, Length, Matches } from 'class-validator';
+import { IsString, IsOptional, IsDateString, IsNumber, Min, Max, Length, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { IsEmailOrEmpty } from '../../common/validators/email-or-empty.validator';
 
 /**
  * 更新客户基本信息DTO
@@ -34,7 +35,7 @@ export class UpdateCustomerBasicInfoDto {
 
   @ApiProperty({ description: '邮箱', example: 'zhangsan@example.com', required: false })
   @IsOptional()
-  @IsEmail({}, { message: '邮箱格式不正确' })
+  @IsEmailOrEmpty({ message: '邮箱格式不正确，请填写有效的邮箱地址或留空' })
   email?: string;
 
   @ApiProperty({ description: '身高(cm)', example: 175, required: false })
@@ -85,4 +86,10 @@ export class UpdateCustomerBasicInfoDto {
   @IsString({ message: '紧急联系电话必须是字符串' })
   @Length(0, 50, { message: '紧急联系电话长度不能超过50个字符' })
   emergencyPhone?: string;
+
+  @ApiProperty({ description: '医保类型', example: '城镇职工医保', required: false })
+  @IsOptional()
+  @IsString({ message: '医保类型必须是字符串' })
+  @Length(0, 50, { message: '医保类型长度不能超过50个字符' })
+  insuranceType?: string;
 }

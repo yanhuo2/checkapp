@@ -1959,6 +1959,37 @@ export class CustomerService {
           customerUpdateFields.push('emergency_phone = ?');
           customerUpdateValues.push(updateData.emergencyPhone);
         }
+        
+        if (updateData.insuranceType !== undefined) {
+          // 将医保类型字符串转换为数字
+          let insuranceTypeValue = null;
+          switch (updateData.insuranceType) {
+            case '1':
+            case '城镇职工基本医疗保险':
+              insuranceTypeValue = 1;
+              break;
+            case '2':
+            case '城镇居民基本医疗保险':
+              insuranceTypeValue = 2;
+              break;
+            case '3':
+            case '新型农村合作医疗':
+              insuranceTypeValue = 3;
+              break;
+            case '4':
+            case '商业医疗保险':
+              insuranceTypeValue = 4;
+              break;
+            case '5':
+            case '其他':
+              insuranceTypeValue = 5;
+              break;
+            default:
+              insuranceTypeValue = null; // 未知或未选择
+          }
+          customerUpdateFields.push('insurance_type = ?');
+          customerUpdateValues.push(insuranceTypeValue);
+        }
 
         // 执行Customer表更新
         if (customerUpdateFields.length > 0) {
