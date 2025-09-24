@@ -1435,10 +1435,7 @@ function showLoadingOverlay(container, message = '正在加载...') {
 function removeLoadingOverlay(container) {
     if (!container) return;
 
-<<<<<<< Updated upstream
     // 查找并移除loading overlay
-=======
->>>>>>> Stashed changes
     const overlay = container.querySelector('.loading-overlay');
     if (overlay) {
         overlay.style.opacity = '0';
@@ -2155,13 +2152,7 @@ async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
     filteredTasks.forEach(task => {
         if (!task.startDateTime) return;
 
-<<<<<<< Updated upstream
         const dateKey = getTaskDateKey(task);
-=======
-        const taskDate = new Date(task.startDateTime);
-        taskDate.setHours(0, 0, 0, 0);
-        const dateKey = formatDate(taskDate);
->>>>>>> Stashed changes
         const dictId = task.dict_id;
 
         const key = `${dateKey}_${dictId}`;
