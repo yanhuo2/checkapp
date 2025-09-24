@@ -543,7 +543,6 @@ async function processLocalTaskCategories(taskDicts) {
     // 获取所有随访任务数据（包含客户信息）
     let allTasks = [];
     try {
-<<<<<<< Updated upstream
         // 检查是否有筛选条件，如果有则使用筛选API，否则使用默认的30天筛选
         const hasFilters = currentFilters && (
             currentFilters.startDateTime ||
@@ -561,20 +560,11 @@ async function processLocalTaskCategories(taskDicts) {
             console.log('使用筛选API获取任务数据:', allTasks.length, '条');
         } else {
             // 使用筛选API，但设置默认的30天时间范围筛选
-=======
-        const response = await fetch('/followup-task/with-customer');
-        if (response.ok) {
-            allTasks = await response.json();
-            console.log('获取到所有随访任务数据（包含客户信息）:', allTasks.length, '条');
-
-            // 应用默认的30天时间范围筛选
->>>>>>> Stashed changes
             const today = new Date();
             const thirtyDaysAgo = new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000);
             thirtyDaysAgo.setHours(0, 0, 0, 0);
             today.setHours(23, 59, 59, 999);
 
-<<<<<<< Updated upstream
             // 构建30天时间范围的筛选参数
             const defaultFilters = {
                 startDateTime: thirtyDaysAgo.toISOString(),
@@ -592,15 +582,6 @@ async function processLocalTaskCategories(taskDicts) {
                 // 恢复原始筛选条件
                 currentFilters = originalFilters;
             }
-=======
-            allTasks = allTasks.filter(task => {
-                if (!task.startDateTime) return false;
-                const taskDate = new Date(task.startDateTime);
-                return taskDate >= thirtyDaysAgo && taskDate <= today;
-            });
-
-            console.log('应用30天时间范围筛选后的任务数据:', allTasks.length, '条');
->>>>>>> Stashed changes
         }
     } catch (error) {
         console.warn('获取随访任务数据失败:', error);
