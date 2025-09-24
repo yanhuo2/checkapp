@@ -54,6 +54,17 @@ export class FollowupTaskDictController {
     return this.followupTaskDictService.findAll();
   }
 
+  @Get("active")
+  @ApiOperation({ summary: "获取所有活跃的随访任务类型" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    type: [FollowupTaskDict],
+  })
+  async findAllActive(): Promise<FollowupTaskDict[]> {
+    return this.followupTaskDictService.findAllActive();
+  }
+
   @Get("categories")
   @ApiOperation({ summary: "获取所有任务类别分组" })
   @ApiResponse({ status: 200, description: "获取成功" })

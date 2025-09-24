@@ -473,6 +473,48 @@ export class WebController {
     };
   }
 
+  @Get('/tccc-workspace')
+  tcccWorkspace(@Req() req: Request, @Res() res: Response) {
+    console.log('[WebController] 访问TCCC自由呼叫工作台，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+    
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      console.log('[WebController] 用户未登录，返回401状态码');
+      
+      // 检查是否是XHR请求
+      const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
+      
+      if (isXHR) {
+        // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
+        return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
+      } else {
+        // 对于普通页面请求，返回带有空session的渲染页面
+        // 前端脚本会检测到未登录状态并弹出登录模态框
+        return res.render('tccc-workspace', {
+          title: '自由呼叫工作台 - 健康管理系统',
+          session: { userId: null },
+          user: {
+            id: null,
+            name: '',
+            role: ''
+          },
+          needLogin: true // 标记需要登录
+        });
+      }
+    }
+
+    // 用户已登录，渲染页面
+    return res.render('tccc-workspace', {
+      title: '自由呼叫工作台 - 健康管理系统',
+      session: req.session,
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '座席',
+        role: req.session['userRole'] || '健管师'
+      }
+    });
+  }
+
   @Get('/wechat/motion')
   @Render('wechat/motion')
   wechatMotionGet(@Req() req: Request) {

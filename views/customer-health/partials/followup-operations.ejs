@@ -123,6 +123,15 @@
                         <div class="wechat-status" id="wechat-status-info">
                             <!-- 微信状态将通过JS动态生成 -->
                         </div>
+                        <div class="enterprise-wechat-setting" id="enterprise-wechat-setting">
+                            <div class="form-check form-switch d-flex align-items-center">
+                                <input class="form-check-input me-2" type="checkbox" role="switch" 
+                                       id="has-enterprise-wechat" onchange="updateEnterpriseWechatSetting()">
+                                <label class="form-check-label small text-muted" for="has-enterprise-wechat">
+                                    <i class="fab fa-weixin me-1 text-success"></i>已添加企业微信
+                                </label>
+                            </div>
+                        </div>
                     </div>
                     <div class="assignment-actions">
                         <button class="btn btn-sm btn-outline-primary" onclick="changeAssignment()">

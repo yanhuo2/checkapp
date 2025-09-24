@@ -31,6 +31,119 @@
             font-weight: 500;
         }
         
+        /* 任务状态字段样式 */
+        .task-status-field {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            padding: 0.25rem 0;
+        }
+        
+        .task-status-field .status-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #6b7280;
+            margin-bottom: 0;
+            white-space: nowrap;
+        }
+        
+        .task-status-field .task-status-select {
+            flex: 1;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            background-color: white;
+            min-width: 80px;
+        }
+        
+        .task-status-field .task-status-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+        
+        /* 状态徽章样式 */
+        .status-badge-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        
+        .status-badge:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .status-badge.status-pending {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #f59e0b;
+        }
+        
+        .status-badge.status-processing {
+            background: #dbeafe;
+            color: #1e40af;
+            border-color: #3b82f6;
+        }
+        
+        .status-badge.status-completed {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #10b981;
+        }
+        
+        .status-badge.status-cancelled {
+            background: #fecaca;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+        
+.status-badge-container { position: relative; }
+.status-menu {
+            position: absolute;
+            top: calc(100% + 2px);
+            left: 0;
+            z-index: 1000;
+            min-width: 120px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .status-option {
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-option:hover { background: #f9fafb; }
+        .status-option.status-pending { color: #92400e; }
+        .status-option.status-processing { color: #1e40af; }
+        .status-option.status-completed { color: #065f46; }
+        .status-option.status-cancelled { color: #991b1b; }
+        
+        .status-dropdown:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+        
         /* 三栏布局样式 */
         .health-layout {
             display: flex;
@@ -2332,6 +2445,35 @@
             background: #e7f3ff;
             border: 1px solid #b3d9ff;
             color: #0066cc;
+        }
+
+        /* 企业微信设置样式 */
+        .enterprise-wechat-setting {
+            margin-top: 12px;
+            padding: 8px 0;
+        }
+
+        .enterprise-wechat-setting .form-check {
+            margin-bottom: 0;
+        }
+
+        .enterprise-wechat-setting .form-check-input {
+            margin-top: 0.125em;
+        }
+
+        .enterprise-wechat-setting .form-check-label {
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .enterprise-wechat-setting .form-check-label:hover {
+            color: #198754 !important;
+        }
+
+        .enterprise-wechat-setting .form-check-input:checked + .form-check-label {
+            color: #198754 !important;
+            font-weight: 500;
         }
         
         .form-check {
