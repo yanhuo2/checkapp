@@ -1759,7 +1759,7 @@ export class CustomerService {
       // 添加操作统计信息到工作簿属性
       workbook.company = `导出统计: ${actualRecords}条记录, ${fileSize}MB, ${duration.toFixed(2)}秒`;
       
-      return buffer as Buffer;
+      return buffer as any;
 
     } catch (error) {
       const duration = (Date.now() - startTime) / 1000;
