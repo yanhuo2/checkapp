@@ -1116,29 +1116,104 @@
             transition: width 0.3s ease;
         }
 
-        /* 多条随访任务提醒样式 */
-        #multiple-tasks-alert {
-            animation: slideDown 0.3s ease-out;
-            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.15);
-            border: 1px solid #ffc107;
+        /* 多条随访任务提醒样式 - 悬浮效果 */
+        #multiple-tasks-alert.alert.alert-warning {
+            position: fixed !important;
+            top: 90px !important;
+            left: 50% !important;
+            z-index: 9999 !important;
+            transform: translateX(-50%) !important;
+            width: 320px !important;
+            max-width: calc(100vw - 40px) !important;
+            animation: slideDown 0.3s ease-out !important;
+            box-shadow: 0 8px 32px rgba(255, 193, 7, 0.3) !important;
+            border: 1px solid #ffc107 !important;
+            background-color: #fff3cd !important;
+            border-radius: 12px !important;
+            margin: 0 !important;
+            border-left: 4px solid #ffc107 !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
         }
 
         #multiple-tasks-alert .alert-heading {
-            display: flex;
-            align-items: center;
-            font-size: 15px;
+            display: flex !important;
+            align-items: center !important;
+            font-size: 15px !important;
+            color: #856404 !important;
+            font-weight: 600 !important;
+            margin-bottom: 4px !important;
         }
 
         #multiple-tasks-alert .btn-close {
-            background: none;
-            border: none;
-            font-size: 1.2em;
-            opacity: 0.7;
-            transition: opacity 0.2s ease;
+            background: none !important;
+            border: none !important;
+            font-size: 1.2em !important;
+            opacity: 0.7 !important;
+            transition: opacity 0.2s ease !important;
+            filter: none !important;
         }
 
         #multiple-tasks-alert .btn-close:hover {
-            opacity: 1;
+            opacity: 1 !important;
+        }
+
+        /* 悬浮提醒的悬停效果 */
+        #multiple-tasks-alert:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 12px 40px rgba(255, 193, 7, 0.4) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        /* 悬浮提醒的脉冲动画 */
+        #multiple-tasks-alert.pulse {
+            animation: pulseGlow 2s infinite !important;
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                box-shadow: 0 8px 32px rgba(255, 193, 7, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 8px 32px rgba(255, 193, 7, 0.6);
+            }
+
+            100% {
+                box-shadow: 0 8px 32px rgba(255, 193, 7, 0.3);
+            }
+        }
+
+        #multiple-tasks-alert .d-flex {
+            align-items: center !important;
+        }
+
+        #multiple-tasks-alert .flex-grow-1 {
+            flex-grow: 1 !important;
+        }
+
+        #multiple-tasks-alert .fas.fa-exclamation-triangle {
+            font-size: 1.2em !important;
+            color: #856404 !important;
+            margin-right: 12px !important;
+        }
+
+        #multiple-tasks-alert .fas.fa-calendar-day {
+            margin-right: 8px !important;
+        }
+
+        #multiple-tasks-alert p {
+            color: #856404 !important;
+            font-size: 14px !important;
+            margin-bottom: 0 !important;
+        }
+
+        #multiple-tasks-alert .fw-bold {
+            font-weight: 700 !important;
+        }
+
+        #multiple-tasks-alert .text-danger {
+            color: #dc3545 !important;
         }
 
         @keyframes slideDown {
@@ -1155,13 +1230,48 @@
 
         /* 响应式设计 */
         @media (max-width: 768px) {
-            #multiple-tasks-alert {
-                margin: 8px;
-                font-size: 13px;
+            #multiple-tasks-alert.alert.alert-warning {
+                top: 10px !important;
+                right: 10px !important;
+                left: 10px !important;
+                width: auto !important;
+                max-width: none !important;
+                font-size: 13px !important;
+                margin: 0 !important;
             }
 
             #multiple-tasks-alert .alert-heading {
-                font-size: 14px;
+                font-size: 14px !important;
+            }
+
+            #multiple-tasks-alert .d-flex {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 8px !important;
+            }
+
+            #multiple-tasks-alert .btn-close {
+                position: absolute !important;
+                top: 8px !important;
+                right: 8px !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #multiple-tasks-alert.alert.alert-warning {
+                top: 5px !important;
+                right: 5px !important;
+                left: 5px !important;
+                font-size: 12px !important;
+                padding: 12px !important;
+            }
+
+            #multiple-tasks-alert .alert-heading {
+                font-size: 13px !important;
+            }
+
+            #multiple-tasks-alert p {
+                font-size: 12px !important;
             }
         }
     </style>
@@ -1179,21 +1289,17 @@
 
             <!-- 多条随访任务提醒消息 -->
             <div id="multiple-tasks-alert" class="alert alert-warning alert-dismissible fade" role="alert"
-                style="display: none; margin: 16px; border-radius: 12px; border-left: 4px solid #ffc107;">
+                style="display: none;">
                 <div class="d-flex align-items-center">
-                    <i class="fas fa-exclamation-triangle me-3" style="font-size: 1.2em; color: #856404;"></i>
+                    <i class="fas fa-exclamation-triangle me-3"></i>
                     <div class="flex-grow-1">
-                        <h6 class="alert-heading mb-1" style="color: #856404; font-weight: 600;">
-                            <i class="fas fa-calendar-day me-2"></i>多条随访任务提醒
-                        </h6>
-                        <p class="mb-0" id="multiple-tasks-message" style="color: #856404; font-size: 14px;">
+                        <p class="mb-0" id="multiple-tasks-message">
                             该客户在 <span id="alert-date" class="fw-bold"></span> 有 <span id="alert-count"
-                                class="fw-bold text-danger"></span> 条随访任务，请注意合理安排时间。
+                                class="fw-bold text-danger"></span> 条随访任务</p>
                         </p>
                     </div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"
-                    style="filter: none; opacity: 0.7;"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"></button>
             </div>
 
             <!-- 主内容 -->
@@ -2958,6 +3064,14 @@
                             alertElement.style.display = 'block';
                             alertElement.classList.add('show');
 
+                            // 添加脉冲动画效果
+                            alertElement.classList.add('pulse');
+
+                            // 5秒后移除脉冲动画
+                            setTimeout(() => {
+                                alertElement.classList.remove('pulse');
+                            }, 5000);
+
                             console.log(`📢 显示多条任务提醒: ${formattedDate} 有 ${taskCount} 条任务`);
                         }
 
@@ -2967,6 +3081,7 @@
                             if (alertElement) {
                                 alertElement.style.display = 'none';
                                 alertElement.classList.remove('show');
+                                alertElement.classList.remove('pulse');
                                 console.log('📢 隐藏多条任务提醒');
                             }
                         }
@@ -3003,6 +3118,20 @@
 
                             console.log('模拟任务数据:', mockTasks);
                             window.checkMultipleTasksAlert(mockTasks);
+                        };
+
+                        // 直接测试显示提醒（不依赖任务数据）
+                        window.testShowAlert = function () {
+                            console.log('🧪 直接测试显示提醒');
+                            const today = new Date();
+                            const dateString = today.toISOString().split('T')[0];
+                            showMultipleTasksAlert(dateString, 3);
+                        };
+
+                        // 测试隐藏提醒
+                        window.testHideAlert = function () {
+                            console.log('🧪 测试隐藏提醒');
+                            hideMultipleTasksAlert();
                         };
 
                         // 导出到全局作用域
