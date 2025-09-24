@@ -16,6 +16,7 @@ import { RecheckFollowupTaskJobData } from "../../followup-task/processors/reche
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 import { WorkflowService } from "../../workflow/workflow.service";
 import { WorkflowCallSource } from "../../workflow/types/workflow.types";
+import concatenateAIScriptFields from "utils/AiDifyScript";
 
 /**
  * 健康记录处理任务的数据接口
@@ -90,9 +91,20 @@ export class HealthRecordProcessor extends WorkerHost {
 
       // 使用统一工作流处理（包含健康分析和随访话术生成）
       this.logger.log(`🔄 [统一工作流] 开始处理订单${orderId}的统一工作流`);
+
+      // 使用字段拼接函数
+      const fieldsInfo = concatenateAIScriptFields({
+        followupType: "",
+        scriptTone: "专业医学",
+        scriptLength: "详细（5分钟）",
+        keyContent: "医学重点",
+        supplementaryRequirements: "",
+      });
+
       
       const workflowResult = await this.workflowService.processUnifiedWorkflow({
         orderId: orderId,
+        fieldsInfo,
         source: WorkflowCallSource.SCHEDULED_TASK // 队列任务来源
       });
 
