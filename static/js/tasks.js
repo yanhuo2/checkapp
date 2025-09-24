@@ -1141,7 +1141,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
 
                 return `
                     <tr class="task-row">
-                        <td><strong>${customerNameDisplay}</strong></td>
+                        <td><strong style="color: ${taskCount > 1 ? '' : 'red'}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customer.phone}
@@ -1927,7 +1927,7 @@ async function renderFilteredTaskList(tasks) {
 
                 return `
                     <tr class="task-row">
-                        <td><strong>${customerNameDisplay}</strong></td>
+                        <td><strong style="color: ${taskCount > 1 ? '' : 'red'}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customerPhone}

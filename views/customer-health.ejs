@@ -11,10 +11,10 @@
     <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
-    
+
     <!-- TinyMCE 富文本编辑器 (本地版本) -->
     <script src="/static/vendor/tinymce/tinymce.min.js"></script>
-    
+
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/customer-health.css">
@@ -22,28 +22,28 @@
     <link rel="stylesheet" href="/static/css/followup-operations.css">
     <link rel="stylesheet" href="/static/css/tccc-integration.css">
     <!-- task-management.css 已删除 -->
-    
+
     <!-- 简单预加载样式 -->
     <style>
         body {
             background-color: #f5f7fa !important;
         }
-        
+
         #main-content {
             opacity: 1;
         }
-        
+
         .navbar {
             margin-bottom: 0 !important;
             padding-bottom: 0 !important;
         }
-        
+
         .health-layout {
             margin-top: 0 !important;
         }
-        
+
         /* 登录模态框样式 - 移除自定义样式，使用session-check.js中的样式 */
-        
+
         /* 确保会话登录模态框头部没有蓝色背景 */
         #session-login-modal .modal-header {
             background-color: transparent !important;
@@ -51,31 +51,32 @@
             padding-bottom: 0 !important;
             justify-content: center !important;
             padding-top: 2rem !important;
-            color: #212529 !important; /* 恢复默认文本颜色 */
+            color: #212529 !important;
+            /* 恢复默认文本颜色 */
         }
-        
+
         #session-login-modal .modal-header .btn-close {
             color: #212529 !important;
             filter: none !important;
         }
-        
+
         #session-login-modal .modal-title {
             display: none !important;
         }
-        
+
         /* 确保任务模态框保持彩色头部 */
         .task-modal-header.bg-primary {
             background-color: #0d6efd !important;
             border-bottom: 1px solid #0d6efd !important;
             color: white !important;
         }
-        
+
         .task-modal-header.bg-warning {
             background-color: #ffc107 !important;
             border-bottom: 1px solid #ffc107 !important;
             color: white !important;
         }
-        
+
         /* 任务卡片样式 - 简约设计 */
         .task-card {
             background: #ffffff;
@@ -86,13 +87,13 @@
             overflow: hidden;
             border: 1px solid #f1f3f4;
         }
-        
+
         .task-card:hover {
             transform: translateY(-1px);
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             border-color: #e8eaed;
         }
-        
+
         .task-card-header {
             display: flex;
             justify-content: space-between;
@@ -104,14 +105,14 @@
             cursor: default;
             border-bottom: 1px solid #e8eaed;
         }
-        
+
         /* 取消任务卡片头部的hover效果 */
         .task-card-header:hover {
             background: #f8f9fa;
         }
-        
+
         /* 折叠按钮样式优化 */
-        .collapse-toggle-btn, 
+        .collapse-toggle-btn,
         .btn[data-bs-toggle="collapse"],
         .collapse-toggle {
             background: transparent !important;
@@ -127,7 +128,7 @@
             align-items: center !important;
             justify-content: center !important;
         }
-        
+
         .collapse-toggle-btn:hover,
         .btn[data-bs-toggle="collapse"]:hover,
         .collapse-toggle:hover {
@@ -136,7 +137,7 @@
             color: #4a5568 !important;
             transform: scale(1.1) !important;
         }
-        
+
         .collapse-toggle-btn:focus,
         .btn[data-bs-toggle="collapse"]:focus,
         .collapse-toggle:focus {
@@ -146,7 +147,7 @@
             box-shadow: none !important;
             outline: none !important;
         }
-        
+
         .task-title {
             display: flex;
             align-items: center;
@@ -154,11 +155,11 @@
             font-weight: 600;
             font-size: 14px;
         }
-        
+
         .task-title i {
             font-size: 14px;
         }
-        
+
         .task-status-badge {
             padding: 6px 12px;
             border-radius: 16px;
@@ -173,45 +174,45 @@
             align-items: center;
             gap: 4px;
         }
-        
+
         .task-status-badge.status-completed {
             background: #d1f2eb;
             color: #0f5132;
             border-color: #badbcc;
         }
-        
+
         .task-status-badge.status-pending {
             background: #ffeaa7;
             color: #6c4e00;
             border-color: #e6c968;
         }
-        
+
         .task-status-badge.status-processing,
         .task-status-badge.status-in_progress {
             background: #cce7ff;
             color: #003d82;
             border-color: #99d1ff;
         }
-        
+
         .task-status-badge.status-overdue {
             background: #ffe6e6;
             color: #8b0000;
             border-color: #ffb3b3;
         }
-        
+
         .task-status-badge.status-cancelled {
             background: #f1f3f4;
             color: #5f6368;
             border-color: #dadce0;
         }
-        
+
         .task-meta {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 8px;
         }
-        
+
         .meta-item {
             display: flex;
             gap: 4px;
@@ -219,19 +220,19 @@
             min-width: 0;
             flex: 1;
         }
-        
+
         .meta-item i {
             width: 12px;
             font-size: 11px;
             flex-shrink: 0;
         }
-        
+
         .meta-label {
             font-size: 12px !important;
             color: #6c757d !important;
             margin-bottom: 2px;
         }
-        
+
         .meta-value {
             font-weight: 500;
             color: #212529;
@@ -239,7 +240,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        
+
         .priority-badge {
             padding: 4px 8px;
             border-radius: 8px;
@@ -247,22 +248,22 @@
             font-weight: 600;
             text-transform: none;
         }
-        
+
         .priority-high {
             background-color: #fee2e2;
             color: #dc2626;
         }
-        
+
         .priority-normal {
             background-color: #dbeafe;
             color: #2563eb;
         }
-        
+
         .priority-low {
             background-color: #f3f4f6;
             color: #6b7280;
         }
-        
+
         .task-notes {
             display: flex;
             align-items: flex-start;
@@ -273,19 +274,19 @@
             border-left: 3px solid #007bff;
             margin-top: 8px;
         }
-        
+
         .task-notes i {
             color: #6c757d;
             margin-top: 1px;
             font-size: 11px;
         }
-        
+
         .task-notes span {
             font-size: 12px;
             color: #495057;
             line-height: 1.4;
         }
-        
+
         .task-card-footer {
             padding: 10px 14px;
             background: #f8f9fa;
@@ -294,7 +295,7 @@
             gap: 12px;
             justify-content: center;
         }
-        
+
         .task-card-footer .btn {
             border-radius: 8px;
             font-weight: 500;
@@ -305,85 +306,85 @@
             border: 1px solid transparent;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
-        
+
         .task-card-footer .btn:hover {
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
-        
+
         .task-card-footer .btn-success {
             background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
             border-color: #38a169;
             color: white;
         }
-        
+
         .task-card-footer .btn-success:hover {
             background: linear-gradient(135deg, #2f855a 0%, #276749 100%);
             border-color: #2f855a;
         }
-        
+
         .task-card-footer .btn-outline-primary {
             background: white;
             border-color: #3182ce;
             color: #3182ce;
         }
-        
+
         .task-card-footer .btn-outline-primary:hover {
             background: #3182ce;
             border-color: #3182ce;
             color: white;
         }
-        
+
         /* TinyMCE 编辑器样式修复 */
         .tox-tinymce {
             border: 1px solid #e8eaed !important;
             border-radius: 6px !important;
             box-shadow: none !important;
         }
-        
+
         .tox .tox-edit-area {
             border: none !important;
         }
-        
+
         .tox .tox-edit-area__iframe {
             border: none !important;
         }
-        
+
         .tox-toolbar-overlord {
             border-bottom: 1px solid #e8eaed !important;
         }
-        
+
         /* 表单中的TinyMCE */
         .form-group .tox-tinymce {
             margin-top: 4px;
         }
-        
+
         /* 响应式设计 */
         @media (max-width: 768px) {
             .task-meta {
                 grid-template-columns: 1fr;
                 gap: 8px;
             }
-            
+
             .task-card-footer {
                 flex-direction: column;
             }
-            
+
             .task-card-footer .btn {
                 width: 100%;
             }
         }
-        
+
         .task-modal-header.bg-danger {
             background-color: #dc3545 !important;
             border-bottom: 1px solid #dc3545 !important;
             color: white !important;
         }
-        
+
         .task-modal-header .btn-close-white {
             filter: invert(1) grayscale(100%) brightness(200%) !important;
         }
-        
+
         /* 上下布局卡片样式 - 参考task-type-navigation风格 */
         .task-record-card {
             background: #f7fafc;
@@ -394,7 +395,7 @@
             overflow: hidden;
             position: relative;
         }
-        
+
         .task-record-card:hover {
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -682,12 +683,12 @@
             background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
             color: #1565c0;
         }
-        
+
         .future-task .task-card-header {
             background: linear-gradient(135deg, #fff3e0 0%, #ffcc80 100%);
             color: #ef6c00;
         }
-        
+
         .completed-task .task-card-header {
             background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
             color: #2e7d32;
@@ -702,7 +703,7 @@
             border: 1px solid #e8eaed;
             border-top: none;
         }
-        
+
         /* 表格布局样式 - 统一设计 */
         .field-table {
             width: 100%;
@@ -710,17 +711,17 @@
             margin: 0;
         }
 
-        .field-table p{
+        .field-table p {
             margin: 0;
         }
-        
+
         .field-table td {
             padding: 6px 12px;
             border-bottom: 1px solid #f1f3f4;
             vertical-align: top;
             line-height: 1.4;
         }
-        
+
         .field-table td:first-child {
             background: #f8f9fa;
             color: #6c757d;
@@ -729,18 +730,18 @@
             width: 90px;
             white-space: nowrap;
         }
-        
+
         .field-table td:last-child {
             color: #2d3748;
             font-size: 14px;
             font-weight: 400;
             line-height: 1.4;
         }
-        
+
         .field-table tr:last-child td {
             border-bottom: none;
         }
-        
+
         /* 记录部分样式优化 */
         .records-header {
             padding: 12px 16px;
@@ -751,14 +752,14 @@
             justify-content: space-between;
             align-items: center;
         }
-        
+
         .records-header h6 {
             margin: 0;
             color: #4a5568;
             font-size: 14px;
             font-weight: 600;
         }
-        
+
         .records-content {
             padding: 0;
             max-height: none;
@@ -766,7 +767,7 @@
             background: white;
             border-radius: 0 0 8px 8px;
         }
-        
+
         .records-footer {
             padding: 12px 16px;
             background: #f8f9fa;
@@ -774,7 +775,7 @@
             border-radius: 0 0 8px 8px;
             border-top: 1px solid #e8eaed;
         }
-        
+
         .record-footer {
             padding: 12px 16px;
             background: #f8f9fa;
@@ -782,7 +783,7 @@
             justify-content: center;
             border-radius: 0 0 8px 8px;
         }
-        
+
         /* 单条随访记录样式 - 统一风格 */
         .followup-record-item {
             background: white;
@@ -794,17 +795,17 @@
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
             overflow: hidden;
         }
-        
+
         .followup-record-item:hover {
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
             border-color: #cbd5e0;
             transform: translateY(-1px);
         }
-        
+
         .followup-record-item:last-child {
             margin-bottom: 8px;
         }
-        
+
         .record-header {
             display: flex;
             justify-content: space-between;
@@ -813,7 +814,7 @@
             background: #f8f9fa;
             border-bottom: 1px solid #e8eaed;
         }
-        
+
         .record-title {
             display: flex;
             align-items: center;
@@ -821,7 +822,7 @@
             color: #1976d2;
             font-size: 14px;
         }
-        
+
         .record-result-badge {
             background: #4caf50;
             color: white;
@@ -831,14 +832,14 @@
             font-weight: 500;
             margin-left: 8px;
         }
-        
+
         .record-info {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
             align-items: center;
         }
-        
+
         .record-method {
             background: #e3f2fd;
             color: #1976d2;
@@ -850,7 +851,7 @@
             align-items: center;
             gap: 4px;
         }
-        
+
         .record-result {
             background: #e8f5e8;
             color: #2e7d32;
@@ -859,7 +860,7 @@
             font-size: 12px;
             font-weight: 500;
         }
-        
+
         .record-duration {
             background: #fff3e0;
             color: #f57c00;
@@ -867,7 +868,7 @@
             border-radius: 12px;
             font-size: 11px;
         }
-        
+
         .record-cooperation {
             background: #fce4ec;
             color: #c2185b;
@@ -875,14 +876,14 @@
             border-radius: 12px;
             font-size: 11px;
         }
-        
+
         .record-actions {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 12px;
         }
-        
+
         .btn-xs {
             padding: 6px 12px;
             font-size: 12px;
@@ -890,7 +891,7 @@
             min-width: 70px;
             text-align: center;
         }
-        
+
         /* 统一随访记录操作按钮样式 - 参考navigation风格 */
         .record-actions .btn-xs {
             background: white;
@@ -903,7 +904,7 @@
             transition: all 0.2s ease;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
-        
+
         .record-actions .btn-xs:hover {
             background: #f7fafc;
             border-color: #cbd5e0;
@@ -911,47 +912,47 @@
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
-        
+
         .record-actions .btn-xs.btn-outline-primary {
             border-color: #3182ce;
             color: #3182ce;
         }
-        
+
         .record-actions .btn-xs.btn-outline-primary:hover {
             background: #3182ce;
             border-color: #3182ce;
             color: white;
         }
-        
+
         .record-actions .btn-xs.btn-outline-danger {
             border-color: #e53e3e;
             color: #e53e3e;
         }
-        
+
         .record-actions .btn-xs.btn-outline-danger:hover {
             background: #e53e3e;
             border-color: #e53e3e;
             color: white;
         }
-        
+
         .record-actions .btn-xs.btn-outline-success {
             border-color: #38a169;
             color: #38a169;
         }
-        
+
         .record-actions .btn-xs.btn-outline-success:hover {
             background: #38a169;
             border-color: #38a169;
             color: white;
         }
-        
+
         .record-time {
             font-size: 11px;
             color: #1976d2;
             font-weight: 500;
             white-space: nowrap;
         }
-        
+
         .record-content {
             font-size: 13px;
             color: #495057;
@@ -961,29 +962,29 @@
             border-radius: 6px;
             border-left: 3px solid #007bff;
         }
-        
+
         /* 无记录状态样式 */
         .no-records {
             text-align: center;
             padding: 20px;
             color: #6c757d;
         }
-        
+
         .no-records i {
             font-size: 24px;
             margin-bottom: 8px;
             display: block;
         }
-        
+
         /* 独立记录样式 */
         .orphan-record {
             border-left: 4px solid #17a2b8;
         }
-        
+
         .orphan-header {
             background: linear-gradient(135deg, #17a2b8 0%, #138496 100%) !important;
         }
-        
+
         .orphan-badge {
             background: rgba(255, 255, 255, 0.3);
             padding: 2px 6px;
@@ -991,33 +992,33 @@
             font-size: 10px;
             margin-left: 8px;
         }
-        
+
         /* 响应式设计 */
         @media (max-width: 768px) {
             .field-table td:first-child {
                 width: 70px;
                 font-size: 11px;
             }
-            
+
             .field-table td:last-child {
                 font-size: 12px;
             }
-            
+
             .record-header {
                 flex-direction: column;
                 gap: 8px;
                 align-items: flex-start;
             }
-            
+
             .record-actions {
                 align-self: flex-end;
             }
-            
+
             .task-title {
                 flex-wrap: wrap;
                 gap: 4px;
             }
-            
+
             .record-title {
                 flex-wrap: wrap;
             }
@@ -1040,9 +1041,11 @@
             0% {
                 opacity: 1;
             }
+
             50% {
                 opacity: 0.7;
             }
+
             100% {
                 opacity: 1;
             }
@@ -1055,50 +1058,111 @@
             align-items: center;
             justify-content: center;
         }
-        
+
         .ai-loading-animation {
             position: relative;
         }
-        
+
         .ai-robot-icon {
             animation: robot-bounce 2s ease-in-out infinite;
         }
-        
+
         @keyframes robot-bounce {
-            0%, 20%, 50%, 80%, 100% {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
                 transform: translateY(0);
             }
+
             40% {
                 transform: translateY(-10px);
             }
+
             60% {
                 transform: translateY(-5px);
             }
         }
-        
+
         .ai-loading-animation .spinner-border {
             animation: spin 1s linear infinite;
         }
-        
+
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
-        
+
         .ai-status-text {
             margin-top: 1rem;
         }
-        
+
         .progress {
             background-color: #e9ecef;
             border-radius: 10px;
             overflow: hidden;
         }
-        
+
         .progress-bar {
             background: linear-gradient(45deg, #007bff, #0056b3);
             border-radius: 10px;
             transition: width 0.3s ease;
+        }
+
+        /* 多条随访任务提醒样式 */
+        #multiple-tasks-alert {
+            animation: slideDown 0.3s ease-out;
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.15);
+            border: 1px solid #ffc107;
+        }
+
+        #multiple-tasks-alert .alert-heading {
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+        }
+
+        #multiple-tasks-alert .btn-close {
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            opacity: 0.7;
+            transition: opacity 0.2s ease;
+        }
+
+        #multiple-tasks-alert .btn-close:hover {
+            opacity: 1;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #multiple-tasks-alert {
+                margin: 8px;
+                font-size: 13px;
+            }
+
+            #multiple-tasks-alert .alert-heading {
+                font-size: 14px;
+            }
         }
     </style>
 </head>
@@ -1107,178 +1171,197 @@
     <!-- 使用统一的header组件 -->
     <%- include('header', { path: '/CustomerList' }) %>
 
-    <!-- 加载页面 -->
-    <%- include('customer-health/partials/loading') %>
+        <!-- 加载页面 -->
+        <%- include('customer-health/partials/loading') %>
 
-    <!-- 通话状态显示 -->
-    <div id="call-status" style="display: none;"></div>
+            <!-- 通话状态显示 -->
+            <div id="call-status" style="display: none;"></div>
 
-    <!-- 主内容 -->
-    <div id="main-content" style="display: block; margin-top: 0;">
-        <div class="health-layout">
-            <!-- 左栏：客户档案 -->
-            <%- include('customer-health/partials/customer-archive') %>
+            <!-- 多条随访任务提醒消息 -->
+            <div id="multiple-tasks-alert" class="alert alert-warning alert-dismissible fade" role="alert"
+                style="display: none; margin: 16px; border-radius: 12px; border-left: 4px solid #ffc107;">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-3" style="font-size: 1.2em; color: #856404;"></i>
+                    <div class="flex-grow-1">
+                        <h6 class="alert-heading mb-1" style="color: #856404; font-weight: 600;">
+                            <i class="fas fa-calendar-day me-2"></i>多条随访任务提醒
+                        </h6>
+                        <p class="mb-0" id="multiple-tasks-message" style="color: #856404; font-size: 14px;">
+                            该客户在 <span id="alert-date" class="fw-bold"></span> 有 <span id="alert-count"
+                                class="fw-bold text-danger"></span> 条随访任务，请注意合理安排时间。
+                        </p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"
+                    style="filter: none; opacity: 0.7;"></button>
+            </div>
 
-            <!-- 第一个拖拽分隔线 -->
-            <div class="resizer" id="resizer1"></div>
+            <!-- 主内容 -->
+            <div id="main-content" style="display: block; margin-top: 0;">
+                <div class="health-layout">
+                    <!-- 左栏：客户档案 -->
+                    <%- include('customer-health/partials/customer-archive') %>
 
-            <!-- 中栏：健康管理 -->
-            <%- include('customer-health/partials/health-management') %>
+                        <!-- 第一个拖拽分隔线 -->
+                        <div class="resizer" id="resizer1"></div>
 
-            <!-- 第二个拖拽分隔线 -->
-            <div class="resizer" id="resizer2"></div>
+                        <!-- 中栏：健康管理 -->
+                        <%- include('customer-health/partials/health-management') %>
 
-            <!-- 右栏：随访操作 -->
-            <%- include('customer-health/partials/followup-operations') %>
-        </div>
-    </div>
+                            <!-- 第二个拖拽分隔线 -->
+                            <div class="resizer" id="resizer2"></div>
 
-    <!-- 模态框区域 -->
-    <%- include('customer-health/partials/modals') %>
-    <%- include('customer-health/partials/followup-modals') %>
-    <!-- 呼叫确认模态框已删除 -->
-    <!-- 任务管理脚本已删除 -->
+                            <!-- 右栏：随访操作 -->
+                            <%- include('customer-health/partials/followup-operations') %>
+                </div>
+            </div>
 
-    <!-- JavaScript库 -->
-    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
-    
-    <!-- FullCalendar 依赖 -->
-    <script src="/static/vendor/fullcalendar/fullcalendar.min.js"></script>
-    <script src="/static/vendor/fullcalendar/zh-cn.js"></script>
-    
-    <!-- 页面过渡控制 -->
-    <script src="/public/js/page-transition.js"></script>
+            <!-- 模态框区域 -->
+            <%- include('customer-health/partials/modals') %>
+                <%- include('customer-health/partials/followup-modals') %>
+                    <!-- 呼叫确认模态框已删除 -->
+                    <!-- 任务管理脚本已删除 -->
 
-    <!-- 基础数据和工具 -->
-    <script src="/static/js/config.js"></script>
-    <script src="/static/js/utils.js"></script>
+                    <!-- JavaScript库 -->
+                    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+                    <script src="/static/vendor/qrcode/qrcode.min.js"></script>
 
-    <script src="/static/js/questionnaire-data.js"></script>
-    <script src="/static/js/medical-exam-data.js"></script>
-    
-    <script src="/static/js/followup-script-data.js"></script>
-    <script src="/static/js/enhanced-followup-data.js"></script>
+                    <!-- FullCalendar 依赖 -->
+                    <script src="/static/vendor/fullcalendar/fullcalendar.min.js"></script>
+                    <script src="/static/vendor/fullcalendar/zh-cn.js"></script>
 
-    <!-- 客户健康管理模块(增强功能) -->
-    <script src="/static/js/customer-health/customer-profile-api.js"></script>
-    <script src="/static/js/customer-health/navigation.js"></script>
-    <script src="/static/js/customer-health/data-loader.js"></script>
-    <script src="/static/js/customer-health/ui-manager.js"></script>
-    <script src="/static/js/customer-health/modal-functions.js"></script>
-    <!-- 呼叫脚本已删除 -->
-    <!-- callcenter.js 文件不存在，已删除引用 -->
+                    <!-- 页面过渡控制 -->
+                    <script src="/public/js/page-transition.js"></script>
 
-    <!-- 客户健康管理模块化版本 -->
-    <script src="/static/js/customer-health/index.js"></script>
-    <!-- 腾讯云呼叫中心集成 -->
-    <script src="/static/js/tccc-integration.js"></script>
-    <!-- 随访操作功能脚本 - 需要在其他模块之前加载 -->
-    <script src="/static/js/followup-operations.js"></script>
-    
-    <script src="/static/js/customer-health/health-info-manager.js"></script>
-    <script src="/static/js/customer-health/health-plan-manager.js"></script>
-    <script src="/static/js/customer-relations.js"></script>
-    <!-- 随访话术功能脚本 -->
-    <script src="/static/js/followwup-scirpt.js"></script>
-    <!-- 直接初始化随访任务功能 -->
-    <!-- 随访操作面板功能模块  -->
-    <script src="/static/js/followup-panel-operations.js"></script>
-    
-    <!-- 确保客户管理导航项被选中 -->
-    <script>
-        // 添加调试语句，帮助排查白屏问题
-        console.log('页面初始化开始...');
-        
-        // 直接显示主内容，不等待DOMContentLoaded
-        (function() {
-            console.log('立即执行显示主内容');
-            var mainContent = document.getElementById('main-content');
-            var loading = document.getElementById('loading');
-            
-            if (mainContent) {
-                console.log('找到main-content元素');
-                mainContent.style.display = 'block';
-                mainContent.style.opacity = '1';
-            } else {
-                console.error('未找到main-content元素!');
-            }
-            
-            if (loading && loading.style) {
-                console.log('隐藏loading元素');
-                loading.style.display = 'none';
-            }
-        })();
-        
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('DOMContentLoaded事件触发');
-            
-            // 确保背景颜色立即设置
-            document.body.style.backgroundColor = '#f5f7fa';
-            
-            // 确保导航栏高亮显示
-            const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
-            if (customerNav) {
-                customerNav.classList.add('active');
-                const icon = customerNav.querySelector('i');
-                if (icon) {
-                    icon.style.color = 'white';
-                }
-            }
-            
-            // 再次确保内容显示
-            const mainContent = document.getElementById('main-content');
-            if (mainContent) {
-                console.log('DOMContentLoaded中处理main-content');
-                mainContent.style.display = 'block';
-                mainContent.style.opacity = '1';
-            }
-            
-            // 隐藏加载页面
-            const loadingElement = document.getElementById('loading');
-            if (loadingElement) {
-                loadingElement.style.display = 'none';
-            }
-            
-            // 添加标记，表示需要登录验证
-            const needLoginInput = document.createElement('input');
-            needLoginInput.type = 'hidden';
-            needLoginInput.id = 'need-login';
-            needLoginInput.value = 'true';
-            document.body.appendChild(needLoginInput);
-            
-            // 动态处理模态框头部样式
-            const observer = new MutationObserver((mutations) => {
-                mutations.forEach((mutation) => {
-                    if (mutation.type === 'childList') {
-                        const loginModal = document.getElementById('session-login-modal');
-                        if (loginModal) {
-                            const modalHeader = loginModal.querySelector('.modal-header');
-                            if (modalHeader) {
-                                modalHeader.style.backgroundColor = 'transparent';
-                                modalHeader.style.borderBottom = 'none';
-                                modalHeader.style.paddingBottom = '0';
-                                modalHeader.style.justifyContent = 'center';
-                                modalHeader.style.paddingTop = '2rem';
-                                modalHeader.classList.remove('bg-primary');
+                    <!-- 基础数据和工具 -->
+                    <script src="/static/js/config.js"></script>
+                    <script src="/static/js/utils.js"></script>
+
+                    <script src="/static/js/questionnaire-data.js"></script>
+                    <script src="/static/js/medical-exam-data.js"></script>
+
+                    <script src="/static/js/followup-script-data.js"></script>
+                    <script src="/static/js/enhanced-followup-data.js"></script>
+
+                    <!-- 客户健康管理模块(增强功能) -->
+                    <script src="/static/js/customer-health/customer-profile-api.js"></script>
+                    <script src="/static/js/customer-health/navigation.js"></script>
+                    <script src="/static/js/customer-health/data-loader.js"></script>
+                    <script src="/static/js/customer-health/ui-manager.js"></script>
+                    <script src="/static/js/customer-health/modal-functions.js"></script>
+                    <!-- 呼叫脚本已删除 -->
+                    <!-- callcenter.js 文件不存在，已删除引用 -->
+
+                    <!-- 客户健康管理模块化版本 -->
+                    <script src="/static/js/customer-health/index.js"></script>
+                    <!-- 腾讯云呼叫中心集成 -->
+                    <script src="/static/js/tccc-integration.js"></script>
+                    <!-- 随访操作功能脚本 - 需要在其他模块之前加载 -->
+                    <script src="/static/js/followup-operations.js"></script>
+
+                    <script src="/static/js/customer-health/health-info-manager.js"></script>
+                    <script src="/static/js/customer-health/health-plan-manager.js"></script>
+                    <script src="/static/js/customer-relations.js"></script>
+                    <!-- 随访话术功能脚本 -->
+                    <script src="/static/js/followwup-scirpt.js"></script>
+                    <!-- 直接初始化随访任务功能 -->
+                    <!-- 随访操作面板功能模块  -->
+                    <script src="/static/js/followup-panel-operations.js"></script>
+
+                    <!-- 确保客户管理导航项被选中 -->
+                    <script>
+                        // 添加调试语句，帮助排查白屏问题
+                        console.log('页面初始化开始...');
+
+                        // 直接显示主内容，不等待DOMContentLoaded
+                        (function () {
+                            console.log('立即执行显示主内容');
+                            var mainContent = document.getElementById('main-content');
+                            var loading = document.getElementById('loading');
+
+                            if (mainContent) {
+                                console.log('找到main-content元素');
+                                mainContent.style.display = 'block';
+                                mainContent.style.opacity = '1';
+                            } else {
+                                console.error('未找到main-content元素!');
                             }
-                        }
-                    }
-                });
-            });
-            
-            // 开始观察document.body的变化
-            observer.observe(document.body, { childList: true, subtree: true });
-        });
-    </script>
-    
-    <!-- 专门处理登录模态框样式的脚本 -->
-    <script>
-        // 立即执行函数，处理模态框样式
-        (function() {
-            // 创建一个样式元素，使用!important确保最高优先级
-            const styleEl = document.createElement('style');
-            styleEl.textContent = `
+
+                            if (loading && loading.style) {
+                                console.log('隐藏loading元素');
+                                loading.style.display = 'none';
+                            }
+                        })();
+
+                        document.addEventListener('DOMContentLoaded', function () {
+                            console.log('DOMContentLoaded事件触发');
+
+                            // 确保背景颜色立即设置
+                            document.body.style.backgroundColor = '#f5f7fa';
+
+                            // 确保导航栏高亮显示
+                            const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
+                            if (customerNav) {
+                                customerNav.classList.add('active');
+                                const icon = customerNav.querySelector('i');
+                                if (icon) {
+                                    icon.style.color = 'white';
+                                }
+                            }
+
+                            // 再次确保内容显示
+                            const mainContent = document.getElementById('main-content');
+                            if (mainContent) {
+                                console.log('DOMContentLoaded中处理main-content');
+                                mainContent.style.display = 'block';
+                                mainContent.style.opacity = '1';
+                            }
+
+                            // 隐藏加载页面
+                            const loadingElement = document.getElementById('loading');
+                            if (loadingElement) {
+                                loadingElement.style.display = 'none';
+                            }
+
+                            // 添加标记，表示需要登录验证
+                            const needLoginInput = document.createElement('input');
+                            needLoginInput.type = 'hidden';
+                            needLoginInput.id = 'need-login';
+                            needLoginInput.value = 'true';
+                            document.body.appendChild(needLoginInput);
+
+                            // 动态处理模态框头部样式
+                            const observer = new MutationObserver((mutations) => {
+                                mutations.forEach((mutation) => {
+                                    if (mutation.type === 'childList') {
+                                        const loginModal = document.getElementById('session-login-modal');
+                                        if (loginModal) {
+                                            const modalHeader = loginModal.querySelector('.modal-header');
+                                            if (modalHeader) {
+                                                modalHeader.style.backgroundColor = 'transparent';
+                                                modalHeader.style.borderBottom = 'none';
+                                                modalHeader.style.paddingBottom = '0';
+                                                modalHeader.style.justifyContent = 'center';
+                                                modalHeader.style.paddingTop = '2rem';
+                                                modalHeader.classList.remove('bg-primary');
+                                            }
+                                        }
+                                    }
+                                });
+                            });
+
+                            // 开始观察document.body的变化
+                            observer.observe(document.body, { childList: true, subtree: true });
+                        });
+                    </script>
+
+                    <!-- 专门处理登录模态框样式的脚本 -->
+                    <script>
+                        // 立即执行函数，处理模态框样式
+                        (function () {
+                            // 创建一个样式元素，使用!important确保最高优先级
+                            const styleEl = document.createElement('style');
+                            styleEl.textContent = `
                 /* 强制覆盖登录模态框样式 - 使用更高特异性选择器 */
                 body #session-login-modal .modal-header,
                 html body #session-login-modal .modal-header,
@@ -1332,1466 +1415,1603 @@
                     color: white !important;
                 }
             `;
-            document.head.appendChild(styleEl);
-            
-            // 设置一个间隔，定期检查并修复模态框样式
-            const fixLoginModalStyle = function() {
-                const loginModal = document.getElementById('session-login-modal');
-                if (loginModal) {
-                    const modalHeader = loginModal.querySelector('.modal-header');
-                    if (modalHeader) {
-                        // 直接应用内联样式
-                        modalHeader.style.backgroundColor = 'transparent';
-                        modalHeader.style.background = 'none';
-                        modalHeader.style.borderBottom = 'none';
-                        modalHeader.style.paddingBottom = '0';
-                        modalHeader.style.justifyContent = 'center';
-                        modalHeader.style.paddingTop = '2rem';
-                        modalHeader.classList.remove('bg-primary');
-                        modalHeader.classList.remove('bg-warning');
-                        modalHeader.classList.remove('bg-danger');
-                        
-                        // 处理标题
-                        const modalTitle = modalHeader.querySelector('.modal-title');
-                        if (modalTitle) {
-                            modalTitle.style.display = 'none';
-                        }
-                        
-                        // 处理关闭按钮
-                        const closeBtn = modalHeader.querySelector('.btn-close');
-                        if (closeBtn) {
-                            closeBtn.classList.remove('btn-close-white');
-                        }
-                    }
-                    
-                    // 修复模态框底部样式
-                    const modalFooter = loginModal.querySelector('.modal-footer');
-                    if (modalFooter) {
-                        modalFooter.style.backgroundColor = '#fff';
-                        modalFooter.style.borderTop = 'none';
-                        modalFooter.style.padding = '0 2rem 2rem 2rem';
-                    }
-                    
-                    // 确保整个模态框内容区域背景一致
-                    const modalContent = loginModal.querySelector('.modal-content');
-                    if (modalContent) {
-                        modalContent.style.backgroundColor = '#fff';
-                    }
-                }
-            };
-            
-            // 立即执行一次
-            fixLoginModalStyle();
-            
-            // 定期执行
-            setInterval(fixLoginModalStyle, 100);
-            
-            // 监听DOM变化
-            const observer = new MutationObserver(function(mutations) {
-                fixLoginModalStyle();
-            });
-            
-            // 开始观察document.body的变化
-            observer.observe(document.body, { childList: true, subtree: true });
-        })();
-    </script>
+                            document.head.appendChild(styleEl);
 
-    <!-- 修改Bootstrap模态框默认行为的脚本 -->
-    <script>
-        // 立即执行函数，修改Bootstrap模态框默认行为
-        (function() {
-            // 等待Bootstrap加载完成
-            const waitForBootstrap = function(callback) {
-                if (typeof bootstrap !== 'undefined') {
-                    callback();
-                } else {
-                    setTimeout(function() {
-                        waitForBootstrap(callback);
-                    }, 100);
-                }
-            };
-            
-            waitForBootstrap(function() {
-                // 保存原始的Modal构造函数
-                const originalModal = bootstrap.Modal;
-                
-                // 重写Modal构造函数
-                bootstrap.Modal = function(element, options) {
-                    // 调用原始构造函数
-                    const modal = new originalModal(element, options);
-                    
-                    // 如果是登录模态框，修改其样式
-                    if (element && element.id === 'session-login-modal') {
-                        const modalHeader = element.querySelector('.modal-header');
-                        if (modalHeader) {
-                            // 直接应用内联样式
-                            modalHeader.style.backgroundColor = 'transparent';
-                            modalHeader.style.background = 'none';
-                            modalHeader.style.borderBottom = 'none';
-                            modalHeader.style.paddingBottom = '0';
-                            modalHeader.style.justifyContent = 'center';
-                            modalHeader.style.paddingTop = '2rem';
-                            modalHeader.classList.remove('bg-primary');
-                            modalHeader.classList.remove('bg-warning');
-                            modalHeader.classList.remove('bg-danger');
-                            
-                            // 处理标题
-                            const modalTitle = modalHeader.querySelector('.modal-title');
-                            if (modalTitle) {
-                                modalTitle.style.display = 'none';
-                            }
-                            
-                            // 处理关闭按钮
-                            const closeBtn = modalHeader.querySelector('.btn-close');
-                            if (closeBtn) {
-                                closeBtn.classList.remove('btn-close-white');
-                            }
-                        }
-                        
-                        // 修复模态框底部样式
-                        const modalFooter = element.querySelector('.modal-footer');
-                        if (modalFooter) {
-                            modalFooter.style.backgroundColor = '#fff';
-                            modalFooter.style.borderTop = 'none';
-                            modalFooter.style.padding = '0 2rem 2rem 2rem';
-                        }
-                        
-                        // 确保整个模态框内容区域背景一致
-                        const modalContent = element.querySelector('.modal-content');
-                        if (modalContent) {
-                            modalContent.style.backgroundColor = '#fff';
-                        }
-                    }
-                    
-                    return modal;
-                };
-                
-                // 复制原型和静态方法
-                bootstrap.Modal.prototype = originalModal.prototype;
-                
-                // 确保复制所有静态方法，包括 getInstance
-                Object.getOwnPropertyNames(originalModal).forEach(function(key) {
-                    if (key !== 'prototype' && key !== 'name' && key !== 'length') {
-                        try {
-                            bootstrap.Modal[key] = originalModal[key];
-                        } catch (e) {
-                            // 忽略无法复制的属性
-                            console.warn('无法复制属性:', key, e);
-                        }
-                    }
-                });
-                
-                // 特别确保 getInstance 方法存在
-                if (typeof originalModal.getInstance === 'function') {
-                    bootstrap.Modal.getInstance = originalModal.getInstance;
-                }
-                
-                // 确保其他重要的静态方法
-                ['getOrCreateInstance', 'jQueryInterface', 'clearMenus'].forEach(function(methodName) {
-                    if (typeof originalModal[methodName] === 'function') {
-                        bootstrap.Modal[methodName] = originalModal[methodName];
-                    }
-                });
-                
-                console.log('Bootstrap Modal构造函数已被重写，以修复登录模态框样式');
-            });
-        })();
-    </script>
+                            // 设置一个间隔，定期检查并修复模态框样式
+                            const fixLoginModalStyle = function () {
+                                const loginModal = document.getElementById('session-login-modal');
+                                if (loginModal) {
+                                    const modalHeader = loginModal.querySelector('.modal-header');
+                                    if (modalHeader) {
+                                        // 直接应用内联样式
+                                        modalHeader.style.backgroundColor = 'transparent';
+                                        modalHeader.style.background = 'none';
+                                        modalHeader.style.borderBottom = 'none';
+                                        modalHeader.style.paddingBottom = '0';
+                                        modalHeader.style.justifyContent = 'center';
+                                        modalHeader.style.paddingTop = '2rem';
+                                        modalHeader.classList.remove('bg-primary');
+                                        modalHeader.classList.remove('bg-warning');
+                                        modalHeader.classList.remove('bg-danger');
 
-    <!-- 直接修改模态框HTML结构的脚本 -->
-    <style>
-        /* 随访方式选择模态框样式 */
-        .method-options {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        
-        .method-option {
-            display: flex;
-            align-items: center;
-            padding: 16px;
-            border: 2px solid #e9ecef;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: white;
-        }
-        
-        .method-option:hover {
-            border-color: #007bff;
-            background-color: #f8f9fa;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-        
-        .method-icon {
-            flex-shrink: 0;
-            width: 48px;
-            height: 48px;
-            border-radius: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            margin-right: 16px;
-        }
-        
-        .method-icon.bg-primary {
-            background-color: #007bff !important;
-        }
-        
-        .method-icon.bg-success {
-            background-color: #28a745 !important;
-        }
-        
-        .method-icon.bg-warning {
-            background-color: #ffc107 !important;
-            color: #212529 !important;
-        }
-        
-        .method-icon.bg-info {
-            background-color: #17a2b8 !important;
-        }
-        
-        .method-icon.bg-secondary {
-            background-color: #6c757d !important;
-        }
-        
-        .method-icon i {
-            font-size: 20px;
-        }
-        
-        .method-content {
-            flex: 1;
-        }
-        
-        .method-title {
-            font-weight: 600;
-            font-size: 16px;
-            color: #333;
-            margin-bottom: 4px;
-        }
-        
-        .method-description {
-            font-size: 14px;
-            color: #666;
-        }
-        
-        .method-arrow {
-            flex-shrink: 0;
-            color: #ccc;
-            margin-left: 16px;
-        }
-        
-        .method-option:hover .method-arrow {
-            color: #007bff;
-        }
-        
-        .task-info-summary {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 16px;
-            border-left: 4px solid #007bff;
-        }
-        
-        .task-info-summary h6 {
-            color: #333;
-            margin-bottom: 8px;
-        }
-        
-        .task-info-summary p {
-            color: #666;
-            font-size: 14px;
-        }
-        
-        .task-info-summary small {
-            font-size: 12px;
-        }
-    </style>
-    
-    <script>
-        // 立即执行函数，直接修改模态框HTML结构
-        (function() {
-            // 监听DOM变化，在模态框创建时立即修改其结构
-            const observer = new MutationObserver(function(mutations) {
-                mutations.forEach(function(mutation) {
-                    if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-                        // 检查是否添加了登录模态框
-                        for (let i = 0; i < mutation.addedNodes.length; i++) {
-                            const node = mutation.addedNodes[i];
-                            if (node.nodeType === Node.ELEMENT_NODE) {
-                                // 直接检查是否是登录模态框
-                                if (node.id === 'session-login-modal') {
-                                    fixLoginModal(node);
-                                } else {
-                                    // 检查子元素中是否有登录模态框
-                                    const loginModal = node.querySelector('#session-login-modal');
-                                    if (loginModal) {
-                                        fixLoginModal(loginModal);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-            });
-            
-            // 开始观察document.body的变化
-            observer.observe(document.body, { childList: true, subtree: true });
-            
-            // 修复登录模态框函数
-            function fixLoginModal(modalElement) {
-                console.log('登录模态框被添加到DOM，立即修复其结构');
-                
-                // 修改模态框头部样式
-                const modalHeader = modalElement.querySelector('.modal-header');
-                if (modalHeader) {
-                    modalHeader.style.backgroundColor = 'transparent';
-                    modalHeader.style.background = 'none';
-                    modalHeader.style.borderBottom = 'none';
-                    modalHeader.style.paddingBottom = '0';
-                    modalHeader.style.justifyContent = 'center';
-                    modalHeader.style.paddingTop = '2rem';
-                    modalHeader.classList.remove('bg-primary');
-                    
-                    // 处理标题
-                    const modalTitle = modalHeader.querySelector('.modal-title');
-                    if (modalTitle) {
-                        modalTitle.style.display = 'none';
-                    }
-                }
-                
-                // 修复模态框底部样式
-                const modalFooter = modalElement.querySelector('.modal-footer');
-                if (modalFooter) {
-                    modalFooter.style.backgroundColor = '#fff';
-                    modalFooter.style.borderTop = 'none';
-                    modalFooter.style.padding = '0 2rem 2rem 2rem';
-                }
-                
-                // 确保整个模态框内容区域背景一致
-                const modalContent = modalElement.querySelector('.modal-content');
-                if (modalContent) {
-                    modalContent.style.backgroundColor = '#fff';
-                }
-            }
-        })();
+                                        // 处理标题
+                                        const modalTitle = modalHeader.querySelector('.modal-title');
+                                        if (modalTitle) {
+                                            modalTitle.style.display = 'none';
+                                        }
 
-        // 新的拨号函数：在拨号前初始化TCCC
-        async function initializeAndCall(phoneNumber = null) {
-            try {
-                console.log('📞 准备发起外呼，先初始化TCCC...');
-                showMessage('正在初始化呼叫系统...', 'info');
-                
-                // 首先确保TCCC已初始化
-                const initSuccess = await initializeTCCC();
-                
-                // 检查初始化是否成功
-                if (!initSuccess || !window.tcccIntegration || !window.tcccIntegration.isInitialized) {
-                    showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
-                    return;
-                }
-                
-                console.log('✅ TCCC初始化完成，开始拨号');
-                
-                // 等待一段时间让座席状态更新
-                showMessage('正在检查座席状态...', 'info');
-                await new Promise(resolve => setTimeout(resolve, 2000));
-                
-                // 检查座席状态
-                const currentStatus = window.tcccIntegration.getCurrentStatus();
-                console.log('当前座席状态:', currentStatus);
-                
-                if (currentStatus === 'offline') {
-                    showMessage('座席正在上线中，请稍候...', 'info');
-                    await new Promise(resolve => setTimeout(resolve, 3000));
-                }
-                
-                // 再次检查是否可以拨号
-                if (!window.tcccIntegration.canMakeCall()) {
-                    const status = window.tcccIntegration.getStatusText();
-                    showMessage(`无法发起外呼，当前状态: ${status}。请等待座席上线后再试`, 'warning');
-                    return;
-                }
-                
-                showMessage('呼叫系统已就绪，正在发起外呼...', 'info');
-                
-                // 调用实际的拨号函数
-                if (window.tcccCall) {
-                    await window.tcccCall(phoneNumber);
-                } else {
-                    showMessage('拨号功能不可用', 'error');
-                }
-            } catch (error) {
-                console.error('初始化和拨号失败:', error);
-                showMessage(`外呼失败: ${error.message}`, 'error');
-            }
-        }
-
-        // 初始化腾讯云呼叫中心功能
-        async function initializeTCCC() {
-            try {
-                console.log('🔌 正在初始化腾讯云呼叫中心...');
-                
-                // 检查是否已经初始化
-                if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
-                    console.log('✅ TCCC 已经初始化');
-                    return true;
-                }
-
-                // 如果TCCC集成模块不存在，创建备用函数
-                if (!window.tcccIntegration) {
-                    console.warn('⚠️ TCCC 集成模块未加载，创建备用呼叫函数');
-                    // 创建备用的 tcccCall 函数
-                    window.tcccCall = async function(phoneNumber) {
-                        console.log('🔌 备用呼叫函数被调用，传入号码:', phoneNumber);
-                        
-                        // 即使TCCC未初始化，也尝试获取客户电话号码用于提示
-                        if (!phoneNumber) {
-                            try {
-                                const urlParams = new URLSearchParams(window.location.search);
-                                const customerId = parseInt(urlParams.get('customerId'));
-                                
-                                if (customerId) {
-                                    const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
-                                    if (customerResponse.ok) {
-                                        const customer = await customerResponse.json();
-                                        phoneNumber = customer.phone;
-                                        if (phoneNumber === '-' || !phoneNumber) {
-                                            phoneNumber = null;
+                                        // 处理关闭按钮
+                                        const closeBtn = modalHeader.querySelector('.btn-close');
+                                        if (closeBtn) {
+                                            closeBtn.classList.remove('btn-close-white');
                                         }
                                     }
+
+                                    // 修复模态框底部样式
+                                    const modalFooter = loginModal.querySelector('.modal-footer');
+                                    if (modalFooter) {
+                                        modalFooter.style.backgroundColor = '#fff';
+                                        modalFooter.style.borderTop = 'none';
+                                        modalFooter.style.padding = '0 2rem 2rem 2rem';
+                                    }
+
+                                    // 确保整个模态框内容区域背景一致
+                                    const modalContent = loginModal.querySelector('.modal-content');
+                                    if (modalContent) {
+                                        modalContent.style.backgroundColor = '#fff';
+                                    }
                                 }
-                            } catch (error) {
-                                console.error('获取客户电话号码失败:', error);
-                            }
+                            };
+
+                            // 立即执行一次
+                            fixLoginModalStyle();
+
+                            // 定期执行
+                            setInterval(fixLoginModalStyle, 100);
+
+                            // 监听DOM变化
+                            const observer = new MutationObserver(function (mutations) {
+                                fixLoginModalStyle();
+                            });
+
+                            // 开始观察document.body的变化
+                            observer.observe(document.body, { childList: true, subtree: true });
+                        })();
+                    </script>
+
+                    <!-- 修改Bootstrap模态框默认行为的脚本 -->
+                    <script>
+                        // 立即执行函数，修改Bootstrap模态框默认行为
+                        (function () {
+                            // 等待Bootstrap加载完成
+                            const waitForBootstrap = function (callback) {
+                                if (typeof bootstrap !== 'undefined') {
+                                    callback();
+                                } else {
+                                    setTimeout(function () {
+                                        waitForBootstrap(callback);
+                                    }, 100);
+                                }
+                            };
+
+                            waitForBootstrap(function () {
+                                // 保存原始的Modal构造函数
+                                const originalModal = bootstrap.Modal;
+
+                                // 重写Modal构造函数
+                                bootstrap.Modal = function (element, options) {
+                                    // 调用原始构造函数
+                                    const modal = new originalModal(element, options);
+
+                                    // 如果是登录模态框，修改其样式
+                                    if (element && element.id === 'session-login-modal') {
+                                        const modalHeader = element.querySelector('.modal-header');
+                                        if (modalHeader) {
+                                            // 直接应用内联样式
+                                            modalHeader.style.backgroundColor = 'transparent';
+                                            modalHeader.style.background = 'none';
+                                            modalHeader.style.borderBottom = 'none';
+                                            modalHeader.style.paddingBottom = '0';
+                                            modalHeader.style.justifyContent = 'center';
+                                            modalHeader.style.paddingTop = '2rem';
+                                            modalHeader.classList.remove('bg-primary');
+                                            modalHeader.classList.remove('bg-warning');
+                                            modalHeader.classList.remove('bg-danger');
+
+                                            // 处理标题
+                                            const modalTitle = modalHeader.querySelector('.modal-title');
+                                            if (modalTitle) {
+                                                modalTitle.style.display = 'none';
+                                            }
+
+                                            // 处理关闭按钮
+                                            const closeBtn = modalHeader.querySelector('.btn-close');
+                                            if (closeBtn) {
+                                                closeBtn.classList.remove('btn-close-white');
+                                            }
+                                        }
+
+                                        // 修复模态框底部样式
+                                        const modalFooter = element.querySelector('.modal-footer');
+                                        if (modalFooter) {
+                                            modalFooter.style.backgroundColor = '#fff';
+                                            modalFooter.style.borderTop = 'none';
+                                            modalFooter.style.padding = '0 2rem 2rem 2rem';
+                                        }
+
+                                        // 确保整个模态框内容区域背景一致
+                                        const modalContent = element.querySelector('.modal-content');
+                                        if (modalContent) {
+                                            modalContent.style.backgroundColor = '#fff';
+                                        }
+                                    }
+
+                                    return modal;
+                                };
+
+                                // 复制原型和静态方法
+                                bootstrap.Modal.prototype = originalModal.prototype;
+
+                                // 确保复制所有静态方法，包括 getInstance
+                                Object.getOwnPropertyNames(originalModal).forEach(function (key) {
+                                    if (key !== 'prototype' && key !== 'name' && key !== 'length') {
+                                        try {
+                                            bootstrap.Modal[key] = originalModal[key];
+                                        } catch (e) {
+                                            // 忽略无法复制的属性
+                                            console.warn('无法复制属性:', key, e);
+                                        }
+                                    }
+                                });
+
+                                // 特别确保 getInstance 方法存在
+                                if (typeof originalModal.getInstance === 'function') {
+                                    bootstrap.Modal.getInstance = originalModal.getInstance;
+                                }
+
+                                // 确保其他重要的静态方法
+                                ['getOrCreateInstance', 'jQueryInterface', 'clearMenus'].forEach(function (methodName) {
+                                    if (typeof originalModal[methodName] === 'function') {
+                                        bootstrap.Modal[methodName] = originalModal[methodName];
+                                    }
+                                });
+
+                                console.log('Bootstrap Modal构造函数已被重写，以修复登录模态框样式');
+                            });
+                        })();
+                    </script>
+
+                    <!-- 直接修改模态框HTML结构的脚本 -->
+                    <style>
+                        /* 随访方式选择模态框样式 */
+                        .method-options {
+                            display: flex;
+                            flex-direction: column;
+                            gap: 12px;
                         }
-                        
-                        if (phoneNumber) {
-                            showMessage(`呼叫系统未初始化，无法拨打 ${phoneNumber}，请联系管理员配置TCCC服务`, 'warning');
-                        } else {
-                            showMessage('呼叫系统未初始化且无法获取客户电话号码，请联系管理员', 'warning');
+
+                        .method-option {
+                            display: flex;
+                            align-items: center;
+                            padding: 16px;
+                            border: 2px solid #e9ecef;
+                            border-radius: 8px;
+                            cursor: pointer;
+                            transition: all 0.3s ease;
+                            background: white;
                         }
-                    };
-                    return false;
-                }
-                await window.tcccIntegration.initialize({
-                    onReady: (info) => {
-                        console.log('✅ TCCC 初始化完成:', info);
-                        updateOutboundSystemStatus('online');
-                        showMessage('呼叫系统已连接', 'success');
-                        // 创建全局 tcccCall 函数
-                        window.tcccCall = async function(phoneNumber) {
-                            console.log('📞 发起TCCC呼叫，传入号码:', phoneNumber);
-                            // 如果没有传入电话号码，通过API获取客户信息（与执行任务相同的方式）
-                            if (!phoneNumber) {
-                                try {
-                                    const urlParams = new URLSearchParams(window.location.search);
-                                    const customerId = parseInt(urlParams.get('customerId'));
-                                    
-                                    if (customerId) {
-                                        const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
-                                        if (customerResponse.ok) {
-                                            const customer = await customerResponse.json();
-                                            phoneNumber = customer.phone;
-                                            if (phoneNumber === '-' || !phoneNumber) {
-                                                phoneNumber = null;
+
+                        .method-option:hover {
+                            border-color: #007bff;
+                            background-color: #f8f9fa;
+                            transform: translateY(-2px);
+                            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+                        }
+
+                        .method-icon {
+                            flex-shrink: 0;
+                            width: 48px;
+                            height: 48px;
+                            border-radius: 24px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            margin-right: 16px;
+                        }
+
+                        .method-icon.bg-primary {
+                            background-color: #007bff !important;
+                        }
+
+                        .method-icon.bg-success {
+                            background-color: #28a745 !important;
+                        }
+
+                        .method-icon.bg-warning {
+                            background-color: #ffc107 !important;
+                            color: #212529 !important;
+                        }
+
+                        .method-icon.bg-info {
+                            background-color: #17a2b8 !important;
+                        }
+
+                        .method-icon.bg-secondary {
+                            background-color: #6c757d !important;
+                        }
+
+                        .method-icon i {
+                            font-size: 20px;
+                        }
+
+                        .method-content {
+                            flex: 1;
+                        }
+
+                        .method-title {
+                            font-weight: 600;
+                            font-size: 16px;
+                            color: #333;
+                            margin-bottom: 4px;
+                        }
+
+                        .method-description {
+                            font-size: 14px;
+                            color: #666;
+                        }
+
+                        .method-arrow {
+                            flex-shrink: 0;
+                            color: #ccc;
+                            margin-left: 16px;
+                        }
+
+                        .method-option:hover .method-arrow {
+                            color: #007bff;
+                        }
+
+                        .task-info-summary {
+                            background: #f8f9fa;
+                            border-radius: 8px;
+                            padding: 16px;
+                            border-left: 4px solid #007bff;
+                        }
+
+                        .task-info-summary h6 {
+                            color: #333;
+                            margin-bottom: 8px;
+                        }
+
+                        .task-info-summary p {
+                            color: #666;
+                            font-size: 14px;
+                        }
+
+                        .task-info-summary small {
+                            font-size: 12px;
+                        }
+                    </style>
+
+                    <script>
+                        // 立即执行函数，直接修改模态框HTML结构
+                        (function () {
+                            // 监听DOM变化，在模态框创建时立即修改其结构
+                            const observer = new MutationObserver(function (mutations) {
+                                mutations.forEach(function (mutation) {
+                                    if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                                        // 检查是否添加了登录模态框
+                                        for (let i = 0; i < mutation.addedNodes.length; i++) {
+                                            const node = mutation.addedNodes[i];
+                                            if (node.nodeType === Node.ELEMENT_NODE) {
+                                                // 直接检查是否是登录模态框
+                                                if (node.id === 'session-login-modal') {
+                                                    fixLoginModal(node);
+                                                } else {
+                                                    // 检查子元素中是否有登录模态框
+                                                    const loginModal = node.querySelector('#session-login-modal');
+                                                    if (loginModal) {
+                                                        fixLoginModal(loginModal);
+                                                    }
+                                                }
                                             }
                                         }
                                     }
-                                } catch (error) {
-                                    console.error('获取客户电话号码失败:', error);
+                                });
+                            });
+
+                            // 开始观察document.body的变化
+                            observer.observe(document.body, { childList: true, subtree: true });
+
+                            // 修复登录模态框函数
+                            function fixLoginModal(modalElement) {
+                                console.log('登录模态框被添加到DOM，立即修复其结构');
+
+                                // 修改模态框头部样式
+                                const modalHeader = modalElement.querySelector('.modal-header');
+                                if (modalHeader) {
+                                    modalHeader.style.backgroundColor = 'transparent';
+                                    modalHeader.style.background = 'none';
+                                    modalHeader.style.borderBottom = 'none';
+                                    modalHeader.style.paddingBottom = '0';
+                                    modalHeader.style.justifyContent = 'center';
+                                    modalHeader.style.paddingTop = '2rem';
+                                    modalHeader.classList.remove('bg-primary');
+
+                                    // 处理标题
+                                    const modalTitle = modalHeader.querySelector('.modal-title');
+                                    if (modalTitle) {
+                                        modalTitle.style.display = 'none';
+                                    }
+                                }
+
+                                // 修复模态框底部样式
+                                const modalFooter = modalElement.querySelector('.modal-footer');
+                                if (modalFooter) {
+                                    modalFooter.style.backgroundColor = '#fff';
+                                    modalFooter.style.borderTop = 'none';
+                                    modalFooter.style.padding = '0 2rem 2rem 2rem';
+                                }
+
+                                // 确保整个模态框内容区域背景一致
+                                const modalContent = modalElement.querySelector('.modal-content');
+                                if (modalContent) {
+                                    modalContent.style.backgroundColor = '#fff';
                                 }
                             }
-                            
-                            if (!phoneNumber) {
-                                showMessage('未找到客户电话号码，无法发起呼叫', 'warning');
+                        })();
+
+                        // 新的拨号函数：在拨号前初始化TCCC
+                        async function initializeAndCall(phoneNumber = null) {
+                            try {
+                                console.log('📞 准备发起外呼，先初始化TCCC...');
+                                showMessage('正在初始化呼叫系统...', 'info');
+
+                                // 首先确保TCCC已初始化
+                                const initSuccess = await initializeTCCC();
+
+                                // 检查初始化是否成功
+                                if (!initSuccess || !window.tcccIntegration || !window.tcccIntegration.isInitialized) {
+                                    showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
+                                    return;
+                                }
+
+                                console.log('✅ TCCC初始化完成，开始拨号');
+
+                                // 等待一段时间让座席状态更新
+                                showMessage('正在检查座席状态...', 'info');
+                                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                                // 检查座席状态
+                                const currentStatus = window.tcccIntegration.getCurrentStatus();
+                                console.log('当前座席状态:', currentStatus);
+
+                                if (currentStatus === 'offline') {
+                                    showMessage('座席正在上线中，请稍候...', 'info');
+                                    await new Promise(resolve => setTimeout(resolve, 3000));
+                                }
+
+                                // 再次检查是否可以拨号
+                                if (!window.tcccIntegration.canMakeCall()) {
+                                    const status = window.tcccIntegration.getStatusText();
+                                    showMessage(`无法发起外呼，当前状态: ${status}。请等待座席上线后再试`, 'warning');
+                                    return;
+                                }
+
+                                showMessage('呼叫系统已就绪，正在发起外呼...', 'info');
+
+                                // 调用实际的拨号函数
+                                if (window.tcccCall) {
+                                    await window.tcccCall(phoneNumber);
+                                } else {
+                                    showMessage('拨号功能不可用', 'error');
+                                }
+                            } catch (error) {
+                                console.error('初始化和拨号失败:', error);
+                                showMessage(`外呼失败: ${error.message}`, 'error');
+                            }
+                        }
+
+                        // 初始化腾讯云呼叫中心功能
+                        async function initializeTCCC() {
+                            try {
+                                console.log('🔌 正在初始化腾讯云呼叫中心...');
+
+                                // 检查是否已经初始化
+                                if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+                                    console.log('✅ TCCC 已经初始化');
+                                    return true;
+                                }
+
+                                // 如果TCCC集成模块不存在，创建备用函数
+                                if (!window.tcccIntegration) {
+                                    console.warn('⚠️ TCCC 集成模块未加载，创建备用呼叫函数');
+                                    // 创建备用的 tcccCall 函数
+                                    window.tcccCall = async function (phoneNumber) {
+                                        console.log('🔌 备用呼叫函数被调用，传入号码:', phoneNumber);
+
+                                        // 即使TCCC未初始化，也尝试获取客户电话号码用于提示
+                                        if (!phoneNumber) {
+                                            try {
+                                                const urlParams = new URLSearchParams(window.location.search);
+                                                const customerId = parseInt(urlParams.get('customerId'));
+
+                                                if (customerId) {
+                                                    const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
+                                                    if (customerResponse.ok) {
+                                                        const customer = await customerResponse.json();
+                                                        phoneNumber = customer.phone;
+                                                        if (phoneNumber === '-' || !phoneNumber) {
+                                                            phoneNumber = null;
+                                                        }
+                                                    }
+                                                }
+                                            } catch (error) {
+                                                console.error('获取客户电话号码失败:', error);
+                                            }
+                                        }
+
+                                        if (phoneNumber) {
+                                            showMessage(`呼叫系统未初始化，无法拨打 ${phoneNumber}，请联系管理员配置TCCC服务`, 'warning');
+                                        } else {
+                                            showMessage('呼叫系统未初始化且无法获取客户电话号码，请联系管理员', 'warning');
+                                        }
+                                    };
+                                    return false;
+                                }
+                                await window.tcccIntegration.initialize({
+                                    onReady: (info) => {
+                                        console.log('✅ TCCC 初始化完成:', info);
+                                        updateOutboundSystemStatus('online');
+                                        showMessage('呼叫系统已连接', 'success');
+                                        // 创建全局 tcccCall 函数
+                                        window.tcccCall = async function (phoneNumber) {
+                                            console.log('📞 发起TCCC呼叫，传入号码:', phoneNumber);
+                                            // 如果没有传入电话号码，通过API获取客户信息（与执行任务相同的方式）
+                                            if (!phoneNumber) {
+                                                try {
+                                                    const urlParams = new URLSearchParams(window.location.search);
+                                                    const customerId = parseInt(urlParams.get('customerId'));
+
+                                                    if (customerId) {
+                                                        const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
+                                                        if (customerResponse.ok) {
+                                                            const customer = await customerResponse.json();
+                                                            phoneNumber = customer.phone;
+                                                            if (phoneNumber === '-' || !phoneNumber) {
+                                                                phoneNumber = null;
+                                                            }
+                                                        }
+                                                    }
+                                                } catch (error) {
+                                                    console.error('获取客户电话号码失败:', error);
+                                                }
+                                            }
+
+                                            if (!phoneNumber) {
+                                                showMessage('未找到客户电话号码，无法发起呼叫', 'warning');
+                                                return;
+                                            }
+
+                                            console.log('📞 准备拨打电话:', phoneNumber);
+                                            showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
+
+                                            if (window.tcccIntegration && window.tcccIntegration.makeOutboundCall) {
+                                                return window.tcccIntegration.makeOutboundCall(phoneNumber);
+                                            } else {
+                                                showMessage('呼叫功能不可用', 'error');
+                                            }
+                                        };
+                                    },
+                                    onStatusChange: (statusInfo) => {
+                                        console.log('📞 TCCC 状态变化:', statusInfo);
+                                        if (typeof updateTCCCStatusDisplay === 'function') {
+                                            updateTCCCStatusDisplay(statusInfo);
+                                        }
+                                    },
+                                    onCallStart: (callInfo) => {
+                                        console.log('📞 呼叫开始:', callInfo);
+
+                                        // 隐藏"正在连接客户"的提示
+                                        if (typeof hideConnectingMessage === 'function') {
+                                            hideConnectingMessage();
+                                        }
+
+                                        showMessage('呼叫已开始...', 'info');
+                                    },
+                                    onCallConnected: (callInfo) => {
+                                        console.log('📞 呼叫接通:', callInfo);
+
+                                        // 隐藏"正在连接客户"的提示
+                                        if (typeof hideConnectingMessage === 'function') {
+                                            hideConnectingMessage();
+                                        }
+
+                                        showMessage('通话已接通', 'success');
+                                    },
+                                    // 会话结束
+                                    onSessionEnded: (callInfo) => {
+                                        console.log('会话结束:', callInfo);
+
+                                        // 调用封装的通话结束处理函数
+                                        if (typeof window.handleCallEnded === 'function') {
+                                            window.handleCallEnded(callInfo);
+                                        } else {
+                                            console.error('handleCallEnded 函数不存在，请检查 followup-panel-operations.js 是否已加载');
+                                            showMessage('通话结束处理功能异常，请手动添加随访记录', 'warning');
+                                        }
+                                    },
+                                    onCallEnd: (callInfo) => {
+                                        console.log('📞 呼叫结束:', callInfo);
+
+                                        // 隐藏"正在连接客户"的提示
+                                        if (typeof hideConnectingMessage === 'function') {
+                                            hideConnectingMessage();
+                                        }
+
+                                        showMessage('通话已结束', 'info');
+
+                                        // 检查是否有当前任务，如果有则自动打开随访记录模态框
+                                        if (window.currentExecutingTask) {
+                                            setTimeout(() => {
+                                                addFollowupRecord(window.currentExecutingTask.id);
+                                                window.currentExecutingTask = null; // 清除任务引用
+                                            }, 1000);
+                                        }
+                                    },
+                                    onCallFailed: (error) => {
+                                        console.error('📞 呼叫失败:', error);
+
+                                        // 隐藏"正在连接客户"的提示
+                                        if (typeof hideConnectingMessage === 'function') {
+                                            hideConnectingMessage();
+                                        }
+
+                                        showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
+
+                                        // 清除任务引用
+                                        if (window.currentExecutingTask) {
+                                            window.currentExecutingTask = null;
+                                        }
+                                    }
+                                });
+
+
+                                // 等待 TCCC 真正就绪
+                                console.log('⏳ 等待 TCCC SDK 完全初始化...');
+                                let maxWaitTime = 10000; // 最多等待10秒
+                                let waitTime = 0;
+                                const checkInterval = 500; // 每500ms检查一次
+
+                                while (waitTime < maxWaitTime) {
+                                    if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+                                        console.log('✅ TCCC SDK 初始化完成，耗时:', waitTime + 'ms');
+                                        return true;
+                                    }
+                                    await new Promise(resolve => setTimeout(resolve, checkInterval));
+                                    waitTime += checkInterval;
+                                }
+
+                                console.warn('⚠️ TCCC SDK 初始化超时');
+                                return false;
+
+                            } catch (error) {
+                                console.error('❌ TCCC 初始化失败:', error);
+                                if (typeof updateOutboundSystemStatus === 'function') {
+                                    updateOutboundSystemStatus('error');
+                                }
+
+                                // 静默失败，不影响页面主要功能
+                                console.warn('呼叫系统初始化失败，将使用模拟模式');
+                                return false;
+                            }
+                        }
+
+                        // 初始化拖拽分隔线功能
+                        function initializeResizers() {
+                            const resizer1 = document.getElementById('resizer1');
+                            const resizer2 = document.getElementById('resizer2');
+                            const leftColumn = document.querySelector('.left-column');
+                            const centerColumn = document.querySelector('.center-column');
+                            const rightColumn = document.querySelector('.right-column');
+                            const container = document.querySelector('.health-layout');
+
+                            if (!resizer1 || !resizer2 || !leftColumn || !centerColumn || !rightColumn || !container) {
+                                console.error('拖拽元素未找到', {
+                                    resizer1: !!resizer1,
+                                    resizer2: !!resizer2,
+                                    leftColumn: !!leftColumn,
+                                    centerColumn: !!centerColumn,
+                                    rightColumn: !!rightColumn,
+                                    container: !!container
+                                });
                                 return;
                             }
-                            
-                            console.log('📞 准备拨打电话:', phoneNumber);
-                            showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
 
-                            if (window.tcccIntegration && window.tcccIntegration.makeOutboundCall) {
-                                return window.tcccIntegration.makeOutboundCall(phoneNumber);
+                            console.log('拖拽功能初始化成功');
+
+                            let isResizing = false;
+                            let currentResizer = null;
+                            let startX = 0;
+                            let startWidths = [];
+
+                            function startResize(e, resizerType) {
+                                isResizing = true;
+                                currentResizer = resizerType;
+                                startX = e.clientX;
+
+                                // 记录当前各栏的宽度
+                                const containerRect = container.getBoundingClientRect();
+                                startWidths = [
+                                    leftColumn.getBoundingClientRect().width,
+                                    centerColumn.getBoundingClientRect().width,
+                                    rightColumn.getBoundingClientRect().width
+                                ];
+
+                                document.body.style.cursor = 'col-resize';
+                                document.body.style.userSelect = 'none';
+
+                                if (resizerType === 'resizer1') {
+                                    resizer1.classList.add('resizing');
+                                } else {
+                                    resizer2.classList.add('resizing');
+                                }
+
+                                e.preventDefault();
+                            }
+
+                            function doResize(e) {
+                                if (!isResizing) return;
+
+                                const deltaX = e.clientX - startX;
+                                const containerRect = container.getBoundingClientRect();
+                                const totalWidth = containerRect.width - 16; // 减去两个分隔线的宽度
+
+                                if (currentResizer === 'resizer1') {
+                                    // 拖动第一个分隔线，调整左栏和中栏
+                                    const newLeftWidth = Math.max(150, Math.min(startWidths[0] + deltaX, totalWidth * 0.7));
+                                    const newCenterWidth = Math.max(150, startWidths[1] - deltaX);
+                                    const newRightWidth = startWidths[2];
+
+                                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
+                                        const leftPercent = (newLeftWidth / totalWidth) * 100;
+                                        const centerPercent = (newCenterWidth / totalWidth) * 100;
+                                        const rightPercent = (newRightWidth / totalWidth) * 100;
+
+                                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                                    }
+                                } else if (currentResizer === 'resizer2') {
+                                    // 拖动第二个分隔线，调整中栏和右栏
+                                    const newLeftWidth = startWidths[0];
+                                    const newCenterWidth = Math.max(150, Math.min(startWidths[1] + deltaX, totalWidth * 0.7));
+                                    const newRightWidth = Math.max(150, startWidths[2] - deltaX);
+
+                                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
+                                        const leftPercent = (newLeftWidth / totalWidth) * 100;
+                                        const centerPercent = (newCenterWidth / totalWidth) * 100;
+                                        const rightPercent = (newRightWidth / totalWidth) * 100;
+
+                                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                                    }
+                                }
+                            }
+
+                            function stopResize() {
+                                if (isResizing) {
+                                    isResizing = false;
+                                    currentResizer = null;
+                                    document.body.style.cursor = '';
+                                    document.body.style.userSelect = '';
+                                    resizer1.classList.remove('resizing');
+                                    resizer2.classList.remove('resizing');
+                                }
+                            }
+
+                            // 绑定事件
+                            resizer1.addEventListener('mousedown', (e) => startResize(e, 'resizer1'));
+                            resizer2.addEventListener('mousedown', (e) => startResize(e, 'resizer2'));
+                            document.addEventListener('mousemove', doResize);
+                            document.addEventListener('mouseup', stopResize);
+
+                            // 防止选择文本
+                            document.addEventListener('selectstart', (e) => {
+                                if (isResizing) e.preventDefault();
+                            });
+                        }
+
+                        // 转诊功能实现
+
+                        // 预览转诊单
+                        window.previewReferral = function () {
+                            console.log('🔍 预览转诊单');
+
+                            // 生成转诊单ID
+                            const referralId = 'REF' + Date.now();
+
+                            // 获取当前客户ID
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const customerId = urlParams.get('customerId') || '';
+
+                            // 构建转诊单URL
+                            const referralUrl = '/referral-print?' +
+                                'id=' + encodeURIComponent(referralId) +
+                                '&customerId=' + encodeURIComponent(customerId);
+
+                            // 在新窗口中打开转诊单
+                            const printWindow = window.open(referralUrl, 'referral-preview',
+                                'width=1200,height=800,scrollbars=yes,resizable=yes');
+
+                            if (printWindow) {
+                                printWindow.focus();
                             } else {
-                                showMessage('呼叫功能不可用', 'error');
+                                if (typeof showMessage === 'function') {
+                                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+                                } else {
+                                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
+                                }
                             }
                         };
-                    },
-                    onStatusChange: (statusInfo) => {
-                        console.log('📞 TCCC 状态变化:', statusInfo);
-                        if (typeof updateTCCCStatusDisplay === 'function') {
-                            updateTCCCStatusDisplay(statusInfo);
-                        }
-                    },
-                    onCallStart: (callInfo) => {
-                        console.log('📞 呼叫开始:', callInfo);
-                        
-                        // 隐藏"正在连接客户"的提示
-                        if (typeof hideConnectingMessage === 'function') {
-                            hideConnectingMessage();
-                        }
-                        
-                        showMessage('呼叫已开始...', 'info');
-                    },
-                    onCallConnected: (callInfo) => {
-                        console.log('📞 呼叫接通:', callInfo);
-                        
-                        // 隐藏"正在连接客户"的提示
-                        if (typeof hideConnectingMessage === 'function') {
-                            hideConnectingMessage();
-                        }
-                        
-                        showMessage('通话已接通', 'success');
-                    },
-                     // 会话结束
-                     onSessionEnded:(callInfo) => {
-                        console.log('会话结束:', callInfo);
-                        
-                        // 调用封装的通话结束处理函数
-                        if (typeof window.handleCallEnded === 'function') {
-                            window.handleCallEnded(callInfo);
-                        } else {
-                            console.error('handleCallEnded 函数不存在，请检查 followup-panel-operations.js 是否已加载');
-                            showMessage('通话结束处理功能异常，请手动添加随访记录', 'warning');
-                        }
-                    },
-                    onCallEnd: (callInfo) => {
-                        console.log('📞 呼叫结束:', callInfo);
-                        
-                        // 隐藏"正在连接客户"的提示
-                        if (typeof hideConnectingMessage === 'function') {
-                            hideConnectingMessage();
-                        }
-                        
-                        showMessage('通话已结束', 'info');
-                        
-                        // 检查是否有当前任务，如果有则自动打开随访记录模态框
-                        if (window.currentExecutingTask) {
+
+                        // 打印转诊单
+                        window.printReferral = function () {
+                            console.log('🖨️ 打印转诊单');
+
+                            // 获取转诊单号
+                            const referralIdElement = document.getElementById('success-referral-id');
+                            const referralId = referralIdElement ? referralIdElement.textContent.trim() : 'REF' + Date.now();
+
+                            // 获取当前客户ID
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const customerId = urlParams.get('customerId') || '';
+
+                            // 构建转诊单URL
+                            const referralUrl = '/referral-print?' +
+                                'id=' + encodeURIComponent(referralId) +
+                                '&customerId=' + encodeURIComponent(customerId);
+
+                            // 在新窗口中打开转诊单并自动打印
+                            const printWindow = window.open(referralUrl, 'referral-print',
+                                'width=1200,height=800,scrollbars=yes,resizable=yes');
+
+                            if (printWindow) {
+                                printWindow.focus();
+                                // 等待页面加载完成后自动触发打印
+                                printWindow.onload = function () {
+                                    setTimeout(() => {
+                                        printWindow.print();
+                                    }, 500);
+                                };
+                            } else {
+                                if (typeof showMessage === 'function') {
+                                    showMessage('无法打开打印窗口，请检查浏览器弹窗设置', 'warning');
+                                } else {
+                                    alert('无法打开打印窗口，请检查浏览器弹窗设置');
+                                }
+                            }
+                        };
+
+                        // 提交转诊
+                        window.submitReferral = function () {
+                            console.log('📤 提交转诊');
+
+                            // 模拟提交过程
+                            const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+                            if (submitBtn) {
+                                submitBtn.disabled = true;
+                                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+                            }
+
                             setTimeout(() => {
-                                addFollowupRecord(window.currentExecutingTask.id);
-                                window.currentExecutingTask = null; // 清除任务引用
-                            }, 1000);
+                                // 生成转诊单号
+                                const referralId = 'REF' + Date.now();
+
+                                // 关闭转诊模态框
+                                const referralModal = document.getElementById('referralModal');
+                                if (referralModal) {
+                                    const modal = bootstrap.Modal.getInstance(referralModal);
+                                    if (modal) {
+                                        modal.hide();
+                                    }
+                                }
+
+                                // 更新成功模态框中的转诊单号
+                                const successReferralId = document.getElementById('success-referral-id');
+                                if (successReferralId) {
+                                    successReferralId.textContent = referralId;
+                                }
+
+                                // 显示成功模态框
+                                const successModal = document.getElementById('successModal');
+                                if (successModal) {
+                                    const modal = new bootstrap.Modal(successModal);
+                                    modal.show();
+                                }
+
+                                // 恢复提交按钮
+                                if (submitBtn) {
+                                    submitBtn.disabled = false;
+                                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
+                                }
+
+                                if (typeof showMessage === 'function') {
+                                    showMessage('转诊单已成功创建', 'success');
+                                }
+                            }, 1500);
+                        };
+
+                        // 初始化转诊表单
+                        window.initializeReferralForm = function () {
+                            // 设置默认转诊医生（从用户信息获取真实姓名）
+                            const referralDoctorInput = document.getElementById('referral-doctor');
+                            if (referralDoctorInput && window.user && window.user.name) {
+                                // 获取真实医生姓名
+                                const doctorRealName = getDoctorRealName(window.user.name);
+                                referralDoctorInput.value = doctorRealName;
+                            }
+
+                            // 设置默认日期为明天
+                            const referralDateInput = document.getElementById('referral-date');
+                            if (referralDateInput) {
+                                const tomorrow = new Date();
+                                tomorrow.setDate(tomorrow.getDate() + 1);
+                                referralDateInput.value = tomorrow.toISOString().split('T')[0];
+                            }
+                        };
+
+                        // 获取医生真实姓名的映射函数
+                        function getDoctorRealName(username) {
+                            // 用户名到真实姓名的映射表（可以根据实际情况配置）
+                            const doctorNameMapping = {
+                                'dahong': '陈大宏',
+                                'admin': '管理员',
+                                'doctor1': '李医生',
+                                'doctor2': '张医生',
+                                'doctor3': '王医生',
+                                '李医生': '李医生', // 如果已经是中文姓名就直接返回
+                                '张医生': '张医生',
+                                '王医生': '王医生',
+                                '陈大宏': '陈大宏'
+                            };
+
+                            // 如果在映射表中找到，返回真实姓名，否则返回原用户名
+                            return doctorNameMapping[username] || username || '医生';
                         }
-                    },
-                    onCallFailed: (error) => {
-                        console.error('📞 呼叫失败:', error);
-                        
-                        // 隐藏"正在连接客户"的提示
-                        if (typeof hideConnectingMessage === 'function') {
-                            hideConnectingMessage();
+
+                        // 监听转诊模态框显示事件，初始化表单
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const referralModal = document.getElementById('referralModal');
+                            if (referralModal) {
+                                referralModal.addEventListener('shown.bs.modal', function () {
+                                    initializeReferralForm();
+                                });
+                            }
+
+                            // 延迟检查转诊提醒标签，确保页面完全加载
+                            setTimeout(function () {
+                                checkAndShowReferralAlert();
+                            }, 2000);
+                        });
+
+                        // 检查客户是否需要转诊并显示提醒标签
+                        function checkAndShowReferralAlert() {
+                            try {
+                                console.log('🔍 开始检查转诊提醒条件...');
+
+                                // 获取当前客户ID
+                                const urlParams = new URLSearchParams(window.location.search);
+                                const customerId = urlParams.get('customerId');
+
+                                console.log('当前客户ID:', customerId);
+
+                                if (!customerId) {
+                                    console.warn('没有客户ID，跳过转诊检查');
+                                    return;
+                                }
+
+                                // 检查转诊条件
+                                const needsReferral = checkReferralConditions();
+                                console.log('是否需要转诊:', needsReferral);
+
+                                if (needsReferral) {
+                                    console.log('✅ 客户需要转诊，显示提醒标签');
+                                    showReferralAlert();
+                                } else {
+                                    console.log('❌ 客户不需要转诊');
+                                }
+                            } catch (error) {
+                                console.error('检查转诊条件失败:', error);
+                            }
                         }
-                        
-                        showMessage(`呼叫失败: ${error.error || '未知错误'}`, 'error');
-                        
-                        // 清除任务引用
-                        if (window.currentExecutingTask) {
-                            window.currentExecutingTask = null;
+
+                        // 手动测试转诊提醒功能（调试用）
+                        window.testReferralAlert = function () {
+                            console.log('🧪 手动测试转诊提醒功能');
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const customerId = urlParams.get('customerId');
+                            console.log('当前客户ID:', customerId);
+
+                            // 强制显示转诊提醒标签
+                            showReferralAlert();
+
+                            console.log('转诊提醒标签已强制显示');
+                        };
+
+                        // 检查转诊条件（模拟逻辑）
+                        function checkReferralConditions() {
+                            console.log('🩺 检查转诊条件...');
+
+                            // 获取当前客户ID
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const customerId = urlParams.get('customerId');
+
+                            console.log('检查客户ID:', customerId);
+
+                            // 根据不同客户ID返回不同的健康状况
+                            // 这些是需要转诊的客户ID列表（模拟数据）
+                            const referralRequiredCustomers = {
+                                '12288': { // 邹枚芳 - 高血压+血脂异常
+                                    reason: '高血压3级合并血脂异常',
+                                    bloodPressure: { systolic: 180, diastolic: 110 },
+                                    cholesterol: 6.8,
+                                    hasAbnormalFindings: true
+                                },
+                                '12300': { // 余卫东 - 超重+呼吸音异常  
+                                    reason: 'BMI超重合并双肺呼吸音异常',
+                                    bmi: 28.5,
+                                    lungFindings: '双肺呼吸音稍低',
+                                    hasAbnormalFindings: true
+                                },
+                                '12286': { // 吴少兰 - 多项异常
+                                    reason: '脑血管病变合并多项异常',
+                                    brainFindings: '双侧基底节区腔隙性脑梗死',
+                                    hasAbnormalFindings: true
+                                }
+                            };
+
+                            console.log('转诊客户列表:', Object.keys(referralRequiredCustomers));
+
+                            // 如果当前客户在需要转诊的列表中
+                            if (referralRequiredCustomers[customerId]) {
+                                const customerData = referralRequiredCustomers[customerId];
+                                console.log('找到客户数据:', customerData);
+
+                                // 检查各种异常指标
+                                if (customerData.bloodPressure) {
+                                    const { systolic, diastolic } = customerData.bloodPressure;
+                                    console.log('血压检查:', systolic, '/', diastolic);
+                                    if (systolic > 140 || diastolic > 90) {
+                                        console.log('✅ 血压异常，需要转诊');
+                                        return true;
+                                    }
+                                }
+
+                                if (customerData.cholesterol && customerData.cholesterol > 5.2) {
+                                    console.log('✅ 胆固醇异常，需要转诊:', customerData.cholesterol);
+                                    return true;
+                                }
+
+                                if (customerData.bmi && customerData.bmi > 27) {
+                                    console.log('✅ BMI异常，需要转诊:', customerData.bmi);
+                                    return true;
+                                }
+
+                                if (customerData.hasAbnormalFindings) {
+                                    console.log('✅ 有异常发现，需要转诊');
+                                    return true;
+                                }
+                            } else {
+                                console.log('❌ 客户ID不在转诊列表中');
+                            }
+
+                            console.log('❌ 不需要转诊');
+                            return false;
                         }
-                    }
-                });
 
-                
-                // 等待 TCCC 真正就绪
-                console.log('⏳ 等待 TCCC SDK 完全初始化...');
-                let maxWaitTime = 10000; // 最多等待10秒
-                let waitTime = 0;
-                const checkInterval = 500; // 每500ms检查一次
-                
-                while (waitTime < maxWaitTime) {
-                    if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
-                        console.log('✅ TCCC SDK 初始化完成，耗时:', waitTime + 'ms');
-                        return true;
-                    }
-                    await new Promise(resolve => setTimeout(resolve, checkInterval));
-                    waitTime += checkInterval;
-                }
-                
-                console.warn('⚠️ TCCC SDK 初始化超时');
-                return false;
-                
-            } catch (error) {
-                console.error('❌ TCCC 初始化失败:', error);
-                if (typeof updateOutboundSystemStatus === 'function') {
-                    updateOutboundSystemStatus('error');
-                }
-                
-                // 静默失败，不影响页面主要功能
-                console.warn('呼叫系统初始化失败，将使用模拟模式');
-                return false;
-            }
-        }
-        
-        // 初始化拖拽分隔线功能
-        function initializeResizers() {
-            const resizer1 = document.getElementById('resizer1');
-            const resizer2 = document.getElementById('resizer2');
-            const leftColumn = document.querySelector('.left-column');
-            const centerColumn = document.querySelector('.center-column');
-            const rightColumn = document.querySelector('.right-column');
-            const container = document.querySelector('.health-layout');
-            
-            if (!resizer1 || !resizer2 || !leftColumn || !centerColumn || !rightColumn || !container) {
-                console.error('拖拽元素未找到', {
-                    resizer1: !!resizer1,
-                    resizer2: !!resizer2,
-                    leftColumn: !!leftColumn,
-                    centerColumn: !!centerColumn,
-                    rightColumn: !!rightColumn,
-                    container: !!container
-                });
-                return;
-            }
-            
-            console.log('拖拽功能初始化成功');
-            
-            let isResizing = false;
-            let currentResizer = null;
-            let startX = 0;
-            let startWidths = [];
-            
-            function startResize(e, resizerType) {
-                isResizing = true;
-                currentResizer = resizerType;
-                startX = e.clientX;
-                
-                // 记录当前各栏的宽度
-                const containerRect = container.getBoundingClientRect();
-                startWidths = [
-                    leftColumn.getBoundingClientRect().width,
-                    centerColumn.getBoundingClientRect().width,
-                    rightColumn.getBoundingClientRect().width
-                ];
-                
-                document.body.style.cursor = 'col-resize';
-                document.body.style.userSelect = 'none';
-                
-                if (resizerType === 'resizer1') {
-                    resizer1.classList.add('resizing');
-                } else {
-                    resizer2.classList.add('resizing');
-                }
-                
-                e.preventDefault();
-            }
-            
-            function doResize(e) {
-                if (!isResizing) return;
-                
-                const deltaX = e.clientX - startX;
-                const containerRect = container.getBoundingClientRect();
-                const totalWidth = containerRect.width - 16; // 减去两个分隔线的宽度
-                
-                if (currentResizer === 'resizer1') {
-                    // 拖动第一个分隔线，调整左栏和中栏
-                    const newLeftWidth = Math.max(150, Math.min(startWidths[0] + deltaX, totalWidth * 0.7));
-                    const newCenterWidth = Math.max(150, startWidths[1] - deltaX);
-                    const newRightWidth = startWidths[2];
-                    
-                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
-                        const leftPercent = (newLeftWidth / totalWidth) * 100;
-                        const centerPercent = (newCenterWidth / totalWidth) * 100;
-                        const rightPercent = (newRightWidth / totalWidth) * 100;
-                        
-                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
-                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
-                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
-                    }
-                } else if (currentResizer === 'resizer2') {
-                    // 拖动第二个分隔线，调整中栏和右栏
-                    const newLeftWidth = startWidths[0];
-                    const newCenterWidth = Math.max(150, Math.min(startWidths[1] + deltaX, totalWidth * 0.7));
-                    const newRightWidth = Math.max(150, startWidths[2] - deltaX);
-                    
-                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
-                        const leftPercent = (newLeftWidth / totalWidth) * 100;
-                        const centerPercent = (newCenterWidth / totalWidth) * 100;
-                        const rightPercent = (newRightWidth / totalWidth) * 100;
-                        
-                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
-                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
-                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
-                    }
-                }
-            }
-            
-            function stopResize() {
-                if (isResizing) {
-                    isResizing = false;
-                    currentResizer = null;
-                    document.body.style.cursor = '';
-                    document.body.style.userSelect = '';
-                    resizer1.classList.remove('resizing');
-                    resizer2.classList.remove('resizing');
-                }
-            }
-            
-            // 绑定事件
-            resizer1.addEventListener('mousedown', (e) => startResize(e, 'resizer1'));
-            resizer2.addEventListener('mousedown', (e) => startResize(e, 'resizer2'));
-            document.addEventListener('mousemove', doResize);
-            document.addEventListener('mouseup', stopResize);
-            
-            // 防止选择文本
-            document.addEventListener('selectstart', (e) => {
-                if (isResizing) e.preventDefault();
-            });
-        }
+                        // 显示转诊提醒标签
+                        function showReferralAlert() {
+                            console.log('🚨 显示转诊提醒标签');
+                            let badge = document.getElementById('referral-alert-badge');
+                            console.log('转诊提醒标签元素:', badge);
 
-        // 转诊功能实现
-        
-        // 预览转诊单
-        window.previewReferral = function() {
-            console.log('🔍 预览转诊单');
-            
-            // 生成转诊单ID
-            const referralId = 'REF' + Date.now();
-            
-            // 获取当前客户ID
-            const urlParams = new URLSearchParams(window.location.search);
-            const customerId = urlParams.get('customerId') || '';
-            
-            // 构建转诊单URL
-            const referralUrl = '/referral-print?' + 
-                'id=' + encodeURIComponent(referralId) + 
-                '&customerId=' + encodeURIComponent(customerId);
-            
-            // 在新窗口中打开转诊单
-            const printWindow = window.open(referralUrl, 'referral-preview', 
-                'width=1200,height=800,scrollbars=yes,resizable=yes');
-            
-            if (printWindow) {
-                printWindow.focus();
-            } else {
-                if (typeof showMessage === 'function') {
-                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
-                } else {
-                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
-                }
-            }
-        };
+                            if (!badge) {
+                                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
 
-        // 打印转诊单
-        window.printReferral = function() {
-            console.log('🖨️ 打印转诊单');
-            
-            // 获取转诊单号
-            const referralIdElement = document.getElementById('success-referral-id');
-            const referralId = referralIdElement ? referralIdElement.textContent.trim() : 'REF' + Date.now();
-            
-            // 获取当前客户ID
-            const urlParams = new URLSearchParams(window.location.search);
-            const customerId = urlParams.get('customerId') || '';
-            
-            // 构建转诊单URL
-            const referralUrl = '/referral-print?' + 
-                'id=' + encodeURIComponent(referralId) + 
-                '&customerId=' + encodeURIComponent(customerId);
-            
-            // 在新窗口中打开转诊单并自动打印
-            const printWindow = window.open(referralUrl, 'referral-print', 
-                'width=1200,height=800,scrollbars=yes,resizable=yes');
-            
-            if (printWindow) {
-                printWindow.focus();
-                // 等待页面加载完成后自动触发打印
-                printWindow.onload = function() {
-                    setTimeout(() => {
-                        printWindow.print();
-                    }, 500);
-                };
-            } else {
-                if (typeof showMessage === 'function') {
-                    showMessage('无法打开打印窗口，请检查浏览器弹窗设置', 'warning');
-                } else {
-                    alert('无法打开打印窗口，请检查浏览器弹窗设置');
-                }
-            }
-        };
+                                // 查找客户档案标题
+                                const customerTitle = document.querySelector('h3');
+                                if (customerTitle && customerTitle.textContent.includes('客户档案')) {
+                                    console.log('找到客户档案标题，创建转诊提醒标签');
 
-        // 提交转诊
-        window.submitReferral = function() {
-            console.log('📤 提交转诊');
-            
-            // 模拟提交过程
-            const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
-            }
-            
-            setTimeout(() => {
-                // 生成转诊单号
-                const referralId = 'REF' + Date.now();
-                
-                // 关闭转诊模态框
-                const referralModal = document.getElementById('referralModal');
-                if (referralModal) {
-                    const modal = bootstrap.Modal.getInstance(referralModal);
-                    if (modal) {
-                        modal.hide();
-                    }
-                }
-                
-                // 更新成功模态框中的转诊单号
-                const successReferralId = document.getElementById('success-referral-id');
-                if (successReferralId) {
-                    successReferralId.textContent = referralId;
-                }
-                
-                // 显示成功模态框
-                const successModal = document.getElementById('successModal');
-                if (successModal) {
-                    const modal = new bootstrap.Modal(successModal);
-                    modal.show();
-                }
-                
-                // 恢复提交按钮
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
-                }
-                
-                if (typeof showMessage === 'function') {
-                    showMessage('转诊单已成功创建', 'success');
-                }
-            }, 1500);
-        };
+                                    // 创建转诊提醒标签
+                                    badge = document.createElement('span');
+                                    badge.id = 'referral-alert-badge';
+                                    badge.className = 'badge bg-danger ms-2';
+                                    badge.style.display = 'inline-block';
+                                    badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
 
-        // 初始化转诊表单
-        window.initializeReferralForm = function() {
-            // 设置默认转诊医生（从用户信息获取真实姓名）
-            const referralDoctorInput = document.getElementById('referral-doctor');
-            if (referralDoctorInput && window.user && window.user.name) {
-                // 获取真实医生姓名
-                const doctorRealName = getDoctorRealName(window.user.name);
-                referralDoctorInput.value = doctorRealName;
-            }
+                                    // 将标签添加到标题后面
+                                    customerTitle.appendChild(badge);
 
-            // 设置默认日期为明天
-            const referralDateInput = document.getElementById('referral-date');
-            if (referralDateInput) {
-                const tomorrow = new Date();
-                tomorrow.setDate(tomorrow.getDate() + 1);
-                referralDateInput.value = tomorrow.toISOString().split('T')[0];
-            }
-        };
+                                    console.log('✅ 转诊提醒标签已创建并添加');
+                                } else {
+                                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
+                                    return;
+                                }
+                            } else {
+                                badge.style.display = 'inline-block';
+                                console.log('✅ 转诊提醒标签已显示');
+                            }
 
-        // 获取医生真实姓名的映射函数
-        function getDoctorRealName(username) {
-            // 用户名到真实姓名的映射表（可以根据实际情况配置）
-            const doctorNameMapping = {
-                'dahong': '陈大宏',
-                'admin': '管理员',
-                'doctor1': '李医生',
-                'doctor2': '张医生',
-                'doctor3': '王医生',
-                '李医生': '李医生', // 如果已经是中文姓名就直接返回
-                '张医生': '张医生',
-                '王医生': '王医生',
-                '陈大宏': '陈大宏'
-            };
-            
-            // 如果在映射表中找到，返回真实姓名，否则返回原用户名
-            return doctorNameMapping[username] || username || '医生';
-        }
+                            // 添加点击事件，点击后直接跳转到转诊管理
+                            badge.style.cursor = 'pointer';
+                            badge.title = '点击查看转诊建议';
+                            badge.addEventListener('click', function () {
+                                // 切换到转诊管理选项卡
+                                const referralTab = document.querySelector('[href="#referral-tab"]');
+                                if (referralTab) {
+                                    referralTab.click();
+                                }
+                            });
+                        }
 
-        // 监听转诊模态框显示事件，初始化表单
-        document.addEventListener('DOMContentLoaded', function() {
-            const referralModal = document.getElementById('referralModal');
-            if (referralModal) {
-                referralModal.addEventListener('shown.bs.modal', function() {
-                    initializeReferralForm();
-                });
-            }
+                        // 隐藏转诊提醒标签
+                        function hideReferralAlert() {
+                            const badge = document.getElementById('referral-alert-badge');
+                            if (badge) {
+                                badge.style.display = 'none';
+                            }
+                        }
 
-            // 延迟检查转诊提醒标签，确保页面完全加载
-            setTimeout(function() {
-                checkAndShowReferralAlert();
-            }, 2000);
-        });
+                        // 生成客户手机号码二维码（异步版本）
+                        window.generatePhoneQR = async function () {
+                            try {
+                                console.log('🔄 开始生成二维码...');
 
-        // 检查客户是否需要转诊并显示提醒标签
-        function checkAndShowReferralAlert() {
-            try {
-                console.log('🔍 开始检查转诊提醒条件...');
-                
-                // 获取当前客户ID
-                const urlParams = new URLSearchParams(window.location.search);
-                const customerId = urlParams.get('customerId');
-                
-                console.log('当前客户ID:', customerId);
-                
-                if (!customerId) {
-                    console.warn('没有客户ID，跳过转诊检查');
-                    return;
-                }
+                                // 显示生成状态
+                                const generateBtn = document.querySelector('.btn-qr-generate');
+                                if (generateBtn) {
+                                    generateBtn.disabled = true;
+                                    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>生成中...';
+                                }
 
-                // 检查转诊条件
-                const needsReferral = checkReferralConditions();
-                console.log('是否需要转诊:', needsReferral);
-                
-                if (needsReferral) {
-                    console.log('✅ 客户需要转诊，显示提醒标签');
-                    showReferralAlert();
-                } else {
-                    console.log('❌ 客户不需要转诊');
-                }
-            } catch (error) {
-                console.error('检查转诊条件失败:', error);
-            }
-        }
+                                // 获取当前客户的手机号码（异步）
+                                const phoneNumber = await getCurrentCustomerPhone();
 
-        // 手动测试转诊提醒功能（调试用）
-        window.testReferralAlert = function() {
-            console.log('🧪 手动测试转诊提醒功能');
-            const urlParams = new URLSearchParams(window.location.search);
-            const customerId = urlParams.get('customerId');
-            console.log('当前客户ID:', customerId);
-            
-            // 强制显示转诊提醒标签
-            showReferralAlert();
-            
-            console.log('转诊提醒标签已强制显示');
-        };
+                                if (!phoneNumber) {
+                                    if (typeof showMessage === 'function') {
+                                        showMessage('无法获取客户手机号码，请检查客户信息', 'warning');
+                                    } else {
+                                        alert('无法获取客户手机号码，请检查客户信息');
+                                    }
+                                    return;
+                                }
 
-        // 检查转诊条件（模拟逻辑）
-        function checkReferralConditions() {
-            console.log('🩺 检查转诊条件...');
-            
-            // 获取当前客户ID
-            const urlParams = new URLSearchParams(window.location.search);
-            const customerId = urlParams.get('customerId');
-            
-            console.log('检查客户ID:', customerId);
-            
-            // 根据不同客户ID返回不同的健康状况
-            // 这些是需要转诊的客户ID列表（模拟数据）
-            const referralRequiredCustomers = {
-                '12288': { // 邹枚芳 - 高血压+血脂异常
-                    reason: '高血压3级合并血脂异常',
-                    bloodPressure: { systolic: 180, diastolic: 110 },
-                    cholesterol: 6.8,
-                    hasAbnormalFindings: true
-                },
-                '12300': { // 余卫东 - 超重+呼吸音异常  
-                    reason: 'BMI超重合并双肺呼吸音异常',
-                    bmi: 28.5,
-                    lungFindings: '双肺呼吸音稍低',
-                    hasAbnormalFindings: true
-                },
-                '12286': { // 吴少兰 - 多项异常
-                    reason: '脑血管病变合并多项异常',
-                    brainFindings: '双侧基底节区腔隙性脑梗死',
-                    hasAbnormalFindings: true
-                }
-            };
-            
-            console.log('转诊客户列表:', Object.keys(referralRequiredCustomers));
-            
-            // 如果当前客户在需要转诊的列表中
-            if (referralRequiredCustomers[customerId]) {
-                const customerData = referralRequiredCustomers[customerId];
-                console.log('找到客户数据:', customerData);
-                
-                // 检查各种异常指标
-                if (customerData.bloodPressure) {
-                    const { systolic, diastolic } = customerData.bloodPressure;
-                    console.log('血压检查:', systolic, '/', diastolic);
-                    if (systolic > 140 || diastolic > 90) {
-                        console.log('✅ 血压异常，需要转诊');
-                        return true;
-                    }
-                }
-                
-                if (customerData.cholesterol && customerData.cholesterol > 5.2) {
-                    console.log('✅ 胆固醇异常，需要转诊:', customerData.cholesterol);
-                    return true;
-                }
-                
-                if (customerData.bmi && customerData.bmi > 27) {
-                    console.log('✅ BMI异常，需要转诊:', customerData.bmi);
-                    return true;
-                }
-                
-                if (customerData.hasAbnormalFindings) {
-                    console.log('✅ 有异常发现，需要转诊');
-                    return true;
-                }
-            } else {
-                console.log('❌ 客户ID不在转诊列表中');
-            }
+                                // 生成电话链接（tel:格式）
+                                const telUrl = `tel:${phoneNumber}`;
 
-            console.log('❌ 不需要转诊');
-            return false;
-        }
+                                // 清空之前的二维码
+                                const qrContainer = document.getElementById('phone-qr-code');
+                                if (!qrContainer) {
+                                    console.error('找不到二维码容器');
+                                    return;
+                                }
 
-        // 显示转诊提醒标签
-        function showReferralAlert() {
-            console.log('🚨 显示转诊提醒标签');
-            let badge = document.getElementById('referral-alert-badge');
-            console.log('转诊提醒标签元素:', badge);
-            
-            if (!badge) {
-                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
-                
-                // 查找客户档案标题
-                const customerTitle = document.querySelector('h3');
-                if (customerTitle && customerTitle.textContent.includes('客户档案')) {
-                    console.log('找到客户档案标题，创建转诊提醒标签');
-                    
-                    // 创建转诊提醒标签
-                    badge = document.createElement('span');
-                    badge.id = 'referral-alert-badge';
-                    badge.className = 'badge bg-danger ms-2';
-                    badge.style.display = 'inline-block';
-                    badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
-                    
-                    // 将标签添加到标题后面
-                    customerTitle.appendChild(badge);
-                    
-                    console.log('✅ 转诊提醒标签已创建并添加');
-                } else {
-                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
-                    return;
-                }
-            } else {
-                badge.style.display = 'inline-block';
-                console.log('✅ 转诊提醒标签已显示');
-            }
-            
-            // 添加点击事件，点击后直接跳转到转诊管理
-            badge.style.cursor = 'pointer';
-            badge.title = '点击查看转诊建议';
-            badge.addEventListener('click', function() {
-                // 切换到转诊管理选项卡
-                const referralTab = document.querySelector('[href="#referral-tab"]');
-                if (referralTab) {
-                    referralTab.click();
-                }
-            });
-        }
+                                qrContainer.innerHTML = '';
 
-        // 隐藏转诊提醒标签
-        function hideReferralAlert() {
-            const badge = document.getElementById('referral-alert-badge');
-            if (badge) {
-                badge.style.display = 'none';
-            }
-        }
+                                // 生成新的二维码
+                                const qr = new QRCode(qrContainer, {
+                                    text: telUrl,
+                                    width: 200,
+                                    height: 200,
+                                    colorDark: "#000000",
+                                    colorLight: "#ffffff",
+                                    correctLevel: QRCode.CorrectLevel.M
+                                });
 
-        // 生成客户手机号码二维码（异步版本）
-        window.generatePhoneQR = async function() {
-            try {
-                console.log('🔄 开始生成二维码...');
-                
-                // 显示生成状态
-                const generateBtn = document.querySelector('.btn-qr-generate');
-                if (generateBtn) {
-                    generateBtn.disabled = true;
-                    generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>生成中...';
-                }
-                
-                // 获取当前客户的手机号码（异步）
-                const phoneNumber = await getCurrentCustomerPhone();
-                
-                if (!phoneNumber) {
-                    if (typeof showMessage === 'function') {
-                        showMessage('无法获取客户手机号码，请检查客户信息', 'warning');
-                    } else {
-                        alert('无法获取客户手机号码，请检查客户信息');
-                    }
-                    return;
-                }
-                
-                // 生成电话链接（tel:格式）
-                const telUrl = `tel:${phoneNumber}`;
-                
-                // 清空之前的二维码
-                const qrContainer = document.getElementById('phone-qr-code');
-                if (!qrContainer) {
-                    console.error('找不到二维码容器');
-                    return;
-                }
-                
-                qrContainer.innerHTML = '';
-                
-                // 生成新的二维码
-                const qr = new QRCode(qrContainer, {
-                    text: telUrl,
-                    width: 200,
-                    height: 200,
-                    colorDark: "#000000",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-                
-                // 显示下载按钮
-                const downloadBtn = document.querySelector('.btn-qr-download');
-                if (downloadBtn) {
-                    downloadBtn.style.display = 'inline-block';
-                }
-                
-                console.log('✅ 二维码生成成功，电话号码:', phoneNumber);
-                
-                // 不显示自动提示消息，解决问题4
-                
-            } catch (error) {
-                console.error('生成二维码失败:', error);
-                if (typeof showMessage === 'function') {
-                    showMessage('生成二维码失败: ' + error.message, 'error');
-                } else {
-                    alert('生成二维码失败');
-                }
-            } finally {
-                // 恢复生成按钮状态
-                const generateBtn = document.querySelector('.btn-qr-generate');
-                if (generateBtn) {
-                    generateBtn.disabled = false;
-                    generateBtn.innerHTML = '<i class="fas fa-qrcode me-2"></i>生成二维码';
-                }
-            }
-        };
+                                // 显示下载按钮
+                                const downloadBtn = document.querySelector('.btn-qr-download');
+                                if (downloadBtn) {
+                                    downloadBtn.style.display = 'inline-block';
+                                }
 
-        // 获取当前客户手机号码（从页面或API获取）
-        async function getCurrentCustomerPhone() {
-            try {
-                console.log('🔍 开始获取客户手机号码...');
-                
-                // 方法1: 从页面显示元素获取
-                const phoneFromPage = getPhoneFromPage();
-                if (phoneFromPage) {
-                    console.log('✅ 从页面获取到手机号:', phoneFromPage);
-                    return phoneFromPage;
-                }
-                
-                // 方法2: 如果页面没有，则从API获取
-                const urlParams = new URLSearchParams(window.location.search);
-                const customerId = urlParams.get('customerId');
-                
-                if (!customerId) {
-                    console.warn('❌ 没有客户ID，无法获取手机号码');
-                    return null;
-                }
-                
-                console.log('📞 页面没有手机号，通过API获取客户', customerId, '的手机号码');
-                
-                const phone = await getPhoneFromAPI(customerId);
-                
-                if (phone) {
-                    console.log('✅ 通过API获取到手机号:', phone);
-                    return phone;
-                } else {
-                    console.warn('❌ API未返回有效手机号码');
-                    return null;
-                }
-                
-            } catch (error) {
-                console.error('获取客户手机号码失败:', error);
-                return null;
-            }
-        }
+                                console.log('✅ 二维码生成成功，电话号码:', phoneNumber);
 
-        // 从页面获取手机号码
-        function getPhoneFromPage() {
-            // 方法1: 从特定显示元素获取
-            const phoneElements = [
-                document.getElementById('customer-phone'),
-                document.getElementById('contact-customer-phone'),
-                document.querySelector('[data-field="phone"]'),
-                document.querySelector('.customer-phone')
-            ];
-            
-            for (let element of phoneElements) {
-                if (element && element.textContent) {
-                    const phoneText = element.textContent.trim();
-                    const phonePattern = /1[3-9]\d{9}/;
-                    const match = phoneText.match(phonePattern);
-                    if (match) {
-                        console.log('从显示元素获取到手机号:', match[0]);
-                        return match[0];
-                    }
-                }
-            }
-            
-            // 方法2: 从所有表格单元格查找手机号码
-            const allCells = document.querySelectorAll('td');
-            for (let cell of allCells) {
-                const text = cell.textContent.trim();
-                const phonePattern = /^1[3-9]\d{9}$/;
-                if (phonePattern.test(text)) {
-                    console.log('从表格单元格获取到手机号:', text);
-                    return text;
-                }
-            }
-            
-            // 方法3: 从全局缓存获取
-            if (window.currentCustomerData && window.currentCustomerData.phone) {
-                const phonePattern = /1[3-9]\d{9}/;
-                const match = window.currentCustomerData.phone.match(phonePattern);
-                if (match) {
-                    console.log('从全局缓存获取到手机号:', match[0]);
-                    return match[0];
-                }
-            }
-            
-            console.log('页面中未找到手机号码');
-            return null;
-        }
+                                // 不显示自动提示消息，解决问题4
 
-        // 从API获取手机号码
-        async function getPhoneFromAPI(customerId) {
-            try {
-                const response = await fetch(`/health-record/basic-info/${customerId}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data && data.phone) {
-                        const phonePattern = /1[3-9]\d{9}/;
-                        const match = data.phone.match(phonePattern);
-                        return match ? match[0] : null;
-                    }
-                }
-                return null;
-            } catch (error) {
-                console.error('API获取客户手机号码失败:', error);
-                return null;
-            }
-        }
+                            } catch (error) {
+                                console.error('生成二维码失败:', error);
+                                if (typeof showMessage === 'function') {
+                                    showMessage('生成二维码失败: ' + error.message, 'error');
+                                } else {
+                                    alert('生成二维码失败');
+                                }
+                            } finally {
+                                // 恢复生成按钮状态
+                                const generateBtn = document.querySelector('.btn-qr-generate');
+                                if (generateBtn) {
+                                    generateBtn.disabled = false;
+                                    generateBtn.innerHTML = '<i class="fas fa-qrcode me-2"></i>生成二维码';
+                                }
+                            }
+                        };
 
-        // 下载二维码
-        window.downloadQRCode = function() {
-            try {
-                const qrCanvas = document.querySelector('#phone-qr-code canvas');
-                if (!qrCanvas) {
-                    if (typeof showMessage === 'function') {
-                        showMessage('请先生成二维码', 'warning');
-                    }
-                    return;
-                }
-                
-                // 创建下载链接
-                const link = document.createElement('a');
-                link.download = '客户拨号二维码.png';
-                link.href = qrCanvas.toDataURL();
-                
-                // 触发下载
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                if (typeof showMessage === 'function') {
-                    showMessage('二维码已下载', 'success');
-                }
-                
-            } catch (error) {
-                console.error('下载二维码失败:', error);
-                if (typeof showMessage === 'function') {
-                    showMessage('下载失败', 'error');
-                }
-            }
-        };
-    </script>
+                        // 获取当前客户手机号码（从页面或API获取）
+                        async function getCurrentCustomerPhone() {
+                            try {
+                                console.log('🔍 开始获取客户手机号码...');
 
-    <!-- 录音播放模态框 -->
-    <div class="modal fade" id="recordingPlayerModal" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="fas fa-play-circle me-2"></i>通话录音播放
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="recording-info mb-3" id="recording-info">
-                        <!-- 录音信息将通过JS动态生成 -->
-                    </div>
-                    
-                    <div class="audio-player-container">
-                        <audio id="recording-audio" controls style="width: 100%; margin-bottom: 16px;">
-                            您的浏览器不支持音频播放。
-                        </audio>
-                        
-                        <div class="player-controls">
-                            
-                            <div class="recording-actions">
-                                <button class="btn btn-outline-primary btn-sm" onclick="downloadRecording()">
-                                    <i class="fas fa-download me-1"></i>下载录音
-                                </button>
-                                <button class="btn btn-outline-info btn-sm" onclick="viewTranscription()">
-                                    <i class="fas fa-file-alt me-1"></i>查看转文字
-                                </button>
-                                <button class="btn btn-outline-success btn-sm" onclick="exportRecording()">
-                                    <i class="fas fa-file-export me-1"></i>导出
-                                </button>
+                                // 方法1: 从页面显示元素获取
+                                const phoneFromPage = getPhoneFromPage();
+                                if (phoneFromPage) {
+                                    console.log('✅ 从页面获取到手机号:', phoneFromPage);
+                                    return phoneFromPage;
+                                }
+
+                                // 方法2: 如果页面没有，则从API获取
+                                const urlParams = new URLSearchParams(window.location.search);
+                                const customerId = urlParams.get('customerId');
+
+                                if (!customerId) {
+                                    console.warn('❌ 没有客户ID，无法获取手机号码');
+                                    return null;
+                                }
+
+                                console.log('📞 页面没有手机号，通过API获取客户', customerId, '的手机号码');
+
+                                const phone = await getPhoneFromAPI(customerId);
+
+                                if (phone) {
+                                    console.log('✅ 通过API获取到手机号:', phone);
+                                    return phone;
+                                } else {
+                                    console.warn('❌ API未返回有效手机号码');
+                                    return null;
+                                }
+
+                            } catch (error) {
+                                console.error('获取客户手机号码失败:', error);
+                                return null;
+                            }
+                        }
+
+                        // 从页面获取手机号码
+                        function getPhoneFromPage() {
+                            // 方法1: 从特定显示元素获取
+                            const phoneElements = [
+                                document.getElementById('customer-phone'),
+                                document.getElementById('contact-customer-phone'),
+                                document.querySelector('[data-field="phone"]'),
+                                document.querySelector('.customer-phone')
+                            ];
+
+                            for (let element of phoneElements) {
+                                if (element && element.textContent) {
+                                    const phoneText = element.textContent.trim();
+                                    const phonePattern = /1[3-9]\d{9}/;
+                                    const match = phoneText.match(phonePattern);
+                                    if (match) {
+                                        console.log('从显示元素获取到手机号:', match[0]);
+                                        return match[0];
+                                    }
+                                }
+                            }
+
+                            // 方法2: 从所有表格单元格查找手机号码
+                            const allCells = document.querySelectorAll('td');
+                            for (let cell of allCells) {
+                                const text = cell.textContent.trim();
+                                const phonePattern = /^1[3-9]\d{9}$/;
+                                if (phonePattern.test(text)) {
+                                    console.log('从表格单元格获取到手机号:', text);
+                                    return text;
+                                }
+                            }
+
+                            // 方法3: 从全局缓存获取
+                            if (window.currentCustomerData && window.currentCustomerData.phone) {
+                                const phonePattern = /1[3-9]\d{9}/;
+                                const match = window.currentCustomerData.phone.match(phonePattern);
+                                if (match) {
+                                    console.log('从全局缓存获取到手机号:', match[0]);
+                                    return match[0];
+                                }
+                            }
+
+                            console.log('页面中未找到手机号码');
+                            return null;
+                        }
+
+                        // 从API获取手机号码
+                        async function getPhoneFromAPI(customerId) {
+                            try {
+                                const response = await fetch(`/health-record/basic-info/${customerId}`);
+                                if (response.ok) {
+                                    const data = await response.json();
+                                    if (data && data.phone) {
+                                        const phonePattern = /1[3-9]\d{9}/;
+                                        const match = data.phone.match(phonePattern);
+                                        return match ? match[0] : null;
+                                    }
+                                }
+                                return null;
+                            } catch (error) {
+                                console.error('API获取客户手机号码失败:', error);
+                                return null;
+                            }
+                        }
+
+                        // 下载二维码
+                        window.downloadQRCode = function () {
+                            try {
+                                const qrCanvas = document.querySelector('#phone-qr-code canvas');
+                                if (!qrCanvas) {
+                                    if (typeof showMessage === 'function') {
+                                        showMessage('请先生成二维码', 'warning');
+                                    }
+                                    return;
+                                }
+
+                                // 创建下载链接
+                                const link = document.createElement('a');
+                                link.download = '客户拨号二维码.png';
+                                link.href = qrCanvas.toDataURL();
+
+                                // 触发下载
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+
+                                if (typeof showMessage === 'function') {
+                                    showMessage('二维码已下载', 'success');
+                                }
+
+                            } catch (error) {
+                                console.error('下载二维码失败:', error);
+                                if (typeof showMessage === 'function') {
+                                    showMessage('下载失败', 'error');
+                                }
+                            }
+                        };
+                    </script>
+
+                    <!-- 录音播放模态框 -->
+                    <div class="modal fade" id="recordingPlayerModal" tabindex="-1">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-play-circle me-2"></i>通话录音播放
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="recording-info mb-3" id="recording-info">
+                                        <!-- 录音信息将通过JS动态生成 -->
+                                    </div>
+
+                                    <div class="audio-player-container">
+                                        <audio id="recording-audio" controls style="width: 100%; margin-bottom: 16px;">
+                                            您的浏览器不支持音频播放。
+                                        </audio>
+
+                                        <div class="player-controls">
+
+                                            <div class="recording-actions">
+                                                <button class="btn btn-outline-primary btn-sm"
+                                                    onclick="downloadRecording()">
+                                                    <i class="fas fa-download me-1"></i>下载录音
+                                                </button>
+                                                <button class="btn btn-outline-info btn-sm"
+                                                    onclick="viewTranscription()">
+                                                    <i class="fas fa-file-alt me-1"></i>查看转文字
+                                                </button>
+                                                <button class="btn btn-outline-success btn-sm"
+                                                    onclick="exportRecording()">
+                                                    <i class="fas fa-file-export me-1"></i>导出
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- 确认对话框模态框 -->
-    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header border-0 pb-2">
-                    <h6 class="modal-title fw-bold text-dark" id="confirmModalLabel">
-                        <i class="fas fa-question-circle text-warning me-2"></i>确认操作
-                    </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
-                </div>
-                <div class="modal-body py-3">
-                    <p class="mb-0 text-muted" id="confirmModalMessage">您确定要执行此操作吗？</p>
-                </div>
-                <div class="modal-footer border-0 pt-2">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-1"></i>取消
-                    </button>
-                    <button type="button" class="btn btn-primary" id="confirmModalConfirm">
-                        <i class="fas fa-check me-1"></i>确认
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+                    <!-- 确认对话框模态框 -->
+                    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header border-0 pb-2">
+                                    <h6 class="modal-title fw-bold text-dark" id="confirmModalLabel">
+                                        <i class="fas fa-question-circle text-warning me-2"></i>确认操作
+                                    </h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="关闭"></button>
+                                </div>
+                                <div class="modal-body py-3">
+                                    <p class="mb-0 text-muted" id="confirmModalMessage">您确定要执行此操作吗？</p>
+                                </div>
+                                <div class="modal-footer border-0 pt-2">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-1"></i>取消
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="confirmModalConfirm">
+                                        <i class="fas fa-check me-1"></i>确认
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-    <!-- TinyMCE 初始化脚本 -->
-    <script>
-        // TinyMCE 配置
-        const tinymceConfig = {
-            language: 'zh-Hans',
-            language_url: '/static/vendor/tinymce/langs/zh-Hans.js',
-            plugins: 'lists link image table code help wordcount',
-            toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | outdent indent | link | removeformat | help',
-            menubar: false,
-            statusbar: false,
-            height: 200,
-            resize: true,
-            branding: false,
-            promotion: false,
-            content_style: `
+                    <!-- TinyMCE 初始化脚本 -->
+                    <script>
+                        // TinyMCE 配置
+                        const tinymceConfig = {
+                            language: 'zh-Hans',
+                            language_url: '/static/vendor/tinymce/langs/zh-Hans.js',
+                            plugins: 'lists link image table code help wordcount',
+                            toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | outdent indent | link | removeformat | help',
+                            menubar: false,
+                            statusbar: false,
+                            height: 200,
+                            resize: true,
+                            branding: false,
+                            promotion: false,
+                            content_style: `
                 body { 
                     font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
                     font-size: 14px;
                     line-height: 1.4;
                 }
             `,
-            setup: function (editor) {
-                editor.on('change', function () {
-                    editor.save();
-                });
-            }
-        };
+                            setup: function (editor) {
+                                editor.on('change', function () {
+                                    editor.save();
+                                });
+                            }
+                        };
 
-        // 初始化富文本编辑器的函数
-        function initTinyMCE() {
-            // 为创建任务的备注字段初始化（兼容createTaskNotes与taskNotes）
-            if (document.getElementById('createTaskNotes') || document.getElementById('taskNotes')) {
-                tinymce.init({
-                    ...tinymceConfig,
-                    selector: '#createTaskNotes, #taskNotes',
-                    placeholder: '请描述任务的具体内容和要求...'
-                });
-            }
+                        // 初始化富文本编辑器的函数
+                        function initTinyMCE() {
+                            // 为创建任务的备注字段初始化（兼容createTaskNotes与taskNotes）
+                            if (document.getElementById('createTaskNotes') || document.getElementById('taskNotes')) {
+                                tinymce.init({
+                                    ...tinymceConfig,
+                                    selector: '#createTaskNotes, #taskNotes',
+                                    placeholder: '请描述任务的具体内容和要求...'
+                                });
+                            }
 
-            // 为创建随访记录的内容字段初始化
-            if (document.getElementById('record-content')) {
-                tinymce.init({
-                    ...tinymceConfig,
-                    selector: '#record-content',
-                    height: 250,
-                    placeholder: '请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...'
-                });
-            }
+                            // 为创建随访记录的内容字段初始化
+                            if (document.getElementById('record-content')) {
+                                tinymce.init({
+                                    ...tinymceConfig,
+                                    selector: '#record-content',
+                                    height: 250,
+                                    placeholder: '请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...'
+                                });
+                            }
 
-            // 为所有带有tinymce-editor类的textarea初始化富文本编辑器
-            const editors = document.querySelectorAll('textarea.tinymce-editor');
-            editors.forEach(editor => {
-                if (!tinymce.get(editor.id)) {
-                    tinymce.init({
-                        ...tinymceConfig,
-                        target: editor,
-                        height: 180,
-                        placeholder: editor.placeholder || '请输入内容...'
-                    });
-                }
-            });
-        }
+                            // 为所有带有tinymce-editor类的textarea初始化富文本编辑器
+                            const editors = document.querySelectorAll('textarea.tinymce-editor');
+                            editors.forEach(editor => {
+                                if (!tinymce.get(editor.id)) {
+                                    tinymce.init({
+                                        ...tinymceConfig,
+                                        target: editor,
+                                        height: 180,
+                                        placeholder: editor.placeholder || '请输入内容...'
+                                    });
+                                }
+                            });
+                        }
 
-        // 重新初始化富文本编辑器（用于动态创建的元素）
-        function reinitTinyMCE() {
-            // 只销毁非健康方案相关的编辑器实例，避免与customer-health.js冲突
-            const healthPlanEditors = document.querySelectorAll('textarea[id^="editor-"]');
-            const allEditors = tinymce.get();
-            
-            allEditors.forEach(editor => {
-                const editorId = editor.id;
-                // 只销毁非健康方案编辑器
-                if (!editorId.startsWith('editor-') && 
-                    editorId !== 'ai-script-content' && 
-                    editorId !== 'floating-script-editor') {
-                    editor.destroy();
-                }
-            });
-            
-            // 等待一小段时间后重新初始化
-            setTimeout(() => {
-                initTinyMCE();
-                
-                // 为编辑任务的备注字段初始化（如果存在）
-                if (document.getElementById('editTaskNotes')) {
-                    tinymce.init({
-                        ...tinymceConfig,
-                        selector: '#editTaskNotes',
-                        placeholder: '请描述任务的具体内容和要求...'
-                    });
-                }
-            }, 100);
-        }
+                        // 重新初始化富文本编辑器（用于动态创建的元素）
+                        function reinitTinyMCE() {
+                            // 只销毁非健康方案相关的编辑器实例，避免与customer-health.js冲突
+                            const healthPlanEditors = document.querySelectorAll('textarea[id^="editor-"]');
+                            const allEditors = tinymce.get();
 
-        // 获取富文本编辑器内容的辅助函数
-        function getTinyMCEContent(id) {
-            const editor = tinymce.get(id);
-            if (editor) {
-                return editor.getContent();
-            }
-            return document.getElementById(id)?.value || '';
-        }
+                            allEditors.forEach(editor => {
+                                const editorId = editor.id;
+                                // 只销毁非健康方案编辑器
+                                if (!editorId.startsWith('editor-') &&
+                                    editorId !== 'ai-script-content' &&
+                                    editorId !== 'floating-script-editor') {
+                                    editor.destroy();
+                                }
+                            });
 
-        // 设置富文本编辑器内容的辅助函数
-        function setTinyMCEContent(id, content) {
-            const editor = tinymce.get(id);
-            if (editor) {
-                editor.setContent(content || '');
-            } else {
-                const element = document.getElementById(id);
-                if (element) {
-                    element.value = content || '';
-                }
-            }
-        }
+                            // 等待一小段时间后重新初始化
+                            setTimeout(() => {
+                                initTinyMCE();
 
-        // 页面加载完成后初始化
-        document.addEventListener('DOMContentLoaded', function() {
-            // 延迟初始化，确保所有元素都已加载
-            setTimeout(initTinyMCE, 500);
-        });
+                                // 为编辑任务的备注字段初始化（如果存在）
+                                if (document.getElementById('editTaskNotes')) {
+                                    tinymce.init({
+                                        ...tinymceConfig,
+                                        selector: '#editTaskNotes',
+                                        placeholder: '请描述任务的具体内容和要求...'
+                                    });
+                                }
+                            }, 100);
+                        }
 
-        // 导出函数到全局作用域
-        window.reinitTinyMCE = reinitTinyMCE;
-        window.getTinyMCEContent = getTinyMCEContent;
-        window.setTinyMCEContent = setTinyMCEContent;
-    </script>
-    
-    <!-- 在其他 script 标签后添加 -->
-    <script src="/static/js/followup-call-operations.js"></script>
+                        // 获取富文本编辑器内容的辅助函数
+                        function getTinyMCEContent(id) {
+                            const editor = tinymce.get(id);
+                            if (editor) {
+                                return editor.getContent();
+                            }
+                            return document.getElementById(id)?.value || '';
+                        }
+
+                        // 设置富文本编辑器内容的辅助函数
+                        function setTinyMCEContent(id, content) {
+                            const editor = tinymce.get(id);
+                            if (editor) {
+                                editor.setContent(content || '');
+                            } else {
+                                const element = document.getElementById(id);
+                                if (element) {
+                                    element.value = content || '';
+                                }
+                            }
+                        }
+
+                        // 页面加载完成后初始化
+                        document.addEventListener('DOMContentLoaded', function () {
+                            // 延迟初始化，确保所有元素都已加载
+                            setTimeout(initTinyMCE, 500);
+                        });
+
+                        // 导出函数到全局作用域
+                        window.reinitTinyMCE = reinitTinyMCE;
+                        window.getTinyMCEContent = getTinyMCEContent;
+                        window.setTinyMCEContent = setTinyMCEContent;
+
+                        // 多条随访任务提醒功能
+                        window.checkMultipleTasksAlert = function (tasks) {
+                            try {
+                                console.log('🔍 检查多条随访任务提醒...');
+
+                                if (!tasks || !Array.isArray(tasks) || tasks.length === 0) {
+                                    console.log('没有任务数据，隐藏提醒');
+                                    hideMultipleTasksAlert();
+                                    return;
+                                }
+
+                                // 按日期分组任务
+                                const tasksByDate = {};
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+
+                                tasks.forEach(task => {
+                                    if (!task.startDateTime) return;
+
+                                    const taskDate = new Date(task.startDateTime);
+                                    taskDate.setHours(0, 0, 0, 0);
+
+                                    // 只检查今天及以后的任务
+                                    if (taskDate >= today) {
+                                        const dateKey = taskDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
+
+                                        if (!tasksByDate[dateKey]) {
+                                            tasksByDate[dateKey] = [];
+                                        }
+                                        tasksByDate[dateKey].push(task);
+                                    }
+                                });
+
+                                console.log('按日期分组的任务:', tasksByDate);
+
+                                // 查找有多条任务的日期
+                                const multipleTasksDates = Object.keys(tasksByDate).filter(dateKey => {
+                                    return tasksByDate[dateKey].length > 1;
+                                });
+
+                                if (multipleTasksDates.length > 0) {
+                                    // 显示最早有多条任务的日期
+                                    const earliestDate = multipleTasksDates.sort()[0];
+                                    const taskCount = tasksByDate[earliestDate].length;
+
+                                    console.log(`✅ 发现多条任务: ${earliestDate} 有 ${taskCount} 条任务`);
+                                    showMultipleTasksAlert(earliestDate, taskCount);
+                                } else {
+                                    console.log('❌ 没有发现多条任务的日期');
+                                    hideMultipleTasksAlert();
+                                }
+
+                            } catch (error) {
+                                console.error('检查多条随访任务失败:', error);
+                                hideMultipleTasksAlert();
+                            }
+                        };
+
+                        // 显示多条任务提醒
+                        function showMultipleTasksAlert(dateString, taskCount) {
+                            const alertElement = document.getElementById('multiple-tasks-alert');
+                            const dateElement = document.getElementById('alert-date');
+                            const countElement = document.getElementById('alert-count');
+
+                            if (!alertElement || !dateElement || !countElement) {
+                                console.error('找不到提醒消息元素');
+                                return;
+                            }
+
+                            // 格式化日期显示
+                            const date = new Date(dateString);
+                            const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+                            // 更新内容
+                            dateElement.textContent = formattedDate;
+                            countElement.textContent = taskCount;
+
+                            // 显示提醒
+                            alertElement.style.display = 'block';
+                            alertElement.classList.add('show');
+
+                            console.log(`📢 显示多条任务提醒: ${formattedDate} 有 ${taskCount} 条任务`);
+                        }
+
+                        // 隐藏多条任务提醒
+                        function hideMultipleTasksAlert() {
+                            const alertElement = document.getElementById('multiple-tasks-alert');
+                            if (alertElement) {
+                                alertElement.style.display = 'none';
+                                alertElement.classList.remove('show');
+                                console.log('📢 隐藏多条任务提醒');
+                            }
+                        }
+
+                        // 测试多条任务提醒功能（调试用）
+                        window.testMultipleTasksAlert = function () {
+                            console.log('🧪 测试多条任务提醒功能');
+
+                            // 创建模拟任务数据
+                            const today = new Date();
+                            const tomorrow = new Date(today);
+                            tomorrow.setDate(tomorrow.getDate() + 1);
+
+                            const mockTasks = [
+                                {
+                                    id: 1,
+                                    startDateTime: today.toISOString(),
+                                    status: 'pending',
+                                    dict_id: 1
+                                },
+                                {
+                                    id: 2,
+                                    startDateTime: today.toISOString(),
+                                    status: 'pending',
+                                    dict_id: 2
+                                },
+                                {
+                                    id: 3,
+                                    startDateTime: tomorrow.toISOString(),
+                                    status: 'pending',
+                                    dict_id: 1
+                                }
+                            ];
+
+                            console.log('模拟任务数据:', mockTasks);
+                            window.checkMultipleTasksAlert(mockTasks);
+                        };
+
+                        // 导出到全局作用域
+                        window.showMultipleTasksAlert = showMultipleTasksAlert;
+                        window.hideMultipleTasksAlert = hideMultipleTasksAlert;
+                    </script>
+
+                    <!-- 在其他 script 标签后添加 -->
+                    <script src="/static/js/followup-call-operations.js"></script>
 </body>
 
 </html>
