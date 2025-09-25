@@ -6,30 +6,153 @@
     <title>随访任务类别设置 - 健康管理系统</title>
     
     <!-- Bootstrap CSS -->
-    <link href="/css/libs/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome 6.7.2 -->
-    <link rel="stylesheet" href="/css/libs/font-awesome/css/all.min.css">
+    <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <!-- 自定义样式 -->
     <link rel="stylesheet" href="/css/followup-task-dict-settings.css">
+    
+    <style>
+      /* 确保 header 不被隐藏 */
+      .navbar {
+        display: block !important;
+      }
+
+      .li-list li {
+        margin: 10px 0;
+      }
+
+      .li-list li button {
+        border: none;
+      }
+
+      .error-color {
+        color: var(--bs-form-invalid-color);
+      }
+
+      .error-bs {
+        color: #007bff;
+      }
+
+      .border-node {
+        border: none;
+        background: none;
+      }
+    </style>
 </head>
-<body>
-    <!-- 导航栏 -->
-    <%- include('partials/navigation', { currentPage: 'followup-task-dict-settings', user: user, session: session }) %>
+<body class="bg-light">
+    <!-- Session数据容器 -->
+    <div id="session-data" 
+         data-position-id="<%= session.positionId %>"
+         data-user-id="<%= session.userId %>"
+         style="display:none;">
+    </div>
+    
+    <!-- 引入公共头部文件 -->
+    <%- include('header', { path: typeof path === 'string' ? path : '/followup-task-dict-settings' }) %>
 
-    <!-- 主内容区域 -->
-    <div class="container-fluid py-4">
-        <div class="row">
-            <div class="col-12">
-                <!-- 页面标题 -->
-                <div class="page-header mb-4">
-                    <h2 class="page-title">
-                        <i class="fas fa-cog me-3"></i>随访任务类别设置
-                    </h2>
-                    <p class="page-subtitle text-muted">管理随访任务的类别、图标和颜色设置</p>
-                </div>
+    <div class="d-flex min-vh-100">
+      <!-- 左侧导航栏 -->
+      <nav class="col-md-3 bg-white border-end border-secondary py-4 px-3">
+        <ul class="list-unstyled li-list">
+          <li>
+            <button
+              id="checkin-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              打卡类型
+            </button>
+          </li>
+          <li>
+            <button
+              id="checkin-unit-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              对应单位
+            </button>
+          </li>
+          <li>
+            <button
+              id="checkin-interval-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              打卡时长
+            </button>
+          </li>
+          <li>
+            <button
+              id="groups-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              集团
+            </button>
+          </li>
+          <li>
+            <button
+              id="campus-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              院区
+            </button>
+          </li>
+          <li>
+            <button
+              id="department-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              部门
+            </button>
+          </li>
+          <li>
+            <button
+              id="position-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              职务
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-module-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              管理模块
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              建议类型
+            </button>
+          </li>
+          <li>
+            <button
+              id="advice-module-advice-type-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              建议类型-管理模块关联表
+            </button>
+          </li>
+          <li>
+            <button
+              id="followup-task-dict-settings-link"
+              class="btn btn-outline-primary w-100 text-start d-block py-2 rounded active:bg-indigo-600 active:text-white"
+            >
+              随访任务类别设置
+            </button>
+          </li>
+        </ul>
+      </nav>
 
+      <!-- 右侧内容区域 -->
+      <div class="col-md-9 py-4 px-4">
+        <h1 id="followup-task-dict-settings-title" class="text-2xl font-bold mb-4">随访任务类别设置</h1>
+        
+        <p class="text-muted mb-4">管理随访任务的类别、图标和颜色设置</p>
 
-                <!-- 现有类别列表 -->
+        <!-- 现有类别列表 -->
                 <div class="card list-card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="card-title mb-0">
@@ -78,8 +201,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
+      </div>
     </div>
 
     <!-- 创建/编辑任务类别模态框 -->
@@ -296,7 +418,10 @@
     </div>
 
     <!-- Bootstrap JS -->
-    <script src="/css/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Setup.js for navigation functionality -->
+    <script src="/static/js/Setup.js"></script>
     
     <style>
         /* 颜色选择器样式 */
