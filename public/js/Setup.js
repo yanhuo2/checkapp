@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const adviceModuleLink = document.getElementById('advice-module-link');
     const adviceTypeLink = document.getElementById('advice-type-link');
     const adviceModuleAdviceTypeLink = document.getElementById('advice-module-advice-type-link');
+    const followupTaskDictSettingsLink = document.getElementById('followup-task-dict-settings-link');
 
     const sectionTitle = document.getElementById('department-title');
     const dataTableBody = document.getElementById('data-table-body');
@@ -42,6 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
     adviceModuleLink.addEventListener('click', () => loadSection('advice-module'));
     adviceTypeLink.addEventListener('click', () => loadSection('advice-type'));
     adviceModuleAdviceTypeLink.addEventListener('click', () => loadSection('advice-module-advice-type'));
+    followupTaskDictSettingsLink.addEventListener('click', () => {
+        // 跳转到随访任务类别设置页面
+        window.location.href = '/followup-task-dict-settings';
+    });
 
 
     // 建议类型id 名称映射
@@ -167,7 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('position-link'),
             document.getElementById('advice-module-link'),
             document.getElementById('advice-type-link'),
-            document.getElementById('advice-module-advice-type-link')
+            document.getElementById('advice-module-advice-type-link'),
+            document.getElementById('followup-task-dict-settings-link')
         ];
 
         allLinks.forEach(link => {

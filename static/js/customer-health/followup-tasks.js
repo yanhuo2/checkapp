@@ -27,7 +27,7 @@ async function loadFollowupTasks() {
 
         const tasks = await response.json();
         console.log('✅ 获取到的任务数据:', tasks.length, '个任务:', tasks);
-        
+
         // 缓存任务数据
         currentTasksData = tasks;
 
@@ -39,7 +39,7 @@ async function loadFollowupTasks() {
 
         tasks.forEach(task => {
             const startTime = new Date(task.startDateTime);
-            
+
             // 根据任务状态优先分类
             if (task.status === 'completed' || task.status === 'cancelled') {
                 completedTasks.push(task);
@@ -64,7 +64,7 @@ async function loadFollowupTasks() {
         console.log('  - 待办任务:', recentTasks.length, '个 -> recent-tasks-list');
         console.log('  - 未来任务:', futureTasks.length, '个 -> future-tasks-list');
         console.log('  - 已完成任务:', completedTasks.length, '个 -> call-records-list');
-        
+
         renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
         renderTaskList(futureTasks, 'future-tasks-list', 'future');
         renderTaskList(completedTasks, 'call-records-list', 'completed');
@@ -72,6 +72,11 @@ async function loadFollowupTasks() {
         // 更新导航计数
         updateTaskNavigationCounts(recentTasks.length, futureTasks.length, completedTasks.length);
         console.log('✅ 任务列表渲染完成');
+
+        // 检查多条随访任务提醒
+        if (typeof window.checkMultipleTasksAlert === 'function') {
+            window.checkMultipleTasksAlert(tasks);
+        }
 
         // 加载随访统计数据
         await loadFollowupStatistics(customerId);
@@ -93,26 +98,26 @@ async function viewTaskDetails(taskId) {
         if (!currentTasksData || currentTasksData.length === 0) {
             await loadFollowupTasks();
         }
-        
+
         // 确保taskId是数字类型
         const numericTaskId = parseInt(taskId);
         if (!numericTaskId || isNaN(numericTaskId)) {
             throw new Error(`无效的任务ID: ${taskId}`);
         }
-        
+
         // 从缓存中查找任务
         let task = currentTasksData.find(t => t.id === numericTaskId);
-        
+
         if (!task) {
             // 类型转换相等
             task = currentTasksData.find(t => parseInt(t.id) === numericTaskId);
         }
-        
+
         if (!task) {
             // 字符串比较
             task = currentTasksData.find(t => t.id.toString() === taskId.toString());
         }
-        
+
         if (!task) {
             // 如果缓存中没有，从API获取
             const response = await fetch(`/followup-task/${numericTaskId}`);
@@ -121,14 +126,14 @@ async function viewTaskDetails(taskId) {
             }
             task = await response.json();
         }
-        
+
         if (!task) {
             throw new Error('任务不存在或数据为空');
         }
-        
+
         // 显示任务详情模态框
         showTaskDetailModal(task, true);
-        
+
     } catch (error) {
         console.error('查看任务详情失败:', error);
         if (typeof showMessage === 'function') {
@@ -154,10 +159,10 @@ async function executeTaskInPlace(taskId) {
             }
             task = await response.json();
         }
-        
+
         // 显示随访方式选择模态框
         showFollowupExecutionModal(task);
-        
+
     } catch (error) {
         console.error('执行任务失败:', error);
         showMessage('执行任务失败：' + error.message, 'error');
@@ -174,16 +179,16 @@ function showFollowupExecutionModal(task) {
         createFollowupExecutionModal();
         modal = document.getElementById('followupExecutionModal');
     }
-    
+
     // 填充任务信息
     document.getElementById('execution-task-type').textContent = task.followup_type_name || '随访任务';
     document.getElementById('execution-task-notes').textContent = task.notes || '无';
     document.getElementById('execution-task-start-time').textContent = task.startDateTime ? formatDateTime(task.startDateTime) : '未设置';
     document.getElementById('execution-task-end-time').textContent = task.endDateTime ? formatDateTime(task.endDateTime) : '未设置';
-    
+
     // 存储当前任务ID
     modal.setAttribute('data-task-id', task.id);
-    
+
     // 显示模态框
     const bootstrapModal = new bootstrap.Modal(modal);
     bootstrapModal.show();
@@ -203,7 +208,7 @@ function getCustomerIdFromUrl() {
 async function loadFollowupStatistics(customerId) {
     try {
         console.log('🔍 加载随访统计数据，客户ID:', customerId);
-        
+
         const response = await fetch(`/api/followup-record/statistics/customer/${customerId}`);
         if (!response.ok) {
             throw new Error(`获取统计数据失败: ${response.status}`);
@@ -243,7 +248,7 @@ function updateStatisticsDisplay(statistics) {
     if (totalDurationElement) {
         const hours = Math.floor(statistics.totalDurationMinutes / 60);
         const minutes = Math.round(statistics.totalDurationMinutes % 60);
-        
+
         if (hours > 0) {
             totalDurationElement.textContent = `${hours}h${minutes}m`;
         } else {
@@ -308,11 +313,11 @@ function generateTaskCard(task, type) {
     const now = new Date();
     const startTime = new Date(task.startDateTime);
     const endTime = task.endDateTime ? new Date(task.endDateTime) : null;
-    
+
     // 计算时间状态
     let timeStatus = '';
     let timeClass = '';
-    
+
     if (type === 'completed') {
         timeClass = 'text-success';
         timeStatus = '已完成';
@@ -370,7 +375,7 @@ function generateTaskCard(task, type) {
  */
 function generateTaskActionButtons(task, type) {
     const taskId = task.id;
-    
+
     if (type === 'completed') {
         return `
             <button class="btn btn-outline-info btn-sm task-view-details-btn" data-task-id="${taskId}" data-action="view-details">
@@ -417,7 +422,7 @@ function getEmptyTasksHTML(type) {
         future: { icon: 'fas fa-clock', title: '暂无未来任务', desc: '当前没有计划中的随访任务' },
         completed: { icon: 'fas fa-check-circle', title: '暂无已完成任务', desc: '当前没有已完成的随访任务' }
     };
-    
+
     const msg = messages[type];
     return `
         <div class="empty-tasks-state">
@@ -452,7 +457,7 @@ function getPriorityText(priority) {
 }
 
 // 调试函数
-window.debugFollowupTasks = function() {
+window.debugFollowupTasks = function () {
     console.log('🐛 调试随访任务系统:');
     console.log('1. 客户ID:', getCustomerIdFromUrl());
     console.log('2. DOM容器检查:');
@@ -488,15 +493,15 @@ async function updateTaskStatus(taskId, newStatus) {
 
         const result = await response.json();
         console.log('✅ 任务状态更新成功:', taskId, '->', newStatus);
-        
+
         // 显示成功消息
         if (typeof showMessage === 'function') {
             showMessage('任务状态更新成功', 'success');
         }
-        
+
         // 重新加载任务列表以反映状态变化
         await loadFollowupTasks();
-        
+
     } catch (error) {
         console.error('更新任务状态失败:', error);
         if (typeof showMessage === 'function') {
@@ -504,7 +509,7 @@ async function updateTaskStatus(taskId, newStatus) {
         } else {
             alert('更新任务状态失败：' + error.message);
         }
-        
+
         // 恢复原状态
         const selectElement = document.querySelector(`[data-task-id="${taskId}"]`);
         if (selectElement) {

@@ -36,6 +36,11 @@
             // 缓存任务数据供模态框使用（确保即使为空数组也进行缓存）
             window.currentTaskData = tasks || [];
 
+            // 检查多条随访任务提醒
+            if (typeof window.checkMultipleTasksAlert === 'function') {
+                window.checkMultipleTasksAlert(tasks);
+            }
+
             // 调用统一的任务渲染函数
             loadAndRenderTasks();
 
@@ -164,7 +169,7 @@
         }
 
         // TCCC 现在改为延迟初始化，仅在用户点击拨号按钮时才初始化
-        
+
         // 重新初始化富文本编辑器（为新创建的textarea元素）
         setTimeout(() => {
             if (typeof window.reinitTinyMCE === 'function') {
@@ -172,7 +177,7 @@
             } else if (typeof window.initTinyMCE === 'function') {
                 window.initTinyMCE();
             }
-            
+
             // 设置默认执行人员为当前用户
             setDefaultStaffToCurrentUser();
         }, 100);
@@ -202,7 +207,7 @@
         const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
         container.innerHTML = taskCardsHTML;
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
-        
+
         // 加载人员列表到下拉框（使用延迟确保DOM完全渲染）
         setTimeout(async () => {
             if (window.loadStaffToSelect) {
@@ -1366,7 +1371,7 @@
         showBootstrapConfirm(
             '确定要删除这个任务吗？此操作不可撤销。',
             '删除任务',
-            async function() {
+            async function () {
                 await performDeleteTask(taskId);
             }
         );
@@ -2758,12 +2763,12 @@
      * @param {Function} onConfirm - 确认回调函数
      * @param {Function} onCancel - 取消回调函数（可选）
      */
-    window.showBootstrapConfirm = function(message, title = '确认操作', onConfirm = null, onCancel = null) {
+    window.showBootstrapConfirm = function (message, title = '确认操作', onConfirm = null, onCancel = null) {
         const modal = document.getElementById('confirmModal');
         const titleElement = document.getElementById('confirmModalLabel');
         const messageElement = document.getElementById('confirmModalMessage');
         const confirmButton = document.getElementById('confirmModalConfirm');
-        
+
         if (!modal || !titleElement || !messageElement || !confirmButton) {
             console.error('确认对话框元素未找到，使用原生confirm');
             return confirm(message);
@@ -2778,12 +2783,12 @@
         confirmButton.parentNode.replaceChild(newConfirmButton, confirmButton);
 
         // 添加确认按钮事件
-        newConfirmButton.addEventListener('click', function() {
+        newConfirmButton.addEventListener('click', function () {
             // 先执行回调
             if (onConfirm) {
                 onConfirm();
             }
-            
+
             // 然后关闭模态框
             try {
                 const bootstrapModal = bootstrap.Modal.getInstance(modal);
@@ -2794,11 +2799,11 @@
                     modal.style.display = 'none';
                     modal.classList.remove('show');
                     modal.setAttribute('aria-hidden', 'true');
-                    
+
                     // 移除背景遮罩
                     const backdrops = document.querySelectorAll('.modal-backdrop');
                     backdrops.forEach(backdrop => backdrop.remove());
-                    
+
                     // 恢复body滚动
                     document.body.classList.remove('modal-open');
                     document.body.style.paddingRight = '';
@@ -2831,13 +2836,13 @@
      * @param {string} message - 警告消息
      * @param {string} title - 对话框标题
      */
-    window.showBootstrapAlert = function(message, title = '提示') {
+    window.showBootstrapAlert = function (message, title = '提示') {
         const modal = document.getElementById('confirmModal');
         const titleElement = document.getElementById('confirmModalLabel');
         const messageElement = document.getElementById('confirmModalMessage');
         const confirmButton = document.getElementById('confirmModalConfirm');
         const footer = modal.querySelector('.modal-footer');
-        
+
         if (!modal || !titleElement || !messageElement || !confirmButton) {
             console.error('确认对话框元素未找到，使用原生alert');
             alert(message);
@@ -2853,7 +2858,7 @@
         if (cancelButton) {
             cancelButton.style.display = 'none';
         }
-        
+
         // 修改确认按钮文字
         confirmButton.innerHTML = '<i class="fas fa-check me-1"></i>确定';
 
@@ -2862,7 +2867,7 @@
         confirmButton.parentNode.replaceChild(newConfirmButton, confirmButton);
 
         // 添加确认按钮事件
-        newConfirmButton.addEventListener('click', function() {
+        newConfirmButton.addEventListener('click', function () {
             try {
                 const bootstrapModal = bootstrap.Modal.getInstance(modal);
                 if (bootstrapModal) {
@@ -2872,11 +2877,11 @@
                     modal.style.display = 'none';
                     modal.classList.remove('show');
                     modal.setAttribute('aria-hidden', 'true');
-                    
+
                     // 移除背景遮罩
                     const backdrops = document.querySelectorAll('.modal-backdrop');
                     backdrops.forEach(backdrop => backdrop.remove());
-                    
+
                     // 恢复body滚动
                     document.body.classList.remove('modal-open');
                     document.body.style.paddingRight = '';
@@ -2923,7 +2928,7 @@
      */
     window.executePhoneCall = function (taskId) {
         console.log('直接拨打电话:', taskId);
-        
+
         // 查找任务数据
         const task = window.currentTaskData ?
             window.currentTaskData.find(t => t.id == taskId) : null;
@@ -4296,7 +4301,7 @@
         showBootstrapConfirm(
             '确定要重置转文字内容吗？所有修改将丢失。',
             '重置转文字',
-            function() {
+            function () {
                 const editor = document.getElementById('transcription-editor');
                 if (editor && currentRecording) {
                     editor.value = currentRecording.transcriptionText;
@@ -4565,21 +4570,21 @@
             return textarea ? (textarea.value || '') : '';
         }
     }
-    
+
     // ============= 内联记录表单功能 =============
-    
+
     /**
      * 提交内联随访记录
      */
-    window.submitInlineRecord = async function(taskId) {
+    window.submitInlineRecord = async function (taskId) {
         console.log('提交内联随访记录，任务ID:', taskId);
-        
+
         const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (!form) {
             showMessage('无法找到表单', 'error');
             return;
         }
-        
+
         // 获取表单数据（手动获取，避免FormData构造错误）
         const contactMethod = form.querySelector('select[name="contactMethod"]')?.value;
         const contactResult = form.querySelector('select[name="contactResult"]')?.value;
@@ -4600,20 +4605,20 @@
                 content = contentTextarea.value?.trim();
             }
         }
-        
+
         // 验证必填字段
         if (!contactResult || !content || !staffId) {
             showMessage('请填写联系结果、随访内容和执行人员', 'error');
             return;
         }
-        
+
         // 获取客户ID
         const customerId = getCustomerIdFromUrl();
         if (!customerId) {
             showMessage('无法获取客户ID', 'error');
             return;
         }
-        
+
         // 构建数据
         const recordData = {
             customer_id: parseInt(customerId),
@@ -4623,21 +4628,21 @@
             contact_result: contactResult,
             content: content
         };
-        
+
         // 可选字段
         if (customerCooperation) {
             recordData.customer_cooperation = parseInt(customerCooperation);
         }
-        
+
         console.log('准备提交的随访记录数据:', recordData);
-        
+
         try {
             // 显示加载状态
             const submitBtn = form.querySelector('button[onclick*="submitInlineRecord"]');
             const originalText = submitBtn.innerHTML;
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>保存中...';
             submitBtn.disabled = true;
-            
+
             const response = await fetch('/api/followup-record', {
                 method: 'POST',
                 headers: {
@@ -4645,35 +4650,35 @@
                 },
                 body: JSON.stringify(recordData)
             });
-            
+
             if (response.ok) {
                 const result = await response.json();
                 console.log('随访记录创建成功:', result);
                 showMessage('随访记录创建成功', 'success');
-                
+
                 // 清空表单
                 form.reset();
-                
+
                 // 刷新数据
                 if (typeof window.refreshFollowupData === 'function') {
                     setTimeout(async () => {
                         await window.refreshFollowupData();
                     }, 500);
                 }
-                
+
             } else {
                 const errorData = await response.json().catch(() => ({}));
                 throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
             }
-            
+
             // 恢复按钮状态
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
-            
+
         } catch (error) {
             console.error('创建随访记录失败:', error);
             showMessage(`创建随访记录失败: ${error.message}`, 'error');
-            
+
             // 恢复按钮状态
             const submitBtn = form.querySelector('button[onclick*="submitInlineRecord"]');
             if (submitBtn) {
@@ -4682,42 +4687,42 @@
             }
         }
     };
-    
+
     /**
      * 清空内联表单
      */
-    window.clearInlineForm = function(taskId) {
+    window.clearInlineForm = function (taskId) {
         console.log('清空内联表单，任务ID:', taskId);
-        
+
         const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (form) {
             showBootstrapConfirm(
                 '确定要清空当前表单内容吗？',
                 '清空表单',
-                function() {
+                function () {
                     form.reset();
-                
-                // 重新设置默认值
-                const contactMethodSelect = form.querySelector('select[name="contactMethod"]');
-                if (contactMethodSelect) {
-                    contactMethodSelect.value = 'phone';
-                }
-                
-                // 如果富文本编辑器存在，也需要清空
-                const contentTextarea = form.querySelector('textarea[name="content"]');
-                if (contentTextarea && typeof tinymce !== 'undefined') {
-                    const editor = tinymce.get(contentTextarea.id);
-                    if (editor) {
-                        editor.setContent('');
+
+                    // 重新设置默认值
+                    const contactMethodSelect = form.querySelector('select[name="contactMethod"]');
+                    if (contactMethodSelect) {
+                        contactMethodSelect.value = 'phone';
                     }
-                }
-                
-                // 重新设置默认执行人员
-                setTimeout(async () => {
-                    await setDefaultStaffToCurrentUser();
-                }, 100);
-                
-                showMessage('表单已清空', 'info');
+
+                    // 如果富文本编辑器存在，也需要清空
+                    const contentTextarea = form.querySelector('textarea[name="content"]');
+                    if (contentTextarea && typeof tinymce !== 'undefined') {
+                        const editor = tinymce.get(contentTextarea.id);
+                        if (editor) {
+                            editor.setContent('');
+                        }
+                    }
+
+                    // 重新设置默认执行人员
+                    setTimeout(async () => {
+                        await setDefaultStaffToCurrentUser();
+                    }, 100);
+
+                    showMessage('表单已清空', 'info');
                 }
             );
         } else {
@@ -4725,7 +4730,7 @@
             showMessage('清空失败，未找到对应的表单', 'error');
         }
     };
-    
+
     /**
      * 获取当前用户信息
      */
@@ -4735,7 +4740,7 @@
             if (window.currentUser) {
                 return window.currentUser;
             }
-            
+
             // 从API获取
             const response = await fetch('/api/users/current');
             if (response.ok) {
@@ -4751,7 +4756,7 @@
             throw error;
         }
     }
-    
+
     /**
      * 设置默认执行人员为当前用户
      */
@@ -4762,14 +4767,14 @@
                 console.warn('无法获取当前用户信息');
                 return false;
             }
-            
+
             const userId = currentUser.ID || currentUser.id;
             console.log('🔧 开始设置默认执行人员:', currentUser.real_name || currentUser.name, userId);
-            
+
             // 获取所有需要设置的下拉框
             const staffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
             console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
-            
+
             let setCount = 0;
             staffSelects.forEach((select, index) => {
                 if (select.value === '' || select.value === null) {
@@ -4781,7 +4786,7 @@
                     console.log(`✅ 第${index + 1}个下拉框已设置为当前用户`);
                 }
             });
-            
+
             console.log(`🎯 成功设置 ${setCount} 个下拉框为当前用户`);
             return setCount > 0;
         } catch (error) {
@@ -4789,7 +4794,7 @@
             return false;
         }
     }
-    
+
     function getCustomerIdFromUrl() {
         const urlParams = new URLSearchParams(window.location.search);
         return parseInt(urlParams.get('customerId')) || window.currentCustomerId;
@@ -4798,17 +4803,17 @@
     /**
      * 切换任务卡片的折叠状态
      */
-    window.toggleTaskCard = function(taskId) {
+    window.toggleTaskCard = function (taskId) {
         const card = document.querySelector(`.task-record-card[data-task-id="${taskId}"]`);
         if (!card) {
             console.error('任务卡片未找到:', taskId);
             return;
         }
-        
+
         const isCollapsed = card.classList.contains('collapsed');
         const collapseIcon = card.querySelector('.collapse-toggle i');
         const collapsibleContents = card.querySelectorAll('.collapsible-content');
-        
+
         if (isCollapsed) {
             // 展开
             card.classList.remove('collapsed');
@@ -4827,22 +4832,22 @@
             });
         }
     };
-    
+
     /**
      * 加载人员列表到下拉框
      */
-    window.loadStaffToSelect = async function() {
+    window.loadStaffToSelect = async function () {
         try {
             console.log('🔍 开始加载人员列表...');
-            
+
             const response = await fetch('/api/users');
             if (!response.ok) {
                 throw new Error('获取人员列表失败');
             }
-            
+
             const result = await response.json();
             console.log('📋 原始API响应:', result);
-            
+
             // 检查不同的数据结构
             let users = [];
             if (Array.isArray(result)) {
@@ -4855,10 +4860,10 @@
                 console.warn('⚠️ 无法解析用户数据结构:', result);
                 users = [];
             }
-            
+
             console.log('✅ 获取到人员列表:', users.length, '个用户');
             console.log('用户数据详情:', users.slice(0, 3)); // 只显示前3个用户避免日志过长
-            
+
             // 获取当前用户（多重后备）
             let currentUser = null;
             try {
@@ -4884,22 +4889,22 @@
             } catch (error) {
                 console.warn('获取当前用户失败:', error);
             }
-            
+
             // 更新所有执行人员下拉框（包括内联表单的）
             const staffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
             console.log('📝 找到执行人员下拉框:', staffSelects.length, '个');
-            
+
             // 等待一下确保DOM更新完成
             setTimeout(() => {
                 const updatedStaffSelects = document.querySelectorAll('select[name="staffId"], #inline-staff, #record-staff');
                 console.log('📝 延迟后找到执行人员下拉框:', updatedStaffSelects.length, '个');
             }, 500);
-            
+
             if (staffSelects.length === 0) {
                 console.warn('⚠️ 没有找到执行人员下拉框，可能DOM还未加载完成');
                 return;
             }
-            
+
             staffSelects.forEach((select, index) => {
                 const optionsHTML = '<option value="">请选择执行人员</option>' +
                     users.map(user => {
@@ -4908,9 +4913,9 @@
                         const isSelected = currentUser && (currentUser.ID == userId || currentUser.id == userId);
                         return `<option value="${userId}" ${isSelected ? 'selected' : ''}>${userName}</option>`;
                     }).join('');
-                
+
                 select.innerHTML = optionsHTML;
-                
+
                 // 强制设置选中（再次兜底）
                 if (currentUser) {
                     const cid = currentUser.ID || currentUser.id;
@@ -4919,7 +4924,7 @@
                         // 触发change事件确保UI更新
                         const event = new Event('change', { bubbles: true });
                         select.dispatchEvent(event);
-                        
+
                         // 再次确认是否选中成功
                         setTimeout(() => {
                             if (select.value !== String(cid)) {
@@ -4931,12 +4936,12 @@
                 }
                 console.log(`✅ 第${index + 1}个下拉框更新完成，默认选中:`, currentUser?.real_name || currentUser?.name || '无');
             });
-            
+
             // 延迟一点时间再次确保设置默认用户
             setTimeout(async () => {
                 await setDefaultStaffToCurrentUser();
             }, 300);
-            
+
         } catch (error) {
             console.error('❌ 加载人员列表失败:', error);
             // 显示错误时保持默认选项
@@ -4946,26 +4951,26 @@
             });
         }
     };
-    
+
     // ============= 编辑随访记录功能 =============
-    
+
     /**
      * 编辑随访记录
      */
-    window.editFollowupRecord = async function(recordId) {
+    window.editFollowupRecord = async function (recordId) {
         console.log('编辑随访记录，ID:', recordId);
-        
+
         try {
             // 隐藏表格，显示编辑表单
             const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
             if (recordCard) {
                 const table = recordCard.querySelector('.field-table');
                 const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
-                
+
                 if (table && editForm) {
                     table.style.display = 'none';
                     editForm.style.display = 'block';
-                    
+
                     // 加载人员选项到编辑表单
                     await loadStaffToEditForm(recordId);
                 }
@@ -4975,27 +4980,27 @@
             showMessage('编辑失败: ' + error.message, 'error');
         }
     };
-    
+
     /**
      * 隐藏编辑表单
      */
-    window.hideEditForm = function(recordId) {
+    window.hideEditForm = function (recordId) {
         const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
         if (recordCard) {
             const table = recordCard.querySelector('.field-table');
             const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
-            
+
             if (table && editForm) {
                 table.style.display = 'table';
                 editForm.style.display = 'none';
             }
         }
     };
-    
+
     /**
      * 保存编辑的随访记录
      */
-    window.saveEditedRecord = async function(recordId) {
+    window.saveEditedRecord = async function (recordId) {
         try {
             const contactMethod = document.getElementById(`edit-contact-method-${recordId}`).value;
             const contactResult = document.getElementById(`edit-contact-result-${recordId}`).value;
@@ -5016,12 +5021,12 @@
                     content = contentTextarea.value?.trim();
                 }
             }
-            
+
             if (!contactMethod || !contactResult || !content || !staffId) {
                 showMessage('请填写所有必填字段', 'warning');
                 return;
             }
-            
+
             const response = await fetch(`/api/followup-records/${recordId}`, {
                 method: 'PUT',
                 headers: {
@@ -5035,7 +5040,7 @@
                     content: content
                 })
             });
-            
+
             if (response.ok) {
                 showMessage('随访记录更新成功', 'success');
                 // 刷新数据
@@ -5050,7 +5055,7 @@
             showMessage('保存失败: ' + error.message, 'error');
         }
     };
-    
+
     /**
      * 加载人员到编辑表单
      */
@@ -5065,7 +5070,7 @@
                 } else if (result.data && Array.isArray(result.data)) {
                     users = result.data;
                 }
-                
+
                 const staffSelect = document.getElementById(`edit-staff-${recordId}`);
                 if (staffSelect && users.length > 0) {
                     const staffOptions = users.map(user => {
@@ -5080,16 +5085,16 @@
             console.error('加载编辑表单人员列表失败:', error);
         }
     }
-    
+
     // ============= 筛选功能 =============
-    
+
     /**
      * 切换筛选面板显示/隐藏
      */
-    window.toggleFilterPanel = function() {
+    window.toggleFilterPanel = function () {
         const panel = document.getElementById('filterPanel');
         if (!panel) return;
-        
+
         if (panel.style.display === 'none') {
             panel.style.display = 'block';
             // 加载筛选选项数据
@@ -5098,7 +5103,7 @@
             panel.style.display = 'none';
         }
     };
-    
+
     /**
      * 加载筛选选项数据
      */
@@ -5114,7 +5119,7 @@
                 } else if (result.data && Array.isArray(result.data)) {
                     users = result.data;
                 }
-                
+
                 const staffSelect = document.getElementById('filterStaff');
                 if (staffSelect && users.length > 0) {
                     const staffOptions = users.map(user => {
@@ -5125,7 +5130,7 @@
                     staffSelect.innerHTML = '<option value="">全部人员</option>' + staffOptions;
                 }
             }
-            
+
             // 加载任务类型到筛选下拉框
             const taskTypeResponse = await fetch('/followup-task-dict');
             if (taskTypeResponse.ok) {
@@ -5142,39 +5147,39 @@
             console.error('加载筛选选项失败:', error);
         }
     }
-    
+
     /**
      * 应用筛选
      */
-    window.applyFilter = function() {
+    window.applyFilter = function () {
         const taskType = document.getElementById('filterTaskType')?.value || '';
         const taskStatus = document.getElementById('filterTaskStatus')?.value || '';
         const staffId = document.getElementById('filterStaff')?.value || '';
-        
+
         console.log('应用筛选条件:', { taskType, taskStatus, staffId });
-        
+
         // 获取当前显示的任务数据并筛选
         filterTasks({ taskType, taskStatus, staffId });
-        
+
         // 隐藏筛选面板
         document.getElementById('filterPanel').style.display = 'none';
     };
-    
+
     /**
      * 清空筛选
      */
-    window.clearFilter = function() {
+    window.clearFilter = function () {
         document.getElementById('filterTaskType').value = '';
         document.getElementById('filterTaskStatus').value = '';
         document.getElementById('filterStaff').value = '';
-        
+
         // 重新加载所有任务
         filterTasks({});
-        
+
         // 隐藏筛选面板
         document.getElementById('filterPanel').style.display = 'none';
     };
-    
+
     /**
      * 筛选任务
      */
@@ -5210,20 +5215,20 @@
         });
         updateTaskCounts();
     }
-    
+
     /**
      * 更新任务计数
      */
     function updateTaskCounts() {
         const containers = ['recent-tasks-list', 'future-tasks-list', 'call-records-list'];
-        
+
         containers.forEach(containerId => {
             const container = document.getElementById(containerId);
             if (!container) return;
-            
+
             const visibleCards = container.querySelectorAll('.task-record-card[style*="block"], .task-record-card:not([style*="none"])');
             const totalCards = container.querySelectorAll('.task-record-card');
-            
+
             // 如果容器为空，显示空状态
             if (totalCards.length === 0 || visibleCards.length === 0) {
                 if (totalCards.length > 0 && visibleCards.length === 0) {
@@ -5232,20 +5237,20 @@
             }
         });
     }
-    
+
     /**
      * 切换状态下拉框显示
      */
     function toggleStatusDropdown(taskId) {
         const badge = document.getElementById(`status-badge-${taskId}`);
         const dropdown = document.getElementById(`status-menu-${taskId}`);
-        
+
         if (badge && dropdown) {
             // 保存当前状态作为原始状态
             if (!dropdown.dataset.originalStatus) {
                 dropdown.dataset.originalStatus = dropdown.value;
             }
-            
+
             badge.classList.add('d-none');
             dropdown.classList.remove('d-none');
             dropdown.focus();
@@ -5256,7 +5261,7 @@
                 dropdown.dataset.parentOverflow = collapsible.style.overflow || '';
                 collapsible.style.overflow = 'visible';
             }
-            
+
             // 点击其他地方时隐藏菜单，不改变状态
             const hideDropdown = (e) => {
                 if (!dropdown.contains(e.target)) {
@@ -5270,7 +5275,7 @@
                     document.removeEventListener('click', hideDropdown);
                 }
             };
-            
+
             // ESC键取消
             const handleKeydown = (e) => {
                 if (e.key === 'Escape') {
@@ -5284,7 +5289,7 @@
                     document.removeEventListener('keydown', handleKeydown);
                 }
             };
-            
+
             setTimeout(() => {
                 document.addEventListener('click', hideDropdown);
                 document.addEventListener('keydown', handleKeydown);
@@ -5297,11 +5302,11 @@
      */
     async function panelUpdateTaskStatus(taskId, newStatus) {
         console.log('🔄 开始更新任务状态:', taskId, '->', newStatus);
-        
+
         // 先保存原始状态用于错误恢复
         const dropdown = document.getElementById(`status-menu-${taskId}`);
         const originalStatus = dropdown ? dropdown.dataset.originalStatus || dropdown.value : null;
-        
+
         try {
             // 后端为 PATCH :id/status?status=xxx
             const response = await fetch(`/followup-task/${taskId}/status?status=${encodeURIComponent(newStatus)}`, {
@@ -5317,7 +5322,7 @@
 
             const result = await response.json();
             console.log('✅ 任务状态更新成功:', taskId, '->', newStatus);
-            
+
             // 🎯 关键修复：更新缓存数据
             if (window.currentTaskData && Array.isArray(window.currentTaskData)) {
                 const taskIndex = window.currentTaskData.findIndex(task => task.id == taskId);
@@ -5326,18 +5331,18 @@
                     console.log('✅ 已更新缓存中的任务状态:', taskId, '->', newStatus);
                 }
             }
-            
+
             // 🎯 关键修复：立即重新渲染所有任务以确保正确分类和计数
             if (typeof window.loadAndRenderTasks === 'function') {
                 console.log('🔄 重新渲染任务列表');
                 await window.loadAndRenderTasks();
             }
-            
+
             // 显示成功消息
             if (typeof showMessage === 'function') {
                 showMessage('任务状态更新成功', 'success');
             }
-            
+
         } catch (error) {
             console.error('❌ 更新任务状态失败:', error);
             if (typeof showMessage === 'function') {
@@ -5345,7 +5350,7 @@
             } else {
                 alert('更新任务状态失败：' + error.message);
             }
-            
+
             // 恢复原状态
             if (dropdown && originalStatus) {
                 // 恢复缓存数据
@@ -5365,16 +5370,16 @@
      */
     function updateTaskStatusInUI(taskId, newStatus) {
         console.log('🎨 更新UI状态显示:', taskId, '->', newStatus);
-        
+
         // 更新任务卡片中的状态显示
         const badge = document.getElementById(`status-badge-${taskId}`);
         const dropdown = document.getElementById(`status-menu-${taskId}`);
-        
+
         if (badge) {
             badge.className = `status-badge status-${newStatus}`;
             badge.innerHTML = `${getTaskStatusText(newStatus)} <i class="fas fa-chevron-down ms-1"></i>`;
             console.log('✅ 更新状态徽章:', badge.className);
-            
+
             // 确保状态菜单隐藏，徽章显示
             if (dropdown) {
                 dropdown.classList.add('d-none');
@@ -5383,12 +5388,12 @@
         } else {
             console.warn('⚠️ 未找到状态徽章元素:', `status-badge-${taskId}`);
         }
-        
+
         // 更新任务卡片右上角的状态徽章 - 使用更精确的选择器
         const taskCard = document.querySelector(`[data-task-id="${taskId}"]`);
         if (taskCard) {
             console.log('✅ 找到任务卡片:', taskCard);
-            
+
             // 查找右上角状态徽章
             const headerStatusBadge = taskCard.querySelector('.task-status-badge');
             if (headerStatusBadge) {
@@ -5398,7 +5403,7 @@
             } else {
                 console.warn('⚠️ 未找到右上角状态徽章');
             }
-            
+
             // 查找任务标题中的状态显示
             const titleStatusSpan = taskCard.querySelector('.task-title .task-status');
             if (titleStatusSpan) {
@@ -5409,7 +5414,7 @@
         } else {
             console.warn('⚠️ 未找到任务卡片:', taskId);
         }
-        
+
         // 如果有任务详情模态框打开，也要更新
         const modal = document.getElementById('taskDetailModal');
         if (modal && !modal.classList.contains('d-none') && modal.style.display !== 'none') {
@@ -5423,14 +5428,14 @@
 
     // 注释：删除旧的moveTaskToCategory、updateTaskCounts、checkAndShowEmptyState函数
     // 现在使用window.loadAndRenderTasks()统一处理任务渲染和计数更新
-    
+
     // 导出到全局
     window.panelUpdateTaskStatus = panelUpdateTaskStatus;
     window.toggleStatusDropdown = toggleStatusDropdown;
     window.updateTaskStatusInUI = updateTaskStatusInUI;
-    window.handleStatusOptionClick = function(taskId, value) {
+    window.handleStatusOptionClick = function (taskId, value) {
         panelUpdateTaskStatus(taskId, value);
     }
-    
+
     console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
 })();

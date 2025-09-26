@@ -8,7 +8,7 @@
 // 外呼功能 - 使用腾讯云呼叫中心
 async function makeOutboundCall() {
     console.log('makeOutboundCall 被调用');
-    
+
     try {
         // 获取客户电话号码
         const phoneNumber = getCustomerPhoneNumber();
@@ -20,7 +20,7 @@ async function makeOutboundCall() {
         // 检查 TCCC 是否已初始化
         if (!window.tcccIntegration || !window.tcccIntegration.isInitialized) {
             showMessage('正在初始化呼叫中心系统...', 'info');
-            
+
             let initSuccess = false;
             // 使用页面中定义的统一TCCC初始化函数
             if (typeof window.initializeTCCC === 'function') {
@@ -29,7 +29,7 @@ async function makeOutboundCall() {
                 await initializeTCCCIfNeeded();
                 initSuccess = window.tcccIntegration && window.tcccIntegration.isInitialized;
             }
-            
+
             if (!initSuccess) {
                 showMessage('呼叫系统初始化失败，无法发起外呼', 'error');
                 return;
@@ -44,12 +44,12 @@ async function makeOutboundCall() {
         if (!window.tcccIntegration || !window.tcccIntegration.canMakeCall()) {
             const status = window.tcccIntegration ? window.tcccIntegration.getStatusText() : '未知';
             const currentStatus = window.tcccIntegration ? window.tcccIntegration.getCurrentStatus() : 'unknown';
-            
+
             // 如果状态是 offline，尝试等待更长时间
             if (currentStatus === 'offline') {
                 showMessage('座席正在上线中，请稍候...', 'info');
                 await new Promise(resolve => setTimeout(resolve, 3000));
-                
+
                 // 再次检查状态
                 if (!window.tcccIntegration.canMakeCall()) {
                     const newStatus = window.tcccIntegration.getStatusText();
@@ -63,15 +63,15 @@ async function makeOutboundCall() {
         }
 
         showMessage('正在发起外呼...', 'info');
-        
+
         // 使用腾讯云呼叫中心发起呼叫
         await window.tcccIntegration.makeOutboundCall(phoneNumber);
-        
+
         showMessage('外呼已发起，请等待客户接听...', 'success');
-        
+
         // 更新外呼系统状态显示
         updateOutboundSystemStatus('calling');
-        
+
     } catch (error) {
         console.error('外呼失败:', error);
         showMessage(`外呼失败: ${error.message}`, 'error');
@@ -88,7 +88,7 @@ function getCustomerPhoneNumber() {
         '.customer-phone',
         '[data-customer-phone]'
     ];
-    
+
     for (const selector of phoneSelectors) {
         const element = document.querySelector(selector);
         if (element) {
@@ -102,12 +102,12 @@ function getCustomerPhoneNumber() {
             }
         }
     }
-    
+
     // 从全局变量获取
     if (window.currentCustomer && window.currentCustomer.phone) {
         return window.currentCustomer.phone.replace(/[^\d]/g, '');
     }
-    
+
     return null;
 }
 
@@ -116,7 +116,7 @@ async function initializeTCCCIfNeeded() {
     if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
         return;
     }
-    
+
     try {
         await window.tcccIntegration.initialize({
             onReady: () => {
@@ -161,14 +161,14 @@ async function initializeTCCCIfNeeded() {
 function updateOutboundSystemStatus(status) {
     const statusElement = document.getElementById('outbound-system-status');
     if (!statusElement) return;
-    
+
     const statusIndicator = statusElement.querySelector('.status-indicator');
     const statusText = statusElement.querySelector('.status-text');
-    
+
     if (statusIndicator && statusText) {
         // 移除所有状态类
         statusIndicator.className = 'status-indicator';
-        
+
         switch (status) {
             case 'online':
                 statusIndicator.classList.add('online');
@@ -204,7 +204,7 @@ function updateTCCCStatusDisplay(statusInfo) {
     statusElements.forEach(element => {
         element.textContent = statusInfo.statusText || statusInfo.newStatus;
     });
-    
+
     // 更新外呼系统状态
     if (statusInfo.newStatus === 'free') {
         updateOutboundSystemStatus('online');
@@ -217,7 +217,7 @@ function updateTCCCStatusDisplay(statusInfo) {
 function startCallRecording(callInfo) {
     // 这里可以添加通话记录的逻辑
     console.log('开始记录通话:', callInfo);
-    
+
     // 显示通话状态
     const callStatus = document.getElementById('call-status');
     if (callStatus) {
@@ -230,13 +230,13 @@ function startCallRecording(callInfo) {
 function endCallRecording(callInfo) {
     // 这里可以添加保存通话记录的逻辑
     console.log('结束通话记录:', callInfo);
-    
+
     // 隐藏通话状态
     const callStatus = document.getElementById('call-status');
     if (callStatus) {
         callStatus.style.display = 'none';
     }
-    
+
     // 可以在这里调用保存通话记录的API
     saveCallRecord(callInfo);
 }
@@ -252,7 +252,7 @@ async function saveCallRecord(callInfo) {
             status: callInfo.endReason || 'completed',
             timestamp: new Date().toISOString()
         };
-        
+
         console.log('保存通话记录:', recordData);
         // await fetch('/api/call-records', { method: 'POST', body: JSON.stringify(recordData) });
     } catch (error) {
@@ -269,7 +269,7 @@ function getCurrentCustomerPhoneFromPage() {
         document.querySelector('[data-field="phone"]'),
         document.querySelector('.customer-phone')
     ];
-    
+
     for (let element of phoneElements) {
         if (element && element.textContent) {
             const phoneText = element.textContent.trim();
@@ -280,7 +280,7 @@ function getCurrentCustomerPhoneFromPage() {
             }
         }
     }
-    
+
     // 方法2: 从表格中查找手机号码
     const phoneElements2 = document.querySelectorAll('td');
     for (let element of phoneElements2) {
@@ -290,7 +290,7 @@ function getCurrentCustomerPhoneFromPage() {
             return text;
         }
     }
-    
+
     // 方法3: 从全局缓存获取
     if (window.currentCustomerData && window.currentCustomerData.phone) {
         const phonePattern = /1[3-9]\d{9}/;
@@ -299,7 +299,7 @@ function getCurrentCustomerPhoneFromPage() {
             return match[0];
         }
     }
-    
+
     return null;
 }
 
@@ -307,7 +307,7 @@ function getCurrentCustomerPhoneFromPage() {
 function showFullPhone() {
     console.log('showFullPhone 被调用');
     const phoneDisplay = document.getElementById('customer-phone-display');
-    
+
     if (phoneDisplay) {
         const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
         if (phoneDisplay.textContent.includes('*')) {
@@ -323,7 +323,7 @@ function showFullPhone() {
 function copyPhoneNumber() {
     console.log('copyPhoneNumber 被调用');
     const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
-    
+
     if (navigator.clipboard) {
         navigator.clipboard.writeText(currentPhone).then(() => {
             showMessage('手机号码已复制到剪贴板', 'success');
@@ -340,18 +340,18 @@ function generatePhoneQR() {
     console.log('generatePhoneQR 被调用');
     const qrContainer = document.getElementById('phone-qr-code');
     const currentPhone = getCurrentCustomerPhoneFromPage(); // 从页面获取实际手机号
-    
+
     if (!qrContainer) {
         showMessage('二维码容器未找到', 'error');
         return;
     }
-    
+
     // 清空容器
     qrContainer.innerHTML = '';
-    
+
     // 创建拨号链接
     const dialUrl = `tel:${currentPhone}`;
-    
+
     try {
         if (typeof QRCode !== 'undefined') {
             // 使用QRCode库生成真实二维码
@@ -363,12 +363,12 @@ function generatePhoneQR() {
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 0
             });
-            
+
             const downloadBtn = document.querySelector('.btn-qr-download');
             if (downloadBtn) {
                 downloadBtn.style.display = 'inline-block';
             }
-            
+
             // 移除二维码生成成功提示
         } else {
             // QRCode库未加载，使用API生成
@@ -377,12 +377,12 @@ function generatePhoneQR() {
                 <img src="${qrApiUrl}" alt="拨号二维码" style="width: 120px; height: 120px; border-radius: 4px;" 
                      onerror="this.parentElement.innerHTML='<div style=\\'display: flex; align-items: center; justify-content: center; height: 120px; background: #f8f9fa; border: 2px dashed #dc3545; border-radius: 8px; flex-direction: column;\\'><i class=\\'fas fa-exclamation-triangle text-danger mb-1\\'></i><small class=\\'text-danger\\'>二维码生成失败</small></div>'">
             `;
-            
+
             const downloadBtn = document.querySelector('.btn-qr-download');
             if (downloadBtn) {
                 downloadBtn.style.display = 'inline-block';
             }
-            
+
             // 移除二维码生成成功提示
         }
     } catch (error) {
@@ -401,17 +401,17 @@ function generatePhoneQR() {
 // 下载二维码
 function downloadQRCode() {
     console.log('downloadQRCode 被调用');
-    
+
     const qrContainer = document.getElementById('phone-qr-code');
     if (!qrContainer) {
         showMessage('请先生成二维码', 'warning');
         return;
     }
-    
+
     // 尝试获取canvas或img元素
     const canvas = qrContainer.querySelector('canvas');
     const img = qrContainer.querySelector('img');
-    
+
     if (canvas) {
         // 从canvas下载
         try {
@@ -447,7 +447,7 @@ function switchToRecordsListView() {
     const calendarView = document.getElementById('followup-records-calendar-view');
     const listBtn = document.getElementById('records-list-view-btn');
     const calendarBtn = document.getElementById('records-calendar-view-btn');
-    
+
     if (listView && calendarView && listBtn && calendarBtn) {
         listView.style.display = 'block';
         calendarView.style.display = 'none';
@@ -464,14 +464,14 @@ function switchToRecordsCalendarView() {
     const calendarView = document.getElementById('followup-records-calendar-view');
     const listBtn = document.getElementById('records-list-view-btn');
     const calendarBtn = document.getElementById('records-calendar-view-btn');
-    
+
     if (listView && calendarView && listBtn && calendarBtn) {
         listView.style.display = 'none';
         calendarView.style.display = 'block';
         listBtn.classList.remove('active');
         calendarBtn.classList.add('active');
         showMessage('已切换到日历视图', 'info');
-        
+
         // 初始化日历
         initCalendar();
     }
@@ -501,7 +501,7 @@ function initCalendar() {
 
         // 准备日历事件数据
         const events = [];
-        
+
         // 从任务数据生成事件
         console.log('初始化日历，任务数据:', window.currentTaskData);
         if (window.currentTaskData && window.currentTaskData.length > 0) {
@@ -509,9 +509,9 @@ function initCalendar() {
             window.currentTaskData.forEach(task => {
                 let eventColor = '#007bff'; // 默认蓝色
                 let textColor = '#fff';
-                
+
                 // 根据状态设置颜色
-                switch(task.status) {
+                switch (task.status) {
                     case 'completed':
                         eventColor = '#28a745'; // 绿色
                         break;
@@ -528,12 +528,12 @@ function initCalendar() {
                         eventColor = '#007bff'; // 蓝色
                         break;
                 }
-                
+
                 // 从startDateTime获取日期和时间
                 if (task.startDateTime) {
                     const taskDate = new Date(task.startDateTime);
                     const timeStr = taskDate.toTimeString().slice(0, 5);
-                    
+
                     events.push({
                         id: task.id,
                         title: `<div class="event-name">${task.followup_type_name || '随访任务'}</div><div class="event-time">${timeStr}</div>`,
@@ -553,7 +553,7 @@ function initCalendar() {
                 }
             });
         }
-        
+
         console.log('生成的日历事件:', events);
 
         // 创建FullCalendar实例
@@ -573,7 +573,7 @@ function initCalendar() {
             height: 'auto',
             eventDisplay: 'block',
             dayMaxEvents: 3,
-            moreLinkClick: function(info) {
+            moreLinkClick: function (info) {
                 // 显示当日任务模态框而不是跳转到day视图
                 const dateStr = info.date.toISOString().split('T')[0];
                 const dayTasks = window.currentTaskData?.filter(task => {
@@ -584,17 +584,17 @@ function initCalendar() {
                 return false; // 阻止默认行为
             },
             events: events,
-            eventContent: function(info) {
+            eventContent: function (info) {
                 return { html: info.event.title };
             },
-            dateClick: function(info) {
+            dateClick: function (info) {
                 selectCalendarDay(info.dateStr);
             },
-            eventClick: function(info) {
+            eventClick: function (info) {
                 info.jsEvent.preventDefault();
                 const eventId = info.event.id;
                 const eventType = info.event.extendedProps.type;
-                
+
                 if (eventType === 'task') {
                     // 查看任务详情
                     if (typeof window.viewTask === 'function') {
@@ -604,7 +604,7 @@ function initCalendar() {
                     }
                 }
             },
-            eventDidMount: function(info) {
+            eventDidMount: function (info) {
                 // 添加状态标识
                 const status = info.event.extendedProps.status;
                 if (status) {
@@ -616,7 +616,7 @@ function initCalendar() {
 
         window.calendar.render();
         console.log('日历初始化成功');
-        
+
     } catch (error) {
         console.error('日历初始化失败:', error);
         showMessage('日历初始化失败: ' + error.message, 'error');
@@ -626,10 +626,10 @@ function initCalendar() {
 // 选择日历日期
 function selectCalendarDay(dateStr) {
     console.log('选择日期:', dateStr);
-    
+
     // 查找该日期的任务
     const dayTasks = window.sampleData?.tasks?.filter(task => task.date === dateStr) || [];
-    
+
     if (dayTasks.length === 0) {
         // 没有任务，询问是否创建新任务
         if (confirm(`${dateStr} 当天没有安排的随访任务，是否要创建新任务？`)) {
@@ -642,7 +642,7 @@ function selectCalendarDay(dateStr) {
                     const defaultDateTime = new Date(dateStr + 'T09:00:00');
                     startTimeInput.value = defaultDateTime.toISOString().slice(0, 16);
                 }
-                
+
                 const endTimeInput = document.getElementById('taskEndDateTime');
                 if (endTimeInput) {
                     // 设置默认截止时间为选择日期的下午5点
@@ -709,22 +709,22 @@ function showDayTasksModal(dateStr, tasks) {
             </div>
         </div>
     `;
-    
+
     // 移除之前的模态框
     const existingModal = document.getElementById('dayTasksModal');
     if (existingModal) {
         existingModal.remove();
     }
-    
+
     // 添加新的模态框到页面
     document.body.insertAdjacentHTML('beforeend', modalHtml);
-    
+
     // 显示模态框
     const modal = new bootstrap.Modal(document.getElementById('dayTasksModal'));
     modal.show();
-    
+
     // 模态框关闭时清理DOM
-    modal._element.addEventListener('hidden.bs.modal', function() {
+    modal._element.addEventListener('hidden.bs.modal', function () {
         this.remove();
     });
 }
@@ -741,7 +741,7 @@ function returnToCalendarView() {
 // 打开转诊模态框
 function openReferralModal() {
     console.log('openReferralModal 被调用');
-    
+
     // 检查转诊模态框是否存在
     const referralModal = document.getElementById('referralModal');
     if (!referralModal) {
@@ -749,10 +749,10 @@ function openReferralModal() {
         showMessage('转诊功能正在开发中', 'info');
         return;
     }
-    
+
     // 填充转诊模态框内容
     populateReferralModal();
-    
+
     // 显示模态框
     try {
         const modal = new bootstrap.Modal(referralModal, {
@@ -772,12 +772,12 @@ function populateReferralModal() {
     // 模拟转诊分析数据
     const analysisData = {
         severity: '高',
-        urgency: '紧急', 
+        urgency: '紧急',
         symptoms: ['胸痛', '呼吸困难', '心悸'],
         riskFactors: ['高血压', '糖尿病'],
         recommendedDept: '心内科'
     };
-    
+
     // 填充转诊原因分析 - 使用与原型一致的样式
     const analysisContainer = document.getElementById('referral-analysis');
     if (analysisContainer) {
@@ -796,13 +796,13 @@ function populateReferralModal() {
                 severity: 'moderate'
             }
         ];
-        
+
         let html = '';
         mockReasons.forEach(reason => {
             const severityClass = reason.severity === 'severe' ? 'severe' : 'moderate';
             const severityText = reason.severity === 'severe' ? '重度异常' : '中度异常';
             const iconClass = reason.severity === 'severe' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-warning';
-            
+
             html += `
                 <div class="clinical-finding-item ${severityClass}">
                     <div class="d-flex justify-content-between align-items-start">
@@ -831,32 +831,32 @@ function populateReferralModal() {
 
         analysisContainer.innerHTML = html;
     }
-    
+
     // 填充科室选择
     const deptSelection = document.getElementById('department-selection');
     if (deptSelection) {
         const departments = [
-            { 
-                id: 'cardiology', 
-                name: '心内科', 
+            {
+                id: 'cardiology',
+                name: '心内科',
                 available: true,
                 icon: 'fas fa-heart',
                 color: 'danger',
                 description: '心血管疾病诊治',
                 supportUrgent: true
             },
-            { 
-                id: 'emergency', 
-                name: '急诊科', 
+            {
+                id: 'emergency',
+                name: '急诊科',
                 available: true,
                 icon: 'fas fa-ambulance',
                 color: 'warning',
                 description: '急危重症诊治',
                 supportUrgent: true
             },
-            { 
-                id: 'internal', 
-                name: '内科', 
+            {
+                id: 'internal',
+                name: '内科',
                 available: true,
                 icon: 'fas fa-stethoscope',
                 color: 'primary',
@@ -864,16 +864,16 @@ function populateReferralModal() {
                 supportUrgent: false
             }
         ];
-        
+
         let html = '';
         departments.forEach((dept, index) => {
             if (!dept.available) return;
-            
+
             const isSelected = index === 0 ? 'selected' : '';
-            const badge = index === 0 ? '<span class="badge bg-danger">首选</span>' : 
-                         index === 1 ? '<span class="badge bg-info">备选</span>' : 
-                         '<span class="badge bg-secondary">可选</span>';
-            
+            const badge = index === 0 ? '<span class="badge bg-danger">首选</span>' :
+                index === 1 ? '<span class="badge bg-info">备选</span>' :
+                    '<span class="badge bg-secondary">可选</span>';
+
             html += `
                 <div class="col-md-6">
                     <div class="dept-card card ${isSelected}" onclick="selectDepartment('${dept.id}', '${dept.name}')" data-department="${dept.name}">
@@ -890,9 +890,9 @@ function populateReferralModal() {
                 </div>
             `;
         });
-        
+
         deptSelection.innerHTML = html;
-        
+
         // 设置默认选中科室为第一个可用科室
         const selectedDeptInput = document.getElementById('selected-department');
         if (selectedDeptInput) {
@@ -902,13 +902,13 @@ function populateReferralModal() {
             }
         }
     }
-    
+
     // 设置默认转诊描述
     const descTextarea = document.getElementById('referral-description');
     if (descTextarea) {
         descTextarea.value = `根据客户${analysisData.symptoms.join('、')}等症状，结合${analysisData.riskFactors.join('、')}等危险因素，建议转诊至${analysisData.recommendedDept}进行进一步检查和治疗。`;
     }
-    
+
     // 设置默认期望就诊时间为明天
     const referralDateInput = document.getElementById('referral-date');
     if (referralDateInput) {
@@ -942,13 +942,13 @@ function selectDepartment(deptId, deptName) {
     document.querySelectorAll('.dept-card').forEach(card => {
         card.classList.remove('selected');
     });
-    
+
     // 选中当前科室
     const selectedCard = document.querySelector(`[data-department="${deptName}"]`);
     if (selectedCard) {
         selectedCard.classList.add('selected');
     }
-    
+
     // 更新表单中的科室信息
     const selectedDeptInput = document.getElementById('selected-department');
     if (selectedDeptInput) {
@@ -973,10 +973,10 @@ function closeAddMenu() {
 }
 
 // 点击外部区域关闭下拉菜单
-document.addEventListener('click', function(event) {
+document.addEventListener('click', function (event) {
     const dropdown = document.getElementById('customDropdown');
     const menu = document.getElementById('addDropdownMenu');
-    
+
     if (dropdown && menu && !dropdown.contains(event.target)) {
         menu.style.display = 'none';
     }
@@ -987,20 +987,20 @@ function switchTaskView(viewType) {
     console.log('switchTaskView 被调用:', viewType);
     const panels = document.querySelectorAll('.task-content-panel');
     const buttons = document.querySelectorAll('.task-nav-btn');
-    
+
     // 隐藏所有面板
     panels.forEach(panel => {
         panel.classList.remove('active');
     });
-    
+
     // 移除所有按钮的活跃状态
     buttons.forEach(btn => {
         btn.classList.remove('active');
     });
-    
+
     // 显示对应面板
     let targetPanelId;
-    switch(viewType) {
+    switch (viewType) {
         case 'recent':
             targetPanelId = 'recent-tasks-panel';
             break;
@@ -1010,7 +1010,7 @@ function switchTaskView(viewType) {
         default:
             targetPanelId = `${viewType}-panel`;
     }
-    
+
     const targetPanel = document.getElementById(targetPanelId);
     if (targetPanel) {
         targetPanel.classList.add('active');
@@ -1018,13 +1018,13 @@ function switchTaskView(viewType) {
     } else {
         console.error(`找不到面板: ${targetPanelId}`);
     }
-    
+
     // 激活对应按钮
     const targetButton = document.querySelector(`[onclick*="switchTaskView('${viewType}')"]`);
     if (targetButton) {
         targetButton.classList.add('active');
     }
-    
+
     // 视图切换完成，不显示提示信息
 }
 
@@ -1035,9 +1035,9 @@ function generateAIScript() {
     const useBtn = document.getElementById('use-ai-script-btn');
     const preview = document.getElementById('ai-script-preview');
     const content = document.getElementById('ai-script-content');
-    
+
     if (generateBtn) generateBtn.disabled = true;
-    
+
     setTimeout(() => {
         const mockScript = `您好，我是康宁医院的健康管理师。
 
@@ -1051,12 +1051,12 @@ function generateAIScript() {
 - 按时服药，定期复查
 
 如有任何问题，请随时联系我们。`;
-        
+
         if (content) content.textContent = mockScript;
         if (preview) preview.style.display = 'block';
         if (useBtn) useBtn.style.display = 'inline-block';
         if (generateBtn) generateBtn.disabled = false;
-        
+
         showMessage('AI话术生成完成', 'success');
     }, 2000);
 }
@@ -1067,7 +1067,7 @@ function useAIScript() {
     const content = document.getElementById('ai-script-content');
     const currentScript = document.getElementById('current-script-content');
     const scriptSection = document.getElementById('current-script-section');
-    
+
     if (content && currentScript) {
         currentScript.textContent = content.textContent;
         if (scriptSection) {
@@ -1081,7 +1081,7 @@ function useAIScript() {
 function loadPresetScripts() {
     console.log('loadPresetScripts 被调用');
     const list = document.getElementById('preset-scripts-list');
-    
+
     if (list) {
         list.innerHTML = `
             <div class="script-item p-3 border rounded mb-2 cursor-pointer" onclick="previewPresetScript(1, '血脂异常随访话术内容...')">
@@ -1102,7 +1102,7 @@ function previewPresetScript(id, content) {
     const preview = document.getElementById('preset-script-preview');
     const previewContent = document.getElementById('preset-script-content');
     const useBtn = document.getElementById('use-preset-script-btn');
-    
+
     if (previewContent) previewContent.textContent = content;
     if (preview) preview.style.display = 'block';
     if (useBtn) {
@@ -1117,7 +1117,7 @@ function useSelectedPresetScript() {
     const useBtn = document.getElementById('use-preset-script-btn');
     const currentScript = document.getElementById('current-script-content');
     const scriptSection = document.getElementById('current-script-section');
-    
+
     if (useBtn && currentScript) {
         const content = useBtn.getAttribute('data-script-content');
         currentScript.textContent = content;
@@ -1140,7 +1140,7 @@ function useCustomScript() {
     const content = document.getElementById('custom-script-content').value;
     const currentScript = document.getElementById('current-script-content');
     const scriptSection = document.getElementById('current-script-section');
-    
+
     if (content && currentScript) {
         currentScript.textContent = content;
         if (scriptSection) {
@@ -1196,7 +1196,7 @@ function clearCurrentScript() {
     console.log('clearCurrentScript 被调用');
     const scriptContent = document.getElementById('current-script-content');
     const scriptSection = document.getElementById('current-script-section');
-    
+
     if (confirm('确定要清除当前话术内容吗？')) {
         if (scriptContent) {
             scriptContent.textContent = '';
@@ -1220,7 +1220,7 @@ function saveTask() {
 // 显示转诊历史
 function showReferralHistory() {
     console.log('showReferralHistory 被调用');
-    
+
     // 创建转诊历史模态框
     const modal = document.createElement('div');
     modal.className = 'modal fade';
@@ -1269,11 +1269,11 @@ function showReferralHistory() {
             </div>
         </div>
     `;
-    
+
     document.body.appendChild(modal);
     const modalInstance = new bootstrap.Modal(modal);
     modalInstance.show();
-    
+
     modal.addEventListener('hidden.bs.modal', () => {
         modal.remove();
     });
@@ -1288,21 +1288,21 @@ function refreshReferralHistory() {
 // 创建随访记录
 function createFollowupRecord() {
     console.log('createFollowupRecord 被调用');
-    
+
     // 关闭下拉菜单
     closeAddMenu();
-    
+
     // 显示随访记录详情模态框（新建模式）
     const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
-    
+
     // 清空表单数据
     clearRecordForm();
-    
+
     // 设置为新建模式
     document.querySelector('#recordDetailModal .modal-title').innerHTML = '<i class="fas fa-plus me-2"></i>新建随访记录';
-    
+
     modal.show();
-    
+
     // 模态框显示后重新初始化TinyMCE
     setTimeout(() => {
         if (window.reinitTinyMCE) {
@@ -1314,20 +1314,20 @@ function createFollowupRecord() {
 // 显示创建任务模态框
 function showCreateTaskModal() {
     console.log('showCreateTaskModal 被调用');
-    
+
     // 关闭下拉菜单
     closeAddMenu();
-    
+
     const modal = new bootstrap.Modal(document.getElementById('createFollowupTaskModal'));
-    
+
     // 清空表单数据
     clearTaskForm();
-    
+
     // 初始化表单数据
     initializeTaskForm();
-    
+
     modal.show();
-    
+
     // 模态框显示后重新初始化TinyMCE
     setTimeout(() => {
         if (window.reinitTinyMCE) {
@@ -1341,13 +1341,13 @@ async function initializeTaskForm() {
     try {
         // 加载任务类型
         await loadTaskTypes();
-        
+
         // 加载负责人
         await loadTaskAssignees();
-        
+
         // 加载体检记录
         await loadExamRecords();
-        
+
         // 设置默认值
         setDefaultFormValues();
     } catch (error) {
@@ -1363,16 +1363,16 @@ async function loadTaskTypes() {
         if (response.ok) {
             const taskTypes = await response.json();
             const select = document.getElementById('taskType');
-            
+
             console.log('获取到的任务类型数据:', taskTypes);
-            
+
             // 清空现有选项
             select.innerHTML = '<option value="">请选择任务类型</option>';
-            
+
             // 添加启用的任务类型
             const activeTypes = taskTypes.filter(type => type.is_active === 1);
             console.log('启用的任务类型:', activeTypes);
-            
+
             activeTypes.forEach(type => {
                 const option = document.createElement('option');
                 option.value = type.id;
@@ -1380,14 +1380,14 @@ async function loadTaskTypes() {
                 option.dataset.weight = type.weight_score;
                 select.appendChild(option);
             });
-            
+
             console.log('已加载', activeTypes.length, '个任务类型到下拉框');
-            
+
             // 监听任务类型变化，自动填充权重
-            select.addEventListener('change', function() {
+            select.addEventListener('change', function () {
                 const weightInput = document.getElementById('taskWeight');
                 const selectedOption = this.options[this.selectedIndex];
-                
+
                 if (selectedOption && selectedOption.value && selectedOption.dataset.weight) {
                     const weight = selectedOption.dataset.weight;
                     weightInput.value = weight;
@@ -1428,12 +1428,12 @@ async function loadTaskAssignees() {
             await populateStaffSelect(activeUsers, '用户');
             return;
         }
-        
+
         const healthManagers = await userResponse.json();
         console.log('获取到的健管师数据:', healthManagers);
-        
+
         await populateStaffSelect(healthManagers, '健管师');
-        
+
     } catch (error) {
         console.error('加载客服人员失败:', error);
         // 提供默认选项
@@ -1445,10 +1445,10 @@ async function loadTaskAssignees() {
 // 填充客服人员下拉框的辅助函数
 async function populateStaffSelect(users, userType) {
     const select = document.getElementById('taskAssignee');
-    
+
     // 清空现有选项
     select.innerHTML = '<option value="">请选择客服人员</option>';
-    
+
     // 添加用户选项
     users.forEach(user => {
         const option = document.createElement('option');
@@ -1458,7 +1458,7 @@ async function populateStaffSelect(users, userType) {
         option.textContent = displayName || '';
         select.appendChild(option);
     });
-    
+
     // 如果有当前登录用户且在列表中，设为默认选择
     try {
         const currentUser = await getCurrentUser();
@@ -1470,7 +1470,7 @@ async function populateStaffSelect(users, userType) {
     } catch (error) {
         console.warn('设置默认用户失败:', error);
     }
-    
+
     console.log('已加载', users.length, '个' + userType + '到客服人员列表');
 }
 
@@ -1482,20 +1482,20 @@ async function loadExamRecords() {
             console.warn('没有客户ID，无法加载体检记录');
             return;
         }
-        
+
         console.log('正在加载客户ID:', customerId, '的体检记录');
-        
+
         const response = await fetch(`/api/orders?customerId=${customerId}`);
         if (response.ok) {
             const orders = await response.json();
             const select = document.getElementById('taskOrderId');
-            
+
             // 清空现有选项
             select.innerHTML = '<option value="">请选择体检记录（可选）</option>';
-            
+
             console.log('获取到的订单数据:', orders);
             console.log('订单数量:', orders.length);
-            
+
             if (orders.length === 0) {
                 console.warn('该客户没有体检记录');
                 const option = document.createElement('option');
@@ -1505,44 +1505,44 @@ async function loadExamRecords() {
                 select.appendChild(option);
                 return;
             }
-            
+
             // 添加体检记录选项
             orders.forEach(order => {
                 const option = document.createElement('option');
                 option.value = order.ID;
-                
+
                 // 构建显示文本：套餐名称 - 医院名称 - 体检时间 - 订单号
                 let displayText = '';
                 const displayParts = [];
-                
+
                 // 套餐名称 (注意字段名为 pkg_name)
                 if (order.pkg_name) {
                     displayParts.push(order.pkg_name);
                 }
-                
+
                 // 医院名称 (注意字段名为 Check_Group_Name)
                 if (order.Check_Group_Name) {
                     displayParts.push(order.Check_Group_Name);
                 }
-                
+
                 // 体检时间 (注意字段名为 Order_Time)
                 if (order.Order_Time) {
                     const orderDate = new Date(order.Order_Time).toLocaleDateString('zh-CN');
                     displayParts.push(`体检：${orderDate}`);
                 }
-                
+
                 // 订单号 (注意字段名为 Order_Code)
                 if (order.Order_Code) {
                     displayParts.push(`订单：${order.Order_Code}`);
                 }
-                
+
                 // 如果都为空，使用默认显示
                 displayText = displayParts.length > 0 ? displayParts.join(' - ') : `订单${order.ID}`;
-                
+
                 option.textContent = displayText;
                 select.appendChild(option);
             });
-            
+
             console.log('已加载', orders.length, '条体检记录到下拉框');
         } else {
             console.error('获取体检记录失败:', response.status, response.statusText);
@@ -1587,24 +1587,24 @@ function setDefaultFormValues() {
     if (startTimeInput) {
         startTimeInput.value = '';
     }
-    
+
     const endTimeInput = document.getElementById('taskEndDateTime');
     if (endTimeInput) {
         endTimeInput.value = '';
     }
-    
+
     // 设置默认状态为待随访
     const statusInput = document.getElementById('taskStatus');
     if (statusInput && !statusInput.value) {
         statusInput.value = 'pending';
     }
-    
+
     // 设置默认联系方式为电话
     const contactMethodInput = document.getElementById('taskContactMethod');
     if (contactMethodInput && !contactMethodInput.value) {
         contactMethodInput.value = 'phone';
     }
-    
+
     // 确保优先级显示默认值
     const prioritySelect = document.getElementById('taskPriority');
     if (prioritySelect) {
@@ -1626,7 +1626,7 @@ async function getCurrentUser() {
         if (userStr) {
             return JSON.parse(userStr);
         }
-        
+
         // 临时方案：从页面元素获取用户信息
         const userNameElement = document.querySelector('.user-name, .current-user, [data-user-name]');
         if (userNameElement) {
@@ -1642,7 +1642,7 @@ async function getCurrentUser() {
                 return tempUser;
             }
         }
-        
+
         // 如果都失败了，尝试从服务器获取（但可能失败）
         try {
             const response = await fetch('/api/users/current');
@@ -1654,7 +1654,7 @@ async function getCurrentUser() {
         } catch (serverError) {
             console.warn('从服务器获取用户信息失败:', serverError);
         }
-        
+
         return null;
     } catch (error) {
         console.error('获取当前用户失败:', error);
@@ -1665,33 +1665,33 @@ async function getCurrentUser() {
 // 提交随访任务
 async function submitFollowupTask() {
     console.log('submitFollowupTask 被调用');
-    
+
     // 先进行时间验证
     if (!validateTaskTimes()) {
         console.log('时间验证失败');
         return;
     }
-    
+
     const form = document.getElementById('createTaskForm');
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
     }
-    
+
     // 获取任务类型ID，用于重新获取权重
     const dictId = parseInt(document.getElementById('taskType').value);
     const startDateTime = document.getElementById('taskStartDateTime').value;
     const endDateTime = document.getElementById('taskEndDateTime').value;
-    
+
     // 验证必填字段
     if (!dictId || !startDateTime || !endDateTime) {
         showMessage('请填写所有必填字段', 'error');
         return;
     }
-    
+
     // 直接使用表单中已填充的权重值（无需重新获取）
     const currentWeight = parseInt(document.getElementById('taskWeight').value) || null;
-    
+
     // 构建任务数据（字段名与DTO匹配） - 移除title字段
     const taskData = {
         dict_id: dictId,
@@ -1708,9 +1708,9 @@ async function submitFollowupTask() {
         // group_id (院区ID) 保持为空，不设置
         // expected_duration 不使用
     };
-    
+
     console.log('准备提交的任务数据:', taskData);
-    
+
     try {
         // 调用后端API创建随访任务
         const response = await fetch('/followup-task', {
@@ -1720,15 +1720,15 @@ async function submitFollowupTask() {
             },
             body: JSON.stringify(taskData)
         });
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log('随访任务创建成功:', result);
             showMessage('随访任务创建成功', 'success');
-            
+
             // 重置表单
             form.reset();
-            
+
             // 关闭模态框
             const modalElement = document.getElementById('createFollowupTaskModal');
             if (modalElement) {
@@ -1750,14 +1750,18 @@ async function submitFollowupTask() {
                     }
                 }
             }
-            
+
             // 无刷新更新随访数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
                     await window.refreshFollowupData();
+                    // 任务创建后重新检查多条任务提醒
+                    if (typeof window.checkMultipleTasksAlert === 'function' && window.currentTaskData) {
+                        window.checkMultipleTasksAlert(window.currentTaskData);
+                    }
                 }, 500);
             }
-            
+
             console.log('随访任务创建完成，模态框已关闭');
         } else {
             const errorData = await response.json().catch(() => ({}));
@@ -1784,11 +1788,11 @@ function clearRecordForm() {
             }
         });
     }
-    
+
     // 隐藏任务信息区域
     const taskInfoSection = document.getElementById('task-info-section');
     if (taskInfoSection) taskInfoSection.style.display = 'none';
-    
+
     // 加载初始数据
     loadRecordStaffMembers();
     loadRelatedTasks();
@@ -1799,11 +1803,11 @@ function clearTaskForm() {
     const form = document.getElementById('createTaskForm');
     if (form) {
         form.reset();
-        
+
         // 设置默认值
         const prioritySelect = document.getElementById('taskPriority');
         if (prioritySelect) prioritySelect.value = '';
-        
+
         const weightInput = document.getElementById('taskWeight');
         if (weightInput) weightInput.value = '';
     }
@@ -1827,37 +1831,37 @@ function submitReferral() {
         wechatNotification: document.getElementById('wechat-notification')?.checked,
         followupReminder: document.getElementById('followup-reminder')?.checked
     };
-    
+
     // 验证必填字段
     if (!formData.department) {
         showMessage('请选择转入科室', 'warning');
         return;
     }
-    
+
     if (!formData.description) {
         showMessage('请填写转诊描述', 'warning');
         return;
     }
-    
+
     // 模拟提交过程
     showMessage('正在提交转诊单...', 'info');
-    
+
     setTimeout(() => {
         // 关闭转诊模态框
         const referralModal = bootstrap.Modal.getInstance(document.getElementById('referralModal'));
         if (referralModal) {
             referralModal.hide();
         }
-        
+
         // 显示成功模态框
         const successModal = new bootstrap.Modal(document.getElementById('successModal'));
-        
+
         // 设置转诊单号
         const referralId = 'REF' + Date.now();
         document.getElementById('success-referral-id').textContent = referralId;
-        
+
         successModal.show();
-        
+
         showMessage('转诊单提交成功', 'success');
     }, 2000);
 }
@@ -1884,38 +1888,38 @@ window.printReferral = printReferral;
 function validateTaskTimes() {
     const startTimeInput = document.getElementById('taskStartDateTime');
     const endTimeInput = document.getElementById('taskEndDateTime');
-    
+
     if (!startTimeInput || !endTimeInput) return true;
-    
+
     const startTime = startTimeInput.value;
     const endTime = endTimeInput.value;
-    
+
     // 清除之前的错误状态
     startTimeInput.classList.remove('is-invalid');
     endTimeInput.classList.remove('is-invalid');
-    
+
     // 移除之前的错误信息
     const existingErrors = document.querySelectorAll('.time-validation-error');
     existingErrors.forEach(error => error.remove());
-    
+
     if (startTime && endTime) {
         const startDate = new Date(startTime);
         const endDate = new Date(endTime);
-        
+
         if (endDate <= startDate) {
             // 显示错误
             endTimeInput.classList.add('is-invalid');
-            
+
             // 添加错误信息
             const errorDiv = document.createElement('div');
             errorDiv.className = 'invalid-feedback time-validation-error';
             errorDiv.textContent = '结束时间必须晚于开始时间';
             endTimeInput.parentNode.appendChild(errorDiv);
-            
+
             return false;
         }
     }
-    
+
     return true;
 }
 
@@ -1946,7 +1950,7 @@ function getTaskNotesContent() {
             console.log('从TinyMCE获取任务备注内容:', content);
             return content || '';
         }
-        
+
         // 如果TinyMCE不可用，从textarea获取
         const textareaCreate = document.getElementById('createTaskNotes');
         const textareaOld = document.getElementById('taskNotes');
@@ -1956,7 +1960,7 @@ function getTaskNotesContent() {
             console.log('从textarea获取任务备注内容:', content);
             return content || '';
         }
-        
+
         console.warn('无法获取任务备注内容：taskNotes元素未找到');
         return '';
     } catch (error) {
@@ -1979,7 +1983,7 @@ function getRecordContent() {
             console.log('从TinyMCE获取记录内容:', content);
             return content || '';
         }
-        
+
         // 如果TinyMCE不可用，从textarea获取
         const textarea = document.getElementById('record-content');
         if (textarea) {
@@ -1987,7 +1991,7 @@ function getRecordContent() {
             console.log('从textarea获取记录内容:', content);
             return content || '';
         }
-        
+
         console.warn('无法获取记录内容：record-content元素未找到');
         return '';
     } catch (error) {
@@ -2059,7 +2063,7 @@ async function loadRecordStaffMembers() {
                     if (currentId != null && users.some(u => (u.ID || u.id) === currentId)) {
                         select.value = String(currentId);
                     }
-                } catch (e) {}
+                } catch (e) { }
             }
         }
     } catch (error) {
@@ -2072,7 +2076,7 @@ async function loadRelatedTasks() {
     try {
         const customerId = getCustomerIdFromUrl();
         if (!customerId) return;
-        
+
         const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
         if (response.ok) {
             const tasks = await response.json();
@@ -2082,7 +2086,7 @@ async function loadRelatedTasks() {
                 tasks.filter(task => task.status === 'pending' || task.status === 'processing').forEach(task => {
                     const option = document.createElement('option');
                     option.value = task.id;
-                    const startTime = task.startDateTime ? 
+                    const startTime = task.startDateTime ?
                         new Date(task.startDateTime).toLocaleDateString('zh-CN') : '';
                     option.textContent = `${task.followup_type_name || '随访任务'} - ${startTime}`;
                     select.appendChild(option);
@@ -2098,24 +2102,24 @@ async function loadRelatedTasks() {
 async function loadTaskInfo() {
     const taskSelect = document.getElementById('record-related-task');
     const taskInfoSection = document.getElementById('task-info-section');
-    
+
     if (!taskSelect || !taskInfoSection) return;
-    
+
     const taskId = taskSelect.value;
     if (!taskId) {
         taskInfoSection.style.display = 'none';
         return;
     }
-    
+
     try {
         // 使用现有的缓存数据或重新获取带有关联信息的任务数据
         let task = null;
-        
+
         // 先尝试从现有的任务列表中找到任务
         if (window.currentTaskData) {
             task = window.currentTaskData.find(t => t.id == taskId);
         }
-        
+
         // 如果缓存中没有，则获取完整的任务信息
         if (!task) {
             const customerId = getCustomerIdFromUrl();
@@ -2125,64 +2129,64 @@ async function loadTaskInfo() {
                 task = tasks.find(t => t.id == taskId);
             }
         }
-        
+
         if (!task) {
             console.error('未找到任务信息');
             return;
         }
-        
+
         console.log('加载的完整任务信息:', task);
-        
+
         // 显示完整的任务信息
         document.getElementById('task-type-display').textContent = task.followup_type_name || task.dict_name || '-';
-        
+
         // 状态徽章 - 显示中文
         const statusDisplay = document.getElementById('task-status-display');
         statusDisplay.textContent = getStatusDisplayText(task.status);
         statusDisplay.className = 'badge ' + getStatusBadgeClass(task.status);
-        
+
         // 优先级徽章 - 显示中文
         const priorityDisplay = document.getElementById('task-priority-display');
         priorityDisplay.textContent = getPriorityDisplayText(task.priority);
         priorityDisplay.className = 'badge ' + getPriorityBadgeClass(task.priority);
-        
+
         // 任务权重
         document.getElementById('task-weight-display').textContent = task.weight_score || '-';
-        
+
         // 时间显示
-        document.getElementById('task-start-time-display').textContent = task.startDateTime ? 
+        document.getElementById('task-start-time-display').textContent = task.startDateTime ?
             new Date(task.startDateTime).toLocaleString('zh-CN') : '-';
-        document.getElementById('task-end-time-display').textContent = task.endDateTime ? 
+        document.getElementById('task-end-time-display').textContent = task.endDateTime ?
             new Date(task.endDateTime).toLocaleString('zh-CN') : '-';
-        
+
         // 负责人 - 现在应该有staff_name字段
         document.getElementById('task-staff-display').textContent = task.staff_name || '-';
-        
+
         // 联系方式 - 显示中文
-        document.getElementById('task-contact-method-display').textContent = 
+        document.getElementById('task-contact-method-display').textContent =
             getContactMethodDisplayText(task.contact_method) || '-';
-        
+
         // 所属订单 - 获取详细的订单信息
         await loadOrderInfo(task.order_id);
-        
+
         // 创建和更新时间
-        document.getElementById('task-create-time-display').textContent = task.create_time ? 
+        document.getElementById('task-create-time-display').textContent = task.create_time ?
             new Date(task.create_time).toLocaleString('zh-CN') : '-';
-        document.getElementById('task-update-time-display').textContent = task.update_time ? 
+        document.getElementById('task-update-time-display').textContent = task.update_time ?
             new Date(task.update_time).toLocaleString('zh-CN') : '-';
-        
+
         // 任务备注 - 清理HTML标签
         const notesText = task.notes ? stripHtmlTags(task.notes) : '-';
         document.getElementById('task-notes-display').textContent = notesText;
-        
+
         taskInfoSection.style.display = 'block';
-        
+
         // 根据任务信息自动填充执行人员（如果可能）
         if (task.staff_id) {
             const staffSelect = document.getElementById('record-staff');
             if (staffSelect) staffSelect.value = task.staff_id;
         }
-        
+
     } catch (error) {
         console.error('加载任务信息失败:', error);
     }
@@ -2194,46 +2198,46 @@ async function loadOrderInfo(orderId) {
         document.getElementById('task-order-display').textContent = '-';
         return;
     }
-    
+
     try {
         const response = await fetch(`/api/orders/${orderId}`);
         if (response.ok) {
             const orderData = await response.json();
             console.log('订单信息原始数据:', orderData);
-            
+
             // 接口返回的是数组，取第一个元素
             const order = Array.isArray(orderData) ? orderData[0] : orderData;
-            
+
             if (!order) {
                 document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
                 return;
             }
-            
+
             // 构建订单显示文本：套餐名称 - 体检时间 - 订单号
             let orderText = '';
             const parts = [];
-            
+
             // 套餐名称
             if (order.pkg_name) {
                 parts.push(order.pkg_name);
             }
-            
+
             // 体检时间
             if (order.Order_Time) {
                 const timeStr = new Date(order.Order_Time).toLocaleDateString('zh-CN');
                 parts.push(timeStr);
             }
-            
+
             // 订单号
             if (order.Order_Code) {
                 parts.push(order.Order_Code);
             } else if (order.ID) {
                 parts.push(`#${order.ID}`);
             }
-            
+
             orderText = parts.length > 0 ? parts.join(' | ') : `订单ID: ${orderId}`;
             document.getElementById('task-order-display').textContent = orderText;
-            
+
         } else {
             document.getElementById('task-order-display').textContent = `订单ID: ${orderId}`;
         }
@@ -2275,38 +2279,38 @@ async function submitFollowupRecord() {
         form.reportValidity();
         return;
     }
-    
+
     const customerId = getCustomerIdFromUrl();
     if (!customerId) {
         showMessage('无法获取客户ID', 'error');
         return;
     }
-    
+
     const taskId = document.getElementById('record-related-task').value;
     if (!taskId) {
         showMessage('请选择关联的随访任务', 'error');
         return;
     }
-    
+
     // 检查是否为编辑模式
     const recordId = document.getElementById('record-id').value;
     const isEditMode = !!recordId;
-    
+
     // 获取单选框的值
     const contactMethodRadio = document.querySelector('input[name="contact-method"]:checked');
     const contactResultRadio = document.querySelector('input[name="contact-result"]:checked');
     const cooperationRadio = document.querySelector('input[name="customer-cooperation"]:checked');
-    
+
     if (!contactMethodRadio) {
         showMessage('请选择联系方式', 'error');
         return;
     }
-    
+
     if (!contactResultRadio) {
         showMessage('请选择联系结果', 'error');
         return;
     }
-    
+
     // 构建新表结构的数据
     const formData = {
         task_id: parseInt(taskId),
@@ -2335,11 +2339,11 @@ async function submitFollowupRecord() {
     } else {
         console.log('ℹ️ 未找到通话记录数据，跳过关联');
     }
-    
+
     // 注意：编辑模式下不在请求体中包含id，因为id已经在URL路径中
-    
+
     console.log(isEditMode ? '准备更新的随访记录数据:' : '准备创建的随访记录数据:', formData);
-    
+
     try {
         let response;
         if (isEditMode) {
@@ -2361,12 +2365,12 @@ async function submitFollowupRecord() {
                 body: JSON.stringify(formData)
             });
         }
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log(isEditMode ? '随访记录更新成功:' : '随访记录创建成功:', result);
             showMessage(isEditMode ? '随访记录更新成功' : '随访记录创建成功', 'success');
-            
+
             // 关闭模态框
             const modalElement = document.getElementById('recordDetailModal');
             const modal = bootstrap.Modal.getInstance(modalElement);
@@ -2378,7 +2382,7 @@ async function submitFollowupRecord() {
                     // 移除事件监听器，避免重复绑定
                     modalElement.removeEventListener('hidden.bs.modal', resetAfterClose);
                 }, { once: true });
-                
+
                 modal.hide();
             } else {
                 // 如果modal实例不存在，直接隐藏并重置
@@ -2391,7 +2395,7 @@ async function submitFollowupRecord() {
                 }
                 resetFollowupRecordModal();
             }
-            
+
             // 无刷新更新随访数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
@@ -2403,7 +2407,7 @@ async function submitFollowupRecord() {
                     window.location.reload();
                 }, 1000);
             }
-            
+
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `${isEditMode ? '更新' : '创建'}随访记录失败，状态码: ${response.status}`);
@@ -2425,12 +2429,12 @@ async function deleteFollowupRecord() {
         showMessage('无法获取记录ID', 'error');
         return;
     }
-    
+
     // 确认删除
     if (!confirm('确定要删除这条随访记录吗？此操作不可恢复。')) {
         return;
     }
-    
+
     try {
         const response = await fetch(`/api/followup-record/${recordId}`, {
             method: 'DELETE',
@@ -2438,12 +2442,12 @@ async function deleteFollowupRecord() {
                 'Content-Type': 'application/json'
             }
         });
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log('随访记录删除成功:', result);
             showMessage('随访记录删除成功', 'success');
-            
+
             // 关闭模态框
             const modalElement = document.getElementById('recordDetailModal');
             const modal = bootstrap.Modal.getInstance(modalElement);
@@ -2455,7 +2459,7 @@ async function deleteFollowupRecord() {
                     // 移除事件监听器，避免重复绑定
                     modalElement.removeEventListener('hidden.bs.modal', resetAfterClose);
                 }, { once: true });
-                
+
                 modal.hide();
             } else {
                 // 如果modal实例不存在，直接隐藏并重置
@@ -2468,7 +2472,7 @@ async function deleteFollowupRecord() {
                 }
                 resetFollowupRecordModal();
             }
-            
+
             // 无刷新更新随访数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
@@ -2494,32 +2498,32 @@ async function deleteFollowupRecord() {
 function resetFollowupRecordModal() {
     // 清除记录ID
     document.getElementById('record-id').value = '';
-    
+
     // 重置模态框标题
     const modalTitle = document.querySelector('#recordDetailModal .modal-title');
     if (modalTitle) {
         modalTitle.innerHTML = '<i class="fas fa-file-medical me-2"></i>新建随访记录';
     }
-    
+
     // 重置保存按钮
     const saveBtn = document.getElementById('saveFollowupRecord');
     if (saveBtn) {
         saveBtn.innerHTML = '<i class="fas fa-save me-1"></i>创建记录';
         saveBtn.removeAttribute('data-record-id');
     }
-    
+
     // 隐藏删除按钮
     const deleteBtn = document.getElementById('deleteFollowupRecord');
     if (deleteBtn) {
         deleteBtn.style.display = 'none';
     }
-    
+
     // 清空表单
     const form = document.getElementById('createFollowupRecordForm');
     if (form) {
         form.reset();
     }
-    
+
     // 隐藏任务信息区域
     const taskInfoSection = document.getElementById('task-info-section');
     if (taskInfoSection) {
@@ -2531,20 +2535,20 @@ function resetFollowupRecordModal() {
 function setFollowupRecordModalEditMode(recordId) {
     // 设置记录ID
     document.getElementById('record-id').value = recordId;
-    
+
     // 更新模态框标题
     const modalTitle = document.querySelector('#recordDetailModal .modal-title');
     if (modalTitle) {
         modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>编辑随访记录';
     }
-    
+
     // 更新保存按钮
     const saveBtn = document.getElementById('saveFollowupRecord');
     if (saveBtn) {
         saveBtn.innerHTML = '<i class="fas fa-edit me-1"></i>更新记录';
         saveBtn.setAttribute('data-record-id', recordId);
     }
-    
+
     // 显示删除按钮
     const deleteBtn = document.getElementById('deleteFollowupRecord');
     if (deleteBtn) {
@@ -2559,7 +2563,7 @@ function clearInlineForm() {
     const form = document.getElementById('inlineFollowupRecordForm');
     if (form) {
         form.reset();
-        
+
         // 设置默认值
         document.getElementById('inline-contact-method').value = 'phone';
         document.getElementById('inline-contact-result').value = '已接通';
@@ -2571,10 +2575,10 @@ async function loadInlineFormData() {
     try {
         // 加载关联任务
         await loadInlineRelatedTasks();
-        
+
         // 加载执行人员
         await loadInlineStaffMembers();
-        
+
     } catch (error) {
         console.error('加载内联表单数据失败:', error);
     }
@@ -2585,7 +2589,7 @@ async function loadInlineRelatedTasks() {
     try {
         const customerId = getCustomerIdFromUrl();
         if (!customerId) return;
-        
+
         const response = await fetch(`/followup-task/by-customer?customerId=${customerId}`);
         if (response.ok) {
             const tasks = await response.json();
@@ -2595,7 +2599,7 @@ async function loadInlineRelatedTasks() {
                 tasks.filter(task => task.status === 'pending' || task.status === 'processing').forEach(task => {
                     const option = document.createElement('option');
                     option.value = task.id;
-                    const startTime = task.startDateTime ? 
+                    const startTime = task.startDateTime ?
                         new Date(task.startDateTime).toLocaleDateString('zh-CN') : '';
                     option.textContent = `${task.followup_type_name || '随访任务'} - ${startTime}`;
                     select.appendChild(option);
@@ -2631,7 +2635,7 @@ async function loadInlineStaffMembers() {
                     if (currentId != null && users.some(u => (u.ID || u.id) === currentId)) {
                         select.value = String(currentId);
                     }
-                } catch (e) {}
+                } catch (e) { }
             }
         }
     } catch (error) {
@@ -2648,13 +2652,13 @@ async function loadInlineTaskInfo() {
 // 提交内联记录
 async function submitInlineRecord() {
     console.log('submitInlineRecord 被调用');
-    
+
     const customerId = getCustomerIdFromUrl();
     if (!customerId) {
         showMessage('无法获取客户ID', 'error');
         return;
     }
-    
+
     // 获取表单数据
     const taskId = document.getElementById('inline-record-task').value;
     const staffId = document.getElementById('inline-staff').value;
@@ -2663,18 +2667,18 @@ async function submitInlineRecord() {
     const callDuration = document.getElementById('inline-call-duration').value;
     const cooperation = document.getElementById('inline-cooperation').value;
     const content = document.getElementById('inline-record-content').value.trim();
-    
+
     // 验证必填字段
     if (!staffId) {
         showMessage('请选择执行人员', 'error');
         return;
     }
-    
+
     if (!content) {
         showMessage('请填写随访内容', 'error');
         return;
     }
-    
+
     // 构建数据
     const formData = {
         customer_id: parseInt(customerId),
@@ -2685,14 +2689,14 @@ async function submitInlineRecord() {
         call_duration: callDuration ? parseInt(callDuration) * 60 : null, // 转换为秒
         customer_cooperation: cooperation ? parseInt(cooperation) : null
     };
-    
+
     // 如果选择了任务，添加任务ID
     if (taskId) {
         formData.task_id = parseInt(taskId);
     }
-    
+
     console.log('准备提交的内联记录数据:', formData);
-    
+
     try {
         const response = await fetch('/api/followup-record', {
             method: 'POST',
@@ -2701,22 +2705,22 @@ async function submitInlineRecord() {
             },
             body: JSON.stringify(formData)
         });
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log('内联随访记录创建成功:', result);
             showMessage('随访记录创建成功', 'success');
-            
+
             // 隐藏表单
             hideInlineRecordForm();
-            
+
             // 刷新数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
                     await window.refreshFollowupData();
                 }, 500);
             }
-            
+
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `创建随访记录失败，状态码: ${response.status}`);
@@ -2732,19 +2736,19 @@ async function submitInlineRecord() {
 // 显示编辑表单
 function showEditForm(recordId) {
     console.log('showEditForm 被调用:', recordId);
-    
+
     // 先隐藏添加表单和其他编辑表单
     hideInlineRecordForm();
     hideAllEditForms();
-    
+
     // 找到对应的记录项
     const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
     if (recordItem) {
         recordItem.classList.add('editing');
-        
+
         // 加载记录数据到编辑表单
         loadRecordDataToEditForm(recordId, recordItem);
-        
+
         showMessage('正在编辑随访记录', 'info');
     }
 }
@@ -2752,7 +2756,7 @@ function showEditForm(recordId) {
 // 隐藏编辑表单
 function hideEditForm(recordId) {
     console.log('hideEditForm 被调用:', recordId);
-    
+
     const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
     if (recordItem) {
         recordItem.classList.remove('editing');
@@ -2774,7 +2778,7 @@ async function loadRecordDataToEditForm(recordId, recordItem) {
         // 为了简化，我们从DOM中获取现有数据
         const content = recordItem.querySelector('.record-content')?.textContent || '';
         const editForm = recordItem.querySelector('.edit-form');
-        
+
         if (editForm) {
             const textarea = editForm.querySelector('textarea');
             if (textarea) {
@@ -2789,27 +2793,27 @@ async function loadRecordDataToEditForm(recordId, recordItem) {
 // 保存编辑的记录
 async function saveEditRecord(recordId) {
     console.log('saveEditRecord 被调用:', recordId);
-    
+
     const recordItem = document.querySelector(`[data-record-id="${recordId}"]`);
     if (!recordItem) {
         showMessage('无法找到记录', 'error');
         return;
     }
-    
+
     const editForm = recordItem.querySelector('.edit-form');
     if (!editForm) {
         showMessage('无法找到编辑表单', 'error');
         return;
     }
-    
+
     const textarea = editForm.querySelector('textarea');
     const content = textarea ? textarea.value.trim() : '';
-    
+
     if (!content) {
         showMessage('请填写随访内容', 'error');
         return;
     }
-    
+
     try {
         const response = await fetch(`/api/followup-record/${recordId}`, {
             method: 'PATCH',
@@ -2820,22 +2824,22 @@ async function saveEditRecord(recordId) {
                 content: content
             })
         });
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log('随访记录更新成功:', result);
             showMessage('随访记录更新成功', 'success');
-            
+
             // 隐藏编辑表单
             hideEditForm(recordId);
-            
+
             // 刷新数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
                     await window.refreshFollowupData();
                 }, 500);
             }
-            
+
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `更新随访记录失败，状态码: ${response.status}`);
@@ -2849,11 +2853,11 @@ async function saveEditRecord(recordId) {
 // 删除记录
 async function deleteInlineRecord(recordId) {
     console.log('deleteInlineRecord 被调用:', recordId);
-    
+
     if (!confirm('确定要删除这条随访记录吗？此操作不可恢复。')) {
         return;
     }
-    
+
     try {
         const response = await fetch(`/api/followup-record/${recordId}`, {
             method: 'DELETE',
@@ -2861,19 +2865,19 @@ async function deleteInlineRecord(recordId) {
                 'Content-Type': 'application/json'
             }
         });
-        
+
         if (response.ok) {
             const result = await response.json();
             console.log('随访记录删除成功:', result);
             showMessage('随访记录删除成功', 'success');
-            
+
             // 刷新数据
             if (typeof window.refreshFollowupData === 'function') {
                 setTimeout(async () => {
                     await window.refreshFollowupData();
                 }, 500);
             }
-            
+
         } else {
             const errorData = await response.json().catch(() => ({}));
             throw new Error(errorData.message || `删除随访记录失败，状态码: ${response.status}`);
@@ -2905,7 +2909,7 @@ console.log('创建随访记录和任务功能已加载');
 console.log('内联编辑功能已加载');
 
 // 页面加载完成后自动生成二维码
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // 延迟一点时间确保页面完全加载
     setTimeout(() => {
         const qrContainer = document.getElementById('phone-qr-code');

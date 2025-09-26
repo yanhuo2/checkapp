@@ -1048,6 +1048,24 @@ async function loadLocalTaskList(dictId, dateKey = null) {
 }
 
 /**
+ * 计算同一天中每个客户的任务数量
+ * @param {Array} tasks - 任务数组
+ * @returns {Object} 客户任务数量映射 {customerId: count}
+ */
+function calculateCustomerTaskCounts(tasks) {
+    const customerCounts = {};
+
+    tasks.forEach(task => {
+        const customerId = task.customer_id;
+        if (customerId) {
+            customerCounts[customerId] = (customerCounts[customerId] || 0) + 1;
+        }
+    });
+
+    return customerCounts;
+}
+
+/**
  * 渲染本地任务列表
  */
 async function renderLocalTaskList(tasks, taskCategory) {
@@ -1079,6 +1097,9 @@ async function renderLocalTaskList(tasks, taskCategory) {
     }
 
     try {
+        // 计算同一天中每个客户的任务数量
+        const customerTaskCounts = calculateCustomerTaskCounts(tasks);
+
         // 从任务数据中提取客户信息（任务数据已包含客户信息）
         let customerMap = {};
         try {
@@ -1114,9 +1135,13 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 // 获取客户信息
                 const customer = getCustomerInfo(task);
 
+                // 获取该客户的任务数量，如果大于1则显示数量
+                const taskCount = customerTaskCounts[task.customer_id] || 1;
+                const customerNameDisplay = taskCount > 1 ? `${customer.name} (${taskCount})` : customer.name;
+
                 return `
                     <tr class="task-row">
-                        <td><strong>${customer.name}</strong></td>
+                        <td><strong style="color: ${taskCount > 1 ? 'red' : ''}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customer.phone}
@@ -1875,12 +1900,19 @@ async function renderFilteredTaskList(tasks) {
     }
 
     try {
+        // 计算同一天中每个客户的任务数量
+        const customerTaskCounts = calculateCustomerTaskCounts(tasks);
+
         // 创建任务列表表格
         const tableRows = tasks.map((task, index) => {
             try {
                 const customer = getCustomerInfo(task);
                 const customerName = customer.name;
                 const customerPhone = customer.phone;
+
+                // 获取该客户的任务数量，如果大于1则显示数量
+                const taskCount = customerTaskCounts[task.customer_id] || 1;
+                const customerNameDisplay = taskCount > 1 ? `${customerName} (${taskCount})` : customerName;
 
                 // 获取任务类型名称
                 const taskTypeName = getTaskTypeName(task.dict_id);
@@ -1895,7 +1927,7 @@ async function renderFilteredTaskList(tasks) {
 
                 return `
                     <tr class="task-row">
-                        <td><strong>${customerName}</strong></td>
+                        <td><strong style="color: ${taskCount > 1 ? '' : 'red'}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
                                 ${customerPhone}
