@@ -3,6 +3,14 @@ let selectedPresetScript = null;
 let aiScriptModalInstance = null; // 存储AI话术模态框实例
 let pendingFloatingContent = null; // 待传递的浮动编辑器内容
 
+// ==================== 浮动框安全边距控制变量 ====================
+// 你可以在这里修改不同边的安全边距（单位：像素）
+const FLOATING_BOX_MARGIN_LEFT = 40;    // 左边安全边距
+const FLOATING_BOX_MARGIN_RIGHT = 40;   // 右边安全边距  
+const FLOATING_BOX_MARGIN_TOP = 0;      // 上边安全边距
+const FLOATING_BOX_MARGIN_BOTTOM = 0;   // 下边安全边距
+// ================================================================
+
 // 全局随访类型映射表
 let globalFollowupTypeMap = {};
 
@@ -1473,13 +1481,19 @@ function initializeDragFunctionality(element) {
     let xOffset = 0;
     let yOffset = 0;
     
+    // 安全边距：使用顶部定义的控制变量
+    const safeMarginLeft = FLOATING_BOX_MARGIN_LEFT;
+    const safeMarginRight = FLOATING_BOX_MARGIN_RIGHT;
+    const safeMarginTop = FLOATING_BOX_MARGIN_TOP;
+    const safeMarginBottom = FLOATING_BOX_MARGIN_BOTTOM;
+    
     // 确保初始位置正确设置
     element.style.position = 'fixed';
     element.style.zIndex = '9999';
     
-    // 设置初始位置在右上角
-    const initialTop = 50;
-    const initialRight = 20;
+    // 设置初始位置在右上角，考虑安全边距
+    const initialTop = safeMarginTop; // 上边距
+    const initialRight = safeMarginRight; // 右边距
     const initialLeft = window.innerWidth - element.offsetWidth - initialRight;
     
     element.style.top = initialTop + 'px';
@@ -1525,14 +1539,14 @@ function initializeDragFunctionality(element) {
                 currentY = e.clientY - initialY;
             }
             
-            // 确保元素不会拖拽到视窗外
+            // 确保元素不会拖拽到视窗外，保持安全边距
             const elementWidth = element.offsetWidth;
             const elementHeight = element.offsetHeight;
-            const maxX = window.innerWidth - elementWidth;
-            const maxY = window.innerHeight - elementHeight;
+            const maxX = window.innerWidth - elementWidth - safeMarginRight;
+            const maxY = window.innerHeight - elementHeight - safeMarginBottom;
             
-            currentX = Math.max(0, Math.min(currentX, maxX));
-            currentY = Math.max(0, Math.min(currentY, maxY));
+            currentX = Math.max(safeMarginLeft, Math.min(currentX, maxX));
+            currentY = Math.max(safeMarginTop, Math.min(currentY, maxY));
             
             // 使用left和top定位，清除right定位
             element.style.left = currentX + 'px';
@@ -1560,10 +1574,17 @@ function initializeResizeFunctionality(element) {
     let startX, startY;
     let startWidth, startHeight;
     let startLeft, startTop;
+    let animationFrameId = null; // 用于requestAnimationFrame
     
     // 最小尺寸限制
     const minWidth = 250;
     const minHeight = 200;
+    
+    // 安全边距：使用顶部定义的控制变量
+    const safeMarginLeft = FLOATING_BOX_MARGIN_LEFT;
+    const safeMarginRight = FLOATING_BOX_MARGIN_RIGHT;
+    const safeMarginTop = FLOATING_BOX_MARGIN_TOP;
+    const safeMarginBottom = FLOATING_BOX_MARGIN_BOTTOM;
     
     resizeHandles.forEach(handle => {
         handle.addEventListener('mousedown', resizeStart);
@@ -1573,8 +1594,17 @@ function initializeResizeFunctionality(element) {
     document.addEventListener('mouseup', resizeEnd);
     
     function resizeStart(e) {
+        // 确保点击的是调整手柄
+        if (!e.target.classList.contains('resize-handle')) {
+            return;
+        }
+        
         isResizing = true;
         currentHandle = e.target;
+        
+        // 设置调整手柄的样式，提供视觉反馈
+        currentHandle.style.cursor = 'grabbing';
+        currentHandle.style.backgroundColor = 'rgba(0, 123, 255, 0.3)';
         
         // 记录初始状态
         startX = e.clientX;
@@ -1591,72 +1621,137 @@ function initializeResizeFunctionality(element) {
     function resize(e) {
         if (!isResizing || !currentHandle) return;
         
-        const deltaX = e.clientX - startX;
-        const deltaY = e.clientY - startY;
+        // 取消之前的动画帧
+        if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+        }
         
-        let newWidth = startWidth;
-        let newHeight = startHeight;
-        let newLeft = startLeft;
-        let newTop = startTop;
+        // 使用requestAnimationFrame优化DOM更新
+        animationFrameId = requestAnimationFrame(() => {
+            const deltaX = e.clientX - startX;
+            const deltaY = e.clientY - startY;
+            
+            let newWidth = startWidth;
+            let newHeight = startHeight;
+            let newLeft = startLeft;
+            let newTop = startTop;
         
         // 根据不同的控制点进行不同的调整
         if (currentHandle.classList.contains('resize-right')) {
-            // 右边缘：调整宽度
-            newWidth = Math.max(minWidth, startWidth + deltaX);
+            // 右边缘：调整宽度，需要考虑右边界限制
+            const maxAllowedWidth = window.innerWidth - startLeft - safeMarginRight;
+            newWidth = Math.max(minWidth, Math.min(startWidth + deltaX, maxAllowedWidth));
         } else if (currentHandle.classList.contains('resize-left')) {
-            // 左边缘：调整宽度和位置
-            newWidth = Math.max(minWidth, startWidth - deltaX);
-            newLeft = startLeft + (startWidth - newWidth);
+            // 左边缘：调整宽度和位置，需要考虑左边界和最小宽度限制
+            const tentativeWidth = Math.max(minWidth, startWidth - deltaX);
+            const tentativeLeft = startLeft + (startWidth - tentativeWidth);
+            
+            // 确保左边不会超出安全边距
+            const actualLeft = Math.max(safeMarginLeft, tentativeLeft);
+            
+            // 根据实际左边距重新计算宽度，确保右边也不会超出安全边距
+            const maxAllowedWidth = window.innerWidth - actualLeft - safeMarginRight;
+            newWidth = Math.min(tentativeWidth, maxAllowedWidth);
+            newLeft = actualLeft;
         } else if (currentHandle.classList.contains('resize-bottom')) {
-            // 下边缘：调整高度
-            newHeight = Math.max(minHeight, startHeight + deltaY);
+            // 下边缘：调整高度，需要考虑下边界限制
+            const maxAllowedHeight = window.innerHeight - startTop - safeMarginBottom;
+            newHeight = Math.max(minHeight, Math.min(startHeight + deltaY, maxAllowedHeight));
         } else if (currentHandle.classList.contains('resize-top')) {
-            // 上边缘：调整高度和位置
-            newHeight = Math.max(minHeight, startHeight - deltaY);
-            newTop = startTop + (startHeight - newHeight);
+            // 上边缘：调整高度和位置，需要考虑上边界限制
+            const tentativeHeight = Math.max(minHeight, startHeight - deltaY);
+            const tentativeTop = startTop + (startHeight - tentativeHeight);
+            
+            // 确保上边不会超出安全边距
+            const actualTop = Math.max(safeMarginTop, tentativeTop);
+            
+            // 根据实际上边距重新计算高度，确保下边也不会超出安全边距
+            const maxAllowedHeight = window.innerHeight - actualTop - safeMarginBottom;
+            newHeight = Math.min(tentativeHeight, maxAllowedHeight);
+            newTop = actualTop;
         } else if (currentHandle.classList.contains('resize-bottom-right')) {
-            // 右下角：同时调整宽度和高度
-            newWidth = Math.max(minWidth, startWidth + deltaX);
-            newHeight = Math.max(minHeight, startHeight + deltaY);
+            // 右下角：同时调整宽度和高度，需要考虑边界限制
+            const maxAllowedWidth = window.innerWidth - startLeft - safeMarginRight;
+            const maxAllowedHeight = window.innerHeight - startTop - safeMarginBottom;
+            newWidth = Math.max(minWidth, Math.min(startWidth + deltaX, maxAllowedWidth));
+            newHeight = Math.max(minHeight, Math.min(startHeight + deltaY, maxAllowedHeight));
         } else if (currentHandle.classList.contains('resize-bottom-left')) {
-            // 左下角：调整宽度、高度和左侧位置
-            newWidth = Math.max(minWidth, startWidth - deltaX);
-            newHeight = Math.max(minHeight, startHeight + deltaY);
-            newLeft = startLeft + (startWidth - newWidth);
+            // 左下角：调整宽度、高度和左侧位置，需要考虑边界限制
+            const tentativeWidth = Math.max(minWidth, startWidth - deltaX);
+            const tentativeLeft = startLeft + (startWidth - tentativeWidth);
+            const maxAllowedHeight = window.innerHeight - startTop - safeMarginBottom;
+            
+            // 确保左边不会超出安全边距
+            const actualLeft = Math.max(safeMarginLeft, tentativeLeft);
+            
+            // 根据实际左边距重新计算宽度，确保右边也不会超出安全边距
+            const maxAllowedWidth = window.innerWidth - actualLeft - safeMarginRight;
+            newWidth = Math.min(tentativeWidth, maxAllowedWidth);
+            newHeight = Math.max(minHeight, Math.min(startHeight + deltaY, maxAllowedHeight));
+            newLeft = actualLeft;
         } else if (currentHandle.classList.contains('resize-top-right')) {
-            // 右上角：调整宽度、高度和上侧位置
-            newWidth = Math.max(minWidth, startWidth + deltaX);
+            // 右上角：调整宽度、高度和上侧位置，需要考虑边界限制
+            const maxAllowedWidth = window.innerWidth - startLeft - safeMarginRight;
+            newWidth = Math.max(minWidth, Math.min(startWidth + deltaX, maxAllowedWidth));
             newHeight = Math.max(minHeight, startHeight - deltaY);
             newTop = startTop + (startHeight - newHeight);
         } else if (currentHandle.classList.contains('resize-top-left')) {
-            // 左上角：同时调整宽度、高度和位置
-            newWidth = Math.max(minWidth, startWidth - deltaX);
-            newHeight = Math.max(minHeight, startHeight - deltaY);
-            newLeft = startLeft + (startWidth - newWidth);
-            newTop = startTop + (startHeight - newHeight);
+            // 左上角：同时调整宽度、高度和位置，需要考虑边界限制
+            const tentativeWidth = Math.max(minWidth, startWidth - deltaX);
+            const tentativeLeft = startLeft + (startWidth - tentativeWidth);
+            const tentativeHeight = Math.max(minHeight, startHeight - deltaY);
+            const tentativeTop = startTop + (startHeight - tentativeHeight);
+            
+            // 确保左边和上边不会超出安全边距
+            const actualLeft = Math.max(safeMarginLeft, tentativeLeft);
+            const actualTop = Math.max(safeMarginTop, tentativeTop);
+            
+            // 根据实际位置重新计算尺寸，确保右边和下边也不会超出安全边距
+            const maxAllowedWidth = window.innerWidth - actualLeft - safeMarginRight;
+            const maxAllowedHeight = window.innerHeight - actualTop - safeMarginBottom;
+            newWidth = Math.min(tentativeWidth, maxAllowedWidth);
+            newHeight = Math.min(tentativeHeight, maxAllowedHeight);
+            newLeft = actualLeft;
+            newTop = actualTop;
         }
         
-        // 确保元素不会超出视窗边界
-        const maxWidth = window.innerWidth - newLeft;
-        const maxHeight = window.innerHeight - newTop;
+        // 简化的最终边界检查（只在必要时进行）
+        // 确保位置在安全边距内
+        newLeft = Math.max(safeMarginLeft, Math.min(newLeft, window.innerWidth - newWidth - safeMarginRight));
+        newTop = Math.max(safeMarginTop, Math.min(newTop, window.innerHeight - newHeight - safeMarginBottom));
         
-        newWidth = Math.min(newWidth, maxWidth);
-        newHeight = Math.min(newHeight, maxHeight);
-        
-        // 确保位置不会超出视窗
-        newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - newWidth));
-        newTop = Math.max(0, Math.min(newTop, window.innerHeight - newHeight));
+        // 确保尺寸在合理范围内
+        newWidth = Math.max(minWidth, Math.min(newWidth, window.innerWidth - newLeft - safeMarginRight));
+        newHeight = Math.max(minHeight, Math.min(newHeight, window.innerHeight - newTop - safeMarginBottom));
         
         // 应用新的尺寸和位置
         element.style.width = newWidth + 'px';
         element.style.height = newHeight + 'px';
         element.style.left = newLeft + 'px';
         element.style.top = newTop + 'px';
+        
+        animationFrameId = null; // 重置动画帧ID
+        });
     }
     
     function resizeEnd() {
-        isResizing = false;
-        currentHandle = null;
+        if (isResizing) {
+            isResizing = false;
+            
+            // 取消任何待处理的动画帧
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            
+            // 重置当前调整手柄的样式
+            if (currentHandle) {
+                currentHandle.style.cursor = '';
+                currentHandle.style.backgroundColor = '';
+            }
+            
+            currentHandle = null;
+        }
     }
 }
 
