@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { CustomerService } from './customer.service';
 import { Customer } from './entities/customer.entity';
+import { UpdateCustomerBasicInfoDto } from './dto/update-customer-basic-info.dto';
 
 @ApiTags('customer')
 @Controller()
@@ -606,6 +607,98 @@ export class CustomerController {
       console.error('更新企业微信设置失败:', error);
       throw new HttpException(
         '更新企业微信设置失败: ' + error.message,
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  @Patch('api/customer/:id/basic-info')
+  @ApiOperation({ summary: '更新客户基本信息' })
+  @ApiParam({ name: 'id', description: '客户ID' })
+  @ApiBody({
+    description: '客户基本信息更新数据',
+    type: UpdateCustomerBasicInfoDto,
+    examples: {
+      'Example 1': {
+        value: {
+          name: '张三',
+          gender: '男',
+          birthday: '1990-01-01',
+          customerNumber: '110101199001011234',
+          phone: '13800138000',
+          email: 'zhangsan@example.com',
+          height: 175,
+          weight: 70,
+          maritalStatus: '已婚',
+          address: '北京市朝阳区建国路88号',
+          occupation: '软件工程师',
+          bloodType: 'A型',
+          emergencyContact: '李四',
+          emergencyPhone: '13900139000'
+        }
+      }
+    }
+  })
+  @ApiResponse({ 
+    status: 200, 
+    description: '更新成功',
+    schema: {
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: {
+          type: 'object',
+          properties: {
+            customerNumber: { type: 'string' },
+            name: { type: 'string' },
+            gender: { type: 'string' },
+            age: { type: 'number' },
+            birthday: { type: 'string' },
+            phone: { type: 'string' },
+            email: { type: 'string' },
+            address: { type: 'string' },
+            occupation: { type: 'string' },
+            maritalStatus: { type: 'string' },
+            insuranceType: { type: 'string' },
+            bloodType: { type: 'string' },
+            emergencyContact: { type: 'string' },
+            emergencyPhone: { type: 'string' },
+            height: { type: 'number' },
+            weight: { type: 'number' }
+          }
+        }
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: '请求参数错误' })
+  @ApiResponse({ status: 404, description: '客户不存在' })
+  @ApiResponse({ status: 409, description: '身份证号或手机号已存在' })
+  async updateCustomerBasicInfo(
+    @Param('id') id: string,
+    @Body() updateData: UpdateCustomerBasicInfoDto
+  ) {
+    try {
+      const customerId = parseInt(id);
+      
+      if (isNaN(customerId)) {
+        throw new HttpException('无效的客户ID', HttpStatus.BAD_REQUEST);
+      }
+
+      const result = await this.customerService.updateCustomerBasicInfo(customerId, updateData);
+      return result;
+    } catch (error) {
+      console.error('更新客户基本信息失败:', error);
+      
+      if (error.message.includes('身份证号已存在') || error.message.includes('手机号已存在')) {
+        throw new HttpException(error.message, HttpStatus.CONFLICT);
+      }
+      
+      if (error.message.includes('客户不存在')) {
+        throw new HttpException(error.message, HttpStatus.NOT_FOUND);
+      }
+      
+      throw new HttpException(
+        '更新客户基本信息失败: ' + error.message,
         HttpStatus.INTERNAL_SERVER_ERROR
       );
     }

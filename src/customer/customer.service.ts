@@ -1845,6 +1845,244 @@ export class CustomerService {
   }
 
   /**
+   * 更新客户基本信息
+   */
+  async updateCustomerBasicInfo(customerId: number, updateData: any): Promise<any> {
+    this.logger.log(`更新客户 ${customerId} 的基本信息`);
+    
+    try {
+      // 开始事务
+      const queryRunner = this.connection.createQueryRunner();
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      try {
+        // 1. 验证身份证号唯一性（如果提供了新的身份证号）
+        if (updateData.customerNumber) {
+          const existingCustomer = await queryRunner.query(
+            'SELECT ID FROM Customer WHERE Customer_Number = ? AND ID != ?',
+            [updateData.customerNumber, customerId]
+          );
+          
+          if (existingCustomer.length > 0) {
+            throw new Error('身份证号已存在，请使用其他身份证号');
+          }
+        }
+
+        // 2. 验证手机号唯一性（如果提供了新的手机号）
+        if (updateData.phone) {
+          const existingPhone = await queryRunner.query(
+            `SELECT cp.ID FROM Customer_Phone cp 
+             INNER JOIN Customer c ON cp.Customer_ID = c.ID 
+             WHERE cp.Phone = ? AND c.ID != ?`,
+            [updateData.phone, customerId]
+          );
+          
+          if (existingPhone.length > 0) {
+            throw new Error('手机号已存在，请使用其他手机号');
+          }
+        }
+
+        // 3. 更新Customer表的基本信息
+        const customerUpdateFields = [];
+        const customerUpdateValues = [];
+        
+        if (updateData.name) {
+          customerUpdateFields.push('name = ?');
+          customerUpdateValues.push(updateData.name);
+        }
+        
+        if (updateData.gender) {
+          customerUpdateFields.push('gender = ?');
+          customerUpdateValues.push(updateData.gender);
+        }
+        
+        if (updateData.birthday) {
+          customerUpdateFields.push('birthday = ?');
+          customerUpdateValues.push(updateData.birthday);
+        }
+        
+        if (updateData.customerNumber) {
+          customerUpdateFields.push('Customer_Number = ?');
+          customerUpdateValues.push(updateData.customerNumber);
+        }
+        
+        if (updateData.email !== undefined) {
+          customerUpdateFields.push('email = ?');
+          customerUpdateValues.push(updateData.email);
+        }
+        
+        if (updateData.address !== undefined) {
+          customerUpdateFields.push('address = ?');
+          customerUpdateValues.push(updateData.address);
+        }
+        
+        if (updateData.occupation !== undefined) {
+          customerUpdateFields.push('occupation = ?');
+          customerUpdateValues.push(updateData.occupation);
+        }
+        
+        if (updateData.maritalStatus !== undefined) {
+          // 将中文婚姻状况转换为数字
+          let maritalStatusValue = null;
+          switch (updateData.maritalStatus) {
+            case '未婚':
+              maritalStatusValue = 1;
+              break;
+            case '已婚':
+              maritalStatusValue = 2;
+              break;
+            case '离异':
+              maritalStatusValue = 3;
+              break;
+            case '丧偶':
+              maritalStatusValue = 4;
+              break;
+            default:
+              maritalStatusValue = 0; // 未知
+          }
+          customerUpdateFields.push('marital_status = ?');
+          customerUpdateValues.push(maritalStatusValue);
+        }
+        
+        if (updateData.bloodType !== undefined) {
+          customerUpdateFields.push('blood_type = ?');
+          customerUpdateValues.push(updateData.bloodType);
+        }
+        
+        if (updateData.emergencyContact !== undefined) {
+          customerUpdateFields.push('emergency_contact = ?');
+          customerUpdateValues.push(updateData.emergencyContact);
+        }
+        
+        if (updateData.emergencyPhone !== undefined) {
+          customerUpdateFields.push('emergency_phone = ?');
+          customerUpdateValues.push(updateData.emergencyPhone);
+        }
+        
+        if (updateData.insuranceType !== undefined) {
+          // 将医保类型字符串转换为数字
+          let insuranceTypeValue = null;
+          switch (updateData.insuranceType) {
+            case '1':
+            case '城镇职工基本医疗保险':
+              insuranceTypeValue = 1;
+              break;
+            case '2':
+            case '城镇居民基本医疗保险':
+              insuranceTypeValue = 2;
+              break;
+            case '3':
+            case '新型农村合作医疗':
+              insuranceTypeValue = 3;
+              break;
+            case '4':
+            case '商业医疗保险':
+              insuranceTypeValue = 4;
+              break;
+            case '5':
+            case '其他':
+              insuranceTypeValue = 5;
+              break;
+            default:
+              insuranceTypeValue = null; // 未知或未选择
+          }
+          customerUpdateFields.push('insurance_type = ?');
+          customerUpdateValues.push(insuranceTypeValue);
+        }
+
+        // 执行Customer表更新
+        if (customerUpdateFields.length > 0) {
+          customerUpdateValues.push(customerId);
+          const customerUpdateQuery = `UPDATE Customer SET ${customerUpdateFields.join(', ')} WHERE ID = ?`;
+          await queryRunner.query(customerUpdateQuery, customerUpdateValues);
+        }
+
+        // 4. 更新Customer_Phone表的手机号
+        if (updateData.phone) {
+          // 先检查是否已存在该客户的手机号记录
+          const existingPhoneRecord = await queryRunner.query(
+            'SELECT ID FROM Customer_Phone WHERE Customer_ID = ?',
+            [customerId]
+          );
+
+          if (existingPhoneRecord.length > 0) {
+            // 更新现有记录
+            await queryRunner.query(
+              'UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?',
+              [updateData.phone, customerId]
+            );
+          } else {
+            // 插入新记录
+            await queryRunner.query(
+              'INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)',
+              [customerId, updateData.phone]
+            );
+          }
+        }
+
+        // 5. 更新身高体重到Physical_Exam_Record表（如果提供了）
+        if (updateData.height !== undefined || updateData.weight !== undefined) {
+          // 获取客户最新的体检记录
+          const latestExamQuery = `
+            SELECT ID FROM Physical_Exam_Record 
+            WHERE Customer_ID = ? 
+            ORDER BY exam_date DESC 
+            LIMIT 1
+          `;
+          const latestExam = await queryRunner.query(latestExamQuery, [customerId]);
+
+          if (latestExam.length > 0) {
+            const examUpdateFields = [];
+            const examUpdateValues = [];
+            
+            if (updateData.height !== undefined) {
+              examUpdateFields.push('height = ?');
+              examUpdateValues.push(updateData.height);
+            }
+            
+            if (updateData.weight !== undefined) {
+              examUpdateFields.push('weight = ?');
+              examUpdateValues.push(updateData.weight);
+            }
+
+            if (examUpdateFields.length > 0) {
+              examUpdateValues.push(latestExam[0].ID);
+              const examUpdateQuery = `UPDATE Physical_Exam_Record SET ${examUpdateFields.join(', ')} WHERE ID = ?`;
+              await queryRunner.query(examUpdateQuery, examUpdateValues);
+            }
+          }
+        }
+
+        // 提交事务
+        await queryRunner.commitTransaction();
+
+        // 返回更新后的客户信息
+        const updatedProfile = await this.getCustomerProfileById(customerId);
+        
+        this.logger.log(`客户 ${customerId} 基本信息更新成功`);
+        return {
+          success: true,
+          message: '客户基本信息更新成功',
+          data: updatedProfile
+        };
+
+      } catch (error) {
+        // 回滚事务
+        await queryRunner.rollbackTransaction();
+        throw error;
+      } finally {
+        // 释放连接
+        await queryRunner.release();
+      }
+
+    } catch (error) {
+      this.logger.error(`更新客户基本信息失败:`, error);
+      throw new Error(`更新客户基本信息失败: ${error.message}`);
+    }
+  }
+
+  /**
    * 确保企业微信字段存在
    */
   private async ensureEnterpriseWechatField(): Promise<void> {

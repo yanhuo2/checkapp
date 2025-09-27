@@ -6,6 +6,12 @@ let pendingFloatingContent = null; // 待传递的浮动编辑器内容
 // 全局随访类型映射表
 let globalFollowupTypeMap = {};
 
+// 全局AI话术配置缓存
+let globalAIScriptConfig = {
+    isEnabled: true, // 默认启用（向后兼容）
+    isLoaded: false  // 是否已加载配置
+};
+
 
 
 /**
@@ -314,11 +320,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
             
             try {
-                // 1. 加载随访类型选项
-                console.log('步骤1: 加载随访类型选项');
+                // 1. 立即应用AI话术配置（使用缓存，无延迟）
+                console.log('步骤1: 应用AI话术配置');
+                applyAIScriptConfig();
                 
-                // 2. 获取当前客户ID并加载最新记录
-                console.log('步骤2: 加载最新随访记录');
+                // 2. 加载随访类型选项
+                console.log('步骤2: 加载随访类型选项');
+                
+                // 3. 获取当前客户ID并加载最新记录
+                console.log('步骤3: 加载最新随访记录');
                 const customerId = getCustomerIdFromUrl();
                 if (customerId) {
                     await loadLatestScriptRecord(customerId);
@@ -326,8 +336,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.log('客户ID未设置，跳过加载最新记录');
                 }
                 
-                // 3. 检查默认话术并显示按钮
-                console.log('步骤3: 检查默认话术');
+                // 4. 检查默认话术并显示按钮
+                console.log('步骤4: 检查默认话术');
                 setTimeout(() => {
                     checkDefaultScriptAndShowButtons();
                 }, 100);
@@ -873,7 +883,7 @@ async function callUnifiedWorkflowScript(params) {
             orderId: orderId,
             customerId: customerId,
             fieldsInfo: params.fieldsInfo, // 传递拼接后的字段信息给后端AI服务使用
-            source: 'manual_click' // 手动点击界面调用
+            source: 'scheduled_task' //  manual_click ==> 手动点击界面调用
         };
         
         console.log('发送到统一工作流接口的数据:', requestData);
@@ -2904,15 +2914,20 @@ window.getCurrentUserInfo = getCurrentUserInfo;
 window.initializeCustomerId = initializeCustomerId;
 
 // 页面加载完成后自动加载随访类型选项
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('页面加载完成，开始加载随访类型选项...');
+document.addEventListener('DOMContentLoaded', async function() {
+    console.log('页面加载完成，开始初始化...');
     
-    // 初始化客户ID
+    // 1. 预加载AI话术配置并立即应用（避免按钮闪现）
+    await preloadAIScriptConfig();
+    // 立即应用配置到按钮，避免用户看到按钮后消失的闪现
+    applyAIScriptConfig();
+    
+    // 2. 初始化客户ID
     initializeCustomerId();
     
-    // 随访类型选项将在AI话术模态框显示时加载，无需在页面加载时重复调用
+    // 3. 随访类型选项将在AI话术模态框显示时加载，无需在页面加载时重复调用
     
-    // 初始化最新记录区域
+    // 4. 初始化最新记录区域
     initializeLatestRecordArea();
     
     // AI话术模态框的事件监听器已在上面的DOMContentLoaded中统一处理
@@ -2958,24 +2973,25 @@ function checkDefaultScriptAndShowButtons() {
         });
         
         if (hasContent) {
-            console.log('✅ 发现话术内容，显示按钮');
-            // 显示按钮
+            console.log('✅ 发现话术内容，显示使用按钮');
+            // 显示使用按钮
             if (useBtn) {
                 useBtn.style.display = 'inline-block';
                 console.log('✅ 使用按钮已显示');
             } else {
                 console.error('❌ 找不到使用按钮元素');
             }
-            if (submitBtn) {
-                submitBtn.style.display = 'inline-block';
-                console.log('✅ 提交按钮已显示');
-            } else {
-                console.error('❌ 找不到提交按钮元素');
-            }
         } else {
-            console.log('❌ 话术内容为空或为默认状态，隐藏按钮');
+            console.log('❌ 话术内容为空或为默认状态，隐藏使用按钮');
             if (useBtn) useBtn.style.display = 'none';
-            if (submitBtn) submitBtn.style.display = 'none';
+        }
+        
+        // 提交按钮始终显示（根据用户要求）
+        if (submitBtn) {
+            submitBtn.style.display = 'inline-block';
+            console.log('✅ 提交按钮始终显示');
+        } else {
+            console.error('❌ 找不到提交按钮元素');
         }
     } else {
         console.error('❌ 找不到话术内容元素 (ai-script-content)');
@@ -3051,8 +3067,8 @@ function initializeRichTextEditor(elementId, content = '', onContentChange = nul
         selector: `#${elementId}`,
         height: 380,
         menubar: false,
-        plugins: [],
-        toolbar: 'bold',
+        plugins: ['textcolor'],
+        toolbar: 'bold forecolor',
         toolbar_mode: 'wrap',
         skin: 'oxide',
         content_css: 'default',
@@ -3061,6 +3077,21 @@ function initializeRichTextEditor(elementId, content = '', onContentChange = nul
         resize: false,
         statusbar: false,
         content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; margin: 8px; }',
+        // 自定义颜色面板，将红色置顶作为默认颜色
+        color_map: [
+            '#FF0000', '红色 (默认)',
+            '#000000', '黑色',
+            '#FF6600', '橙色',
+            '#FFFF00', '黄色',
+            '#008000', '绿色',
+            '#0000FF', '蓝色',
+            '#800080', '紫色',
+            '#FFC0CB', '粉色',
+            '#A52A2A', '棕色',
+            '#808080', '灰色'
+        ],
+        // 设置默认文字颜色为红色
+        color_default_foreground: '#FF0000',
         setup: function(editor) {
             editor.on('input change', function() {
                 if (onContentChange) {
@@ -3148,8 +3179,8 @@ function initializeFloatingEditor(content = '') {
         selector: '#floating-script-editor',
         height: '100%',  // 浮动编辑器使用100%高度
         menubar: false,
-        plugins: [],
-        toolbar: 'bold',
+        plugins: ['textcolor'],
+        toolbar: 'bold forecolor',
         toolbar_mode: 'wrap',
         skin: 'oxide',
         content_css: 'default',
@@ -3161,6 +3192,21 @@ function initializeFloatingEditor(content = '') {
         ui_mode: 'modern',
         promotion: false,
         content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; margin: 8px; }',
+        // 自定义颜色面板，将红色置顶作为默认颜色
+        color_map: [
+            '#FF0000', '红色 (默认)',
+            '#000000', '黑色',
+            '#FF6600', '橙色',
+            '#FFFF00', '黄色',
+            '#008000', '绿色',
+            '#0000FF', '蓝色',
+            '#800080', '紫色',
+            '#FFC0CB', '粉色',
+            '#A52A2A', '棕色',
+            '#808080', '灰色'
+        ],
+        // 设置默认文字颜色为红色
+        color_default_foreground: '#FF0000',
         setup: function(editor) {
             // 🔥 监听内容变化，同步到模态框编辑器
             editor.on('input change', function() {
@@ -3351,3 +3397,282 @@ async function callLegacyAIScript(params) {
         throw error;
     }
 }
+
+// ==================== AI话术配置控制功能 ====================
+
+/**
+ * 从服务器获取AI话术生成配置（内部函数）
+ * @returns {Promise<boolean>} 是否启用AI话术生成
+ */
+async function fetchAIScriptConfig() {
+    try {
+        console.log('🔍 从服务器获取AI话术生成配置...');
+        
+        // 调用全局配置查询接口
+        const response = await fetch('/api/ai-script-config?configType=global', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            console.warn(`⚠️ 查询AI话术配置失败，状态码: ${response.status}`);
+            // 如果接口失败，默认启用（保持向后兼容）
+            return true;
+        }
+        
+        const result = await response.json();
+        console.log('📊 AI话术配置查询结果:', result);
+        
+        // 检查是否有全局配置
+        if (Array.isArray(result) && result.length > 0) {
+            const globalConfig = result[0];
+            const isEnabled = globalConfig.isEnabled === 1;
+            console.log(`✅ 全局AI话术配置: ${isEnabled ? '启用' : '禁用'}`);
+            return isEnabled;
+        } else {
+            console.log('⚠️ 未找到全局配置，默认启用');
+            return true;
+        }
+        
+    } catch (error) {
+        console.error('❌ 获取AI话术配置失败:', error);
+        // 出错时默认启用（保持向后兼容）
+        return true;
+    }
+}
+
+/**
+ * 检查AI话术生成配置（使用缓存）
+ * @param {boolean} forceRefresh - 是否强制刷新缓存
+ * @returns {Promise<boolean>} 是否启用AI话术生成
+ */
+async function checkAIScriptConfig(forceRefresh = false) {
+    // 如果已有缓存且不强制刷新，直接返回缓存值
+    if (globalAIScriptConfig.isLoaded && !forceRefresh) {
+        console.log('📋 使用缓存的AI话术配置:', globalAIScriptConfig.isEnabled ? '启用' : '禁用');
+        return globalAIScriptConfig.isEnabled;
+    }
+    
+    try {
+        // 从服务器获取最新配置
+        const isEnabled = await fetchAIScriptConfig();
+        
+        // 更新缓存
+        globalAIScriptConfig.isEnabled = isEnabled;
+        globalAIScriptConfig.isLoaded = true;
+        
+        console.log('💾 AI话术配置已缓存:', isEnabled ? '启用' : '禁用');
+        return isEnabled;
+        
+    } catch (error) {
+        console.error('❌ 检查AI话术配置失败:', error);
+        // 出错时如果有缓存则使用缓存，否则默认启用
+        if (globalAIScriptConfig.isLoaded) {
+            return globalAIScriptConfig.isEnabled;
+        }
+        return true;
+    }
+}
+
+/**
+ * 控制生成话术按钮的显示/隐藏
+ * @param {boolean} isEnabled - 是否启用AI话术生成
+ */
+function controlGenerateButton(isEnabled) {
+    const generateBtn = document.getElementById('generate-ai-script-btn');
+    if (!generateBtn) {
+        console.warn('⚠️ 找不到生成话术按钮元素');
+        return;
+    }
+    
+    if (isEnabled) {
+        // 启用：显示按钮
+        generateBtn.style.display = 'inline-block';
+        generateBtn.disabled = false;
+        console.log('✅ 生成话术按钮已启用');
+    } else {
+        // 禁用：隐藏按钮
+        generateBtn.style.display = 'none';
+        generateBtn.disabled = true;
+        console.log('❌ 生成话术按钮已禁用');
+        
+        // 移除：不显示禁用提示
+        // showDisabledMessage();
+    }
+}
+
+/**
+ * 显示AI话术生成已禁用的提示信息
+ */
+function showDisabledMessage() {
+    // 在生成话术按钮位置显示提示信息
+    const buttonContainer = document.querySelector('#generate-ai-script-btn').parentElement;
+    if (buttonContainer) {
+        // 检查是否已存在提示信息
+        let disabledMessage = buttonContainer.querySelector('.ai-script-disabled-message');
+        if (!disabledMessage) {
+            disabledMessage = document.createElement('div');
+            disabledMessage.className = 'ai-script-disabled-message alert alert-warning mt-2';
+            disabledMessage.innerHTML = `
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <small>AI话术生成功能已被管理员禁用</small>
+            `;
+            buttonContainer.appendChild(disabledMessage);
+        }
+    }
+}
+
+/**
+ * 移除AI话术生成禁用的提示信息
+ */
+function removeDisabledMessage() {
+    const disabledMessage = document.querySelector('.ai-script-disabled-message');
+    if (disabledMessage) {
+        disabledMessage.remove();
+    }
+}
+
+/**
+ * 预加载AI话术配置
+ * 在页面加载时调用，避免模态框打开时的闪现问题
+ */
+async function preloadAIScriptConfig() {
+    console.log('🚀 预加载AI话术配置...');
+    
+    try {
+        // 预先获取并缓存配置
+        await checkAIScriptConfig();
+        console.log('✅ AI话术配置预加载完成');
+        
+    } catch (error) {
+        console.error('❌ 预加载AI话术配置失败:', error);
+        // 出错时设置默认值
+        globalAIScriptConfig.isEnabled = true;
+        globalAIScriptConfig.isLoaded = true;
+    }
+}
+
+/**
+ * 应用AI话术配置到按钮
+ * 在模态框显示时调用，直接使用缓存的配置
+ */
+function applyAIScriptConfig() {
+    console.log('🔧 应用AI话术配置到按钮...');
+    
+    try {
+        // 直接使用缓存的配置值，无需异步调用
+        const isEnabled = globalAIScriptConfig.isEnabled;
+        
+        console.log(`📋 使用缓存配置: ${isEnabled ? '启用' : '禁用'}`);
+        
+        // 立即控制按钮显示，无延迟
+        controlGenerateButton(isEnabled);
+        
+        // 确保移除任何可能存在的禁用提示
+        removeDisabledMessage();
+        
+        console.log('✅ AI话术配置应用完成');
+        
+    } catch (error) {
+        console.error('❌ 应用AI话术配置失败:', error);
+        // 出错时默认启用按钮
+        controlGenerateButton(true);
+    }
+}
+
+/**
+ * 测试AI话术按钮控制功能
+ */
+async function testAIScriptButtonControl() {
+    console.log('=== 开始测试AI话术按钮控制功能 ===');
+    
+    try {
+        // 1. 检查当前配置
+        console.log('步骤1: 检查当前配置');
+        const isEnabled = await checkAIScriptConfig();
+        console.log('当前配置状态:', isEnabled ? '启用' : '禁用');
+        
+        // 2. 应用配置到按钮
+        console.log('步骤2: 应用配置到按钮');
+        controlGenerateButton(isEnabled);
+        
+        // 3. 检查按钮状态
+        console.log('步骤3: 检查按钮状态');
+        const generateBtn = document.getElementById('generate-ai-script-btn');
+        if (generateBtn) {
+            console.log('按钮显示状态:', generateBtn.style.display);
+            console.log('按钮禁用状态:', generateBtn.disabled);
+        } else {
+            console.log('❌ 找不到生成话术按钮');
+        }
+        
+        // 4. 检查提示信息
+        console.log('步骤4: 检查提示信息');
+        const disabledMessage = document.querySelector('.ai-script-disabled-message');
+        console.log('禁用提示信息:', disabledMessage ? '存在' : '不存在');
+        
+        console.log('✅ 按钮控制功能测试完成');
+        showToast(`按钮控制测试完成 - 当前状态: ${isEnabled ? '启用' : '禁用'}`, 'info');
+        
+    } catch (error) {
+        console.error('❌ 测试按钮控制功能失败:', error);
+        showToast('测试按钮控制功能失败: ' + error.message, 'error');
+    }
+    
+    console.log('=== AI话术按钮控制功能测试结束 ===');
+}
+
+/**
+ * 切换AI话术配置状态（用于测试）
+ */
+async function toggleAIScriptConfig() {
+    try {
+        console.log('🔄 开始切换AI话术配置状态...');
+        
+        // 1. 获取当前配置
+        const currentEnabled = await checkAIScriptConfig();
+        const newEnabled = currentEnabled ? 0 : 1;
+        
+        console.log(`当前状态: ${currentEnabled ? '启用' : '禁用'}`);
+        console.log(`将要切换到: ${newEnabled ? '启用' : '禁用'}`);
+        
+        // 2. 更新配置
+        const response = await fetch('/api/ai-script-config/1', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                configType: 'global',
+                isEnabled: newEnabled
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`更新配置失败，状态码: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('✅ 配置更新成功:', result);
+        
+        // 3. 强制刷新缓存并应用配置
+        await checkAIScriptConfig(true); // 强制刷新缓存
+        applyAIScriptConfig(); // 立即应用到按钮
+        
+        showToast(`AI话术配置已切换为: ${newEnabled ? '启用' : '禁用'}`, 'success');
+        
+    } catch (error) {
+        console.error('❌ 切换AI话术配置失败:', error);
+        showToast('切换配置失败: ' + error.message, 'error');
+    }
+}
+
+// 导出新添加的函数到全局作用域
+window.checkAIScriptConfig = checkAIScriptConfig;
+window.controlGenerateButton = controlGenerateButton;
+window.preloadAIScriptConfig = preloadAIScriptConfig;
+window.applyAIScriptConfig = applyAIScriptConfig;
+window.testAIScriptButtonControl = testAIScriptButtonControl;
+window.toggleAIScriptConfig = toggleAIScriptConfig;

@@ -122,8 +122,8 @@ function initializeCustomerHealth() {
 async function loadCustomerData(customerId) {
     try {
         console.log(`正在获取客户数据，客户ID: ${customerId}`);
-        console.log(`API请求URL: /api/customer/${customerId}`);
-        const response = await fetch(`/api/customer/${customerId}`);
+        console.log(`API请求URL: /api/customer-profile-by-id/${customerId}`);
+        const response = await fetch(`/api/customer-profile-by-id/${customerId}`);
         if (!response.ok) {
             throw new Error(`获取客户数据失败: ${response.status}`);
         }
@@ -184,9 +184,24 @@ function fillCustomerBasicInfo(customer) {
     safeSetText('customer-name', customer.name || '-');
     safeSetText('customer-gender', customer.gender || '-');
     safeSetText('customer-age', customer.age ? `${customer.age}岁` : '-');
+    safeSetText('customer-birthday', customer.birthday || '-');
+    safeSetText('customer-idcard', customer.customerNumber || '-');
     safeSetText('customer-phone', customer.phone || '-');
+    safeSetText('customer-email', customer.email || '-');
     safeSetText('customer-height', customer.height ? `${customer.height}cm` : '-');
     safeSetText('customer-weight', customer.weight ? `${customer.weight}kg` : '-');
+    safeSetText('customer-marital', customer.maritalStatus || '-');
+    safeSetText('customer-occupation', customer.occupation || '-');
+    safeSetText('customer-bloodtype', customer.bloodType || '-');
+    safeSetText('customer-emergency-contact', customer.emergencyContact || '-');
+    safeSetText('customer-emergency-phone', customer.emergencyPhone || '-');
+    safeSetText('customer-address', customer.address || '-');
+    
+    // 处理医保类型显示
+    const insuranceTypeElement = document.getElementById('customer-insurance-type');
+    if (insuranceTypeElement) {
+        insuranceTypeElement.textContent = customer.insuranceType || '未知';
+    }
 }
 
 /**
@@ -261,6 +276,38 @@ function formatPhone(phone) {
         return phone.substring(0, 3) + '****' + phone.substring(7);
     }
     return phone;
+}
+
+// 医保类型字符串转数值函数
+function getInsuranceTypeValue(insuranceTypeName) {
+    // 如果已经是数字，直接返回
+    if (typeof insuranceTypeName === 'number' || /^\d+$/.test(insuranceTypeName)) {
+        return insuranceTypeName;
+    }
+    
+    // 如果是中文，需要匹配HTML模板中的选项值
+    // 注意：这里要返回HTML模板中实际的option value，而不是数字
+    const insuranceTypeMap = {
+        // 数字到HTML选项值的映射
+        '1': '城镇职工医保',
+        '2': '城镇居民医保', 
+        '3': '新农合',
+        '4': '商业保险',
+        '5': '自费',
+        // 完整中文名称到HTML选项值的映射
+        '城镇职工基本医疗保险': '城镇职工医保',
+        '城镇居民基本医疗保险': '城镇居民医保',
+        '新型农村合作医疗': '新农合',
+        '商业医疗保险': '商业保险',
+        '其他': '自费',
+        // 直接匹配HTML选项值
+        '城镇职工医保': '城镇职工医保',
+        '城镇居民医保': '城镇居民医保',
+        '新农合': '新农合',
+        '商业保险': '商业保险',
+        '自费': '自费'
+    };
+    return insuranceTypeMap[insuranceTypeName] || '';
 }
 
 // 随访方式定义（iOS风格配色）
@@ -12125,6 +12172,11 @@ window.editBasicInfo = function () {
             height: document.getElementById('customer-height')?.textContent?.replace('cm', '') || '',
             weight: document.getElementById('customer-weight')?.textContent?.replace('kg', '') || '',
             maritalStatus: document.getElementById('customer-marital')?.textContent || '',
+            occupation: document.getElementById('customer-occupation')?.textContent || '',
+            bloodType: document.getElementById('customer-bloodtype')?.textContent || '',
+            insuranceType: document.getElementById('customer-insurance-type')?.textContent || '',
+            emergencyContact: document.getElementById('customer-emergency-contact')?.textContent || '',
+            emergencyPhone: document.getElementById('customer-emergency-phone')?.textContent || '',
             address: document.getElementById('customer-address')?.textContent || ''
         };
         console.log('使用页面显示的实际数据:', customer);
@@ -12195,7 +12247,9 @@ window.saveBasicInfo = function () {
             height: parseFloat(document.getElementById('edit-height').value) || null,
             weight: parseFloat(document.getElementById('edit-weight').value) || null,
             marital_status: document.getElementById('edit-marital').value,
-            address: document.getElementById('edit-address').value.trim() || null
+            address: document.getElementById('edit-address').value.trim() || null,
+            // 添加医保类型字段
+            insuranceType: document.getElementById('edit-insurance').value || null
         };
 
         console.log('表单数据:', formData);
@@ -12248,6 +12302,20 @@ window.saveBasicInfo = function () {
                 document.getElementById('customer-weight').textContent = formData.weight ? `${formData.weight}kg` : '-';
                 document.getElementById('customer-marital').textContent = formData.marital_status;
                 document.getElementById('customer-address').textContent = formData.address || '-';
+                
+                // 更新医保类型显示
+                const insuranceTypeElement = document.getElementById('customer-insurance-type');
+                if (insuranceTypeElement && formData.insuranceType) {
+                    // HTML选项值转换为显示用的完整中文名称
+                    const insuranceTypeDisplayMap = {
+                        '城镇职工医保': '城镇职工基本医疗保险',
+                        '城镇居民医保': '城镇居民基本医疗保险', 
+                        '新农合': '新型农村合作医疗',
+                        '商业保险': '商业医疗保险',
+                        '自费': '其他'
+                    };
+                    insuranceTypeElement.textContent = insuranceTypeDisplayMap[formData.insuranceType] || formData.insuranceType || '未知';
+                }
 
                 // 更新localStorage，通知其他页面客户信息已更新
                 const customerUpdateEvent = {
