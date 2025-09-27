@@ -1,5 +1,5 @@
-import { ExcelRowDto } from './excel-row.dto';
-import { IsBoolean, IsOptional, IsNumber } from 'class-validator';
+import { ExcelRowDto } from "./excel-row.dto";
+import { IsBoolean, IsOptional, IsNumber } from "class-validator";
 
 /**
  * 导入冲突信息
@@ -7,7 +7,13 @@ import { IsBoolean, IsOptional, IsNumber } from 'class-validator';
 export interface ConflictInfo {
   existing: any;
   new: ExcelRowDto;
-  type: 'existing_order' | 'existing_customer_with_hm_order' | 'duplicate_order' | 'duplicate_customer_in_batch';
+  type:
+    | "existing_order"
+    | "existing_customer_with_hm_order"
+    | "duplicate_order"
+    | "duplicate_customer_in_batch"
+    | "duplicate_customer_by_name_phone"
+    | "conflicting_customer_data";
   message: string;
 }
 
@@ -70,4 +76,4 @@ export class ImportOptionsDto {
   @IsNumber()
   @IsOptional()
   systemId?: number;
-} 
+}

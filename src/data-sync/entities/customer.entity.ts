@@ -20,6 +20,9 @@ export class CustomerEntity {
 
   @Column({ name: 'status', nullable: true, default: 0, type: 'int' })
   status: number;
+
+  @Column({ name: 'remark', nullable: true, type: 'varchar', length: "255" })
+  remark: string;
   
   @OneToMany(() => CustomerPhoneEntity, customerPhone => customerPhone.customer)
   phones: CustomerPhoneEntity[];

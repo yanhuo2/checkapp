@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomerEntity } from '../data-sync/entities/customer.entity';
+import { Customer } from '../customer/entities/customer.entity';
 import { OrderEntity } from '../data-sync/entities/order.entity';
 import { ReviewEntity } from '../data-sync/entities/review.entity';
 import { SummaryEntity } from '../data-sync/entities/summary.entity';
@@ -18,6 +19,7 @@ import { ImportService } from './services/import.service';
   imports: [
     TypeOrmModule.forFeature([
       CustomerEntity,
+      Customer,
       OrderEntity,
       ReviewEntity,
       SummaryEntity,
