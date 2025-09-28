@@ -58,6 +58,7 @@
     "sqlite3": "^5.1.7",
     "swagger-ui-express": "^5.0.1",
     "tencentcloud-sdk-nodejs": "^4.1.103",
+    "tencentcloud-sdk-nodejs-ccc": "^4.1.122",
     "typeorm": "^0.3.20",
     "uuid": "^11.1.0",
     "winston": "^3.17.0",
