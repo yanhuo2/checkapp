@@ -31,6 +31,9 @@ export class Customer {
   @Column({ length: 10 })
   gender: string;
 
+  @Column({ name: 'Customer_Number', unique: true, type: 'varchar', length: 50 })
+  customerNumber: string;
+
   @Column({ type: 'date', nullable: true })
   birthday: Date;
 
@@ -39,6 +42,9 @@ export class Customer {
   
   @Column({ length: 100, nullable: true })
   email: string;
+
+  @Column({ name: 'remark', nullable: true, type: 'varchar', length: "255" })
+  remark: string;
   
   @Column({ length: 255, nullable: true })
   address: string;

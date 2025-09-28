@@ -713,7 +713,7 @@ export class FollowupTaskService {
 
     // 订单类型筛选条件
     if (filters.orderType) {
-      whereConditions.push("o.Order_Type = ?");
+      whereConditions.push("latest_order.Order_Type = ?");
       queryParams.push(filters.orderType);
     }
 
@@ -727,7 +727,7 @@ export class FollowupTaskService {
 
     // 团检组织筛选条件
     if (filters.groupName) {
-      whereConditions.push("o.Check_Group_Name LIKE ?");
+      whereConditions.push("latest_order.Check_Group_Name LIKE ?");
       queryParams.push(`%${filters.groupName}%`);
     }
 
@@ -740,13 +740,62 @@ export class FollowupTaskService {
       queryParams.push(...diagnosisCondition.params);
     }
 
-    // 时间范围筛选条件
+    // 构建体检次数筛选的子查询 - 与前端客户列表逻辑保持一致
+    let examCountJoin = "";
+    let latestOrderJoin = "";
+    
+    // 体检次数筛选：统计所有时间的体检次数（与前端逻辑一致）
+    if (filters.examCountMin || filters.examCountMax) {
+      const minCount = filters.examCountMin ? parseInt(filters.examCountMin) : 0;
+      const maxCount = filters.examCountMax ? parseInt(filters.examCountMax) : Number.MAX_SAFE_INTEGER;
+      
+      examCountJoin = `
+        INNER JOIN (
+          SELECT Customer_ID, COUNT(DISTINCT o_count.ID) as exam_count
+          FROM Orders o_count
+          GROUP BY Customer_ID
+          HAVING exam_count >= ? AND exam_count <= ?
+        ) exam_filter ON c.ID = exam_filter.Customer_ID`;
+      queryParams.push(minCount, maxCount);
+    }
+    
+    // 时间范围筛选：在指定时间范围内找最新订单（与前端逻辑一致）
     if (filters.startDate && filters.endDate) {
-      whereConditions.push("DATE(o.Order_Time) BETWEEN DATE(?) AND DATE(?)");
+      latestOrderJoin = `
+        LEFT JOIN (
+          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          FROM Orders o
+          INNER JOIN (
+            SELECT Customer_ID, MAX(Order_Time) as max_time
+            FROM Orders
+            WHERE DATE(Order_Time) BETWEEN DATE(?) AND DATE(?)
+            GROUP BY Customer_ID
+          ) latest_time ON o.Customer_ID = latest_time.Customer_ID AND o.Order_Time = latest_time.max_time
+        ) latest_order ON c.ID = latest_order.Customer_ID`;
       queryParams.push(filters.startDate, filters.endDate);
+      whereConditions.push("latest_order.Customer_ID IS NOT NULL");
     } else if (filters.endDate) {
-      whereConditions.push("DATE(o.Order_Time) <= DATE(?)");
+      latestOrderJoin = `
+        LEFT JOIN (
+          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          FROM Orders o
+          INNER JOIN (
+            SELECT Customer_ID, MAX(Order_Time) as max_time
+            FROM Orders
+            WHERE DATE(Order_Time) <= DATE(?)
+            GROUP BY Customer_ID
+          ) latest_time ON o.Customer_ID = latest_time.Customer_ID AND o.Order_Time = latest_time.max_time
+        ) latest_order ON c.ID = latest_order.Customer_ID`;
       queryParams.push(filters.endDate);
+      whereConditions.push("latest_order.Customer_ID IS NOT NULL");
+    } else {
+      latestOrderJoin = `
+        LEFT JOIN (
+          SELECT Customer_ID, MAX(Order_Time) as max_time
+          FROM Orders
+          GROUP BY Customer_ID
+        ) latest_time ON c.ID = latest_time.Customer_ID
+        LEFT JOIN Orders latest_order ON c.ID = latest_order.Customer_ID AND latest_order.Order_Time = latest_time.max_time`;
     }
 
     const whereClause =
@@ -754,17 +803,13 @@ export class FollowupTaskService {
         ? "WHERE " + whereConditions.join(" AND ")
         : "";
 
-    // 查询客户ID
+    // 查询客户ID - 与前端客户列表逻辑保持一致
     const query = `
       SELECT DISTINCT c.ID
       FROM Customer c
+      ${examCountJoin}
       LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      LEFT JOIN (
-        SELECT Customer_ID, MAX(Order_Time) as max_time
-        FROM Orders
-        GROUP BY Customer_ID
-      ) latest_time ON c.ID = latest_time.Customer_ID
-      LEFT JOIN Orders o ON c.ID = o.Customer_ID AND o.Order_Time = latest_time.max_time
+      ${latestOrderJoin}
       ${whereClause}
     `;
 
@@ -814,7 +859,7 @@ export class FollowupTaskService {
 
   /**
    * 构建诊断结果搜索条件
-   * 支持逗号分隔（或关系）和 or/& 操作符
+   * 支持逗号分隔（或关系）、&符号分隔（且关系）、叹号分隔（排除）和#无异常排除操作符
    * @param diagnosisName 诊断名称搜索条件
    * @returns 包含SQL条件和参数的对象
    */
@@ -824,27 +869,239 @@ export class FollowupTaskService {
   } {
     const trimmedDiagnosis = diagnosisName.trim();
 
-    // 检查是否包含 or 或 & 操作符
-    if (
-      trimmedDiagnosis.includes(" or ") ||
-      trimmedDiagnosis.includes(" OR ")
-    ) {
-      return this.buildOrCondition(trimmedDiagnosis);
-    } else if (
-      trimmedDiagnosis.includes("&") ||
-      trimmedDiagnosis.includes(" AND ")
-    ) {
-      return this.buildAndCondition(trimmedDiagnosis);
-    } else if (
-      trimmedDiagnosis.includes(",") ||
-      trimmedDiagnosis.includes("，")
-    ) {
-      // 默认逗号分隔为或关系
-      return this.buildCommaSeparatedCondition(trimmedDiagnosis);
-    } else {
-      // 单个关键词搜索
-      return this.buildSingleCondition(trimmedDiagnosis);
+    // 检查是否包含#无异常符号，排除最近一次体检中阳性指标数量为0的客户
+    if (trimmedDiagnosis.includes('#无异常')) {
+      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, '').trim();
+      const baseCondition = cleanQuery ? this.buildDiagnosisSearchCondition(cleanQuery) : { condition: '1=1', params: [] };
+      
+      // 排除最近一次体检中阳性指标数量为0的客户
+      const positiveIndicatorCondition = `EXISTS (
+        SELECT 1 FROM Order_Summary os_positive 
+        JOIN Summary s_positive ON os_positive.SummaryID = s_positive.ID 
+        WHERE os_positive.OrderID = latest_order.ID 
+        AND s_positive.diagnosisName IS NOT NULL 
+        AND s_positive.diagnosisName != '' 
+        AND s_positive.diagnosisName != '正常'
+        AND s_positive.diagnosisName NOT LIKE '%无异常%'
+        AND s_positive.diagnosisName NOT LIKE '%未见异常%'
+      )`;
+      
+      if (baseCondition.condition !== '1=1') {
+        return {
+          condition: `(${baseCondition.condition}) AND ${positiveIndicatorCondition}`,
+          params: baseCondition.params
+        };
+      } else {
+        return {
+          condition: positiveIndicatorCondition,
+          params: []
+        };
+      }
     }
+
+    // 解析包含和排除条件
+    const { includeTerms, excludeTerms } = this.parseIncludeExcludeTerms(trimmedDiagnosis);
+    
+    const conditions: string[] = [];
+    const params: string[] = [];
+
+    // 处理包含条件
+    if (includeTerms.length > 0) {
+      const includeCondition = this.buildIncludeCondition(includeTerms);
+      conditions.push(includeCondition.condition);
+      params.push(...includeCondition.params);
+    }
+
+    // 处理排除条件
+    if (excludeTerms.length > 0) {
+      const excludeCondition = this.buildExcludeCondition(excludeTerms);
+      conditions.push(excludeCondition.condition);
+      params.push(...excludeCondition.params);
+    }
+
+    if (conditions.length === 0) {
+      return { condition: '1=1', params: [] };
+    }
+
+    return {
+      condition: conditions.join(' AND '),
+      params
+    };
+  }
+
+  /**
+   * 解析包含和排除的搜索词
+   */
+  private parseIncludeExcludeTerms(diagnosisName: string): {
+    includeTerms: string[];
+    excludeTerms: string[];
+  } {
+    const includeTerms: string[] = [];
+    const excludeTerms: string[] = [];
+
+    // 首先处理叹号排除逻辑
+    // 将字符串按照 ! 或 ！ 分割，但保留分隔符
+    const parts = diagnosisName.split(/([!！])/);
+    
+    let currentMode = 'include'; // include 或 exclude
+    let currentText = '';
+    
+    for (const part of parts) {
+      if (part === '!' || part === '！') {
+        // 处理之前累积的文本
+        if (currentText.trim()) {
+          this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+        }
+        currentText = '';
+        currentMode = 'exclude';
+      } else {
+        currentText += part;
+      }
+    }
+    
+    // 处理最后剩余的文本
+    if (currentText.trim()) {
+      this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+    }
+
+    return { includeTerms, excludeTerms };
+  }
+
+  /**
+   * 根据模式处理搜索词
+   */
+  private processTermsForMode(
+    text: string,
+    mode: string,
+    includeTerms: string[],
+    excludeTerms: string[]
+  ): void {
+    const targetArray = mode === 'include' ? includeTerms : excludeTerms;
+    
+    // 检查是否包含&符号（AND关系）
+    if (text.includes('&')) {
+      const terms = text.split('&').map(t => t.trim()).filter(t => t.length > 0);
+      targetArray.push(`AND:${terms.join('|')}`);
+    }
+    // 检查是否包含逗号（OR关系）
+    else if (text.includes(',') || text.includes('，')) {
+      const terms = text.split(/[,，]/).map(t => t.trim()).filter(t => t.length > 0);
+      targetArray.push(`OR:${terms.join('|')}`);
+    }
+    // 单个词
+    else if (text.trim()) {
+      targetArray.push(text.trim());
+    }
+  }
+
+  /**
+   * 构建包含条件
+   */
+  private buildIncludeCondition(includeTerms: string[]): {
+    condition: string;
+    params: string[];
+  } {
+    const conditions: string[] = [];
+    const params: string[] = [];
+
+    for (const term of includeTerms) {
+      if (term.startsWith('AND:')) {
+        // AND关系：所有关键词都必须存在
+        const keywords = term.substring(4).split('|');
+        const andConditions = keywords.map(() => 
+          `EXISTS (
+            SELECT 1 FROM Order_Summary os_and 
+            JOIN Summary s_and ON os_and.SummaryID = s_and.ID 
+            WHERE os_and.OrderID = latest_order.ID 
+            AND s_and.diagnosisName LIKE ?
+          )`
+        );
+        conditions.push(`(${andConditions.join(' AND ')})`);
+        params.push(...keywords.map(k => `%${k}%`));
+      } else if (term.startsWith('OR:')) {
+        // OR关系：任意关键词存在即可
+        const keywords = term.substring(3).split('|');
+        const orConditions = keywords.map(() => 
+          `EXISTS (
+            SELECT 1 FROM Order_Summary os_or 
+            JOIN Summary s_or ON os_or.SummaryID = s_or.ID 
+            WHERE os_or.OrderID = latest_order.ID 
+            AND s_or.diagnosisName LIKE ?
+          )`
+        );
+        conditions.push(`(${orConditions.join(' OR ')})`);
+        params.push(...keywords.map(k => `%${k}%`));
+      } else {
+        // 单个关键词
+        conditions.push(`EXISTS (
+          SELECT 1 FROM Order_Summary os_single 
+          JOIN Summary s_single ON os_single.SummaryID = s_single.ID 
+          WHERE os_single.OrderID = latest_order.ID 
+          AND s_single.diagnosisName LIKE ?
+        )`);
+        params.push(`%${term}%`);
+      }
+    }
+
+    return {
+      condition: conditions.length > 0 ? conditions.join(' AND ') : '1=1',
+      params
+    };
+  }
+
+  /**
+   * 构建排除条件
+   */
+  private buildExcludeCondition(excludeTerms: string[]): {
+    condition: string;
+    params: string[];
+  } {
+    const conditions: string[] = [];
+    const params: string[] = [];
+
+    for (const term of excludeTerms) {
+      if (term.startsWith('AND:')) {
+        // 排除AND关系：排除同时包含所有关键词的记录
+        const keywords = term.substring(4).split('|');
+        const andConditions = keywords.map(() => 
+          `EXISTS (
+            SELECT 1 FROM Order_Summary os_exclude_and 
+            JOIN Summary s_exclude_and ON os_exclude_and.SummaryID = s_exclude_and.ID 
+            WHERE os_exclude_and.OrderID = latest_order.ID 
+            AND s_exclude_and.diagnosisName LIKE ?
+          )`
+        );
+        conditions.push(`NOT (${andConditions.join(' AND ')})`);
+        params.push(...keywords.map(k => `%${k}%`));
+      } else if (term.startsWith('OR:')) {
+        // 排除OR关系：排除包含任意关键词的记录
+        const keywords = term.substring(3).split('|');
+        const orConditions = keywords.map(() => 
+          `NOT EXISTS (
+            SELECT 1 FROM Order_Summary os_exclude_or 
+            JOIN Summary s_exclude_or ON os_exclude_or.SummaryID = s_exclude_or.ID 
+            WHERE os_exclude_or.OrderID = latest_order.ID 
+            AND s_exclude_or.diagnosisName LIKE ?
+          )`
+        );
+        conditions.push(`(${orConditions.join(' AND ')})`);
+        params.push(...keywords.map(k => `%${k}%`));
+      } else {
+        // 排除单个关键词
+        conditions.push(`NOT EXISTS (
+          SELECT 1 FROM Order_Summary os_exclude_single 
+          JOIN Summary s_exclude_single ON os_exclude_single.SummaryID = s_exclude_single.ID 
+          WHERE os_exclude_single.OrderID = latest_order.ID 
+          AND s_exclude_single.diagnosisName LIKE ?
+        )`);
+        params.push(`%${term}%`);
+      }
+    }
+
+    return {
+      condition: conditions.length > 0 ? conditions.join(' AND ') : '1=1',
+      params
+    };
   }
 
   /**

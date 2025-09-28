@@ -120,6 +120,7 @@ export class TcccService {
    * 验证 TCCC 配置是否完整
    */
   validateConfig(): boolean {
+    this.logger.log(`验证 TCCC 配置: ${JSON.stringify(this.config)}`);
     const { sdkAppId, secretId, secretKey } = this.config;
     return !!(sdkAppId && secretId && secretKey);
   }

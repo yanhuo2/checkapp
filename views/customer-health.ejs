@@ -1396,6 +1396,8 @@
                     <script src="/static/js/customer-relations.js"></script>
                     <!-- 随访话术功能脚本 -->
                     <script src="/static/js/followwup-scirpt.js"></script>
+                    <!-- 体检记录管理脚本 -->
+                    <script src="/static/js/customer-medical-records.js"></script>
                     <!-- 直接初始化随访任务功能 -->
                     <!-- 随访操作面板功能模块  -->
                     <script src="/static/js/followup-panel-operations.js"></script>
@@ -2605,6 +2607,14 @@
                         // 显示转诊提醒标签
                         function showReferralAlert() {
                             console.log('🚨 显示转诊提醒标签');
+
+                            // 检查是否已有多条任务提醒显示，如果有则不显示转诊提醒
+                            const multipleTasksAlert = document.getElementById('multiple-tasks-alert');
+                            if (multipleTasksAlert && multipleTasksAlert.style.display !== 'none') {
+                                console.log('🔔 多条任务提醒已显示，转诊提醒优先级较低，不显示');
+                                return;
+                            }
+
                             let badge = document.getElementById('referral-alert-badge');
                             console.log('转诊提醒标签元素:', badge);
 
@@ -3082,7 +3092,7 @@
                                     return;
                                 }
 
-                                // 按日期分组任务
+                                // 按日期分组任务 - 只考虑今天之前的数据
                                 const tasksByDate = {};
                                 const today = new Date();
                                 today.setHours(0, 0, 0, 0);
@@ -3100,10 +3110,10 @@
                                     taskDate.setHours(0, 0, 0, 0);
                                     console.log(`任务 ${index + 1} 日期:`, taskDate.toISOString().split('T')[0]);
                                     console.log(`今天日期:`, today.toISOString().split('T')[0]);
-                                    console.log(`任务日期 >= 今天:`, taskDate >= today);
+                                    console.log(`任务日期 < 今天:`, taskDate < today);
 
-                                    // 只检查今天及以后的任务
-                                    if (taskDate >= today) {
+                                    // 只检查今天之前的任务
+                                    if (taskDate < today) {
                                         const dateKey = taskDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
                                         console.log(`任务 ${index + 1} 添加到日期组:`, dateKey);
 
@@ -3112,7 +3122,7 @@
                                         }
                                         tasksByDate[dateKey].push(task);
                                     } else {
-                                        console.log(`任务 ${index + 1} 是过去的任务，跳过`);
+                                        console.log(`任务 ${index + 1} 是今天或未来的任务，跳过`);
                                     }
                                 });
 
@@ -3133,12 +3143,12 @@
                                 console.log('有多条任务的日期:', multipleTasksDates);
 
                                 if (multipleTasksDates.length > 0) {
-                                    // 显示最早有多条任务的日期
-                                    const earliestDate = multipleTasksDates.sort()[0];
-                                    const taskCount = tasksByDate[earliestDate].length;
+                                    // 显示最近有多条任务的日期
+                                    const latestDate = multipleTasksDates.sort().pop(); // 获取最新的日期
+                                    const taskCount = tasksByDate[latestDate].length;
 
-                                    console.log(`✅ 发现多条任务: ${earliestDate} 有 ${taskCount} 条任务`);
-                                    showMultipleTasksAlert(earliestDate, taskCount);
+                                    console.log(`✅ 发现多条任务: ${latestDate} 有 ${taskCount} 条任务`);
+                                    showMultipleTasksAlert(latestDate, taskCount, 'tasks');
                                 } else {
                                     console.log('❌ 没有发现多条任务的日期');
                                     hideMultipleTasksAlert();
@@ -3151,12 +3161,48 @@
                         };
 
                         // 显示多条任务提醒
-                        function showMultipleTasksAlert(dateString, taskCount) {
+                        function showMultipleTasksAlert(dateString, taskCount, alertType = 'tasks') {
                             const alertElement = document.getElementById('multiple-tasks-alert');
 
                             if (!alertElement) {
                                 console.error('找不到提醒消息元素');
                                 return;
+                            }
+
+                            // 确定提醒类型
+                            const alertTypeMap = {
+                                'tasks': 'followup',
+                                'exams': 'exam'
+                            };
+                            const currentAlertType = alertTypeMap[alertType] || 'followup';
+
+                            // 检查是否可以显示新提醒
+                            if (!window.alertStateManager.canShowAlert(currentAlertType)) {
+                                console.log(`🔔 ${currentAlertType}提醒不能显示，当前已有更高优先级提醒`);
+                                return;
+                            }
+
+                            // 检查是否已有其他提醒显示，如果有则隐藏转诊提醒
+                            const referralBadge = document.getElementById('referral-alert-badge');
+                            if (referralBadge && referralBadge.style.display !== 'none') {
+                                console.log('🔔 多条任务提醒优先级更高，隐藏转诊提醒');
+                                referralBadge.style.display = 'none';
+                            }
+
+                            // 根据提醒类型设置不同的消息内容
+                            let message = '';
+                            if (alertType === 'exams') {
+                                message = '当前客户同日存在多次体检，将生成多条独立随访任务，请逐一核对处理，避免遗漏或混淆。';
+                            } else if (alertType === 'tasks') {
+                                message = `当前客户同日存在${taskCount}条独立随访任务，请逐一核对处理，避免遗漏或混淆。`;
+                            } else {
+                                message = '当前客户同日存在多条独立随访任务，请逐一核对处理，避免遗漏或混淆。';
+                            }
+
+                            // 更新提醒消息内容
+                            const messageElement = document.getElementById('multiple-tasks-message');
+                            if (messageElement) {
+                                messageElement.textContent = message;
                             }
 
                             // 显示提醒
@@ -3165,16 +3211,28 @@
 
                             // 添加脉冲动画效果
                             alertElement.classList.add('pulse');
+
+                            // 更新提醒状态
+                            window.alertStateManager.setAlertState(currentAlertType, true);
                         }
 
                         // 隐藏多条任务提醒
                         function hideMultipleTasksAlert() {
+                            // 检查是否可以隐藏提醒
+                            if (!window.alertStateManager.canHideAlert()) {
+                                console.log('🔔 当前提醒不能被隐藏');
+                                return;
+                            }
+
                             const alertElement = document.getElementById('multiple-tasks-alert');
                             if (alertElement) {
                                 alertElement.style.display = 'none';
                                 alertElement.classList.remove('show');
                                 alertElement.classList.remove('pulse');
                                 console.log('📢 隐藏多条任务提醒');
+
+                                // 更新提醒状态
+                                window.alertStateManager.setAlertState(null, false);
                             }
                         }
 
@@ -3224,26 +3282,27 @@
                         window.testCheckMultipleTasks = function () {
                             console.log('🧪 测试检查多条任务功能');
 
-                            // 创建今天有3条任务的模拟数据
-                            const today = new Date();
-                            const todayString = today.toISOString();
+                            // 创建昨天有3条任务的模拟数据
+                            const yesterday = new Date();
+                            yesterday.setDate(yesterday.getDate() - 1);
+                            const yesterdayString = yesterday.toISOString();
 
                             const mockTasks = [
                                 {
                                     id: 1,
-                                    startDateTime: todayString,
+                                    startDateTime: yesterdayString,
                                     status: 'pending',
                                     dict_id: 1
                                 },
                                 {
                                     id: 2,
-                                    startDateTime: todayString,
+                                    startDateTime: yesterdayString,
                                     status: 'pending',
                                     dict_id: 2
                                 },
                                 {
                                     id: 3,
-                                    startDateTime: todayString,
+                                    startDateTime: yesterdayString,
                                     status: 'pending',
                                     dict_id: 3
                                 }
@@ -3253,27 +3312,313 @@
                             window.checkMultipleTasksAlert(mockTasks);
                         };
 
+                        // 测试检查多条体检记录功能
+                        window.testCheckMultipleExams = function () {
+                            console.log('🧪 测试检查多条体检记录功能');
+
+                            // 创建昨天有3条体检记录的模拟数据
+                            const yesterday = new Date();
+                            yesterday.setDate(yesterday.getDate() - 1);
+                            const yesterdayString = yesterday.toISOString();
+
+                            const mockExams = [
+                                {
+                                    id: 1,
+                                    examDate: yesterdayString,
+                                    examType: '血常规',
+                                    status: 'completed'
+                                },
+                                {
+                                    id: 2,
+                                    examDate: yesterdayString,
+                                    examType: '尿常规',
+                                    status: 'completed'
+                                },
+                                {
+                                    id: 3,
+                                    examDate: yesterdayString,
+                                    examType: '心电图',
+                                    status: 'completed'
+                                }
+                            ];
+
+                            console.log('模拟体检数据:', mockExams);
+                            window.checkMultipleExamsAlert(mockExams);
+                        };
+
+                        // 测试真实体检记录数据
+                        window.testRealExamData = function () {
+                            console.log('🧪 测试真实体检记录数据');
+
+                            // 获取当前客户ID
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const customerId = urlParams.get('customerId');
+
+                            if (!customerId) {
+                                console.error('❌ 没有客户ID');
+                                return;
+                            }
+
+                            console.log('当前客户ID:', customerId);
+
+                            // 模拟真实的体检记录数据结构
+                            const realExamData = [
+                                {
+                                    ID: 1,
+                                    userId: customerId,
+                                    orderId: 1001,
+                                    Order_ID: 1001,
+                                    exam_date: '2024-12-01T08:00:00.000Z',
+                                    pkg_name: '基础体检套餐',
+                                    height: 170,
+                                    weight: 65,
+                                    bmi: 22.5
+                                },
+                                {
+                                    ID: 2,
+                                    userId: customerId,
+                                    orderId: 1002,
+                                    Order_ID: 1002,
+                                    exam_date: '2024-12-01T10:00:00.000Z',
+                                    pkg_name: '高级体检套餐',
+                                    height: 170,
+                                    weight: 65,
+                                    bmi: 22.5
+                                },
+                                {
+                                    ID: 3,
+                                    userId: customerId,
+                                    orderId: 1003,
+                                    Order_ID: 1003,
+                                    exam_date: '2024-12-01T14:00:00.000Z',
+                                    pkg_name: '专项体检套餐',
+                                    height: 170,
+                                    weight: 65,
+                                    bmi: 22.5
+                                }
+                            ];
+
+                            console.log('真实体检记录数据:', realExamData);
+                            window.checkMultipleExamsAlert(realExamData);
+                        };
+
                         // 测试隐藏提醒
                         window.testHideAlert = function () {
                             console.log('🧪 测试隐藏提醒');
                             hideMultipleTasksAlert();
                         };
 
+                        // 检查体检记录的多条提醒功能
+                        window.checkMultipleExamsAlert = function (exams) {
+                            try {
+                                console.log('🔍 检查多条体检记录提醒...');
+                                console.log('传入的体检数据:', exams);
+                                console.log('体检数据类型:', typeof exams);
+                                console.log('体检数据长度:', exams ? exams.length : 'N/A');
+
+                                // 检查是否可以显示体检记录提醒
+                                if (!window.alertStateManager.canShowAlert('exam')) {
+                                    console.log('🔔 体检记录提醒不能显示，当前已有更高优先级提醒');
+                                    return;
+                                }
+
+                                if (!exams || !Array.isArray(exams) || exams.length === 0) {
+                                    console.log('没有体检数据，隐藏提醒');
+                                    hideMultipleTasksAlert();
+                                    return;
+                                }
+
+                                // 按日期分组体检记录 - 只考虑今天之前的数据
+                                const examsByDate = {};
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+
+                                exams.forEach((exam, index) => {
+                                    console.log(`处理体检记录 ${index + 1}:`, exam);
+
+                                    // 获取体检日期，可能在不同的字段中
+                                    let examDate = null;
+                                    if (exam.examDate) {
+                                        examDate = new Date(exam.examDate);
+                                    } else if (exam.exam_date) {
+                                        examDate = new Date(exam.exam_date);
+                                    } else if (exam.createdAt) {
+                                        examDate = new Date(exam.createdAt);
+                                    } else if (exam.date) {
+                                        examDate = new Date(exam.date);
+                                    }
+
+                                    if (!examDate) {
+                                        console.log(`体检记录 ${index + 1} 没有有效日期，跳过`);
+                                        return;
+                                    }
+
+                                    examDate.setHours(0, 0, 0, 0);
+                                    console.log(`体检记录 ${index + 1} 日期:`, examDate.toISOString().split('T')[0]);
+                                    console.log(`今天日期:`, today.toISOString().split('T')[0]);
+                                    console.log(`体检日期 < 今天:`, examDate < today);
+
+                                    // 只检查今天之前的体检记录
+                                    if (examDate < today) {
+                                        const dateKey = examDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
+                                        console.log(`体检记录 ${index + 1} 添加到日期组:`, dateKey);
+
+                                        if (!examsByDate[dateKey]) {
+                                            examsByDate[dateKey] = [];
+                                        }
+                                        examsByDate[dateKey].push(exam);
+                                    } else {
+                                        console.log(`体检记录 ${index + 1} 是今天或未来的记录，跳过`);
+                                    }
+                                });
+
+                                console.log('按日期分组的体检记录:', examsByDate);
+
+                                // 查找有多条体检记录的日期
+                                console.log('检查每个日期的体检记录数量:');
+                                Object.keys(examsByDate).forEach(dateKey => {
+                                    console.log(`日期 ${dateKey}: ${examsByDate[dateKey].length} 条体检记录`);
+                                });
+
+                                const multipleExamsDates = Object.keys(examsByDate).filter(dateKey => {
+                                    const hasMultiple = examsByDate[dateKey].length > 1;
+                                    console.log(`日期 ${dateKey} 有多条体检记录:`, hasMultiple);
+                                    return hasMultiple;
+                                });
+
+                                console.log('有多条体检记录的日期:', multipleExamsDates);
+
+                                if (multipleExamsDates.length > 0) {
+                                    // 显示最近有多条体检记录的日期
+                                    const latestDate = multipleExamsDates.sort().pop(); // 获取最新的日期
+                                    const examCount = examsByDate[latestDate].length;
+
+                                    console.log(`✅ 发现多条体检记录: ${latestDate} 有 ${examCount} 条记录`);
+                                    showMultipleTasksAlert(latestDate, examCount, 'exams');
+                                } else {
+                                    console.log('❌ 没有发现多条体检记录的日期');
+                                    // 只有在可以隐藏提醒时才隐藏
+                                    if (window.alertStateManager.canHideAlert()) {
+                                        hideMultipleTasksAlert();
+                                    } else {
+                                        console.log('🔔 当前提醒不能被隐藏');
+                                    }
+                                }
+
+                            } catch (error) {
+                                console.error('检查多条体检记录失败:', error);
+                                // 只有在可以隐藏提醒时才隐藏
+                                if (window.alertStateManager.canHideAlert()) {
+                                    hideMultipleTasksAlert();
+                                } else {
+                                    console.log('🔔 当前提醒不能被隐藏');
+                                }
+                            }
+                        };
+
+                        // 提醒状态管理
+                        window.alertStateManager = {
+                            // 当前提醒状态
+                            currentAlert: {
+                                type: null, // 'followup' | 'exam' | 'referral'
+                                isVisible: false
+                            },
+
+                            // 设置提醒状态
+                            setAlertState: function (type, isVisible) {
+                                this.currentAlert.type = type;
+                                this.currentAlert.isVisible = isVisible;
+                                console.log(`🔔 提醒状态更新: ${type}, 可见: ${isVisible}`);
+                            },
+
+                            // 检查是否可以隐藏提醒
+                            canHideAlert: function () {
+                                // 如果当前显示的是随访任务提醒，则不能被其他检查隐藏
+                                if (this.currentAlert.type === 'followup' && this.currentAlert.isVisible) {
+                                    console.log('🔔 随访任务提醒正在显示，不能被隐藏');
+                                    return false;
+                                }
+                                return true;
+                            },
+
+                            // 检查是否可以显示新提醒
+                            canShowAlert: function (newType) {
+                                // 如果当前显示的是随访任务提醒，则不能被其他提醒覆盖
+                                if (this.currentAlert.type === 'followup' && this.currentAlert.isVisible) {
+                                    console.log(`🔔 随访任务提醒正在显示，${newType}提醒不能显示`);
+                                    return false;
+                                }
+                                return true;
+                            }
+                        };
+
+                        // 全局提醒优先级管理
+                        window.alertPriorityManager = {
+                            // 提醒优先级定义（数字越大优先级越高）
+                            priorities: {
+                                'multiple-tasks-alert': 100,  // 多条任务提醒 - 最高优先级
+                                'referral-alert-badge': 50    // 转诊提醒 - 较低优先级
+                            },
+
+                            // 检查并管理提醒显示
+                            checkAndManageAlerts: function () {
+                                console.log('🔔 检查提醒优先级...');
+
+                                const multipleTasksAlert = document.getElementById('multiple-tasks-alert');
+                                const referralBadge = document.getElementById('referral-alert-badge');
+
+                                // 如果多条任务提醒显示，隐藏转诊提醒
+                                if (multipleTasksAlert && multipleTasksAlert.style.display !== 'none') {
+                                    if (referralBadge && referralBadge.style.display !== 'none') {
+                                        console.log('🔔 多条任务提醒优先级更高，隐藏转诊提醒');
+                                        referralBadge.style.display = 'none';
+                                    }
+                                }
+                                // 如果转诊提醒显示，但多条任务提醒也要显示，则隐藏转诊提醒
+                                else if (referralBadge && referralBadge.style.display !== 'none' &&
+                                    multipleTasksAlert && multipleTasksAlert.style.display !== 'none') {
+                                    console.log('🔔 多条任务提醒优先级更高，隐藏转诊提醒');
+                                    referralBadge.style.display = 'none';
+                                }
+                            },
+
+                            // 显示提醒前检查优先级
+                            showAlert: function (alertId, showFunction) {
+                                console.log(`🔔 准备显示提醒: ${alertId}`);
+
+                                // 检查当前显示的提醒
+                                this.checkAndManageAlerts();
+
+                                // 执行显示函数
+                                if (typeof showFunction === 'function') {
+                                    showFunction();
+                                }
+
+                                // 显示后再次检查优先级
+                                setTimeout(() => {
+                                    this.checkAndManageAlerts();
+                                }, 100);
+                            }
+                        };
+
                         // 导出到全局作用域
                         window.showMultipleTasksAlert = showMultipleTasksAlert;
                         window.hideMultipleTasksAlert = hideMultipleTasksAlert;
+                        window.checkMultipleExamsAlert = checkMultipleExamsAlert;
+                        window.alertPriorityManager = window.alertPriorityManager;
+                        window.alertStateManager = window.alertStateManager;
                     </script>
 
                     <!-- 编辑基本信息功能 -->
                     <script>
                         // 编辑基本信息功能
-                        window.editBasicInfo = function() {
+                        window.editBasicInfo = function () {
                             console.log('编辑基本信息');
-                            
+
                             // 获取当前客户ID
                             const urlParams = new URLSearchParams(window.location.search);
                             const customerId = urlParams.get('customerId');
-                            
+
                             if (!customerId) {
                                 if (typeof showMessage === 'function') {
                                     showMessage('无法获取客户ID', 'error');
@@ -3285,7 +3630,7 @@
 
                             // 获取当前客户信息并填充到编辑表单
                             loadCustomerInfoForEdit(customerId);
-                            
+
                             // 显示编辑模态框
                             const modal = new bootstrap.Modal(document.getElementById('basicInfoModal'));
                             modal.show();
@@ -3295,7 +3640,7 @@
                         async function loadCustomerInfoForEdit(customerId) {
                             try {
                                 console.log('加载客户信息用于编辑，客户ID:', customerId);
-                                
+
                                 // 从页面获取当前显示的信息
                                 const customerData = {
                                     name: document.getElementById('customer-name')?.textContent?.trim() || '',
@@ -3320,7 +3665,7 @@
                                 // 填充编辑表单
                                 document.getElementById('edit-name').value = customerData.name;
                                 document.getElementById('edit-gender').value = customerData.gender;
-                                
+
                                 // 处理生日格式
                                 if (customerData.birthday && customerData.birthday !== '-') {
                                     // 如果是"1990年1月1日"格式，转换为"1990-01-01"
@@ -3334,23 +3679,23 @@
                                         document.getElementById('edit-birthday').value = customerData.birthday;
                                     }
                                 }
-                                
+
                                 document.getElementById('edit-idcard').value = customerData.customerNumber;
                                 document.getElementById('edit-phone').value = customerData.phone;
                                 document.getElementById('edit-email').value = customerData.email;
-                                
+
                                 // 处理身高 - 移除单位
                                 if (customerData.height && customerData.height !== '-') {
                                     const heightValue = customerData.height.replace('cm', '').trim();
                                     document.getElementById('edit-height').value = heightValue;
                                 }
-                                
+
                                 // 处理体重 - 移除单位
                                 if (customerData.weight && customerData.weight !== '-') {
                                     const weightValue = customerData.weight.replace('kg', '').trim();
                                     document.getElementById('edit-weight').value = weightValue;
                                 }
-                                
+
                                 // 处理婚姻状况
                                 const maritalSelect = document.getElementById('edit-marital');
                                 if (customerData.maritalStatus && customerData.maritalStatus !== '-' && customerData.maritalStatus !== '未知') {
@@ -3358,9 +3703,9 @@
                                 } else {
                                     maritalSelect.value = '';
                                 }
-                                
+
                                 document.getElementById('edit-occupation').value = customerData.occupation;
-                                
+
                                 // 处理血型
                                 const bloodTypeSelect = document.getElementById('edit-bloodtype');
                                 if (customerData.bloodType && customerData.bloodType !== '-' && customerData.bloodType !== '未知') {
@@ -3368,7 +3713,7 @@
                                 } else {
                                     bloodTypeSelect.value = '';
                                 }
-                                
+
                                 // 处理医保类型
                                 const insuranceSelect = document.getElementById('edit-insurance');
                                 if (customerData.insuranceType && customerData.insuranceType !== '-' && customerData.insuranceType !== '未知') {
@@ -3376,7 +3721,7 @@
                                 } else {
                                     insuranceSelect.value = '';
                                 }
-                                
+
                                 document.getElementById('edit-emergency-contact').value = customerData.emergencyContact;
                                 document.getElementById('edit-emergency-phone').value = customerData.emergencyPhone;
                                 document.getElementById('edit-address').value = customerData.address;
@@ -3394,14 +3739,14 @@
                         }
 
                         // 保存基本信息
-                        window.saveBasicInfo = async function() {
+                        window.saveBasicInfo = async function () {
                             try {
                                 console.log('保存基本信息');
-                                
+
                                 // 获取当前客户ID
                                 const urlParams = new URLSearchParams(window.location.search);
                                 const customerId = urlParams.get('customerId');
-                                
+
                                 if (!customerId) {
                                     if (typeof showMessage === 'function') {
                                         showMessage('无法获取客户ID', 'error');
@@ -3462,7 +3807,7 @@
 
                                 if (response.ok && result.success) {
                                     console.log('基本信息更新成功:', result);
-                                    
+
                                     // 关闭模态框
                                     const modal = bootstrap.Modal.getInstance(document.getElementById('basicInfoModal'));
                                     if (modal) {
@@ -3511,135 +3856,147 @@
                     <!-- 在其他 script 标签后添加 -->
                     <script src="/static/js/followup-call-operations.js"></script>
 
-    <!-- 编辑基本信息模态框 -->
-    <div class="modal fade" id="basicInfoModal" tabindex="-1" aria-labelledby="basicInfoModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="basicInfoModalLabel">编辑基本信息</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="basicInfoForm">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-name" class="form-label">姓名 <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="edit-name" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-gender" class="form-label">性别</label>
-                                <select class="form-select" id="edit-gender">
-                                    <option value="">请选择性别</option>
-                                    <option value="男">男</option>
-                                    <option value="女">女</option>
-                                </select>
+                    <!-- 编辑基本信息模态框 -->
+                    <div class="modal fade" id="basicInfoModal" tabindex="-1" aria-labelledby="basicInfoModalLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="basicInfoModalLabel">编辑基本信息</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form id="basicInfoForm">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-name" class="form-label">姓名 <span
+                                                        class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" id="edit-name" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-gender" class="form-label">性别</label>
+                                                <select class="form-select" id="edit-gender">
+                                                    <option value="">请选择性别</option>
+                                                    <option value="男">男</option>
+                                                    <option value="女">女</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-birthday" class="form-label">生日</label>
+                                                <input type="date" class="form-control" id="edit-birthday">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-idcard" class="form-label">身份证号</label>
+                                                <input type="text" class="form-control" id="edit-idcard"
+                                                    placeholder="请输入身份证号">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-phone" class="form-label">手机号码</label>
+                                                <input type="tel" class="form-control" id="edit-phone"
+                                                    placeholder="请输入手机号码">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-email" class="form-label">邮箱</label>
+                                                <input type="email" class="form-control" id="edit-email"
+                                                    placeholder="请输入邮箱">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-height" class="form-label">身高 (cm)</label>
+                                                <input type="number" class="form-control" id="edit-height"
+                                                    placeholder="请输入身高" step="0.1">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-weight" class="form-label">体重 (kg)</label>
+                                                <input type="number" class="form-control" id="edit-weight"
+                                                    placeholder="请输入体重" step="0.1">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-marital" class="form-label">婚姻状况</label>
+                                                <select class="form-select" id="edit-marital">
+                                                    <option value="">请选择婚姻状况</option>
+                                                    <option value="未婚">未婚</option>
+                                                    <option value="已婚">已婚</option>
+                                                    <option value="离异">离异</option>
+                                                    <option value="丧偶">丧偶</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-occupation" class="form-label">职业</label>
+                                                <input type="text" class="form-control" id="edit-occupation"
+                                                    placeholder="请输入职业">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-bloodtype" class="form-label">血型</label>
+                                                <select class="form-select" id="edit-bloodtype">
+                                                    <option value="">请选择血型</option>
+                                                    <option value="A型">A型</option>
+                                                    <option value="B型">B型</option>
+                                                    <option value="AB型">AB型</option>
+                                                    <option value="O型">O型</option>
+                                                    <option value="Rh阳性">Rh阳性</option>
+                                                    <option value="Rh阴性">Rh阴性</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-insurance" class="form-label">医保类型</label>
+                                                <select class="form-select" id="edit-insurance">
+                                                    <option value="">请选择医保类型</option>
+                                                    <option value="城镇职工医保">城镇职工医保</option>
+                                                    <option value="城镇居民医保">城镇居民医保</option>
+                                                    <option value="新农合">新农合</option>
+                                                    <option value="商业保险">商业保险</option>
+                                                    <option value="自费">自费</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-emergency-contact" class="form-label">紧急联系人</label>
+                                                <input type="text" class="form-control" id="edit-emergency-contact"
+                                                    placeholder="请输入紧急联系人">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-emergency-phone" class="form-label">紧急联系电话</label>
+                                                <input type="tel" class="form-control" id="edit-emergency-phone"
+                                                    placeholder="请输入紧急联系电话">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-12 mb-3">
+                                                <label for="edit-address" class="form-label">地址</label>
+                                                <textarea class="form-control" id="edit-address" rows="2"
+                                                    placeholder="请输入详细地址"></textarea>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <button type="button" class="btn btn-primary" onclick="saveBasicInfo()">
+                                        <i class="fas fa-save me-1"></i>保存
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-birthday" class="form-label">生日</label>
-                                <input type="date" class="form-control" id="edit-birthday">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-idcard" class="form-label">身份证号</label>
-                                <input type="text" class="form-control" id="edit-idcard" placeholder="请输入身份证号">
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-phone" class="form-label">手机号码</label>
-                                <input type="tel" class="form-control" id="edit-phone" placeholder="请输入手机号码">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-email" class="form-label">邮箱</label>
-                                <input type="email" class="form-control" id="edit-email" placeholder="请输入邮箱">
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-height" class="form-label">身高 (cm)</label>
-                                <input type="number" class="form-control" id="edit-height" placeholder="请输入身高" step="0.1">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-weight" class="form-label">体重 (kg)</label>
-                                <input type="number" class="form-control" id="edit-weight" placeholder="请输入体重" step="0.1">
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-marital" class="form-label">婚姻状况</label>
-                                <select class="form-select" id="edit-marital">
-                                    <option value="">请选择婚姻状况</option>
-                                    <option value="未婚">未婚</option>
-                                    <option value="已婚">已婚</option>
-                                    <option value="离异">离异</option>
-                                    <option value="丧偶">丧偶</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-occupation" class="form-label">职业</label>
-                                <input type="text" class="form-control" id="edit-occupation" placeholder="请输入职业">
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-bloodtype" class="form-label">血型</label>
-                                <select class="form-select" id="edit-bloodtype">
-                                    <option value="">请选择血型</option>
-                                    <option value="A型">A型</option>
-                                    <option value="B型">B型</option>
-                                    <option value="AB型">AB型</option>
-                                    <option value="O型">O型</option>
-                                    <option value="Rh阳性">Rh阳性</option>
-                                    <option value="Rh阴性">Rh阴性</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-insurance" class="form-label">医保类型</label>
-                                <select class="form-select" id="edit-insurance">
-                                    <option value="">请选择医保类型</option>
-                                    <option value="城镇职工医保">城镇职工医保</option>
-                                    <option value="城镇居民医保">城镇居民医保</option>
-                                    <option value="新农合">新农合</option>
-                                    <option value="商业保险">商业保险</option>
-                                    <option value="自费">自费</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-emergency-contact" class="form-label">紧急联系人</label>
-                                <input type="text" class="form-control" id="edit-emergency-contact" placeholder="请输入紧急联系人">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="edit-emergency-phone" class="form-label">紧急联系电话</label>
-                                <input type="tel" class="form-control" id="edit-emergency-phone" placeholder="请输入紧急联系电话">
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-12 mb-3">
-                                <label for="edit-address" class="form-label">地址</label>
-                                <textarea class="form-control" id="edit-address" rows="2" placeholder="请输入详细地址"></textarea>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                    <button type="button" class="btn btn-primary" onclick="saveBasicInfo()">
-                        <i class="fas fa-save me-1"></i>保存
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+                    </div>
 </body>
 
 </html>

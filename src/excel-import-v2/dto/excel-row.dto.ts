@@ -12,11 +12,15 @@ export class ExcelRowDto {
   @IsString()
   name: string;
 
-  @IsNotEmpty({ message: '电话不能为空' })
+  @IsOptional()
+  @IsString()
+  remark?: string;
+
+  @IsOptional()
   @IsString()
   phone: string;
 
-  @IsNotEmpty({ message: '性别不能为空' })
+  @IsOptional()
   @IsEnum(['男', '女'], { message: '性别必须为"男"或"女"' })
   gender: string;
 
