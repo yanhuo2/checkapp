@@ -2180,6 +2180,8 @@
                                     rightColumn.getBoundingClientRect().width
                                 ];
 
+                                console.log(`开始拖拽 ${resizerType}, 初始宽度:`, startWidths, '容器总宽度:', containerRect.width);
+
                                 document.body.style.cursor = 'col-resize';
                                 document.body.style.userSelect = 'none';
 
@@ -2198,37 +2200,70 @@
                                 const deltaX = e.clientX - startX;
                                 const containerRect = container.getBoundingClientRect();
                                 const totalWidth = containerRect.width - 16; // 减去两个分隔线的宽度
+                                const minWidth = 150;
+                                const maxWidthRatio = 0.7;
 
                                 if (currentResizer === 'resizer1') {
                                     // 拖动第一个分隔线，调整左栏和中栏
-                                    const newLeftWidth = Math.max(150, Math.min(startWidths[0] + deltaX, totalWidth * 0.7));
-                                    const newCenterWidth = Math.max(150, startWidths[1] - deltaX);
+                                    let newLeftWidth = startWidths[0] + deltaX;
+                                    let newCenterWidth = startWidths[1] - deltaX;
                                     const newRightWidth = startWidths[2];
 
-                                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
-                                        const leftPercent = (newLeftWidth / totalWidth) * 100;
-                                        const centerPercent = (newCenterWidth / totalWidth) * 100;
-                                        const rightPercent = (newRightWidth / totalWidth) * 100;
+                                    // 应用边界限制
+                                    newLeftWidth = Math.max(minWidth, Math.min(newLeftWidth, totalWidth * maxWidthRatio));
+                                    newCenterWidth = Math.max(minWidth, Math.min(newCenterWidth, totalWidth * maxWidthRatio));
 
-                                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
-                                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
-                                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                                    // 确保总宽度正确
+                                    const availableWidth = totalWidth - newRightWidth;
+                                    if (newLeftWidth + newCenterWidth > availableWidth) {
+                                        if (deltaX > 0) { // 向右拖拽
+                                            newLeftWidth = Math.min(newLeftWidth, availableWidth - minWidth);
+                                            newCenterWidth = availableWidth - newLeftWidth;
+                                        } else { // 向左拖拽
+                                            newCenterWidth = Math.min(newCenterWidth, availableWidth - minWidth);
+                                            newLeftWidth = availableWidth - newCenterWidth;
+                                        }
                                     }
+
+                                    // 计算百分比并应用样式
+                                    const leftPercent = (newLeftWidth / totalWidth) * 100;
+                                    const centerPercent = (newCenterWidth / totalWidth) * 100;
+                                    const rightPercent = (newRightWidth / totalWidth) * 100;
+
+                                    leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                                    centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                                    rightColumn.style.flex = `0 0 ${rightPercent}%`;
+
                                 } else if (currentResizer === 'resizer2') {
                                     // 拖动第二个分隔线，调整中栏和右栏
                                     const newLeftWidth = startWidths[0];
-                                    const newCenterWidth = Math.max(150, Math.min(startWidths[1] + deltaX, totalWidth * 0.7));
-                                    const newRightWidth = Math.max(150, startWidths[2] - deltaX);
+                                    let newCenterWidth = startWidths[1] + deltaX;
+                                    let newRightWidth = startWidths[2] - deltaX;
 
-                                    if (newLeftWidth + newCenterWidth + newRightWidth <= totalWidth) {
-                                        const leftPercent = (newLeftWidth / totalWidth) * 100;
-                                        const centerPercent = (newCenterWidth / totalWidth) * 100;
-                                        const rightPercent = (newRightWidth / totalWidth) * 100;
+                                    // 应用边界限制
+                                    newCenterWidth = Math.max(minWidth, Math.min(newCenterWidth, totalWidth * maxWidthRatio));
+                                    newRightWidth = Math.max(minWidth, Math.min(newRightWidth, totalWidth * maxWidthRatio));
 
-                                        leftColumn.style.flex = `0 0 ${leftPercent}%`;
-                                        centerColumn.style.flex = `0 0 ${centerPercent}%`;
-                                        rightColumn.style.flex = `0 0 ${rightPercent}%`;
+                                    // 确保总宽度正确
+                                    const availableWidth = totalWidth - newLeftWidth;
+                                    if (newCenterWidth + newRightWidth > availableWidth) {
+                                        if (deltaX > 0) { // 向右拖拽
+                                            newCenterWidth = Math.min(newCenterWidth, availableWidth - minWidth);
+                                            newRightWidth = availableWidth - newCenterWidth;
+                                        } else { // 向左拖拽
+                                            newRightWidth = Math.min(newRightWidth, availableWidth - minWidth);
+                                            newCenterWidth = availableWidth - newRightWidth;
+                                        }
                                     }
+
+                                    // 计算百分比并应用样式
+                                    const leftPercent = (newLeftWidth / totalWidth) * 100;
+                                    const centerPercent = (newCenterWidth / totalWidth) * 100;
+                                    const rightPercent = (newRightWidth / totalWidth) * 100;
+
+                                    leftColumn.style.flex = `0 0 ${leftPercent}%`;
+                                    centerColumn.style.flex = `0 0 ${centerPercent}%`;
+                                    rightColumn.style.flex = `0 0 ${rightPercent}%`;
                                 }
                             }
 
@@ -2240,6 +2275,16 @@
                                     document.body.style.userSelect = '';
                                     resizer1.classList.remove('resizing');
                                     resizer2.classList.remove('resizing');
+                                    
+                                    // 重新同步宽度数据，为下次拖拽做准备
+                                    setTimeout(() => {
+                                        startWidths = [
+                                            leftColumn.getBoundingClientRect().width,
+                                            centerColumn.getBoundingClientRect().width,
+                                            rightColumn.getBoundingClientRect().width
+                                        ];
+                                        console.log('拖拽结束，同步宽度数据:', startWidths);
+                                    }, 10);
                                 }
                             }
 
@@ -2252,6 +2297,20 @@
                             // 防止选择文本
                             document.addEventListener('selectstart', (e) => {
                                 if (isResizing) e.preventDefault();
+                            });
+
+                            // 窗口大小改变时重新同步宽度数据
+                            window.addEventListener('resize', () => {
+                                if (!isResizing) {
+                                    setTimeout(() => {
+                                        startWidths = [
+                                            leftColumn.getBoundingClientRect().width,
+                                            centerColumn.getBoundingClientRect().width,
+                                            rightColumn.getBoundingClientRect().width
+                                        ];
+                                        console.log('窗口大小改变，重新同步宽度数据:', startWidths);
+                                    }, 100);
+                                }
                             });
                         }
 
