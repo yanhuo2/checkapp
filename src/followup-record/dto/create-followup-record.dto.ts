@@ -29,10 +29,11 @@ export class CreateFollowupRecordDto {
   @ApiProperty({
     description: '随访内容',
     example: '与客户进行了详细沟通，了解了客户近期的健康状况...',
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  content: string;
+  @IsOptional()
+  content?: string;
 
   @ApiProperty({
     description: '联系方式',

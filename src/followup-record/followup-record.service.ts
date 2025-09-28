@@ -3,20 +3,30 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
 import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
+import { UploadFilesDto } from './dto/upload-files.dto';
 import { FollowupRecord } from './entities/followup-record.entity';
+import { FollowupRecordFile } from './entities/followup-record-file.entity';
 import { TelRecord } from './entities/tel-record.entity';
 import { Customer } from '../customer/entities/customer.entity';
+import { FollowupTask } from '../followup-task/entities/followup-task.entity';
 import { RecordingResponseDto } from './dto/recording-response.dto';
+import * as path from 'path';
+import * as fs from 'fs';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class FollowupRecordService {
   constructor(
     @InjectRepository(FollowupRecord)
     private followupRecordRepository: Repository<FollowupRecord>,
+    @InjectRepository(FollowupRecordFile)
+    private followupRecordFileRepository: Repository<FollowupRecordFile>,
     @InjectRepository(TelRecord)
     private telRecordRepository: Repository<TelRecord>,
     @InjectRepository(Customer)
     private customerRepository: Repository<Customer>,
+    @InjectRepository(FollowupTask)
+    private followupTaskRepository: Repository<FollowupTask>,
   ) {}
 
   /**
@@ -27,11 +37,14 @@ export class FollowupRecordService {
   async create(createFollowupRecordDto: CreateFollowupRecordDto): Promise<FollowupRecord> {
     console.log('创建随访记录:', createFollowupRecordDto);
     
+    // 如果随访内容为空或只包含空白字符，设置为默认值
+    const content = createFollowupRecordDto.content?.trim() || '无特殊记录';
+    
     const followupRecord = this.followupRecordRepository.create({
       taskId: createFollowupRecordDto.task_id,
       customerId: createFollowupRecordDto.customer_id,
       staffId: createFollowupRecordDto.staff_id,
-      content: createFollowupRecordDto.content,
+      content: content,
       contactMethod: createFollowupRecordDto.contact_method,
       contactResult: createFollowupRecordDto.contact_result,
       callDuration: createFollowupRecordDto.call_duration,
@@ -43,7 +56,44 @@ export class FollowupRecordService {
     const savedRecord = await this.followupRecordRepository.save(followupRecord);
     console.log('随访记录创建成功:', savedRecord);
     
+    // 检查这是否是该任务的首次随访记录，如果是则自动更新任务负责人
+    await this.updateTaskStaffIfFirstRecord(createFollowupRecordDto.task_id, createFollowupRecordDto.staff_id);
+    
     return savedRecord;
+  }
+
+  /**
+   * 如果是首次随访记录，自动更新任务负责人
+   * @param taskId 任务ID
+   * @param staffId 执行人员ID
+   */
+  private async updateTaskStaffIfFirstRecord(taskId: number, staffId: number): Promise<void> {
+    try {
+      // 检查该任务是否已有其他随访记录
+      const existingRecordsCount = await this.followupRecordRepository.count({
+        where: { taskId }
+      });
+
+      // 如果这是该任务的第一条记录，则更新任务负责人
+      if (existingRecordsCount === 1) {
+        const task = await this.followupTaskRepository.findOne({
+          where: { id: taskId }
+        });
+
+        if (task) {
+          console.log(`首次提交随访记录，更新任务 ${taskId} 负责人从 ${task.staff_id} 到 ${staffId}`);
+          
+          await this.followupTaskRepository.update(taskId, {
+            staff_id: staffId
+          });
+
+          console.log(`任务负责人更新成功: 任务 ${taskId} 现在的负责人是 ${staffId}`);
+        }
+      }
+    } catch (error) {
+      // 记录错误但不影响随访记录的创建
+      console.error('更新任务负责人失败:', error);
+    }
   }
 
   /**
@@ -325,5 +375,110 @@ export class FollowupRecordService {
     });
 
     return !!(followupRecord?.hasRecording && followupRecord?.recordingId);
+  }
+
+  /**
+   * 上传随访记录文件
+   * @param recordId 随访记录ID
+   * @param files 文件数组
+   * @returns 上传结果
+   */
+  async uploadFiles(recordId: number, files: Express.Multer.File[]): Promise<FollowupRecordFile[]> {
+    // 检查随访记录是否存在
+    const record = await this.followupRecordRepository.findOne({
+      where: { id: recordId }
+    });
+
+    if (!record) {
+      throw new NotFoundException(`随访记录 ID ${recordId} 不存在`);
+    }
+
+    // 创建上传目录
+    const uploadDate = new Date();
+    const dateStr = uploadDate.toISOString().slice(0, 10); // YYYY-MM-DD格式
+    const uploadDir = path.join('uploads', 'followup_record', dateStr);
+    
+    // 确保目录存在
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+
+    const uploadedFiles: FollowupRecordFile[] = [];
+
+    for (const file of files) {
+      try {
+        // 生成UUID文件名
+        const uuidName = uuidv4();
+        const fileExtension = path.extname(file.originalname);
+        const newFileName = `${uuidName}${fileExtension}`;
+        const filePath = path.join(uploadDir, newFileName);
+
+        // 保存文件
+        fs.writeFileSync(filePath, file.buffer);
+
+        // 创建文件记录
+        const fileRecord = this.followupRecordFileRepository.create({
+          recordId: recordId,
+          fileName: file.originalname,
+          filePath: filePath,
+          fileSize: file.size,
+          fileType: file.mimetype,
+          uuidName: uuidName,
+          uploadTime: uploadDate,
+        });
+
+        const savedFile = await this.followupRecordFileRepository.save(fileRecord);
+        uploadedFiles.push(savedFile);
+
+        console.log(`文件上传成功: ${file.originalname} -> ${filePath}`);
+      } catch (error) {
+        console.error(`文件上传失败: ${file.originalname}`, error);
+        throw new Error(`文件上传失败: ${file.originalname}`);
+      }
+    }
+
+    return uploadedFiles;
+  }
+
+  /**
+   * 获取随访记录的文件列表
+   * @param recordId 随访记录ID
+   * @returns 文件列表
+   */
+  async getRecordFiles(recordId: number): Promise<FollowupRecordFile[]> {
+    return this.followupRecordFileRepository.find({
+      where: { recordId },
+      order: { uploadTime: 'DESC' },
+    });
+  }
+
+  /**
+   * 删除随访记录文件
+   * @param fileId 文件ID
+   * @returns 删除结果
+   */
+  async deleteFile(fileId: number): Promise<void> {
+    const file = await this.followupRecordFileRepository.findOne({
+      where: { id: fileId }
+    });
+
+    if (!file) {
+      throw new NotFoundException(`文件 ID ${fileId} 不存在`);
+    }
+
+    try {
+      // 删除物理文件
+      if (fs.existsSync(file.filePath)) {
+        fs.unlinkSync(file.filePath);
+      }
+
+      // 删除数据库记录
+      await this.followupRecordFileRepository.delete(fileId);
+
+      console.log(`文件删除成功: ${file.fileName}`);
+    } catch (error) {
+      console.error(`文件删除失败: ${file.fileName}`, error);
+      throw new Error(`文件删除失败: ${file.fileName}`);
+    }
   }
 }

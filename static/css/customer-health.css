@@ -31,6 +31,21 @@
             font-weight: 500;
         }
         
+        /* 确认模态框层级修复 - 确保删除确认框在任务详情模态框之上 */
+        #confirmModal {
+            z-index: 1070 !important;
+        }
+        
+        #confirmModal .modal-backdrop {
+            z-index: 1065 !important;
+        }
+        
+        /* 任务详情模态框层级 */
+        #taskDetailModal,
+        #taskDetailsModal {
+            z-index: 1060 !important;
+        }
+        
         /* 任务状态字段样式 */
         .task-status-field {
             display: flex;

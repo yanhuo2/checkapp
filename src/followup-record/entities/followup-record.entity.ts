@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
 
 /**
@@ -50,4 +51,8 @@ export class FollowupRecord {
 
   @UpdateDateColumn({ name: 'update_time', comment: '更新时间' })
   updateTime: Date;
+
+  // 关联的文件列表
+  @OneToMany('FollowupRecordFile', 'record')
+  files: any[];
 }
