@@ -431,15 +431,12 @@ class CustomerMedicalRecords {
       });
     }
 
-    // 如果当前选项卡已经是活跃状态，直接加载数据
-    const examTabPane = document.getElementById("exam-records-tab");
-    console.log("📄 体检记录选项卡面板:", examTabPane);
-
-    if (examTabPane && examTabPane.classList.contains("active")) {
-      console.log("🎯 体检记录选项卡当前是活跃状态，直接加载数据");
-      // 使用setTimeout确保DOM完全渲染后再加载
-      setTimeout(() => this.loadExamRecordsData(), 100);
-    }
+    // 页面加载时自动加载体检记录数据，用于检查多条记录提醒
+    console.log("🚀 页面加载时自动加载体检记录数据");
+    // 使用setTimeout确保DOM完全渲染后再加载
+    setTimeout(() => {
+      this.loadExamRecordsData();
+    }, 1000); // 延迟1秒确保页面完全加载
   }
 
   /**
@@ -454,7 +451,7 @@ class CustomerMedicalRecords {
 
     console.log("🔍 开始加载体检记录数据");
     console.log("🌐 当前URL:", window.location.href);
-    
+
     this.isLoading = true; // 设置加载状态
 
     try {
@@ -698,6 +695,14 @@ class CustomerMedicalRecords {
       if (this.container) {
         this.container.dataset.loaded = "true";
       }
+
+      // 检查多条体检记录提醒
+      if (typeof window.checkMultipleExamsAlert === 'function') {
+        console.log('🔍 体检记录加载完成，检查多条体检记录提醒...');
+        window.checkMultipleExamsAlert(orderBasedRecords);
+      } else {
+        console.warn('⚠️ checkMultipleExamsAlert 函数未定义');
+      }
     } catch (error) {
       console.error("加载体检记录出错:", error);
       if (this.container) {
@@ -848,6 +853,14 @@ class CustomerMedicalRecords {
       // 标记为已加载
       if (this.container) {
         this.container.dataset.loaded = "true";
+      }
+
+      // 检查多条体检记录提醒
+      if (typeof window.checkMultipleExamsAlert === 'function') {
+        console.log('🔍 体检记录加载完成，检查多条体检记录提醒...');
+        window.checkMultipleExamsAlert(orderBasedRecords);
+      } else {
+        console.warn('⚠️ checkMultipleExamsAlert 函数未定义');
       }
     } catch (error) {
       console.error("加载体检记录出错:", error);
@@ -1301,16 +1314,15 @@ class CustomerMedicalRecords {
                         诊断情况
                     </h6>
                     <div class="diagnosis-list">
-                        ${
-                          diagnosisArray.length > 0
-                            ? diagnosisArray
-                                .map(
-                                  (item) =>
-                                    `<span class="badge bg-danger-soft text-danger me-1 mb-1" data-summary-id="${item.summaryId}">${item.name}</span>`
-                                )
-                                .join("")
-                            : '<span class="text-muted">暂无诊断信息</span>'
-                        }
+                        ${diagnosisArray.length > 0
+          ? diagnosisArray
+            .map(
+              (item) =>
+                `<span class="badge bg-danger-soft text-danger me-1 mb-1" data-summary-id="${item.summaryId}">${item.name}</span>`
+            )
+            .join("")
+          : '<span class="text-muted">暂无诊断信息</span>'
+        }
                     </div>
                 </div>
                 
@@ -1786,10 +1798,10 @@ ${this.createReportDropdown(exam.reportUrl, false)}
                                 ? `<span class="summary-item status-abnormal">
                                 <i class="fas fa-exclamation-triangle me-1"></i>阳性指标: ${positiveCount}项
                             </span>`
-                                : `<span class="summary-item status-completed">
+        : `<span class="summary-item status-completed">
                                 <i class="fas fa-heart me-1"></i>无异常指标
                             </span>`
-                            }
+      }
                         </div>
                     </div>
                     <div class="collapse-toggle">
@@ -1833,8 +1845,8 @@ ${this.createReportDropdown(exam.reportUrl, false)}
                     诊断结果（阳性指标）
                 </div>
                 ${positiveIndicators
-                  .map(
-                    (indicator) => `
+        .map(
+          (indicator) => `
                     <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
                         <div class="indicator-header">
                             <span class="indicator-name">${indicator.name}</span>
@@ -1864,8 +1876,8 @@ ${this.createReportDropdown(exam.reportUrl, false)}
                         </div>
                     </div>
                 `
-                  )
-                  .join("")}
+        )
+        .join("")}
             </div>
         `;
   }
@@ -1991,7 +2003,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     const interpretationContent = buttonElement.closest('.positive-indicator').querySelector('.interpretation-content');
     const indicatorElement = buttonElement.closest('.positive-indicator');
     const indicatorName = indicatorElement.querySelector('.indicator-name').textContent.trim();
-    
+
     // 如果已经展开，则收起
     if (interpretationContent.style.display === 'block') {
       interpretationContent.style.display = 'none';
@@ -2007,17 +2019,17 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       // 获取当前客户ID
       const urlParams = new URLSearchParams(window.location.search);
       const customerId = urlParams.get('customerId');
-      
+
       // 获取summaryId
       const summaryId = indicatorElement.getAttribute('data-summary-id');
       console.log(`获取解读: 客户ID=${customerId}, 指标=${indicatorName}, summaryId=${summaryId}`);
-      
+
       // 构建API URL，如果有summaryId则传递
       let apiUrl = `/api/customer-health-info/interpretation/${customerId}?key=${encodeURIComponent(indicatorName)}`;
       if (summaryId && summaryId.trim()) {
         apiUrl += `&summaryId=${summaryId}`;
       }
-      
+
       // 调用后端API获取解读
       const response = await fetch(apiUrl);
       const result = await response.json();
@@ -2063,8 +2075,8 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       medicalAdviceHtml = `
         <div class="recheck-advice-container">
           ${medicalAdvice.map((advice) => {
-            const aiIcon = advice.isAiGenerated ? '<i class="ai-icon fas fa-robot" title="AI生成建议"></i>' : '';
-            return `
+        const aiIcon = advice.isAiGenerated ? '<i class="ai-icon fas fa-robot" title="AI生成建议"></i>' : '';
+        return `
               <div class="recheck-advice-item">
                 <div class="advice-header">
                   <span class="advice-label">复查建议</span>
@@ -2086,7 +2098,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
                 </div>
               </div>
             `;
-          }).join('')}
+      }).join('')}
         </div>
       `;
     }
@@ -2365,7 +2377,7 @@ window.toggleCollapseCard = function (headerElement) {
   return window.customerMedicalRecords.toggleCollapseCard(headerElement);
 };
 
-window.toggleInterpretation = async function(buttonElement) {
+window.toggleInterpretation = async function (buttonElement) {
   return await window.customerMedicalRecords.toggleInterpretation(buttonElement);
 };
 
@@ -2391,11 +2403,11 @@ window.copyReportUrl = function (reportUrl, event) {
 };
 
 // 打开体检记录对比页面
-window.openExamComparison = function() {
+window.openExamComparison = function () {
   // 获取当前客户ID
   const urlParams = new URLSearchParams(window.location.search);
   const customerId = urlParams.get('customerId') || window.currentCustomerId;
-  
+
   if (!customerId) {
     if (typeof showMessage === 'function') {
       showMessage('无法获取客户ID，请刷新页面重试', 'error');
@@ -2404,7 +2416,7 @@ window.openExamComparison = function() {
     }
     return;
   }
-  
+
   // 在新标签页中打开体检对比页面
   const comparisonUrl = `/exam-comparison?customerId=${customerId}`;
   window.open(comparisonUrl, '_blank');

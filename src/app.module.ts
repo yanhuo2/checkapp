@@ -87,6 +87,7 @@ import { HealthPlanModule } from "./health-plan/health-plan.module";
 import { QueueConfigModule } from "./queue-config/queue-config.module";
 import { WorkflowModule } from "./workflow/workflow.module";
 import { AiScriptConfigModule } from "./ai-script-config/ai-script-config.module";
+import { TestApiModule } from "./test-api/test-api.module";
 
 @Module({
   imports: [
@@ -202,6 +203,7 @@ import { AiScriptConfigModule } from "./ai-script-config/ai-script-config.module
     QueueConfigModule,
     WorkflowModule,
     AiScriptConfigModule,
+    TestApiModule,
   ],
   controllers: [
     AppController,

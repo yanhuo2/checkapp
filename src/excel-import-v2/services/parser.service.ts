@@ -108,9 +108,10 @@ export class ParserService {
 
       // 中文表头到英文字段的映射
       const headerMapping = {
-        身份证号: 'customer_id',
         姓名: 'name',
         电话: 'phone',
+        备注: 'remark',
+        身份证号: 'customer_id',
         性别: 'gender',
         出生日期: 'birthday',
         订单号: 'order_code',
