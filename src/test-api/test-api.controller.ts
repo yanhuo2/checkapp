@@ -14,6 +14,7 @@ import {
   Query,
   Param,
   Headers,
+  HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { TestApiService } from './test-api.service';
@@ -30,6 +31,7 @@ export class TestApiController {
    * GET请求测试端点
    */
   @Get('*')
+  @HttpCode(200)
   handleGet(
     @Req() req: Request,
     @Res() res: Response,
@@ -46,6 +48,7 @@ export class TestApiController {
    * POST请求测试端点
    */
   @Post('*')
+  @HttpCode(200)
   handlePost(
     @Req() req: Request,
     @Res() res: Response,
@@ -63,6 +66,7 @@ export class TestApiController {
    * PUT请求测试端点
    */
   @Put('*')
+  @HttpCode(200)
   handlePut(
     @Req() req: Request,
     @Res() res: Response,
@@ -80,6 +84,7 @@ export class TestApiController {
    * DELETE请求测试端点
    */
   @Delete('*')
+  @HttpCode(200)
   handleDelete(
     @Req() req: Request,
     @Res() res: Response,
@@ -96,6 +101,7 @@ export class TestApiController {
    * PATCH请求测试端点
    */
   @Patch('*')
+  @HttpCode(200)
   handlePatch(
     @Req() req: Request,
     @Res() res: Response,
@@ -113,6 +119,7 @@ export class TestApiController {
    * OPTIONS请求测试端点
    */
   @Options('*')
+  @HttpCode(200)
   handleOptions(
     @Req() req: Request,
     @Res() res: Response,
@@ -129,6 +136,7 @@ export class TestApiController {
    * HEAD请求测试端点
    */
   @Head('*')
+  @HttpCode(200)
   handleHead(
     @Req() req: Request,
     @Res() res: Response,
@@ -145,6 +153,7 @@ export class TestApiController {
    * 处理任何其他HTTP方法
    */
   @All('fallback/*')
+  @HttpCode(200)
   handleAll(
     @Req() req: Request,
     @Res() res: Response,
@@ -163,6 +172,7 @@ export class TestApiController {
    * 用于检查服务状态
    */
   @Get('admin/status')
+  @HttpCode(200)
   getStatus(@Req() req: Request): any {
     this.testApiService.logRequest(req);
     return {

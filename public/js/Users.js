@@ -20,6 +20,25 @@ document.addEventListener("DOMContentLoaded", function () {
   const addUserModal = new bootstrap.Modal(document.getElementById('addUserModal'));
   const editUserModal = new bootstrap.Modal(document.getElementById('editUserModal'));
   const changePasswordModal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+
+  // 重写模态框的hide方法，确保强制清理
+  const originalHide = addUserModal.hide;
+  addUserModal.hide = function() {
+    originalHide.call(this);
+    setTimeout(() => forceCleanupModals(), 100);
+  };
+
+  const originalEditHide = editUserModal.hide;
+  editUserModal.hide = function() {
+    originalEditHide.call(this);
+    setTimeout(() => forceCleanupModals(), 100);
+  };
+
+  const originalPasswordHide = changePasswordModal.hide;
+  changePasswordModal.hide = function() {
+    originalPasswordHide.call(this);
+    setTimeout(() => forceCleanupModals(), 100);
+  };
   
   // 重置表单
   function resetForm() {
@@ -31,9 +50,89 @@ document.addEventListener("DOMContentLoaded", function () {
     currentUserId = null;
   }
 
+  // 清理模态框遮罩层的通用函数
+  function cleanupModalBackdrop() {
+    // 立即清理
+    const backdrop = document.querySelector('.modal-backdrop');
+    if (backdrop) {
+      backdrop.remove();
+    }
+    // 移除body上的modal-open类
+    document.body.classList.remove('modal-open');
+    // 重置body的样式
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    // 延迟再次清理，确保完全清理
+    setTimeout(() => {
+      const remainingBackdrop = document.querySelector('.modal-backdrop');
+      if (remainingBackdrop) {
+        remainingBackdrop.remove();
+      }
+      document.body.classList.remove('modal-open');
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
+    }, 100);
+  }
+
+  // 强制清理所有模态框相关元素
+  function forceCleanupModals() {
+    // 清理所有遮罩层
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+    
+    // 清理body样式
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    // 清理所有模态框的show类
+    const modals = document.querySelectorAll('.modal');
+    modals.forEach(modal => {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      modal.removeAttribute('aria-modal');
+    });
+  }
+
   // 监听模态框隐藏事件
   document.getElementById('addUserModal').addEventListener('hidden.bs.modal', function () {
     resetForm();
+    cleanupModalBackdrop();
+  });
+
+  document.getElementById('editUserModal').addEventListener('hidden.bs.modal', function () {
+    resetForm();
+    cleanupModalBackdrop();
+  });
+
+  document.getElementById('changePasswordModal').addEventListener('hidden.bs.modal', function () {
+    resetForm();
+    cleanupModalBackdrop();
+  });
+
+  // 添加全局点击事件监听器，处理遮罩层点击
+  document.addEventListener('click', function(event) {
+    // 如果点击的是遮罩层
+    if (event.target.classList.contains('modal-backdrop')) {
+      forceCleanupModals();
+    }
+  });
+
+  // 添加页面加载完成后的清理检查
+  document.addEventListener('DOMContentLoaded', function() {
+    // 定期检查并清理残留的遮罩层
+    setInterval(() => {
+      const backdrops = document.querySelectorAll('.modal-backdrop');
+      if (backdrops.length > 0) {
+        const visibleModals = document.querySelectorAll('.modal.show');
+        if (visibleModals.length === 0) {
+          // 如果有遮罩层但没有可见的模态框，强制清理
+          forceCleanupModals();
+        }
+      }
+    }, 1000);
   });
 
   const groupIdSelect = document.getElementById("groupId");
