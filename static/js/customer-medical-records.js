@@ -224,9 +224,66 @@ class CustomerMedicalRecords {
             
             /* 影像结果样式 */
             .imaging-result {
-                font-size: 14px;
-                line-height: 1.6;
-                color: #495057;
+                background: linear-gradient(135deg, #f8f9ff 0%, #e8f2ff 100%);
+                border: 1px solid #d1e7ff;
+                border-radius: 12px;
+                padding: 20px;
+                margin: 10px 0;
+                font-size: 15px;
+                line-height: 1.7;
+                color: #2c3e50;
+                position: relative;
+                box-shadow: 0 4px 12px rgba(52, 152, 219, 0.1);
+                transition: all 0.3s ease;
+            }
+            
+            .imaging-result:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(52, 152, 219, 0.15);
+            }
+            
+            .imaging-result::before {
+                content: "📋";
+                position: absolute;
+                top: 15px;
+                right: 20px;
+                font-size: 20px;
+                opacity: 0.6;
+            }
+            
+            .imaging-result::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, #3498db, #2980b9);
+                border-radius: 12px 12px 0 0;
+            }
+            
+            .imaging-content {
+                position: relative;
+                z-index: 1;
+            }
+            
+            .imaging-label {
+                font-size: 13px;
+                font-weight: 600;
+                color: #3498db;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-bottom: 8px;
+                opacity: 0.8;
+            }
+            
+            .imaging-text {
+                font-size: 15px;
+                line-height: 1.7;
+                color: #2c3e50;
+                font-weight: 400;
+                word-wrap: break-word;
+                white-space: pre-wrap;
             }
             
             /* 折叠卡片样式 */
@@ -415,7 +472,7 @@ class CustomerMedicalRecords {
    */
   setupEventListeners() {
     console.log("🎯 设置体检记录事件监听器");
-    
+
     // 设置全局点击事件来关闭下拉框
     document.addEventListener('click', this.handleGlobalClick.bind(this));
 
@@ -1143,7 +1200,7 @@ class CustomerMedicalRecords {
    * 渲染单个检查项目分类
    */
   renderExamCategory(exam, details) {
-    const reportButton = exam.ReportURL 
+    const reportButton = exam.ReportURL
       ? `<div style="margin-left: 10px; display: inline-block;">${this.createReportDropdown(exam.ReportURL, true)}</div>`
       : "";
 
@@ -1155,12 +1212,31 @@ class CustomerMedicalRecords {
       // 判断是否为影像类型
       const isImagingExam =
         details.length === 1 &&
-        details[0].Item_Name === null &&
-        details[0].Unit === null;
+        (details[0].Item_Name === null || details[0].Item_Name === "") &&
+        (details[0].Unit === null || details[0].Unit === "") &&
+        details[0].Diagnosis;
+
+      // 调试信息
+      console.log('检查项目判断:', {
+        examName: exam.Exam_Name,
+        detailsLength: details.length,
+        itemName: details[0]?.Item_Name,
+        unit: details[0]?.Unit,
+        diagnosis: details[0]?.Diagnosis,
+        isImagingExam: isImagingExam
+      });
 
       if (isImagingExam) {
-        // 影像类型显示文本
-        itemsHTML = `<div class="imaging-result">${details[0].Text_Value || ""}</div>`;
+        // 影像类型只显示Diagnosis字段
+        const diagnosis = details[0].Diagnosis || "";
+        itemsHTML = `
+          <div class="imaging-result">
+            <div class="imaging-content">
+              <div class="imaging-label">影像诊断结果</div>
+              <div class="imaging-text">${diagnosis}</div>
+            </div>
+          </div>
+        `;
       } else {
         // 常规检查显示表格
         const sortedDetails = details.sort((a, b) => {
@@ -1475,7 +1551,7 @@ class CustomerMedicalRecords {
    */
   renderImagingExam(exam, details) {
     const detail = details[0] || {};
-    const text = detail.Text_Value || "";
+    const diagnosis = detail.Diagnosis || "";
 
     // 添加电子报告下拉框，如果有URL的话
     const reportButton = exam.ReportURL
@@ -1494,7 +1570,7 @@ class CustomerMedicalRecords {
                     </div>
                 </div>
                 <div class="exam-item-content">
-                    <div class="imaging-text">${this.formatImagingText(text)}</div>
+                    <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
                 </div>
             </div>
         `;
@@ -1641,20 +1717,19 @@ class CustomerMedicalRecords {
    */
   renderImagingExamWithStyles(exam, details) {
     const detail = details[0] || {};
-    const text = detail.Text_Value || "";
+    const diagnosis = detail.Diagnosis || "";
 
     return `
             <div class="exam-sub-item mb-3">
                 <div class="exam-sub-header">
                     <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                    ${
-                      exam.ReportURL
-                        ? this.createReportDropdown(exam.ReportURL, true)
-                        : ""
-                    }
+                    ${exam.ReportURL
+        ? this.createReportDropdown(exam.ReportURL, true)
+        : ""
+      }
                 </div>
                 <div class="exam-sub-content">
-                    <div class="imaging-result">${this.formatImagingText(text)}</div>
+                    <div class="imaging-result">${this.formatImagingText(diagnosis)}</div>
                 </div>
             </div>
         `;
@@ -1669,11 +1744,10 @@ class CustomerMedicalRecords {
                 <div class="exam-sub-item mb-3">
                     <div class="exam-sub-header">
                         <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                        ${
-                          exam.ReportURL
-                            ? this.createReportDropdown(exam.ReportURL, true)
-                            : ""
-                        }
+                        ${exam.ReportURL
+          ? this.createReportDropdown(exam.ReportURL, true)
+          : ""
+        }
                     </div>
                     <div class="exam-sub-content">
                         <div class="text-muted">暂无详细数据</div>
@@ -1736,11 +1810,10 @@ class CustomerMedicalRecords {
             <div class="exam-sub-item mb-3">
                 <div class="exam-sub-header">
                     <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                    ${
-                      exam.ReportURL
-                        ? this.createReportDropdown(exam.ReportURL, true)
-                        : ""
-                    }
+                    ${exam.ReportURL
+        ? this.createReportDropdown(exam.ReportURL, true)
+        : ""
+      }
                 </div>
                 <div class="exam-sub-content">
                     ${tableHtml}
@@ -1793,9 +1866,8 @@ class CustomerMedicalRecords {
                                 <i class="fas fa-${exam.status === "已完成" ? "check-circle" : "clock"} me-1"></i>状态: ${exam.status}
                             </span>
 ${this.createReportDropdown(exam.reportUrl, false)}
-                            ${
-                              positiveCount > 0
-                                ? `<span class="summary-item status-abnormal">
+                            ${positiveCount > 0
+        ? `<span class="summary-item status-abnormal">
                                 <i class="fas fa-exclamation-triangle me-1"></i>阳性指标: ${positiveCount}项
                             </span>`
         : `<span class="summary-item status-completed">
@@ -2162,7 +2234,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
 
     const sizeClass = isSmall ? 'small' : '';
     const dropdownId = `report-dropdown-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    
+
     return `
       <div class="report-dropdown" id="${dropdownId}">
         <button class="report-dropdown-button ${sizeClass}" onclick="customerMedicalRecords.toggleReportDropdown('${dropdownId}', event)">
@@ -2206,7 +2278,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     if (dropdown) {
       const content = dropdown.querySelector('.report-dropdown-content');
       const isShowing = content.classList.contains('show');
-      
+
       if (!isShowing) {
         // 智能定位检测
         this.adjustDropdownPosition(dropdown, content);
@@ -2226,11 +2298,11 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     const buttonRect = dropdown.getBoundingClientRect();
     const viewportHeight = window.innerHeight;
     const dropdownHeight = 80; // 估算下拉框高度
-    
+
     // 计算按钮距离屏幕顶部和底部的距离
     const spaceAbove = buttonRect.top;
     const spaceBelow = viewportHeight - buttonRect.bottom;
-    
+
     // 如果上方空间不足且下方空间充足，则向下展开
     if (spaceAbove < dropdownHeight && spaceBelow >= dropdownHeight) {
       content.classList.add('dropdown-down');
@@ -2238,7 +2310,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       // 默认向上展开
       content.classList.remove('dropdown-down');
     }
-    
+
     console.log(`下拉框位置调整: 上方空间=${spaceAbove.toFixed(0)}px, 下方空间=${spaceBelow.toFixed(0)}px, 方向=${content.classList.contains('dropdown-down') ? '向下' : '向上'}`);
   }
 
