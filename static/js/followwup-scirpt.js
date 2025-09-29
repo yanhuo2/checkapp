@@ -1574,24 +1574,43 @@ function initializeResizeFunctionality(element) {
     let startX, startY;
     let startWidth, startHeight;
     let startLeft, startTop;
-    let animationFrameId = null; // 用于requestAnimationFrame
     
     // 最小尺寸限制
     const minWidth = 250;
     const minHeight = 200;
     
-    // 安全边距：使用顶部定义的控制变量
+    // 安全边距
     const safeMarginLeft = FLOATING_BOX_MARGIN_LEFT;
     const safeMarginRight = FLOATING_BOX_MARGIN_RIGHT;
     const safeMarginTop = FLOATING_BOX_MARGIN_TOP;
     const safeMarginBottom = FLOATING_BOX_MARGIN_BOTTOM;
     
+    // 添加全局鼠标状态跟踪
+    let globalMouseDown = false;
+    
     resizeHandles.forEach(handle => {
         handle.addEventListener('mousedown', resizeStart);
     });
     
+    // 使用更可靠的事件监听方式
     document.addEventListener('mousemove', resize);
     document.addEventListener('mouseup', resizeEnd);
+    
+    // 添加全局鼠标状态跟踪
+    document.addEventListener('mousedown', () => {
+        globalMouseDown = true;
+    });
+    
+    document.addEventListener('mouseup', () => {
+        globalMouseDown = false;
+    });
+    
+    // 添加鼠标离开窗口的处理
+    document.addEventListener('mouseleave', () => {
+        if (isResizing) {
+            resizeEnd();
+        }
+    });
     
     function resizeStart(e) {
         // 确保点击的是调整手柄
@@ -1601,6 +1620,7 @@ function initializeResizeFunctionality(element) {
         
         isResizing = true;
         currentHandle = e.target;
+        globalMouseDown = true;
         
         // 设置调整手柄的样式，提供视觉反馈
         currentHandle.style.cursor = 'grabbing';
@@ -1614,27 +1634,35 @@ function initializeResizeFunctionality(element) {
         startLeft = parseInt(window.getComputedStyle(element).left, 10);
         startTop = parseInt(window.getComputedStyle(element).top, 10);
         
+        // 添加激活状态类
+        element.classList.add('resizing');
+        
         e.preventDefault();
         e.stopPropagation();
+        
+        // 强制捕获鼠标事件
+        if (currentHandle.setCapture) {
+            currentHandle.setCapture();
+        }
     }
     
     function resize(e) {
-        if (!isResizing || !currentHandle) return;
-        
-        // 取消之前的动画帧
-        if (animationFrameId) {
-            cancelAnimationFrame(animationFrameId);
+        // 更严格的resize条件检查
+        if (!isResizing || !currentHandle || !globalMouseDown) {
+            // 如果应该不在resize状态但之前的状态未清理，强制清理
+            if (isResizing) {
+                resizeEnd();
+            }
+            return;
         }
         
-        // 使用requestAnimationFrame优化DOM更新
-        animationFrameId = requestAnimationFrame(() => {
-            const deltaX = e.clientX - startX;
-            const deltaY = e.clientY - startY;
-            
-            let newWidth = startWidth;
-            let newHeight = startHeight;
-            let newLeft = startLeft;
-            let newTop = startTop;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+        
+        let newWidth = startWidth;
+        let newHeight = startHeight;
+        let newLeft = startLeft;
+        let newTop = startTop;
         
         // 根据不同的控制点进行不同的调整
         if (currentHandle.classList.contains('resize-right')) {
@@ -1693,8 +1721,16 @@ function initializeResizeFunctionality(element) {
             // 右上角：调整宽度、高度和上侧位置，需要考虑边界限制
             const maxAllowedWidth = window.innerWidth - startLeft - safeMarginRight;
             newWidth = Math.max(minWidth, Math.min(startWidth + deltaX, maxAllowedWidth));
-            newHeight = Math.max(minHeight, startHeight - deltaY);
-            newTop = startTop + (startHeight - newHeight);
+            
+            const tentativeHeight = Math.max(minHeight, startHeight - deltaY);
+            const tentativeTop = startTop + (startHeight - tentativeHeight);
+            
+            // 确保上边不会超出安全边距
+            const actualTop = Math.max(safeMarginTop, tentativeTop);
+            const maxAllowedHeight = window.innerHeight - actualTop - safeMarginBottom;
+            
+            newHeight = Math.min(tentativeHeight, maxAllowedHeight);
+            newTop = actualTop;
         } else if (currentHandle.classList.contains('resize-top-left')) {
             // 左上角：同时调整宽度、高度和位置，需要考虑边界限制
             const tentativeWidth = Math.max(minWidth, startWidth - deltaX);
@@ -1715,8 +1751,7 @@ function initializeResizeFunctionality(element) {
             newTop = actualTop;
         }
         
-        // 简化的最终边界检查（只在必要时进行）
-        // 确保位置在安全边距内
+        // 最终边界检查
         newLeft = Math.max(safeMarginLeft, Math.min(newLeft, window.innerWidth - newWidth - safeMarginRight));
         newTop = Math.max(safeMarginTop, Math.min(newTop, window.innerHeight - newHeight - safeMarginBottom));
         
@@ -1724,35 +1759,48 @@ function initializeResizeFunctionality(element) {
         newWidth = Math.max(minWidth, Math.min(newWidth, window.innerWidth - newLeft - safeMarginRight));
         newHeight = Math.max(minHeight, Math.min(newHeight, window.innerHeight - newTop - safeMarginBottom));
         
-        // 应用新的尺寸和位置
+        // 立即应用新的尺寸和位置（不使用requestAnimationFrame）
         element.style.width = newWidth + 'px';
         element.style.height = newHeight + 'px';
         element.style.left = newLeft + 'px';
         element.style.top = newTop + 'px';
-        
-        animationFrameId = null; // 重置动画帧ID
-        });
     }
     
     function resizeEnd() {
         if (isResizing) {
             isResizing = false;
-            
-            // 取消任何待处理的动画帧
-            if (animationFrameId) {
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-            }
+            globalMouseDown = false;
             
             // 重置当前调整手柄的样式
             if (currentHandle) {
                 currentHandle.style.cursor = '';
                 currentHandle.style.backgroundColor = '';
+                
+                // 释放鼠标捕获
+                if (currentHandle.releaseCapture) {
+                    currentHandle.releaseCapture();
+                }
             }
+            
+            // 移除激活状态类
+            element.classList.remove('resizing');
             
             currentHandle = null;
         }
     }
+    
+    // 添加CSS样式来改善拖拽体验
+    const style = document.createElement('style');
+    style.textContent = `
+        .resizing {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .resizing * {
+            pointer-events: none;
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 /**
