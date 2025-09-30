@@ -8725,6 +8725,7 @@ function viewPlanDetail(planId) {
     }
 }
 
+// 已废弃：随访记录模态框改为使用一级页面 records-section 区域
 function viewRecordDetail(recordId) {
     const record = (typeof enhancedFollowupData !== 'undefined' ?
         enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);

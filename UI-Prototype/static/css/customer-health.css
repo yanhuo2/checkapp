@@ -6274,24 +6274,6 @@
     box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
 }
 
-/* 详情模态框样式 - 优化视觉层次 */
-#recordDetailModal .modal-dialog {
-    max-width: 1200px;
-}
-
-#recordDetailModal .modal-header {
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-bottom: 2px solid #dee2e6;
-}
-
-#recordDetailModal .modal-title {
-    color: #495057;
-    font-weight: 600;
-}
-
-#recordDetailModal .modal-body {
-    background: #f8f9fa;
-}
 
 /* 详情区块样式 - 增强视觉区分 */
 .detail-section {

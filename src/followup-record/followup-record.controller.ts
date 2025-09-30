@@ -143,6 +143,37 @@ export class FollowupRecordController {
     };
   }
 
+  @Get('quick-content-options')
+  @ApiOperation({ summary: '获取随访记录快捷内容选项（二级联动）' })
+  @ApiResponse({
+    status: 200,
+    description: '获取快捷内容选项成功',
+  })
+  async getQuickContentOptions(): Promise<{
+    code: number;
+    message: string;
+    data: any;
+  }> {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      
+      // 读取JSON文件
+      const jsonPath = path.join(process.cwd(), 'public', 'data', 'followup-quick-options.json');
+      const jsonData = fs.readFileSync(jsonPath, 'utf8');
+      const options = JSON.parse(jsonData);
+      
+      return {
+        code: 200,
+        message: '获取快捷内容选项成功',
+        data: options,
+      };
+    } catch (error) {
+      console.error('获取快捷内容选项失败:', error);
+      throw error;
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '根据ID获取单个随访记录' })
   @ApiParam({ name: 'id', description: '随访记录ID' })
@@ -486,42 +517,6 @@ export class FollowupRecordController {
       };
     } catch (error) {
       console.error('文件删除失败:', error);
-      throw error;
-    }
-  }
-
-  @Get('quick-content-options')
-  @ApiOperation({ summary: '获取随访记录快捷内容选项' })
-  @ApiResponse({
-    status: 200,
-    description: '获取快捷内容选项成功',
-  })
-  async getQuickContentOptions(): Promise<{
-    code: number;
-    message: string;
-    data: string[];
-  }> {
-    try {
-      const options = [
-        '无特殊记录',
-        '客户配合良好，按时服药',
-        '客户身体状况良好，无异常',
-        '客户反馈效果显著，状态稳定',
-        '客户询问用药方法，已详细解答',
-        '客户咨询复查时间，已告知注意事项',
-        '客户反馈有轻微不适，建议继续观察',
-        '客户表示满意当前治疗方案',
-        '客户遵医嘱用药，定期复查',
-        '客户生活习惯良好，配合度高',
-      ];
-      
-      return {
-        code: 200,
-        message: '获取快捷内容选项成功',
-        data: options,
-      };
-    } catch (error) {
-      console.error('获取快捷内容选项失败:', error);
       throw error;
     }
   }

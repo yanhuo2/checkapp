@@ -36,14 +36,78 @@
             z-index: 1070 !important;
         }
         
-        #confirmModal .modal-backdrop {
+        /* 确认框背景遮罩层需要在任务详情框上面，但在确认框下面 */
+        .modal-backdrop.show {
             z-index: 1065 !important;
         }
         
-        /* 任务详情模态框层级 */
+        /* 任务详情模态框层级 - 必须低于确认框 */
         #taskDetailModal,
         #taskDetailsModal {
-            z-index: 1060 !important;
+            z-index: 1055 !important;
+        }
+        
+        /* 当有多个模态框打开时，确保最新的在最上面 */
+        #confirmModal.show {
+            z-index: 1070 !important;
+        }
+
+        /* 快捷选择样式优化 - 简约美观，不占用过多垂直空间 */
+        .quick-select-container {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            border: 1px solid #e9ecef;
+        }
+
+        .quick-select-container .form-label {
+            margin-bottom: 0;
+            font-size: 0.85rem;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+
+        .quick-select-container .form-select-sm {
+            font-size: 0.875rem;
+            padding: 0.25rem 0.5rem;
+            height: auto;
+            min-height: 28px;
+            border-color: #dee2e6;
+        }
+
+        .quick-select-container .form-select-sm:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        }
+
+        .quick-select-container .row {
+            margin-left: -4px;
+            margin-right: -4px;
+        }
+
+        .quick-select-container .col-auto,
+        .quick-select-container .col {
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        /* 响应式优化 */
+        @media (max-width: 768px) {
+            .quick-select-container .row {
+                flex-direction: column;
+            }
+            
+            .quick-select-container .col-auto,
+            .quick-select-container .col {
+                width: 100%;
+                margin-bottom: 4px;
+            }
+            
+            .quick-select-container .col-auto:last-child,
+            .quick-select-container .col:last-child {
+                margin-bottom: 0;
+            }
         }
         
         /* 任务状态字段样式 */

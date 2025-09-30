@@ -1292,8 +1292,13 @@ function createFollowupRecord() {
     // 关闭下拉菜单
     closeAddMenu();
 
-    // 显示随访记录详情模态框（新建模式）
-    const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
+    // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+    // const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
+    console.warn('createFollowupRecord 函数已废弃，请使用一级页面 records-section 区域');
+    if (typeof showMessage === 'function') {
+        showMessage('记录创建功能已迁移至新界面', 'info');
+    }
+    return;
 
     // 清空表单数据
     clearRecordForm();
@@ -2372,7 +2377,8 @@ async function submitFollowupRecord() {
             showMessage(isEditMode ? '随访记录更新成功' : '随访记录创建成功', 'success');
 
             // 关闭模态框
-            const modalElement = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            // const modalElement = document.getElementById('recordDetailModal');
             const modal = bootstrap.Modal.getInstance(modalElement);
             if (modal) {
                 // 监听模态框关闭事件，关闭后再重置
@@ -2449,7 +2455,8 @@ async function deleteFollowupRecord() {
             showMessage('随访记录删除成功', 'success');
 
             // 关闭模态框
-            const modalElement = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            // const modalElement = document.getElementById('recordDetailModal');
             const modal = bootstrap.Modal.getInstance(modalElement);
             if (modal) {
                 // 监听模态框关闭事件，关闭后再重置
@@ -2500,7 +2507,8 @@ function resetFollowupRecordModal() {
     document.getElementById('record-id').value = '';
 
     // 重置模态框标题
-    const modalTitle = document.querySelector('#recordDetailModal .modal-title');
+    // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+    // const modalTitle = document.querySelector('#recordDetailModal .modal-title');
     if (modalTitle) {
         modalTitle.innerHTML = '<i class="fas fa-file-medical me-2"></i>新建随访记录';
     }
@@ -2537,7 +2545,8 @@ function setFollowupRecordModalEditMode(recordId) {
     document.getElementById('record-id').value = recordId;
 
     // 更新模态框标题
-    const modalTitle = document.querySelector('#recordDetailModal .modal-title');
+    // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+    // const modalTitle = document.querySelector('#recordDetailModal .modal-title');
     if (modalTitle) {
         modalTitle.innerHTML = '<i class="fas fa-edit me-2"></i>编辑随访记录';
     }

@@ -213,6 +213,13 @@
             if (window.loadStaffToSelect) {
                 await window.loadStaffToSelect();
             }
+            
+            // 初始化每个任务的快捷选择功能
+            if (window.initInlineQuickOptions) {
+                tasks.forEach(task => {
+                    window.initInlineQuickOptions(task.id);
+                });
+            }
         }, 100);
     }
 
@@ -734,9 +741,20 @@
                             </div>
                             
                             <div class="mb-2">
-                                <label class="form-label">随访内容 <span class="text-danger">*</span></label>
+                                <label class="form-label">随访内容</label>
                                 <textarea class="form-control tinymce-editor" name="content" rows="4" 
-                                    placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息..." required></textarea>
+                                    placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息..."></textarea>
+                                <div class="form-text text-muted">可留空，系统将自动填充"无特殊记录"</div>
+                            </div>
+                            
+                            <div class="mb-2">
+                                <label class="form-label">上传图片</label>
+                                <input type="file" class="form-control" id="followup-files-${task.id}" 
+                                       multiple accept="image/*" onchange="handleFollowupFileSelect(event, '${task.id}')">
+                                <div class="form-text">支持jpg, png, gif等图片格式，单文件最大5MB</div>
+                                
+                                <!-- 文件预览区域 -->
+                                <div id="followup-file-preview-${task.id}" class="row g-2 mt-2"></div>
                             </div>
                             
                             <div class="form-actions">
@@ -792,7 +810,7 @@
 
 
 
-    // 查看随访记录详情
+    // 查看随访记录详情 - 现在使用一级页面 records-section 区域显示
     window.viewFollowupRecord = async function (recordId) {
         console.log('查看随访记录详情，记录ID:', recordId);
 
@@ -806,24 +824,22 @@
             const recordData = await response.json();
             const record = recordData.data || recordData;
 
-            // 显示随访记录详情模态框
-            const modal = document.getElementById('recordDetailModal');
-            if (modal) {
-                // 设置为编辑模式
-                setModalToEditMode(modal, recordId);
-
-                // 先加载必要的选项数据
-                await loadRecordModalOptions();
-
-                // 填充表单数据
-                await populateRecordForm(record);
-
-                const bsModal = new bootstrap.Modal(modal);
-                bsModal.show();
+            // 使用一级页面 records-section 区域显示记录详情
+            const recordsSection = document.getElementById('records-section');
+            if (recordsSection) {
+                // 切换到随访记录视图并显示详情
+                if (typeof window.showRecordDetailInSection === 'function') {
+                    window.showRecordDetailInSection(record);
+                } else {
+                    console.warn('showRecordDetailInSection 函数未定义，请确保已实现该功能');
+                    if (typeof showMessage === 'function') {
+                        showMessage('记录详情显示功能开发中...', 'info');
+                    }
+                }
             } else {
-                console.error('随访记录模态框未找到');
+                console.error('records-section 区域未找到');
                 if (typeof showMessage === 'function') {
-                    showMessage('无法打开随访记录详情窗口', 'error');
+                    showMessage('无法找到记录显示区域', 'error');
                 }
             }
         } catch (error) {
@@ -1866,7 +1882,8 @@
 
         try {
             // 显示创建随访记录模态框
-            const modal = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            const modal = null; // document.getElementById('recordDetailModal');
             if (modal) {
                 // 重置模态框为创建模式
                 resetModalToCreateMode(modal);
@@ -1948,7 +1965,8 @@
 
 
             // 显示随访记录模态框
-            const modal = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            const modal = null; // document.getElementById('recordDetailModal');
             if (modal) {
                 // 重置模态框为创建模式
                 resetModalToCreateMode(modal);
@@ -2557,7 +2575,8 @@
             }
 
             // 使用现有的记录详情模态框
-            const modal = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            const modal = null; // document.getElementById('recordDetailModal');
             if (modal) {
                 // 设置为编辑模式
                 const modalTitle = modal.querySelector('.modal-title');
@@ -2686,7 +2705,8 @@
         console.log('更新随访记录，记录ID:', recordId);
 
         try {
-            const modal = document.getElementById('recordDetailModal');
+            // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+            const modal = null; // document.getElementById('recordDetailModal');
             if (!modal) {
                 throw new Error('模态框未找到');
             }
@@ -4606,9 +4626,14 @@
             }
         }
 
-        // 验证必填字段
-        if (!contactResult || !content || !staffId) {
-            showMessage('请填写联系结果、随访内容和执行人员', 'error');
+        // 验证必填字段（内容改为可选）
+        if (!contactResult || contactResult === '请选择联系结果') {
+            showMessage('请选择联系结果', 'error');
+            return;
+        }
+        
+        if (!staffId || staffId === '请选择执行人员' || staffId === '正在加载...') {
+            showMessage('请选择执行人员', 'error');
             return;
         }
 
@@ -4654,10 +4679,24 @@
             if (response.ok) {
                 const result = await response.json();
                 console.log('随访记录创建成功:', result);
+                
+                // 如果有选中的文件，上传文件
+                const recordId = result.data?.id;
+                if (recordId && window.selectedFollowupFiles && window.selectedFollowupFiles[taskId] && window.selectedFollowupFiles[taskId].length > 0) {
+                    console.log('开始上传文件到记录:', recordId);
+                    if (typeof window.uploadFollowupFiles === 'function') {
+                        await window.uploadFollowupFiles(recordId, taskId);
+                    }
+                }
+                
                 showMessage('随访记录创建成功', 'success');
 
                 // 清空表单
                 form.reset();
+                // 清空文件预览
+                if (typeof window.clearFilePreview === 'function') {
+                    window.clearFilePreview(taskId);
+                }
 
                 // 刷新数据
                 if (typeof window.refreshFollowupData === 'function') {
@@ -4715,6 +4754,11 @@
                         if (editor) {
                             editor.setContent('');
                         }
+                    }
+
+                    // 清空文件预览
+                    if (typeof window.clearFilePreview === 'function') {
+                        window.clearFilePreview(taskId);
                     }
 
                     // 重新设置默认执行人员

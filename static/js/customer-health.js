@@ -7392,6 +7392,9 @@ function viewPlanDetail(planId) {
 }
 
 function viewRecordDetail(recordId) {
+    // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
+    console.warn('viewRecordDetail 函数已废弃，请使用一级页面 records-section 区域');
+    
     const record = (typeof enhancedFollowupData !== 'undefined' ?
         enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);
 
@@ -7400,80 +7403,13 @@ function viewRecordDetail(recordId) {
         return;
     }
 
-    const modalHtml = `
-                <div class="modal fade" id="recordDetailModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-file-medical me-2"></i>随访记录详情
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>随访标题：</strong>${record.title}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访类型：</strong>${record.followUpType}
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>随访时间：</strong>${new Date(record.followUpDate).toLocaleString('zh-CN')}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>操作人员：</strong>${record.operator} (${record.operatorType === 'doctor' ? '医生' : record.operatorType === 'nurse' ? '护士' : '客服'})
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>联系结果：</strong>
-                                        <span class="badge bg-${record.contactResult === 'success' ? 'success' : 'warning'}">
-                                            ${record.contactResult === 'success' ? '成功联系' : '未接通'}
-                                        </span>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访时长：</strong>${record.duration || 0}分钟
-                                    </div>
-                                </div>
-                                ${record.satisfaction ? `
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <strong>满意度评分：</strong>
-                                            ${'★'.repeat(record.satisfaction)}${'☆'.repeat(5 - record.satisfaction)} (${record.satisfaction}/5)
-                                        </div>
-                                        <div class="col-md-6">
-                                            <strong>下次随访：</strong>${record.nextFollowUpDate || '待定'}
-                                        </div>
-                                    </div>
-                                ` : ''}
-                                <div class="mb-3">
-                                    <strong>随访内容：</strong>
-                                    <div class="border rounded p-3 mt-2 bg-light" style="max-height: 300px; overflow-y: auto; white-space: pre-wrap;">${record.content}</div>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                                <button type="button" class="btn btn-primary" onclick="copyRecordContent('${recordId}')">
-                                    <i class="fas fa-copy me-1"></i>复制内容
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    // 移除已存在的模态框
-    const existingModal = document.getElementById('recordDetailModal');
-    if (existingModal) {
-        existingModal.remove();
+    // 尝试使用新的一级页面显示方式
+    if (typeof window.showRecordDetailInSection === 'function') {
+        window.showRecordDetailInSection(record);
+    } else {
+        showMessage('记录详情显示功能已迁移至新界面', 'info');
+        console.warn('showRecordDetailInSection 函数未定义，请确保已实现该功能');
     }
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    const modal = new bootstrap.Modal(document.getElementById('recordDetailModal'));
-    modal.show();
 }
 
 function copyRecordContent(recordId) {
