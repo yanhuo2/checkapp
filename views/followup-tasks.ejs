@@ -143,7 +143,13 @@
                                             </h6>
                                             <small class="text-muted" id="task-count-info">加载中...</small>
                                         </div>
-                                        <div class="task-actions">
+                                        <div class="task-actions d-flex gap-2">
+                                            <button class="btn btn-outline-primary btn-sm" onclick="showBatchAssignModal()" title="任务分配">
+                                                <i class="fas fa-tasks me-1"></i>任务分配
+                                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="batchUnassignTasks()" title="批量取消分配">
+                                <i class="fas fa-user-times me-1"></i>取消分配
+                            </button>
                                             <button class="btn btn-outline-primary btn-sm" onclick="refreshTasks()">
                                                 <i class="fas fa-sync-alt me-1"></i>刷新
                                             </button>
@@ -440,6 +446,98 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 任务分配模态框 -->
+        <div class="modal fade" id="batchAssignModal" tabindex="-1" aria-labelledby="batchAssignModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="batchAssignModalLabel">
+                            <i class="fas fa-tasks me-2"></i>任务分配
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- 任务概况 -->
+                        <div class="alert alert-info mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>任务类别：</strong><span id="batch-assign-category"></span>
+                                </div>
+                                <div>
+                                    <i class="fas fa-tasks me-2"></i>
+                                    <strong>待分配任务：</strong><span id="batch-assign-total-count">0</span> 个
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分配方式选择 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-500">
+                                <i class="fas fa-cogs me-1"></i>分配方式
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="assignType" id="type-percentage" value="percentage" checked>
+                                <label class="btn btn-outline-primary" for="type-percentage">
+                                    <i class="fas fa-percent me-1"></i>按百分比
+                                </label>
+
+                                <input type="radio" class="btn-check" name="assignType" id="type-quantity" value="quantity">
+                                <label class="btn btn-outline-primary" for="type-quantity">
+                                    <i class="fas fa-sort-numeric-up me-1"></i>按数量
+                                </label>
+                            </div>
+                            <small class="text-muted d-block mt-2" id="assign-type-hint">
+                                按百分比：为每个健管师设置分配比例（总和需为100%）
+                            </small>
+                        </div>
+
+                        <!-- 健管师选择和分配列表 -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-500 mb-0">
+                                    <i class="fas fa-users me-1"></i>健管师分配设置
+                                </label>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-primary" onclick="toggleAllStaff(true)">
+                                        <i class="fas fa-check-square me-1"></i>全选
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="toggleAllStaff(false)">
+                                        <i class="fas fa-square me-1"></i>取消全选
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success" onclick="autoAverageAssign()">
+                                        <i class="fas fa-magic me-1"></i>一键平均分配
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="staff-assign-list" class="border rounded p-3" style="max-height: 400px; overflow-y: auto;">
+                                <!-- 动态加载健管师分配输入框 -->
+                            </div>
+                        </div>
+
+                        <!-- 分配预览 -->
+                        <div class="alert alert-light border">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><strong>分配预览：</strong></span>
+                                <span id="assign-preview-text" class="text-muted">请设置分配比例或数量</span>
+                            </div>
+                            <div class="progress mt-2" style="height: 25px;">
+                                <div id="assign-progress" class="progress-bar" role="progressbar" style="width: 0%">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>取消
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="executeBatchAssign(event)">
+                            <i class="fas fa-check me-1"></i>确认分配
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1122,6 +1220,590 @@
                 refreshFollowupData();
             }
 
+
+            // ===========================================
+            // 批量分配健管师功能
+            // ===========================================
+
+            /**
+             * 显示任务分配模态框
+             */
+            function showBatchAssignModal() {
+                // 获取当前选中的任务类别信息
+                const currentCategory = window.currentTaskCategory || {};
+                const currentTasks = window.currentTasks || [];
+                
+                console.log('任务分配 - 当前类别:', currentCategory);
+                console.log('任务分配 - 当前任务:', currentTasks);
+                
+                // taskCategory对象有name属性，不是dict_name
+                const categoryName = currentCategory.name || currentCategory.dict_name;
+                
+                if (!categoryName) {
+                    alert('请先选择一个任务类别');
+                    return;
+                }
+                
+                if (currentTasks.length === 0) {
+                    alert('当前任务类别下没有任务');
+                    return;
+                }
+                
+                // 填充任务类别和数量信息
+                document.getElementById('batch-assign-category').textContent = categoryName;
+                document.getElementById('batch-assign-total-count').textContent = currentTasks.length;
+                
+                // 加载健管师列表
+                loadBatchAssignStaffOptions();
+                
+                // 初始化分配方式切换
+                initAssignTypeSwitch();
+                
+                // 显示模态框
+                const modal = new bootstrap.Modal(document.getElementById('batchAssignModal'));
+                modal.show();
+            }
+
+            /**
+             * 初始化分配方式切换
+             */
+            function initAssignTypeSwitch() {
+                const typeRadios = document.querySelectorAll('input[name="assignType"]');
+                const hintText = document.getElementById('assign-type-hint');
+
+                typeRadios.forEach(radio => {
+                    radio.addEventListener('change', function() {
+                        if (this.value === 'percentage') {
+                            hintText.textContent = '按百分比：为每个健管师设置分配比例（总和需为100%）';
+                            // 更新输入框提示
+                            document.querySelectorAll('.assign-input').forEach(input => {
+                                input.placeholder = '输入百分比（如：30）';
+                                input.max = 100;
+                            });
+                        } else {
+                            hintText.textContent = '按数量：为每个健管师设置分配数量';
+                            // 更新输入框提示
+                            const totalTasks = parseInt(document.getElementById('batch-assign-total-count').textContent);
+                            document.querySelectorAll('.assign-input').forEach(input => {
+                                input.placeholder = '输入任务数量';
+                                input.max = totalTasks;
+                            });
+                        }
+                        // 重新计算预览
+                        updateAssignPreview();
+                    });
+                });
+            }
+
+            /**
+             * 加载健管师分配列表（带输入框）
+             */
+            async function loadBatchAssignStaffOptions() {
+                try {
+                    const response = await fetch('/api/users/health-managers');
+                    if (!response.ok) {
+                        throw new Error(`加载健管师失败: ${response.status}`);
+                    }
+
+                    const users = await response.json();
+                    const userList = Array.isArray(users) ? users : (users.data || users.users || []);
+
+                    // 获取当前任务数据以计算工作量
+                    const currentTasks = window.currentTasks || [];
+                    const staffWorkload = {};
+                    
+                    // 统计每个健管师的当前任务数
+                    currentTasks.forEach(task => {
+                        if (task.staff_id) {
+                            staffWorkload[task.staff_id] = (staffWorkload[task.staff_id] || 0) + 1;
+                        }
+                    });
+
+                    // 加载健管师分配输入列表（带勾选框）
+                    const assignList = document.getElementById('staff-assign-list');
+                    if (assignList) {
+                        assignList.innerHTML = userList.map(user => {
+                            const userId = user.ID || user.id;
+                            const userName = user.Name || user.name || user.username;
+                            const currentLoad = staffWorkload[userId] || 0;
+                            
+                            return `
+                                <div class="row align-items-center mb-3 pb-2 border-bottom staff-assign-row">
+                                    <div class="col-md-5">
+                                        <div class="d-flex align-items-center">
+                                            <div class="form-check me-2">
+                                                <input class="form-check-input staff-checkbox" 
+                                                       type="checkbox" 
+                                                       id="staff-check-${userId}" 
+                                                       data-staff-id="${userId}"
+                                                       onchange="toggleStaffRow(${userId})">
+                                            </div>
+                                            <i class="fas fa-user me-2 text-primary"></i>
+                                            <div>
+                                                <strong>${userName}</strong>
+                                                <br>
+                                                <small class="text-muted">当前: ${currentLoad} 个任务</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" 
+                                                   class="form-control assign-input" 
+                                                   id="assign-input-${userId}"
+                                                   data-staff-id="${userId}" 
+                                                   data-staff-name="${userName}"
+                                                   placeholder="输入百分比（如：30）" 
+                                                   min="0" 
+                                                   max="100" 
+                                                   value="0"
+                                                   disabled
+                                                   oninput="updateAssignPreview()">
+                                            <span class="input-group-text" id="unit-${userId}">%</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <small class="text-muted" id="preview-${userId}">分配: 0 个</small>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+
+                    console.log(`加载了 ${userList.length} 个健管师`);
+                } catch (error) {
+                    console.error('加载健管师失败:', error);
+                    alert('加载健管师列表失败，请稍后重试');
+                }
+            }
+
+            /**
+             * 切换健管师行的启用/禁用状态
+             */
+            function toggleStaffRow(staffId) {
+                const checkbox = document.getElementById(`staff-check-${staffId}`);
+                const input = document.getElementById(`assign-input-${staffId}`);
+                
+                if (checkbox.checked) {
+                    input.disabled = false;
+                    input.focus();
+                } else {
+                    input.disabled = true;
+                    input.value = 0;
+                    updateAssignPreview();
+                }
+            }
+
+            /**
+             * 全选/取消全选所有健管师
+             */
+            function toggleAllStaff(selectAll) {
+                const checkboxes = document.querySelectorAll('.staff-checkbox');
+                
+                checkboxes.forEach(checkbox => {
+                    const staffId = checkbox.dataset.staffId;
+                    const input = document.getElementById(`assign-input-${staffId}`);
+                    
+                    checkbox.checked = selectAll;
+                    
+                    if (selectAll) {
+                        input.disabled = false;
+                    } else {
+                        input.disabled = true;
+                        input.value = 0;
+                    }
+                });
+                
+                updateAssignPreview();
+                
+                console.log(`${selectAll ? '全选' : '取消全选'}所有健管师，共 ${checkboxes.length} 个`);
+            }
+
+            /**
+             * 一键平均分配
+             */
+            function autoAverageAssign() {
+                const assignType = document.querySelector('input[name="assignType"]:checked').value;
+                const totalTasks = parseInt(document.getElementById('batch-assign-total-count').textContent);
+                
+                // 获取所有勾选的健管师
+                const selectedStaff = Array.from(document.querySelectorAll('.staff-checkbox:checked'));
+                
+                if (selectedStaff.length === 0) {
+                    alert('请至少勾选一个健管师');
+                    return;
+                }
+                
+                if (assignType === 'percentage') {
+                    // 按百分比：每人平均分配
+                    const averagePercent = Math.floor(100 / selectedStaff.length);
+                    const remainder = 100 - (averagePercent * selectedStaff.length);
+                    
+                    selectedStaff.forEach((checkbox, index) => {
+                        const staffId = checkbox.dataset.staffId;
+                        const input = document.getElementById(`assign-input-${staffId}`);
+                        // 最后一个人分配剩余百分比
+                        input.value = index === 0 ? averagePercent + remainder : averagePercent;
+                    });
+                } else {
+                    // 按数量：每人平均分配
+                    const averageCount = Math.floor(totalTasks / selectedStaff.length);
+                    const remainder = totalTasks - (averageCount * selectedStaff.length);
+                    
+                    selectedStaff.forEach((checkbox, index) => {
+                        const staffId = checkbox.dataset.staffId;
+                        const input = document.getElementById(`assign-input-${staffId}`);
+                        // 最后一个人分配剩余任务
+                        input.value = index === 0 ? averageCount + remainder : averageCount;
+                    });
+                }
+                
+                // 更新预览
+                updateAssignPreview();
+                
+                // 提示
+                const totalValue = selectedStaff.reduce((sum, cb) => {
+                    const staffId = cb.dataset.staffId;
+                    const input = document.getElementById(`assign-input-${staffId}`);
+                    return sum + parseFloat(input.value || 0);
+                }, 0);
+                
+                console.log(`自动平均分配完成: ${selectedStaff.length}个健管师，${assignType === 'percentage' ? totalValue + '%' : totalValue + '个任务'}`);
+            }
+
+            /**
+             * 更新分配预览
+             */
+            function updateAssignPreview() {
+                const assignType = document.querySelector('input[name="assignType"]:checked').value;
+                const totalTasks = parseInt(document.getElementById('batch-assign-total-count').textContent);
+                const inputs = document.querySelectorAll('.assign-input');
+                
+                let totalValue = 0;
+                let totalAssigned = 0;
+                const assignments = [];
+                
+                inputs.forEach(input => {
+                    const value = parseFloat(input.value) || 0;
+                    totalValue += value;
+                    
+                    const staffId = input.dataset.staffId;
+                    const staffName = input.dataset.staffName;
+                    let assignCount = 0;
+                    
+                    if (assignType === 'percentage') {
+                        // 按百分比计算
+                        assignCount = Math.floor(totalTasks * value / 100);
+                        // 更新单位显示
+                        document.getElementById(`unit-${staffId}`).textContent = '%';
+                    } else {
+                        // 按数量直接使用
+                        assignCount = Math.floor(value);
+                        // 更新单位显示
+                        document.getElementById(`unit-${staffId}`).textContent = '个';
+                    }
+                    
+                    totalAssigned += assignCount;
+                    
+                    // 更新每个健管师的预览
+                    document.getElementById(`preview-${staffId}`).textContent = `分配: ${assignCount} 个`;
+                    
+                    if (assignCount > 0) {
+                        assignments.push({ staffId, staffName, count: assignCount });
+                    }
+                });
+                
+                // 更新总预览
+                const previewText = document.getElementById('assign-preview-text');
+                const progressBar = document.getElementById('assign-progress');
+                
+                if (assignType === 'percentage') {
+                    const percentage = Math.min(totalValue, 100);
+                    previewText.textContent = `已分配: ${totalAssigned} 个任务 / ${totalTasks} 个（${totalValue.toFixed(0)}%）`;
+                    progressBar.style.width = `${percentage}%`;
+                    progressBar.textContent = `${percentage.toFixed(0)}%`;
+                    
+                    // 根据总和判断颜色
+                    if (totalValue < 100) {
+                        progressBar.className = 'progress-bar bg-warning';
+                    } else if (totalValue === 100) {
+                        progressBar.className = 'progress-bar bg-success';
+                    } else {
+                        progressBar.className = 'progress-bar bg-danger';
+                    }
+                } else {
+                    const percentage = Math.min((totalAssigned / totalTasks) * 100, 100);
+                    previewText.textContent = `已分配: ${totalAssigned} 个任务 / ${totalTasks} 个`;
+                    progressBar.style.width = `${percentage}%`;
+                    progressBar.textContent = `${totalAssigned} / ${totalTasks}`;
+                    
+                    // 根据数量判断颜色
+                    if (totalAssigned < totalTasks) {
+                        progressBar.className = 'progress-bar bg-warning';
+                    } else if (totalAssigned === totalTasks) {
+                        progressBar.className = 'progress-bar bg-success';
+                    } else {
+                        progressBar.className = 'progress-bar bg-danger';
+                    }
+                }
+            }
+
+            /**
+             * 执行任务分配（按百分比或数量）
+             */
+            async function executeBatchAssign(event) {
+                const currentTasks = window.currentTasks || [];
+                const currentCategory = window.currentTaskCategory || {};
+                
+                if (currentTasks.length === 0) {
+                    alert('当前没有可分配的任务');
+                    return;
+                }
+
+                // 获取分配方式
+                const assignType = document.querySelector('input[name="assignType"]:checked').value;
+                const inputs = document.querySelectorAll('.assign-input');
+                
+                // 收集分配方案
+                const assignments = [];
+                inputs.forEach(input => {
+                    const value = parseFloat(input.value) || 0;
+                    if (value > 0) {
+                        const staffId = parseInt(input.dataset.staffId);
+                        const staffName = input.dataset.staffName;
+                        let count = 0;
+                        
+                        if (assignType === 'percentage') {
+                            count = Math.floor(currentTasks.length * value / 100);
+                        } else {
+                            count = Math.floor(value);
+                        }
+                        
+                        if (count > 0) {
+                            assignments.push({ staffId, staffName, count });
+                        }
+                    }
+                });
+                
+                if (assignments.length === 0) {
+                    alert('请至少为一个健管师设置分配比例或数量');
+                    return;
+                }
+                
+                // 验证分配总数
+                const totalAssigned = assignments.reduce((sum, a) => sum + a.count, 0);
+                
+                if (assignType === 'percentage') {
+                    const totalPercentage = Array.from(inputs).reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+                    if (totalPercentage > 100) {
+                        alert('分配百分比总和不能超过100%');
+                        return;
+                    }
+                } else {
+                    if (totalAssigned > currentTasks.length) {
+                        alert(`分配数量总和（${totalAssigned}）不能超过任务总数（${currentTasks.length}）`);
+                        return;
+                    }
+                }
+                
+                // 生成分配计划
+                const assignmentPlan = [];
+                let taskIndex = 0;
+                
+                console.log('开始生成分配计划，assignments:', assignments);
+                console.log('当前任务列表:', currentTasks);
+                
+                assignments.forEach(assign => {
+                    for (let i = 0; i < assign.count && taskIndex < currentTasks.length; i++) {
+                        const task = currentTasks[taskIndex];
+                        assignmentPlan.push({
+                            task_id: task.id,
+                            staff_id: assign.staffId,
+                            staff_name: assign.staffName
+                        });
+                        console.log(`添加到分配计划: 任务${task.id} -> 健管师${assign.staffId}(${assign.staffName})`);
+                        taskIndex++;
+                    }
+                });
+                
+                console.log('分配计划生成完成:', assignmentPlan);
+                
+                // 确认操作
+                const confirmMessage = `将分配 ${assignmentPlan.length} 个任务给 ${assignments.length} 个健管师，确认执行吗？`;
+                if (!confirm(confirmMessage)) {
+                    return;
+                }
+
+                // 获取确认按钮
+                const confirmBtn = event ? event.target : document.querySelector('#batchAssignModal .btn-primary');
+                
+                try {
+                    // 显示加载状态
+                    if (confirmBtn) {
+                        confirmBtn.disabled = true;
+                        confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>分配中...';
+                    }
+
+                    console.log(`开始执行批量分配，计划分配 ${assignmentPlan.length} 个任务`);
+                    
+                    // 调用批量分配API（一次性完成）
+                    const response = await fetch('/followup-task/batch-assign-v2', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            assignments: assignmentPlan
+                        })
+                    });
+                    
+                    console.log(`批量分配API响应状态: ${response.status}`);
+                    
+                    if (!response.ok) {
+                        const error = await response.text();
+                        console.error(`批量分配失败 (${response.status}):`, error);
+                        throw new Error(`批量分配失败: ${error}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('批量分配成功:', result);
+                    
+                    // 关闭模态框
+                    bootstrap.Modal.getInstance(document.getElementById('batchAssignModal')).hide();
+
+                    // 显示成功消息
+                    alert(result.message || `成功分配 ${result.updated} 个任务`);
+
+                    // 刷新任务列表（重新加载数据）
+                    console.log('开始刷新任务列表数据...');
+                    if (typeof refreshTasks === 'function') {
+                        await refreshTasks();
+                    } else if (typeof loadLocalTaskList === 'function') {
+                        const categoryId = currentCategory.id || currentCategory.dict_id;
+                        const currentDate = currentCategory.date;
+                        if (categoryId && currentDate) {
+                            await loadLocalTaskList(categoryId, currentDate);
+                        }
+                    }
+                    console.log('任务列表数据刷新完成');
+                } catch (error) {
+                    console.error('分配失败:', error);
+                    alert('分配失败: ' + error.message);
+                } finally {
+                    // 恢复按钮状态
+                    if (confirmBtn) {
+                        confirmBtn.disabled = false;
+                        confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i>确认分配';
+                    }
+                }
+            }
+
+            /**
+             * 批量取消任务分配
+             */
+            async function batchUnassignTasks() {
+                // 获取当前选中的任务类别信息
+                const currentCategory = window.currentTaskCategory || {};
+                const currentTasks = window.currentTasks || [];
+                
+                const categoryName = currentCategory.name || currentCategory.dict_name;
+                
+                if (!categoryName) {
+                    alert('请先选择一个任务类别');
+                    return;
+                }
+                
+                if (currentTasks.length === 0) {
+                    alert('当前任务类别下没有任务');
+                    return;
+                }
+                
+                // 筛选符合条件的任务：
+                // 1. 已分配（有staff_id）
+                // 2. 状态为"待处理"(pending) - 只有待处理的任务才能取消分配
+                const canUnassignTasks = currentTasks.filter(task => {
+                    const hasStaff = task.staff_id;
+                    const isPending = !task.status || task.status === 'pending' || task.status === '待处理';
+                    
+                    return hasStaff && isPending;
+                });
+                
+                // 统计不符合条件的任务
+                const assignedTasks = currentTasks.filter(task => task.staff_id);
+                const cannotUnassignCount = assignedTasks.length - canUnassignTasks.length;
+                
+                if (canUnassignTasks.length === 0) {
+                    if (assignedTasks.length === 0) {
+                        alert('当前没有已分配的任务');
+                    } else {
+                        alert('当前已分配的任务都不是"待处理"状态，无法取消分配\n\n只有状态为"待处理"的任务才能取消分配');
+                    }
+                    return;
+                }
+                
+                // 构建确认消息
+                let confirmMessage = `确定要取消 "${categoryName}" 下符合条件任务的分配吗？\n\n`;
+                confirmMessage += `✅ 将取消分配: ${canUnassignTasks.length} 个任务\n`;
+                confirmMessage += `   （状态为"待处理"）\n`;
+                
+                if (cannotUnassignCount > 0) {
+                    confirmMessage += `\n⚠️  保留分配: ${cannotUnassignCount} 个任务\n`;
+                    confirmMessage += `   （已完成或处理中，不可取消分配）`;
+                }
+                
+                if (!confirm(confirmMessage)) {
+                    return;
+                }
+                
+                try {
+                    console.log(`开始批量取消分配，任务数量: ${canUnassignTasks.length}`);
+                    
+                    // 提取任务ID
+                    const taskIds = canUnassignTasks.map(task => task.id);
+                    
+                    // 调用批量取消分配API
+                    const response = await fetch('/followup-task/batch-unassign', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            task_ids: taskIds
+                        })
+                    });
+                    
+                    console.log(`批量取消分配API响应状态: ${response.status}`);
+                    
+                    if (!response.ok) {
+                        const error = await response.text();
+                        console.error(`批量取消分配失败 (${response.status}):`, error);
+                        throw new Error(`批量取消分配失败: ${error}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('批量取消分配成功:', result);
+                    
+                    // 显示成功消息
+                    alert(result.message || `成功取消 ${result.updated} 个任务的分配`);
+                    
+                    // 刷新任务列表
+                    console.log('开始刷新任务列表数据...');
+                    if (typeof refreshTasks === 'function') {
+                        await refreshTasks();
+                    } else if (typeof loadLocalTaskList === 'function') {
+                        const categoryId = currentCategory.id || currentCategory.dict_id;
+                        const currentDate = currentCategory.date;
+                        if (categoryId && currentDate) {
+                            await loadLocalTaskList(categoryId, currentDate);
+                        }
+                    }
+                    console.log('任务列表数据刷新完成');
+                    
+                } catch (error) {
+                    console.error('批量取消分配失败:', error);
+                    alert('批量取消分配失败: ' + error.message);
+                }
+            }
 
             // 防止重复刷新的标志
             let isRefreshing = false;

@@ -1071,6 +1071,10 @@ function calculateCustomerTaskCounts(tasks) {
 async function renderLocalTaskList(tasks, taskCategory) {
     console.log('开始渲染本地任务列表，数据量:', tasks.length);
 
+    // 保存当前任务列表和类别信息到window对象，供批量分配功能使用
+    window.currentTasks = tasks;
+    window.currentTaskCategory = taskCategory;
+
     const container = document.getElementById('task-list');
     if (!container) {
         console.error('找不到task-list容器');
@@ -1141,6 +1145,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
 
                 return `
                     <tr class="task-row">
+                        <td class="text-center"><strong>${index + 1}</strong></td>
                         <td><strong style="color: ${taskCount > 1 ? 'red' : ''}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
@@ -1192,6 +1197,7 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 <table class="table table-hover task-table">
                     <thead>
                         <tr>
+                            <th width="60">序号</th>
                             <th>客户姓名</th>
                             <th>手机号码</th>
                             <th>任务状态</th>
@@ -1333,12 +1339,16 @@ async function loadTaskCategories() {
 /**
  * 刷新任务列表
  */
-async function refreshTasks() {
-    const btn = event.target.closest('button');
-    const originalHtml = btn.innerHTML;
+async function refreshTasks(evt) {
+    // 支持无事件调用的安全处理
+    const sourceEvent = evt || (typeof event !== 'undefined' ? event : null);
+    const btn = sourceEvent && sourceEvent.target ? sourceEvent.target.closest('button') : null;
+    const originalHtml = btn ? btn.innerHTML : null;
 
-    btn.innerHTML = '<div class="loading me-2"></div>刷新中...';
-    btn.disabled = true;
+    if (btn) {
+        btn.innerHTML = '<div class="loading me-2"></div>刷新中...';
+        btn.disabled = true;
+    }
 
     try {
         // 根据当前数据源刷新任务
@@ -1381,8 +1391,10 @@ async function refreshTasks() {
         console.error('刷新任务失败:', error);
         showMessage('刷新任务失败，请重试', 'error');
     } finally {
-        btn.innerHTML = originalHtml;
-        btn.disabled = false;
+        if (btn) {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
+        }
     }
 }
 
@@ -1885,6 +1897,15 @@ async function fetchFilteredTasks() {
 async function renderFilteredTaskList(tasks) {
     console.log('开始渲染筛选后的任务列表，数据量:', tasks.length);
 
+    // 保存当前任务列表到window对象
+    window.currentTasks = tasks;
+    // 筛选模式下，类别信息为筛选条件（与loadLocalTaskList保持一致的结构）
+    window.currentTaskCategory = {
+        name: '筛选结果',  // 使用name而不是dict_name
+        id: null,
+        dict_id: null
+    };
+
     const container = document.getElementById('task-list');
     if (!container) {
         console.error('找不到task-list容器');
@@ -1927,6 +1948,7 @@ async function renderFilteredTaskList(tasks) {
 
                 return `
                     <tr class="task-row">
+                        <td class="text-center"><strong>${index + 1}</strong></td>
                         <td><strong style="color: ${taskCount > 1 ? '' : 'red'}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
@@ -1952,7 +1974,7 @@ async function renderFilteredTaskList(tasks) {
                 console.error(`处理第 ${index + 1} 个任务记录时出错:`, rowError, task);
                 return `
                     <tr class="task-row">
-                        <td colspan="7" class="text-danger">
+                        <td colspan="8" class="text-danger">
                             <i class="fas fa-exclamation-triangle"></i> 
                             处理任务数据时出错: ${rowError.message}
                         </td>
@@ -1966,6 +1988,7 @@ async function renderFilteredTaskList(tasks) {
                 <table class="table table-hover task-table">
                     <thead>
                         <tr>
+                            <th width="60">序号</th>
                             <th>客户姓名</th>
                             <th>手机号码</th>
                             <th>任务状态</th>

@@ -4,6 +4,7 @@ import { Between, Repository } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
+import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 
 @Injectable()
@@ -1219,5 +1220,134 @@ export class FollowupTaskService {
       )`,
       params: [`%${diagnosisName}%`],
     };
+  }
+
+  /**
+   * 批量分配任务给健管师
+   * @param batchAssignDto 批量分配DTO
+   * @returns 更新结果
+   */
+  async batchAssign(batchAssignDto: BatchAssignDto): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    const { task_ids, staff_id, staff_name } = batchAssignDto;
+
+    this.logger.log(`开始批量分配任务，任务数量: ${task_ids.length}，健管师ID: ${staff_id}`);
+
+    try {
+      // 批量更新任务的staff_id
+      const result = await this.FollowupTaskRepository
+        .createQueryBuilder()
+        .update(FollowupTask)
+        .set({ 
+          staff_id: staff_id,
+          update_time: new Date()
+        })
+        .where('id IN (:...ids)', { ids: task_ids })
+        .execute();
+
+      const updatedCount = result.affected || 0;
+
+      this.logger.log(`批量分配完成，更新了 ${updatedCount} 个任务`);
+
+      return {
+        updated: updatedCount,
+        message: `成功分配 ${updatedCount} 个任务${staff_name ? `给 ${staff_name}` : ''}`
+      };
+    } catch (error) {
+      this.logger.error(`批量分配任务失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 批量分配任务V2 - 支持将不同任务分配给不同健管师
+   * @param assignments 任务分配列表
+   * @returns 更新结果
+   */
+  async batchAssignV2(assignments: Array<{ task_id: number; staff_id: number }>): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    this.logger.log(`开始批量分配任务V2，任务数量: ${assignments.length}`);
+
+    try {
+      // 使用事务批量更新
+      let updatedCount = 0;
+      
+      // 按健管师分组任务，减少数据库操作次数
+      const tasksByStaff = new Map<number, number[]>();
+      
+      assignments.forEach(({ task_id, staff_id }) => {
+        if (!tasksByStaff.has(staff_id)) {
+          tasksByStaff.set(staff_id, []);
+        }
+        tasksByStaff.get(staff_id).push(task_id);
+      });
+
+      // 按健管师批量更新
+      for (const [staff_id, task_ids] of tasksByStaff.entries()) {
+        const result = await this.FollowupTaskRepository
+          .createQueryBuilder()
+          .update(FollowupTask)
+          .set({ 
+            staff_id: staff_id,
+            update_time: new Date()
+          })
+          .where('id IN (:...ids)', { ids: task_ids })
+          .execute();
+
+        updatedCount += result.affected || 0;
+        this.logger.log(`已将 ${result.affected || 0} 个任务分配给健管师 ${staff_id}`);
+      }
+
+      this.logger.log(`批量分配V2完成，共更新了 ${updatedCount} 个任务`);
+
+      return {
+        updated: updatedCount,
+        message: `成功分配 ${updatedCount} 个任务给 ${tasksByStaff.size} 个健管师`
+      };
+    } catch (error) {
+      this.logger.error(`批量分配任务V2失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 批量取消任务分配
+   * @param task_ids 任务ID列表
+   * @returns 更新结果
+   */
+  async batchUnassign(task_ids: number[]): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    this.logger.log(`开始批量取消任务分配，任务数量: ${task_ids.length}`);
+
+    try {
+      // 批量将staff_id设置为NULL
+      const result = await this.FollowupTaskRepository
+        .createQueryBuilder()
+        .update(FollowupTask)
+        .set({ 
+          staff_id: null,
+          update_time: new Date()
+        })
+        .where('id IN (:...ids)', { ids: task_ids })
+        .execute();
+
+      const updatedCount = result.affected || 0;
+
+      this.logger.log(`批量取消分配完成，更新了 ${updatedCount} 个任务`);
+
+      return {
+        updated: updatedCount,
+        message: `成功取消 ${updatedCount} 个任务的分配`
+      };
+    } catch (error) {
+      this.logger.error(`批量取消任务分配失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }

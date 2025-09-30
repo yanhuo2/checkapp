@@ -21,6 +21,7 @@ import { FollowupTaskService } from "./followup-task.service";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
+import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
 
@@ -248,5 +249,68 @@ export class FollowupTaskController {
     message: string;
   }> {
     return this.FollowupTaskService.batchCreate(batchCreateDto);
+  }
+
+  @Post("batch-assign")
+  @ApiOperation({ summary: "批量分配任务给健管师" })
+  @ApiResponse({ 
+    status: 200, 
+    description: "批量分配成功",
+    schema: {
+      type: 'object',
+      properties: {
+        updated: { type: 'number', description: '更新数量' },
+        message: { type: 'string', description: '提示信息' }
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: "请求参数错误" })
+  async batchAssign(@Body() batchAssignDto: BatchAssignDto): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    return this.FollowupTaskService.batchAssign(batchAssignDto);
+  }
+
+  @Post("batch-assign-v2")
+  @ApiOperation({ summary: "批量分配任务V2 - 支持多健管师" })
+  @ApiResponse({ 
+    status: 200, 
+    description: "批量分配成功",
+    schema: {
+      type: 'object',
+      properties: {
+        updated: { type: 'number', description: '更新数量' },
+        message: { type: 'string', description: '提示信息' }
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: "请求参数错误" })
+  async batchAssignV2(@Body() batchAssignV2Dto: any): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    return this.FollowupTaskService.batchAssignV2(batchAssignV2Dto.assignments);
+  }
+
+  @Post("batch-unassign")
+  @ApiOperation({ summary: "批量取消任务分配" })
+  @ApiResponse({ 
+    status: 200, 
+    description: "批量取消分配成功",
+    schema: {
+      type: 'object',
+      properties: {
+        updated: { type: 'number', description: '更新数量' },
+        message: { type: 'string', description: '提示信息' }
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: "请求参数错误" })
+  async batchUnassign(@Body() body: { task_ids: number[] }): Promise<{
+    updated: number;
+    message: string;
+  }> {
+    return this.FollowupTaskService.batchUnassign(body.task_ids);
   }
 }
