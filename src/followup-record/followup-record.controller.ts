@@ -425,6 +425,9 @@ export class FollowupRecordController {
   })
   @UseInterceptors(FilesInterceptor('files', 10, {
     fileFilter: (req, file, callback) => {
+      // 修复中文文件名乱码：将latin1编码转换为utf8
+      file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+      
       // 只允许图片文件
       if (file.mimetype.match(/\/(jpg|jpeg|png|gif|webp)$/)) {
         callback(null, true);

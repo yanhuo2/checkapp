@@ -46,9 +46,6 @@ export class FollowupRecord {
   @Column({ name: 'recording_id', nullable: true, comment: '录音ID' })
   recordingId: string;
 
-  @Column({ name: 'followup_detail', type: 'text', nullable: true, comment: '随访详情（二级联动选项）' })
-  followupDetail: string;
-
   @Column({ name: 'payment_method', nullable: true, comment: '支付方式（三级联动选项）' })
   paymentMethod: string;
 

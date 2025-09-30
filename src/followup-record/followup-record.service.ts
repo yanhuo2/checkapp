@@ -51,7 +51,6 @@ export class FollowupRecordService {
       customerCooperation: createFollowupRecordDto.customer_cooperation,
       hasRecording: createFollowupRecordDto.has_recording,
       recordingId: createFollowupRecordDto.recording_id,
-      followupDetail: createFollowupRecordDto.followup_detail,
       paymentMethod: createFollowupRecordDto.payment_method,
       amount: createFollowupRecordDto.amount,
     });

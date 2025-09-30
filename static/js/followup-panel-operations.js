@@ -492,7 +492,7 @@
                 const cooperationText = record.customerCooperation ? `${record.customerCooperation}/5分` : '';
 
                 return `
-                    <div class="followup-record-item record-item" data-record-id="${record.id}">
+                    <div class="followup-record-item record-item" data-record-id="${record.id}" data-contact-result="${record.contactResult || ''}" data-staff-id="${record.staffId || ''}">
                         <div class="record-header">
                             <div class="record-title">
                                 <i class="${getContactMethodIcon(record.contactMethod)}" style="color: ${getContactMethodIconColor(record.contactMethod)}; margin-right: 8px;"></i>
@@ -527,12 +527,6 @@
                                     <td><i class="fas fa-star text-warning me-1"></i>${cooperationText}</td>
                                 </tr>
                             ` : ''}
-                            ${record.followupDetail ? `
-                                <tr>
-                                    <td>随访详情</td>
-                                    <td><i class="fas fa-info-circle text-info me-1"></i>${record.followupDetail}</td>
-                                </tr>
-                            ` : ''}
                             ${record.paymentMethod ? `
                                 <tr>
                                     <td>支付方式</td>
@@ -551,9 +545,9 @@
                                     <td>${record.content}</td>
                                 </tr>
                             ` : ''}
+                            <!-- 上传的图片列表（表格行格式） -->
+                            <tbody id="record-files-${record.id}"></tbody>
                         </table>
-                        <!-- 上传的图片列表 -->
-                        <div id="record-files-${record.id}" class="record-files mt-2"></div>
                         <div class="record-footer">
                             <div class="record-actions">
                                 <button class="btn btn-outline-primary btn-xs" onclick="editFollowupRecord(${record.id})" title="编辑记录">
@@ -568,11 +562,11 @@
                             </div>
                         </div>
                         <!-- 内联编辑表单 -->
-                        <div class="edit-form" id="edit-form-${record.id}" style="display: none;">
+                        <div class="edit-form inline-record-form" id="edit-form-${record.id}" data-record-id="${record.id}" style="display: none;">
                             <div class="row g-2 mb-2">
                                 <div class="col-12 col-lg-6">
                                     <label class="form-label">联系方式 <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="edit-contact-method-${record.id}">
+                                    <select class="form-select" name="contactMethod" id="edit-contact-method-${record.id}">
                                         <option value="phone" ${record.contactMethod === 'phone' ? 'selected' : ''}>电话</option>
                                         <option value="enterprise-wechat" ${record.contactMethod === 'enterprise-wechat' ? 'selected' : ''}>企业微信</option>
                                         <option value="sms" ${record.contactMethod === 'sms' ? 'selected' : ''}>短信</option>
@@ -582,21 +576,17 @@
                                 </div>
                                 <div class="col-12 col-lg-6">
                                     <label class="form-label">联系结果 <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="edit-contact-result-${record.id}">
-                                        <option value="已接通" ${record.contactResult === '已接通' ? 'selected' : ''}>已接通</option>
-                                        <option value="未接通" ${record.contactResult === '未接通' ? 'selected' : ''}>未接通</option>
-                                        <option value="拒接" ${record.contactResult === '拒接' ? 'selected' : ''}>拒接</option>
-                                        <option value="占线" ${record.contactResult === '占线' ? 'selected' : ''}>占线</option>
-                                        <option value="关机" ${record.contactResult === '关机' ? 'selected' : ''}>关机</option>
-                                        <option value="空号" ${record.contactResult === '空号' ? 'selected' : ''}>空号</option>
-                                        <option value="其他" ${record.contactResult === '其他' ? 'selected' : ''}>其他</option>
+                                    <select class="form-select" name="contactResult" id="edit-contact-result-${record.id}">
+                                        <option value="">请选择联系结果</option>
+                                        <!-- 将通过 JavaScript 动态加载选项 -->
                                     </select>
                                 </div>
+                                <!-- 二级、三级联动容器将由 JavaScript 动态创建 -->
                             </div>
                             <div class="row g-2 mb-2">
-                                <div class="col-12 col-lg-6">
+                                <div class="col-12 col-lg-4">
                                     <label class="form-label">客户配合度</label>
-                                    <select class="form-select" id="edit-customer-cooperation-${record.id}">
+                                    <select class="form-select" name="customerCooperation" id="edit-customer-cooperation-${record.id}">
                                         <option value="">请选择配合度</option>
                                         <option value="5" ${record.customerCooperation === 5 ? 'selected' : ''}>非常配合 (5分)</option>
                                         <option value="4" ${record.customerCooperation === 4 ? 'selected' : ''}>比较配合 (4分)</option>
@@ -605,16 +595,33 @@
                                         <option value="1" ${record.customerCooperation === 1 ? 'selected' : ''}>很不配合 (1分)</option>
                                     </select>
                                 </div>
-                                <div class="col-12 col-lg-6">
+                                <div class="col-12 col-lg-4">
+                                    <label class="form-label">金额（元）</label>
+                                    <input type="number" class="form-control" name="amount" min="0" step="0.01" placeholder="选填" value="${record.amount || ''}">
+                                </div>
+                                <div class="col-12 col-lg-4">
                                     <label class="form-label">执行人员 <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="edit-staff-${record.id}">
+                                    <select class="form-select" name="staffId" id="edit-staff-${record.id}">
                                         <option value="">正在加载...</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label">随访内容 <span class="text-danger">*</span></label>
-                                <textarea class="form-control tinymce-editor" id="edit-content-${record.id}" rows="4" placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...">${record.content || ''}</textarea>
+                                <label class="form-label">随访内容</label>
+                                <textarea class="form-control tinymce-editor" name="content" id="edit-content-${record.id}" rows="4" placeholder="请详细记录随访过程中的沟通内容、客户反馈、健康状况等信息...">${record.content || ''}</textarea>
+                                <div class="form-text text-muted">可留空，系统将自动填充"无特殊记录"</div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">已上传图片</label>
+                                <div id="edit-existing-files-${record.id}" class="existing-files-list"></div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">上传新图片</label>
+                                <input type="file" class="form-control" id="edit-files-${record.id}" 
+                                       multiple accept="image/*" onchange="handleEditFileSelect(event, '${record.id}')">
+                                <div class="form-text">支持jpg, png, gif等图片格式，单文件最大5MB</div>
+                                <!-- 新文件预览区域 -->
+                                <div id="edit-file-preview-${record.id}" class="row g-2 mt-2"></div>
                             </div>
                             <div class="form-actions">
                                 <button type="button" class="btn btn-success btn-sm" onclick="saveEditedRecord(${record.id})">
@@ -4641,7 +4648,6 @@
         const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
         const staffId = form.querySelector('select[name="staffId"]')?.value;
         const amount = form.querySelector('input[name="amount"]')?.value;
-        const followupDetail = form.querySelector('.followup-detail-select')?.value;
         const paymentMethod = form.querySelector('.payment-select')?.value;
         
         const contentTextarea = form.querySelector('textarea[name="content"]');
@@ -4694,9 +4700,6 @@
         }
         if (amount && amount.trim() !== '') {
             recordData.amount = parseFloat(amount);
-        }
-        if (followupDetail && followupDetail.trim() !== '') {
-            recordData.followup_detail = followupDetail;
         }
         if (paymentMethod && paymentMethod.trim() !== '') {
             recordData.payment_method = paymentMethod;
@@ -5052,14 +5055,38 @@
             const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
             if (recordCard) {
                 const table = recordCard.querySelector('.field-table');
+                const recordFilesContainer = document.getElementById(`record-files-${recordId}`);
                 const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
 
                 if (table && editForm) {
                     table.style.display = 'none';
                     editForm.style.display = 'block';
+                    
+                    // 隐藏查看模式的文件列表，避免与编辑模式的文件列表重复
+                    if (recordFilesContainer) {
+                        recordFilesContainer.style.display = 'none';
+                    }
 
-                    // 加载人员选项到编辑表单
-                    await loadStaffToEditForm(recordId);
+                    // 获取当前记录的数据
+                    const currentContactResult = recordCard.dataset.contactResult;
+                    const currentStaffId = recordCard.dataset.staffId;
+
+                    // 加载人员选项到编辑表单，并设置当前值
+                    await loadStaffToEditForm(recordId, currentStaffId);
+                    
+                    // 初始化联动选择和加载已上传图片，传入当前联系结果
+                    if (window.initEditQuickOptions) {
+                        await window.initEditQuickOptions(recordId, currentContactResult);
+                    }
+                    
+                    // 初始化富文本编辑器
+                    setTimeout(() => {
+                        if (window.reinitTinyMCE) {
+                            window.reinitTinyMCE();
+                        } else if (window.initTinyMCE) {
+                            window.initTinyMCE();
+                        }
+                    }, 100);
                 }
             }
         } catch (error) {
@@ -5075,11 +5102,17 @@
         const recordCard = document.querySelector(`[data-record-id="${recordId}"]`);
         if (recordCard) {
             const table = recordCard.querySelector('.field-table');
+            const recordFilesContainer = document.getElementById(`record-files-${recordId}`);
             const editForm = recordCard.querySelector(`#edit-form-${recordId}`);
 
             if (table && editForm) {
                 table.style.display = 'table';
                 editForm.style.display = 'none';
+                
+                // 重新显示查看模式的文件列表
+                if (recordFilesContainer) {
+                    recordFilesContainer.style.display = 'table-row-group';
+                }
             }
         }
     };
@@ -5089,14 +5122,23 @@
      */
     window.saveEditedRecord = async function (recordId) {
         try {
-            const contactMethod = document.getElementById(`edit-contact-method-${recordId}`).value;
-            const contactResult = document.getElementById(`edit-contact-result-${recordId}`).value;
-            const customerCooperation = document.getElementById(`edit-customer-cooperation-${recordId}`).value;
-            const staffId = document.getElementById(`edit-staff-${recordId}`).value;
-            const contentTextarea = document.getElementById(`edit-content-${recordId}`);
+            const form = document.getElementById(`edit-form-${recordId}`);
+            if (!form) {
+                showMessage('无法找到表单', 'error');
+                return;
+            }
+
+            // 获取表单数据
+            const contactMethod = form.querySelector('select[name="contactMethod"]')?.value;
+            const contactResult = form.querySelector('select[name="contactResult"]')?.value;
+            const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
+            const staffId = form.querySelector('select[name="staffId"]')?.value;
+            const amount = form.querySelector('input[name="amount"]')?.value;
+            const paymentMethod = form.querySelector('.payment-select')?.value;
+            
+            const contentTextarea = form.querySelector('textarea[name="content"]');
             let content = '';
             if (contentTextarea) {
-                // 如果是富文本编辑器，从TinyMCE获取内容
                 if (typeof tinymce !== 'undefined') {
                     const editor = tinymce.get(contentTextarea.id);
                     if (editor) {
@@ -5109,34 +5151,74 @@
                 }
             }
 
-            if (!contactMethod || !contactResult || !content || !staffId) {
-                showMessage('请填写所有必填字段', 'warning');
+            // 验证必填字段
+            if (!contactResult || contactResult === '请选择联系结果') {
+                showMessage('请选择联系结果', 'error');
+                return;
+            }
+            
+            if (!staffId || staffId === '请选择执行人员' || staffId === '正在加载...') {
+                showMessage('请选择执行人员', 'error');
                 return;
             }
 
-            const response = await fetch(`/api/followup-records/${recordId}`, {
+            // 构建更新数据
+            const updateData = {
+                contactMethod: contactMethod,
+                contactResult: contactResult,
+                content: content || '无特殊记录'
+            };
+
+            // 可选字段
+            if (customerCooperation) {
+                updateData.customerCooperation = parseInt(customerCooperation);
+            }
+            if (amount && amount.trim() !== '') {
+                updateData.amount = parseFloat(amount);
+            }
+            if (paymentMethod && paymentMethod.trim() !== '') {
+                updateData.paymentMethod = paymentMethod;
+            }
+            if (staffId) {
+                updateData.staffId = parseInt(staffId);
+            }
+
+            // 显示加载状态
+            const submitBtn = form.querySelector('button[onclick*="saveEditedRecord"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>保存中...';
+            submitBtn.disabled = true;
+
+            const response = await fetch(`/api/followup-record/${recordId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({
-                    contactMethod: contactMethod,
-                    contactResult: contactResult,
-                    customerCooperation: customerCooperation ? parseInt(customerCooperation) : null,
-                    staffId: parseInt(staffId),
-                    content: content
-                })
+                body: JSON.stringify(updateData)
             });
 
             if (response.ok) {
+                // 如果有新文件需要上传
+                const newFiles = window.selectedFollowupFiles && window.selectedFollowupFiles[`edit-${recordId}`];
+                if (newFiles && newFiles.length > 0) {
+                    await window.uploadFollowupFiles(recordId, `edit-${recordId}`);
+                }
+
                 showMessage('随访记录更新成功', 'success');
+                
                 // 刷新数据
                 if (typeof window.loadAndRenderTasks === 'function') {
                     await window.loadAndRenderTasks();
                 }
             } else {
-                throw new Error('更新失败');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `更新失败，状态码: ${response.status}`);
             }
+
+            // 恢复按钮状态
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+
         } catch (error) {
             console.error('保存编辑记录失败:', error);
             showMessage('保存失败: ' + error.message, 'error');
@@ -5146,7 +5228,7 @@
     /**
      * 加载人员到编辑表单
      */
-    async function loadStaffToEditForm(recordId) {
+    async function loadStaffToEditForm(recordId, currentStaffId) {
         try {
             const response = await fetch('/api/users');
             if (response.ok) {
@@ -5163,7 +5245,8 @@
                     const staffOptions = users.map(user => {
                         const userId = user.ID || user.id;
                         const userName = user.real_name || user.realName || user.name || user.username;
-                        return `<option value="${userId}">${userName}</option>`;
+                        const selected = currentStaffId && userId == currentStaffId ? 'selected' : '';
+                        return `<option value="${userId}" ${selected}>${userName}</option>`;
                     }).join('');
                     staffSelect.innerHTML = '<option value="">请选择执行人员</option>' + staffOptions;
                 }

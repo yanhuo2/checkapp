@@ -110,41 +110,53 @@
     }
 }
 
-/* 已上传文件列表样式 */
-.uploaded-files {
-    background-color: #f8f9fa;
-    border-radius: 4px;
-    padding: 8px;
+/* 简单的文件链接列表样式 */
+.simple-file-list {
+    margin-top: 8px;
+    font-size: 0.875rem;
+}
+
+.simple-file-list .file-link {
+    color: #0d6efd;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.simple-file-list .file-link:hover {
+    text-decoration: underline;
+}
+
+/* 编辑表单中的已上传文件列表 */
+.existing-files-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin-top: 8px;
 }
 
-.file-name-list {
+.existing-file-item {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-}
-
-.file-name-item {
-    display: inline-flex;
     align-items: center;
-    background-color: white;
+    justify-content: space-between;
+    background-color: #f8f9fa;
     border: 1px solid #dee2e6;
     border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: all 0.2s;
+    padding: 8px 12px;
 }
 
-.file-name-item:hover {
-    background-color: #e7f3ff;
-    border-color: #0d6efd;
+.existing-file-item .file-name {
+    flex: 1;
+    cursor: pointer;
+    font-size: 0.875rem;
     color: #0d6efd;
 }
 
-.file-name-item i {
-    font-size: 0.9rem;
+.existing-file-item .file-name:hover {
+    text-decoration: underline;
+}
+
+.existing-file-item .delete-file-btn {
+    margin-left: 8px;
 }
         
         /* 任务状态字段样式 */

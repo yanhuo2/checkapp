@@ -108,8 +108,8 @@
     /**
      * 上传随访记录文件
      */
-    window.uploadFollowupFiles = async function (recordId, taskId) {
-        const files = window.selectedFollowupFiles[taskId] || [];
+    window.uploadFollowupFiles = async function (recordId, taskOrEditKey) {
+        const files = window.selectedFollowupFiles[taskOrEditKey] || [];
         
         if (files.length === 0) {
             console.log('没有文件需要上传。');
@@ -134,7 +134,7 @@
                     showMessage(`成功上传 ${result.data.length} 个文件`, 'success');
                 }
                 // 清空已上传的文件
-                window.clearFilePreview(taskId);
+                window.clearFilePreview(taskOrEditKey);
             } else {
                 const errorData = await response.json().catch(() => ({}));
                 throw new Error(errorData.message || `文件上传失败，状态码: ${response.status}`);
@@ -224,7 +224,7 @@
             const contactResultContainer = contactResultSelect.parentElement;
             const containerHtml = `
                 <div class="followup-detail-container">
-                    <label class="form-label">随访详情</label>
+                    <label class="form-label">快速选择随访结果</label>
                     <select class="form-select followup-detail-select">
                         <option value="">请选择</option>
                     </select>
@@ -327,7 +327,7 @@
     }
 
     /**
-     * 显示随访记录的已上传文件（只显示文件名，点击可预览）
+     * 显示随访记录的已上传文件（表格行样式，每行一个文件）
      */
     window.displayRecordFiles = async function (recordId) {
         try {
@@ -350,22 +350,20 @@
                 return;
             }
 
-            // 生成文件列表HTML（只显示文件名）
-            const filesHtml = `
-                <div class="uploaded-files">
-                    <div class="text-muted small mb-1">
-                        <i class="fas fa-image me-1"></i>已上传图片 (${files.length})
-                    </div>
-                    <div class="file-name-list">
-                        ${files.map(file => `
-                            <span class="file-name-item" onclick="window.viewFollowupFile(${file.id}, '${file.filePath}')" title="点击预览">
-                                <i class="fas fa-file-image text-primary me-1"></i>
-                                ${file.fileName}
-                            </span>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
+            // 生成表格行样式，每行显示一个文件
+            const filesHtml = files.map(file => `
+                <tr>
+                    <td>关联附件</td>
+                    <td>
+                        <a href="javascript:void(0)" 
+                           class="file-link" 
+                           onclick="window.viewFollowupFile(${file.id}, '${file.filePath}')" 
+                           title="点击预览">
+                            ${file.fileName}
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
 
             container.innerHTML = filesHtml;
         } catch (error) {
@@ -392,6 +390,170 @@
         } else {
             // 如果没有预览插件，在新窗口打开
             window.open(`/${filePath}`, '_blank');
+        }
+    };
+
+    /**
+     * 初始化编辑表单的联动选择
+     */
+    window.initEditQuickOptions = async function (recordId, currentContactResult) {
+        const form = document.getElementById(`edit-form-${recordId}`);
+        if (!form) {
+            console.error('找不到编辑表单');
+            return;
+        }
+
+        currentTargetTextarea = form.querySelector('textarea[name="content"]');
+        
+        // 加载数据并初始化联动
+        await loadQuickOptions(recordId, form);
+        
+        // 如果有当前联系结果，设置选中
+        if (currentContactResult) {
+            const contactResultSelect = form.querySelector('select[name="contactResult"]');
+            if (contactResultSelect) {
+                // 延迟设置，确保选项已加载
+                setTimeout(() => {
+                    contactResultSelect.value = currentContactResult;
+                    // 触发change事件以加载二级联动
+                    contactResultSelect.dispatchEvent(new Event('change'));
+                }, 100);
+            }
+        }
+        
+        // 加载已上传的图片列表
+        await loadEditExistingFiles(recordId);
+    };
+
+    /**
+     * 加载编辑表单的已上传图片列表（支持删除）
+     */
+    async function loadEditExistingFiles(recordId) {
+        try {
+            const response = await fetch(`/api/followup-record/${recordId}/files`);
+            if (!response.ok) {
+                return;
+            }
+
+            const result = await response.json();
+            const files = result.data || [];
+
+            if (files.length === 0) {
+                return;
+            }
+
+            const container = document.getElementById(`edit-existing-files-${recordId}`);
+            if (!container) {
+                return;
+            }
+
+            // 生成文件列表HTML（带删除按钮）
+            const filesHtml = files.map(file => `
+                <div class="existing-file-item" id="edit-file-${file.id}">
+                    <span class="file-name" onclick="window.viewFollowupFile(${file.id}, '${file.filePath}')" title="点击预览">
+                        <i class="fas fa-file-image text-primary me-1"></i>
+                        ${file.fileName}
+                    </span>
+                    <button type="button" class="btn btn-sm btn-outline-danger delete-file-btn" 
+                            onclick="deleteEditFile(${file.id}, ${recordId})" title="删除">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            container.innerHTML = filesHtml;
+        } catch (error) {
+            console.error('加载已上传文件失败:', error);
+        }
+    }
+
+    /**
+     * 删除编辑表单中的已上传文件
+     */
+    window.deleteEditFile = async function (fileId, recordId) {
+        if (!confirm('确定要删除此图片吗？')) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/followup-record/file/${fileId}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                // 从DOM中移除
+                const fileElement = document.getElementById(`edit-file-${fileId}`);
+                if (fileElement) {
+                    fileElement.remove();
+                }
+
+                if (typeof showMessage === 'function') {
+                    showMessage('图片删除成功', 'success');
+                }
+
+                // 重新加载文件列表
+                await loadEditExistingFiles(recordId);
+            } else {
+                throw new Error('删除失败');
+            }
+        } catch (error) {
+            console.error('删除文件失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('删除文件失败: ' + error.message, 'error');
+            }
+        }
+    };
+
+    /**
+     * 处理编辑表单的新文件选择
+     */
+    window.handleEditFileSelect = function (event, recordId) {
+        const files = Array.from(event.target.files);
+        
+        // 使用与添加记录相同的逻辑
+        if (!window.selectedFollowupFiles) {
+            window.selectedFollowupFiles = {};
+        }
+        
+        window.selectedFollowupFiles[`edit-${recordId}`] = files;
+        
+        // 显示预览
+        const previewContainer = document.getElementById(`edit-file-preview-${recordId}`);
+        if (!previewContainer) return;
+
+        previewContainer.innerHTML = files.map((file, index) => `
+            <div class="col-auto">
+                <div class="file-preview-item">
+                    <img src="${URL.createObjectURL(file)}" alt="${file.name}" class="preview-img">
+                    <div class="file-info">
+                        <span class="file-name">${file.name}</span>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="window.removeEditFile('${recordId}', ${index})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    };
+
+    /**
+     * 移除编辑表单中选择的新文件
+     */
+    window.removeEditFile = function (recordId, index) {
+        const key = `edit-${recordId}`;
+        if (window.selectedFollowupFiles && window.selectedFollowupFiles[key]) {
+            window.selectedFollowupFiles[key].splice(index, 1);
+            
+            // 重新创建事件来刷新预览
+            const fileInput = document.getElementById(`edit-files-${recordId}`);
+            if (fileInput) {
+                const dt = new DataTransfer();
+                window.selectedFollowupFiles[key].forEach(file => dt.items.add(file));
+                fileInput.files = dt.files;
+                
+                // 刷新预览
+                window.handleEditFileSelect({ target: fileInput }, recordId);
+            }
         }
     };
 
