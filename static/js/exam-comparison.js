@@ -16,18 +16,18 @@ class ExamComparison {
      */
     init() {
         console.log('🔍 初始化体检记录对比功能');
-        
+
         // 获取客户ID
         this.customerId = this.getCustomerIdFromUrl();
         this.container = document.getElementById('comparison-columns');
-        
+
         if (!this.customerId) {
             this.showError('缺少客户ID参数');
             return;
         }
-        
+
         console.log('👤 客户ID:', this.customerId);
-        
+
         // 加载客户信息和体检记录数据
         this.loadCustomerInfo();
         this.loadExamRecords();
@@ -51,10 +51,10 @@ class ExamComparison {
             if (!response.ok) {
                 throw new Error(`获取客户信息失败: ${response.status}`);
             }
-            
+
             const customerData = await response.json();
             console.log('✅ 客户信息加载成功:', customerData);
-            
+
             this.renderCustomerColumn(customerData);
         } catch (error) {
             console.error('❌ 加载客户信息失败:', error);
@@ -74,7 +74,7 @@ class ExamComparison {
         const gender = customer.gender || customer.Gender || '-';
         const age = this.calculateAge(customer.birthday || customer.Birthday);
         const idCard = customer.customerNumber || customer.Customer_Number || '-';
-        
+
         // 创建客户信息列
         const customerColumn = document.createElement('div');
         customerColumn.className = 'customer-column';
@@ -129,7 +129,7 @@ class ExamComparison {
                 </div>
             </div>
         `;
-        
+
         // 插入到容器的最前面
         this.container.insertBefore(customerColumn, this.container.firstChild);
     }
@@ -163,7 +163,7 @@ class ExamComparison {
                 </div>
             </div>
         `;
-        
+
         // 插入到容器的最前面
         this.container.insertBefore(customerColumn, this.container.firstChild);
     }
@@ -173,17 +173,17 @@ class ExamComparison {
      */
     calculateAge(birthday) {
         if (!birthday) return '-';
-        
+
         try {
             const birthDate = new Date(birthday);
             const today = new Date();
             let age = today.getFullYear() - birthDate.getFullYear();
             const monthDiff = today.getMonth() - birthDate.getMonth();
-            
+
             if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
                 age--;
             }
-            
+
             return age > 0 ? age : '-';
         } catch (error) {
             return '-';
@@ -204,42 +204,42 @@ class ExamComparison {
      */
     async loadExamRecords() {
         if (this.isLoading) return;
-        
+
         this.isLoading = true;
         console.log('📊 开始加载体检记录数据...');
-        
+
         try {
             // 获取客户的所有订单
             const ordersResponse = await fetch(`/api/orders/by-customer/${this.customerId}`);
             if (!ordersResponse.ok) {
                 throw new Error(`获取订单失败: ${ordersResponse.status}`);
             }
-            
+
             const ordersData = await ordersResponse.json();
             let orders = Array.isArray(ordersData) ? ordersData : (ordersData.data || []);
-            
+
             console.log('📋 获取到订单数据:', orders.length, '个订单');
-            
+
             // 获取体检记录
             const examResponse = await fetch(`/api/physical-exam-record/by-customer/${this.customerId}`);
             if (!examResponse.ok) {
                 throw new Error(`获取体检记录失败: ${examResponse.status}`);
             }
-            
+
             const examData = await examResponse.json();
             console.log('🩺 获取到体检记录:', examData);
-            
+
             // 获取检查项目数据（模拟）
             const examItemsData = await this.getExamItemsData();
-            
+
             // 合并订单和体检记录数据
             this.examRecords = this.mergeOrdersAndExamData(orders, examData, examItemsData);
-            
+
             console.log('✅ 合并后的体检记录:', this.examRecords);
-            
+
             // 渲染对比界面
             this.renderComparisonColumns();
-            
+
         } catch (error) {
             console.error('❌ 加载体检记录失败:', error);
             this.showError('加载体检记录失败: ' + error.message);
@@ -272,14 +272,14 @@ class ExamComparison {
     mergeOrdersAndExamData(orders, examData, examItemsData) {
         // 按时间倒序排列订单（最新的在前）
         const sortedOrders = orders.sort((a, b) => new Date(b.Order_Time) - new Date(a.Order_Time));
-        
+
         return sortedOrders.slice(0, 10).map(order => {
             // 查找对应的体检记录
             const examRecord = examData.find(record => record.orderId === order.ID) || {};
-            
+
             // 从订单的summaries数据生成阳性指标
             const positiveIndicators = this.generatePositiveIndicatorsFromSummaries(order.summaries || []);
-            
+
             return {
                 orderId: order.ID,
                 orderCode: order.Order_Code,
@@ -311,7 +311,7 @@ class ExamComparison {
         if (!summaries || !Array.isArray(summaries)) {
             return [];
         }
-        
+
         return summaries.map(summary => ({
             name: summary.diagnosisName || '未知指标',
             value: '', // 删除指标值内容
@@ -327,7 +327,7 @@ class ExamComparison {
      */
     calculateBMI(height, weight) {
         if (!height || !weight) return '-';
-        
+
         return Math.round((weight / Math.pow(height / 100, 2)) * 10) / 10;
     }
 
@@ -338,9 +338,9 @@ class ExamComparison {
         if (!examItems || typeof examItems !== 'object') {
             return [];
         }
-        
+
         const indicators = [];
-        
+
         Object.values(examItems).forEach(category => {
             if (category.items && Array.isArray(category.items)) {
                 category.items.forEach(item => {
@@ -356,7 +356,7 @@ class ExamComparison {
                 });
             }
         });
-        
+
         return indicators;
     }
 
@@ -367,7 +367,7 @@ class ExamComparison {
         const interpretationContent = buttonElement.closest('.positive-indicator').querySelector('.interpretation-content');
         const indicatorElement = buttonElement.closest('.positive-indicator');
         const indicatorName = indicatorElement.querySelector('.indicator-name').textContent.trim();
-        
+
         // 如果已经展开，则收起
         if (interpretationContent.style.display === 'block') {
             interpretationContent.style.display = 'none';
@@ -383,13 +383,13 @@ class ExamComparison {
             // 获取summaryId
             const summaryId = indicatorElement.getAttribute('data-summary-id');
             console.log(`获取解读: 客户ID=${this.customerId}, 指标=${indicatorName}, summaryId=${summaryId}`);
-            
+
             // 构建API URL，如果有summaryId则传递
             let apiUrl = `/api/customer-health-info/interpretation/${this.customerId}?key=${encodeURIComponent(indicatorName)}`;
             if (summaryId && summaryId.trim()) {
                 apiUrl += `&summaryId=${summaryId}`;
             }
-            
+
             // 调用后端API获取解读
             const response = await fetch(apiUrl);
             const result = await response.json();
@@ -465,10 +465,10 @@ class ExamComparison {
 
         const interpretButtons = positiveSection.querySelectorAll('.btn-interpret');
         const interpretContents = positiveSection.querySelectorAll('.interpretation-content');
-        
+
         // 检查当前状态：如果有任何一个是展开的，就全部折叠；否则全部展开
         const hasExpanded = Array.from(interpretContents).some(content => content.style.display === 'block');
-        
+
         if (hasExpanded) {
             // 全部折叠
             interpretContents.forEach(content => {
@@ -483,7 +483,7 @@ class ExamComparison {
             // 全部展开
             buttonElement.textContent = '正在加载...';
             buttonElement.disabled = true;
-            
+
             // 为每个未展开的指标加载解读
             const promises = Array.from(interpretButtons).map(async (btn, index) => {
                 const interpretationContent = btn.closest('.positive-indicator').querySelector('.interpretation-content');
@@ -492,7 +492,7 @@ class ExamComparison {
                     await this.toggleInterpretation(btn);
                 }
             });
-            
+
             try {
                 await Promise.all(promises);
                 buttonElement.textContent = '全部折叠';
@@ -517,7 +517,7 @@ class ExamComparison {
             'ALT': '肝功能异常，建议避免饮酒，复查肝功能。',
             '尿酸': '尿酸升高，建议低嘌呤饮食，多饮水。'
         };
-        
+
         return interpretations[itemName] || '数值异常，建议咨询医生进行进一步评估。';
     }
 
@@ -529,33 +529,33 @@ class ExamComparison {
             this.showNoData();
             return;
         }
-        
+
         console.log('🎨 渲染对比列，记录数量:', this.examRecords.length);
-        
+
         // 保存客户信息栏（如果存在）
         const customerColumn = this.container.querySelector('.customer-column');
-        
+
         this.container.innerHTML = '';
-        
+
         // 如果客户信息栏存在，先重新添加
         if (customerColumn) {
             this.container.appendChild(customerColumn);
         }
-        
+
         this.examRecords.forEach((record, index) => {
             const column = this.createExamColumn(record, index);
             this.container.appendChild(column);
-            
+
             // 异步加载检查项目数据
             this.loadExamItemsForRecord(record.orderId);
         });
-        
+
         // 初始化导航功能
         this.initNavigation();
-        
+
         // 初始化搜索功能
         this.initSearchFunctionality();
-        
+
         // 初始化全局事件监听
         this.initGlobalEventListeners();
     }
@@ -567,12 +567,12 @@ class ExamComparison {
         const column = document.createElement('div');
         column.className = 'exam-column';
         column.id = `exam-column-${index}`;
-        
+
         // 格式化日期
         const examDate = new Date(record.examDate);
         const dateStr = examDate.toLocaleDateString('zh-CN');
         const timeDesc = this.getTimeDescription(examDate);
-        
+
         column.innerHTML = `
             <div class="column-header">
                 <div class="column-title">${record.packageName}</div>
@@ -616,7 +616,7 @@ class ExamComparison {
                 ${this.renderDepartmentsSection(record, index)}
             </div>
         `;
-        
+
         return column;
     }
 
@@ -627,7 +627,7 @@ class ExamComparison {
         const now = new Date();
         const diffTime = now - date;
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        
+
         if (diffDays <= 0) return '今天';
         if (diffDays <= 30) return `${diffDays}天前`;
         if (diffDays <= 365) return `${Math.ceil(diffDays / 30)}个月前`;
@@ -642,7 +642,7 @@ class ExamComparison {
         if (!record.positiveIndicators || record.positiveIndicators.length === 0) {
             return '';
         }
-        
+
         const indicatorsHtml = record.positiveIndicators.map(indicator => `
             <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
                 <div class="indicator-header">
@@ -654,7 +654,7 @@ class ExamComparison {
                 </div>
             </div>
         `).join('');
-        
+
         return `
             <div class="section" id="positive-${index}">
                 <div class="section-header">
@@ -682,7 +682,7 @@ class ExamComparison {
      */
     renderMeasurementsSection(record, index) {
         const measurements = record.measurements;
-        
+
         return `
             <div class="section" id="measurements-${index}">
                 <div class="section-header">
@@ -755,14 +755,14 @@ class ExamComparison {
                 e.preventDefault();
                 const targetId = item.getAttribute('href').substring(1);
                 const targetElement = document.getElementById(targetId);
-                
+
                 if (targetElement) {
                     // 直接跳转到目标元素，不使用平滑滚动
                     targetElement.scrollIntoView({
                         behavior: 'auto',
                         block: 'start'
                     });
-                    
+
                     // 高亮显示目标元素
                     this.highlightElement(targetElement);
                 }
@@ -778,10 +778,10 @@ class ExamComparison {
         document.querySelectorAll('.section').forEach(section => {
             section.style.boxShadow = '';
         });
-        
+
         // 高亮当前元素
         element.style.boxShadow = '0 0 0 3px rgba(0, 123, 255, 0.3)';
-        
+
         // 2秒后移除高亮
         setTimeout(() => {
             element.style.boxShadow = '';
@@ -826,19 +826,19 @@ class ExamComparison {
     async downloadReport(orderId) {
         try {
             console.log('开始下载电子报告，订单ID:', orderId);
-            
+
             // 构建API URL
             const reportUrl = `http://localhost:3000/api/orders/report/${orderId}`;
-            
+
             // 调用API获取报告下载地址
             const response = await fetch(reportUrl);
-            
+
             if (!response.ok) {
                 throw new Error(`获取报告失败: ${response.status}`);
             }
-            
+
             const result = await response.json();
-            
+
             if (result.success && result.data && result.data.reportUrl) {
                 // 如果API返回了报告下载地址，直接跳转下载
                 window.open(result.data.reportUrl, '_blank');
@@ -857,9 +857,9 @@ class ExamComparison {
                 // 如果API没有返回具体内容，直接访问API地址
                 window.open(reportUrl, '_blank');
             }
-            
+
             console.log('电子报告下载完成');
-            
+
         } catch (error) {
             console.error('下载电子报告失败:', error);
             alert(`下载电子报告失败: ${error.message}`);
@@ -883,10 +883,12 @@ class ExamComparison {
 
             if (examsResponse.ok) {
                 exams = await examsResponse.json();
+                console.log(`🔍 订单${orderId}的检查项目数据:`, exams);
             }
 
             if (detailsResponse.ok) {
                 details = await detailsResponse.json();
+                console.log(`🔍 订单${orderId}的检查项目详情数据:`, details);
             }
 
             if (exams.length === 0) {
@@ -940,13 +942,23 @@ class ExamComparison {
             itemsHTML = '<div class="no-detail-data"><i class="fas fa-info-circle"></i><span>暂无详细数据</span></div>';
         } else {
             // 判断是否为影像类型
-            const isImagingExam = details.length === 1 && 
-                details[0].Item_Name === null && 
-                details[0].Unit === null;
+            const isImagingExam = details.length === 1 &&
+                (details[0].Item_Name === null || details[0].Item_Name === "") &&
+                (details[0].Unit === null || details[0].Unit === "") &&
+                details[0].Diagnosis;
+
 
             if (isImagingExam) {
-                // 影像类型显示文本
-                itemsHTML = `<div class="imaging-result">${details[0].Text_Value || ""}</div>`;
+                // 影像类型只显示Diagnosis字段
+                const diagnosis = details[0].Diagnosis || "";
+                itemsHTML = `
+                  <div class="imaging-result">
+                    <div class="imaging-content">
+                      <div class="imaging-label">影像诊断结果</div>
+                      <div class="imaging-text">${diagnosis}</div>
+                    </div>
+                  </div>
+                `;
             } else {
                 // 常规检查显示表格
                 const sortedDetails = details.sort((a, b) => {
@@ -1162,6 +1174,24 @@ class ExamComparison {
                         });
                     }
                 });
+
+                // 搜索影像结果
+                const imagingResults = category.querySelectorAll('.imaging-result');
+                imagingResults.forEach((imaging) => {
+                    const imagingText = imaging.querySelector('.imaging-text');
+                    const imagingContent = imagingText ? imagingText.textContent.trim() : '';
+
+                    if (imagingContent.toLowerCase().includes(lowerKeyword)) {
+                        results.push({
+                            type: 'imaging',
+                            element: imaging,
+                            columnIndex: columnIndex,
+                            text: imagingContent,
+                            matchedText: imagingContent,
+                            category: categoryName
+                        });
+                    }
+                });
             });
         });
 
@@ -1213,7 +1243,7 @@ class ExamComparison {
         Object.keys(resultsByColumn).forEach((columnIndex, index) => {
             const columnResults = resultsByColumn[columnIndex];
             const firstResultInColumn = columnResults[0];
-            
+
             setTimeout(() => {
                 this.scrollToElementInColumn(firstResultInColumn.element);
             }, index * 200); // 延迟滚动以避免冲突
@@ -1263,9 +1293,9 @@ class ExamComparison {
 
         if (targetRect.top < contentRect.top || targetRect.bottom > contentRect.bottom) {
             // 计算需要滚动的距离，使元素居中显示
-            const scrollTop = columnContent.scrollTop + 
-                             (targetRect.top - contentRect.top) - 
-                             (contentRect.height - targetRect.height) / 2;
+            const scrollTop = columnContent.scrollTop +
+                (targetRect.top - contentRect.top) -
+                (contentRect.height - targetRect.height) / 2;
 
             columnContent.scrollTo({
                 top: Math.max(0, scrollTop),
@@ -1323,11 +1353,11 @@ class ExamComparison {
     toggleQuickJump(columnIndex) {
         const menu = document.getElementById(`quick-jump-${columnIndex}`);
         const itemsContainer = document.getElementById(`quick-jump-items-${columnIndex}`);
-        
+
         if (!menu || !itemsContainer) return;
 
         const isVisible = menu.style.display !== 'none';
-        
+
         // 隐藏所有其他快速跳转菜单
         document.querySelectorAll('.quick-jump-menu').forEach(m => {
             if (m !== menu) m.style.display = 'none';
@@ -1452,7 +1482,7 @@ class ExamComparison {
         }
 
         itemsContainer.innerHTML = html;
-        
+
         // 存储项目数据到元素上，供跳转使用
         itemsContainer.setAttribute('data-items', JSON.stringify(items));
     }
@@ -1462,12 +1492,12 @@ class ExamComparison {
      */
     jumpToElement(event, columnIndex) {
         event.stopPropagation();
-        
+
         const clickedItem = event.currentTarget;
         const itemName = clickedItem.querySelector('span').textContent.trim();
         const itemsContainer = document.getElementById(`quick-jump-items-${columnIndex}`);
         const items = JSON.parse(itemsContainer.getAttribute('data-items') || '[]');
-        
+
         const targetItem = items.find(item => item.name === itemName);
         if (!targetItem) return;
 
@@ -1546,7 +1576,7 @@ class ExamComparison {
                     searchInput.select();
                 }
             }
-            
+
             // Esc 键清除搜索或关闭菜单
             if (e.key === 'Escape') {
                 // 先尝试关闭快速跳转菜单
@@ -1555,7 +1585,7 @@ class ExamComparison {
                     openMenus.forEach(menu => menu.style.display = 'none');
                     return;
                 }
-                
+
                 // 然后清除搜索
                 const resultsInfo = document.getElementById('search-results-info');
                 if (resultsInfo && resultsInfo.style.display !== 'none') {
@@ -1570,7 +1600,7 @@ class ExamComparison {
 window.ExamComparison = ExamComparison;
 
 // 工具函数
-window.openExamComparison = function(customerId) {
+window.openExamComparison = function (customerId) {
     const url = `/exam-comparison?customerId=${customerId}`;
     window.open(url, '_blank');
 };

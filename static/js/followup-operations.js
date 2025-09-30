@@ -2275,10 +2275,6 @@ function getPriorityBadgeClass(priority) {
 
 // 提交随访记录
 async function submitFollowupRecord() {
-
-
-    debugger
-
     const form = document.getElementById('createFollowupRecordForm');
     if (!form.checkValidity()) {
         form.reportValidity();

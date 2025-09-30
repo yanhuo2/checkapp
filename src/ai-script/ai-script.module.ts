@@ -3,7 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 import { AiScriptController } from './controllers/ai-script.controller';
+import { ContentFormatConversionController } from './controllers/content-format-conversion.controller';
 import { AiScriptService } from './services/ai-script.service';
+import { ContentFormatConversionService } from './services/content-format-conversion.service';
 import { AiScriptRecord } from './entities/ai-script-record.entity';
 import { FollowupTaskDict } from './entities/followup-task-dict.entity';
 import { DifyModule } from '../dify/dify.module';
@@ -22,8 +24,8 @@ import { OrderModule } from '../order/order.module';
     forwardRef(() => OrderModule), // 使用 forwardRef 避免循环依赖
     DifyModule,
   ],
-  controllers: [AiScriptController],
-  providers: [AiScriptService],
-  exports: [AiScriptService],
+  controllers: [AiScriptController, ContentFormatConversionController],
+  providers: [AiScriptService, ContentFormatConversionService],
+  exports: [AiScriptService, ContentFormatConversionService],
 })
 export class AiScriptModule {}

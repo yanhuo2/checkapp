@@ -224,9 +224,66 @@ class CustomerMedicalRecords {
             
             /* 影像结果样式 */
             .imaging-result {
-                font-size: 14px;
-                line-height: 1.6;
-                color: #495057;
+                background: linear-gradient(135deg, #f8f9ff 0%, #e8f2ff 100%);
+                border: 1px solid #d1e7ff;
+                border-radius: 12px;
+                padding: 20px;
+                margin: 10px 0;
+                font-size: 15px;
+                line-height: 1.7;
+                color: #2c3e50;
+                position: relative;
+                box-shadow: 0 4px 12px rgba(52, 152, 219, 0.1);
+                transition: all 0.3s ease;
+            }
+            
+            .imaging-result:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(52, 152, 219, 0.15);
+            }
+            
+            .imaging-result::before {
+                content: "📋";
+                position: absolute;
+                top: 15px;
+                right: 20px;
+                font-size: 20px;
+                opacity: 0.6;
+            }
+            
+            .imaging-result::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: linear-gradient(90deg, #3498db, #2980b9);
+                border-radius: 12px 12px 0 0;
+            }
+            
+            .imaging-content {
+                position: relative;
+                z-index: 1;
+            }
+            
+            .imaging-label {
+                font-size: 13px;
+                font-weight: 600;
+                color: #3498db;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-bottom: 8px;
+                opacity: 0.8;
+            }
+            
+            .imaging-text {
+                font-size: 15px;
+                line-height: 1.7;
+                color: #2c3e50;
+                font-weight: 400;
+                word-wrap: break-word;
+                white-space: pre-wrap;
             }
             
             /* 折叠卡片样式 */
@@ -327,6 +384,84 @@ class CustomerMedicalRecords {
             .exam-records-panel .exam-records-header {
                 padding-bottom: 10px;
             }
+            
+            /* 电子报告下拉框样式 */
+            .report-dropdown {
+                position: relative;
+                display: inline-block;
+            }
+            
+            .report-dropdown-button {
+                background: #007bff;
+                color: white;
+                padding: 6px 12px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                transition: background-color 0.2s;
+            }
+            
+            .report-dropdown-button:hover {
+                background: #0056b3;
+            }
+            
+            .report-dropdown-button.small {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+            
+            .report-dropdown-content {
+                display: none;
+                position: absolute;
+                right: 0;
+                bottom: 100%;
+                background-color: white;
+                min-width: 160px;
+                box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+                border-radius: 4px;
+                border: 1px solid #ddd;
+                z-index: 9999;
+                overflow: hidden;
+                margin-bottom: 5px;
+            }
+            
+            .report-dropdown-content.dropdown-down {
+                bottom: auto;
+                top: 100%;
+                margin-bottom: 0;
+                margin-top: 5px;
+            }
+            
+            .report-dropdown-content.show {
+                display: block;
+            }
+            
+            .report-dropdown-item {
+                color: #333;
+                padding: 10px 12px;
+                text-decoration: none;
+                display: block;
+                cursor: pointer;
+                font-size: 13px;
+                transition: background-color 0.2s;
+                border: none;
+                background: none;
+                width: 100%;
+                text-align: left;
+            }
+            
+            .report-dropdown-item:hover {
+                background-color: #f8f9fa;
+            }
+            
+            .report-dropdown-item i {
+                margin-right: 8px;
+                width: 14px;
+            }
         `;
 
     document.head.appendChild(style);
@@ -337,6 +472,9 @@ class CustomerMedicalRecords {
    */
   setupEventListeners() {
     console.log("🎯 设置体检记录事件监听器");
+
+    // 设置全局点击事件来关闭下拉框
+    document.addEventListener('click', this.handleGlobalClick.bind(this));
 
     // 监听体检记录选项卡激活事件
     const examTab = document.querySelector('a[href="#exam-records-tab"]');
@@ -350,15 +488,12 @@ class CustomerMedicalRecords {
       });
     }
 
-    // 如果当前选项卡已经是活跃状态，直接加载数据
-    const examTabPane = document.getElementById("exam-records-tab");
-    console.log("📄 体检记录选项卡面板:", examTabPane);
-
-    if (examTabPane && examTabPane.classList.contains("active")) {
-      console.log("🎯 体检记录选项卡当前是活跃状态，直接加载数据");
-      // 使用setTimeout确保DOM完全渲染后再加载
-      setTimeout(() => this.loadExamRecordsData(), 100);
-    }
+    // 页面加载时自动加载体检记录数据，用于检查多条记录提醒
+    console.log("🚀 页面加载时自动加载体检记录数据");
+    // 使用setTimeout确保DOM完全渲染后再加载
+    setTimeout(() => {
+      this.loadExamRecordsData();
+    }, 1000); // 延迟1秒确保页面完全加载
   }
 
   /**
@@ -373,7 +508,7 @@ class CustomerMedicalRecords {
 
     console.log("🔍 开始加载体检记录数据");
     console.log("🌐 当前URL:", window.location.href);
-    
+
     this.isLoading = true; // 设置加载状态
 
     try {
@@ -617,6 +752,14 @@ class CustomerMedicalRecords {
       if (this.container) {
         this.container.dataset.loaded = "true";
       }
+
+      // 检查多条体检记录提醒
+      if (typeof window.checkMultipleExamsAlert === 'function') {
+        console.log('🔍 体检记录加载完成，检查多条体检记录提醒...');
+        window.checkMultipleExamsAlert(orderBasedRecords);
+      } else {
+        console.warn('⚠️ checkMultipleExamsAlert 函数未定义');
+      }
     } catch (error) {
       console.error("加载体检记录出错:", error);
       if (this.container) {
@@ -768,6 +911,14 @@ class CustomerMedicalRecords {
       if (this.container) {
         this.container.dataset.loaded = "true";
       }
+
+      // 检查多条体检记录提醒
+      if (typeof window.checkMultipleExamsAlert === 'function') {
+        console.log('🔍 体检记录加载完成，检查多条体检记录提醒...');
+        window.checkMultipleExamsAlert(orderBasedRecords);
+      } else {
+        console.warn('⚠️ checkMultipleExamsAlert 函数未定义');
+      }
     } catch (error) {
       console.error("加载体检记录出错:", error);
       if (this.container) {
@@ -795,16 +946,6 @@ class CustomerMedicalRecords {
     return null;
   }
 
-  /**
-   * 创建模拟客户数据
-   */
-  createMockCustomer() {
-    return {
-      id: 1,
-      name: "张三",
-      idCard: "110101199001011234",
-    };
-  }
 
   /**
    * 渲染多个体检记录 - 采用与AdviceEdit_MedicalRecords.js相同的逻辑
@@ -1060,9 +1201,7 @@ class CustomerMedicalRecords {
    */
   renderExamCategory(exam, details) {
     const reportButton = exam.ReportURL
-      ? `<button class="btn-report btn-small" onclick="window.open('${exam.ReportURL}', '_blank')" style="margin-left: 10px;">
-                <i class="fas fa-file-pdf me-1"></i>电子报告
-            </button>`
+      ? `<div style="margin-left: 10px; display: inline-block;">${this.createReportDropdown(exam.ReportURL, true)}</div>`
       : "";
 
     let itemsHTML = "";
@@ -1073,12 +1212,31 @@ class CustomerMedicalRecords {
       // 判断是否为影像类型
       const isImagingExam =
         details.length === 1 &&
-        details[0].Item_Name === null &&
-        details[0].Unit === null;
+        (details[0].Item_Name === null || details[0].Item_Name === "") &&
+        (details[0].Unit === null || details[0].Unit === "") &&
+        details[0].Diagnosis;
+
+      // 调试信息
+      console.log('检查项目判断:', {
+        examName: exam.Exam_Name,
+        detailsLength: details.length,
+        itemName: details[0]?.Item_Name,
+        unit: details[0]?.Unit,
+        diagnosis: details[0]?.Diagnosis,
+        isImagingExam: isImagingExam
+      });
 
       if (isImagingExam) {
-        // 影像类型显示文本
-        itemsHTML = `<div class="imaging-result">${details[0].Text_Value || ""}</div>`;
+        // 影像类型只显示Diagnosis字段
+        const diagnosis = details[0].Diagnosis || "";
+        itemsHTML = `
+          <div class="imaging-result">
+            <div class="imaging-content">
+              <div class="imaging-label">影像诊断结果</div>
+              <div class="imaging-text">${diagnosis}</div>
+            </div>
+          </div>
+        `;
       } else {
         // 常规检查显示表格
         const sortedDetails = details.sort((a, b) => {
@@ -1152,23 +1310,13 @@ class CustomerMedicalRecords {
   renderFallbackExamData() {
     if (!this.container) return;
 
-    // 模拟体检记录数据
-    const mockExamData = this.getMockExamData();
-
-    if (mockExamData.length === 0) {
-      this.container.innerHTML = `
-                <div class="no-exams-message">
-                    <i class="fas fa-clipboard-list"></i>
-                    <div style="font-size: 16px; font-weight: 500; margin-bottom: 8px;">暂无体检记录</div>
-                    <div style="font-size: 14px; opacity: 0.7;">当前客户尚未上传体检记录</div>
-                </div>
-            `;
-      return;
-    }
-
-    this.container.innerHTML = mockExamData
-      .map((exam) => this.renderExamCard(exam))
-      .join("");
+    this.container.innerHTML = `
+      <div class="no-exams-message">
+        <i class="fas fa-clipboard-list"></i>
+        <div style="font-size: 16px; font-weight: 500; margin-bottom: 8px;">暂无体检记录</div>
+        <div style="font-size: 14px; opacity: 0.7;">当前客户尚未上传体检记录</div>
+      </div>
+    `;
   }
 
   /**
@@ -1242,16 +1390,15 @@ class CustomerMedicalRecords {
                         诊断情况
                     </h6>
                     <div class="diagnosis-list">
-                        ${
-                          diagnosisArray.length > 0
-                            ? diagnosisArray
-                                .map(
-                                  (item) =>
-                                    `<span class="badge bg-danger-soft text-danger me-1 mb-1" data-summary-id="${item.summaryId}">${item.name}</span>`
-                                )
-                                .join("")
-                            : '<span class="text-muted">暂无诊断信息</span>'
-                        }
+                        ${diagnosisArray.length > 0
+          ? diagnosisArray
+            .map(
+              (item) =>
+                `<span class="badge bg-danger-soft text-danger me-1 mb-1" data-summary-id="${item.summaryId}">${item.name}</span>`
+            )
+            .join("")
+          : '<span class="text-muted">暂无诊断信息</span>'
+        }
                     </div>
                 </div>
                 
@@ -1385,60 +1532,6 @@ class CustomerMedicalRecords {
         `;
   }
 
-  /**
-   * 获取模拟体检记录数据
-   */
-  getMockExamData() {
-    return [
-      {
-        examId: "E20240115001",
-        packageName: "高端全身体检套餐",
-        hospital: "北京协和医院",
-        orderNo: "ORDER20240115001",
-        examDate: "2024-01-15",
-        status: "已完成",
-        reportUrl: "#",
-        positiveIndicators: [
-          {
-            name: "血脂异常",
-            value: "总胆固醇 5.8 mmol/L",
-            note: "总胆固醇偏高，存在心血管疾病风险",
-            interpretation:
-              "总胆固醇是评估心血管疾病风险的重要指标。当总胆固醇水平超过5.2mmol/L时，被认为是高胆固醇血症，会增加动脉粥样硬化和冠心病的风险。",
-            dietAdvice:
-              "减少饱和脂肪和胆固醇摄入，多食用富含纤维的食物如燕麦、豆类、蔬菜和水果。避免油炸食品和高脂肪肉类。",
-            exerciseAdvice:
-              "建议每周进行至少150分钟的中等强度有氧运动，如快走、游泳或骑自行车。运动可以提高HDL胆固醇，改善血脂代谢。",
-            treatmentAdvice:
-              "建议3个月后复查血脂，如生活方式干预后仍异常，可考虑他汀类药物治疗。定期监测肝功能。",
-          },
-          {
-            name: "肝功能异常",
-            value: "ALT 52 U/L",
-            note: "丙氨酸氨基转移酶轻度升高",
-            interpretation:
-              "ALT是肝细胞损伤的敏感指标。轻度升高可能与脂肪肝、药物、饮酒或其他肝脏疾病有关。",
-            dietAdvice:
-              "避免高脂、高糖食物，减少酒精摄入，多食用新鲜蔬菜水果，保持营养均衡。",
-            exerciseAdvice:
-              "适量运动有助于改善脂肪肝，建议每周3-4次中等强度运动，每次30-45分钟。",
-            treatmentAdvice:
-              "建议1个月后复查肝功能，排除药物性肝损伤，必要时进行肝脏超声检查。",
-          },
-        ],
-      },
-      {
-        examId: "E20240120001",
-        packageName: "女性专项体检套餐",
-        hospital: "北京大学第一医院",
-        orderNo: "ORDER20240120001",
-        examDate: "2024-01-20",
-        status: "已完成",
-        reportUrl: "#",
-        positiveIndicators: [],
-      },
-    ];
-  }
 
   /**
    * 判断是否为影像类型检查
@@ -1458,13 +1551,11 @@ class CustomerMedicalRecords {
    */
   renderImagingExam(exam, details) {
     const detail = details[0] || {};
-    const text = detail.Text_Value || "";
+    const diagnosis = detail.Diagnosis || "";
 
-    // 添加电子报告按钮，如果有URL的话
+    // 添加电子报告下拉框，如果有URL的话
     const reportButton = exam.ReportURL
-      ? `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-                <i class="fas fa-file-pdf me-1"></i>电子报告
-            </a>`
+      ? `<div class="ms-2" style="display: inline-block;">${this.createReportDropdown(exam.ReportURL, true)}</div>`
       : "";
 
     return `
@@ -1479,7 +1570,7 @@ class CustomerMedicalRecords {
                     </div>
                 </div>
                 <div class="exam-item-content">
-                    <div class="imaging-text">${this.formatImagingText(text)}</div>
+                    <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
                 </div>
             </div>
         `;
@@ -1504,11 +1595,9 @@ class CustomerMedicalRecords {
    */
   renderRegularExam(exam, details) {
     if (!details || details.length === 0) {
-      // 添加电子报告按钮，如果有URL的话
+      // 添加电子报告下拉框，如果有URL的话
       const reportButton = exam.ReportURL
-        ? `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-                    <i class="fas fa-file-pdf me-1"></i>电子报告
-                </a>`
+        ? `<div class="ms-2" style="display: inline-block;">${this.createReportDropdown(exam.ReportURL, true)}</div>`
         : "";
 
       return `
@@ -1576,11 +1665,9 @@ class CustomerMedicalRecords {
             </table>
         `;
 
-    // 添加电子报告按钮，如果有URL的话
+    // 添加电子报告下拉框，如果有URL的话
     const reportButton = exam.ReportURL
-      ? `<a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-primary report-btn ms-2">
-                <i class="fas fa-file-pdf me-1"></i>电子报告
-            </a>`
+      ? `<div class="ms-2" style="display: inline-block;">${this.createReportDropdown(exam.ReportURL, true)}</div>`
       : "";
 
     return `
@@ -1630,24 +1717,19 @@ class CustomerMedicalRecords {
    */
   renderImagingExamWithStyles(exam, details) {
     const detail = details[0] || {};
-    const text = detail.Text_Value || "";
+    const diagnosis = detail.Diagnosis || "";
 
     return `
             <div class="exam-sub-item mb-3">
                 <div class="exam-sub-header">
                     <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                    ${
-                      exam.ReportURL
-                        ? `
-                        <a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-file-pdf me-1"></i>报告
-                        </a>
-                    `
-                        : ""
-                    }
+                    ${exam.ReportURL
+        ? this.createReportDropdown(exam.ReportURL, true)
+        : ""
+      }
                 </div>
                 <div class="exam-sub-content">
-                    <div class="imaging-result">${this.formatImagingText(text)}</div>
+                    <div class="imaging-result">${this.formatImagingText(diagnosis)}</div>
                 </div>
             </div>
         `;
@@ -1662,15 +1744,10 @@ class CustomerMedicalRecords {
                 <div class="exam-sub-item mb-3">
                     <div class="exam-sub-header">
                         <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                        ${
-                          exam.ReportURL
-                            ? `
-                            <a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                <i class="fas fa-file-pdf me-1"></i>报告
-                            </a>
-                        `
-                            : ""
-                        }
+                        ${exam.ReportURL
+          ? this.createReportDropdown(exam.ReportURL, true)
+          : ""
+        }
                     </div>
                     <div class="exam-sub-content">
                         <div class="text-muted">暂无详细数据</div>
@@ -1733,15 +1810,10 @@ class CustomerMedicalRecords {
             <div class="exam-sub-item mb-3">
                 <div class="exam-sub-header">
                     <h7 class="exam-sub-title">${exam.Exam_Name || "未知检查项目"}</h7>
-                    ${
-                      exam.ReportURL
-                        ? `
-                        <a href="${exam.ReportURL}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-file-pdf me-1"></i>报告
-                        </a>
-                    `
-                        : ""
-                    }
+                    ${exam.ReportURL
+        ? this.createReportDropdown(exam.ReportURL, true)
+        : ""
+      }
                 </div>
                 <div class="exam-sub-content">
                     ${tableHtml}
@@ -1793,18 +1865,15 @@ class CustomerMedicalRecords {
                             <span class="summary-item ${exam.status === "已完成" ? "status-completed" : "status-pending"}">
                                 <i class="fas fa-${exam.status === "已完成" ? "check-circle" : "clock"} me-1"></i>状态: ${exam.status}
                             </span>
-                            <a href="${exam.reportUrl}" target="_blank" class="btn-report" onclick="event.stopPropagation();">
-                                <i class="fas fa-file-pdf me-1"></i>电子报告
-                            </a>
-                            ${
-                              positiveCount > 0
-                                ? `<span class="summary-item status-abnormal">
+${this.createReportDropdown(exam.reportUrl, false)}
+                            ${positiveCount > 0
+        ? `<span class="summary-item status-abnormal">
                                 <i class="fas fa-exclamation-triangle me-1"></i>阳性指标: ${positiveCount}项
                             </span>`
-                                : `<span class="summary-item status-completed">
+        : `<span class="summary-item status-completed">
                                 <i class="fas fa-heart me-1"></i>无异常指标
                             </span>`
-                            }
+      }
                         </div>
                     </div>
                     <div class="collapse-toggle">
@@ -1816,7 +1885,6 @@ class CustomerMedicalRecords {
                         ${this.renderPositiveIndicators(exam.positiveIndicators)}
                         ${this.renderPhysicalMeasurements(exam.physicalData)}
                         ${this.renderExamCategories(exam)}
-                        ${this.renderExamActions(exam)}
                     </div>
                 </div>
             </div>
@@ -1849,8 +1917,8 @@ class CustomerMedicalRecords {
                     诊断结果（阳性指标）
                 </div>
                 ${positiveIndicators
-                  .map(
-                    (indicator) => `
+        .map(
+          (indicator) => `
                     <div class="positive-indicator" data-summary-id="${indicator.summaryId || ''}">
                         <div class="indicator-header">
                             <span class="indicator-name">${indicator.name}</span>
@@ -1880,8 +1948,8 @@ class CustomerMedicalRecords {
                         </div>
                     </div>
                 `
-                  )
-                  .join("")}
+        )
+        .join("")}
             </div>
         `;
   }
@@ -1955,198 +2023,9 @@ class CustomerMedicalRecords {
         `;
   }
 
-  /**
-   * 渲染血常规检查
-   */
-  renderBloodRoutine(examId) {
-    return `
-            <div class="exam-category">
-                <div class="category-title">
-                    血常规
-                    <button class="btn-report btn-small" onclick="customerMedicalRecords.openElectronicReport('${examId}', '血常规')" style="margin-left: 10px;">
-                        <i class="fas fa-file-pdf me-1"></i>电子报告
-                    </button>
-                </div>
-                <div class="exam-items-grid">
-                    <div class="exam-item">
-                        <div class="exam-item-name">白细胞计数</div>
-                        <div class="exam-item-value">6.8 ×10⁹/L</div>
-                        <div class="exam-item-reference">3.5-9.5</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">红细胞计数</div>
-                        <div class="exam-item-value">4.5 ×10¹²/L</div>
-                        <div class="exam-item-reference">4.3-5.8</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">血红蛋白</div>
-                        <div class="exam-item-value">145 g/L</div>
-                        <div class="exam-item-reference">130-175</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">血小板计数</div>
-                        <div class="exam-item-value">280 ×10⁹/L</div>
-                        <div class="exam-item-reference">125-350</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                </div>
-            </div>
-        `;
-  }
 
-  /**
-   * 渲染肝功能检查
-   */
-  renderLiverFunction(examId) {
-    return `
-            <div class="exam-category">
-                <div class="category-title">
-                    肝功能
-                    <button class="btn-report btn-small" onclick="customerMedicalRecords.openElectronicReport('${examId}', '肝功能')" style="margin-left: 10px;">
-                        <i class="fas fa-file-pdf me-1"></i>电子报告
-                    </button>
-                </div>
-                <div class="exam-items-grid">
-                    <div class="exam-item abnormal">
-                        <div class="exam-item-name">ALT</div>
-                        <div class="exam-item-value">52 U/L</div>
-                        <div class="exam-item-reference">7-40</div>
-                        <div class="exam-item-status status-abnormal">异常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">AST</div>
-                        <div class="exam-item-value">38 U/L</div>
-                        <div class="exam-item-reference">13-35</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">总胆红素</div>
-                        <div class="exam-item-value">18 μmol/L</div>
-                        <div class="exam-item-reference">5-21</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">直接胆红素</div>
-                        <div class="exam-item-value">5 μmol/L</div>
-                        <div class="exam-item-reference">0-6.8</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                </div>
-            </div>
-        `;
-  }
 
-  /**
-   * 渲染血脂检查
-   */
-  renderBloodLipids(examId) {
-    return `
-            <div class="exam-category">
-                <div class="category-title">
-                    血脂检查
-                    <button class="btn-report btn-small" onclick="customerMedicalRecords.openElectronicReport('${examId}', '血脂检查')" style="margin-left: 10px;">
-                        <i class="fas fa-file-pdf me-1"></i>电子报告
-                    </button>
-                </div>
-                <div class="exam-items-grid">
-                    <div class="exam-item abnormal">
-                        <div class="exam-item-name">总胆固醇</div>
-                        <div class="exam-item-value">5.8 mmol/L</div>
-                        <div class="exam-item-reference">3.1-5.2</div>
-                        <div class="exam-item-status status-abnormal">异常</div>
-                    </div>
-                    <div class="exam-item abnormal">
-                        <div class="exam-item-name">甘油三酯</div>
-                        <div class="exam-item-value">2.1 mmol/L</div>
-                        <div class="exam-item-reference">0.56-1.70</div>
-                        <div class="exam-item-status status-abnormal">异常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">HDL胆固醇</div>
-                        <div class="exam-item-value">1.2 mmol/L</div>
-                        <div class="exam-item-reference">>1.04</div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item abnormal">
-                        <div class="exam-item-name">LDL胆固醇</div>
-                        <div class="exam-item-value">3.8 mmol/L</div>
-                        <div class="exam-item-reference"><3.37</div>
-                        <div class="exam-item-status status-abnormal">异常</div>
-                    </div>
-                </div>
-            </div>
-        `;
-  }
 
-  /**
-   * 渲染外科检查
-   */
-  renderSurgicalExam(examId) {
-    return `
-            <div class="exam-category">
-                <div class="category-title">
-                    外科检查
-                    <button class="btn-report btn-small" onclick="customerMedicalRecords.openElectronicReport('${examId}', '外科检查')" style="margin-left: 10px;">
-                        <i class="fas fa-file-pdf me-1"></i>电子报告
-                    </button>
-                </div>
-                <div class="exam-items-grid">
-                    <div class="exam-item">
-                        <div class="exam-item-name">甲状腺</div>
-                        <div class="exam-item-value">未触及肿大</div>
-                        <div class="exam-item-reference"></div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">四肢</div>
-                        <div class="exam-item-value">四肢活动正常，无畸形</div>
-                        <div class="exam-item-reference"></div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">淋巴结</div>
-                        <div class="exam-item-value">浅表淋巴结未触及肿大</div>
-                        <div class="exam-item-reference"></div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                    <div class="exam-item">
-                        <div class="exam-item-name">腹部</div>
-                        <div class="exam-item-value">腹软，无压痛，肝脾未触及</div>
-                        <div class="exam-item-reference"></div>
-                        <div class="exam-item-status status-normal">正常</div>
-                    </div>
-                </div>
-            </div>
-        `;
-  }
-
-  /**
-   * 渲染操作按钮
-   */
-  renderExamActions(exam) {
-    return `
-            <div class="detail-section">
-                <div class="detail-section-title">
-                    <i class="fas fa-cogs"></i>
-                    操作
-                </div>
-                <div class="exam-actions">
-                    <button class="btn btn-sm btn-outline-primary" onclick="customerMedicalRecords.viewExamDetail('${exam.examId}')">
-                        <i class="fas fa-eye me-1"></i>查看详情
-                    </button>
-                    <button class="btn btn-sm btn-outline-secondary" onclick="customerMedicalRecords.downloadReport('${exam.reportUrl}')">
-                        <i class="fas fa-download me-1"></i>下载报告
-                    </button>
-                    <button class="btn btn-sm btn-outline-info" onclick="customerMedicalRecords.openElectronicReport('${exam.examId}', 'exam')">
-                        <i class="fas fa-file-pdf me-1"></i>电子报告
-                    </button>
-                </div>
-            </div>
-        `;
-  }
 
   /**
    * 折叠卡片功能
@@ -2196,7 +2075,7 @@ class CustomerMedicalRecords {
     const interpretationContent = buttonElement.closest('.positive-indicator').querySelector('.interpretation-content');
     const indicatorElement = buttonElement.closest('.positive-indicator');
     const indicatorName = indicatorElement.querySelector('.indicator-name').textContent.trim();
-    
+
     // 如果已经展开，则收起
     if (interpretationContent.style.display === 'block') {
       interpretationContent.style.display = 'none';
@@ -2212,17 +2091,17 @@ class CustomerMedicalRecords {
       // 获取当前客户ID
       const urlParams = new URLSearchParams(window.location.search);
       const customerId = urlParams.get('customerId');
-      
+
       // 获取summaryId
       const summaryId = indicatorElement.getAttribute('data-summary-id');
       console.log(`获取解读: 客户ID=${customerId}, 指标=${indicatorName}, summaryId=${summaryId}`);
-      
+
       // 构建API URL，如果有summaryId则传递
       let apiUrl = `/api/customer-health-info/interpretation/${customerId}?key=${encodeURIComponent(indicatorName)}`;
       if (summaryId && summaryId.trim()) {
         apiUrl += `&summaryId=${summaryId}`;
       }
-      
+
       // 调用后端API获取解读
       const response = await fetch(apiUrl);
       const result = await response.json();
@@ -2268,8 +2147,8 @@ class CustomerMedicalRecords {
       medicalAdviceHtml = `
         <div class="recheck-advice-container">
           ${medicalAdvice.map((advice) => {
-            const aiIcon = advice.isAiGenerated ? '<i class="ai-icon fas fa-robot" title="AI生成建议"></i>' : '';
-            return `
+        const aiIcon = advice.isAiGenerated ? '<i class="ai-icon fas fa-robot" title="AI生成建议"></i>' : '';
+        return `
               <div class="recheck-advice-item">
                 <div class="advice-header">
                   <span class="advice-label">复查建议</span>
@@ -2291,7 +2170,7 @@ class CustomerMedicalRecords {
                 </div>
               </div>
             `;
-          }).join('')}
+      }).join('')}
         </div>
       `;
     }
@@ -2344,6 +2223,207 @@ class CustomerMedicalRecords {
   openElectronicReport(examId, category) {
     alert("打开电子报告: " + examId + " - " + category);
   }
+
+  /**
+   * 创建电子报告下拉框组件
+   */
+  createReportDropdown(reportUrl, isSmall = false, examId = null, category = null) {
+    if (!reportUrl || reportUrl === "#") {
+      return '<span class="text-muted">暂无报告</span>';
+    }
+
+    const sizeClass = isSmall ? 'small' : '';
+    const dropdownId = `report-dropdown-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+    return `
+      <div class="report-dropdown" id="${dropdownId}">
+        <button class="report-dropdown-button ${sizeClass}" onclick="customerMedicalRecords.toggleReportDropdown('${dropdownId}', event)">
+          <i class="fas fa-file-pdf"></i>
+          电子报告
+          <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+        </button>
+        <div class="report-dropdown-content">
+          <button class="report-dropdown-item" onclick="customerMedicalRecords.downloadReport('${reportUrl}', event)">
+            <i class="fas fa-download"></i>
+            下载电子报告
+          </button>
+          <button class="report-dropdown-item" onclick="customerMedicalRecords.copyReportUrl('${reportUrl}', event)">
+            <i class="fas fa-copy"></i>
+            复制报告链接
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * 切换下拉框显示状态
+   */
+  toggleReportDropdown(dropdownId, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    // 关闭其他所有下拉框
+    document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
+      if (dropdown.parentElement.id !== dropdownId) {
+        dropdown.classList.remove('show');
+        dropdown.classList.remove('dropdown-down');
+      }
+    });
+
+    // 切换当前下拉框
+    const dropdown = document.getElementById(dropdownId);
+    if (dropdown) {
+      const content = dropdown.querySelector('.report-dropdown-content');
+      const isShowing = content.classList.contains('show');
+
+      if (!isShowing) {
+        // 智能定位检测
+        this.adjustDropdownPosition(dropdown, content);
+        content.classList.add('show');
+      } else {
+        content.classList.remove('show');
+        content.classList.remove('dropdown-down');
+      }
+    }
+  }
+
+  /**
+   * 智能调整下拉框位置
+   */
+  adjustDropdownPosition(dropdown, content) {
+    // 获取按钮的位置信息
+    const buttonRect = dropdown.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+    const dropdownHeight = 80; // 估算下拉框高度
+
+    // 计算按钮距离屏幕顶部和底部的距离
+    const spaceAbove = buttonRect.top;
+    const spaceBelow = viewportHeight - buttonRect.bottom;
+
+    // 如果上方空间不足且下方空间充足，则向下展开
+    if (spaceAbove < dropdownHeight && spaceBelow >= dropdownHeight) {
+      content.classList.add('dropdown-down');
+    } else {
+      // 默认向上展开
+      content.classList.remove('dropdown-down');
+    }
+
+    console.log(`下拉框位置调整: 上方空间=${spaceAbove.toFixed(0)}px, 下方空间=${spaceBelow.toFixed(0)}px, 方向=${content.classList.contains('dropdown-down') ? '向下' : '向上'}`);
+  }
+
+  /**
+   * 处理全局点击事件，关闭下拉框
+   */
+  handleGlobalClick(event) {
+    // 如果点击的不是下拉框相关元素，关闭所有下拉框
+    if (!event.target.closest('.report-dropdown')) {
+      document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
+        dropdown.classList.remove('show');
+        dropdown.classList.remove('dropdown-down');
+      });
+    }
+  }
+
+  /**
+   * 下载报告（保持原有功能）
+   */
+  downloadReport(reportUrl, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    if (reportUrl && reportUrl !== "#") {
+      window.open(reportUrl, "_blank");
+    } else {
+      alert("报告文件暂不可用");
+    }
+
+    // 关闭下拉框
+    document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
+      dropdown.classList.remove('show');
+      dropdown.classList.remove('dropdown-down');
+    });
+  }
+
+  /**
+   * 复制报告URL到剪贴板
+   */
+  async copyReportUrl(reportUrl, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    try {
+      // 确保URL是完整的
+      let fullUrl = reportUrl;
+      if (reportUrl && !reportUrl.startsWith('http')) {
+        // 如果是相对路径，转换为绝对路径
+        fullUrl = window.location.origin + (reportUrl.startsWith('/') ? reportUrl : '/' + reportUrl);
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        // 使用现代API
+        await navigator.clipboard.writeText(fullUrl);
+      } else {
+        // 降级方案
+        const textArea = document.createElement('textarea');
+        textArea.value = fullUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+
+      // 显示成功提示
+      this.showCopySuccess();
+    } catch (error) {
+      console.error('复制失败:', error);
+      alert('复制失败，请手动复制链接');
+    }
+
+    // 关闭下拉框
+    document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
+      dropdown.classList.remove('show');
+      dropdown.classList.remove('dropdown-down');
+    });
+  }
+
+  /**
+   * 显示复制成功提示
+   */
+  showCopySuccess() {
+    // 创建临时提示元素
+    const toast = document.createElement('div');
+    toast.textContent = '报告链接已复制到剪贴板';
+    toast.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #28a745;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 4px;
+      z-index: 10000;
+      font-size: 14px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    `;
+
+    document.body.appendChild(toast);
+
+    // 3秒后移除提示
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.parentNode.removeChild(toast);
+      }
+    }, 3000);
+  }
 }
 
 // 创建全局实例
@@ -2369,7 +2449,7 @@ window.toggleCollapseCard = function (headerElement) {
   return window.customerMedicalRecords.toggleCollapseCard(headerElement);
 };
 
-window.toggleInterpretation = async function(buttonElement) {
+window.toggleInterpretation = async function (buttonElement) {
   return await window.customerMedicalRecords.toggleInterpretation(buttonElement);
 };
 
@@ -2377,20 +2457,29 @@ window.viewExamDetail = function (examId) {
   return window.customerMedicalRecords.viewExamDetail(examId);
 };
 
-window.downloadReport = function (reportUrl) {
-  return window.customerMedicalRecords.downloadReport(reportUrl);
+window.downloadReport = function (reportUrl, event) {
+  return window.customerMedicalRecords.downloadReport(reportUrl, event);
 };
 
 window.openElectronicReport = function (examId, category) {
   return window.customerMedicalRecords.openElectronicReport(examId, category);
 };
 
+// 新增的下拉框相关全局函数
+window.toggleReportDropdown = function (dropdownId, event) {
+  return window.customerMedicalRecords.toggleReportDropdown(dropdownId, event);
+};
+
+window.copyReportUrl = function (reportUrl, event) {
+  return window.customerMedicalRecords.copyReportUrl(reportUrl, event);
+};
+
 // 打开体检记录对比页面
-window.openExamComparison = function() {
+window.openExamComparison = function () {
   // 获取当前客户ID
   const urlParams = new URLSearchParams(window.location.search);
   const customerId = urlParams.get('customerId') || window.currentCustomerId;
-  
+
   if (!customerId) {
     if (typeof showMessage === 'function') {
       showMessage('无法获取客户ID，请刷新页面重试', 'error');
@@ -2399,7 +2488,7 @@ window.openExamComparison = function() {
     }
     return;
   }
-  
+
   // 在新标签页中打开体检对比页面
   const comparisonUrl = `/exam-comparison?customerId=${customerId}`;
   window.open(comparisonUrl, '_blank');
