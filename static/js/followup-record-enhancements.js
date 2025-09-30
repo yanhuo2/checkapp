@@ -148,10 +148,10 @@
     };
 
     /**
-     * 初始化快捷内容选项（二级联动，在一级页面上）
+     * 初始化联系结果联动和快捷内容选项
      */
     window.initInlineQuickOptions = async function (taskId) {
-        // 找到对应任务的表单和textarea
+        // 找到对应任务的表单
         const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (!form) {
             console.error('无法找到对应的表单，任务ID:', taskId);
@@ -159,52 +159,13 @@
         }
 
         currentTargetTextarea = form.querySelector('textarea[name="content"]');
-        if (!currentTargetTextarea) {
-            console.error('无法找到目标文本区域');
-            return;
-        }
-
-        // 找到或创建快捷选择容器
-        let quickSelectContainer = form.querySelector('.quick-select-container');
-        if (!quickSelectContainer) {
-            // 在随访内容输入框前面插入容器
-            const contentTextarea = form.querySelector('textarea[name="content"]');
-            if (contentTextarea) {
-                const containerHtml = `
-                    <div class="quick-select-container mb-2">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-auto">
-                                <label class="form-label small text-muted mb-1">快速选择：</label>
-                            </div>
-                            <div class="col-auto" style="min-width: 160px;">
-                                <select class="form-select form-select-sm category-select">
-                                    <option value="">选择分类</option>
-                                </select>
-                            </div>
-                            <div class="col" style="min-width: 200px;">
-                                <select class="form-select form-select-sm option-select" disabled>
-                                    <option value="">请先选择分类</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                contentTextarea.insertAdjacentHTML('beforebegin', containerHtml);
-                quickSelectContainer = form.querySelector('.quick-select-container');
-            }
-        }
-
-        if (!quickSelectContainer) {
-            console.error('无法创建快捷选择容器');
-            return;
-        }
-
-        // 加载数据
+        
+        // 加载数据并初始化联动
         await loadQuickOptions(taskId, form);
     };
 
     /**
-     * 加载快捷选项数据（二级联动）
+     * 加载快捷选项数据并初始化联动
      */
     async function loadQuickOptions(taskId, form) {
         try {
@@ -217,80 +178,25 @@
             const data = result.data || {};
             const categories = data.categories || [];
 
-            // 填充分类下拉框
-            const categorySelect = form.querySelector('.category-select');
-            const optionSelect = form.querySelector('.option-select');
+            // 初始化联系结果下拉框（使用分类作为联系结果）
+            const contactResultSelect = form.querySelector('select[name="contactResult"]');
+            if (contactResultSelect) {
+                contactResultSelect.innerHTML = '<option value="">请选择联系结果</option>';
+                categories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category.name;
+                    option.textContent = category.name;
+                    option.dataset.categoryId = category.id;
+                    option.dataset.options = JSON.stringify(category.options || []);
+                    option.dataset.paymentOptions = JSON.stringify(category.paymentOptions || []);
+                    contactResultSelect.appendChild(option);
+                });
 
-            if (!categorySelect || !optionSelect) {
-                console.error('找不到下拉框元素');
-                return;
+                // 绑定联系结果变化事件
+                contactResultSelect.addEventListener('change', function() {
+                    handleContactResultChange(form, this);
+                });
             }
-
-            // 清空并填充分类
-            categorySelect.innerHTML = '<option value="">请选择分类</option>';
-            categories.forEach(category => {
-                const option = document.createElement('option');
-                option.value = category.id;
-                option.textContent = category.name;
-                option.dataset.options = JSON.stringify(category.options);
-                categorySelect.appendChild(option);
-            });
-
-            // 移除旧的事件监听器
-            const newCategorySelect = categorySelect.cloneNode(true);
-            categorySelect.parentNode.replaceChild(newCategorySelect, categorySelect);
-            const newOptionSelect = optionSelect.cloneNode(true);
-            optionSelect.parentNode.replaceChild(newOptionSelect, optionSelect);
-
-            // 重新获取元素引用
-            const finalCategorySelect = form.querySelector('.category-select');
-            const finalOptionSelect = form.querySelector('.option-select');
-
-            // 绑定分类选择事件
-            finalCategorySelect.addEventListener('change', function() {
-                const selectedOption = this.options[this.selectedIndex];
-                if (selectedOption.value) {
-                    const options = JSON.parse(selectedOption.dataset.options || '[]');
-                    
-                    // 填充内容下拉框
-                    finalOptionSelect.innerHTML = '<option value="">请选择内容</option>';
-                    options.forEach(opt => {
-                        const optElement = document.createElement('option');
-                        optElement.value = opt;
-                        optElement.textContent = opt;
-                        finalOptionSelect.appendChild(optElement);
-                    });
-                    finalOptionSelect.disabled = false;
-                } else {
-                    finalOptionSelect.innerHTML = '<option value="">请先选择分类</option>';
-                    finalOptionSelect.disabled = true;
-                }
-            });
-
-            // 绑定内容选择事件
-            finalOptionSelect.addEventListener('change', function() {
-                if (this.value) {
-                    // 重新获取当前表单的textarea（确保每次都是正确的）
-                    const currentForm = form.querySelector('textarea[name="content"]');
-                    if (currentForm) {
-                        // 将选中的内容填充到TinyMCE编辑器
-                        const editorId = currentForm.id;
-                        if (window.tinymce && window.tinymce.get(editorId)) {
-                            window.tinymce.get(editorId).setContent(this.value);
-                        } else {
-                            currentForm.value = this.value;
-                        }
-
-                        // 显示成功提示
-                        if (typeof showMessage === 'function') {
-                            showMessage('已插入快捷内容', 'success');
-                        }
-                    }
-
-                    // 重置选择（保留分类选择，只重置内容选择）
-                    this.value = '';
-                }
-            });
 
         } catch (error) {
             console.error('加载快捷内容选项失败:', error);
@@ -299,5 +205,194 @@
             }
         }
     }
+
+    /**
+     * 处理联系结果变化（一级联动）
+     */
+    function handleContactResultChange(form, contactResultSelect) {
+        const selectedOption = contactResultSelect.options[contactResultSelect.selectedIndex];
+        const categoryId = selectedOption.dataset.categoryId;
+        const options = JSON.parse(selectedOption.dataset.options || '[]');
+        const paymentOptions = JSON.parse(selectedOption.dataset.paymentOptions || '[]');
+
+        // 获取或创建二级选择器（随访详情）
+        let detailSelect = form.querySelector('.followup-detail-select');
+        let detailContainer = form.querySelector('.followup-detail-container');
+        
+        if (!detailContainer && selectedOption.value) {
+            // 创建二级选择器容器
+            const contactResultContainer = contactResultSelect.parentElement;
+            const containerHtml = `
+                <div class="followup-detail-container">
+                    <label class="form-label">随访详情</label>
+                    <select class="form-select followup-detail-select">
+                        <option value="">请选择</option>
+                    </select>
+                </div>
+            `;
+            contactResultContainer.insertAdjacentHTML('afterend', containerHtml);
+            detailSelect = form.querySelector('.followup-detail-select');
+            detailContainer = form.querySelector('.followup-detail-container');
+        }
+
+        if (detailContainer) {
+            if (selectedOption.value && options.length > 0) {
+                detailContainer.style.display = 'block';
+                detailSelect = form.querySelector('.followup-detail-select');
+                
+                // 填充二级选项
+                detailSelect.innerHTML = '<option value="">请选择</option>';
+                options.forEach(opt => {
+                    const optElement = document.createElement('option');
+                    optElement.value = opt;
+                    optElement.textContent = opt;
+                    detailSelect.appendChild(optElement);
+                });
+
+                // 绑定二级选择事件
+                detailSelect.addEventListener('change', function() {
+                    handleDetailChange(form, this, categoryId, paymentOptions);
+                });
+            } else {
+                detailContainer.style.display = 'none';
+                // 清除三级联动
+                const paymentContainer = form.querySelector('.payment-container');
+                if (paymentContainer) paymentContainer.style.display = 'none';
+            }
+        }
+
+        // 如果没有二级选项，清除三级联动
+        if (options.length === 0) {
+            const paymentContainer = form.querySelector('.payment-container');
+            if (paymentContainer) paymentContainer.style.display = 'none';
+        }
+    }
+
+    /**
+     * 处理随访详情变化（二级联动，可能触发三级）
+     */
+    function handleDetailChange(form, detailSelect, categoryId, paymentOptions) {
+        const selectedValue = detailSelect.value;
+        
+        // 将选中的内容填充到随访内容（不清空选择）
+        if (selectedValue) {
+            const contentTextarea = form.querySelector('textarea[name="content"]');
+            if (contentTextarea) {
+                const editorId = contentTextarea.id;
+                if (window.tinymce && window.tinymce.get(editorId)) {
+                    window.tinymce.get(editorId).setContent(selectedValue);
+                } else {
+                    contentTextarea.value = selectedValue;
+                }
+            }
+            
+            // 保持选中状态，不重置为"请选择"
+            // detailSelect.value 保持不变
+        }
+
+        // 检查是否需要显示三级联动（支付方式）
+        let paymentSelect = form.querySelector('.payment-select');
+        let paymentContainer = form.querySelector('.payment-container');
+        
+        if (categoryId === 'confirmed' && paymentOptions.length > 0 && selectedValue) {
+            if (!paymentContainer) {
+                // 创建三级选择器容器
+                const detailContainer = form.querySelector('.followup-detail-container');
+                const containerHtml = `
+                    <div class="payment-container">
+                        <label class="form-label">支付方式</label>
+                        <select class="form-select payment-select">
+                            <option value="">请选择支付方式</option>
+                        </select>
+                    </div>
+                `;
+                detailContainer.insertAdjacentHTML('afterend', containerHtml);
+                paymentSelect = form.querySelector('.payment-select');
+                paymentContainer = form.querySelector('.payment-container');
+            }
+
+            paymentContainer.style.display = 'block';
+            
+            // 填充支付方式选项
+            paymentSelect.innerHTML = '<option value="">请选择支付方式</option>';
+            paymentOptions.forEach(opt => {
+                const optElement = document.createElement('option');
+                optElement.value = opt;
+                optElement.textContent = opt;
+                paymentSelect.appendChild(optElement);
+            });
+        } else if (paymentContainer) {
+            paymentContainer.style.display = 'none';
+        }
+    }
+
+    /**
+     * 显示随访记录的已上传文件（只显示文件名，点击可预览）
+     */
+    window.displayRecordFiles = async function (recordId) {
+        try {
+            const response = await fetch(`/api/followup-record/${recordId}/files`);
+            if (!response.ok) {
+                console.error('获取文件列表失败');
+                return;
+            }
+
+            const result = await response.json();
+            const files = result.data || [];
+
+            if (files.length === 0) {
+                return; // 没有文件就不显示
+            }
+
+            const container = document.getElementById(`record-files-${recordId}`);
+            if (!container) {
+                console.error('找不到文件容器');
+                return;
+            }
+
+            // 生成文件列表HTML（只显示文件名）
+            const filesHtml = `
+                <div class="uploaded-files">
+                    <div class="text-muted small mb-1">
+                        <i class="fas fa-image me-1"></i>已上传图片 (${files.length})
+                    </div>
+                    <div class="file-name-list">
+                        ${files.map(file => `
+                            <span class="file-name-item" onclick="window.viewFollowupFile(${file.id}, '${file.filePath}')" title="点击预览">
+                                <i class="fas fa-file-image text-primary me-1"></i>
+                                ${file.fileName}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = filesHtml;
+        } catch (error) {
+            console.error('加载文件列表失败:', error);
+        }
+    };
+
+    /**
+     * 预览随访记录文件（使用图片预览插件或新窗口）
+     */
+    window.viewFollowupFile = function (fileId, filePath) {
+        // 使用viewer.js或其他图片预览插件
+        if (window.Viewer && typeof window.Viewer === 'function') {
+            const img = document.createElement('img');
+            img.src = `/${filePath}`;
+            const viewer = new window.Viewer(img, {
+                inline: false,
+                viewed() {
+                    viewer.destroy();
+                },
+                title: false,
+            });
+            viewer.show();
+        } else {
+            // 如果没有预览插件，在新窗口打开
+            window.open(`/${filePath}`, '_blank');
+        }
+    };
 
 })();

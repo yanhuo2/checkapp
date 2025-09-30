@@ -92,23 +92,60 @@
             padding-right: 4px;
         }
 
-        /* 响应式优化 */
-        @media (max-width: 768px) {
-            .quick-select-container .row {
-                flex-direction: column;
-            }
-            
-            .quick-select-container .col-auto,
-            .quick-select-container .col {
-                width: 100%;
-                margin-bottom: 4px;
-            }
-            
-            .quick-select-container .col-auto:last-child,
-            .quick-select-container .col:last-child {
-                margin-bottom: 0;
-            }
-        }
+/* 响应式优化 */
+@media (max-width: 768px) {
+    .quick-select-container .row {
+        flex-direction: column;
+    }
+    
+    .quick-select-container .col-auto,
+    .quick-select-container .col {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+    
+    .quick-select-container .col-auto:last-child,
+    .quick-select-container .col:last-child {
+        margin-bottom: 0;
+    }
+}
+
+/* 已上传文件列表样式 */
+.uploaded-files {
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    padding: 8px;
+    margin-top: 8px;
+}
+
+.file-name-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.file-name-item {
+    display: inline-flex;
+    align-items: center;
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.file-name-item:hover {
+    background-color: #e7f3ff;
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.file-name-item i {
+    font-size: 0.9rem;
+}
         
         /* 任务状态字段样式 */
         .task-status-field {

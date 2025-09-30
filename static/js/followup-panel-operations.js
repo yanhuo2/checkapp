@@ -207,6 +207,17 @@
         const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
         container.innerHTML = taskCardsHTML;
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
+        
+        // 为每个记录加载图片
+        tasksWithRecords.forEach(taskData => {
+            if (taskData.records && taskData.records.length > 0) {
+                taskData.records.forEach(record => {
+                    if (window.displayRecordFiles) {
+                        window.displayRecordFiles(record.id);
+                    }
+                });
+            }
+        });
 
         // 加载人员列表到下拉框（使用延迟确保DOM完全渲染）
         setTimeout(async () => {
@@ -512,8 +523,26 @@
                             ` : ''}
                             ${cooperationText ? `
                                 <tr>
-                                    <td>配合度</td>
+                                    <td>客户配合度</td>
                                     <td><i class="fas fa-star text-warning me-1"></i>${cooperationText}</td>
+                                </tr>
+                            ` : ''}
+                            ${record.followupDetail ? `
+                                <tr>
+                                    <td>随访详情</td>
+                                    <td><i class="fas fa-info-circle text-info me-1"></i>${record.followupDetail}</td>
+                                </tr>
+                            ` : ''}
+                            ${record.paymentMethod ? `
+                                <tr>
+                                    <td>支付方式</td>
+                                    <td><i class="fas fa-credit-card text-success me-1"></i>${record.paymentMethod}</td>
+                                </tr>
+                            ` : ''}
+                            ${record.amount ? `
+                                <tr>
+                                    <td>金额</td>
+                                    <td><i class="fas fa-yen-sign text-danger me-1"></i>${parseFloat(record.amount).toFixed(2)}元</td>
                                 </tr>
                             ` : ''}
                             ${record.content ? `
@@ -523,6 +552,8 @@
                                 </tr>
                             ` : ''}
                         </table>
+                        <!-- 上传的图片列表 -->
+                        <div id="record-files-${record.id}" class="record-files mt-2"></div>
                         <div class="record-footer">
                             <div class="record-actions">
                                 <button class="btn btn-outline-primary btn-xs" onclick="editFollowupRecord(${record.id})" title="编辑记录">
@@ -710,18 +741,13 @@
                                     <label class="form-label">联系结果 <span class="text-danger">*</span></label>
                                     <select class="form-select" name="contactResult" required>
                                         <option value="">请选择联系结果</option>
-                                        <option value="已接通">已接通</option>
-                                        <option value="未接通">未接通</option>
-                                        <option value="拒接">拒接</option>
-                                        <option value="占线">占线</option>
-                                        <option value="关机">关机</option>
-                                        <option value="空号">空号</option>
-                                        <option value="其他">其他</option>
+                                        <!-- 将通过 JavaScript 动态加载选项 -->
                                     </select>
                                 </div>
+                                <!-- 二级、三级联动容器将由 JavaScript 动态创建 -->
                             </div>
                             <div class="row g-2 mb-2">
-                                <div class="col-12 col-lg-6">
+                                <div class="col-12 col-lg-4">
                                     <label class="form-label">客户配合度</label>
                                     <select class="form-select" name="customerCooperation">
                                         <option value="">请选择配合度</option>
@@ -732,7 +758,11 @@
                                         <option value="1">很不配合 (1分)</option>
                                     </select>
                                 </div>
-                                <div class="col-12 col-lg-6">
+                                <div class="col-12 col-lg-4">
+                                    <label class="form-label">金额（元）</label>
+                                    <input type="number" class="form-control" name="amount" min="0" step="0.01" placeholder="选填">
+                                </div>
+                                <div class="col-12 col-lg-4">
                                     <label class="form-label">执行人员 <span class="text-danger">*</span></label>
                                     <select class="form-select" name="staffId" required>
                                         <option value="">正在加载...</option>
@@ -4610,6 +4640,10 @@
         const contactResult = form.querySelector('select[name="contactResult"]')?.value;
         const customerCooperation = form.querySelector('select[name="customerCooperation"]')?.value;
         const staffId = form.querySelector('select[name="staffId"]')?.value;
+        const amount = form.querySelector('input[name="amount"]')?.value;
+        const followupDetail = form.querySelector('.followup-detail-select')?.value;
+        const paymentMethod = form.querySelector('.payment-select')?.value;
+        
         const contentTextarea = form.querySelector('textarea[name="content"]');
         let content = '';
         if (contentTextarea) {
@@ -4657,6 +4691,15 @@
         // 可选字段
         if (customerCooperation) {
             recordData.customer_cooperation = parseInt(customerCooperation);
+        }
+        if (amount && amount.trim() !== '') {
+            recordData.amount = parseFloat(amount);
+        }
+        if (followupDetail && followupDetail.trim() !== '') {
+            recordData.followup_detail = followupDetail;
+        }
+        if (paymentMethod && paymentMethod.trim() !== '') {
+            recordData.payment_method = paymentMethod;
         }
 
         console.log('准备提交的随访记录数据:', recordData);

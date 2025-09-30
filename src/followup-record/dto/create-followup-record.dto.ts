@@ -86,4 +86,31 @@ export class CreateFollowupRecordDto {
   @IsString()
   @IsOptional()
   recording_id?: string;
+
+  @ApiProperty({
+    description: '随访详情（二级联动选项）',
+    example: '客户已明确表示会来复查',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  followup_detail?: string;
+
+  @ApiProperty({
+    description: '支付方式（三级联动选项，仅确定复查时需要）',
+    example: '线上支付',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  payment_method?: string;
+
+  @ApiProperty({
+    description: '金额（元）',
+    example: 299.00,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  amount?: number;
 }
