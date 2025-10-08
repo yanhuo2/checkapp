@@ -791,6 +791,14 @@
     white-space: pre-wrap;
 }
 
+.imaging-section {
+    margin-bottom: 16px;
+}
+
+.imaging-section:last-child {
+    margin-bottom: 0;
+}
+
 /* 高亮动画 */
 @keyframes highlight {
     0% {
