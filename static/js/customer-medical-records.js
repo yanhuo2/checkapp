@@ -286,6 +286,14 @@ class CustomerMedicalRecords {
                 white-space: pre-wrap;
             }
             
+            .imaging-section {
+                margin-bottom: 16px;
+            }
+            
+            .imaging-section:last-child {
+                margin-bottom: 0;
+            }
+            
             /* 折叠卡片样式 */
             .collapse-card {
                 margin-bottom: 20px;
@@ -1209,12 +1217,13 @@ class CustomerMedicalRecords {
     if (details.length === 0) {
       itemsHTML = '<div class="text-muted">暂无详细数据</div>';
     } else {
-      // 判断是否为影像类型
+      console.log(exam.Exam_Name, details, 'details')
+      // 判断是否为影像类型：单条明细，且 Item_Name、Unit、Ref_Range 同时为空
       const isImagingExam =
         details.length === 1 &&
         (details[0].Item_Name === null || details[0].Item_Name === "") &&
         (details[0].Unit === null || details[0].Unit === "") &&
-        details[0].Diagnosis;
+        (details[0].Ref_Range === null || details[0].Ref_Range === "");
 
       // 调试信息
       console.log('检查项目判断:', {
@@ -1227,13 +1236,25 @@ class CustomerMedicalRecords {
       });
 
       if (isImagingExam) {
-        // 影像类型只显示Diagnosis字段
+        // 影像类型显示 Text_Value 和 Diagnosis 字段（均可能存在）
+        const textValue = details[0].Text_Value || "";
         const diagnosis = details[0].Diagnosis || "";
+
         itemsHTML = `
           <div class="imaging-result">
             <div class="imaging-content">
-              <div class="imaging-label">影像诊断结果</div>
-              <div class="imaging-text">${diagnosis}</div>
+              ${textValue ? `
+                <div class="imaging-section">
+                  <div class="imaging-label">影像描述</div>
+                  <div class="imaging-text">${this.formatImagingText(textValue)}</div>
+                </div>
+              ` : ''}
+              ${diagnosis ? `
+                <div class="imaging-section">
+                  <div class="imaging-label">影像诊断结果</div>
+                  <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
+                </div>
+              ` : ''}
             </div>
           </div>
         `;
@@ -1537,12 +1558,13 @@ class CustomerMedicalRecords {
    * 判断是否为影像类型检查
    */
   isImagingType(details) {
-    // 如果只有一个detail且itemName和unit都为null，则为影像类型
+    // 影像类型：单条明细，且 Item_Name、Unit、Ref_Range 同时为空
     return (
       details.length === 1 &&
       details[0] &&
-      details[0].Item_Name === null &&
-      details[0].Unit === null
+      (details[0].Item_Name === null || details[0].Item_Name === "") &&
+      (details[0].Unit === null || details[0].Unit === "") &&
+      (details[0].Ref_Range === null || details[0].Ref_Range === "")
     );
   }
 
@@ -1551,6 +1573,7 @@ class CustomerMedicalRecords {
    */
   renderImagingExam(exam, details) {
     const detail = details[0] || {};
+    const textValue = detail.Text_Value || "";
     const diagnosis = detail.Diagnosis || "";
 
     // 添加电子报告下拉框，如果有URL的话
@@ -1570,7 +1593,18 @@ class CustomerMedicalRecords {
                     </div>
                 </div>
                 <div class="exam-item-content">
-                    <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
+                    ${textValue ? `
+                        <div class="imaging-section">
+                            <div class="imaging-label">影像描述</div>
+                            <div class="imaging-text">${this.formatImagingText(textValue)}</div>
+                        </div>
+                    ` : ''}
+                    ${diagnosis ? `
+                        <div class="imaging-section">
+                            <div class="imaging-label">影像诊断结果</div>
+                            <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
+                        </div>
+                    ` : ''}
                 </div>
             </div>
         `;
@@ -1580,14 +1614,21 @@ class CustomerMedicalRecords {
    * 格式化影像检查文本
    */
   formatImagingText(text) {
-    if (!text) return "";
+    const raw = typeof text === "string" ? text : "";
+    if (!raw) return "";
+    const normalized = raw
+      .replace(/\r\n|\r|\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n");
+    return normalized
+      .split("\n")
+      .map((line) => this.escapeHtml(line))
+      .join("<br>");
+  }
 
-    // 替换换行符为HTML换行
-    return text
-      .replace(/\n/g, "<br>")
-      .replace(/。/g, "。<br>")
-      .replace(/<br><br>/g, "<br>")
-      .replace(/：/g, "：<br>");
+  escapeHtml(input) {
+    const value = typeof input === "string" ? input : "";
+    const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
+    return value.replace(/[&<>"']/g, (m) => map[m]);
   }
 
   /**
@@ -1717,6 +1758,7 @@ class CustomerMedicalRecords {
    */
   renderImagingExamWithStyles(exam, details) {
     const detail = details[0] || {};
+    const textValue = detail.Text_Value || "";
     const diagnosis = detail.Diagnosis || "";
 
     return `
@@ -1729,7 +1771,22 @@ class CustomerMedicalRecords {
       }
                 </div>
                 <div class="exam-sub-content">
-                    <div class="imaging-result">${this.formatImagingText(diagnosis)}</div>
+                    <div class="imaging-result">
+                        <div class="imaging-content">
+                            ${textValue ? `
+                                <div class="imaging-section">
+                                    <div class="imaging-label">影像描述</div>
+                                    <div class="imaging-text">${this.formatImagingText(textValue)}</div>
+                                </div>
+                            ` : ''}
+                            ${diagnosis ? `
+                                <div class="imaging-section">
+                                    <div class="imaging-label">影像诊断结果</div>
+                                    <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
                 </div>
             </div>
         `;

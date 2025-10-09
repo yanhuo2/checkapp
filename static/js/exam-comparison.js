@@ -12,6 +12,27 @@ class ExamComparison {
     }
 
     /**
+     * 将影像文本中的换行和空白规范化为可读的 HTML
+     *
+     * - 连续空行压缩为单个空行
+     * - 保留换行（替换为 <br>）
+     */
+    formatImagingText(text) {
+        const raw = typeof text === 'string' ? text : '';
+        const normalized = raw.replace(/\r\n|\r|\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+        return normalized.split('\n').map(line => this.escapeHtml(line)).join('<br>');
+    }
+
+    /**
+     * HTML 转义，避免注入
+     */
+    escapeHtml(input) {
+        const value = typeof input === 'string' ? input : '';
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return value.replace(/[&<>"']/g, (m) => map[m]);
+    }
+
+    /**
      * 初始化对比功能
      */
     init() {
@@ -941,21 +962,33 @@ class ExamComparison {
         if (details.length === 0) {
             itemsHTML = '<div class="no-detail-data"><i class="fas fa-info-circle"></i><span>暂无详细数据</span></div>';
         } else {
-            // 判断是否为影像类型
+            // 判断是否为影像类型：单条明细，且 Item_Name、Unit、Ref_Range 同时为空
             const isImagingExam = details.length === 1 &&
                 (details[0].Item_Name === null || details[0].Item_Name === "") &&
                 (details[0].Unit === null || details[0].Unit === "") &&
-                details[0].Diagnosis;
+                (details[0].Ref_Range === null || details[0].Ref_Range === "");
 
 
             if (isImagingExam) {
-                // 影像类型只显示Diagnosis字段
+                // 影像类型显示 Text_Value 和 Diagnosis 字段（均可能存在）
+                const textValue = details[0].Text_Value || "";
                 const diagnosis = details[0].Diagnosis || "";
+
                 itemsHTML = `
                   <div class="imaging-result">
                     <div class="imaging-content">
-                      <div class="imaging-label">影像诊断结果</div>
-                      <div class="imaging-text">${diagnosis}</div>
+                      ${textValue ? `
+                        <div class="imaging-section">
+                          <div class="imaging-label">影像描述</div>
+                          <div class="imaging-text">${this.formatImagingText(textValue)}</div>
+                        </div>
+                      ` : ''}
+                      ${diagnosis ? `
+                        <div class="imaging-section">
+                          <div class="imaging-label">影像诊断结果</div>
+                          <div class="imaging-text">${this.formatImagingText(diagnosis)}</div>
+                        </div>
+                      ` : ''}
                     </div>
                   </div>
                 `;
