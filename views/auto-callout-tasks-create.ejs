@@ -307,46 +307,73 @@
             border: 1px solid #e9ecef;
             border-radius: 12px;
             padding: 24px;
-            margin-top: 20px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
         }
 
         .config-section h6 {
             color: #495057;
             font-weight: 600;
-            margin-bottom: 20px;
-            padding-bottom: 8px;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
             border-bottom: 2px solid #e9ecef;
+        }
+
+        .config-section .form-group:last-child,
+        .config-section .row:last-child {
+            margin-bottom: 0 !important;
         }
 
         .form-row {
             display: flex;
             gap: 20px;
             margin-bottom: 20px;
-            align-items: end;
+            align-items: flex-start;
         }
 
         .form-group {
             flex: 1;
+            display: flex;
+            flex-direction: column;
         }
 
         .form-label {
             font-weight: 500;
             color: #495057;
             margin-bottom: 8px;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
-        .form-control {
+        .form-label .text-danger {
+            margin-left: 2px;
+        }
+
+        .form-control, .form-select {
             border: 1px solid #ced4da;
             border-radius: 6px;
-            padding: 10px 12px;
+            padding: 10px 14px;
             transition: all 0.2s ease;
+            height: 44px;
+            font-size: 14px;
+            line-height: 1.5;
         }
 
-        .form-control:focus {
+        .form-control:focus, .form-select:focus {
             border-color: #007bff;
             box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
             outline: none;
+        }
+
+        input[type="number"].form-control {
+            appearance: textfield;
+        }
+
+        input[type="number"].form-control::-webkit-inner-spin-button,
+        input[type="number"].form-control::-webkit-outer-spin-button {
+            appearance: none;
+            margin: 0;
         }
 
         /* Excel 导入区域 */
@@ -789,23 +816,29 @@
             background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
             border-bottom: 1px solid #dee2e6;
             border-radius: 12px 12px 0 0;
-            padding: 20px 24px;
+            padding: 20px 28px;
         }
 
         .modal-title {
             font-weight: 600;
             color: #495057;
+            font-size: 18px;
         }
 
         .modal-body {
-            padding: 24px;
+            padding: 28px;
         }
 
         .modal-footer {
             border-top: 1px solid #dee2e6;
-            padding: 16px 24px;
+            padding: 20px 28px;
             background: #f8f9fa;
             border-radius: 0 0 12px 12px;
+            gap: 12px;
+        }
+
+        .modal-footer .btn {
+            min-width: 100px;
         }
 
         /* 标签页样式 */
@@ -854,7 +887,21 @@
         .form-text {
             font-size: 12px;
             color: #6c757d;
-            margin-top: 4px;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .invalid-feedback {
+            display: none;
+            font-size: 12px;
+            color: #dc3545;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .is-invalid ~ .invalid-feedback,
+        .callers-selection.is-invalid ~ .invalid-feedback {
+            display: block;
         }
 
         .text-danger {
@@ -939,7 +986,19 @@
         @media (max-width: 768px) {
             .form-row {
                 flex-direction: column;
-                gap: 16px;
+                gap: 0;
+            }
+
+            .form-row .form-group {
+                margin-bottom: 1rem;
+            }
+
+            .row.mb-3 > [class*="col-"] {
+                margin-bottom: 1rem;
+            }
+
+            .row.mb-3 > [class*="col-"]:last-child {
+                margin-bottom: 0;
             }
             
             .radio-group {
@@ -1145,35 +1204,39 @@
 
         /* 主叫号码选择样式 */
         .callers-selection {
-            min-height: 100px;
+            min-height: 120px;
+            max-height: 240px;
             border: 1px solid #ced4da;
             border-radius: 6px;
             padding: 12px;
             background: #f8f9fa;
+            overflow-y: auto;
         }
 
         .loading-state, .error-state {
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 80px;
+            min-height: 100px;
             color: #6c757d;
+            font-size: 14px;
         }
 
         .callers-list {
-            max-height: 200px;
-            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
 
         .caller-item {
             display: flex;
             align-items: center;
-            padding: 8px 12px;
-            margin-bottom: 4px;
+            padding: 10px 12px;
             background: white;
             border: 1px solid #e9ecef;
-            border-radius: 4px;
+            border-radius: 6px;
             transition: all 0.2s ease;
+            min-height: 42px;
         }
 
         .caller-item:hover {
@@ -1219,6 +1282,12 @@
         }
 
         .callers-selection.is-invalid {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+
+        .form-control.is-invalid,
+        .form-select.is-invalid {
             border-color: #dc3545;
         }
 
@@ -1537,112 +1606,100 @@
                 <div class="modal-body">
                     <form id="taskConfigForm" novalidate>
                         <div class="config-section">
-                            <h6 class="mb-3">
+                            <h6 class="mb-4">
                                 <i class="fas fa-phone me-2"></i>呼叫配置
                             </h6>
                             
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="callersSelect" class="form-label">
-                                        主叫号码列表 <span class="text-danger">*</span>
-                                    </label>
-                                    <div class="callers-selection">
-                                        <div class="loading-state" id="callersLoading">
-                                            <i class="fas fa-spinner fa-spin me-2"></i>正在加载可用号码...
+                            <div class="form-group mb-3">
+                                <label for="callersSelect" class="form-label">
+                                    主叫号码列表 <span class="text-danger">*</span>
+                                </label>
+                                <div class="callers-selection">
+                                    <div class="loading-state" id="callersLoading">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>正在加载可用号码...
+                                    </div>
+                                    <div class="callers-list" id="callersList" style="display: none;">
+                                        <!-- 动态生成的号码列表 -->
+                                    </div>
+                                    <div class="error-state" id="callersError" style="display: none;">
+                                        <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                                        <span class="error-message">加载号码失败，请重试</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary ms-2" id="reloadCallersBtn">
+                                            <i class="fas fa-redo me-1"></i>重新加载
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="invalid-feedback">
+                                    请选择至少一个主叫号码
+                                </div>
+                                <small class="form-text text-muted">请选择要使用的主叫号码（可多选）</small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label for="aiAgentSelect" class="form-label">
+                                    AI智能体配置 <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="aiAgentSelect" required>
+                                    <option value="">请选择智能体配置</option>
+                                    <!-- 动态加载 -->
+                                </select>
+                                <div class="invalid-feedback">
+                                    请选择AI智能体配置
+                                </div>
+                                <small class="form-text text-muted">
+                                    选择智能体配置后系统将自动使用配置的智能体ID
+                                </small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label for="tries" class="form-label">
+                                    重试次数 <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="tries" min="1" max="10" value="1" required>
+                                <div class="invalid-feedback">
+                                    请输入重试次数
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="notBefore" class="form-label">
+                                            最早开始时间 <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="datetime-local" class="form-control" id="notBefore" required>
+                                        <div class="invalid-feedback">
+                                            请选择最早开始时间
                                         </div>
-                                        <div class="callers-list" id="callersList" style="display: none;">
-                                            <!-- 动态生成的号码列表 -->
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="notAfter" class="form-label">
+                                            最晚结束时间 <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="datetime-local" class="form-control" id="notAfter" required>
+                                        <div class="invalid-feedback">
+                                            请选择最晚结束时间
                                         </div>
-                                        <div class="error-state" id="callersError" style="display: none;">
-                                            <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
-                                            <span class="error-message">加载号码失败，请重试</span>
-                                            <button type="button" class="btn btn-sm btn-outline-primary ms-2" id="reloadCallersBtn">
-                                                <i class="fas fa-retry me-1"></i>重新加载
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="invalid-feedback">
-                                        请选择至少一个主叫号码
-                                    </div>
-                                    <small class="form-text text-muted">请选择要使用的主叫号码（可多选）</small>
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="aiAgentSelect" class="form-label">
-                                        AI智能体配置 <span class="text-danger">*</span>
-                                    </label>
-                                    <select class="form-select" id="aiAgentSelect" required>
-                                        <option value="">请选择智能体配置</option>
-                                        <!-- 动态加载 -->
-                                    </select>
-                                    <div class="invalid-feedback">
-                                        请选择AI智能体配置
-                                    </div>
-                                    <small class="form-text text-muted">
-                                        选择智能体配置后系统将自动使用配置的智能体ID
-                                    </small>
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="tries" class="form-label">
-                                        重试次数 <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="number" class="form-control" id="tries" min="1" max="10" value="1" required>
-                                    <div class="invalid-feedback">
-                                        请输入重试次数
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="notBefore" class="form-label">
-                                        最早开始时间 <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="datetime-local" class="form-control" id="notBefore" required>
-                                    <div class="invalid-feedback">
-                                        请选择最早开始时间
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="taskConfigName" class="form-label">
+                                            任务名称
+                                        </label>
+                                        <input type="text" class="form-control" id="taskConfigName" placeholder="留空则自动生成：智能体名称_时间戳">
+                                        <small class="form-text text-muted">不填写将自动使用智能体配置名称+时间戳</small>
                                     </div>
                                 </div>
-                                <div class="form-group">
-                                    <label for="notAfter" class="form-label">
-                                        最晚结束时间 <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="datetime-local" class="form-control" id="notAfter" required>
-                                    <div class="invalid-feedback">
-                                        请选择最晚结束时间
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="taskConfigName" class="form-label">
-                                        任务名称 <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="text" class="form-control" id="taskConfigName" placeholder="请输入任务名称" required>
-                                    <div class="invalid-feedback">
-                                        请输入任务名称
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <label for="taskConfigDescription" class="form-label">任务描述</label>
-                                    <input type="text" class="form-control" id="taskConfigDescription" placeholder="任务描述（可选）">
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="timeZone" class="form-label">
-                                        时区 <span class="text-danger">*</span>
-                                    </label>
-                                    <input type="text" class="form-control" id="timeZone" placeholder="例如：Asia/Shanghai" value="Asia/Shanghai" required>
-                                    <div class="invalid-feedback">
-                                        请输入时区
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="taskConfigDescription" class="form-label">任务描述</label>
+                                        <input type="text" class="form-control" id="taskConfigDescription" placeholder="任务描述（可选）">
                                     </div>
                                 </div>
                             </div>
@@ -2069,12 +2126,22 @@
 
                 const aiAgentId = selectedOption.dataset.aiAgentId;
                 const requiredFields = JSON.parse(selectedOption.dataset.requiredFields || '[]');
+                const configName = selectedOption.textContent.split(' (ID:')[0]; // 提取配置名称
 
                 this.selectedAiAgentConfig = {
                     id: configId,
+                    name: configName,
                     aiAgentId: parseInt(aiAgentId),  // 转换为整数
                     requiredFields: requiredFields,
                 };
+
+                // 如果任务名称为空，自动生成默认名称
+                const taskNameInput = document.getElementById('taskConfigName');
+                if (taskNameInput && !taskNameInput.value.trim()) {
+                    const timestamp = Date.now();
+                    taskNameInput.value = `${configName}_${timestamp}`;
+                    taskNameInput.placeholder = `${configName}_${timestamp}`;
+                }
 
                 console.log('选中的智能体配置:', this.selectedAiAgentConfig);
             }
@@ -2734,7 +2801,7 @@
 
                     console.log('创建外呼任务请求数据:', requestData);
 
-                    const response = await fetch('/tccc/create-auto-callout-task', {
+                    const response = await fetch('/auto-callout-tasks/api', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -2747,8 +2814,10 @@
                     }
 
                     const result = await response.json();
+
+                    const data= result.data;
                     
-                    this.showSuccess(`外呼任务创建成功！TCCC 任务 ID: ${result.TaskId}`);
+                    this.showSuccess(`外呼任务创建成功！TCCC 任务 ID: ${data.taskId}`);
                     
                     // 关闭配置模态框
                     const modal = bootstrap.Modal.getInstance(document.getElementById('taskConfigModal'));
@@ -2770,13 +2839,18 @@
                 console.log('=== 收集任务配置 ===');
                 console.log('this.selectedCallers in collectTaskConfig:', this.selectedCallers);
                 
+                // 生成任务名称：如果用户没有输入，使用智能体配置名称+时间戳
+                let taskName = document.getElementById('taskConfigName').value.trim();
+                if (!taskName && this.selectedAiAgentConfig && this.selectedAiAgentConfig.name) {
+                    taskName = `${this.selectedAiAgentConfig.name}_${Date.now()}`;
+                }
+                
                 const config = {
                     callers: this.selectedCallers,
                     aiAgentId: this.selectedAiAgentConfig ? parseInt(this.selectedAiAgentConfig.aiAgentId) : 0,
                     tries: parseInt(document.getElementById('tries').value) || 1,
-                    name: document.getElementById('taskConfigName').value.trim(),
+                    name: taskName,
                     description: document.getElementById('taskConfigDescription').value.trim() || undefined,
-                    timeZone: document.getElementById('timeZone').value.trim() || 'Asia/Shanghai',
                     notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
                     notAfter: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notAfter').value),
                 };
@@ -2836,8 +2910,8 @@
                     }
                 }
 
-                // 校验其他必填字段
-                const requiredFields = ['taskConfigName', 'notBefore', 'notAfter', 'tries', 'timeZone'];
+                // 校验其他必填字段（移除了timeZone和taskConfigName）
+                const requiredFields = ['notBefore', 'notAfter', 'tries'];
                 requiredFields.forEach(fieldId => {
                     const field = document.getElementById(fieldId);
                     if (field && !field.value.trim()) {

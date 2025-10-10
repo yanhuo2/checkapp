@@ -1,34 +1,25 @@
-import {
-  Entity,
-  Column,
-  PrimaryGeneratedColumn,
-  CreateDateColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 /**
  * 自动外呼任务实体
- * 用于记录通过TCCC创建的自动外呼任务信息
+ * 用于保存创建的外呼任务信息
  */
 @Entity('auto_callout_tasks')
 export class AutoCalloutTask {
-  @PrimaryGeneratedColumn({ name: 'id', comment: '主键ID' })
+  @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'tccc_task_id', type: 'bigint', unique: true, comment: 'TCCC任务ID' })
-  tcccTaskId: number;
+  @Column({ name: 'task_id', type: 'int', comment: '腾讯云返回的任务ID' })
+  taskId: number;
 
-  @Column({ name: 'task_name', type: 'varchar', length: 255, comment: '任务名称' })
-  taskName: string;
+  @Column({ type: 'varchar', length: 200, comment: '任务名称' })
+  name: string;
 
-  @Column({ name: 'task_description', type: 'text', nullable: true, comment: '任务描述' })
-  taskDescription: string;
+  @Column({ type: 'text', nullable: true, comment: '任务描述' })
+  description: string;
 
-  @Column({ name: 'callees', type: 'json', comment: '被叫号码列表' })
-  callees: string[];
-
-  @Column({ name: 'callers', type: 'json', comment: '主叫号码列表' })
-  callers: string[];
+  @Column({ name: 'call_count', type: 'int', comment: '拨打数量（被叫号码数）' })
+  callCount: number;
 
   @Column({ name: 'ai_agent_id', type: 'int', nullable: true, comment: 'AI智能体ID' })
   aiAgentId: number;
@@ -36,38 +27,41 @@ export class AutoCalloutTask {
   @Column({ name: 'ivr_id', type: 'int', nullable: true, comment: 'IVR ID' })
   ivrId: number;
 
-  @Column({ name: 'tries', type: 'int', default: 1, comment: '重试次数' })
-  tries: number;
+  @Column({ type: 'text', comment: '被叫号码列表（JSON数组）' })
+  callees: string;
 
-  @Column({ name: 'not_before', type: 'bigint', comment: '最早开始时间（Unix时间戳）' })
+  @Column({ type: 'text', comment: '主叫号码列表（JSON数组）' })
+  callers: string;
+
+  @Column({ name: 'not_before', type: 'bigint', comment: '任务起始时间戳' })
   notBefore: number;
 
-  @Column({ name: 'not_after', type: 'bigint', comment: '最晚结束时间（Unix时间戳）' })
+  @Column({ name: 'not_after', type: 'bigint', nullable: true, comment: '任务停止时间戳' })
   notAfter: number;
 
-  @Column({ name: 'time_zone', type: 'varchar', length: 50, default: 'Asia/Shanghai', comment: '时区' })
-  timeZone: string;
+  @Column({ type: 'int', default: 1, comment: '最大尝试次数' })
+  tries: number;
 
-  @Column({ name: 'callee_attributes', type: 'json', nullable: true, comment: '被叫属性' })
-  calleeAttributes: any[];
+  @Column({ type: 'text', nullable: true, comment: '自定义变量（JSON）' })
+  variables: string;
 
-  @Column({ name: 'variables', type: 'json', nullable: true, comment: '用户变量' })
-  variables: any[];
-
-  @Column({ name: 'uui', type: 'varchar', length: 1024, nullable: true, comment: 'UUI' })
+  @Column({ type: 'text', nullable: true, comment: '用户自定义数据' })
   uui: string;
 
-  @Column({ name: 'available_time', type: 'json', nullable: true, comment: '可用时间配置' })
-  availableTime: any;
+  @Column({ name: 'callee_attributes', type: 'text', nullable: true, comment: '被叫属性（JSON）' })
+  calleeAttributes: string;
 
-  @Column({ name: 'created_by', type: 'int', comment: '创建人用户ID' })
-  createdBy: number;
+  @Column({ name: 'available_time', type: 'text', nullable: true, comment: '可用时间段（JSON）' })
+  availableTime: string;
 
-  @Column({ name: 'status', type: 'varchar', length: 50, default: 'created', comment: '任务状态' })
-  status: string;
+  @Column({ name: 'request_params', type: 'text', nullable: true, comment: '完整的请求参数（JSON）' })
+  requestParams: string;
 
-  @Column({ name: 'tccc_response', type: 'json', nullable: true, comment: 'TCCC完整响应' })
-  tcccResponse: any;
+  @Column({ name: 'response_params', type: 'text', nullable: true, comment: '完整的响应参数（JSON）' })
+  responseParams: string;
+
+  @Column({ name: 'request_id', type: 'varchar', length: 100, nullable: true, comment: '请求ID' })
+  requestId: string;
 
   @CreateDateColumn({ name: 'created_at', comment: '创建时间' })
   createdAt: Date;

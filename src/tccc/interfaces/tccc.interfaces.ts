@@ -93,3 +93,36 @@ export interface DescribeNumbersResponse {
   Numbers: NumberInfo[];
   RequestId: string;
 }
+
+/**
+ * 自动外呼任务被叫信息接口
+ */
+export interface AutoCalloutTaskCalleeInfo {
+  Callee: string;
+  State: number;
+  Sessions: string[];
+}
+
+/**
+ * 查询自动外呼任务详情请求参数接口
+ */
+export interface DescribeAutoCalloutTaskRequest {
+  SdkAppId: number;
+  TaskId: number;
+}
+
+/**
+ * 查询自动外呼任务详情响应接口
+ */
+export interface DescribeAutoCalloutTaskResponse {
+  Name: string;
+  Description: string;
+  NotBefore: number;
+  NotAfter: number;
+  Callers: string[];
+  Callees: AutoCalloutTaskCalleeInfo[];
+  IvrId?: number;
+  AIAgentId?: number;
+  State: number;
+  RequestId: string;
+}

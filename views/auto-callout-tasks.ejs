@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动外呼任务列表 - 健康管理系统</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    
+    <!-- 基础样式库 -->
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+        }
+
+        .main-content {
+            min-height: calc(100vh - 80px);
+            padding: 30px 20px;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 32px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-header h2 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #6c757d;
+            font-size: 15px;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+            padding: 28px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .task-card:hover {
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.25);
+            transform: translateY(-4px);
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .task-title {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .task-id {
+            font-size: 13px;
+            color: #8e9aaf;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        .task-id i {
+            color: #667eea;
+        }
+
+        .task-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .meta-item:hover {
+            transform: translateX(5px);
+            background: linear-gradient(135deg, #eef0ff 0%, #e6e9ff 100%);
+        }
+
+        .meta-item i {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            color: white;
+            margin-right: 16px;
+            font-size: 20px;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .meta-label {
+            font-size: 12px;
+            color: #8e9aaf;
+            margin-bottom: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .meta-value {
+            font-size: 15px;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+
+        .filter-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 28px;
+            margin-bottom: 30px;
+        }
+
+        .filter-card .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .filter-card .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 10px 16px;
+            transition: all 0.3s ease;
+        }
+
+        .filter-card .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-create {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-create:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+            color: white;
+        }
+
+        .btn-create i {
+            margin-right: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-outline-primary {
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 10px;
+            padding: 8px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .btn-outline-primary:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .pagination {
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .page-link {
+            border: none;
+            color: #667eea;
+            font-weight: 600;
+            border-radius: 8px;
+            margin: 0 4px;
+            transition: all 0.3s ease;
+        }
+
+        .page-link:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .page-item.active .page-link {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .empty-state-icon {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 30px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .empty-state-icon i {
+            font-size: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .empty-state h4 {
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            color: #8e9aaf;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        /* 任务详情弹窗样式 */
+        .task-detail-popup {
+            text-align: left;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 20px 24px;
+            margin: -16px -16px 20px -16px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .detail-header h3 {
+            margin: 0 0 6px 0;
+            font-size: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .detail-header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: white;
+            border-radius: 10px;
+            padding: 16px 12px;
+            text-align: center;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+        }
+
+        .stat-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+            border-color: #4f46e5;
+        }
+
+        .stat-box.success::before {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        }
+
+        .stat-box.danger::before {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .stat-box.warning::before {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .stat-box.info::before {
+            background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        .stat-box.secondary::before {
+            background: linear-gradient(90deg, #6b7280 0%, #4b5563 100%);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 6px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .task-detail-section {
+            background: white;
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .task-detail-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+        }
+
+        .task-detail-title i {
+            margin-right: 8px;
+            color: #4f46e5;
+            font-size: 16px;
+        }
+
+        .task-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .task-detail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 14px 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            min-height: 80px;
+            justify-content: center;
+        }
+
+        .task-detail-label {
+            font-size: 11px;
+            color: #6b7280;
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .task-detail-value {
+            font-size: 14px;
+            color: #111827;
+            font-weight: 600;
+            word-break: break-all;
+            text-align: center;
+        }
+
+        .phone-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .phone-tag {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.8px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .callees-table-wrapper {
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .callees-table {
+            width: 100%;
+            margin: 0;
+        }
+
+        .callees-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .callees-table thead th {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            text-align: center;
+        }
+
+        .callees-table tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        .callees-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .callees-table tbody td {
+            padding: 18px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .callees-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+            gap: 5px;
+        }
+
+        .session-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .session-count {
+            background: #4f46e5;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <%- include('header', { path: typeof path === 'string' ? path : '/auto-callout-tasks' }) %>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <!-- 页面标题 -->
+            <div class="page-header">
+                <div class="d-flex justify-content-between align-items-center" style="position: relative; z-index: 1;">
+                    <div>
+                        <h2 class="mb-1">自动外呼任务列表</h2>
+                        <p class="mb-0">管理和查看所有自动外呼任务</p>
+                    </div>
+                    <a href="/auto-callout-tasks/create" class="btn btn-create">
+                        <i class="fas fa-plus"></i>创建新任务
+                    </a>
+                </div>
+            </div>
+
+            <!-- 过滤器 -->
+            <div class="filter-card">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">任务名称</label>
+                        <input type="text" class="form-control" id="filterName" placeholder="搜索任务名称">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">任务ID</label>
+                        <input type="number" class="form-control" id="filterTaskId" placeholder="搜索任务ID">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">智能体ID</label>
+                        <input type="number" class="form-control" id="filterAiAgentId" placeholder="搜索智能体ID">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="loadTasks()">
+                            <i class="fas fa-search me-2"></i>搜索
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务列表 -->
+            <div id="tasksList"></div>
+
+            <!-- 分页 -->
+            <div class="pagination-container" id="paginationContainer"></div>
+        </div>
+    </div>
+
+    <!-- 基础脚本库 -->
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- SweetAlert2 通知系统 -->
+    <script src="/static/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+
+        // 页面加载时获取任务列表
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTasks();
+        });
+
+        // 加载任务列表
+        async function loadTasks(page = 1) {
+            currentPage = page;
+
+            try {
+                const params = new URLSearchParams({
+                    page: page,
+                    pageSize: pageSize,
+                });
+
+                // 添加过滤条件
+                const name = document.getElementById('filterName').value;
+                const taskId = document.getElementById('filterTaskId').value;
+                const aiAgentId = document.getElementById('filterAiAgentId').value;
+
+                if (name) params.append('name', name);
+                if (taskId) params.append('taskId', taskId);
+                if (aiAgentId) params.append('aiAgentId', aiAgentId);
+
+                const response = await fetch(`/auto-callout-tasks/api?${params}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    renderTasksList(result.data);
+                    renderPagination(result.total, page);
+                } else {
+                    throw new Error(result.message || '加载任务列表失败');
+                }
+            } catch (error) {
+                console.error('加载任务列表失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '加载失败',
+                    text: error.message || '无法加载任务列表',
+                });
+            }
+        }
+
+        // 渲染任务列表
+        function renderTasksList(tasks) {
+            const container = document.getElementById('tasksList');
+
+            if (!tasks || tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <h4>暂无任务</h4>
+                        <p>还没有创建任何自动外呼任务，点击下方按钮创建第一个任务</p>
+                        <a href="/auto-callout-tasks/create" class="btn btn-create">
+                            <i class="fas fa-plus"></i>创建第一个任务
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = tasks.map(task => {
+                const createdAt = new Date(task.createdAt).toLocaleString('zh-CN');
+                const notBefore = new Date(task.notBefore * 1000).toLocaleString('zh-CN');
+                
+                return `
+                    <div class="task-card">
+                        <div class="task-header">
+                            <div>
+                                <h3 class="task-title">${escapeHtml(task.name)}</h3>
+                                <div class="task-id">
+                                    <i class="fas fa-tag me-1"></i>
+                                    任务ID: ${task.taskId}
+                                    ${task.requestId ? `| 请求ID: ${task.requestId}` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${task.description ? `
+                            <div class="mb-3">
+                                <small class="text-muted">${escapeHtml(task.description)}</small>
+                            </div>
+                        ` : ''}
+
+                        <div class="task-meta">
+                            <div class="meta-item">
+                                <i class="fas fa-phone"></i>
+                                <div>
+                                    <div class="meta-label">拨打数量</div>
+                                    <div class="meta-value">${task.callCount} 个号码</div>
+                                </div>
+                            </div>
+
+                            ${task.aiAgentId ? `
+                                <div class="meta-item">
+                                    <i class="fas fa-robot"></i>
+                                    <div>
+                                        <div class="meta-label">智能体ID</div>
+                                        <div class="meta-value">${task.aiAgentId}</div>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${task.ivrId ? `
+                                <div class="meta-item">
+                                    <i class="fas fa-sitemap"></i>
+                                    <div>
+                                        <div class="meta-label">IVR ID</div>
+                                        <div class="meta-value">${task.ivrId}</div>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div class="meta-item">
+                                <i class="fas fa-redo"></i>
+                                <div>
+                                    <div class="meta-label">尝试次数</div>
+                                    <div class="meta-value">${task.tries} 次</div>
+                                </div>
+                            </div>
+
+                            <div class="meta-item">
+                                <i class="fas fa-clock"></i>
+                                <div>
+                                    <div class="meta-label">任务开始时间</div>
+                                    <div class="meta-value">${notBefore}</div>
+                                </div>
+                            </div>
+
+                            <div class="meta-item">
+                                <i class="fas fa-calendar-plus"></i>
+                                <div>
+                                    <div class="meta-label">创建时间</div>
+                                    <div class="meta-value">${createdAt}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-end gap-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewTaskDetail(${task.id})">
+                                <i class="fas fa-eye me-1"></i>查看详情
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html;
+        }
+
+        // 渲染分页
+        function renderPagination(total, currentPage) {
+            const totalPages = Math.ceil(total / pageSize);
+            const container = document.getElementById('paginationContainer');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '<nav><ul class="pagination">';
+
+            // 上一页
+            html += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="loadTasks(${currentPage - 1}); return false;">上一页</a>
+                </li>
+            `;
+
+            // 页码
+            const showPages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(showPages / 2));
+            let endPage = Math.min(totalPages, startPage + showPages - 1);
+
+            if (endPage - startPage < showPages - 1) {
+                startPage = Math.max(1, endPage - showPages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="loadTasks(${i}); return false;">${i}</a>
+                    </li>
+                `;
+            }
+
+            // 下一页
+            html += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="loadTasks(${currentPage + 1}); return false;">下一页</a>
+                </li>
+            `;
+
+            html += '</ul></nav>';
+            container.innerHTML = html;
+        }
+
+        // 查看任务详情
+        async function viewTaskDetail(id) {
+            try {
+                // 显示加载中提示
+                Swal.fire({
+                    title: '加载中...',
+                    html: '正在获取任务详情',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // 获取本地任务数据
+                const localResponse = await fetch(`/auto-callout-tasks/api/${id}`);
+                const localResult = await localResponse.json();
+
+                if (!localResult.success) {
+                    throw new Error(localResult.message || '加载任务详情失败');
+                }
+
+                const task = localResult.data;
+
+                // 调用TCCC接口获取详细的任务执行信息
+                const tcccResponse = await fetch(`/tccc/auto-callout-task/${task.taskId}`);
+                
+                if (!tcccResponse.ok) {
+                    throw new Error('无法获取任务详情，请检查任务ID是否正确');
+                }
+                
+                const tcccTaskDetail = await tcccResponse.json();
+
+                // 渲染任务详情
+                renderTaskDetailModal(task, tcccTaskDetail);
+            } catch (error) {
+                console.error('加载任务详情失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '加载失败',
+                    text: error.message || '无法加载任务详情',
+                });
+            }
+        }
+
+        // 渲染任务详情弹窗
+        function renderTaskDetailModal(task, detail) {
+            // 格式化时间
+            const notBefore = new Date(detail.NotBefore * 1000).toLocaleString('zh-CN');
+            const notAfter = detail.NotAfter ? new Date(detail.NotAfter * 1000).toLocaleString('zh-CN') : '未设置';
+
+            // 被叫号码状态映射
+            const calleeStateMap = {
+                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-circle', class: 'secondary' },
+                1: { text: '已接听', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle', class: 'success' },
+                2: { text: '未接听', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-times-circle', class: 'danger' },
+                3: { text: '呼叫中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-phone', class: 'info' },
+                4: { text: '待重试', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-redo', class: 'warning' }
+            };
+
+            // 任务状态映射（根据腾讯云TCCC文档）
+            const taskStateMap = {
+                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
+                1: { text: '运行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
+                2: { text: '已完成', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
+                3: { text: '结束中', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-spinner' },
+                4: { text: '已终止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' }
+            };
+
+            // 获取任务状态信息
+            const taskState = taskStateMap[detail.State] || { text: '未知状态', color: '#6c757d', bgColor: '#e2e3e5', icon: 'fa-question-circle' };
+
+            // 统计各状态数量
+            const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+            let totalSessions = 0;
+            detail.Callees.forEach(callee => {
+                stats[callee.State] = (stats[callee.State] || 0) + 1;
+                totalSessions += (callee.Sessions?.length || 0);
+            });
+
+            const totalCallees = detail.Callees.length;
+
+            // 构建HTML
+            const detailHtml = `
+                <div class="task-detail-popup">
+                    <!-- 头部 -->
+                    <div class="detail-header">
+                        <h3>${escapeHtml(detail.Name || '未命名任务')}</h3>
+                        <p>${escapeHtml(detail.Description || '暂无描述')}</p>
+                    </div>
+
+                    <!-- 统计卡片 -->
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">总号码数</div>
+                            <div class="stat-value">${totalCallees}</div>
+                        </div>
+                        <div class="stat-box success">
+                            <div class="stat-label">已接听</div>
+                            <div class="stat-value">${stats[1]}</div>
+                        </div>
+                        <div class="stat-box danger">
+                            <div class="stat-label">未接听</div>
+                            <div class="stat-value">${stats[2]}</div>
+                        </div>
+                        <div class="stat-box info">
+                            <div class="stat-label">呼叫中</div>
+                            <div class="stat-value">${stats[3]}</div>
+                        </div>
+                        <div class="stat-box warning">
+                            <div class="stat-label">待重试</div>
+                            <div class="stat-value">${stats[4]}</div>
+                        </div>
+                        <div class="stat-box secondary">
+                            <div class="stat-label">初始状态</div>
+                            <div class="stat-value">${stats[0]}</div>
+                        </div>
+                    </div>
+
+                    <!-- 基本信息 -->
+                    <div class="task-detail-section">
+                        <div class="task-detail-title">
+                            <i class="fas fa-info-circle"></i>
+                            基本信息
+                        </div>
+                        <div class="task-detail-grid">
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">任务ID</div>
+                                <div class="task-detail-value">${task.taskId || '-'}</div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">任务状态</div>
+                                <div class="task-detail-value">
+                                    <span class="status-badge" style="background: ${taskState.bgColor}; color: ${taskState.color}; display: inline-flex;">
+                                        <i class="fas ${taskState.icon}"></i>
+                                        ${taskState.text}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">总会话数</div>
+                                <div class="task-detail-value">${totalSessions}</div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">任务开始时间</div>
+                                <div class="task-detail-value">${notBefore}</div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">任务结束时间</div>
+                                <div class="task-detail-value">${notAfter}</div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">尝试次数</div>
+                                <div class="task-detail-value">${detail.Tries || 1}次</div>
+                            </div>
+                            <div class="task-detail-item">
+                                <div class="task-detail-label">请求ID</div>
+                                <div class="task-detail-value" style="font-size: 12px; word-break: break-all;">${detail.RequestId || '未设置'}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 主叫号码 -->
+                    <div class="task-detail-section">
+                        <div class="task-detail-title">
+                            <i class="fas fa-phone-volume"></i>
+                            主叫号码
+                        </div>
+                        <div class="phone-tags">
+                            ${detail.Callers.map(caller => `
+                                <span class="phone-tag">${escapeHtml(caller)}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 被叫号码详情 -->
+                    <div class="task-detail-section">
+                        <div class="task-detail-title">
+                            <i class="fas fa-phone-alt"></i>
+                            被叫号码详情 (${totalCallees})
+                        </div>
+                        <div class="callees-table-wrapper">
+                            <table class="callees-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 15%;">序号</th>
+                                        <th style="width: 40%;">被叫号码</th>
+                                        <th style="width: 25%;">状态</th>
+                                        <th style="width: 20%;">会话数</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${detail.Callees.map((callee, index) => {
+                                        const state = calleeStateMap[callee.State] || calleeStateMap[0];
+                                        const sessionCount = callee.Sessions?.length || 0;
+                                        return `
+                                            <tr>
+                                                <td><strong>#${index + 1}</strong></td>
+                                                <td style="font-family: 'Courier New', monospace; font-weight: 600; font-size: 18px; color: #1f2937;">${escapeHtml(callee.Callee)}</td>
+                                                <td>
+                                                    <span class="status-badge" style="background: ${state.bgColor}; color: ${state.color};">
+                                                        <i class="fas ${state.icon}"></i>
+                                                        ${state.text}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    ${sessionCount > 0 
+                                                        ? `<span class="session-count">${sessionCount}</span>` 
+                                                        : '<span style="color: #adb5bd;">0</span>'}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            Swal.fire({
+                html: detailHtml,
+                width: '1100px',
+                showConfirmButton: true,
+                confirmButtonText: '关闭',
+                confirmButtonColor: '#4f46e5',
+                showClass: {
+                    popup: 'animate__animated animate__fadeInDown animate__faster'
+                },
+                hideClass: {
+                    popup: 'animate__animated animate__fadeOutUp animate__faster'
+                },
+                customClass: {
+                    container: 'task-detail-container',
+                    popup: 'task-detail-popup-wrapper'
+                },
+                padding: '16px'
+            });
+        }
+
+        // HTML转义函数
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text ? text.replace(/[&<>"']/g, m => map[m]) : '';
+        }
+    </script>
+</body>
+</html>
+

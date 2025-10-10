@@ -1,280 +1,118 @@
 import {
   Controller,
-  Post,
   Get,
-  Delete,
+  Post,
   Body,
   Param,
   Query,
+  ParseIntPipe,
+  ValidationPipe,
+  Render,
   Req,
   HttpException,
   HttpStatus,
-  Logger,
-  ParseIntPipe,
 } from '@nestjs/common';
 import { AutoCalloutTaskService } from '../services/auto-callout-task.service';
-import { TcccService } from '../../tccc/tccc.service';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
-import { CreateAutoCalloutTaskRequest } from '../../tccc/interfaces/tccc.interfaces';
 
 /**
  * 自动外呼任务控制器
- * 提供任务的创建、查询、删除等接口
+ * 提供自动外呼任务的创建和查询功能
  */
 @Controller('auto-callout-tasks')
 export class AutoCalloutTaskController {
-  private readonly logger = new Logger(AutoCalloutTaskController.name);
+  constructor(private readonly autoCalloutTaskService: AutoCalloutTaskService) {}
 
-  constructor(
-    private readonly autoCalloutTaskService: AutoCalloutTaskService,
-    private readonly tcccService: TcccService,
-  ) {}
+  /**
+   * 渲染自动外呼任务列表页面
+   */
+  @Get()
+  @Render('auto-callout-tasks')
+  async renderListPage(@Req() req: any): Promise<any> {
+    return {
+      session: req.session,
+      path: '/auto-callout-tasks',
+    };
+  }
+
+  /**
+   * 渲染创建自动外呼任务页面
+   */
+  @Get('create')
+  @Render('auto-callout-tasks-create')
+  async renderCreatePage(@Req() req: any): Promise<any> {
+    return {
+      session: req.session,
+      path: '/auto-callout-tasks/create',
+    };
+  }
 
   /**
    * 创建自动外呼任务
-   * 调用TCCC服务创建任务，并保存任务信息到数据库
    */
-  @Post()
-  async createTask(@Body() createTaskDto: CreateAutoCalloutTaskDto, @Req() req: any) {
+  @Post('api')
+  async create(@Body(ValidationPipe) createDto: CreateAutoCalloutTaskDto): Promise<any> {
     try {
-      // 检查用户登录状态
-      const userId = req.session?.userId;
-      if (!userId) {
-        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const { callees, callers, ivrId, aiAgentId, ...restParams } = createTaskDto;
-
-      // 参数验证
-      if (!callees || callees.length === 0) {
-        throw new HttpException('被叫号码列表不能为空', HttpStatus.BAD_REQUEST);
-      }
-
-      if (!callers || callers.length === 0) {
-        throw new HttpException('主叫号码列表不能为空', HttpStatus.BAD_REQUEST);
-      }
-
-      if (!ivrId && !aiAgentId) {
-        throw new HttpException('IvrId 或 AIAgentId 必须提供其中一个', HttpStatus.BAD_REQUEST);
-      }
-
-      // 构造TCCC请求参数
-      const tcccRequest: Omit<CreateAutoCalloutTaskRequest, 'SdkAppId'> = {
-        Callees: callees,
-        Callers: callers,
-        IvrId: ivrId,
-        AIAgentId: aiAgentId,
-        Name: restParams.name,
-        Description: restParams.description,
-        NotBefore: restParams.notBefore || Math.floor(Date.now() / 1000),
-        NotAfter: restParams.notAfter,
-        Tries: restParams.tries || 1,
-        Variables: restParams.variables,
-        UUI: restParams.uui,
-        CalleeAttributes: restParams.calleeAttributes,
-        TimeZone: restParams.timeZone,
-        AvailableTime: restParams.availableTime,
-      };
-
-      this.logger.log(`用户 ${userId} 开始创建自动外呼任务: ${restParams.name}`);
-
-      // 调用TCCC服务创建任务
-      const tcccResponse = await this.tcccService.createAutoCalloutTask(tcccRequest);
-
-      // 保存任务到数据库
-      const savedTask = await this.autoCalloutTaskService.saveTask(
-        createTaskDto,
-        tcccResponse,
-        userId,
-      );
-
-      this.logger.log(`自动外呼任务创建成功，任务ID: ${savedTask.id}, TCCC任务ID: ${tcccResponse.TaskId}`);
-
+      const task = await this.autoCalloutTaskService.create(createDto);
       return {
         success: true,
-        message: '自动外呼任务创建成功',
-        data: {
-          taskId: savedTask.id,
-          tcccTaskId: tcccResponse.TaskId,
-          taskName: savedTask.taskName,
-          createdAt: savedTask.createdAt,
-        },
-        tcccResponse,
+        message: '创建自动外呼任务成功',
+        data: task,
       };
     } catch (error) {
-      this.logger.error(`创建自动外呼任务失败: ${error.message}`, error.stack);
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
       throw new HttpException(
         {
           success: false,
           message: error.message || '创建自动外呼任务失败',
-          code: error.code || 'INTERNAL_ERROR',
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
 
   /**
-   * 查询任务列表（分页）
+   * 查询自动外呼任务列表
    */
-  @Get()
-  async getTasks(@Query() queryDto: QueryAutoCalloutTaskDto, @Req() req: any) {
+  @Get('api')
+  async findAll(@Query(ValidationPipe) queryDto: QueryAutoCalloutTaskDto): Promise<any> {
     try {
-      // 检查用户登录状态
-      const userId = req.session?.userId;
-      if (!userId) {
-        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      // 如果没有指定创建人，则只查询当前用户的任务
-      if (!queryDto.createdBy) {
-        queryDto.createdBy = userId;
-      }
-
-      const result = await this.autoCalloutTaskService.findTasksWithPagination(queryDto);
-
+      const result = await this.autoCalloutTaskService.findAll(queryDto);
       return {
         success: true,
-        message: '查询任务列表成功',
-        ...result,
+        data: result.data,
+        total: result.total,
+        page: queryDto.page || 1,
+        pageSize: queryDto.pageSize || 10,
       };
     } catch (error) {
-      this.logger.error(`查询任务列表失败: ${error.message}`, error.stack);
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
       throw new HttpException(
         {
           success: false,
-          message: error.message || '查询任务列表失败',
+          message: error.message || '查询自动外呼任务列表失败',
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
 
   /**
-   * 根据ID查询单个任务
+   * 根据ID查询自动外呼任务
    */
-  @Get(':id')
-  async getTaskById(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+  @Get('api/:id')
+  async findOne(@Param('id', ParseIntPipe) id: number): Promise<any> {
     try {
-      // 检查用户登录状态
-      const userId = req.session?.userId;
-      if (!userId) {
-        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const task = await this.autoCalloutTaskService.findTaskById(id);
-
-      // 检查任务所有权
-      if (task.createdBy !== userId) {
-        throw new HttpException('无权访问该任务', HttpStatus.FORBIDDEN);
-      }
-
+      const task = await this.autoCalloutTaskService.findOne(id);
       return {
         success: true,
-        message: '查询任务成功',
         data: task,
       };
     } catch (error) {
-      this.logger.error(`查询任务失败: ${error.message}`, error.stack);
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
       throw new HttpException(
         {
           success: false,
-          message: error.message || '查询任务失败',
+          message: error.message || '查询自动外呼任务失败',
         },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  /**
-   * 删除任务
-   */
-  @Delete(':id')
-  async deleteTask(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
-    try {
-      // 检查用户登录状态
-      const userId = req.session?.userId;
-      if (!userId) {
-        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const task = await this.autoCalloutTaskService.findTaskById(id);
-
-      // 检查任务所有权
-      if (task.createdBy !== userId) {
-        throw new HttpException('无权删除该任务', HttpStatus.FORBIDDEN);
-      }
-
-      await this.autoCalloutTaskService.deleteTask(id);
-
-      return {
-        success: true,
-        message: '删除任务成功',
-      };
-    } catch (error) {
-      this.logger.error(`删除任务失败: ${error.message}`, error.stack);
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
-      throw new HttpException(
-        {
-          success: false,
-          message: error.message || '删除任务失败',
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  /**
-   * 获取当前用户的任务统计
-   */
-  @Get('stats/summary')
-  async getTaskStats(@Req() req: any) {
-    try {
-      // 检查用户登录状态
-      const userId = req.session?.userId;
-      if (!userId) {
-        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const stats = await this.autoCalloutTaskService.getTaskStatsByUser(userId);
-
-      return {
-        success: true,
-        message: '获取任务统计成功',
-        data: stats,
-      };
-    } catch (error) {
-      this.logger.error(`获取任务统计失败: ${error.message}`, error.stack);
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
-      throw new HttpException(
-        {
-          success: false,
-          message: error.message || '获取任务统计失败',
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }

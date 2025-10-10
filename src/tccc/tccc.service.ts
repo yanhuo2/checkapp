@@ -7,6 +7,7 @@ import {
   CreateAutoCalloutTaskResponse,
   DescribeNumbersResponse,
   NumberInfo,
+  DescribeAutoCalloutTaskResponse,
 } from "./interfaces/tccc.interfaces";
 
 /**
@@ -174,6 +175,31 @@ export class TcccService {
       return availableNumbers;
     } catch (error) {
       this.logger.error(`获取可用号码失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 查询自动外呼任务详情
+   */
+  async describeAutoCalloutTask(taskId: number): Promise<DescribeAutoCalloutTaskResponse> {
+    try {
+      this.logger.log(`开始查询自动外呼任务详情，TaskId: ${taskId}`);
+
+      const client = this.createCccClient();
+      const params = {
+        SdkAppId: parseInt(this.config.sdkAppId),
+        TaskId: taskId,
+      };
+
+      this.logger.debug(`调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`);
+
+      const response = await client.DescribeAutoCalloutTask(params);
+      this.logger.log(`自动外呼任务详情查询成功，TaskId: ${taskId}`);
+
+      return response;
+    } catch (error) {
+      this.logger.error(`查询自动外呼任务详情失败: ${error.message}`, error.stack);
       throw error;
     }
   }

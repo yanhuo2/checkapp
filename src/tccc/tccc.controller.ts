@@ -1,10 +1,11 @@
-import { Controller, Post, Get, Body, Req, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { Controller, Post, Get, Body, Req, Param, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { TcccService } from './tccc.service';
 import { 
   CreateSDKLoginTokenResponse,
   CreateAutoCalloutTaskRequest,
   CreateAutoCalloutTaskResponse,
   NumberInfo,
+  DescribeAutoCalloutTaskResponse,
 } from './interfaces/tccc.interfaces';
 import {
   CreateTokenDto,
@@ -228,6 +229,41 @@ export class TcccController {
       return await this.tcccService.getAvailableCallers();
     } catch (error) {
       this.logger.error(`获取可用号码失败: ${error.message}`, error.stack);
+
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        {
+          message: error.message,
+          code: error.code || 'TCCC_ERROR',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 查询自动外呼任务详情
+   */
+  @Get('auto-callout-task/:taskId')
+  async describeAutoCalloutTask(@Param('taskId') taskId: string, @Req() req: any): Promise<DescribeAutoCalloutTaskResponse> {
+    try {
+      // 检查用户登录状态
+      const userId = req.session?.userId;
+      if (!userId) {
+        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
+      }
+
+      const taskIdNumber = parseInt(taskId);
+      if (isNaN(taskIdNumber)) {
+        throw new HttpException('无效的任务ID', HttpStatus.BAD_REQUEST);
+      }
+
+      return await this.tcccService.describeAutoCalloutTask(taskIdNumber);
+    } catch (error) {
+      this.logger.error(`查询自动外呼任务详情失败: ${error.message}`, error.stack);
 
       if (error instanceof HttpException) {
         throw error;
