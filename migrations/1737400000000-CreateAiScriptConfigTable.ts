@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner, Table, Index, TableForeignKey } from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableIndex, TableForeignKey } from 'typeorm';
 
 export class CreateAiScriptConfigTable1737400000000 implements MigrationInterface {
   name = 'CreateAiScriptConfigTable1737400000000';
@@ -58,17 +58,25 @@ export class CreateAiScriptConfigTable1737400000000 implements MigrationInterfac
     // 创建索引
     await queryRunner.createIndex(
       'Ai_Script_Config',
-      new Index('idx_config_type', ['config_type']),
+      new TableIndex({
+        name: 'idx_config_type',
+        columnNames: ['config_type'],
+      }),
     );
 
     await queryRunner.createIndex(
       'Ai_Script_Config',
-      new Index('idx_followup_type_id', ['followup_type_id']),
+      new TableIndex({
+        name: 'idx_followup_type_id',
+        columnNames: ['followup_type_id'],
+      }),
     );
 
     await queryRunner.createIndex(
       'Ai_Script_Config',
-      new Index('uk_config_type_followup_type', ['config_type', 'followup_type_id'], {
+      new TableIndex({
+        name: 'uk_config_type_followup_type',
+        columnNames: ['config_type', 'followup_type_id'],
         isUnique: true,
       }),
     );

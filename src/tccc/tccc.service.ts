@@ -117,6 +117,34 @@ export class TcccService {
   }
 
   /**
+   * 让座席下线
+   * @param userId 座席用户ID
+   */
+  async stopStaffStatus(userId: string): Promise<void> {
+    try {
+      if (!userId) {
+        throw new Error('座席用户ID不能为空');
+      }
+
+      const client = this.createCccClient();
+      const params = {
+        SdkAppId: +this.config.sdkAppId,
+        SeatUserId: userId,
+      };
+
+      this.logger.log(`让座席 ${userId} 下线`);
+      
+      await client.StopStaffStatusSession(params);
+      
+      this.logger.log(`座席 ${userId} 已成功下线`);
+    } catch (error) {
+      this.logger.error(`座席 ${userId} 下线失败: ${error.message}`, error.stack);
+      // 不抛出错误，避免影响座席释放流程
+      // 因为即使 TCCC API 调用失败，我们仍需要释放座席池中的资源
+    }
+  }
+
+  /**
    * 验证 TCCC 配置是否完整
    */
   validateConfig(): boolean {

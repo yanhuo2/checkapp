@@ -1,5 +1,6 @@
 import { Controller, Post, Get, Body, Req, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { TcccService, CreateSDKLoginTokenResponse } from './tccc.service';
+import { TcccSeatPoolService } from './tccc-seat-pool.service';
 import { UserService } from '../user/user.service';
 
 /**
@@ -20,6 +21,7 @@ export class TcccController {
   constructor(
     private readonly tcccService: TcccService,
     private readonly userService: UserService,
+    private readonly seatPoolService: TcccSeatPoolService,
   ) {}
 
   /**
@@ -87,15 +89,34 @@ export class TcccController {
         throw new HttpException('无法获取用户信息，请先登录', HttpStatus.UNAUTHORIZED);
       }
 
-      // 根据用户ID获取座席ID
-      const tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
-      
-      if (!tcccUserId) {
+      // 检查用户是否有呼出权限
+      const user = await this.userService.findOne(sessionUserId);
+      if (!user) {
+        throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
+      }
+
+      if (!user.canCallOut) {
         throw new HttpException({
-          errMsg: '用户未绑定TCCC座席ID，请联系管理员配置',
-          code: 'TcccUserIdNotFound',
-          type: 'UserConfigError',
-        }, HttpStatus.BAD_REQUEST);
+          errMsg: '您没有呼出权限，请联系管理员开通',
+          code: 'NoCallOutPermission',
+          type: 'PermissionDenied',
+        }, HttpStatus.FORBIDDEN);
+      }
+
+      // 优先尝试从座席池分配座席
+      let tcccUserId = await this.seatPoolService.allocateSeat(sessionUserId);
+      
+      // 如果座席池没有可用座席，尝试使用用户绑定的座席ID（兼容旧逻辑）
+      if (!tcccUserId) {
+        tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
+        
+        if (!tcccUserId) {
+          throw new HttpException({
+            errMsg: '当前没有可用座席，请稍后再试或联系管理员',
+            code: 'NoAvailableSeat',
+            type: 'ResourceUnavailable',
+          }, HttpStatus.SERVICE_UNAVAILABLE);
+        }
       }
       
       if (!this.tcccService.validateConfig()) {
@@ -106,6 +127,7 @@ export class TcccController {
         }, HttpStatus.INTERNAL_SERVER_ERROR);
       }
 
+      this.logger.log(`用户 ${sessionUserId} 使用座席 ${tcccUserId} 登录TCCC`);
       return await this.tcccService.createSDKLoginToken(tcccUserId);
     } catch (error) {
       this.logger.error(`TCCC 登录失败: ${error.message}`, error.stack);
@@ -147,5 +169,49 @@ export class TcccController {
       timestamp: new Date().toISOString(),
       tcccConfigValid: this.tcccService.validateConfig(),
     };
+  }
+
+  /**
+   * 用户挂断时释放座席
+   */
+  @Post('release-seat')
+  async releaseSeat(@Req() req: any) {
+    try {
+      const sessionUserId = req.session?.userId;
+      
+      if (!sessionUserId) {
+        throw new HttpException('无法获取用户信息，请先登录', HttpStatus.UNAUTHORIZED);
+      }
+
+      const released = await this.seatPoolService.releaseSeat(sessionUserId);
+      
+      if (released) {
+        this.logger.log(`用户 ${sessionUserId} 释放座席成功`);
+        return {
+          success: true,
+          message: '座席释放成功',
+        };
+      } else {
+        return {
+          success: false,
+          message: '用户未占用座席',
+        };
+      }
+    } catch (error) {
+      this.logger.error(`释放座席失败: ${error.message}`, error.stack);
+      
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        {
+          success: false,
+          message: '释放座席失败',
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 }

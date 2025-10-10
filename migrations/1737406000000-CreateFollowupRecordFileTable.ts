@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner, Table, Index } from "typeorm";
+import { MigrationInterface, QueryRunner, Table, TableIndex } from "typeorm";
 
 export class CreateFollowupRecordFileTable1737406000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -85,12 +85,18 @@ export class CreateFollowupRecordFileTable1737406000000 implements MigrationInte
     // 创建索引
     await queryRunner.createIndex(
       "Followup_Record_File",
-      new Index("IDX_followup_record_file_record_id", ["record_id"])
+      new TableIndex({
+        name: "IDX_followup_record_file_record_id",
+        columnNames: ["record_id"],
+      })
     );
 
     await queryRunner.createIndex(
       "Followup_Record_File",
-      new Index("IDX_followup_record_file_upload_time", ["upload_time"])
+      new TableIndex({
+        name: "IDX_followup_record_file_upload_time",
+        columnNames: ["upload_time"],
+      })
     );
   }
 

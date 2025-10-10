@@ -13,9 +13,11 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD || 'G3nt00567@',
   database: process.env.DB_DATABASE || 'check_in_app',
   entities: [__dirname + '/src/**/*.entity{.ts,.js}'],
-  migrations: [__dirname + '/migrations/**/*{.ts,.js}'],
+  migrations: [__dirname + '/migrations/*{.ts,.js}'],
   synchronize: false,
   logging: process.env.NODE_ENV !== 'production',
   charset: 'utf8mb4',
   timezone: '+08:00',
+  // 使用 mysql2 驱动解决认证问题
+  driver: require('mysql2'),
 }); 

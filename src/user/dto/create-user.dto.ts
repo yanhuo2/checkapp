@@ -95,4 +95,22 @@ export class CreateUserDto {
   @IsString()
   @IsOptional()
   tcccUserId?: string;
+
+  @ApiProperty({
+    description: '是否允许呼出',
+    required: false,
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  canCallOut?: boolean;
+
+  @ApiProperty({
+    description: '是否允许呼入',
+    required: false,
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  canReceiveCall?: boolean;
 }
