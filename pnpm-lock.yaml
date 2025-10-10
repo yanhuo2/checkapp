@@ -113,6 +113,9 @@ importers:
       swagger-ui-express:
         specifier: ^5.0.1
         version: 5.0.1(express@4.21.2)
+      sweetalert2:
+        specifier: ^11.25.0
+        version: 11.25.0
       tencentcloud-sdk-nodejs:
         specifier: ^4.1.103
         version: 4.1.103(encoding@0.1.13)
@@ -3570,6 +3573,9 @@ packages:
     engines: {node: '>= v0.10.32'}
     peerDependencies:
       express: '>=4.0.0 || >=5.0.0-beta'
+
+  sweetalert2@11.25.0:
+    resolution: {integrity: sha512-9eDRscWO7SpuTsaFJ1Q0hd3e7MYhYjAE6RmK/cVj3utPekr5ZKLNkV3OWiTmkWJpfaK8LMbx1aYuCoUPPxDVNQ==}
 
   symbol-observable@4.0.0:
     resolution: {integrity: sha512-b19dMThMV4HVFynSAM1++gBHAbk2Tc/osgLIBZMKsyqh34jb2e8Os7T6ZW/Bt3pJFdBTd2JwAnAAEQV7rSNvcQ==}
@@ -8017,6 +8023,8 @@ snapshots:
     dependencies:
       express: 4.21.2
       swagger-ui-dist: 5.20.0
+
+  sweetalert2@11.25.0: {}
 
   symbol-observable@4.0.0: {}
 
