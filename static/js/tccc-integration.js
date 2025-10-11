@@ -185,11 +185,21 @@ class TCCCIntegration {
         this.tcccInstance.on('onCallEnd', (callInfo) => {
             console.log('呼叫结束:', callInfo);
             this.emit('callEnd', callInfo);
+            
+            // 通话结束后释放座席
+            this.releaseSeat().catch(error => {
+                console.error('释放座席失败:', error);
+            });
         });
 
         this.tcccInstance.on('sessionEnded', (callInfo) => {
             console.log('✅ 会话结束', callInfo);
             this.emit('sessionEnded', callInfo);
+            
+            // 会话结束后也释放座席，确保座席被正确释放
+            this.releaseSeat().catch(error => {
+                console.error('释放座席失败:', error);
+            });
         });
 
         // 监听呼叫接通
@@ -262,6 +272,40 @@ class TCCCIntegration {
     }
 
     /**
+     * 释放座席
+     * 在通话结束后调用此方法，释放后端座席池中的资源
+     */
+    async releaseSeat() {
+        try {
+            console.log('正在释放座席...');
+            
+            const response = await fetch('/tccc/release-seat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error(`释放座席请求失败: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                console.log('座席释放成功');
+            } else {
+                console.warn('座席释放失败:', result.message);
+            }
+            
+            return result.success;
+        } catch (error) {
+            console.error('释放座席时发生错误:', error);
+            throw error;
+        }
+    }
+
+    /**
      * 获取当前状态
      */
     getCurrentStatus() {
@@ -322,7 +366,14 @@ class TCCCIntegration {
     /**
      * 销毁实例
      */
-    destroy() {
+    async destroy() {
+        // 先释放座席
+        try {
+            await this.releaseSeat();
+        } catch (error) {
+            console.error('销毁时释放座席失败:', error);
+        }
+
         if (this.statusMonitor) {
             clearInterval(this.statusMonitor);
             this.statusMonitor = null;
@@ -363,6 +414,32 @@ window.initializeTCCC = (options) => window.tcccIntegration.initialize(options);
 window.makeTCCCCall = (phoneNumber, options) => window.tcccIntegration.makeOutboundCall(phoneNumber, options);
 window.getTCCCStatus = () => window.tcccIntegration.getCurrentStatus();
 window.getTCCCStatusText = () => window.tcccIntegration.getStatusText();
+
+// 页面卸载时释放座席
+window.addEventListener('beforeunload', () => {
+    if (window.tcccIntegration && window.tcccIntegration.isInitialized) {
+        // 使用同步的方式发送请求，确保在页面卸载前完成
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/tccc/release-seat', false); // 同步请求
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        try {
+            xhr.send();
+            console.log('页面卸载时已释放座席');
+        } catch (error) {
+            console.error('页面卸载时释放座席失败:', error);
+        }
+    }
+});
+
+// 页面隐藏时也尝试释放座席
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && window.tcccIntegration && window.tcccIntegration.isInitialized) {
+        // 使用 sendBeacon API，更可靠
+        const data = new Blob([JSON.stringify({})], { type: 'application/json' });
+        navigator.sendBeacon('/tccc/release-seat', data);
+        console.log('页面隐藏时已释放座席');
+    }
+});
 
 // 导出模块（如果在模块环境中）
 if (typeof module !== 'undefined' && module.exports) {
