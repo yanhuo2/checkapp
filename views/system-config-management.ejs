@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统配置管理</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/libs/font-awesome/all.min.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        .category-tabs {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .category-btn {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem;
+            background: white;
+            color: #495057;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .category-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .category-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+        }
+
+        .config-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .config-card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .config-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .config-key {
+            font-size: 0.875rem;
+            color: #6c757d;
+            font-family: 'Courier New', monospace;
+            margin-left: 0.5rem;
+        }
+
+        .config-description {
+            font-size: 0.875rem;
+            color: #7f8c8d;
+            margin-bottom: 1rem;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            transition: all 0.3s ease;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .config-input.sensitive {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+
+        .badge-custom {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+
+        .badge-sensitive {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .badge-public {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-type {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-save-all {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-save-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .search-input {
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 0.9375rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .fixed-save-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 引入导航栏 -->
+    <%- include('header') %>
+    
+    <div class="container-fluid py-4">
+        <!-- 页面头部 -->
+        <div class="page-header text-center">
+            <div class="container">
+                <h1><i class="fas fa-cog"></i> 系统配置管理</h1>
+                <p>集中管理系统各项配置参数</p>
+            </div>
+        </div>
+
+        <div class="container">
+            <!-- 搜索框 -->
+            <div class="search-box">
+                <div style="position: relative;">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="searchInput" class="search-input" placeholder="搜索配置项（键名或标签）...">
+                </div>
+            </div>
+
+            <!-- 分类选项卡 -->
+            <div class="category-tabs" id="categoryTabs">
+                <button class="category-btn active" data-category="all">
+                    <i class="fas fa-th-large"></i> 全部配置
+                </button>
+            </div>
+
+            <!-- 配置列表 -->
+            <div id="configList">
+                <div class="empty-state">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>加载配置中...</p>
+                </div>
+            </div>
+
+            <!-- 固定保存按钮 -->
+            <div class="fixed-save-btn" style="display: none;" id="fixedSaveBtn">
+                <button class="btn btn-save-all btn-lg" onclick="saveAllConfigs()">
+                    <i class="fas fa-save"></i> 保存所有更改
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+            <p class="mt-3 mb-0">处理中，请稍候...</p>
+        </div>
+    </div>
+
+    <script src="/static/js/jquery-3.6.0.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let allConfigs = [];
+        let allCategories = [];
+        let currentCategory = 'all';
+        let modifiedConfigs = new Map();
+
+        // 分类标签映射
+        const categoryLabels = {
+            'system': '系统基础',
+            'organization': '机构信息',
+            'ai': 'AI服务',
+            'tccc': 'TCCC外呼',
+            'followup': '随访配置',
+            'data_sync': '数据同步',
+            'security': '安全配置',
+            'upload': '文件上传',
+            'ui': '界面显示'
+        };
+
+        // 分类图标映射
+        const categoryIcons = {
+            'system': 'fa-cog',
+            'organization': 'fa-hospital',
+            'ai': 'fa-robot',
+            'tccc': 'fa-phone',
+            'followup': 'fa-tasks',
+            'data_sync': 'fa-sync',
+            'security': 'fa-shield-alt',
+            'upload': 'fa-upload',
+            'ui': 'fa-palette'
+        };
+
+        // 页面加载时初始化
+        $(document).ready(function() {
+            loadCategories();
+            loadConfigs();
+
+            // 搜索功能
+            $('#searchInput').on('input', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                filterConfigs(searchTerm);
+            });
+        });
+
+        // 加载分类
+        async function loadCategories() {
+            try {
+                const response = await fetch('/system-config/categories');
+                allCategories = await response.json();
+                renderCategoryTabs();
+            } catch (error) {
+                console.error('加载分类失败:', error);
+            }
+        }
+
+        // 渲染分类选项卡
+        function renderCategoryTabs() {
+            const tabsContainer = $('#categoryTabs');
+            tabsContainer.html(`
+                <button class="category-btn active" data-category="all" onclick="switchCategory('all')">
+                    <i class="fas fa-th-large"></i> 全部配置
+                </button>
+            `);
+
+            allCategories.forEach(cat => {
+                const label = categoryLabels[cat.category] || cat.category;
+                const icon = categoryIcons[cat.category] || 'fa-folder';
+                tabsContainer.append(`
+                    <button class="category-btn" data-category="${cat.category}" onclick="switchCategory('${cat.category}')">
+                        <i class="fas ${icon}"></i> ${label} (${cat.count})
+                    </button>
+                `);
+            });
+        }
+
+        // 切换分类
+        function switchCategory(category) {
+            currentCategory = category;
+            $('.category-btn').removeClass('active');
+            $(`.category-btn[data-category="${category}"]`).addClass('active');
+            $('#searchInput').val('');
+            renderConfigs();
+        }
+
+        // 加载配置
+        async function loadConfigs() {
+            try {
+                const response = await fetch('/system-config');
+                allConfigs = await response.json();
+                renderConfigs();
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                $('#configList').html(`
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>加载配置失败，请刷新重试</p>
+                    </div>
+                `);
+            }
+        }
+
+        // 渲染配置列表
+        function renderConfigs() {
+            let configs = allConfigs;
+
+            // 按分类筛选
+            if (currentCategory !== 'all') {
+                configs = configs.filter(c => c.category === currentCategory);
+            }
+
+            // 按分类和排序顺序排序
+            configs.sort((a, b) => {
+                if (a.category !== b.category) {
+                    return a.category.localeCompare(b.category);
+                }
+                return a.sortOrder - b.sortOrder;
+            });
+
+            const listContainer = $('#configList');
+            
+            if (configs.length === 0) {
+                listContainer.html(`
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>没有找到配置项</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            let lastCategory = '';
+
+            configs.forEach(config => {
+                // 如果分类改变，添加分类标题
+                if (currentCategory === 'all' && config.category !== lastCategory) {
+                    const categoryLabel = categoryLabels[config.category] || config.category;
+                    const categoryIcon = categoryIcons[config.category] || 'fa-folder';
+                    html += `
+                        <div style="margin-top: 2rem; margin-bottom: 1rem;">
+                            <h4 style="color: #667eea; font-weight: 600;">
+                                <i class="fas ${categoryIcon}"></i> ${categoryLabel}
+                            </h4>
+                            <hr>
+                        </div>
+                    `;
+                    lastCategory = config.category;
+                }
+
+                html += renderConfigCard(config);
+            });
+
+            listContainer.html(html);
+        }
+
+        // 渲染单个配置卡片
+        function renderConfigCard(config) {
+            const isSensitive = config.isSensitive === 1;
+            const isPublic = config.isPublic === 1;
+            const inputType = isSensitive ? 'password' : 'text';
+            const sensitiveClass = isSensitive ? 'sensitive' : '';
+
+            let badges = '';
+            if (isSensitive) {
+                badges += '<span class="badge-custom badge-sensitive"><i class="fas fa-lock"></i> 敏感</span>';
+            }
+            if (isPublic) {
+                badges += '<span class="badge-custom badge-public"><i class="fas fa-globe"></i> 公开</span>';
+            }
+            badges += `<span class="badge-custom badge-type">${config.configType}</span>`;
+
+            let inputHtml = '';
+            if (config.configType === 'boolean') {
+                const checked = config.configValue === 'true' || config.configValue === '1' ? 'checked' : '';
+                inputHtml = `
+                    <div class="form-check form-switch" style="font-size: 1.25rem;">
+                        <input class="form-check-input" type="checkbox" id="config_${config.id}" 
+                               data-config-id="${config.id}" ${checked} 
+                               onchange="markAsModified(${config.id}, this.checked ? 'true' : 'false')" 
+                               style="cursor: pointer;">
+                    </div>
+                `;
+            } else if (config.configType === 'text' || config.configType === 'json') {
+                inputHtml = `
+                    <textarea class="config-input ${sensitiveClass}" id="config_${config.id}" 
+                              data-config-id="${config.id}" rows="3" 
+                              oninput="markAsModified(${config.id}, this.value)"
+                              placeholder="${config.defaultValue || ''}">${config.configValue || ''}</textarea>
+                `;
+            } else {
+                inputHtml = `
+                    <input type="${inputType}" class="config-input ${sensitiveClass}" 
+                           id="config_${config.id}" data-config-id="${config.id}" 
+                           value="${config.configValue || ''}" 
+                           oninput="markAsModified(${config.id}, this.value)"
+                           placeholder="${config.defaultValue || ''}">
+                `;
+            }
+
+            return `
+                <div class="config-card" id="card_${config.id}">
+                    <div class="config-label">
+                        ${config.label}
+                        <span class="config-key">${config.configKey}</span>
+                        ${badges}
+                    </div>
+                    ${config.description ? `<div class="config-description">${config.description}</div>` : ''}
+                    ${inputHtml}
+                    ${config.defaultValue ? `<small class="text-muted">默认值: ${config.defaultValue}</small>` : ''}
+                </div>
+            `;
+        }
+
+        // 标记为已修改
+        function markAsModified(configId, value) {
+            modifiedConfigs.set(configId, value);
+            
+            // 显示保存按钮
+            if (modifiedConfigs.size > 0) {
+                $('#fixedSaveBtn').fadeIn();
+            } else {
+                $('#fixedSaveBtn').fadeOut();
+            }
+
+            // 高亮修改的卡片
+            $(`#card_${configId}`).css('border-left', '4px solid #667eea');
+        }
+
+        // 过滤配置
+        function filterConfigs(searchTerm) {
+            if (!searchTerm) {
+                renderConfigs();
+                return;
+            }
+
+            const filtered = allConfigs.filter(config => 
+                config.configKey.toLowerCase().includes(searchTerm) ||
+                config.label.toLowerCase().includes(searchTerm) ||
+                (config.description && config.description.toLowerCase().includes(searchTerm))
+            );
+
+            // 渲染过滤后的结果
+            const listContainer = $('#configList');
+            if (filtered.length === 0) {
+                listContainer.html(`
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>没有找到匹配的配置项</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(config => {
+                html += renderConfigCard(config);
+            });
+            listContainer.html(html);
+        }
+
+        // 保存所有更改
+        async function saveAllConfigs() {
+            if (modifiedConfigs.size === 0) {
+                alert('没有需要保存的更改');
+                return;
+            }
+
+            if (!confirm(`确定要保存 ${modifiedConfigs.size} 项配置更改吗？`)) {
+                return;
+            }
+
+            $('#loadingOverlay').css('display', 'flex');
+
+            try {
+                const updates = Array.from(modifiedConfigs.entries()).map(([id, value]) => ({
+                    id: parseInt(id),
+                    configValue: value
+                }));
+
+                const response = await fetch('/system-config/batch-update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ updates })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // 清空修改记录
+                    modifiedConfigs.clear();
+                    $('#fixedSaveBtn').fadeOut();
+
+                    // 移除高亮
+                    $('.config-card').css('border-left', 'none');
+
+                    // 重新加载配置
+                    await loadConfigs();
+
+                    alert('配置保存成功！');
+                } else {
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                alert('保存配置失败，请重试');
+            } finally {
+                $('#loadingOverlay').hide();
+            }
+        }
+    </script>
+</body>
+</html>
+
