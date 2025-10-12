@@ -496,6 +496,25 @@
             font-family: 'Courier New', monospace;
             letter-spacing: 0.8px;
             box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .phone-tag .phone-location {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            letter-spacing: 0.3px;
+        }
+
+        .phone-tag .phone-location i {
+            font-size: 11px;
         }
 
         .callees-table-wrapper {
@@ -627,10 +646,54 @@
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <!-- SweetAlert2 通知系统 -->
     <script src="/static/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+    <!-- 中国区号数据 -->
+    <script src="/static/js/area-codes-china.js"></script>
 
     <script>
         let currentPage = 1;
         const pageSize = 10;
+
+        /**
+         * 解析号码归属地
+         * @param {string} phoneNumber - 电话号码
+         * @returns {object|null} - 归属地信息 { province, city, areaCode } 或 null
+         */
+        function parsePhoneLocation(phoneNumber) {
+            if (!phoneNumber || typeof AREA_CODES_CHINA === 'undefined') return null;
+            
+            // 清理号码格式，移除空格、连字符等特殊字符
+            let cleanNumber = phoneNumber.replace(/[\s\-]/g, '');
+            
+            // 移除国际区号前缀：0086 或 +86 或 86
+            cleanNumber = cleanNumber.replace(/^(0086|\+86|86)/, '');
+            
+            // 匹配固话格式：区号开头
+            // 支持3位区号（如010）和4位区号（如0311）
+            // 尝试匹配4位区号
+            let areaCode = null;
+            let match = cleanNumber.match(/^(0\d{3})\d+$/);
+            if (match && AREA_CODES_CHINA[match[1]]) {
+                areaCode = match[1];
+            } else {
+                // 尝试匹配3位区号
+                match = cleanNumber.match(/^(0\d{2})\d+$/);
+                if (match && AREA_CODES_CHINA[match[1]]) {
+                    areaCode = match[1];
+                }
+            }
+            
+            // 如果找到区号，返回归属地信息
+            if (areaCode && AREA_CODES_CHINA[areaCode]) {
+                const [province, city] = AREA_CODES_CHINA[areaCode];
+                return {
+                    province: province,
+                    city: city || province,
+                    areaCode: areaCode
+                };
+            }
+            
+            return null;
+        }
 
         // 页面加载时获取任务列表
         document.addEventListener('DOMContentLoaded', function() {
@@ -999,9 +1062,21 @@
                             主叫号码
                         </div>
                         <div class="phone-tags">
-                            ${detail.Callers.map(caller => `
-                                <span class="phone-tag">${escapeHtml(caller)}</span>
-                            `).join('')}
+                            ${detail.Callers.map(caller => {
+                                const location = parsePhoneLocation(caller);
+                                const locationHtml = location 
+                                    ? `<span class="phone-location" title="${location.province} - ${location.city}">
+                                           <i class="fas fa-map-marker-alt"></i>
+                                           ${location.city}
+                                       </span>` 
+                                    : '';
+                                return `
+                                    <span class="phone-tag">
+                                        <span>${escapeHtml(caller)}</span>
+                                        ${locationHtml}
+                                    </span>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
 

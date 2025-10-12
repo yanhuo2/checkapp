@@ -1,0 +1,124 @@
+graph TB
+    Start([用户进入系统]) --> ListPage{选择功能}
+    
+    %% 任务列表流程
+    ListPage -->|查看任务列表| LoadList[加载任务列表]
+    LoadList --> FilterTask{是否需要过滤?}
+    FilterTask -->|是| ApplyFilter[应用过滤条件<br/>任务名称/ID/智能体ID]
+    FilterTask -->|否| ShowList[显示任务列表]
+    ApplyFilter --> ShowList
+    ShowList --> ListAction{用户操作}
+    ListAction -->|查看详情| ViewDetail[获取任务详情]
+    ViewDetail --> CallTCCC[调用TCCC API<br/>获取任务状态]
+    CallTCCC --> ShowDetail[显示任务详情弹窗<br/>- 基本信息<br/>- 主叫号码<br/>- 被叫号码列表<br/>- 执行状态统计]
+    ShowDetail --> ListAction
+    ListAction -->|翻页| LoadList
+    ListAction -->|创建新任务| CreatePage
+    
+    %% 创建任务流程
+    ListPage -->|创建新任务| CreatePage[进入创建任务页面]
+    CreatePage --> DataInput{选择数据输入方式}
+    
+    %% Excel导入流程
+    DataInput -->|导入Excel| UploadFile[选择Excel文件]
+    UploadFile --> CheckMode{导入模式}
+    CheckMode -->|使用Excel列名| ShowColumnSelect[显示列选择对话框]
+    ShowColumnSelect --> SelectColumns[用户选择要导入的列<br/>被叫号码列必选]
+    SelectColumns --> ConfirmColumns[确认列选择]
+    ConfirmColumns --> ParseExcel[解析Excel数据]
+    
+    CheckMode -->|使用表格列名| AutoMatch[自动匹配列名]
+    AutoMatch --> ParseExcel
+    ParseExcel --> LoadData[加载数据到表格]
+    LoadData --> DataManage
+    
+    %% 手动输入流程
+    DataInput -->|手动添加| DataManage[数据管理]
+    DataManage --> ManageAction{管理操作}
+    ManageAction -->|添加列| AddColumn[输入列名<br/>添加新列]
+    AddColumn --> UpdateTable[更新表格显示]
+    ManageAction -->|删除列| DeleteColumn[确认删除<br/>移除列及数据]
+    DeleteColumn --> UpdateTable
+    ManageAction -->|编辑列名| EditColumn[输入新列名<br/>更新列名]
+    EditColumn --> UpdateTable
+    ManageAction -->|添加行| AddRow[添加空白行]
+    AddRow --> UpdateTable
+    ManageAction -->|删除行| DeleteRow[确认删除<br/>移除行数据]
+    DeleteRow --> UpdateTable
+    ManageAction -->|编辑单元格| EditCell[修改单元格值]
+    EditCell --> UpdateTable
+    ManageAction -->|数据转换| DataTransform
+    UpdateTable --> ManageAction
+    
+    %% 数据转换流程
+    DataTransform[打开数据转换对话框]
+    DataTransform --> SelectSource[选择源数据列]
+    SelectSource --> SelectTransform[选择转换类型<br/>- 身份证→性别<br/>- 身份证→称呼]
+    SelectTransform --> SelectOutput{选择输出方式}
+    SelectOutput -->|插入新列| InputNewColumn[输入新列名称]
+    SelectOutput -->|覆盖现有列| SelectTarget[选择目标列]
+    InputNewColumn --> ExecuteTransform[执行数据转换]
+    SelectTarget --> ExecuteTransform
+    ExecuteTransform --> UpdateTable
+    
+    ManageAction -->|清空数据| ClearData[确认清空<br/>重置为默认状态]
+    ClearData --> UpdateTable
+    
+    %% 创建任务流程
+    ManageAction -->|创建外呼任务| ValidateData{验证数据}
+    ValidateData -->|无被叫号码| ShowError1[提示：请先添加被叫号码]
+    ShowError1 --> ManageAction
+    ValidateData -->|有数据| ShowConfig[显示任务配置对话框]
+    
+    ShowConfig --> LoadCallers[加载可用主叫号码]
+    LoadCallers --> LoadAgents[加载AI智能体配置列表]
+    LoadAgents --> ConfigForm[填写任务配置]
+    
+    ConfigForm --> SelectCallers[选择主叫号码<br/>可多选]
+    SelectCallers --> SelectAgent[选择AI智能体配置<br/>自动生成任务名称]
+    SelectAgent --> SetParams[设置任务参数<br/>- 重试次数<br/>- 开始时间<br/>- 结束时间<br/>- 任务描述]
+    SetParams --> SubmitConfig{提交配置}
+    
+    SubmitConfig -->|确认| ValidateForm{表单验证}
+    SubmitConfig -->|取消| ManageAction
+    
+    ValidateForm -->|主叫号码未选| ShowError2[提示：请选择主叫号码]
+    ValidateForm -->|智能体未选| ShowError3[提示：请选择智能体配置]
+    ValidateForm -->|必填项为空| ShowError4[提示：请填写必填项]
+    ShowError2 --> ConfigForm
+    ShowError3 --> ConfigForm
+    ShowError4 --> ConfigForm
+    
+    ValidateForm -->|验证通过| CheckFields{校验必选字段}
+    CheckFields -->|缺少必选字段| ShowError5[提示：缺少智能体<br/>要求的必选字段]
+    ShowError5 --> ManageAction
+    
+    CheckFields -->|字段完整| ConfirmCreate{用户确认创建?}
+    ConfirmCreate -->|否| ConfigForm
+    ConfirmCreate -->|是| PrepareData[准备任务数据<br/>- 主叫号码列表<br/>- 被叫号码列表<br/>- 被叫属性Variables<br/>- 任务配置参数]
+    
+    PrepareData --> CallAPI[调用创建任务API<br/>POST /auto-callout-tasks/api]
+    CallAPI --> SubmitTCCC[提交到TCCC系统<br/>创建自动外呼任务]
+    SubmitTCCC --> APIResult{API响应}
+    
+    APIResult -->|成功| SaveRecord[保存任务记录到数据库]
+    SaveRecord --> ShowSuccess[显示成功提示<br/>显示任务ID]
+    ShowSuccess --> CloseModal[关闭配置对话框]
+    CloseModal --> ManageAction
+    
+    APIResult -->|失败| ShowError6[显示错误信息]
+    ShowError6 --> ConfigForm
+    
+    %% 样式定义
+    classDef processStyle fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    classDef decisionStyle fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    classDef dataStyle fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef errorStyle fill:#ffebee,stroke:#c62828,stroke-width:2px
+    classDef successStyle fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    
+    class CreatePage,DataManage,UpdateTable,ConfigForm processStyle
+    class ListAction,DataInput,CheckMode,ManageAction,ValidateData,ValidateForm,CheckFields,ConfirmCreate,APIResult decisionStyle
+    class ParseExcel,LoadData,PrepareData,CallAPI dataStyle
+    class ShowError1,ShowError2,ShowError3,ShowError4,ShowError5,ShowError6 errorStyle
+    class ShowSuccess,SaveRecord successStyle
+

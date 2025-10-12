@@ -1085,6 +1085,17 @@
             .file-name-display {
                 font-size: 13px;
             }
+
+            /* 号码归属地移动端优化 */
+            .caller-location {
+                font-size: 0.7em;
+                padding: 2px 6px;
+                margin-left: 6px;
+            }
+
+            .caller-location i {
+                display: none;
+            }
         }
 
         @media (max-width: 576px) {
@@ -1268,9 +1279,29 @@
             color: #007bff;
         }
 
+        .caller-location {
+            margin-left: 12px;
+            margin-right: 12px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #90caf9;
+        }
+
+        .caller-location i {
+            font-size: 0.9em;
+            color: #1976d2;
+        }
+
         .caller-status {
             margin-left: auto;
-            padding: 2px 8px;
+            padding: 4px 10px;
             border-radius: 12px;
             font-size: 0.75em;
             font-weight: 500;
@@ -1680,7 +1711,7 @@
                                         </label>
                                         <input type="datetime-local" class="form-control" id="notAfter" required>
                                         <div class="invalid-feedback">
-                                            请选择最晚结束时间
+                                            请选择最晚结束时间，且必须大于最早开始时间
                                         </div>
                                     </div>
                                 </div>
@@ -1866,6 +1897,9 @@
     <script src="/static/js/config.js"></script>
     <script src="/static/js/utils.js"></script>
     
+    <!-- 中国区号数据 -->
+    <script src="/static/js/area-codes-china.js"></script>
+    
     <script>
         /**
          * 自动外呼任务页面脚本
@@ -2043,6 +2077,37 @@
                     this.handleAiAgentConfigChange(e.target.value);
                 });
 
+                // 时间字段实时校验
+                document.getElementById('notBefore')?.addEventListener('change', () => {
+                    this.validateTimeFields();
+                });
+                
+                document.getElementById('notAfter')?.addEventListener('change', () => {
+                    this.validateTimeFields();
+                });
+
+            }
+
+            /**
+             * 实时校验时间字段
+             */
+            validateTimeFields() {
+                const notBeforeField = document.getElementById('notBefore');
+                const notAfterField = document.getElementById('notAfter');
+                
+                if (!notBeforeField || !notAfterField || !notBeforeField.value || !notAfterField.value) {
+                    return;
+                }
+                
+                const notBeforeTime = new Date(notBeforeField.value).getTime();
+                const notAfterTime = new Date(notAfterField.value).getTime();
+                
+                if (notAfterTime <= notBeforeTime) {
+                    notAfterField.classList.add('is-invalid');
+                } else {
+                    notAfterField.classList.remove('is-invalid');
+                    notBeforeField.classList.remove('is-invalid');
+                }
             }
 
             /**
@@ -2065,10 +2130,54 @@
                 // 加载智能体配置列表
                 this.loadAiAgentConfigs();
 
+                // 设置默认时间
+                this.setDefaultTimes();
+
                 const modal = new bootstrap.Modal(document.getElementById('taskConfigModal'));
                 modal.show();
                 
                 console.log('模态框已显示');
+            }
+
+            /**
+             * 设置默认时间（最早开始时间为当前北京时间）
+             */
+            setDefaultTimes() {
+                const notBeforeInput = document.getElementById('notBefore');
+                const notAfterInput = document.getElementById('notAfter');
+                
+                if (notBeforeInput && !notBeforeInput.value) {
+                    // 获取当前时间（北京时间 UTC+8）
+                    const now = new Date();
+                    // 转换为 datetime-local 格式 (YYYY-MM-DDTHH:mm)
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+                    
+                    const datetimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+                    notBeforeInput.value = datetimeLocal;
+                    
+                    console.log('设置默认开始时间:', datetimeLocal);
+                }
+                
+                // 如果结束时间为空，设置为开始时间+24小时
+                if (notAfterInput && !notAfterInput.value && notBeforeInput.value) {
+                    const startTime = new Date(notBeforeInput.value);
+                    startTime.setHours(startTime.getHours() + 24);
+                    
+                    const year = startTime.getFullYear();
+                    const month = String(startTime.getMonth() + 1).padStart(2, '0');
+                    const day = String(startTime.getDate()).padStart(2, '0');
+                    const hours = String(startTime.getHours()).padStart(2, '0');
+                    const minutes = String(startTime.getMinutes()).padStart(2, '0');
+                    
+                    const datetimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+                    notAfterInput.value = datetimeLocal;
+                    
+                    console.log('设置默认结束时间:', datetimeLocal);
+                }
             }
 
             /**
@@ -2183,6 +2292,48 @@
             }
 
             /**
+             * 解析号码归属地
+             * @param {string} phoneNumber - 电话号码
+             * @returns {object|null} - 归属地信息 { province, city, areaCode } 或 null
+             */
+            parsePhoneLocation(phoneNumber) {
+                if (!phoneNumber) return null;
+                
+                // 清理号码格式，移除空格、连字符等特殊字符
+                let cleanNumber = phoneNumber.replace(/[\s\-]/g, '');
+                
+                // 移除国际区号前缀：0086 或 +86 或 86
+                cleanNumber = cleanNumber.replace(/^(0086|\+86|86)/, '');
+                
+                // 匹配固话格式：区号开头
+                // 支持3位区号（如010）和4位区号（如0311）
+                // 尝试匹配4位区号
+                let areaCode = null;
+                let match = cleanNumber.match(/^(0\d{3})\d+$/);
+                if (match && AREA_CODES_CHINA[match[1]]) {
+                    areaCode = match[1];
+                } else {
+                    // 尝试匹配3位区号
+                    match = cleanNumber.match(/^(0\d{2})\d+$/);
+                    if (match && AREA_CODES_CHINA[match[1]]) {
+                        areaCode = match[1];
+                    }
+                }
+                
+                // 如果找到区号，返回归属地信息
+                if (areaCode && AREA_CODES_CHINA[areaCode]) {
+                    const [province, city] = AREA_CODES_CHINA[areaCode];
+                    return {
+                        province: province,
+                        city: city || province,
+                        areaCode: areaCode
+                    };
+                }
+                
+                return null;
+            }
+
+            /**
              * 临时测试方法：手动添加测试号码
              */
             addTestCallers() {
@@ -2264,6 +2415,16 @@
                     const html = this.availableCallers.map((caller, index) => {
                         const isSelected = this.selectedCallers.includes(caller.Number);
                         const safeId = `caller_${index}`;
+                        
+                        // 解析归属地信息
+                        const location = this.parsePhoneLocation(caller.Number);
+                        const locationHtml = location 
+                            ? `<span class="caller-location" title="${location.province} - ${location.city}">
+                                   <i class="fas fa-map-marker-alt"></i>
+                                   ${location.city}
+                               </span>` 
+                            : '';
+                        
                         return `
                         <div class="caller-item ${isSelected ? 'selected' : ''}" data-number="${caller.Number}">
                             <input type="checkbox" 
@@ -2272,6 +2433,7 @@
                                    ${isSelected ? 'checked' : ''}
                                    onchange="taskManager.handleCallerCheckboxChange(this.value, this.checked)">
                             <label for="${safeId}" class="caller-number">${caller.Number}</label>
+                            ${locationHtml}
                             <span class="caller-status available">可用</span>
                         </div>
                     `;
@@ -2819,6 +2981,17 @@
                     
                     this.showSuccess(`外呼任务创建成功！TCCC 任务 ID: ${data.taskId}`);
                     
+                    // 清空任务名称和备注字段
+                    const taskNameInput = document.getElementById('taskConfigName');
+                    const taskDescInput = document.getElementById('taskConfigDescription');
+                    if (taskNameInput) {
+                        taskNameInput.value = '';
+                        taskNameInput.placeholder = '留空则自动生成：智能体名称_时间戳';
+                    }
+                    if (taskDescInput) {
+                        taskDescInput.value = '';
+                    }
+                    
                     // 关闭配置模态框
                     const modal = bootstrap.Modal.getInstance(document.getElementById('taskConfigModal'));
                     modal.hide();
@@ -2922,6 +3095,24 @@
                         field.classList.remove('is-invalid');
                     }
                 });
+
+                // 校验结束时间必须大于开始时间
+                const notBeforeField = document.getElementById('notBefore');
+                const notAfterField = document.getElementById('notAfter');
+                
+                if (notBeforeField && notAfterField && notBeforeField.value && notAfterField.value) {
+                    const notBeforeTime = new Date(notBeforeField.value).getTime();
+                    const notAfterTime = new Date(notAfterField.value).getTime();
+                    
+                    if (notAfterTime <= notBeforeTime) {
+                        notAfterField.classList.add('is-invalid');
+                        isValid = false;
+                        this.showError('最晚结束时间必须大于最早开始时间');
+                        console.log('时间校验失败: 结束时间必须大于开始时间');
+                    } else {
+                        console.log('时间校验通过');
+                    }
+                }
 
                 // 使用HTML5原生表单验证
                 if (!form.checkValidity()) {
