@@ -32,12 +32,16 @@ export class SystemConfigController {
   @Get('management')
   @Render('system-config-management')
   async managementPage(@Req() req: any) {
+    // 获取公开配置用于导航栏显示
+    const systemConfig = await this.systemConfigService.findPublicConfigs();
+    
     return {
       user: req.session?.user || { name: '管理员', role: '系统管理员' },
       session: req.session || {},
       currentPage: 'system-config',
       path: req.path || '',
       title: '系统配置管理',
+      systemConfig,
     };
   }
 
