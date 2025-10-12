@@ -3,23 +3,27 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { BullModule } from "@nestjs/bullmq";
 import { FollowupTaskService } from "./followup-task.service";
 import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
-import { FollowupTaskCommonService } from "./services/followup-task-common.service";
+import { SeriousReminderService } from "./services/serious-reminder.service";
+import { YearlyReminderService } from "./services/yearly-reminder.service";
 import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { FollowupTaskGenerateLog } from "./entities/followup-task-generate-log.entity";
 import { Order } from "../order/entities/order.entity";
+import { Customer } from "../customer/entities/customer.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
-import { OrderSummary } from "../summary/entities/order-summary.entity";
-import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 import { Summary } from "../summary/entities/summary.entity";
-import { SummaryAiDify } from "../order/entities/summary_aidify.entity";
-import { OrderHashMapping } from "../order/entities/order_hash_mapping.entity";
+import { Review } from "../review/entities/review.entity";
+import { ReviewSummary } from "../review-summary/entities/review-summary.entity";
+import { OrderExam } from "../exam/entities/order-exam.entity";
 import { FollowupTaskDictModule } from "../followup-task-dict/followup-task-dict.module";
 import { FollowupTaskDict } from "../followup-task-dict/entities/followup-task-dict.entity";
 import { getQueueNames } from "../common/queue/queue.constants";
 import { FollowupTaskGenerationProcessor } from "./processors/followup-task-generation.processor";
-import { RecheckFollowupTaskService } from "./services/recheck-followup-task-generator.service";
 import { QueueConfigModule } from "../queue-config/queue-config.module";
+// Handlers
+import { SeriousAbnormalFollowupHandler } from "./services/handlers/serious-abnormal-followup.handler";
+import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
+import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
 
 @Module({
   imports: [
@@ -28,12 +32,12 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
       FollowupTaskDict,
       FollowupTaskGenerateLog,
       Order,
+      Customer,
       HospitalSystemApi,
-      OrderSummary,
-      SummaryRecheck,
       Summary,
-      SummaryAiDify,
-      OrderHashMapping,
+      Review,
+      ReviewSummary,
+      OrderExam,
     ]),
     FollowupTaskDictModule,
     BullModule.registerQueue({
@@ -46,12 +50,23 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
   ],
   controllers: [FollowupTaskController],
   providers: [
+    // Services
     FollowupTaskService,
-    FollowupTaskCommonService,
     FollowupTaskGeneratorService,
-    RecheckFollowupTaskService,
+    SeriousReminderService,
+    YearlyReminderService,
+    // Processor
     FollowupTaskGenerationProcessor,
+    // Handlers（由FollowupTaskGeneratorService注入使用）
+    SeriousAbnormalFollowupHandler,
+    VipFollowupHandler,
+    NormalFollowupHandler,
   ],
-  exports: [FollowupTaskService],
+  exports: [
+    FollowupTaskService,
+    FollowupTaskGeneratorService,
+    SeriousReminderService,
+    YearlyReminderService,
+  ],
 })
 export class FollowupTaskModule {}

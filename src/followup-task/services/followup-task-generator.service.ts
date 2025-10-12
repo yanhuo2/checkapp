@@ -1,307 +1,402 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository, In } from "typeorm";
-import { FollowupTask } from "../entities/followup-task.entity";
-import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
-import { FollowupTaskGenerateLog } from "../entities/followup-task-generate-log.entity";
-import { Summary } from "src/summary/entities/summary.entity";
-import { HospitalSystemApi } from "src/hospital/entities/hospital-system-api.entity";
-import { Order } from "src/order/entities/order.entity";
-import { OrderSummary } from "src/summary/entities/order-summary.entity";
-import { OrderHashMapping } from "src/order/entities/order_hash_mapping.entity";
-import { FollowupTaskCommonService } from "./followup-task-common.service";
+import { Injectable, Logger, Inject } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { FollowupTask } from '../entities/followup-task.entity';
+import { FollowupTaskGenerateLog } from '../entities/followup-task-generate-log.entity';
+import { FollowupTaskDict } from '../../followup-task-dict/entities/followup-task-dict.entity';
+import { Order } from '../../order/entities/order.entity';
+import { Customer } from '../../customer/entities/customer.entity';
+import { Summary } from '../../summary/entities/summary.entity';
+import { ReviewSummary } from '../../review-summary/entities/review-summary.entity';
+import { Review } from '../../review/entities/review.entity';
+import { OrderExam } from '../../exam/entities/order-exam.entity';
 import {
-  GenerateResult,
-  GenerateTaskOptions,
-  LogGenerationOptions,
-} from "../types/followup-task-generator.types";
+  FollowupHandlerContext,
+  IFollowupTaskHandler,
+  TaskGenerateLogParams,
+} from '../types/followup-task-generator.types';
+import { SeriousAbnormalFollowupHandler } from './handlers/serious-abnormal-followup.handler';
+import { VipFollowupHandler } from './handlers/vip-followup.handler';
+import { NormalFollowupHandler } from './handlers/normal-followup.handler';
 
 /**
  * 随访任务生成器服务
- * 专门负责随访任务的自动生成逻辑
+ * 负责协调各种类型的随访任务生成
  */
 @Injectable()
 export class FollowupTaskGeneratorService {
   private readonly logger = new Logger(FollowupTaskGeneratorService.name);
-
-  // 任务类型配置
-  private readonly TASK_TYPES = {
-    MAJOR_POSITIVE: "重大阳性检后随访任务",
-    NORMAL_POST_CHECK: "普通检后随访任务",
-    VIP_POST_CHECK: "VIP检后随访任务",
-  } as const;
-
-  // 费用阈值配置
-  private readonly POST_CHECK_THRESHOLD = 500;
-  private readonly VIP_THRESHOLD = 2500;
+  private readonly handlers: IFollowupTaskHandler[];
 
   constructor(
     @InjectRepository(FollowupTask)
     private readonly followupTaskRepository: Repository<FollowupTask>,
-    @InjectRepository(FollowupTaskDict)
-    private readonly followupTaskDictRepository: Repository<FollowupTaskDict>,
     @InjectRepository(FollowupTaskGenerateLog)
-    private readonly followupTaskGenerateLogRepository: Repository<FollowupTaskGenerateLog>,
-    @InjectRepository(OrderHashMapping)
-    private readonly orderHashMappingRepository: Repository<OrderHashMapping>,
-    @InjectRepository(OrderSummary)
-    private readonly orderSummaryRepository: Repository<OrderSummary>,
-    @InjectRepository(Summary)
-    private readonly summaryRepository: Repository<Summary>,
+    private readonly generateLogRepository: Repository<FollowupTaskGenerateLog>,
+    @InjectRepository(FollowupTaskDict)
+    private readonly taskDictRepository: Repository<FollowupTaskDict>,
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    private readonly followupTaskCommonService: FollowupTaskCommonService
-  ) {}
-
-  /**
-   * 为订单生成随访任务 - 整合版本
-   * 集成了所有业务逻辑：获取订单信息、判定任务类型、处理已存在任务、创建新任务
-   *
-   * @param options 任务生成选项
-   * @param apiConfig API配置信息
-   * @returns 生成结果
-   */
-  async generateTasksForOrder(
-    options: GenerateTaskOptions,
-    apiConfig: HospitalSystemApi
-  ): Promise<GenerateResult> {
-    const { orderInternalId, isUpdate = false } = options;
-    const createdTaskIds: number[] = [];
-
-    try {
-      // 步骤1: 获取订单信息
-      const orderRow = await this.orderRepository.findOne({
-        where: { ID: orderInternalId },
-      });
-      if (!orderRow) {
-        throw new Error(`未找到订单: ${orderInternalId}`);
-      }
-
-      const orderCode = orderRow.orderCode || orderInternalId.toString();
-      this.logger.log(`[随访任务] 开始处理订单${orderCode}的随访任务生成`);
-      console.log(orderCode, "orderCode");
-      // 步骤2: 判定任务类型并获取任务类型ID数组
-      const hasMajorPositive = await this.checkMajorPositive(
-        orderInternalId,
-        apiConfig
-      );
-      const isVip = await this.checkVip(orderRow);
-      const needPostCheck = this.checkPostCheckRequired(orderRow);
-
-      let selectedTaskType: string | null = null;
-      if (hasMajorPositive) {
-        selectedTaskType = this.TASK_TYPES.MAJOR_POSITIVE;
-      } else if (isVip) {
-        selectedTaskType = this.TASK_TYPES.VIP_POST_CHECK;
-      } else if (needPostCheck) {
-        selectedTaskType = this.TASK_TYPES.NORMAL_POST_CHECK;
-      }
-
-      if (!selectedTaskType) {
-        const reason = `订单${orderCode}不满足生成任务条件，无需处理`;
-        this.logger.warn(`[随访任务] ${reason}`);
-        return { skipped: true, reason };
-      }
-
-      // 步骤3: 查找对应的任务字典ID
-      const taskDicts = await this.followupTaskDictRepository.find({
-        where: {
-          name: selectedTaskType,
-          is_auto: true,
-          is_active: true,
-        },
-      });
-
-      if (!taskDicts || taskDicts.length === 0) {
-        const reason = `未找到任务类型「${selectedTaskType}」对应的有效任务字典记录`;
-        this.logger.warn(`[随访任务] ${reason}`);
-        return { skipped: true, reason };
-      }
-
-      const taskTypeIds = taskDicts.map((dict) => dict.id);
-      this.logger.log(
-        `[随访任务] 订单${orderInternalId}匹配任务类型「${selectedTaskType}」，获取到${taskTypeIds.length}个任务字典ID: [${taskTypeIds.join(", ")}]`
-      );
-
-      // 步骤4: 处理已存在的任务（任务状态保护机制）
-      let deletedTaskIds: number[] = [];
-      if (taskTypeIds.length > 0) {
-        const handleResult =
-          await this.followupTaskCommonService.handleExistingTasks(
-            orderInternalId,
-            taskTypeIds,
-            orderCode,
-            "[随访任务]",
-            isUpdate
-          );
-
-        if (handleResult.shouldSkip) {
-          // 记录跳过日志
-          if (handleResult.deletedTaskIds.length === 0) {
-            await this.followupTaskCommonService.recordLog({
-              title: `订单${orderCode}随访任务生成`,
-              count: 0,
-              status: "cancelled",
-              username: "system",
-              mark: `跳过原因: 存在已开始任务，无法处理 | 检查时间: ${new Date().toISOString()}`,
-            });
-          }
-          return { skipped: true, reason: "task_in_progress_or_completed" };
-        }
-
-        deletedTaskIds = handleResult.deletedTaskIds;
-      }
-
-      // 步骤5: 获取订单完成时间
-      const startDateTime =
-        await this.followupTaskCommonService.getOrderCompletedDateTime(
-          orderInternalId,
-          orderCode,
-          apiConfig,
-          "[随访任务]"
-        );
-
-      // 步骤6: 批量创建随访任务
-      const now = new Date();
-      for (const taskTypeId of taskTypeIds) {
-        const followupTaskData =
-          this.followupTaskCommonService.createBaseFollowupTaskData(
-            orderInternalId,
-            orderRow,
-            taskTypeId,
-            startDateTime,
-            apiConfig
-          );
-
-        const task = this.followupTaskRepository.create(followupTaskData);
-        const savedTask = await this.followupTaskRepository.save(task);
-
-        createdTaskIds.push(savedTask.id);
-        this.logger.log(
-          `[随访任务] 成功创建任务 ID=${savedTask.id}, 任务类型ID=${taskTypeId}, 订单=${orderInternalId}`
-        );
-      }
-
-      // 步骤7: 记录成功日志
-      if (createdTaskIds.length > 0) {
-        const isTaskRebuilt = deletedTaskIds.length > 0;
-        const markDetails = [
-          `成功创建${selectedTaskType}任务`,
-          `任务ID: ${createdTaskIds.join(", ")}`,
-          isTaskRebuilt
-            ? `任务重建: 删除了${deletedTaskIds.length}个pending任务 [${deletedTaskIds.join(", ")}]`
-            : "新建任务",
-          `生成时间: ${new Date().toISOString()}`,
-        ];
-
-        await this.followupTaskCommonService.recordLog({
-          title: `订单${orderCode}随访任务生成${isTaskRebuilt ? "(重建)" : ""}`,
-          count: createdTaskIds.length,
-          status: "completed",
-          username: "system",
-          mark: markDetails.join(" | "),
-        });
-      }
-
-      return { created_task_ids: createdTaskIds };
-    } catch (error) {
-      return await this.handleGenerationError(error, orderInternalId);
-    }
+    @InjectRepository(Customer)
+    private readonly customerRepository: Repository<Customer>,
+    @InjectRepository(Summary)
+    private readonly summaryRepository: Repository<Summary>,
+    @InjectRepository(ReviewSummary)
+    private readonly reviewSummaryRepository: Repository<ReviewSummary>,
+    @InjectRepository(Review)
+    private readonly reviewRepository: Repository<Review>,
+    @InjectRepository(OrderExam)
+    private readonly orderExamRepository: Repository<OrderExam>,
+    // 注入所有Handler
+    private readonly seriousAbnormalHandler: SeriousAbnormalFollowupHandler,
+    private readonly vipHandler: VipFollowupHandler,
+    private readonly normalHandler: NormalFollowupHandler,
+  ) {
+    // 初始化Handler列表并按Sort值排序
+    this.handlers = [
+      this.seriousAbnormalHandler,
+      this.vipHandler,
+      this.normalHandler,
+    ].sort((a, b) => a.sort - b.sort);
+    
+    this.logger.log(
+      `随访任务Handler已初始化，顺序: ${this.handlers.map(h => `${h.name}(Sort=${h.sort})`).join(' -> ')}`
+    );
   }
 
   /**
-   * 检查是否为重大阳性
+   * 为订单生成随访任务
+   * @param orderId 订单ID
+   * @param username 操作人
+   * @returns 是否成功生成任务
    */
-  private async checkMajorPositive(
-    orderInternalId: number,
-    apiConfig: HospitalSystemApi
+  async generateFollowupTask(
+    orderId: number,
+    username: string = 'system',
   ): Promise<boolean> {
     try {
-      // 使用实体仓储查询替代SQL查询
-      const orderSummaries = await this.orderSummaryRepository.find({
-        where: {
-          orderId: orderInternalId,
-          hospitalId: apiConfig.hospitalId,
-          systemId: apiConfig.systemId,
-          apiId: apiConfig.ID,
-        },
-      });
-      // 是否存在阳性小结
-      if (orderSummaries.length === 0) {
+      // 加载订单信息
+      const order = await this.loadOrderWithRelations(orderId);
+      if (!order) {
+        this.logger.warn(`订单${orderId}不存在，跳过任务生成`);
         return false;
       }
 
-      // 手动查询Summary实体检查是否有重大阳性
+      // 加载客户信息
+      const customer = await this.customerRepository.findOne({
+        where: { ID: order.userId },
+      });
+      if (!customer) {
+        this.logger.warn(`订单${orderId}的客户不存在，跳过任务生成`);
+        return false;
+      }
 
-      // 小结报告标题包含"★"符号：sumReport.Title.Contains("★")
-      // 小结报告严重等级大于0：sumReport.Level > 0  暂时用IsCritical判断
-      // -----
-      const summaryIds = orderSummaries.map((os) => os.summaryId);
-      const criticalSummarieCount = await this.summaryRepository
-        .createQueryBuilder("summary")
-        .where("summary.ID IN (:...summaryIds)", { summaryIds })
-        .orWhere("summary.isCritical = 1")
-        .orWhere("summary.diagnosisName LIKE :star", { star: "%★%" })
-        .getCount();
+      // 加载小结信息（阳性发现）
+      const summaries = await this.loadOrderSummaries(orderId);
 
-      return criticalSummarieCount > 0;
+      // 查询检查项目数量
+      const examCount = await this.orderExamRepository.count({
+        where: { orderId: orderId },
+      });
+
+      // 创建Handler上下文
+      const context: FollowupHandlerContext = {
+        order,
+        customer,
+        summaries,
+        examCount,
+        handled: false,
+      };
+
+      // 责任链模式：依次执行Handler，直到某个Handler处理成功
+      for (const handler of this.handlers) {
+        if (context.handled) {
+          break;
+        }
+
+        try {
+          // 判断是否可以处理
+          const canHandle = await handler.canHandle(context);
+          if (canHandle) {
+            this.logger.log(
+              `Handler[${handler.name}]开始处理订单${orderId}的随访任务生成`,
+            );
+            await handler.process(context);
+
+            if (context.handled) {
+              this.logger.log(
+                `Handler[${handler.name}]成功处理订单${orderId}，任务类型：${context.taskTypeCode}`,
+              );
+            }
+          }
+        } catch (error) {
+          this.logger.error(
+            `Handler[${handler.name}]处理订单${orderId}时发生错误: ${error.message}`,
+            error.stack,
+          );
+          // 单个Handler失败不影响其他Handler
+          continue;
+        }
+      }
+
+      // 如果有Handler处理了任务，则创建任务
+      if (context.handled && context.taskTypeCode) {
+        const success = await this.createTask(
+          order,
+          customer,
+          context.taskTypeCode,
+          context.priority || 'normal',
+          context.notes || '',
+          username,
+        );
+
+        return success;
+      }
+
+      return false;
     } catch (error) {
-      this.logger.warn(
-        `[随访任务] 判定重大阳性失败，将按无重大阳性处理: ${error.message}`
+      this.logger.error(
+        `生成订单${orderId}的随访任务时发生错误: ${error.message}`,
+        error.stack,
       );
       return false;
     }
   }
 
   /**
-   * 检查是否为VIP
-   * 客户是VIP / 金额 >= 2500
+   * 创建随访任务
+   * @param order 订单
+   * @param customer 客户
+   * @param taskTypeCode 任务类型编码
+   * @param priority 优先级
+   * @param notes 备注
+   * @param username 操作人
+   * @returns 是否成功创建
    */
-  private async checkVip(orderRow: Order) {
-    if (orderRow.isVip) {
+  private async createTask(
+    order: Order,
+    customer: Customer,
+    taskTypeCode: string,
+    priority: string,
+    notes: string,
+    username: string,
+  ): Promise<boolean> {
+    try {
+      // 查询任务类型字典
+      const taskDict = await this.taskDictRepository.findOne({
+        where: { code: taskTypeCode, is_active: true },
+      });
+
+      if (!taskDict) {
+        this.logger.warn(
+          `任务类型[${taskTypeCode}]不存在或未启用，跳过任务创建`,
+        );
+        await this.logTaskGeneration({
+          title: `订单${order.ID}的${taskTypeCode}任务生成`,
+          count: 0,
+          status: 'failed',
+          username,
+          mark: `任务类型[${taskTypeCode}]不存在或未启用`,
+        });
+        return false;
+      }
+
+      // 检查是否已存在该类型的任务
+      const existingTask = await this.followupTaskRepository.findOne({
+        where: {
+          customer_id: customer.ID,
+          dict_id: taskDict.id,
+          order_id: order.ID,
+        },
+      });
+
+      let logDetail = '';
+
+      // 如果存在pending状态的任务，先删除
+      if (existingTask) {
+        if (existingTask.status === 'pending') {
+          this.logger.log(
+            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}, 类型:${taskDict.name}]`,
+          );
+          await this.followupTaskRepository.remove(existingTask);
+          logDetail = `删除原有任务[ID:${existingTask.id}]并重新创建`;
+        } else {
+          this.logger.warn(
+            `客户${customer.ID}已存在非pending状态的${taskDict.name}任务，跳过创建`,
+          );
+          await this.logTaskGeneration({
+            title: `订单${order.ID}的${taskDict.name}任务生成`,
+            count: 0,
+            status: 'cancelled',
+            username,
+            mark: `已存在非pending状态的任务[ID:${existingTask.id}]`,
+          });
+          return false;
+        }
+      }
+
+      // 创建新任务
+      const now = new Date();
+      const task = this.followupTaskRepository.create({
+        dict_id: taskDict.id,
+        customer_id: customer.ID,
+        staff_id: 0, // 暂不分配客服，后续手动分配
+        status: 'pending',
+        priority,
+        contact_method: 'phone',
+        notes,
+        weight_score: taskDict.weight_score || 0,
+        order_id: order.ID,
+        create_time: now,
+        update_time: now,
+        startDateTime: now,
+        endDateTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000), // 默认7天后到期
+        group_id: order.hospitalId || 0,
+      });
+
+      await this.followupTaskRepository.save(task);
+
+      this.logger.log(
+        `成功为客户${customer.name}(ID:${customer.ID})创建${taskDict.name}任务[ID:${task.id}]`,
+      );
+
+      // 记录生成日志
+      const finalLogDetail = logDetail || `创建新任务[ID:${task.id}]`;
+      await this.logTaskGeneration({
+        title: `订单${order.ID}的${taskDict.name}任务生成`,
+        count: 1,
+        status: 'completed',
+        username,
+        mark: `${finalLogDetail}，客户:${customer.name}(ID:${customer.ID})，订单:${order.orderCode}`,
+      });
+
       return true;
-    }
-    if (orderRow.charge === undefined || orderRow.charge === null) {
+    } catch (error) {
+      this.logger.error(
+        `创建任务时发生错误: ${error.message}`,
+        error.stack,
+      );
+      await this.logTaskGeneration({
+        title: `订单${order.ID}的任务生成`,
+        count: 0,
+        status: 'failed',
+        username,
+        mark: `错误: ${error.message}`,
+      });
       return false;
     }
-    const charge = parseFloat(orderRow.charge.toString());
-    return !isNaN(charge) && charge > this.VIP_THRESHOLD;
   }
 
   /**
-   * 检查是否需要检后随访
+   * 加载订单及其关联数据
+   * @param orderId 订单ID
+   * @returns 订单对象
    */
-  private checkPostCheckRequired(orderRow: Order): boolean {
-    if (orderRow.charge === undefined || orderRow.charge === null) {
-      // 若缺少费用字段，保守生成检后随访
-      return true;
+  private async loadOrderWithRelations(orderId: number): Promise<Order | null> {
+    return await this.orderRepository.findOne({
+      where: { ID: orderId },
+      relations: ['customer'],
+    });
+  }
+
+  /**
+   * 加载订单的小结信息
+   * @param orderId 订单ID
+   * @returns 小结列表
+   */
+  private async loadOrderSummaries(orderId: number): Promise<Summary[]> {
+    try {
+      // 使用原生SQL查询订单关联的小结
+      const query = `
+        SELECT DISTINCT s.*
+        FROM Summary s
+        INNER JOIN Order_Summary os ON s.ID = os.SummaryID
+        WHERE os.OrderID = ?
+      `;
+
+      const summaries = await this.summaryRepository.query(query, [orderId]);
+      return summaries || [];
+    } catch (error) {
+      this.logger.error(
+        `加载订单${orderId}的小结信息时发生错误: ${error.message}`,
+        error.stack,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * 记录任务生成日志
+   * @param params 日志参数
+   */
+  async logTaskGeneration(params: TaskGenerateLogParams): Promise<void> {
+    try {
+      const log = this.generateLogRepository.create({
+        ...params,
+        createTime: new Date(),
+        updateTime: new Date(),
+      });
+      await this.generateLogRepository.save(log);
+    } catch (error) {
+      this.logger.error(
+        `记录任务生成日志时发生错误: ${error.message}`,
+        error.stack,
+      );
+    }
+  }
+
+  /**
+   * 判断客户是否已复查（根据customer_id）
+   * @param customerId 客户ID
+   * @param afterDateTime 在此时间之后
+   * @returns 复查判断结果
+   */
+  async hasReviewed(
+    customerId: number,
+    afterDateTime: Date,
+  ): Promise<boolean> {
+    const count = await this.orderRepository
+      .createQueryBuilder('order')
+      .where('order.Customer_ID = :customerId', { customerId })
+      .andWhere('order.Order_Time > :afterDateTime', { afterDateTime })
+      .getCount();
+
+    return count > 0;
+  }
+
+  /**
+   * 判断客户是否已进行年度复查（需要检查项目数量>3）
+   * @param customerId 客户ID
+   * @param afterDateTime 在此时间之后
+   * @returns 复查判断结果
+   */
+  async hasYearlyReviewed(
+    customerId: number,
+    afterDateTime: Date,
+  ): Promise<boolean> {
+    // 查询在指定时间之后的订单
+    const orders = await this.orderRepository
+      .createQueryBuilder('order')
+      .where('order.Customer_ID = :customerId', { customerId })
+      .andWhere('order.Order_Time > :afterDateTime', { afterDateTime })
+      .getMany();
+
+    if (!orders || orders.length === 0) {
+      return false;
     }
 
-    const charge = parseFloat(orderRow.charge.toString());
-    return !isNaN(charge) && charge > this.POST_CHECK_THRESHOLD;
-  }
+    // 检查是否有订单的检查项目数量 > 3
+    for (const order of orders) {
+      const examCount = await this.orderExamRepository.count({
+        where: { orderId: order.ID },
+      });
 
-  /**
-   * 处理生成任务过程中的错误
-   */
-  private async handleGenerationError(
-    error: Error,
-    orderInternalId: number
-  ): Promise<GenerateResult> {
-    const orderCode = orderInternalId.toString();
+      if (examCount > 3) {
+        return true;
+      }
+    }
 
-    // 记录错误日志
-    await this.followupTaskCommonService.recordFailureLog(
-      orderCode,
-      error.message,
-      "随访任务"
-    );
-
-    this.logger.error(`[随访任务] 生成失败: ${error.message}`, {
-      order_id: orderInternalId,
-      stack: error.stack,
-    });
-
-    return { error: error.message };
+    return false;
   }
 }
+
