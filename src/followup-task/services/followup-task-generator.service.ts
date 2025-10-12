@@ -28,10 +28,12 @@ export class FollowupTaskGeneratorService {
   private readonly TASK_TYPES = {
     MAJOR_POSITIVE: "重大阳性检后随访任务",
     NORMAL_POST_CHECK: "普通检后随访任务",
+    VIP_POST_CHECK: "VIP检后随访任务",
   } as const;
 
   // 费用阈值配置
   private readonly POST_CHECK_THRESHOLD = 500;
+  private readonly VIP_THRESHOLD = 2500;
 
   constructor(
     @InjectRepository(FollowupTask)
@@ -77,17 +79,20 @@ export class FollowupTaskGeneratorService {
 
       const orderCode = orderRow.orderCode || orderInternalId.toString();
       this.logger.log(`[随访任务] 开始处理订单${orderCode}的随访任务生成`);
-
+      console.log(orderCode, "orderCode");
       // 步骤2: 判定任务类型并获取任务类型ID数组
       const hasMajorPositive = await this.checkMajorPositive(
         orderInternalId,
         apiConfig
       );
+      const isVip = await this.checkVip(orderRow);
       const needPostCheck = this.checkPostCheckRequired(orderRow);
 
       let selectedTaskType: string | null = null;
       if (hasMajorPositive) {
         selectedTaskType = this.TASK_TYPES.MAJOR_POSITIVE;
+      } else if (isVip) {
+        selectedTaskType = this.TASK_TYPES.VIP_POST_CHECK;
       } else if (needPostCheck) {
         selectedTaskType = this.TASK_TYPES.NORMAL_POST_CHECK;
       }
@@ -183,8 +188,10 @@ export class FollowupTaskGeneratorService {
         const markDetails = [
           `成功创建${selectedTaskType}任务`,
           `任务ID: ${createdTaskIds.join(", ")}`,
-          isTaskRebuilt ? `任务重建: 删除了${deletedTaskIds.length}个pending任务 [${deletedTaskIds.join(", ")}]` : "新建任务",
-          `生成时间: ${new Date().toISOString()}`
+          isTaskRebuilt
+            ? `任务重建: 删除了${deletedTaskIds.length}个pending任务 [${deletedTaskIds.join(", ")}]`
+            : "新建任务",
+          `生成时间: ${new Date().toISOString()}`,
         ];
 
         await this.followupTaskCommonService.recordLog({
@@ -219,19 +226,23 @@ export class FollowupTaskGeneratorService {
           apiId: apiConfig.ID,
         },
       });
-
+      // 是否存在阳性小结
       if (orderSummaries.length === 0) {
         return false;
       }
 
       // 手动查询Summary实体检查是否有重大阳性
+
+      // 小结报告标题包含"★"符号：sumReport.Title.Contains("★")
+      // 小结报告严重等级大于0：sumReport.Level > 0  暂时用IsCritical判断
+      // -----
       const summaryIds = orderSummaries.map((os) => os.summaryId);
-      const criticalSummarieCount = await this.summaryRepository.count({
-        where: {
-          ID: In(summaryIds),
-          isCritical: 1,
-        },
-      });
+      const criticalSummarieCount = await this.summaryRepository
+        .createQueryBuilder("summary")
+        .where("summary.ID IN (:...summaryIds)", { summaryIds })
+        .orWhere("summary.isCritical = 1")
+        .orWhere("summary.diagnosisName LIKE :star", { star: "%★%" })
+        .getCount();
 
       return criticalSummarieCount > 0;
     } catch (error) {
@@ -240,6 +251,21 @@ export class FollowupTaskGeneratorService {
       );
       return false;
     }
+  }
+
+  /**
+   * 检查是否为VIP
+   * 客户是VIP / 金额 >= 2500
+   */
+  private async checkVip(orderRow: Order) {
+    if (orderRow.isVip) {
+      return true;
+    }
+    if (orderRow.charge === undefined || orderRow.charge === null) {
+      return false;
+    }
+    const charge = parseFloat(orderRow.charge.toString());
+    return !isNaN(charge) && charge > this.VIP_THRESHOLD;
   }
 
   /**

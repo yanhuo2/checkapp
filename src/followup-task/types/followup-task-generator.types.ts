@@ -1,3 +1,5 @@
+import { ApiProperty } from "@nestjs/swagger";
+
 /**
  * 任务生成结果接口
  */
@@ -14,9 +16,9 @@ export interface GenerateResult {
  * 任务生成状态枚举
  */
 export enum GenerateStatus {
-  SUCCESS = 'success',
-  FAILED = 'failed',
-  SKIPPED = 'skipped'
+  SUCCESS = "success",
+  FAILED = "failed",
+  SKIPPED = "skipped",
 }
 
 /**
@@ -48,7 +50,7 @@ export interface LogGenerationOptions {
   /** 数据量/任务数量 */
   count: number;
   /** 任务状态：completed(已完成)、cancelled(已取消)、failed(失败) */
-  status: 'completed' | 'cancelled' | 'failed' | 'success' | 'skipped';
+  status: "completed" | "cancelled" | "failed" | "success" | "skipped";
   /** 操作人 */
   username: string;
   /** 备注信息 */

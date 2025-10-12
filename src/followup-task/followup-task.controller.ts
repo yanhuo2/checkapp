@@ -23,12 +23,17 @@ import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
+import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
+import { GenerateTaskDto } from "./dto/generate-task.dto";
 
 @ApiTags("随访任务管理")
 @Controller("followup-task")
 @UseGuards(AuthGuard)
 export class FollowupTaskController {
-  constructor(private readonly FollowupTaskService: FollowupTaskService) {}
+  constructor(
+    private readonly FollowupTaskService: FollowupTaskService,
+    private readonly FollowupTaskGeneratorService: FollowupTaskGeneratorService
+  ) {}
 
   @Post()
   @ApiOperation({ summary: "创建新的随访任务" })
@@ -248,5 +253,16 @@ export class FollowupTaskController {
     message: string;
   }> {
     return this.FollowupTaskService.batchCreate(batchCreateDto);
+  }
+
+  @Post("generate-tasks")
+  @ApiOperation({ summary: "生成随访任务" })
+  @ApiResponse({ status: 200, description: "生成成功" })
+  async generateTasks(@Body() generateTasksDto: GenerateTaskDto): Promise<any> {
+    const { options, apiConfig } = generateTasksDto;
+    return this.FollowupTaskGeneratorService.generateTasksForOrder(
+      options,
+      apiConfig
+    );
   }
 }

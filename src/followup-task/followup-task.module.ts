@@ -17,7 +17,6 @@ import { OrderHashMapping } from "../order/entities/order_hash_mapping.entity";
 import { FollowupTaskDictModule } from "../followup-task-dict/followup-task-dict.module";
 import { FollowupTaskDict } from "../followup-task-dict/entities/followup-task-dict.entity";
 import { getQueueNames } from "../common/queue/queue.constants";
-import { RecheckFollowupTaskProcessor } from "./processors/recheck-followup-task-generation.processor";
 import { FollowupTaskGenerationProcessor } from "./processors/followup-task-generation.processor";
 import { RecheckFollowupTaskService } from "./services/recheck-followup-task-generator.service";
 import { QueueConfigModule } from "../queue-config/queue-config.module";
@@ -51,7 +50,6 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
     FollowupTaskCommonService,
     FollowupTaskGeneratorService,
     RecheckFollowupTaskService,
-    RecheckFollowupTaskProcessor,
     FollowupTaskGenerationProcessor,
   ],
   exports: [FollowupTaskService],
