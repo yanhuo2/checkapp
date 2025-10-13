@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { BaseFollowupHandler } from './base-followup-handler';
-import { FollowupHandlerContext } from '../../types/followup-task-generator.types';
+import { Injectable } from "@nestjs/common";
+import { BaseFollowupHandler } from "./base-followup-handler";
+import { FollowupHandlerContext } from "../../types/followup-task-generator.types";
 
 /**
  * 重大阳性随访任务Handler
@@ -11,7 +11,7 @@ import { FollowupHandlerContext } from '../../types/followup-task-generator.type
  */
 @Injectable()
 export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
-  readonly name = '重大阳性随访任务Handler';
+  readonly name = "重大阳性随访任务Handler";
   readonly sort = 3;
 
   /**
@@ -25,7 +25,7 @@ export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
 
     // 判断是否存在重大阳性小结
     const hasCritical = context.summaries.some(
-      (summary) => summary.isCritical === 1,
+      (summary) => summary.isCritical === 1
     );
 
     return hasCritical;
@@ -37,25 +37,24 @@ export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
   protected async doProcess(context: FollowupHandlerContext): Promise<void> {
     // 构建备注信息
     const criticalSummaries = context.summaries.filter(
-      (s) => s.isCritical === 1,
+      (s) => s.isCritical === 1
     );
     const diagnosisNames = criticalSummaries
       .map((s) => s.diagnosisName)
-      .join('、');
+      .join("、");
 
     const notes = `重大阳性发现: ${diagnosisNames}`;
 
     this.logger.log(
-      `订单${context.order.ID}存在重大阳性发现，生成重大阳性随访任务`,
+      `订单${context.order.ID}存在重大阳性发现，生成重大阳性随访任务`
     );
 
     // 标记为已处理，使用重大阳性随访任务类型
     this.markAsHandled(
       context,
-      'serious_after_check', // 任务类型编码
-      'high', // 高优先级
-      notes,
+      "after_check_critical", // 任务类型编码
+      "high", // 高优先级
+      notes
     );
   }
 }
-

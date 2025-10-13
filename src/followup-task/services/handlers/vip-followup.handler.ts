@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { BaseFollowupHandler } from './base-followup-handler';
-import { FollowupHandlerContext } from '../../types/followup-task-generator.types';
+import { Injectable } from "@nestjs/common";
+import { BaseFollowupHandler } from "./base-followup-handler";
+import { FollowupHandlerContext } from "../../types/followup-task-generator.types";
 
 /**
  * VIP检后随访任务Handler
@@ -11,7 +11,7 @@ import { FollowupHandlerContext } from '../../types/followup-task-generator.type
  */
 @Injectable()
 export class VipFollowupHandler extends BaseFollowupHandler {
-  readonly name = 'VIP检后随访任务Handler';
+  readonly name = "VIP检后随访任务Handler";
   readonly sort = 4;
 
   // VIP金额阈值
@@ -40,11 +40,11 @@ export class VipFollowupHandler extends BaseFollowupHandler {
   protected async doProcess(context: FollowupHandlerContext): Promise<void> {
     const reason =
       context.order.isVip === 1
-        ? 'VIP客户'
+        ? "VIP客户"
         : `消费金额${context.order.charge}元`;
 
     this.logger.log(
-      `订单${context.order.ID}满足VIP条件(${reason})，生成VIP检后随访任务`,
+      `订单${context.order.ID}满足VIP条件(${reason})，生成VIP检后随访任务`
     );
 
     const notes = `VIP客户随访 (${reason})`;
@@ -52,10 +52,9 @@ export class VipFollowupHandler extends BaseFollowupHandler {
     // 标记为已处理，使用VIP随访任务类型
     this.markAsHandled(
       context,
-      'vip_after_check', // 任务类型编码
-      'high', // 高优先级
-      notes,
+      "after_check_vip", // 任务类型编码
+      "high", // 高优先级
+      notes
     );
   }
 }
-

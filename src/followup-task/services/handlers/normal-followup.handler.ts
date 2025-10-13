@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { BaseFollowupHandler } from './base-followup-handler';
-import { FollowupHandlerContext } from '../../types/followup-task-generator.types';
+import { Injectable } from "@nestjs/common";
+import { BaseFollowupHandler } from "./base-followup-handler";
+import { FollowupHandlerContext } from "../../types/followup-task-generator.types";
 
 /**
  * 普通检后随访任务Handler
@@ -10,7 +10,7 @@ import { FollowupHandlerContext } from '../../types/followup-task-generator.type
  */
 @Injectable()
 export class NormalFollowupHandler extends BaseFollowupHandler {
-  readonly name = '普通检后随访任务Handler';
+  readonly name = "普通检后随访任务Handler";
   readonly sort = 6;
 
   // 普通随访金额阈值
@@ -29,7 +29,7 @@ export class NormalFollowupHandler extends BaseFollowupHandler {
    */
   protected async doProcess(context: FollowupHandlerContext): Promise<void> {
     this.logger.log(
-      `订单${context.order.ID}满足普通随访条件(消费${context.order.charge}元)，生成普通检后随访任务`,
+      `订单${context.order.ID}满足普通随访条件(消费${context.order.charge}元)，生成普通检后随访任务`
     );
 
     const notes = `普通检后随访 (消费${context.order.charge}元)`;
@@ -37,10 +37,9 @@ export class NormalFollowupHandler extends BaseFollowupHandler {
     // 标记为已处理，使用普通随访任务类型
     this.markAsHandled(
       context,
-      'after_check', // 任务类型编码
-      'normal', // 普通优先级
-      notes,
+      "after_check_normal", // 任务类型编码
+      "normal", // 普通优先级
+      notes
     );
   }
 }
-

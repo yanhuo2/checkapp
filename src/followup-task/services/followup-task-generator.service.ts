@@ -152,6 +152,7 @@ export class FollowupTaskGeneratorService {
 
         return success;
       }
+      console.log('不满足随访任务生成条件，跳过')
 
       return false;
     } catch (error) {
@@ -293,10 +294,11 @@ export class FollowupTaskGeneratorService {
    * @returns 订单对象
    */
   private async loadOrderWithRelations(orderId: number): Promise<Order | null> {
-    return await this.orderRepository.findOne({
-      where: { ID: orderId },
-      relations: ['customer'],
-    });
+    return await this.orderRepository
+    .createQueryBuilder('order')
+    .leftJoinAndSelect('order.customer', 'customer')
+    .where('order.ID = :orderId', { orderId })
+    .getOne();
   }
 
   /**

@@ -59,17 +59,18 @@ export class YearlyReminderService {
     try {
       this.logger.log('开始生成年度复查提醒任务');
 
-      // 计算1年前的日期（加上30天容差期）
-      const now = new Date();
-      const oneYearAgo = new Date(now);
-      oneYearAgo.setMonth(oneYearAgo.getMonth() - this.YEARLY_INTERVAL_MONTHS);
-      oneYearAgo.setDate(oneYearAgo.getDate() + this.GRACE_PERIOD_DAYS);
+      // 计算以“当前日期减去12个月”为中心的±30天时间窗口
+      // const now = new Date();
+      const now = new Date("2024-10-28")
+      const anchorDate = new Date(now);
+      anchorDate.setMonth(anchorDate.getMonth() - this.YEARLY_INTERVAL_MONTHS);
 
-      const startDate = new Date(oneYearAgo);
+      const startDate = new Date(anchorDate);
+      startDate.setDate(startDate.getDate() - this.GRACE_PERIOD_DAYS);
       startDate.setHours(0, 0, 0, 0);
 
-      const endDate = new Date(oneYearAgo);
-      endDate.setHours(23, 59, 59, 999);
+      const endDate = new Date(anchorDate);
+      endDate.setDate(endDate.getDate() + this.GRACE_PERIOD_DAYS);
 
       this.logger.log(
         `查找时间范围: ${startDate.toISOString()} 至 ${endDate.toISOString()}`,
@@ -82,6 +83,9 @@ export class YearlyReminderService {
 
       let successCount = 0;
       let skipCount = 0;
+
+      // 运行日的去重窗口：保证同一客户同一天只生成一条年度复查任务
+      const generatedTodayCustomerIds = new Set<number>();
 
       // 逐个处理订单
       for (const order of eligibleOrders) {
@@ -100,11 +104,21 @@ export class YearlyReminderService {
             continue;
           }
 
-          // 生成年度复查提醒任务
+          // 同一客户当日仅生成一次
+          if (generatedTodayCustomerIds.has(order.userId)) {
+            this.logger.log(
+              `客户${order.userId}当日已生成年度复查任务，跳过订单${order.ID}`,
+            );
+            skipCount++;
+            continue;
+          }
+
+          // 生成年度复查提醒任务（运行内去重）
           const created = await this.createReminderTask(order, username);
 
           if (created) {
             successCount++;
+            generatedTodayCustomerIds.add(order.userId);
           }
         } catch (error) {
           this.logger.error(
