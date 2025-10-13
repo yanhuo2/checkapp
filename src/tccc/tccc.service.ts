@@ -75,34 +75,66 @@ export class TcccService {
   }
 
   /**
-   * 创建 SDK 登录 Token
+   * 为指定用户创建 SDK 登录 Token
+   * @param userId 座席用户ID（通常为邮箱格式）
+   * @returns 包含 token 和 SDK URL 的响应对象
    */
   async createSDKLoginToken(
     userId: string
   ): Promise<CreateSDKLoginTokenResponse> {
     try {
-      this.logger.log(`开始为用户 ${userId} 创建 TCCC SDK 登录 Token`);
+      if (!userId) {
+        throw new Error("座席用户ID不能为空");
+      }
 
       const client = this.createCccClient();
       const params = {
-        SdkAppId: parseInt(this.config.sdkAppId),
+        SdkAppId: +this.config.sdkAppId,
         SeatUserId: userId,
       };
 
-      this.logger.debug(
-        `调用 CreateSDKLoginToken，参数: ${JSON.stringify(params)}`
-      );
+      this.logger.log(`为用户 ${userId} 创建 TCCC SDK 登录 Token`);
 
-      const response = await client.CreateSDKLoginToken(params);
-      this.logger.log(`SDK 登录 Token 创建成功，用户: ${userId}`);
+      const data = await client.CreateSDKLoginToken(params);
 
+      if (!data || !data.Token) {
+        throw new Error("TCCC API返回的Token为空，请检查座席ID是否正确");
+      }
+
+      const response: CreateSDKLoginTokenResponse = {
+        token: data.Token,
+        sdkUrl: data.SdkURL,
+        sdkAppId: this.config.sdkAppId,
+        userId,
+      };
+
+      this.logger.log(`成功为用户 ${userId} 创建 TCCC SDK Token`);
       return response;
     } catch (error) {
       this.logger.error(
-        `创建 SDK 登录 Token 失败: ${error.message}`,
+        `创建 TCCC SDK Token 失败: ${error.message}`,
         error.stack
       );
-      throw error;
+
+      // 提供更详细的错误信息
+      let errorMessage = `创建 TCCC SDK Token 失败: ${error.message}`;
+
+      // 检查是否是腾讯云API错误
+      if (error.code) {
+        errorMessage += ` (错误代码: ${error.code})`;
+      }
+
+      if (error.message && error.message.includes("座席不存在")) {
+        errorMessage = `座席ID "${userId}" 不存在，请检查用户配置或联系管理员`;
+      } else if (error.message && error.message.includes("SdkAppId")) {
+        errorMessage = "TCCC应用ID配置错误，请检查系统配置";
+      } else if (error.message && error.message.includes("SecretId")) {
+        errorMessage = "TCCC密钥配置错误，请检查系统配置";
+      }
+
+      const newError = new Error(errorMessage);
+      (newError as any).code = error.code;
+      throw newError;
     }
   }
 
@@ -138,9 +170,12 @@ export class TcccService {
   /**
    * 查询号码列表
    */
-  async describeNumbers(pageNumber: number = 0, pageSize: number = 100): Promise<DescribeNumbersResponse> {
+  async describeNumbers(
+    pageNumber: number = 0,
+    pageSize: number = 100
+  ): Promise<DescribeNumbersResponse> {
     try {
-      this.logger.log('开始查询号码列表');
+      this.logger.log("开始查询号码列表");
 
       const client = this.createCccClient();
       const params = {
@@ -149,7 +184,9 @@ export class TcccService {
         PageSize: pageSize,
       };
 
-      this.logger.debug(`调用 DescribeNumbers，参数: ${JSON.stringify(params)}`);
+      this.logger.debug(
+        `调用 DescribeNumbers，参数: ${JSON.stringify(params)}`
+      );
 
       const response = await client.DescribeNumbers(params);
       this.logger.log(`号码列表查询成功，总数量: ${response.TotalCount}`);
@@ -167,10 +204,12 @@ export class TcccService {
   async getAvailableCallers(): Promise<NumberInfo[]> {
     try {
       const response = await this.describeNumbers(0, 100);
-      
+
       // 过滤状态为1（可用）的号码
-      const availableNumbers = response.Numbers.filter(number => number.State === 1);
-      
+      const availableNumbers = response.Numbers.filter(
+        (number) => number.State === 1
+      );
+
       this.logger.log(`获取到 ${availableNumbers.length} 个可用号码`);
       return availableNumbers;
     } catch (error) {
@@ -182,7 +221,9 @@ export class TcccService {
   /**
    * 查询自动外呼任务详情
    */
-  async describeAutoCalloutTask(taskId: number): Promise<DescribeAutoCalloutTaskResponse> {
+  async describeAutoCalloutTask(
+    taskId: number
+  ): Promise<DescribeAutoCalloutTaskResponse> {
     try {
       this.logger.log(`开始查询自动外呼任务详情，TaskId: ${taskId}`);
 
@@ -192,14 +233,19 @@ export class TcccService {
         TaskId: taskId,
       };
 
-      this.logger.debug(`调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`);
+      this.logger.debug(
+        `调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`
+      );
 
       const response = await client.DescribeAutoCalloutTask(params);
       this.logger.log(`自动外呼任务详情查询成功，TaskId: ${taskId}`);
 
       return response;
     } catch (error) {
-      this.logger.error(`查询自动外呼任务详情失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `查询自动外呼任务详情失败: ${error.message}`,
+        error.stack
+      );
       throw error;
     }
   }

@@ -27,41 +27,6 @@ export class TcccController {
   ) {}
 
   /**
-   * 为指定用户创建 TCCC SDK 登录 Token
-   * 兼容原有的 /loginTCCC 接口路径
-   */
-  @Post('login')
-  async createLoginToken(@Body() createTokenDto: CreateTokenDto): Promise<CreateSDKLoginTokenResponse> {
-    try {
-      const { userId } = createTokenDto;
-      
-      if (!userId) {
-        throw new HttpException('缺少必要参数: userId', HttpStatus.BAD_REQUEST);
-      }
-
-      if (!this.tcccService.validateConfig()) {
-        throw new HttpException('TCCC 配置不完整，请检查环境变量配置', HttpStatus.INTERNAL_SERVER_ERROR);
-      }
-
-      return await this.tcccService.createSDKLoginToken(userId);
-    } catch (error) {
-      this.logger.error(`创建 TCCC 登录 Token 失败: ${error.message}`, error.stack);
-      
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      
-      throw new HttpException(
-        {
-          message: error.message,
-          code: error.code || 'TCCC_ERROR',
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  /**
    * 兼容原有的 /loginTCCC 接口 - GET 方法
    * 使用当前登录用户的信息创建 Token
    */
