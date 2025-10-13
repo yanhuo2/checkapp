@@ -90,6 +90,7 @@ import { AiScriptConfigModule } from "./ai-script-config/ai-script-config.module
 import { TestApiModule } from "./test-api/test-api.module";
 import { AiAgentConfigModule } from "./ai-agent-config/ai-agent-config.module";
 import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.module";
+import { TaskModule } from "./task/task.module";
 
 @Module({
   imports: [
@@ -208,6 +209,7 @@ import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.mod
     TestApiModule,
     AiAgentConfigModule,
     AutoCalloutTaskModule,
+    TaskModule,
   ],
   controllers: [
     AppController,
