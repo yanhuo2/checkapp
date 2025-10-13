@@ -1,0 +1,278 @@
+/**
+ * SweetAlert2 自定义样式
+ * 使其与项目设计风格保持一致
+ */
+
+/* Toast样式优化 */
+.swal2-popup.swal2-toast {
+    box-sizing: border-box;
+    grid-column: 1 / 4 !important;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    padding: 1em;
+    overflow-y: hidden;
+    background: white;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    min-width: 300px;
+    max-width: 450px;
+}
+
+.swal2-popup.swal2-toast .swal2-icon {
+    width: 2em;
+    height: 2em;
+    margin: 0 1em 0 0;
+}
+
+.swal2-popup.swal2-toast .swal2-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #212529;
+    margin: 0;
+    padding: 0;
+}
+
+/* Toast图标颜色优化 */
+.swal2-popup.swal2-toast .swal2-icon.swal2-success {
+    border-color: #28a745;
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-success .swal2-success-ring {
+    border-color: rgba(40, 167, 69, 0.3);
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-error {
+    border-color: #dc3545;
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-warning {
+    border-color: #ffc107;
+    color: #856404;
+}
+
+.swal2-popup.swal2-toast .swal2-icon.swal2-info {
+    border-color: #17a2b8;
+}
+
+/* 确认对话框样式优化 */
+.swal2-popup.confirm-popup {
+    border-radius: 16px;
+    padding: 0;
+    width: 500px;
+    max-width: 90vw;
+}
+
+.swal2-popup.confirm-popup .swal2-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #212529;
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid #e9ecef;
+    margin: 0;
+}
+
+.swal2-popup.confirm-popup .swal2-html-container {
+    padding: 24px;
+    margin: 0;
+    font-size: 15px;
+    color: #495057;
+    line-height: 1.6;
+}
+
+.swal2-popup.confirm-popup .swal2-actions {
+    padding: 16px 24px 24px;
+    border-top: 1px solid #e9ecef;
+    margin: 0;
+    gap: 12px;
+}
+
+/* 输入对话框样式优化 */
+.swal2-popup.prompt-popup {
+    border-radius: 16px;
+    padding: 0;
+    width: 450px;
+    max-width: 90vw;
+}
+
+.swal2-popup.prompt-popup .swal2-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #212529;
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid #e9ecef;
+    margin: 0;
+}
+
+.swal2-popup.prompt-popup .swal2-html-container {
+    padding: 24px 24px 12px;
+    margin: 0;
+    font-size: 15px;
+    color: #495057;
+    line-height: 1.6;
+}
+
+.swal2-popup.prompt-popup .swal2-input {
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    margin: 12px 24px;
+    max-width: 400px;
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.swal2-popup.prompt-popup .swal2-input:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    outline: none;
+}
+
+.swal2-popup.prompt-popup .swal2-actions {
+    padding: 16px 24px 24px;
+    border-top: 1px solid #e9ecef;
+    margin: 0;
+    gap: 12px;
+}
+
+/* 按钮样式 */
+.swal2-styled.btn {
+    min-width: 80px;
+    padding: 10px 24px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    border: none;
+    margin: 0;
+}
+
+.swal2-styled.btn.btn-primary {
+    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    color: white;
+}
+
+.swal2-styled.btn.btn-primary:hover {
+    background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.swal2-styled.btn.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.swal2-styled.btn.btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+}
+
+.swal2-styled.btn:focus {
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* 背景遮罩层 */
+.swal2-container {
+    z-index: 10600 !important; /* 高于Bootstrap模态框 */
+}
+
+.swal2-container.swal2-backdrop-show {
+    background: rgba(0, 0, 0, 0.5);
+    /* backdrop-filter: blur(2px); */ /* 移除模糊效果 */
+}
+
+/* Toast容器定位 */
+.swal2-container.swal2-top-end {
+    top: 80px;
+    right: 20px;
+    z-index: 10500 !important; /* 高于Bootstrap模态框 */
+}
+
+/* 图标尺寸优化 */
+.swal2-icon {
+    margin: 1em auto 0.5em;
+}
+
+.swal2-icon.swal2-question {
+    border-color: #ffc107;
+    color: #ffc107;
+}
+
+/* 动画优化 */
+.swal2-popup {
+    animation-duration: 0.3s;
+}
+
+.swal2-toast {
+    animation: swal2-toast-show 0.3s;
+}
+
+@keyframes swal2-toast-show {
+    0% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.swal2-toast.swal2-hide {
+    animation: swal2-toast-hide 0.3s forwards;
+}
+
+@keyframes swal2-toast-hide {
+    0% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+/* 进度条样式 */
+.swal2-timer-progress-bar {
+    background: rgba(0, 123, 255, 0.8);
+    height: 3px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .swal2-container.swal2-top-end {
+        top: 70px;
+        right: 10px;
+        left: 10px;
+    }
+    
+    .swal2-popup.swal2-toast {
+        min-width: auto;
+        max-width: 100%;
+    }
+    
+    .swal2-popup.confirm-popup,
+    .swal2-popup.prompt-popup {
+        width: calc(100% - 40px);
+        margin: 0 20px;
+    }
+}
+
+/* 移除默认的焦点轮廓（我们有自己的样式） */
+.swal2-popup:focus {
+    outline: none;
+}
+
+/* 确保在模态框中也能正常显示 */
+.modal-open .swal2-container {
+    z-index: 10600 !important;
+}
+
+.modal-open .swal2-container.swal2-top-end {
+    z-index: 10500 !important;
+}
+

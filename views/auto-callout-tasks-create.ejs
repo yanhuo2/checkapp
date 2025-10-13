@@ -1,0 +1,3761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动外呼任务管理 - 健康管理系统</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    
+    <!-- 基础样式库 -->
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- SweetAlert2 样式 -->
+    <link rel="stylesheet" href="/static/vendor/sweetalert2/sweetalert2.min.css">
+    <link rel="stylesheet" href="/static/css/auto-callout-tasks/sweetalert2-custom.css">
+    
+    <style>
+        /* 确保 header 不被隐藏 */
+        .navbar {
+            display: block !important;
+        }
+
+        body {
+            background-color: #f5f7fa !important;
+        }
+
+        /* 基础布局 */
+        .main-content {
+            min-height: calc(100vh - 99px);
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        /* 任务卡片样式 */
+        .task-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            border: 1px solid #e9ecef;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .task-card:nth-child(odd) {
+            animation-delay: 0.1s;
+        }
+
+        .task-card:nth-child(even) {
+            animation-delay: 0.2s;
+        }
+
+        /* 任务状态标签 */
+        .task-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-draft {
+            background-color: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+        }
+
+        .status-configured {
+            background-color: #cff4fc;
+            color: #055160;
+            border: 1px solid #b6effb;
+        }
+
+        .status-submitted {
+            background-color: #d1e7dd;
+            color: #0f5132;
+            border: 1px solid #badbcc;
+        }
+
+        /* 数据表格样式 */
+        .table-container {
+            max-height: 500px;
+            overflow: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+        }
+
+        .table-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 0;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: #495057;
+            font-weight: 600;
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 2px solid #dee2e6;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        .data-table th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        .data-table td {
+            padding: 8px 16px;
+            border-bottom: 1px solid #f1f3f4;
+            background: white;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 列操作按钮 */
+        .column-actions {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .data-table th:hover .column-actions {
+            opacity: 1;
+        }
+
+        .column-actions .btn {
+            padding: 2px 6px;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        /* 可编辑单元格 */
+        .editable-cell {
+            position: relative;
+            padding: 0;
+            text-align: center; /* 内容居中 */
+        }
+
+        .editable-cell input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            padding: 8px 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            transition: all 0.2s ease;
+            text-align: center; /* 输入内容居中 */
+        }
+
+        .editable-cell input:focus {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 4px;
+            outline: none;
+            margin: -2px;
+        }
+
+        .editable-cell input[placeholder*="号码"] {
+            font-weight: 500;
+            color: #dc3545;
+        }
+
+        /* 列宽度调整手柄 */
+        .resize-handle {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            cursor: col-resize;
+            user-select: none;
+            z-index: 1;
+        }
+
+        .resize-handle:hover {
+            background-color: rgba(0, 123, 255, 0.3);
+        }
+
+        .resize-handle:active {
+            background-color: rgba(0, 123, 255, 0.5);
+        }
+
+        /* 列拖拽样式 */
+        .data-table th {
+            position: relative;
+            user-select: none;
+        }
+
+        .data-table th.draggable {
+            cursor: move;
+        }
+
+        .data-table th.dragging {
+            opacity: 0.5;
+            background-color: #e3f2fd;
+        }
+
+        .data-table th.drag-over {
+            border-left: 3px solid #007bff;
+        }
+
+        /* Excel列选择列表 */
+        .column-select-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .column-select-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .column-select-item:hover {
+            background: #e9ecef;
+            border-color: #007bff;
+        }
+
+        .column-select-item.required {
+            background: #e8f5e9;
+            border-color: #28a745;
+        }
+
+        .column-select-item.required .form-check-input {
+            border-color: #28a745;
+        }
+
+        .column-select-item.required .form-check-input:checked {
+            background-color: #28a745;
+        }
+
+        .column-select-item .form-check {
+            margin: 0;
+            flex: 1;
+        }
+
+        .column-select-item .form-check-label {
+            font-weight: 500;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+
+        .column-select-item .badge {
+            margin-left: auto;
+        }
+
+        /* 配置区域样式 */
+        .config-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .config-section h6 {
+            color: #495057;
+            font-weight: 600;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .config-section .form-group:last-child,
+        .config-section .row:last-child {
+            margin-bottom: 0 !important;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 8px;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .form-label .text-danger {
+            margin-left: 2px;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            padding: 10px 14px;
+            transition: all 0.2s ease;
+            height: 44px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+            outline: none;
+        }
+
+        input[type="number"].form-control {
+            appearance: textfield;
+        }
+
+        input[type="number"].form-control::-webkit-inner-spin-button,
+        input[type="number"].form-control::-webkit-outer-spin-button {
+            appearance: none;
+            margin: 0;
+        }
+
+        /* Excel 导入区域 */
+        .excel-import-section {
+            margin-bottom: 24px;
+        }
+
+        .excel-import-card {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+
+        .excel-import-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .excel-import-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            padding: 20px 28px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .excel-icon-wrapper {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+            box-shadow: 0 3px 10px rgba(32, 201, 151, 0.25);
+        }
+
+        .excel-import-header h6 {
+            color: #212529;
+            font-weight: 700;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .excel-import-header small {
+            color: #6c757d;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .excel-import-body {
+            padding: 28px;
+            background: #fafbfc;
+        }
+
+        /* 列间距优化 */
+        .excel-import-body .row {
+            margin-left: -12px;
+            margin-right: -12px;
+        }
+
+        .excel-import-body .row > [class*="col-"] {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+
+        /* 文件输入美化 */
+        .file-input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .file-input-wrapper .file-input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .file-upload-area {
+            position: relative;
+            width: 100%;
+            height: 76px;
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            background: #ffffff;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .file-upload-area:hover {
+            border-color: #20c997;
+            background: #f0fdf9;
+            box-shadow: 0 2px 8px rgba(32, 201, 151, 0.1);
+        }
+
+        .file-upload-area.drag-over {
+            border-color: #28a745;
+            background: #e6f9f3;
+            box-shadow: 0 0 0 4px rgba(40, 167, 69, 0.1);
+        }
+
+        .file-upload-button {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 0 28px;
+            height: 60px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(32, 201, 151, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .file-upload-area:hover .file-upload-button {
+            background: linear-gradient(135deg, #218838 0%, #1a9d7c 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(32, 201, 151, 0.35);
+        }
+
+        .file-upload-area:active .file-upload-button {
+            transform: translateY(0);
+        }
+
+        .file-upload-hint {
+            flex: 1;
+            margin-left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .file-upload-hint-main {
+            font-size: 14px;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .file-upload-hint-sub {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .file-upload-hint-sub i {
+            font-size: 11px;
+            margin-right: 4px;
+        }
+
+        .file-name-display {
+            flex: 1;
+            margin-left: 16px;
+            font-size: 14px;
+            color: #28a745;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-name-display i {
+            color: #28a745;
+            font-size: 16px;
+        }
+
+        .file-name-display.hidden {
+            display: none;
+        }
+
+        /* 导入方式选择 */
+        .import-mode-options {
+            display: flex;
+            gap: 12px;
+            height: 76px;
+        }
+
+        .mode-option {
+            flex: 1;
+            height: 100%;
+        }
+
+        .mode-option input[type="radio"] {
+            display: none;
+        }
+
+        .mode-option label {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            background: #ffffff;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+        }
+
+        .mode-option label:hover {
+            background: #f0fdf9;
+            border-color: #20c997;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(32, 201, 151, 0.12);
+        }
+
+        .mode-option input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #e6f9f3 0%, #f0fdf9 100%);
+            border-color: #28a745;
+            box-shadow: 0 3px 12px rgba(40, 167, 69, 0.2);
+        }
+
+        .mode-option .mode-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            font-size: 18px;
+            flex-shrink: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mode-option input[type="radio"]:checked + label .mode-icon {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(32, 201, 151, 0.3);
+        }
+
+        .mode-option .mode-text {
+            flex: 1;
+        }
+
+        .mode-option .mode-title {
+            font-weight: 600;
+            color: #374151;
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+
+        .mode-option .mode-desc {
+            font-size: 12px;
+            color: #9ca3af;
+            font-weight: 400;
+        }
+
+        .mode-option input[type="radio"]:checked + label .mode-title {
+            color: #166534;
+        }
+
+        .mode-option input[type="radio"]:checked + label .mode-desc {
+            color: #059669;
+        }
+
+        /* 导入按钮 */
+        .btn-import {
+            height: 76px;
+            font-weight: 700;
+            font-size: 15px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(32, 201, 151, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: white;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-import:hover {
+            background: linear-gradient(135deg, #218838 0%, #1a9d7c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(32, 201, 151, 0.4);
+            color: white;
+        }
+
+        .btn-import:active {
+            transform: translateY(0);
+            box-shadow: 0 3px 8px rgba(32, 201, 151, 0.3);
+        }
+
+        .btn-import:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .radio-item label {
+            margin: 0;
+            font-weight: 500;
+            color: #495057;
+            cursor: pointer;
+        }
+
+        /* 表单标签优化 */
+        .form-label {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-label i {
+            font-size: 14px;
+        }
+
+        /* 按钮样式增强 */
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            padding: 8px 16px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            border: none;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #1e7e34 0%, #155724 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-outline-primary {
+            border-color: #007bff;
+            color: #007bff;
+        }
+
+        .btn-outline-primary:hover {
+            background: #007bff;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-outline-danger {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .btn-outline-danger:hover {
+            background: #dc3545;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn:focus {
+            outline: none;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            pointer-events: none;
+        }
+
+        .btn:disabled .fas {
+            animation: none;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .loading i {
+            font-size: 32px;
+            margin-bottom: 16px;
+            color: #007bff;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+            color: #dee2e6;
+        }
+
+        .empty-state h5 {
+            color: #6c757d;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: #adb5bd;
+            margin-bottom: 24px;
+        }
+
+        /* 模态框样式增强 */
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-bottom: 1px solid #dee2e6;
+            border-radius: 12px 12px 0 0;
+            padding: 20px 28px;
+        }
+
+        .modal-title {
+            font-weight: 600;
+            color: #495057;
+            font-size: 18px;
+        }
+
+        .modal-body {
+            padding: 28px;
+        }
+
+        .modal-footer {
+            border-top: 1px solid #dee2e6;
+            padding: 20px 28px;
+            background: #f8f9fa;
+            border-radius: 0 0 12px 12px;
+            gap: 12px;
+        }
+
+        .modal-footer .btn {
+            min-width: 100px;
+        }
+
+        /* 标签页样式 */
+        .nav-tabs {
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 0;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #6c757d;
+            font-weight: 500;
+            padding: 12px 20px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tabs .nav-link:hover {
+            border-bottom-color: #007bff;
+            color: #007bff;
+            background: none;
+        }
+
+        .nav-tabs .nav-link.active {
+            border-bottom-color: #007bff;
+            color: #007bff;
+            background: none;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            padding-top: 24px;
+        }
+
+        #taskDetailModal .modal-dialog {
+            max-width: 95vw;
+            width: 95vw;
+        }
+
+        #taskDetailModal .modal-body {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* 提示信息样式 */
+        .form-text {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .invalid-feedback {
+            display: none;
+            font-size: 12px;
+            color: #dc3545;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        .is-invalid ~ .invalid-feedback,
+        .callers-selection.is-invalid ~ .invalid-feedback {
+            display: block;
+        }
+
+        .text-danger {
+            color: #dc3545 !important;
+        }
+
+        .text-success {
+            color: #28a745 !important;
+        }
+
+        .text-warning {
+            color: #ffc107 !important;
+        }
+
+        /* Badge 样式增强 */
+        .badge {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        .bg-success {
+            background-color: #28a745 !important;
+        }
+
+        /* 图标样式 */
+        .fas {
+            font-weight: 900;
+        }
+
+        .text-primary .fas {
+            color: #007bff;
+        }
+
+        .text-success .fas {
+            color: #28a745;
+        }
+
+        .text-danger .fas {
+            color: #dc3545;
+        }
+
+        /* 加载动画 */
+        .fa-spin {
+            animation: fa-spin 1s infinite linear;
+        }
+
+        @keyframes fa-spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(359deg);
+            }
+        }
+
+        /* 动画效果 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 悬浮按钮专用动画 - 保持水平居中 */
+        @keyframes fadeInUpCentered {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+
+            .form-row .form-group {
+                margin-bottom: 1rem;
+            }
+
+            .row.mb-3 > [class*="col-"] {
+                margin-bottom: 1rem;
+            }
+
+            .row.mb-3 > [class*="col-"]:last-child {
+                margin-bottom: 0;
+            }
+            
+            .radio-group {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .main-content {
+                padding: 12px;
+                margin-top: 60px;
+            }
+            
+            .task-card {
+                padding: 16px;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 6px 8px;
+                font-size: 13px;
+            }
+            
+            .column-actions {
+                position: static;
+                opacity: 1;
+                margin-top: 4px;
+            }
+
+            /* Excel导入区域移动端优化 */
+            .excel-import-header {
+                padding: 16px 20px;
+            }
+
+            .excel-import-body {
+                padding: 20px;
+            }
+
+            .excel-import-header .badge {
+                display: none;
+            }
+
+            .import-mode-options {
+                flex-direction: column;
+                height: auto;
+                gap: 10px;
+            }
+
+            .mode-option {
+                height: auto;
+            }
+
+            .mode-option label {
+                padding: 12px 14px;
+            }
+
+            .btn-import {
+                height: 56px;
+            }
+
+            .file-upload-area {
+                height: 66px;
+                padding: 0 12px;
+            }
+
+            .file-upload-button {
+                height: 50px;
+                padding: 0 20px;
+                font-size: 13px;
+            }
+
+            .file-upload-hint-main {
+                font-size: 13px;
+            }
+
+            .file-upload-hint-sub {
+                font-size: 11px;
+            }
+
+            .file-name-display {
+                font-size: 13px;
+            }
+
+            /* 号码归属地移动端优化 */
+            .caller-location {
+                font-size: 0.7em;
+                padding: 2px 6px;
+                margin-left: 6px;
+            }
+
+            .caller-location i {
+                display: none;
+            }
+        }
+
+        @media (max-width: 576px) {
+            #taskDetailModal .modal-dialog {
+                max-width: 100%;
+                width: 100%;
+                margin: 0;
+                height: 100vh;
+            }
+            
+            #taskDetailModal .modal-content {
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            #taskDetailModal .modal-body {
+                max-height: calc(100vh - 140px);
+                overflow-y: auto;
+            }
+        }
+
+        /* 悬浮按钮样式 - 增强版 */
+        .floating-action-button {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            animation: fadeInUpCentered 0.6s ease-out;
+        }
+
+        .floating-action-button .btn {
+            padding: 18px 48px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 50px;
+            border: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            box-shadow: 0 8px 28px rgba(40, 167, 69, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .floating-action-button .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s ease, height 0.5s ease;
+        }
+
+        .floating-action-button .btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .floating-action-button .btn:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 14px 40px rgba(40, 167, 69, 0.45);
+            background: linear-gradient(135deg, #20c997 0%, #28a745 100%);
+        }
+
+        .floating-action-button .btn:active {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.35);
+        }
+
+        .floating-action-button .btn i {
+            font-size: 20px;
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease;
+        }
+
+        .floating-action-button .btn:hover i {
+            transform: rotate(15deg) scale(1.1);
+        }
+
+        .floating-action-button .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 为悬浮按钮提供空间 */
+        .main-content {
+            padding-bottom: 80px; /* 为悬浮按钮留出空间 */
+        }
+
+        /* 移动端悬浮按钮调整 */
+        @media (max-width: 768px) {
+            .floating-action-button {
+                bottom: 20px;
+            }
+
+            .floating-action-button .btn {
+                padding: 12px 24px;
+                font-size: 16px;
+            }
+
+            .floating-action-button .btn i {
+                font-size: 18px;
+            }
+
+            .main-content {
+                padding-bottom: 80px; /* 移动端减少底部空间 */
+            }
+        }
+
+        /* 主叫号码选择样式 */
+        .callers-selection {
+            min-height: 120px;
+            max-height: 240px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            padding: 12px;
+            background: #f8f9fa;
+            overflow-y: auto;
+        }
+
+        .loading-state, .error-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .callers-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .caller-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            min-height: 42px;
+        }
+
+        .caller-item:hover {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+
+        .caller-item.selected {
+            background: #e8f5e8;
+            border-color: #28a745;
+        }
+
+        .caller-item input[type="checkbox"] {
+            margin-right: 12px;
+            transform: scale(1.1);
+            cursor: pointer;
+        }
+
+        .caller-number {
+            font-weight: 500;
+            color: #495057;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            flex: 1;
+            user-select: none;
+        }
+
+        .caller-number:hover {
+            color: #007bff;
+        }
+
+        .caller-location {
+            margin-left: 12px;
+            margin-right: 12px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #90caf9;
+        }
+
+        .caller-location i {
+            font-size: 0.9em;
+            color: #1976d2;
+        }
+
+        .caller-status {
+            margin-left: auto;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        .caller-status.available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .callers-selection.is-invalid {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+
+        .form-control.is-invalid,
+        .form-select.is-invalid {
+            border-color: #dc3545;
+        }
+
+        /* 表格标题区域 */
+        .table-title-section h6 {
+            color: #212529;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .table-title-section small {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+        }
+
+        /* 表格工具栏按钮 */
+        .table-toolbar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-tool {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-tool::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.4s, height 0.4s;
+        }
+
+        .btn-tool:hover::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .btn-tool i {
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-tool span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-tool:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-tool:active {
+            transform: translateY(0);
+        }
+
+        /* 工具按钮颜色变体 */
+        .btn-tool-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+        }
+
+        .btn-tool-info:hover {
+            background: linear-gradient(135deg, #138496 0%, #117a8b 100%);
+        }
+
+        .btn-tool-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+        }
+
+        .btn-tool-primary:hover {
+            background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+        }
+
+        .btn-tool-success {
+            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+            color: white;
+        }
+
+        .btn-tool-success:hover {
+            background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
+        }
+
+        .btn-tool-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+
+        .btn-tool-danger:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+        }
+
+        /* 移动端工具栏适配 */
+        @media (max-width: 768px) {
+            .table-toolbar {
+                flex-wrap: wrap;
+            }
+
+            .btn-tool {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+
+            .btn-tool span {
+                display: none;
+            }
+
+            .btn-tool i {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <!-- Session数据容器 -->
+    <div id="session-data" 
+         data-position-id="<%= session.positionId %>"
+         data-user-id="<%= session.userId %>"
+         style="display:none;">
+    </div>
+    
+    <!-- 引入公共头部文件 -->
+    <%- include('header', { path: typeof path === 'string' ? path : '/auto-callout-tasks' }) %>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <!-- 页面标题 -->
+            <div class="mb-4">
+                <h2 class="mb-1">
+                    <i class="fas fa-phone-alt me-2 text-primary"></i>
+                    自动外呼任务
+                </h2>
+                <p class="text-muted mb-0">配置外呼数据并创建自动外呼任务</p>
+            </div>
+
+            <!-- 表格编辑区域 -->
+            <div class="table-edit-section">
+                <!-- Excel导入区域 -->
+                <div class="excel-import-section mb-4">
+                    <div class="excel-import-card">
+                        <div class="excel-import-header">
+                            <div class="d-flex align-items-center">
+                                <div class="excel-icon-wrapper">
+                                    <i class="fas fa-file-excel"></i>
+                                </div>
+                                <div class="ms-3 flex-grow-1">
+                                    <h6 class="mb-1">Excel 数据导入</h6>
+                                    <small>支持 .xlsx 和 .xls 格式文件</small>
+                                </div>
+                                <div class="badge px-3 py-2" style="font-size: 12px; font-weight: 600; background: #d1f4e0; color: #0d6832; border-radius: 8px;">
+                                    <i class="fas fa-check-circle me-1"></i>快速导入
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="excel-import-body">
+                            <form id="excelImportForm">
+                                <div class="row g-3 align-items-end">
+                                    <!-- 文件选择区域 -->
+                                    <div class="col-md-4">
+                                        <label for="excelFile" class="form-label fw-bold mb-2" style="color: #374151; font-size: 13px;">
+                                            <i class="fas fa-file-excel me-2" style="color: #28a745;"></i>选择文件
+                                        </label>
+                                        <div class="file-input-wrapper" id="fileInputWrapper">
+                                            <input type="file" class="file-input" id="excelFile" accept=".xlsx,.xls">
+                                            <div class="file-upload-area" id="fileUploadArea">
+                                                <div class="file-upload-button">
+                                                    <i class="fas fa-cloud-upload-alt me-2"></i>
+                                                    选择文件
+                                                </div>
+                                                <div class="file-upload-hint" id="fileUploadHint">
+                                                    <div class="file-upload-hint-main">点击选择或拖拽文件到这里</div>
+                                                    <div class="file-upload-hint-sub">
+                                                        <i class="fas fa-info-circle"></i>支持 .xlsx 和 .xls 格式
+                                                    </div>
+                                                </div>
+                                                <div class="file-name-display hidden" id="fileNameDisplay">
+                                                    <i class="fas fa-file-excel"></i>
+                                                    <span id="fileName"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 导入方式选择 -->
+                                    <div class="col-md-5">
+                                        <label class="form-label fw-bold mb-2" style="color: #374151; font-size: 13px;">
+                                            <i class="fas fa-sliders-h me-2" style="color: #28a745;"></i>导入方式
+                                        </label>
+                                        <div class="import-mode-options">
+                                            <div class="mode-option">
+                                                <input type="radio" id="useExcelHeaders" name="importMode" value="excel" checked>
+                                                <label for="useExcelHeaders">
+                                                    <div class="mode-icon">
+                                                        <i class="fas fa-file-excel"></i>
+                                                    </div>
+                                                    <div class="mode-text">
+                                                        <div class="mode-title">使用Excel列名</div>
+                                                        <div class="mode-desc">导入时选择列</div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                            <div class="mode-option">
+                                                <input type="radio" id="useTableHeaders" name="importMode" value="table">
+                                                <label for="useTableHeaders">
+                                                    <div class="mode-icon">
+                                                        <i class="fas fa-table"></i>
+                                                    </div>
+                                                    <div class="mode-text">
+                                                        <div class="mode-title">使用表格列名</div>
+                                                        <div class="mode-desc">按现有列匹配数据</div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 导入按钮 -->
+                                    <div class="col-md-3">
+                                        <button type="button" class="btn btn-success w-100 btn-import" id="importExcelBtn">
+                                            <i class="fas fa-file-import me-2"></i>
+                                            <span>开始导入</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据表格 -->
+                <div class="table-section">
+                    <!-- 表格工具栏 -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="table-title-section">
+                            <h6 class="mb-0">
+                                <i class="fas fa-table me-2 text-primary"></i>数据表格
+                            </h6>
+                            <small class="text-muted">管理呼叫数据</small>
+                        </div>
+                        <div class="table-toolbar">
+                            <button type="button" class="btn-tool btn-tool-info" id="dataTransformBtn">
+                                <i class="fas fa-magic"></i>
+                                <span>数据转换</span>
+                            </button>
+                            <button type="button" class="btn-tool btn-tool-primary" id="addColumnBtn">
+                                <i class="fas fa-columns"></i>
+                                <span>添加列</span>
+                            </button>
+                            <button type="button" class="btn-tool btn-tool-success" id="addRowBtn">
+                                <i class="fas fa-plus-square"></i>
+                                <span>添加行</span>
+                            </button>
+                            <button type="button" class="btn-tool btn-tool-danger" id="clearDataBtn">
+                                <i class="fas fa-broom"></i>
+                                <span>清空数据</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table class="data-table" id="dataTable">
+                            <thead id="tableHeaders">
+                                <!-- 动态生成表头 -->
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- 动态生成表格内容 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 悬浮的创建外呼任务按钮 -->
+    <div class="floating-action-button">
+        <button type="button" class="btn btn-success btn-lg shadow" id="createCalloutTaskBtn">
+            <i class="fas fa-phone me-2"></i>
+            <span>创建外呼任务</span>
+        </button>
+    </div>
+
+    <!-- 任务配置模态框 -->
+    <div class="modal fade" id="taskConfigModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-cog me-2"></i>任务配置
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="taskConfigForm" novalidate>
+                        <div class="config-section">
+                            <h6 class="mb-4">
+                                <i class="fas fa-phone me-2"></i>呼叫配置
+                            </h6>
+                            
+                            <div class="form-group mb-3">
+                                <label for="callersSelect" class="form-label">
+                                    主叫号码列表 <span class="text-danger">*</span>
+                                </label>
+                                <div class="callers-selection">
+                                    <div class="loading-state" id="callersLoading">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>正在加载可用号码...
+                                    </div>
+                                    <div class="callers-list" id="callersList" style="display: none;">
+                                        <!-- 动态生成的号码列表 -->
+                                    </div>
+                                    <div class="error-state" id="callersError" style="display: none;">
+                                        <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                                        <span class="error-message">加载号码失败，请重试</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary ms-2" id="reloadCallersBtn">
+                                            <i class="fas fa-redo me-1"></i>重新加载
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="invalid-feedback">
+                                    请选择至少一个主叫号码
+                                </div>
+                                <small class="form-text text-muted">请选择要使用的主叫号码（可多选）</small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label for="aiAgentSelect" class="form-label">
+                                    AI智能体配置 <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="aiAgentSelect" required>
+                                    <option value="">请选择智能体配置</option>
+                                    <!-- 动态加载 -->
+                                </select>
+                                <div class="invalid-feedback">
+                                    请选择AI智能体配置
+                                </div>
+                                <small class="form-text text-muted">
+                                    选择智能体配置后系统将自动使用配置的智能体ID
+                                </small>
+                            </div>
+
+                            <div class="form-group mb-3">
+                                <label for="tries" class="form-label">
+                                    重试次数 <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="tries" min="1" max="10" value="1" required>
+                                <div class="invalid-feedback">
+                                    请输入重试次数
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="notBefore" class="form-label">
+                                            最早开始时间 <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="datetime-local" class="form-control" id="notBefore" required>
+                                        <div class="invalid-feedback">
+                                            请选择最早开始时间
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="notAfter" class="form-label">
+                                            最晚结束时间 <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="datetime-local" class="form-control" id="notAfter" required>
+                                        <div class="invalid-feedback">
+                                            请选择最晚结束时间，且必须大于最早开始时间
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="taskConfigName" class="form-label">
+                                            任务名称
+                                        </label>
+                                        <input type="text" class="form-control" id="taskConfigName" placeholder="留空则自动生成：智能体名称_时间戳">
+                                        <small class="form-text text-muted">不填写将自动使用智能体配置名称+时间戳</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="taskConfigDescription" class="form-label">任务描述</label>
+                                        <input type="text" class="form-control" id="taskConfigDescription" placeholder="任务描述（可选）">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" id="confirmCreateTaskBtn">
+                        <i class="fas fa-phone me-2"></i>创建外呼任务
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel列选择模态框 -->
+    <div class="modal fade" id="excelColumnSelectModal" tabindex="-1" aria-labelledby="excelColumnSelectModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="excelColumnSelectModalLabel">
+                        <i class="fas fa-columns me-2"></i>选择要导入的列
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        请选择要导入的列，被叫号码列为必选项
+                    </div>
+                    <div id="excelColumnList" class="column-select-list">
+                        <!-- 动态生成列复选框 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirmColumnSelectBtn">
+                        <i class="fas fa-check me-2"></i>确认导入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据转换模态框 -->
+    <div class="modal fade" id="dataTransformModal" tabindex="-1" aria-labelledby="dataTransformModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" id="dataTransformModalLabel">
+                        <i class="fas fa-magic me-2"></i>数据转换
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="dataTransformForm">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="sourceColumn" class="form-label">
+                                    源数据列 <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="sourceColumn" required>
+                                    <option value="">请选择源数据列</option>
+                                    <!-- 动态生成列选项 -->
+                                </select>
+                                <div class="invalid-feedback">
+                                    请选择源数据列
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="transformType" class="form-label">
+                                    转换类型 <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="transformType" required>
+                                    <option value="">请选择转换类型</option>
+                                    <option value="idCardToGender">身份证 → 性别</option>
+                                    <option value="idCardToTitle">身份证 → 性别称呼（先生/女士）</option>
+                                </select>
+                                <div class="invalid-feedback">
+                                    请选择转换类型
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label">
+                                    输出方式 <span class="text-danger">*</span>
+                                </label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="outputMode" id="outputModeNew" value="new" checked>
+                                    <label class="btn btn-outline-primary" for="outputModeNew">
+                                        <i class="fas fa-plus-circle me-1"></i>插入新列
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="outputMode" id="outputModeOverwrite" value="overwrite">
+                                    <label class="btn btn-outline-warning" for="outputModeOverwrite">
+                                        <i class="fas fa-sync-alt me-1"></i>覆盖现有列
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6" id="newColumnNameGroup">
+                                <label for="newColumnName" class="form-label">
+                                    新列名称 <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="newColumnName" placeholder="例如：性别">
+                                <div class="invalid-feedback">
+                                    请输入新列名称
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6" id="targetColumnGroup" style="display: none;">
+                                <label for="targetColumn" class="form-label">
+                                    目标列 <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="targetColumn">
+                                    <option value="">请选择要覆盖的列</option>
+                                    <!-- 动态生成列选项 -->
+                                </select>
+                                <div class="invalid-feedback">
+                                    请选择目标列
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>转换说明：</strong>
+                            <ul class="mb-0 mt-2">
+                                <li><strong>身份证 → 性别：</strong>根据身份证号码（第17位）判断性别，奇数为男，偶数为女</li>
+                                <li><strong>身份证 → 性别称呼：</strong>男性转换为"先生"，女性转换为"女士"</li>
+                            </ul>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-info" id="confirmTransformBtn">
+                        <i class="fas fa-magic me-2"></i>开始转换
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript库 -->
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/libs/xlsx/xlsx.full.min.js"></script>
+    
+    <!-- SweetAlert2 通知系统 -->
+    <script src="/static/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="/static/js/auto-callout-tasks/toast-adapter.js"></script>
+    
+    <!-- 功能模块 -->
+    <script src="/static/js/auto-callout-tasks/utils.js"></script>
+    <script src="/static/js/auto-callout-tasks/validators.js"></script>
+    <script src="/static/js/auto-callout-tasks/excel-handler.js"></script>
+    <script src="/static/js/auto-callout-tasks/data-transformer.js"></script>
+    <script src="/static/js/auto-callout-tasks/table-manager.js"></script>
+    <script src="/static/js/auto-callout-tasks/tccc-service.js"></script>
+    
+    <!-- 页面脚本 -->
+    <script src="/static/js/config.js"></script>
+    <script src="/static/js/utils.js"></script>
+    
+    <!-- 中国区号数据 -->
+    <script src="/static/js/area-codes-china.js"></script>
+    
+    <script>
+        /**
+         * 自动外呼任务页面脚本
+         */
+
+        class AutoCalloutTaskManager {
+            constructor() {
+                // 初始化功能模块
+                this.tableManager = new TableManager();
+                this.excelHandler = new ExcelHandler();
+                this.dataTransformer = new DataTransformer();
+                this.tcccService = new TcccService();
+                
+                // 状态管理
+                this.isLoading = false;
+                this.selectedCallers = []; // 选中的号码列表
+                this.selectedAiAgentConfig = null; // 选中的智能体配置
+                
+                // Excel导入相关（临时存储）
+                this.pendingExcelData = null;
+                
+                this.init();
+            }
+
+            /**
+             * 初始化
+             */
+            init() {
+                this.bindEvents();
+                this.initFileUpload();
+                this.tableManager.init();
+            }
+            
+            /**
+             * 快捷访问属性（向后兼容）
+             */
+            get columns() {
+                return this.tableManager.columns;
+            }
+            
+            set columns(value) {
+                this.tableManager.columns = value;
+            }
+            
+            get rows() {
+                return this.tableManager.rows;
+            }
+            
+            set rows(value) {
+                this.tableManager.rows = value;
+            }
+            
+            get availableCallers() {
+                return this.tcccService.availableCallers;
+            }
+            
+            set availableCallers(value) {
+                this.tcccService.availableCallers = value;
+            }
+
+            /**
+             * 初始化文件上传区域
+             */
+            initFileUpload() {
+                const fileInput = document.getElementById('excelFile');
+                const fileUploadArea = document.getElementById('fileUploadArea');
+                
+                if (!fileInput || !fileUploadArea) return;
+
+                // 阻止默认拖拽行为
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    fileUploadArea.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                });
+
+                // 拖拽进入
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    fileUploadArea.addEventListener(eventName, () => {
+                        fileUploadArea.classList.add('drag-over');
+                    });
+                });
+
+                // 拖拽离开
+                ['dragleave', 'drop'].forEach(eventName => {
+                    fileUploadArea.addEventListener(eventName, () => {
+                        fileUploadArea.classList.remove('drag-over');
+                    });
+                });
+
+                // 文件拖放
+                fileUploadArea.addEventListener('drop', (e) => {
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        // 将文件赋值给input元素
+                        fileInput.files = files;
+                        this.updateFileInputDisplay(fileInput);
+                    }
+                });
+            }
+
+            /**
+             * 绑定事件
+             */
+            bindEvents() {
+                // 创建外呼任务按钮
+                document.getElementById('createCalloutTaskBtn')?.addEventListener('click', () => {
+                    this.showTaskConfigModal();
+                });
+
+                // 清空数据按钮
+                document.getElementById('clearDataBtn')?.addEventListener('click', () => {
+                    this.clearData();
+                });
+
+                // 添加列按钮
+                document.getElementById('addColumnBtn')?.addEventListener('click', () => {
+                    this.addColumn();
+                });
+
+                // 添加行按钮
+                document.getElementById('addRowBtn')?.addEventListener('click', () => {
+                    this.addRow();
+                });
+
+                // Excel 导入按钮
+                document.getElementById('importExcelBtn')?.addEventListener('click', () => {
+                    this.importExcel();
+                });
+
+                // 文件选择变化事件 - 显示文件名
+                document.getElementById('excelFile')?.addEventListener('change', (e) => {
+                    this.updateFileInputDisplay(e.target);
+                });
+
+                // 确认创建任务按钮
+                document.getElementById('confirmCreateTaskBtn')?.addEventListener('click', () => {
+                    this.createCalloutTask();
+                });
+
+                // 重新加载号码按钮
+                document.getElementById('reloadCallersBtn')?.addEventListener('click', () => {
+                    this.loadAvailableCallers();
+                });
+
+                // 数据转换按钮
+                document.getElementById('dataTransformBtn')?.addEventListener('click', () => {
+                    this.showDataTransformModal();
+                });
+
+                // 输出方式切换
+                document.querySelectorAll('input[name="outputMode"]').forEach(radio => {
+                    radio.addEventListener('change', (e) => {
+                        this.toggleOutputMode(e.target.value);
+                    });
+                });
+
+                // 确认转换按钮
+                document.getElementById('confirmTransformBtn')?.addEventListener('click', () => {
+                    this.executeDataTransform();
+                });
+
+                // 确认Excel列选择按钮
+                document.getElementById('confirmColumnSelectBtn')?.addEventListener('click', () => {
+                    this.confirmExcelColumnSelection();
+                });
+
+                // 列宽度调整相关事件
+                document.addEventListener('mousemove', (e) => this.handleColumnResize(e));
+                document.addEventListener('mouseup', () => this.stopColumnResize());
+
+                // 智能体配置选择
+                document.getElementById('aiAgentSelect')?.addEventListener('change', (e) => {
+                    this.handleAiAgentConfigChange(e.target.value);
+                });
+
+                // 时间字段实时校验
+                document.getElementById('notBefore')?.addEventListener('change', () => {
+                    this.validateTimeFields();
+                });
+                
+                document.getElementById('notAfter')?.addEventListener('change', () => {
+                    this.validateTimeFields();
+                });
+
+            }
+
+            /**
+             * 实时校验时间字段
+             */
+            validateTimeFields() {
+                const notBeforeField = document.getElementById('notBefore');
+                const notAfterField = document.getElementById('notAfter');
+                
+                if (!notBeforeField || !notAfterField || !notBeforeField.value || !notAfterField.value) {
+                    return;
+                }
+                
+                const notBeforeTime = new Date(notBeforeField.value).getTime();
+                const notAfterTime = new Date(notAfterField.value).getTime();
+                
+                if (notAfterTime <= notBeforeTime) {
+                    notAfterField.classList.add('is-invalid');
+                } else {
+                    notAfterField.classList.remove('is-invalid');
+                    notBeforeField.classList.remove('is-invalid');
+                }
+            }
+
+            /**
+             * 显示任务配置模态框
+             */
+            showTaskConfigModal() {
+                console.log('=== 显示任务配置模态框 ===');
+                console.log('当前selectedCallers状态:', this.selectedCallers);
+                
+                // 检查是否有被叫号码数据
+                const phoneData = this.rows.filter(row => row.phone && row.phone.trim());
+                if (phoneData.length === 0) {
+                    this.showError('请先添加被叫号码数据');
+                    return;
+                }
+
+                // 加载可用号码列表
+                this.loadAvailableCallers();
+                
+                // 加载智能体配置列表
+                this.loadAiAgentConfigs();
+
+                // 设置默认时间
+                this.setDefaultTimes();
+
+                const modal = new bootstrap.Modal(document.getElementById('taskConfigModal'));
+                modal.show();
+                
+                console.log('模态框已显示');
+            }
+
+            /**
+             * 设置默认时间（最早开始时间为当前北京时间）
+             */
+            setDefaultTimes() {
+                const notBeforeInput = document.getElementById('notBefore');
+                const notAfterInput = document.getElementById('notAfter');
+                
+                if (notBeforeInput && !notBeforeInput.value) {
+                    // 获取当前时间（北京时间 UTC+8）
+                    const now = new Date();
+                    // 转换为 datetime-local 格式 (YYYY-MM-DDTHH:mm)
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+                    
+                    const datetimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+                    notBeforeInput.value = datetimeLocal;
+                    
+                    console.log('设置默认开始时间:', datetimeLocal);
+                }
+                
+                // 如果结束时间为空，设置为开始时间+24小时
+                if (notAfterInput && !notAfterInput.value && notBeforeInput.value) {
+                    const startTime = new Date(notBeforeInput.value);
+                    startTime.setHours(startTime.getHours() + 24);
+                    
+                    const year = startTime.getFullYear();
+                    const month = String(startTime.getMonth() + 1).padStart(2, '0');
+                    const day = String(startTime.getDate()).padStart(2, '0');
+                    const hours = String(startTime.getHours()).padStart(2, '0');
+                    const minutes = String(startTime.getMinutes()).padStart(2, '0');
+                    
+                    const datetimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+                    notAfterInput.value = datetimeLocal;
+                    
+                    console.log('设置默认结束时间:', datetimeLocal);
+                }
+            }
+
+            /**
+             * 加载AI智能体配置列表
+             */
+            async loadAiAgentConfigs() {
+                try {
+                    const response = await fetch('/ai-agent-config/api/active');
+                    const result = await response.json();
+
+                    if (result.success) {
+                        this.renderAiAgentConfigOptions(result.data);
+                    } else {
+                        console.error('加载智能体配置失败:', result.message);
+                    }
+                } catch (error) {
+                    console.error('加载智能体配置失败:', error);
+                }
+            }
+
+            /**
+             * 渲染智能体配置选项
+             */
+            renderAiAgentConfigOptions(configs) {
+                const select = document.getElementById('aiAgentSelect');
+                if (!select) return;
+
+                // 清空选项
+                select.innerHTML = '<option value="">请选择智能体配置</option>';
+
+                // 添加配置选项
+                configs.forEach(config => {
+                    const option = document.createElement('option');
+                    option.value = config.id;
+                    option.textContent = `${config.name} (ID: ${config.aiAgentId})`;
+                    option.dataset.aiAgentId = config.aiAgentId;
+                    option.dataset.requiredFields = JSON.stringify(config.requiredFields || []);
+                    select.appendChild(option);
+                });
+            }
+
+            /**
+             * 处理智能体配置选择变化
+             */
+            handleAiAgentConfigChange(configId) {
+                if (!configId) {
+                    this.selectedAiAgentConfig = null;
+                    return;
+                }
+
+                const select = document.getElementById('aiAgentSelect');
+                const selectedOption = select.options[select.selectedIndex];
+                
+                if (!selectedOption) return;
+
+                const aiAgentId = selectedOption.dataset.aiAgentId;
+                const requiredFields = JSON.parse(selectedOption.dataset.requiredFields || '[]');
+                const configName = selectedOption.textContent.split(' (ID:')[0]; // 提取配置名称
+
+                this.selectedAiAgentConfig = {
+                    id: configId,
+                    name: configName,
+                    aiAgentId: parseInt(aiAgentId),  // 转换为整数
+                    requiredFields: requiredFields,
+                };
+
+                // 如果任务名称为空，自动生成默认名称
+                const taskNameInput = document.getElementById('taskConfigName');
+                if (taskNameInput && !taskNameInput.value.trim()) {
+                    const timestamp = Date.now();
+                    taskNameInput.value = `${configName}_${timestamp}`;
+                    taskNameInput.placeholder = `${configName}_${timestamp}`;
+                }
+
+                console.log('选中的智能体配置:', this.selectedAiAgentConfig);
+            }
+
+            /**
+             * 校验必选字段
+             */
+            validateRequiredFields() {
+                console.log('=== 校验必选字段 ===');
+                console.log('selectedAiAgentConfig:', this.selectedAiAgentConfig);
+                
+                if (!this.selectedAiAgentConfig || !this.selectedAiAgentConfig.requiredFields || 
+                    this.selectedAiAgentConfig.requiredFields.length === 0) {
+                    // 没有必选字段要求，通过校验
+                    console.log('没有必选字段要求，校验通过');
+                    return { valid: true };
+                }
+
+                const requiredFields = this.selectedAiAgentConfig.requiredFields;
+                const currentColumns = this.columns.map(col => col.name);
+                
+                console.log('必选字段:', requiredFields);
+                console.log('当前列名:', currentColumns);
+                
+                // 检查所有必选字段是否都在当前列中
+                const missingFields = requiredFields.filter(field => !currentColumns.includes(field));
+
+                if (missingFields.length > 0) {
+                    console.log('缺少必选字段:', missingFields);
+                    return {
+                        valid: false,
+                        missingFields: missingFields,
+                        message: `数据表格缺少以下必选字段: ${missingFields.join(', ')}`
+                    };
+                }
+
+                console.log('必选字段校验通过');
+                return { valid: true };
+            }
+
+            /**
+             * 解析号码归属地
+             * @param {string} phoneNumber - 电话号码
+             * @returns {object|null} - 归属地信息 { province, city, areaCode } 或 null
+             */
+            parsePhoneLocation(phoneNumber) {
+                if (!phoneNumber) return null;
+                
+                // 清理号码格式，移除空格、连字符等特殊字符
+                let cleanNumber = phoneNumber.replace(/[\s\-]/g, '');
+                
+                // 移除国际区号前缀：0086 或 +86 或 86
+                cleanNumber = cleanNumber.replace(/^(0086|\+86|86)/, '');
+                
+                // 匹配固话格式：区号开头
+                // 支持3位区号（如010）和4位区号（如0311）
+                // 尝试匹配4位区号
+                let areaCode = null;
+                let match = cleanNumber.match(/^(0\d{3})\d+$/);
+                if (match && AREA_CODES_CHINA[match[1]]) {
+                    areaCode = match[1];
+                } else {
+                    // 尝试匹配3位区号
+                    match = cleanNumber.match(/^(0\d{2})\d+$/);
+                    if (match && AREA_CODES_CHINA[match[1]]) {
+                        areaCode = match[1];
+                    }
+                }
+                
+                // 如果找到区号，返回归属地信息
+                if (areaCode && AREA_CODES_CHINA[areaCode]) {
+                    const [province, city] = AREA_CODES_CHINA[areaCode];
+                    return {
+                        province: province,
+                        city: city || province,
+                        areaCode: areaCode
+                    };
+                }
+                
+                return null;
+            }
+
+            /**
+             * 临时测试方法：手动添加测试号码
+             */
+            addTestCallers() {
+                console.log('添加测试号码');
+                this.selectedCallers = ['400-123-4567', '021-12345678'];
+                this.availableCallers = [
+                    { Number: '400-123-4567', State: 1, CallOutSkillGroupIds: [1] },
+                    { Number: '021-12345678', State: 1, CallOutSkillGroupIds: [1] }
+                ];
+                this.renderCallersList();
+                console.log('测试号码已添加:', this.selectedCallers);
+            }
+
+            /**
+             * 加载可用的主叫号码列表
+             */
+            async loadAvailableCallers() {
+                try {
+                    this.showCallersLoading();
+
+                    const response = await fetch('/tccc/available-callers', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    this.availableCallers = await response.json();
+                    console.log('获取到可用号码:', this.availableCallers);
+
+                    this.renderCallersList();
+                } catch (error) {
+                    console.error('加载号码列表失败:', error);
+                    this.showCallersError(error.message);
+                }
+            }
+
+            /**
+             * 显示号码加载状态
+             */
+            showCallersLoading() {
+                document.getElementById('callersLoading').style.display = 'flex';
+                document.getElementById('callersList').style.display = 'none';
+                document.getElementById('callersError').style.display = 'none';
+            }
+
+            /**
+             * 显示号码错误状态
+             */
+            showCallersError(message) {
+                document.getElementById('callersLoading').style.display = 'none';
+                document.getElementById('callersList').style.display = 'none';
+                document.getElementById('callersError').style.display = 'flex';
+                
+                const errorElement = document.querySelector('#callersError .error-message');
+                if (errorElement) {
+                    errorElement.textContent = message || '加载号码失败，请重试';
+                }
+            }
+
+            /**
+             * 渲染号码选择列表
+             */
+            renderCallersList() {
+                const listElement = document.getElementById('callersList');
+                
+                if (!this.availableCallers || this.availableCallers.length === 0) {
+                    listElement.innerHTML = `
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            暂无可用的主叫号码
+                        </div>
+                    `;
+                } else {
+                    const html = this.availableCallers.map((caller, index) => {
+                        const isSelected = this.selectedCallers.includes(caller.Number);
+                        const safeId = `caller_${index}`;
+                        
+                        // 解析归属地信息
+                        const location = this.parsePhoneLocation(caller.Number);
+                        const locationHtml = location 
+                            ? `<span class="caller-location" title="${location.province} - ${location.city}">
+                                   <i class="fas fa-map-marker-alt"></i>
+                                   ${location.city}
+                               </span>` 
+                            : '';
+                        
+                        return `
+                        <div class="caller-item ${isSelected ? 'selected' : ''}" data-number="${caller.Number}">
+                            <input type="checkbox" 
+                                   id="${safeId}" 
+                                   value="${caller.Number}"
+                                   ${isSelected ? 'checked' : ''}
+                                   onchange="taskManager.handleCallerCheckboxChange(this.value, this.checked)">
+                            <label for="${safeId}" class="caller-number">${caller.Number}</label>
+                            ${locationHtml}
+                            <span class="caller-status available">可用</span>
+                        </div>
+                    `;
+                    }).join('');
+                    
+                    listElement.innerHTML = html;
+                }
+
+                // 显示列表，隐藏加载和错误状态
+                document.getElementById('callersLoading').style.display = 'none';
+                document.getElementById('callersError').style.display = 'none';
+                document.getElementById('callersList').style.display = 'block';
+            }
+
+            /**
+             * 切换号码选择状态
+             */
+            toggleCaller(number) {
+                console.log('toggleCaller called:', number);
+                // 查找对应的复选框
+                const callerItem = document.querySelector(`[data-number="${number}"]`);
+                if (callerItem) {
+                    const checkbox = callerItem.querySelector('input[type="checkbox"]');
+                    if (checkbox) {
+                        checkbox.checked = !checkbox.checked;
+                        this.handleCallerCheckboxChange(number, checkbox.checked);
+                    }
+                }
+            }
+
+            /**
+             * 处理号码选择变化
+             */
+            handleCallerCheckboxChange(number, checked) {
+                console.log('handleCallerCheckboxChange called:', number, checked);
+                
+                if (checked) {
+                    if (!this.selectedCallers.includes(number)) {
+                        this.selectedCallers.push(number);
+                    }
+                } else {
+                    const index = this.selectedCallers.indexOf(number);
+                    if (index > -1) {
+                        this.selectedCallers.splice(index, 1);
+                    }
+                }
+
+                // 更新项目的选中状态样式
+                const callerItem = document.querySelector(`[data-number="${number}"]`);
+                if (callerItem) {
+                    if (checked) {
+                        callerItem.classList.add('selected');
+                    } else {
+                        callerItem.classList.remove('selected');
+                    }
+                }
+
+                console.log('选中的号码:', this.selectedCallers);
+            }
+
+            /**
+             * 清空数据
+             */
+            async clearData() {
+                if (this.rows.length === 0) {
+                    return;
+                }
+                
+                const confirmed = await toast.confirm('确定要清空所有数据吗？此操作不可恢复。', {
+                    title: '清空数据',
+                    confirmText: '确定清空',
+                    cancelText: '取消',
+                    allowOutsideClick: false
+                });
+                
+                if (!confirmed) {
+                    return;
+                }
+
+                // 重置为默认状态
+                this.columns = [
+                    {
+                        key: 'phone',
+                        name: '被叫号码',
+                        required: true,
+                        editable: false,
+                    }
+                ];
+                this.rows = [];
+                
+                this.renderDataTable();
+                this.showSuccess('数据已清空');
+            }
+
+            /**
+             * 渲染数据表格
+             */
+            renderDataTable() {
+                const tableHeaders = document.getElementById('tableHeaders');
+                const tableBody = document.getElementById('tableBody');
+
+                // 渲染表头
+                const headerHtml = `
+                    <tr>
+                        <th style="width: 30px; min-width: 30px; text-align: center;"></th>
+                        ${this.columns.map((col, colIndex) => `
+                            <th style="width: ${col.width || 120}px; min-width: 80px; text-align: center;"
+                                data-column-key="${col.key}"
+                                class="${col.required ? '' : 'draggable'}"
+                                draggable="${!col.required}"
+                                ondragstart="taskManager.handleColumnDragStart(event, '${col.key}')"
+                                ondragover="taskManager.handleColumnDragOver(event)"
+                                ondrop="taskManager.handleColumnDrop(event, '${col.key}')"
+                                ondragend="taskManager.handleColumnDragEnd(event)"
+                                ondragenter="taskManager.handleColumnDragEnter(event, '${col.key}')"
+                                ondragleave="taskManager.handleColumnDragLeave(event)">
+                                <div style="display: flex; align-items: center; justify-content: center; position: relative;">
+                                    ${!col.required ? '<i class="fas fa-grip-vertical me-2" style="opacity: 0.3; font-size: 12px;"></i>' : ''}
+                                    ${this.escapeHtml(col.name)}
+                                    ${col.editable ? `
+                                        <div class="column-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="taskManager.editColumnName('${col.key}')" title="编辑列名">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            ${!col.required ? `
+                                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="taskManager.deleteColumn('${col.key}')" title="删除列">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="resize-handle" 
+                                     onmousedown="taskManager.startColumnResize(event, '${col.key}')"></div>
+                            </th>
+                        `).join('')}
+                        <th width="80" style="text-align: center;">操作</th>
+                    </tr>
+                `;
+                tableHeaders.innerHTML = headerHtml;
+
+                // 渲染表格内容
+                if (this.rows.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="${this.columns.length + 2}" class="text-center text-muted py-4">
+                                暂无数据，请添加行或导入Excel数据
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    const bodyHtml = this.rows.map((row, rowIndex) => `
+                        <tr>
+                            <td style="text-align: center; color: #6c757d; font-weight: 500;">${rowIndex + 1}</td>
+                            ${this.columns.map(col => `
+                                <td class="editable-cell">
+                                    <input type="text" 
+                                           value="${this.escapeHtml(row[col.key] || '')}" 
+                                           onchange="taskManager.updateCellValue(${rowIndex}, '${col.key}', this.value)"
+                                           ${col.key === 'phone' ? 'placeholder="请输入被叫号码"' : ''}>
+                                </td>
+                            `).join('')}
+                            <td style="text-align: center;">
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="taskManager.deleteRow(${rowIndex})" title="删除行">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                    
+                    tableBody.innerHTML = bodyHtml;
+                }
+            }
+
+
+            /**
+             * 添加列
+             */
+            async addColumn() {
+                const columnName = await toast.prompt('请输入列名:', '', {
+                    title: '添加列',
+                    placeholder: '请输入列名',
+                    confirmText: '添加',
+                    cancelText: '取消'
+                });
+                
+                if (!columnName || !columnName.trim()) {
+                    return;
+                }
+
+                const key = 'col_' + Date.now();
+                const newColumn = {
+                    key: key,
+                    name: columnName.trim(),
+                    required: false,
+                    editable: true
+                };
+
+                // 添加到列配置中
+                this.columns.push(newColumn);
+
+                // 为所有现有行添加新列的空值
+                this.rows.forEach(row => {
+                    row[key] = '';
+                });
+
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 删除列
+             */
+            async deleteColumn(columnKey) {
+                const confirmed = await toast.confirm('确定要删除这一列吗？列中的所有数据将丢失。', {
+                    title: '删除列',
+                    confirmText: '确定删除',
+                    cancelText: '取消',
+                    allowOutsideClick: false
+                });
+                
+                if (!confirmed) {
+                    return;
+                }
+
+                // 从列配置中移除
+                this.columns = this.columns.filter(col => col.key !== columnKey);
+
+                // 从所有行中移除该列的数据
+                this.rows.forEach(row => {
+                    delete row[columnKey];
+                });
+
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 编辑列名
+             */
+            async editColumnName(columnKey) {
+                const column = this.columns.find(col => col.key === columnKey);
+                if (!column) return;
+                
+                const newName = await toast.prompt('请输入新的列名:', column.name, {
+                    title: '编辑列名',
+                    placeholder: '请输入新的列名',
+                    confirmText: '保存',
+                    cancelText: '取消'
+                });
+                
+                if (!newName || !newName.trim()) {
+                    return;
+                }
+
+                column.name = newName.trim();
+
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 添加行
+             */
+            addRow() {
+                const newRow = {};
+                this.columns.forEach(col => {
+                    newRow[col.key] = '';
+                });
+
+                this.rows.push(newRow);
+
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 删除行
+             */
+            async deleteRow(rowIndex) {
+                const confirmed = await toast.confirm('确定要删除这一行数据吗？', {
+                    title: '删除数据',
+                    confirmText: '确定删除',
+                    cancelText: '取消',
+                    allowOutsideClick: false
+                });
+                
+                if (!confirmed) {
+                    return;
+                }
+
+                this.rows.splice(rowIndex, 1);
+
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 更新单元格值
+             */
+            updateCellValue(rowIndex, columnKey, value) {
+                if (this.rows[rowIndex]) {
+                    this.rows[rowIndex][columnKey] = value;
+                }
+            }
+
+            /**
+             * 更新文件输入显示
+             */
+            updateFileInputDisplay(input) {
+                const fileName = input.files[0]?.name || '';
+                const fileUploadHint = document.getElementById('fileUploadHint');
+                const fileNameDisplay = document.getElementById('fileNameDisplay');
+                const fileNameSpan = document.getElementById('fileName');
+                
+                if (fileName) {
+                    // 显示文件名
+                    console.log('已选择文件:', fileName);
+                    
+                    if (fileUploadHint && fileNameDisplay && fileNameSpan) {
+                        fileUploadHint.classList.add('hidden');
+                        fileNameDisplay.classList.remove('hidden');
+                        fileNameSpan.textContent = fileName;
+                    }
+                } else {
+                    // 恢复默认提示
+                    if (fileUploadHint && fileNameDisplay) {
+                        fileUploadHint.classList.remove('hidden');
+                        fileNameDisplay.classList.add('hidden');
+                    }
+                }
+            }
+
+            /**
+             * Excel 导入 (前端解析)
+             */
+            async importExcel() {
+                const fileInput = document.getElementById('excelFile');
+                const useExcelHeaders = document.getElementById('useExcelHeaders').checked;
+
+                if (!fileInput.files.length) {
+                    this.showError('请选择Excel文件');
+                    return;
+                }
+
+                try {
+                    this.setLoading(true);
+                    
+                    const file = fileInput.files[0];
+                    const arrayBuffer = await file.arrayBuffer();
+                    
+                    // 使用XLSX库解析Excel文件
+                    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    
+                    // 将工作表转换为JSON格式
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    console.log('Excel解析结果:', jsonData);
+                    
+                    if (jsonData.length === 0) {
+                        this.showError('Excel文件为空');
+                        return;
+                    }
+
+                    const excelHeaders = jsonData[0] || [];
+                    const excelRows = jsonData.slice(1);
+                    
+                    console.log('Excel表头:', excelHeaders);
+                    console.log('Excel数据行数:', excelRows.length);
+
+                    if (useExcelHeaders) {
+                        // 使用 Excel 列名模式 - 显示列选择对话框
+                        console.log('使用Excel列名模式 - 显示列选择对话框');
+                        
+                        // 保存Excel数据供后续使用
+                        this.pendingExcelData = {
+                            headers: excelHeaders,
+                            rows: excelRows
+                        };
+                        
+                        // 显示列选择对话框
+                        this.showExcelColumnSelectModal(excelHeaders);
+                        
+                        return; // 不执行后续逻辑，等待用户选择列
+                        
+                    } else {
+                        // 使用列表列名进行数据填充
+                        const phoneColumnIndex = excelHeaders.findIndex(header => 
+                            header === '被叫号码' ||
+                            header === '联系电话' || 
+                            (header && header.includes('电话')) ||
+                            (header && header.includes('号码')) ||
+                            (header && header.toLowerCase().includes('phone'))
+                        );
+
+                        if (phoneColumnIndex === -1) {
+                            this.showError('Excel中未找到被叫号码列，请确保包含"被叫号码"、"联系电话"或包含"电话"的列名');
+                            return;
+                        }
+
+                        // 根据列表列名匹配 Excel 数据
+                        const columnMapping = {};
+                        this.columns.forEach(col => {
+                            const matchIndex = excelHeaders.findIndex(header => 
+                                header === col.name || 
+                                (header && header.toLowerCase() === col.name.toLowerCase())
+                            );
+                            if (matchIndex !== -1) {
+                                columnMapping[col.key] = matchIndex;
+                            }
+                        });
+
+                        // 清空现有行数据
+                        this.rows = [];
+
+                        console.log('列映射关系:', columnMapping);
+                        
+                        // 处理数据行
+                        excelRows.forEach((row, rowIndex) => {
+                            const rowData = {};
+                            
+                            this.columns.forEach(col => {
+                                if (columnMapping[col.key] !== undefined) {
+                                    rowData[col.key] = row[columnMapping[col.key]] || '';
+                                } else {
+                                    rowData[col.key] = '';
+                                }
+                            });
+
+                            console.log(`行 ${rowIndex + 1}:`, row, '处理后:', rowData);
+
+                            // 放宽条件：只要row不全为空就添加，允许后续手动编辑
+                            const hasAnyData = Object.values(rowData).some(val => val && val.toString().trim());
+                            if (hasAnyData) {
+                                this.rows.push(rowData);
+                            }
+                        });
+
+                        console.log(`Excel 导入 (使用列表列名): 新增 ${this.rows.length} 行数据`);
+                    }
+
+                    // 重新渲染表格
+                    this.renderDataTable();
+                    
+                    this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
+                    
+                    // 清空文件选择
+                    fileInput.value = '';
+                } catch (error) {
+                    console.error('Excel导入失败:', error);
+                    this.showError('Excel导入失败: ' + error.message);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            /**
+             * 创建外呼任务
+             */
+            async createCalloutTask() {
+                try {
+                    console.log('=== 开始创建外呼任务 ===');
+                    console.log('当前selectedCallers:', this.selectedCallers);
+                    
+                    // 检查数据
+                    const phoneData = this.rows.filter(row => row.phone && row.phone.trim());
+                    if (phoneData.length === 0) {
+                        this.showError('请先添加被叫号码数据');
+                        return;
+                    }
+
+                    console.log('被叫数据检查通过:', phoneData.length, '条记录');
+
+                    // 表单校验
+                    const form = document.getElementById('taskConfigForm');
+                    if (!this.validateForm(form)) {
+                        console.log('表单校验失败，停止创建任务');
+                        return;
+                    }
+
+                    console.log('表单校验通过');
+
+                    // 必选字段校验
+                    console.log('开始必选字段校验...');
+                    const fieldValidation = this.validateRequiredFields();
+                    console.log('必选字段校验结果:', fieldValidation);
+                    
+                    if (!fieldValidation.valid) {
+                        this.showError(fieldValidation.message);
+                        return;
+                    }
+
+                    console.log('必选字段校验通过');
+
+                    console.log('显示确认对话框...');
+                    const confirmed = await toast.confirm('确定要创建外呼任务吗？任务将提交到 TCCC 系统并开始执行。', {
+                        title: '创建外呼任务',
+                        confirmText: '确定创建',
+                        cancelText: '取消',
+                        allowOutsideClick: false
+                    });
+                    
+                    console.log('用户确认结果:', confirmed);
+                    
+                    if (!confirmed) {
+                        console.log('用户取消了操作');
+                        return;
+                    }
+
+                    console.log('开始提交任务...');
+                    this.setLoading(true);
+
+                    // 收集任务配置
+                    const config = this.collectTaskConfig();
+
+                    // 准备 calleeAttributes 数据
+                    const calleeAttributes = this.prepareCalleeAttributes();
+
+                    // 准备请求数据
+                    const requestData = {
+                        ...config,
+                        callees: phoneData.map(row => row.phone),
+                        calleeAttributes: calleeAttributes
+                    };
+
+                    console.log('创建外呼任务请求数据:', requestData);
+
+                    const response = await fetch('/auto-callout-tasks/api', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(requestData),
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+
+                    const data= result.data;
+                    
+                    this.showSuccess(`外呼任务创建成功！TCCC 任务 ID: ${data.taskId}`);
+                    
+                    // 清空任务名称和备注字段
+                    const taskNameInput = document.getElementById('taskConfigName');
+                    const taskDescInput = document.getElementById('taskConfigDescription');
+                    if (taskNameInput) {
+                        taskNameInput.value = '';
+                        taskNameInput.placeholder = '留空则自动生成：智能体名称_时间戳';
+                    }
+                    if (taskDescInput) {
+                        taskDescInput.value = '';
+                    }
+                    
+                    // 关闭配置模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('taskConfigModal'));
+                    modal.hide();
+                    
+                } catch (error) {
+                    console.error('创建外呼任务过程中发生错误:', error);
+                    console.error('错误堆栈:', error.stack);
+                    this.showError('创建外呼任务失败: ' + error.message);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            /**
+             * 收集任务配置
+             */
+            collectTaskConfig() {
+                console.log('=== 收集任务配置 ===');
+                console.log('this.selectedCallers in collectTaskConfig:', this.selectedCallers);
+                
+                // 生成任务名称：如果用户没有输入，使用智能体配置名称+时间戳
+                let taskName = document.getElementById('taskConfigName').value.trim();
+                if (!taskName && this.selectedAiAgentConfig && this.selectedAiAgentConfig.name) {
+                    taskName = `${this.selectedAiAgentConfig.name}_${Date.now()}`;
+                }
+                
+                const config = {
+                    callers: this.selectedCallers,
+                    aiAgentId: this.selectedAiAgentConfig ? parseInt(this.selectedAiAgentConfig.aiAgentId) : 0,
+                    tries: parseInt(document.getElementById('tries').value) || 1,
+                    name: taskName,
+                    description: document.getElementById('taskConfigDescription').value.trim() || undefined,
+                    notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
+                    notAfter: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notAfter').value),
+                };
+                
+                console.log('收集到的配置:', config);
+                return config;
+            }
+
+            /**
+             * 表单校验
+             */
+            validateForm(form) {
+                console.log('=== 开始表单校验 ===');
+                console.log('selectedCallers:', this.selectedCallers);
+                console.log('selectedCallers length:', this.selectedCallers ? this.selectedCallers.length : 'undefined');
+                
+                let isValid = true;
+                
+                // 清除之前的错误状态
+                form.querySelectorAll('.is-invalid').forEach(element => {
+                    element.classList.remove('is-invalid');
+                });
+                
+                // 清除号码选择的错误状态
+                const callersSelection = document.querySelector('.callers-selection');
+                if (callersSelection) {
+                    callersSelection.classList.remove('is-invalid');
+                }
+
+                // 校验主叫号码列表
+                if (!this.selectedCallers || this.selectedCallers.length === 0) {
+                    console.log('主叫号码校验失败');
+                    if (callersSelection) {
+                        callersSelection.classList.add('is-invalid');
+                    }
+                    this.showError('请选择至少一个主叫号码');
+                    isValid = false;
+                } else {
+                    console.log('主叫号码校验通过:', this.selectedCallers);
+                }
+
+                // 校验智能体配置选择（必填）
+                const aiAgentSelect = document.getElementById('aiAgentSelect');
+                const selectedConfigId = aiAgentSelect ? aiAgentSelect.value : '';
+                
+                if (!selectedConfigId || !this.selectedAiAgentConfig) {
+                    console.log('智能体配置校验失败');
+                    if (aiAgentSelect) {
+                        aiAgentSelect.classList.add('is-invalid');
+                    }
+                    this.showError('请选择AI智能体配置');
+                    isValid = false;
+                } else {
+                    console.log('智能体配置校验通过:', this.selectedAiAgentConfig);
+                    if (aiAgentSelect) {
+                        aiAgentSelect.classList.remove('is-invalid');
+                    }
+                }
+
+                // 校验其他必填字段（移除了timeZone和taskConfigName）
+                const requiredFields = ['notBefore', 'notAfter', 'tries'];
+                requiredFields.forEach(fieldId => {
+                    const field = document.getElementById(fieldId);
+                    if (field && !field.value.trim()) {
+                        field.classList.add('is-invalid');
+                        isValid = false;
+                        console.log(`${fieldId} 校验失败`);
+                    } else if (field) {
+                        field.classList.remove('is-invalid');
+                    }
+                });
+
+                // 校验结束时间必须大于开始时间
+                const notBeforeField = document.getElementById('notBefore');
+                const notAfterField = document.getElementById('notAfter');
+                
+                if (notBeforeField && notAfterField && notBeforeField.value && notAfterField.value) {
+                    const notBeforeTime = new Date(notBeforeField.value).getTime();
+                    const notAfterTime = new Date(notAfterField.value).getTime();
+                    
+                    if (notAfterTime <= notBeforeTime) {
+                        notAfterField.classList.add('is-invalid');
+                        isValid = false;
+                        this.showError('最晚结束时间必须大于最早开始时间');
+                        console.log('时间校验失败: 结束时间必须大于开始时间');
+                    } else {
+                        console.log('时间校验通过');
+                    }
+                }
+
+                // 使用HTML5原生表单验证
+                if (!form.checkValidity()) {
+                    form.classList.add('was-validated');
+                    isValid = false;
+                }
+
+                console.log('表单校验结果:', isValid);
+                console.log('=== 表单校验结束 ===');
+
+                return isValid;
+            }
+
+            /**
+             * 准备 calleeAttributes 数据
+             */
+            prepareCalleeAttributes() {
+                const calleeAttributes = [];
+                
+                // 遍历所有行数据
+                this.rows.forEach(row => {
+                    if (row.phone && row.phone.trim()) {
+                        const variables = [];
+                        
+                        // 添加除了电话号码之外的其他属性
+                        this.columns.forEach(col => {
+                            if (col.key !== 'phone' && row[col.key]) {
+                                variables.push({
+                                    Key: col.name,
+                                    Value: row[col.key].toString()
+                                });
+                            }
+                        });
+
+                        calleeAttributes.push({
+                            Callee: row.phone,
+                            Variables: variables
+                        });
+                    }
+                });
+
+                return calleeAttributes;
+            }
+
+            /**
+             * 显示数据转换模态框
+             */
+            showDataTransformModal() {
+                console.log('=== 显示数据转换模态框 ===');
+                
+                // 检查是否有列数据
+                if (this.columns.length <= 1) {
+                    this.showError('请先添加数据列');
+                    return;
+                }
+                
+                // 检查是否有行数据
+                if (this.rows.length === 0) {
+                    this.showError('请先添加数据');
+                    return;
+                }
+                
+                // 填充列选项
+                this.populateColumnOptions();
+                
+                // 重置表单
+                const form = document.getElementById('dataTransformForm');
+                form.reset();
+                form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+                
+                // 显示模态框
+                const modal = new bootstrap.Modal(document.getElementById('dataTransformModal'));
+                modal.show();
+                
+                console.log('数据转换模态框已显示');
+            }
+
+            /**
+             * 填充列选项
+             */
+            populateColumnOptions() {
+                const sourceSelect = document.getElementById('sourceColumn');
+                const targetSelect = document.getElementById('targetColumn');
+                
+                // 清空选项
+                sourceSelect.innerHTML = '<option value="">请选择源数据列</option>';
+                targetSelect.innerHTML = '<option value="">请选择要覆盖的列</option>';
+                
+                // 添加列选项
+                this.columns.forEach(col => {
+                    const option1 = new Option(col.name, col.key);
+                    const option2 = new Option(col.name, col.key);
+                    sourceSelect.add(option1);
+                    // 被叫号码列不能被覆盖
+                    if (!col.required) {
+                        targetSelect.add(option2);
+                    }
+                });
+            }
+
+            /**
+             * 切换输出方式
+             */
+            toggleOutputMode(mode) {
+                const newColumnGroup = document.getElementById('newColumnNameGroup');
+                const targetColumnGroup = document.getElementById('targetColumnGroup');
+                
+                if (mode === 'new') {
+                    newColumnGroup.style.display = 'block';
+                    targetColumnGroup.style.display = 'none';
+                    document.getElementById('newColumnName').required = true;
+                    document.getElementById('targetColumn').required = false;
+                } else {
+                    newColumnGroup.style.display = 'none';
+                    targetColumnGroup.style.display = 'block';
+                    document.getElementById('newColumnName').required = false;
+                    document.getElementById('targetColumn').required = true;
+                }
+            }
+
+            /**
+             * 执行数据转换
+             */
+            async executeDataTransform() {
+                console.log('=== 开始执行数据转换 ===');
+                
+                const form = document.getElementById('dataTransformForm');
+                
+                // 清除之前的错误状态
+                form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+                
+                // 获取表单数据
+                const sourceColumnKey = document.getElementById('sourceColumn').value;
+                const transformType = document.getElementById('transformType').value;
+                const outputMode = document.querySelector('input[name="outputMode"]:checked').value;
+                const newColumnName = document.getElementById('newColumnName').value.trim();
+                const targetColumnKey = document.getElementById('targetColumn').value;
+                
+                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey });
+                
+                // 表单验证
+                let isValid = true;
+                
+                if (!sourceColumnKey) {
+                    document.getElementById('sourceColumn').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                if (!transformType) {
+                    document.getElementById('transformType').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                if (outputMode === 'new' && !newColumnName) {
+                    document.getElementById('newColumnName').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                if (outputMode === 'overwrite' && !targetColumnKey) {
+                    document.getElementById('targetColumn').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                if (!isValid) {
+                    this.showError('请填写所有必填字段');
+                    return;
+                }
+                
+                try {
+                    this.setLoading(true);
+                    
+                    // 准备目标列
+                    let targetKey;
+                    if (outputMode === 'new') {
+                        // 检查列名是否已存在
+                        if (this.columns.some(col => col.name === newColumnName)) {
+                            this.showError('列名已存在，请使用其他名称');
+                            return;
+                        }
+                        // 添加新列
+                        targetKey = this.generateColumnKey(newColumnName);
+                        this.columns.push({
+                            key: targetKey,
+                            name: newColumnName,
+                            required: false,
+                            editable: true
+                        });
+                        console.log('添加新列:', newColumnName, targetKey);
+                    } else {
+                        targetKey = targetColumnKey;
+                        console.log('覆盖现有列:', targetKey);
+                    }
+                    
+                    // 执行转换
+                    let successCount = 0;
+                    let skipCount = 0;
+                    
+                    this.rows.forEach((row, index) => {
+                        const sourceValue = row[sourceColumnKey];
+                        
+                        if (!sourceValue || !sourceValue.toString().trim()) {
+                            skipCount++;
+                            return;
+                        }
+                        
+                        let transformedValue;
+                        
+                        // 使用 DataTransformer 执行转换
+                        transformedValue = this.dataTransformer.transform(transformType, sourceValue);
+                        
+                        if (transformedValue === undefined) {
+                            console.warn('未知的转换类型:', transformType);
+                            skipCount++;
+                            return;
+                        }
+                        
+                        if (transformedValue !== null && transformedValue !== undefined) {
+                            row[targetKey] = transformedValue;
+                            successCount++;
+                            console.log(`行 ${index + 1} 转换成功:`, sourceValue, '->', transformedValue);
+                        } else {
+                            skipCount++;
+                            console.warn(`行 ${index + 1} 转换失败:`, sourceValue);
+                        }
+                    });
+                    
+                    console.log(`转换完成: 成功 ${successCount} 条, 跳过 ${skipCount} 条`);
+                    
+                    // 刷新表格
+                    this.renderDataTable();
+                    
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('dataTransformModal'));
+                    modal.hide();
+                    
+                    // 显示成功消息
+                    this.showSuccess(`数据转换完成！成功转换 ${successCount} 条数据${skipCount > 0 ? `，跳过 ${skipCount} 条` : ''}`);
+                    
+                } catch (error) {
+                    console.error('数据转换失败:', error);
+                    this.showError('数据转换失败: ' + error.message);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+
+            /**
+             * 生成列键名
+             */
+            generateColumnKey(name) {
+                const base = name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '_').toLowerCase();
+                let key = base;
+                let counter = 1;
+                
+                while (this.columns.some(col => col.key === key)) {
+                    key = `${base}_${counter}`;
+                    counter++;
+                }
+                
+                return key;
+            }
+
+            /**
+             * 显示Excel列选择模态框
+             */
+            showExcelColumnSelectModal(headers) {
+                console.log('显示Excel列选择对话框, 表头:', headers);
+                
+                const columnList = document.getElementById('excelColumnList');
+                
+                // 检查是否有被叫号码列
+                const phoneColumnIndex = headers.findIndex(header => 
+                    header === '被叫号码' ||
+                    header === '联系电话' || 
+                    (header && header.includes('电话')) ||
+                    (header && header.includes('号码')) ||
+                    (header && header.toLowerCase().includes('phone'))
+                );
+                
+                // 生成列选择列表
+                const html = headers.map((header, index) => {
+                    if (!header || !header.toString().trim()) {
+                        return '';
+                    }
+                    
+                    const isPhoneColumn = index === phoneColumnIndex;
+                    const columnName = header.toString().trim();
+                    
+                    return `
+                        <div class="column-select-item ${isPhoneColumn ? 'required' : ''}">
+                            <div class="form-check">
+                                <input class="form-check-input" 
+                                       type="checkbox" 
+                                       value="${index}" 
+                                       id="excelCol_${index}"
+                                       ${isPhoneColumn ? 'checked disabled' : 'checked'}>
+                                <label class="form-check-label" for="excelCol_${index}">
+                                    ${this.escapeHtml(columnName)}
+                                </label>
+                            </div>
+                            ${isPhoneColumn ? '<span class="badge bg-success">必选</span>' : ''}
+                        </div>
+                    `;
+                }).filter(html => html).join('');
+                
+                columnList.innerHTML = html;
+                
+                // 显示模态框
+                const modal = new bootstrap.Modal(document.getElementById('excelColumnSelectModal'));
+                modal.show();
+            }
+
+            /**
+             * 确认Excel列选择
+             */
+            confirmExcelColumnSelection() {
+                console.log('=== 确认Excel列选择 ===');
+                
+                if (!this.pendingExcelData) {
+                    this.showError('没有待导入的Excel数据');
+                    return;
+                }
+                
+                // 获取选中的列
+                const checkboxes = document.querySelectorAll('#excelColumnList input[type="checkbox"]:checked');
+                const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value));
+                
+                console.log('选中的列索引:', selectedIndexes);
+                
+                if (selectedIndexes.length === 0) {
+                    this.showError('请至少选择一列');
+                    return;
+                }
+                
+                const { headers, rows } = this.pendingExcelData;
+                
+                // 构建新的列配置
+                const newColumns = [];
+                const columnIndexMap = {}; // 原始索引 -> 新key的映射
+                
+                selectedIndexes.forEach((index, newIndex) => {
+                    const header = headers[index];
+                    if (!header || !header.toString().trim()) return;
+                    
+                    const columnName = header.toString().trim();
+                    
+                    // 检查是否是电话列
+                    const isPhoneColumn = columnName === '被叫号码' ||
+                                        columnName === '联系电话' || 
+                                        columnName.includes('电话') ||
+                                        columnName.includes('号码') ||
+                                        columnName.toLowerCase().includes('phone');
+                    
+                    if (isPhoneColumn) {
+                        newColumns.push({
+                            key: 'phone',
+                            name: '被叫号码',
+                            required: true,
+                            editable: false,
+                            width: 150
+                        });
+                        columnIndexMap[index] = 'phone';
+                    } else {
+                        const key = `col_${index}`;
+                        newColumns.push({
+                            key: key,
+                            name: columnName,
+                            required: false,
+                            editable: true,
+                            width: 120
+                        });
+                        columnIndexMap[index] = key;
+                    }
+                });
+                
+                console.log('新列配置:', newColumns);
+                console.log('列索引映射:', columnIndexMap);
+                
+                // 更新列配置
+                this.columns = newColumns;
+                
+                // 清空行数据
+                this.rows = [];
+                
+                // 导入数据行
+                rows.forEach((row, rowIndex) => {
+                    const rowData = {};
+                    let hasAnyData = false;
+                    
+                    selectedIndexes.forEach(index => {
+                        const key = columnIndexMap[index];
+                        const value = row[index] || '';
+                        rowData[key] = value;
+                        
+                        if (value && value.toString().trim()) {
+                            hasAnyData = true;
+                        }
+                    });
+                    
+                    if (hasAnyData) {
+                        this.rows.push(rowData);
+                    }
+                });
+                
+                console.log(`导入完成: ${this.rows.length} 行数据`);
+                
+                // 清空待导入数据
+                this.pendingExcelData = null;
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('excelColumnSelectModal'));
+                modal.hide();
+                
+                // 刷新表格
+                this.renderDataTable();
+                
+                // 显示成功消息
+                this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
+                
+                // 清空文件选择
+                document.getElementById('excelFile').value = '';
+            }
+
+            /**
+             * 开始调整列宽
+             */
+            startColumnResize(event, columnKey) {
+                event.stopPropagation();
+                event.preventDefault();
+                
+                console.log('开始调整列宽:', columnKey);
+                
+                this.resizingColumn = columnKey;
+                this.resizeStartX = event.clientX;
+                
+                const column = this.columns.find(col => col.key === columnKey);
+                this.resizeStartWidth = column ? (column.width || 120) : 120;
+                
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+            }
+
+            /**
+             * 处理列宽调整
+             */
+            handleColumnResize(event) {
+                if (!this.resizingColumn) return;
+                
+                const deltaX = event.clientX - this.resizeStartX;
+                const newWidth = Math.max(80, this.resizeStartWidth + deltaX);
+                
+                const column = this.columns.find(col => col.key === this.resizingColumn);
+                if (column) {
+                    column.width = newWidth;
+                    
+                    // 直接更新DOM，提高性能
+                    const th = document.querySelector(`th[data-column-key="${this.resizingColumn}"]`);
+                    if (th) {
+                        th.style.width = newWidth + 'px';
+                    }
+                }
+            }
+
+            /**
+             * 停止调整列宽
+             */
+            stopColumnResize() {
+                if (this.resizingColumn) {
+                    console.log('停止调整列宽:', this.resizingColumn);
+                    this.resizingColumn = null;
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                }
+            }
+
+            /**
+             * 列拖拽开始
+             */
+            handleColumnDragStart(event, columnKey) {
+                console.log('列拖拽开始:', columnKey);
+                this.draggedColumn = columnKey;
+                event.dataTransfer.effectAllowed = 'move';
+                event.target.classList.add('dragging');
+            }
+
+            /**
+             * 列拖拽经过
+             */
+            handleColumnDragOver(event) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                return false;
+            }
+
+            /**
+             * 列拖拽进入
+             */
+            handleColumnDragEnter(event, columnKey) {
+                if (this.draggedColumn && this.draggedColumn !== columnKey) {
+                    event.target.closest('th').classList.add('drag-over');
+                    this.dragOverColumn = columnKey;
+                }
+            }
+
+            /**
+             * 列拖拽离开
+             */
+            handleColumnDragLeave(event) {
+                event.target.closest('th').classList.remove('drag-over');
+            }
+
+            /**
+             * 列拖拽放下
+             */
+            handleColumnDrop(event, columnKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                
+                console.log('列拖拽放下: 从', this.draggedColumn, '到', columnKey);
+                
+                if (!this.draggedColumn || this.draggedColumn === columnKey) {
+                    return false;
+                }
+                
+                // 找到被拖拽列和目标列的索引
+                const fromIndex = this.columns.findIndex(col => col.key === this.draggedColumn);
+                const toIndex = this.columns.findIndex(col => col.key === columnKey);
+                
+                if (fromIndex === -1 || toIndex === -1) {
+                    return false;
+                }
+                
+                // 移动列
+                const [movedColumn] = this.columns.splice(fromIndex, 1);
+                this.columns.splice(toIndex, 0, movedColumn);
+                
+                console.log('列顺序已更新');
+                
+                // 重新渲染表格
+                this.renderDataTable();
+                
+                return false;
+            }
+
+            /**
+             * 列拖拽结束
+             */
+            handleColumnDragEnd(event) {
+                console.log('列拖拽结束');
+                
+                event.target.classList.remove('dragging');
+                
+                // 清除所有drag-over标记
+                document.querySelectorAll('.drag-over').forEach(el => {
+                    el.classList.remove('drag-over');
+                });
+                
+                this.draggedColumn = null;
+                this.dragOverColumn = null;
+            }
+
+            /**
+             * 设置加载状态
+             */
+            setLoading(loading) {
+                this.isLoading = loading;
+                const buttons = document.querySelectorAll('#createCalloutTaskBtn, #confirmCreateTaskBtn, #importExcelBtn, #clearDataBtn');
+                buttons.forEach(btn => {
+                    if (loading) {
+                        btn.disabled = true;
+                        const icon = btn.querySelector('i');
+                        if (icon) {
+                            icon.className = 'fas fa-spinner fa-spin me-2';
+                        }
+                    } else {
+                        btn.disabled = false;
+                        // 恢复原始图标
+                        const createIcon = document.querySelector('#createCalloutTaskBtn i');
+                        const confirmIcon = document.querySelector('#confirmCreateTaskBtn i');
+                        const importIcon = document.querySelector('#importExcelBtn i');
+                        const clearIcon = document.querySelector('#clearDataBtn i');
+                        
+                        if (createIcon) createIcon.className = 'fas fa-phone me-2';
+                        if (confirmIcon) confirmIcon.className = 'fas fa-phone me-2';
+                        if (importIcon) importIcon.className = 'fas fa-upload me-1';
+                        if (clearIcon) clearIcon.className = 'fas fa-trash me-2';
+                    }
+                });
+            }
+
+
+            /**
+             * 工具方法：转义HTML
+             */
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            /**
+             * 工具方法：时间戳转日期时间本地格式
+             */
+            timestampToDatetimeLocal(timestamp) {
+                if (!timestamp) return '';
+                const date = new Date(timestamp * 1000);
+                return date.toISOString().slice(0, 16);
+            }
+
+            /**
+             * 显示成功消息
+             */
+            showSuccess(message) {
+                toast.success(message);
+            }
+
+            /**
+             * 显示错误消息
+             */
+            showError(message) {
+                toast.error(message);
+            }
+            
+            /**
+             * 显示警告消息
+             */
+            showWarning(message) {
+                toast.warning(message);
+            }
+            
+            /**
+             * 显示信息消息
+             */
+            showInfo(message) {
+                toast.info(message);
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            window.taskManager = new AutoCalloutTaskManager();
+        });
+    </script>
+</body>
+</html>
