@@ -17,11 +17,11 @@
         }
         .login-container {
             background: white;
-            padding: 2rem;
+            padding: 2.5rem 2rem;
             border-radius: 10px;
             box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
             width: 100%;
-            max-width: 400px;
+            max-width: 450px;
         }
         .login-header {
             text-align: center;
@@ -29,12 +29,17 @@
         }
         .login-header h1 {
             color: #2c3e50;
-            font-size: 1.8rem;
-            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+            word-wrap: break-word;
+            word-break: keep-all;
         }
         .login-header p {
             color: #7f8c8d;
             font-size: 0.9rem;
+            margin-top: 0.5rem;
         }
         .form-control {
             border-radius: 5px;
@@ -72,12 +77,32 @@
         .remember-me input {
             margin-right: 0.5rem;
         }
+        
+        /* 响应式设计 - 移动端优化 */
+        @media (max-width: 576px) {
+            .login-container {
+                max-width: 90%;
+                padding: 2rem 1.5rem;
+            }
+            .login-header h1 {
+                font-size: 1.3rem;
+                line-height: 1.5;
+            }
+        }
+        
+        /* 针对较长的系统名称优化 */
+        .system-name {
+            display: block;
+            max-width: 100%;
+            overflow-wrap: break-word;
+            hyphens: manual;
+        }
     </style>
 </head>
 <body>
     <div class="login-container">
         <div class="login-header">
-            <h1>健康管理系统</h1>
+            <h1 class="system-name">健康管理系统</h1>
             <p>请登录您的账号</p>
         </div>
         <form id="loginForm">
@@ -105,6 +130,7 @@
         </form>
     </div>
 
+    <script src="/public/js/update-system-config.js"></script>
     <script>
         // 页面加载时检查是否有保存的登录信息
         window.addEventListener('load', function() {
