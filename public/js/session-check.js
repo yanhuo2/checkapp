@@ -111,7 +111,7 @@ function createLoginModal() {
         </div>
         <div class="modal-body">
           <div class="login-header text-center mb-4">
-            <h1>健康管理系统</h1>
+            <h1 class="system-name">健康管理系统</h1>
             <p>请重新登录</p>
           </div>
           <form id="session-login-form">
@@ -547,11 +547,15 @@ async function showLoginModal() {
       });
     }, 10);
     
-    // 4. 显示模态框
+    // 4. 更新系统名称
+    debugLog('更新登录模态框中的系统名称');
+    updateModalSystemName();
+    
+    // 5. 显示模态框
     debugLog('显示登录模态框');
     loginModalInstance.show();
     
-    // 5. 聚焦用户名输入框
+    // 6. 聚焦用户名输入框
     if (usernameInput) {
       setTimeout(() => {
         usernameInput.focus();
@@ -587,6 +591,53 @@ async function showLoginModal() {
     // 如果显示模态框失败，重定向到登录页面
     window.location.href = '/login';
   }
+}
+
+// 更新登录模态框中的系统名称
+function updateModalSystemName() {
+  debugLog('从API获取系统配置');
+  
+  // 首先尝试从缓存获取
+  try {
+    const cacheData = localStorage.getItem('system_config_cache');
+    if (cacheData) {
+      const { config, timestamp } = JSON.parse(cacheData);
+      const CACHE_DURATION = 5 * 60 * 1000; // 5分钟
+      
+      // 如果缓存未过期，直接使用
+      if (Date.now() - timestamp < CACHE_DURATION) {
+        const systemName = config['system.name'] || '健康管理系统';
+        const systemNameElements = document.querySelectorAll('#session-login-modal .system-name');
+        systemNameElements.forEach(element => {
+          element.textContent = systemName;
+        });
+        debugLog('使用缓存的系统名称:', systemName);
+        return;
+      }
+    }
+  } catch (error) {
+    debugLog('读取缓存失败:', error);
+  }
+  
+  // 从API获取最新配置
+  fetch('/system-config/public')
+    .then(response => response.json())
+    .then(config => {
+      const systemName = config['system.name'] || '健康管理系统';
+      const systemNameElements = document.querySelectorAll('#session-login-modal .system-name');
+      systemNameElements.forEach(element => {
+        element.textContent = systemName;
+      });
+      debugLog('从API获取系统名称:', systemName);
+    })
+    .catch(error => {
+      debugLog('获取系统配置失败:', error);
+      // 使用默认值
+      const systemNameElements = document.querySelectorAll('#session-login-modal .system-name');
+      systemNameElements.forEach(element => {
+        element.textContent = '健康管理系统';
+      });
+    });
 }
 
 // 更新导航栏，使其与管理员账号登录后显示的导航栏一致
