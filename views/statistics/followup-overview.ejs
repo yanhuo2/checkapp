@@ -1290,14 +1290,17 @@
         // 任务类型列
         taskTypes.forEach(function(taskType) {
           const count = row.taskStats[taskType.id] || 0;
-          bodyHtml += `<td><span class="task-count-cell">${count}</span></td>`;
+          const displayValue = count >= 1 ? count : '';
+          bodyHtml += `<td><span class="task-count-cell">${displayValue}</span></td>`;
         });
         
         // 拨打电话数
-        bodyHtml += `<td><span class="number-highlight">${row.totalCalls}</span></td>`;
+        const totalCallsDisplay = row.totalCalls >= 1 ? row.totalCalls : '';
+        bodyHtml += `<td><span class="number-highlight">${totalCallsDisplay}</span></td>`;
         
         // 未接听数
-        bodyHtml += `<td><span class="calls-count">${row.unansweredCalls}</span></td>`;
+        const unansweredDisplay = row.unansweredCalls >= 1 ? row.unansweredCalls : '';
+        bodyHtml += `<td><span class="calls-count">${unansweredDisplay}</span></td>`;
         
         // 人均有效电话量/天
         bodyHtml += `<td><span class="effective-calls">${row.avgEffectiveCalls}</span></td>`;
@@ -1347,9 +1350,13 @@
       summaryData.summaryData.forEach(function(row) {
         let dataRow = [row.staffName];
         summaryData.taskTypes.forEach(function(taskType) {
-          dataRow.push(row.taskStats[taskType.id] || 0);
+          const count = row.taskStats[taskType.id] || 0;
+          dataRow.push(count >= 1 ? count : '');
         });
-        dataRow.push(row.totalCalls, row.unansweredCalls, row.avgEffectiveCalls);
+        const totalCallsValue = row.totalCalls >= 1 ? row.totalCalls : '';
+        const unansweredValue = row.unansweredCalls >= 1 ? row.unansweredCalls : '';
+        const avgEffectiveValue = parseFloat(row.avgEffectiveCalls) >= 1 ? row.avgEffectiveCalls : '';
+        dataRow.push(totalCallsValue, unansweredValue, avgEffectiveValue);
         tableData.push(dataRow);
       });
       
