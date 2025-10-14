@@ -1487,6 +1487,33 @@
                 font-size: 16px;
             }
         }
+
+        /* SweetAlert2 自定义样式 - 数据缺失提示 */
+        .swal2-popup-large {
+            border-radius: 16px !important;
+        }
+
+        .swal2-html-container-scrollable {
+            padding: 0 !important;
+        }
+
+        .swal2-html-container-scrollable::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .swal2-html-container-scrollable::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .swal2-html-container-scrollable::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .swal2-html-container-scrollable::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
     </style>
 </head>
 
@@ -2002,6 +2029,46 @@
             }
 
             /**
+             * 判断列名是否可能是电话号码列
+             * @param {string} columnName - 列名
+             * @returns {boolean} - 是否是电话号码列
+             */
+            isPhoneColumn(columnName) {
+                if (!columnName || typeof columnName !== 'string') {
+                    return false;
+                }
+                
+                const name = columnName.trim();
+                const lowerName = name.toLowerCase();
+                
+                // 精确匹配
+                const exactMatches = [
+                    '被叫号码', '联系电话', '电话', '号码',
+                    '手机号', '手机', '移动电话', '联系方式',
+                    'phone', 'mobile', 'tel', 'telephone', 
+                    'contact', 'cellphone', 'cell'
+                ];
+                
+                if (exactMatches.some(match => lowerName === match.toLowerCase())) {
+                    return true;
+                }
+                
+                // 包含匹配（中文）
+                const chineseIncludes = ['电话', '号码', '手机'];
+                if (chineseIncludes.some(keyword => name.includes(keyword))) {
+                    return true;
+                }
+                
+                // 包含匹配（英文，忽略大小写）
+                const englishIncludes = ['phone', 'mobile', 'tel', 'contact', 'cell'];
+                if (englishIncludes.some(keyword => lowerName.includes(keyword))) {
+                    return true;
+                }
+                
+                return false;
+            }
+
+            /**
              * 初始化文件上传区域
              */
             initFileUpload() {
@@ -2335,6 +2402,123 @@
 
                 console.log('必选字段校验通过');
                 return { valid: true };
+            }
+
+            /**
+             * 校验必填字段数据完整性
+             * @returns {object} 校验结果 { valid: boolean, emptyRows: array, message: string }
+             */
+            validateRequiredFieldsData() {
+                console.log('=== 校验必填字段数据完整性 ===');
+                
+                if (!this.selectedAiAgentConfig || !this.selectedAiAgentConfig.requiredFields || 
+                    this.selectedAiAgentConfig.requiredFields.length === 0) {
+                    // 没有必填字段要求
+                    console.log('没有必填字段要求，跳过数据完整性校验');
+                    return { valid: true, emptyRows: [] };
+                }
+
+                const requiredFields = this.selectedAiAgentConfig.requiredFields;
+                const emptyRows = []; // 存储有缺失数据的行信息
+                
+                // 获取必填字段对应的列key
+                const requiredColumns = [];
+                requiredFields.forEach(fieldName => {
+                    const column = this.columns.find(col => col.name === fieldName);
+                    if (column) {
+                        requiredColumns.push({ name: fieldName, key: column.key });
+                    }
+                });
+                
+                console.log('必填字段列:', requiredColumns);
+                
+                // 遍历所有行，检查必填字段是否有数据
+                this.rows.forEach((row, index) => {
+                    // 只检查有电话号码的行
+                    if (!row.phone || !row.phone.trim()) {
+                        return;
+                    }
+                    
+                    const emptyFields = [];
+                    requiredColumns.forEach(col => {
+                        const value = row[col.key];
+                        if (!value || !value.toString().trim()) {
+                            emptyFields.push(col.name);
+                        }
+                    });
+                    
+                    if (emptyFields.length > 0) {
+                        emptyRows.push({
+                            rowIndex: index + 1, // 从1开始显示行号
+                            phone: row.phone,
+                            emptyFields: emptyFields
+                        });
+                    }
+                });
+                
+                console.log('数据完整性校验结果:', { emptyRowsCount: emptyRows.length, emptyRows });
+                
+                if (emptyRows.length > 0) {
+                    // 生成HTML格式的详细错误信息
+                    const summary = `发现 <strong>${emptyRows.length}</strong> 行数据的必填字段缺失`;
+                    
+                    // 生成列表项（最多显示10行）
+                    const listItems = emptyRows.slice(0, 10).map(row => {
+                        const fieldsHtml = row.emptyFields.map(field => 
+                            `<span style="color: #dc3545; font-weight: 500;">${field}</span>`
+                        ).join('、');
+                        
+                        return `
+                            <li style="text-align: left; padding: 8px 0; border-bottom: 1px solid #f0f0f0;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="background: #6c757d; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; min-width: 60px; text-align: center;">
+                                        第 ${row.rowIndex} 行
+                                    </span>
+                                    <span style="font-family: monospace; color: #0066cc; font-weight: 500;">
+                                        ${row.phone}
+                                    </span>
+                                </div>
+                                <div style="margin-top: 4px; margin-left: 68px; color: #495057;">
+                                    缺少：${fieldsHtml}
+                                </div>
+                            </li>
+                        `;
+                    }).join('');
+                    
+                    const moreInfo = emptyRows.length > 10 
+                        ? `<li style="text-align: center; padding: 12px; color: #6c757d; font-style: italic;">
+                               ...还有 ${emptyRows.length - 10} 行数据存在缺失
+                           </li>` 
+                        : '';
+                    
+                    const htmlContent = `
+                        <div style="text-align: center; margin-bottom: 16px;">
+                            <p style="font-size: 16px; color: #495057; margin: 0;">${summary}</p>
+                        </div>
+                        <div style="max-height: 400px; overflow-y: auto; margin: 16px 0;">
+                            <ul style="list-style: none; padding: 0; margin: 0;">
+                                ${listItems}
+                                ${moreInfo}
+                            </ul>
+                        </div>
+                        <div style="text-align: center; margin-top: 16px; padding-top: 16px; border-top: 2px solid #e9ecef;">
+                            <p style="color: #856404; margin: 0;">
+                                <i class="fas fa-question-circle" style="margin-right: 6px;"></i>
+                                是否仍要继续创建任务？
+                            </p>
+                        </div>
+                    `;
+                    
+                    return {
+                        valid: false,
+                        emptyRows: emptyRows,
+                        summary: summary,
+                        htmlContent: htmlContent
+                    };
+                }
+                
+                console.log('数据完整性校验通过');
+                return { valid: true, emptyRows: [] };
             }
 
             /**
@@ -3020,26 +3204,29 @@
                         
                     } else {
                         // 使用列表列名进行数据填充
-                        const phoneColumnIndex = excelHeaders.findIndex(header => 
-                            header === '被叫号码' ||
-                            header === '联系电话' || 
-                            (header && header.includes('电话')) ||
-                            (header && header.includes('号码')) ||
-                            (header && header.toLowerCase().includes('phone'))
-                        );
+                        const phoneColumnIndex = excelHeaders.findIndex(header => this.isPhoneColumn(header));
 
                         if (phoneColumnIndex === -1) {
-                            this.showError('Excel中未找到被叫号码列，请确保包含"被叫号码"、"联系电话"或包含"电话"的列名');
+                            this.showError('Excel中未找到被叫号码列，请确保包含"手机号"、"联系电话"、"电话"、"手机"或"phone"等相关列名');
                             return;
                         }
 
                         // 根据列表列名匹配 Excel 数据
                         const columnMapping = {};
                         this.columns.forEach(col => {
-                            const matchIndex = excelHeaders.findIndex(header => 
-                                header === col.name || 
-                                (header && header.toLowerCase() === col.name.toLowerCase())
-                            );
+                            let matchIndex = -1;
+                            
+                            // 如果是电话号码列，使用智能匹配
+                            if (this.isPhoneColumn(col.name)) {
+                                matchIndex = excelHeaders.findIndex(header => this.isPhoneColumn(header));
+                            } else {
+                                // 其他列使用精确匹配
+                                matchIndex = excelHeaders.findIndex(header => 
+                                    header === col.name || 
+                                    (header && header.toLowerCase() === col.name.toLowerCase())
+                                );
+                            }
+                            
                             if (matchIndex !== -1) {
                                 columnMapping[col.key] = matchIndex;
                             }
@@ -3082,8 +3269,6 @@
                     
                     this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
                     
-                    // 清空文件选择
-                    fileInput.value = '';
                 } catch (error) {
                     console.error('Excel导入失败:', error);
                     this.showError('Excel导入失败: ' + error.message);
@@ -3129,6 +3314,38 @@
                     }
 
                     console.log('必选字段校验通过');
+
+                    // 必填字段数据完整性校验
+                    console.log('开始必填字段数据完整性校验...');
+                    const dataValidation = this.validateRequiredFieldsData();
+                    console.log('数据完整性校验结果:', dataValidation);
+                    
+                    // 如果有数据缺失，显示详细信息并让用户确认
+                    if (!dataValidation.valid) {
+                        const result = await Swal.fire({
+                            title: '必填字段数据缺失',
+                            html: dataValidation.htmlContent,
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#28a745',
+                            cancelButtonColor: '#6c757d',
+                            confirmButtonText: '<i class="fas fa-check me-2"></i>继续创建',
+                            cancelButtonText: '<i class="fas fa-times me-2"></i>取消',
+                            allowOutsideClick: false,
+                            customClass: {
+                                popup: 'swal2-popup-large',
+                                htmlContainer: 'swal2-html-container-scrollable'
+                            },
+                            width: '600px'
+                        });
+                        
+                        if (!result.isConfirmed) {
+                            console.log('用户取消创建（数据缺失）');
+                            return;
+                        }
+                        
+                        console.log('用户确认继续创建（忽略数据缺失）');
+                    }
 
                     console.log('显示确认对话框...');
                     const confirmed = await toast.confirm('确定要创建外呼任务吗？任务将提交到 TCCC 系统并开始执行。', {
@@ -3588,13 +3805,7 @@
                 const columnList = document.getElementById('excelColumnList');
                 
                 // 检查是否有被叫号码列
-                const phoneColumnIndex = headers.findIndex(header => 
-                    header === '被叫号码' ||
-                    header === '联系电话' || 
-                    (header && header.includes('电话')) ||
-                    (header && header.includes('号码')) ||
-                    (header && header.toLowerCase().includes('phone'))
-                );
+                const phoneColumnIndex = headers.findIndex(header => this.isPhoneColumn(header));
                 
                 // 生成列选择列表
                 const html = headers.map((header, index) => {
@@ -3664,13 +3875,9 @@
                     const columnName = header.toString().trim();
                     
                     // 检查是否是电话列
-                    const isPhoneColumn = columnName === '被叫号码' ||
-                                        columnName === '联系电话' || 
-                                        columnName.includes('电话') ||
-                                        columnName.includes('号码') ||
-                                        columnName.toLowerCase().includes('phone');
+                    const isPhoneCol = this.isPhoneColumn(columnName);
                     
-                    if (isPhoneColumn) {
+                    if (isPhoneCol) {
                         newColumns.push({
                             key: 'phone',
                             name: '被叫号码',
@@ -3738,9 +3945,6 @@
                 
                 // 显示成功消息
                 this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
-                
-                // 清空文件选择
-                document.getElementById('excelFile').value = '';
             }
 
             /**
